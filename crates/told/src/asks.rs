@@ -110,6 +110,11 @@ impl Ask {
         self.kind == approvals::Kind::Go.as_str()
     }
 
+    /// Whether it is a take an agent asked for (`crate::taken`).
+    pub fn is_take(&self) -> bool {
+        self.kind == approvals::Kind::Take.as_str()
+    }
+
     /// The cells as the change asks them, by their names.
     pub fn fields(&self) -> Map<String, Value> {
         let cells = self.cells.as_array().into_iter().flatten();
@@ -515,6 +520,9 @@ impl Asks {
         if found.is_go() {
             return self.decide_go(by, found, approve, why).await;
         }
+        if found.is_take() {
+            return self.decide_take(by, found, approve, why).await;
+        }
         let _turn = self.studio.collections.changing(&found.record).await;
         let keeper = self.journal.records_of(Some(&found.project));
         let read = id.to_string();
@@ -655,6 +663,9 @@ impl Asks {
                 by.name
             )));
         }
+        if ask.is_take() {
+            return self.withdraw_take(by, &ask).await;
+        }
         let _turn = self.studio.collections.changing(&ask.record).await;
         let decided = json!({ "by": actor(by), "name": by.name, "at": self.journal.now_ms(), "why": "" });
         self.close(&ask, Status::Withdrawn, decided, Source::actor(actor(by))).await
@@ -680,7 +691,7 @@ impl Asks {
     /// Tells whoever asked what came of `ask`, where it was asked from: in
     /// its channel and thread by the factory's bot naming them, or in
     /// their inbox; and then takes off that it owed that.
-    async fn told_back(&self, ask: &Ask) -> Result<()> {
+    pub(crate) async fn told_back(&self, ask: &Ask) -> Result<()> {
         let decided = ask.decided.clone().unwrap_or(Value::Null);
         // Withdrawn by the factory, its asker is gone: there is nobody to tell.
         if ask.status() == Status::Withdrawn && decided["by"] == "system" {
@@ -688,7 +699,10 @@ impl Asks {
         }
         let by = decided["name"].as_str().unwrap_or_default();
         let why = decided["why"].as_str().unwrap_or_default();
-        let sentence = approvals::decided(ask.status(), &ask.record, by, why);
+        let sentence = match ask.is_take() {
+            true => crate::taken::said_back(ask, ask.status(), by),
+            false => approvals::decided(ask.status(), &ask.record, by, why),
+        };
         let asker = ask.asker();
         let said_by = SaidBy {
             behaviour: "approvals".into(),
@@ -763,12 +777,13 @@ impl Asks {
     /// told, and what came of decided ones not yet told back.
     pub async fn settle(&self) -> Result<()> {
         for ask in self.found("owes = ?1", "told".into()).await? {
-            match ask.is_go() {
-                true => self.tell_go(&ask).await?,
-                false => self.tell(&ask).await?,
+            match (ask.is_go(), ask.is_take()) {
+                (true, _) => self.tell_go(&ask).await?,
+                (_, true) => self.tell_take(&ask).await?,
+                _ => self.tell(&ask).await?,
             }
         }
-        for ask in self.found("owes = ?1 AND kind = 'cells'", "decided".into()).await? {
+        for ask in self.found("owes = ?1 AND kind IN ('cells', 'take')", "decided".into()).await? {
             self.told_back(&ask).await?;
         }
         Ok(())
@@ -782,6 +797,9 @@ impl Asks {
         let ask = self.one(id).await?;
         if ask.is_go() {
             return self.shown_go(who, &ask).await;
+        }
+        if ask.is_take() {
+            return self.shown_take(who, &ask).await;
         }
         let (collection, kept) = self.studio.collections.record(&ask.record).await?;
         collection.may_read(who)?;

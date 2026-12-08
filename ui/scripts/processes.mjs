@@ -209,6 +209,20 @@ try {
     };
   });
   expect(`Activity's tabs drawn as super tabs, its views' tabs not, got ${JSON.stringify(supered)}`, supered.superTabs && !supered.viewsSuper);
+  // The chosen segment is only lighter: no orange foot, no sliding mark (card 1082).
+  const chosenLook = await page.evaluate(() => {
+    const bar = document.querySelector('.super-tabs');
+    const chosen = bar?.querySelector('.view-tab[aria-selected="true"]');
+    const other = bar?.querySelector('.view-tab:not([aria-selected="true"])');
+    const mark = bar?.querySelector('.slide-mark-x');
+    return {
+      shadow: chosen && getComputedStyle(chosen).boxShadow,
+      chosen: chosen && getComputedStyle(chosen).backgroundColor,
+      other: other && getComputedStyle(other).backgroundColor,
+      mark: mark ? getComputedStyle(mark).visibility : 'hidden',
+    };
+  });
+  expect(`the chosen super tab lighter and with no orange mark, got ${JSON.stringify(chosenLook)}`, chosenLook.shadow === 'none' && chosenLook.mark === 'hidden' && chosenLook.chosen !== chosenLook.other);
   expect(`the Layout gear on the filter's line at the row's right end, got ${JSON.stringify(supered)}`, supered.gear?.label === 'Layout' && Math.abs(supered.gear.middle - supered.filterMiddle) <= 2 && supered.toolsRight - supered.gear.right <= 2);
   await page.screenshot({ path: `${out}/processes-0-tree.png` });
 

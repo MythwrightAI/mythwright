@@ -237,9 +237,9 @@ try {
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
   // Its table is kept by what writes it: the row is read as words, nothing in a box (`views/readfield.tsx`).
-  await drawer.locator('.form .field-read').first().waitFor();
-  expect('the row read, with nothing to write in', (await drawer.locator('.form :is(input, textarea, select)').count()) === 0);
-  const inForm = await drawer.locator('.form').innerText();
+  await drawer.locator('.row-props .doc-prop-read').first().waitFor();
+  expect('the row read, with nothing to write in', (await drawer.locator('.row-props :is(input, textarea, select)').count()) === 0);
+  const inForm = await drawer.locator('.row-props').innerText();
   expect('the row opened with the whole of what it printed', inForm.includes(END));
   await page.screenshot({ path: `${out}/toldtabs-4-row.png` });
   await page.keyboard.press('Escape');

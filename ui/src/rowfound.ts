@@ -22,6 +22,8 @@ export const notInView = signal<Unshown | null>(null);
 /** The row of a table a drawer is open on, by what the drawer says it is the page of: nothing for any other. */
 export function openedRow(page: Paged | undefined, project: string, name: string): string | null {
   const tab = page?.tab;
+  // A row that is a page of its own (card 1114) says that page; it is still its table's row, and marked there.
+  if (tab?.kind === 'row') return tab.project === project && tab.name === name ? tab.id : null;
   if (!page?.row || !tab || tab.kind !== 'table' || tab.project !== project || tab.name !== name) return null;
   return page.row;
 }

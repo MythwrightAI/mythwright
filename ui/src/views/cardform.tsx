@@ -26,6 +26,7 @@ import { blockersOf, dependsOf } from '../blocked.ts';
 import { moveBlocked } from './blockedask.tsx';
 import { CardProcess, PROCESS } from './cardprocess.tsx';
 import { POLICY } from '../cardreview.ts';
+import { closingSent } from '../closing.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
 import { ownTab, PROCESS_TAB } from '../cardtabs.ts';
@@ -34,6 +35,8 @@ import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
 import { CardMembersField } from './cardmembers.tsx';
 import { CardParts } from './cardkind.tsx';
+import { AcrossBlocking, useAcross } from './crossblocking.tsx';
+import { acrossKnown } from '../crossboard.ts';
 import { openNamed } from './relation.tsx';
 import { usePagesNamed } from './others.ts';
 import { HeldNow } from './holding.tsx';
@@ -42,7 +45,8 @@ import { useJourney } from './journey.tsx';
 import { TagBox } from './tagbox.tsx';
 import { SendBack, useStages } from './sendback.tsx';
 import { backTo } from '../sentback.ts';
-import { HandedBack, WaitingOnYou, WorkChanges, useWorked } from './cardwork.tsx';
+import { WaitingOnYou, WorkChanges, useWorked } from './cardwork.tsx';
+import { HandedBack } from './handback.tsx';
 import { among } from '../cardactions.ts';
 import type { Action } from '../cardactions.ts';
 import { CardActions } from './cardactions.tsx';
@@ -236,9 +240,11 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
 
   // What it waits on that is not done (`blocked.ts`): said here, and asked of first or told after where it is moved to Doing.
   const depends = dependsOf(about.extras);
+  const across = useAcross(item.id);
   const known = (id: string) => {
     const row = about.others.board?.rows.find((one) => one.id === id);
-    return row ? { title: String(row.data.title ?? id), column: String(row.data.status ?? '') } : undefined;
+    // Of another board, as the person may read it (`crossboard.ts`).
+    return row ? { title: String(row.data.title ?? id), column: String(row.data.status ?? '') } : acrossKnown(across, id);
   };
   const blockers = blockersOf(item.more, depends, known, columns.at(-1));
   const save = async (event: Event) => {
@@ -248,7 +254,8 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         title,
         body,
         labels,
-        ...(Object.keys(more).length ? { fields: more } : {}),
+        // Why it was closed only where it is to stand in the last column (`closing.ts`).
+        ...(Object.keys(closingSent(more, status, columns.at(-1))).length ? { fields: closingSent(more, status, columns.at(-1)) } : {}),
         assignee: assignee || null,
         // Only when it was moved: said again, where it stands would put it at the foot of its own column.
         ...(status !== item.status ? { status } : {}),
@@ -341,6 +348,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         stands={item.status}
         has={item.assignee}
         kept={(name) => item.more?.[name] ?? ownCell(item, name)}
+        withheld={item.withheld}
         self={item.id}
         review={review}
         omit={PROCESS}
@@ -349,6 +357,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
       </CardInputs>
       {/* Everyone on it, under what it holds, and not in its fieldset: who may bring somebody onto a card is not who may change it. */}
       <CardMembersField card={item.id} />
+      <AcrossBlocking across={across} />
       <CardParts card={item.id} rows={about.others.board?.rows ?? []} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}

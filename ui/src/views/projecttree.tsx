@@ -32,7 +32,7 @@ import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
-import { folderLines, hideLine, listingOf, mayArrange, removalLines, thingLines } from './outline.tsx';
+import { documentAt, folderLines, hideLine, listingOf, mayArrange, removalLines, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
 import { TrustMark } from './trusted.tsx';
 import { linkCalled, LinkLine } from './outlinelinks.tsx';
@@ -152,6 +152,12 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
         {page?.kind === 'page' && !found && <LinkedPages page={page.id} />}
       </LinkLine>
     );
+  }
+  // A document of its library shown in a folder (card 1110): its line opens its file, called by its title.
+  if (thing.startsWith('entry:')) {
+    const path = thing.slice('entry:'.length);
+    const called = thingShown(project.id, thing) ?? documentAt(project.id, path)?.title ?? path.slice(path.lastIndexOf('/') + 1);
+    return <Line place={thing} mark={FILE.mark} label={called} tab={asOpened({ kind: 'file', project: project.id, path })} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />} />;
   }
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);

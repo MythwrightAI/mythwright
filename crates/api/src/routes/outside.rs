@@ -135,7 +135,8 @@ async fn say(
     body: &[u8],
 ) -> ApiResult<Json<Value>> {
     may_say(sayer, topic)?;
-    let data = carried(body)?;
+    let mut data = carried(body)?;
+    crate::routes::otlp::redact_said(app, topic, &mut data).await?;
     let event = app.journal.emit(topic, source_of(sayer, topic, from), data).await?;
     Ok(Json(json!({ "topic": topic, "seq": event.seq })))
 }

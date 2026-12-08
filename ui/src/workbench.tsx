@@ -71,58 +71,26 @@ import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle } from './inboxed.ts';
 import { Bell } from './views/bell.tsx';
-import { Help, ProgramMark } from './views/help.tsx';
+import { ProgramMark } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
 import { drawerTop } from './drawertop.ts';
 import { useUnderPlus } from './tabunder.ts';
 import { titleShowing } from './profiles.ts';
-import { Activity } from './views/activity.tsx';
-import { BoardView } from './views/board.tsx';
-import { LibraryView } from './views/library.tsx';
-import { MockupsView } from './views/mockups.tsx';
-import { RecordsView } from './views/records.tsx';
-import { ChannelView } from './views/channel.tsx';
-import { ExtensionView } from './views/extensions.tsx';
-import { TypePage } from './views/typepage.tsx';
-import { FileView } from './views/file.tsx';
-import { PageView } from './views/livepage.tsx';
-import { Home } from './views/home.tsx';
 import { StartScreen } from './views/startscreen.tsx';
-import { InstanceView } from './views/instance.tsx';
-import { PipelineRun } from './views/pipelinerun.tsx';
-import { PipelinesView } from './views/pipelines.tsx';
-import { DesignView } from './views/design.tsx';
-import { AnalyticsView, analysedTitle } from './views/analytics.tsx';
-import { BlueprintsView } from './views/blueprints.tsx';
+import { analysedTitle } from './views/analytics.tsx';
 import { runTitle } from './runread.ts';
-import { Metrics } from './views/metrics.tsx';
-import { ProjectHome } from './views/project.tsx';
-import { GitView } from './views/gitpage.tsx';
-import { RepoView } from './views/repo.tsx';
-import { ProjectEnvironments } from './views/projectenvs.tsx';
-import { InsightsView } from './views/insights.tsx';
-import { Profile, Settings } from './views/settings.tsx';
-import { MembersView } from './views/members.tsx';
-import { Secrets } from './views/secrets.tsx';
-import { Releases } from './views/releases.tsx';
-import { AboutView } from './views/about.tsx';
-import { ApiPage } from './views/apipage.tsx';
-import { InboxPage } from './views/inboxpage.tsx';
-import { TopicPage } from './views/topicpage.tsx';
-import { GraphView } from './views/graph.tsx';
-import { MachineFile } from './views/machinefile.tsx';
-import { FormPage } from './views/formfill.tsx';
+import { rowTabTitle } from './views/rowpage.tsx';
 import { fileName } from './machinefile.ts';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
-import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
 import { kindSign, signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
 import { Trail } from './views/sametab.tsx';
 import { drawsTabs } from './views/drawtab.ts';
+import { View } from './views/tabview.tsx';
 import { pinLines } from './views/pinto.tsx';
 import { offer } from './views/rowmenu.tsx';
 import { opensMenu } from './viewmenu.ts';
@@ -353,7 +321,7 @@ export function Workbench() {
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
 
   // In a browser the bar over what is shown is drawn only where it holds something (`barShown`); where it is not, nothing is over it.
-  // Help and the bell are always at its right, so it is always drawn.
+  // The mark and the bell are always at its right, so it is always drawn.
   const bar = !inPlace || barShown(side.value !== null, phone.value, true);
   return (
     <div
@@ -443,7 +411,6 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
       <span class="grow" />
       <span class="tabs-tail">
         {!phone.value && <ProgramMark />}
-        <Help />
         <Bell />
       </span>
     </div>
@@ -475,27 +442,26 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // empty parts move the window, and the row that reaches the right-hand
   // corner stops short of the window's buttons.
   const top = cornered && box.y < EDGE;
-  // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
+  // The mark and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
   const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
-  // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
-  // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
-  // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
+  // That row ends where the window's buttons begin, or at the window's edge. While the side panel's edge is held the panel
+  // is drawn over the page, which stays where it is (`views/sideedge.tsx`, card 1055), so the row's end does not move.
   const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
   // A row lower down at the right edge stands beside an open drawer, which is attached under the page's action row (card
   // 995, `drawertop.ts`); the first row runs across the top over both, as the window's buttons do.
-  const width = topRight ? `calc(${across} - var(--side-slid))` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
+  const width = topRight ? `calc(${across})` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
   const narrow = phone.value;
-  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + and of Help and the bell at its end.
+  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + and of the mark and the bell at its end.
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>('.tab[aria-selected="true"]');
     const end = ['.tabs-tail', '.tabs-new'].reduce((sum, part) => sum + (strip?.querySelector<HTMLElement>(part)?.offsetWidth ?? 0), 0);
     if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - end, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
   }, [entry.active, entry.tabs.length, narrow]);
-  // The + stays in sight against Help and the bell, which stay at the row's end: the stylesheet is told how wide they
+  // The + stays in sight against the mark and the bell, which stay at the row's end: the stylesheet is told how wide they
   // are (`--tail`), as they are drawn, the bell being the wider while it has a count.
   useLayoutEffect(() => {
     const strip = row.current;
@@ -609,11 +575,11 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
         {signs.plus()}
       </button>
       <span class="tabs-end" />
-      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
+      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: the program's mark and the
+          bell. The ? that stood between them is System › Version now (card 1116). */}
       {topRight && (
         <span class="tabs-tail">
           {!phone.value && <ProgramMark />}
-          <Help />
           <Bell />
         </span>
       )}
@@ -799,83 +765,6 @@ function Leaving() {
   );
 }
 
-function View({ tab }: { tab: Tab }) {
-  switch (tab.kind) {
-    case 'channel':
-      return <ChannelView id={tab.id} />;
-    case 'file':
-      return <FileView project={tab.project} path={tab.path} />;
-    case 'livepage':
-      return <PageView project={tab.project} path={tab.path} />;
-    case 'board':
-      return <BoardView project={tab.project} />;
-    case 'library':
-      return <LibraryView project={tab.project} name={tab.name} />;
-    case 'mockups':
-      return <MockupsView project={tab.project} name={tab.name} />;
-    case 'table':
-      return <RecordsView project={tab.project} name={tab.name} />;
-    case 'analytics':
-      return <AnalyticsView project={tab.project} name={tab.name} />;
-    case 'project':
-      return <ProjectHome id={tab.id} />;
-    case 'repo':
-      return <RepoView project={tab.project} />;
-    case 'git':
-      return <GitView project={tab.project} />;
-    case 'environments':
-      return <ProjectEnvironments project={tab.project} />;
-    case 'insights':
-      return <InsightsView project={tab.project} />;
-    case 'instance':
-      return <InstanceView id={tab.id} />;
-    case 'run':
-      return <PipelineRun id={tab.id} />;
-    case 'pipelines':
-      return <PipelinesView project={tab.project} at={tab.at} />;
-    case 'design':
-      return <DesignView project={tab.project} />;
-    case 'blueprints':
-      return <BlueprintsView project={tab.project} />;
-    case 'activity':
-      return <Activity />;
-    case 'metrics':
-      return <Metrics />;
-    case 'members':
-      return <MembersView at={tab.at} />;
-    case 'extension':
-      return <ExtensionView name={tab.name} />;
-    case 'type':
-      return <TypePage name={tab.name} />;
-    case 'settings':
-      return <Settings />;
-    case 'secrets':
-      return <Secrets />;
-    case 'trash':
-      return <TrashView />;
-    case 'profile':
-      return <Profile />;
-    case 'releases':
-      return <Releases />;
-    case 'about':
-      return <AboutView />;
-    case 'api':
-      return <ApiPage />;
-    case 'inbox':
-      return <InboxPage id={tab.id} />;
-    case 'topic':
-      return <TopicPage id={tab.id} wiki={tab.wiki} />;
-    case 'graph':
-      return <GraphView />;
-    case 'machine':
-      return <MachineFile path={tab.path} />;
-    case 'form':
-      return <FormPage project={tab.project} table={tab.table} form={tab.form} />;
-    default:
-      return <Home at={tabKey(tab)} />;
-  }
-}
-
 /** What the + says where it is pointed at: what it does, and the keys that do it too, where any are bound. */
 function newTabSaid(): string {
   const keys = boundTo('tab.new')[0]?.keys;
@@ -913,7 +802,10 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'table': {
       // What people call it, where it is called something beside its name (`called.ts`).
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
-      return { glyph: kindSign('table', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
+      const project = projects.value.find((p) => p.id === tab.project)?.name ?? tab.project;
+      const called = table?.title_chosen || table?.title || tab.name;
+      // Called as its project is, it is said once (card 1112: `nephilim nephilim`).
+      return { glyph: kindSign('table', 12), title: called.trim().toLowerCase() === project.trim().toLowerCase() ? project : `${project} ${called}` };
     }
     case 'analytics':
       return { glyph: kindSign('analytics', 12), title: `${analysedTitle(tab.project, tab.name)} analytics` };
@@ -953,7 +845,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'type':
       return { glyph: kindSign('type', 12), title: tab.name };
     case 'settings':
-      return { glyph: kindSign('gear', 12), title: 'Settings' };
+      return { glyph: kindSign('gear', 12), title: 'System' };
     case 'secrets':
       return { glyph: kindSign('secret', 12), title: 'Secrets' };
     case 'trash':
@@ -976,6 +868,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: kindSign('page', 12), title: fileName(tab.path) };
     case 'form':
       return { glyph: kindSign('form', 12), title: 'Form' };
+    case 'row':
+      return { glyph: kindSign('page', 12), title: rowTabTitle(tab) };
     case 'newest':
       // By the newest row's title as it was last read: the pin itself names only the table and the date. Drawn as the
       // page it opens (card 1014: never a letter a font may lack).

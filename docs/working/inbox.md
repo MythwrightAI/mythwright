@@ -206,7 +206,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   on it (`studio::history`'s `followed` and `named`, `named::paged`).
   `Topics::left_making` looks at every library's documents too.
 - **A library and its folders have no discussion**: `mw page discussion
-  shop-docs on` says each document has its own (`crates/cli/src/topics.rs`).
+  shop-docs on` says each document has its own (`crates/commanded/src/topics.rs`).
 - **Moving a document moves its file** (`topics::carried`, from
   `Topics::move_to`): under another page of its own library only (the
   library, a folder, a document), never under itself or to the top or into a
@@ -650,8 +650,24 @@ member views. Channels themselves are in `docs/working/channels.md`.
   document, one saves it (`leads` in `topiclive.ts`: the first by name of
   those here), as a page saves itself alone, saying the room and the
   version it saved (`live` of the save: `room`, `version`), and the room
-  then holds that text as its base; a save naming a room let go of (the
-  daemon started again since) changes nothing of the one there is now. A
+  then holds that text as its base, which a page joining goes from. A save
+  whose text holds steps of the page's own the room has not yet taken (a
+  choice put in, a summary removed, a save the room asked for: each sends
+  its steps and saves at once) says beside them what the document says at
+  that version (`live.text`: its own steps undone, `confirmedDoc` in
+  `collab.ts`), and that is the room's base; where that cannot be worked out
+  it names no version and the room keeps the text it had (card 1063: named
+  as the room's text, the text saved had a page that joined do those steps
+  again, and save what came of it; `chosentogether.mjs`). Waiting for the
+  steps to be taken first would not serve a room that takes none till it is
+  saved, nor a page that is leaving. The steps up to a save are kept a while (`KEPT_BEHIND`), so that a page still
+  behind the save is handed what it has not seen as any page behind is,
+  and is not told to join afresh (card 1005: told so, a page put the saved
+  text back over what it had typed, and its next save took the words out of
+  the document); a page that finds the room past it as it asks again sends
+  no steps at the version it has to be handed them (`catchUp`). A save
+  naming a room let go of (the daemon started again since) changes nothing
+  of the one there is now. A
   whole text saved by any other door (an agent's) is put together with the
   page's by that page's save, and what it came to is sent to the others as
   steps. Who is here, and where their cursors and selections are, is said
@@ -663,9 +679,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   through the steps taken since). Events of `topic.live.*` are no change of
   the topic (`topicOfEvent`), so nothing reads it again for them. Started
   again, the daemon has no rooms: a page that sends to one is told to join
-  afresh, saves what it shows first (put together with what was saved), and
+  afresh, saves what it shows first (put together with what was saved; a
+  save on its way is waited for, and what is typed meanwhile saved too), and
   carries on; so does a page whose steps from the room no longer go onto
-  what it has. `together.mjs` checks it with two people.
+  what it has. Where the room is from another text than what it saved, it
+  goes from the room's text, its base that text and never what it saved,
+  and the page that saves puts what was saved in as its own steps, so that
+  nothing it saved is taken out. `together.mjs` checks it with two people,
+  and `typedalone.mjs` two typing at once.
 - **Comments on chosen words of an article**, as Google Docs has them
   (`views/topicwords.tsx`, on what a library document's comments are made
   of: `anchored.ts`, `views/anchored.tsx`, `write/selected.ts`). Comment
@@ -712,7 +733,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the column itself change; a phone's width keeps it at the head's left.
   `toolsline.mjs` checks it.
 - **The tools line never wraps** (`FoldedTools` in `views/toolsfolded.tsx`,
-  the order in `toolsfold.ts` with its cases): measured as it is laid out,
+  the order in `toolsfold.ts` with its cases; measured and folded by
+  `useFolding` and `FoldMenu` in `views/foldrow.tsx`, which the composer's bar
+  uses too, see client.md): measured as it is laid out,
   what does not fit goes under "…" at the row's end, the block of code first
   and the rest from the row's end inward, Comment last of all; given more
   room, all are tried again. "…" opens a menu of what dropped (the kind of
@@ -726,7 +749,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   that nothing moves as the line comes and goes with the tools. The held head's
   ground is still the page's across its whole width. Since the row no longer
   grows with its room, `FoldedTools` watches the room it is laid in to try
-  every tool again. `toolsfolded.mjs` checks the ends by boxes.
+  every tool again where it grew (one that narrows is measured again, and more
+  drop: a room as wide as what is in it, letting all back as it narrowed,
+  never settled). `toolsfolded.mjs` checks the ends by boxes.
 - **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
   Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
   neither (`write/tooled.ts`).
@@ -781,7 +806,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   kept in this browser under their account (`threadfoldkept.ts`, at most
   400), by the thread's record and first comment, so the margin and the
   drawer fold together. The command `comment.fold` (no key of its own;
-  the palette, or one bound in Settings › Keys) turns the thread that has
+  the palette, or one bound in System › Hotkeys) turns the thread that has
   the keyboard or the card being written in. A press on a fold does not
   make its card the one written in. `threadfold.mjs` checks it.
 - A thread seen open (whole for being short, or opened) is not folded by what is said in it next, by

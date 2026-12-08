@@ -65,7 +65,7 @@ on a library's in the Pages panel and in a table's settings.
 {cli} table column <project> <table> <field>
 {cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off | --show-chart <json>|off
 {cli} table column <project> <table> <field> --kind <kind> [--of <a,b>] | --of <a,b> | --rename <option> --to <option>
-{cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --button <json>
+{cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --freed stays|ready | --button <json>
 {cli} table column <project> <table> <field> [--description <words>] [--describe <option>=<words>]... [--option-label <option>=<words>]...
 
 One column of a table, said as it is (its name, what it holds, and what
@@ -101,6 +101,10 @@ client changes it:
                   shown beside its word where there is room
   --blocked-start of a table's dependency, what moving a blocked card to
                   where cards are begun does
+  --freed         of a board's dependency, what becomes of a card in
+                  Backlog once the last card it waits on is done: `stays`
+                  (the usual) or `ready`, moved there by the factory's bot
+                  within what you may do, asked again each time
   --button        of a button somebody added, what a press does, as JSON;
                   a list of them for several side by side
 

@@ -16,6 +16,19 @@
 //! does what the text does, step for step.
 //!
 //! Each decision's key is the text's step's name.
+//!
+//! **Held one at a time where tests run after a merge** (version 2, card
+//! 766). The tests after a merge run in the project's folder, so a merge
+//! made while another card's tests run is seen by them: a card whose own
+//! work was sound was taken back for the work of the card merged before
+//! it. So where the row names `after`, a card's merge, its tests and its
+//! being taken back are done holding the project's one place to merge
+//! (`std/pool` with one place, `<project>:merging`, asked for as a wait
+//! and given back once the tests have said, or as the instance ends,
+//! however it ends): stopped anywhere, the place is the instance's still
+//! and is taken up with it. A row with no `after` asks for nothing and
+//! waits for nothing. Version 1 is the same without the hold, kept for
+//! what was begun under it.
 
 use behaviour::{Behaviour, Failed, Meta, View};
 use serde_json::{Value, json};
@@ -26,29 +39,48 @@ use crate::plan::{Plan, end, setting, text_at, view_of};
 pub const NAME: &str = "std/merge-each";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "Merges each card's branch as the card passes, one after another.";
-pub const VERSION: &str = "1";
+pub const VERSION: &str = "2";
+/// The version from before a merge with tests after it held the
+/// project's place to merge: what was begun under it goes on without.
+pub const UNHELD: &str = "1";
 
 pub struct MergeEach {
     meta: Meta,
+    /// Whether a merge with tests after it holds the project's place to merge.
+    holds: bool,
 }
 
 impl Default for MergeEach {
     fn default() -> MergeEach {
-        MergeEach { meta: meta() }
+        MergeEach { meta: meta(true), holds: true }
     }
 }
 
-/// The texts it does the work of, each with the version after its last:
-/// whatever names one of them (a stage's row from before the merge cells,
-/// a running tree that reached one) is given this under that name.
-pub const STANDS_IN: &[(&str, &str)] = &[("std/merge", "6"), ("std/pass-by-hand", "5")];
+/// The texts it does the work of, each with the version after its last,
+/// and whether that version holds the project's place to merge: whatever
+/// names one of them (a stage's row from before the merge cells, a running
+/// tree that reached one) is given this under that name. The first two
+/// are as they were before the hold, for what was begun under them.
+pub const STANDS_IN: &[(&str, &str, bool)] = &[
+    ("std/merge", "6", false),
+    ("std/pass-by-hand", "5", false),
+    ("std/merge", "7", true),
+    ("std/pass-by-hand", "6", true),
+];
 
 impl MergeEach {
+    /// The version before the hold ([`UNHELD`]).
+    pub fn unheld() -> MergeEach {
+        let mut meta = meta(false);
+        meta.version = UNHELD.into();
+        MergeEach { meta, holds: false }
+    }
+
     /// The same, called by the name and version of a text it stands in for.
-    pub fn standing_in(name: &str, version: &str) -> MergeEach {
-        let mut meta = meta();
+    pub fn standing_in(name: &str, version: &str, holds: bool) -> MergeEach {
+        let mut meta = meta(holds);
         (meta.name, meta.version) = (name.into(), version.into());
-        MergeEach { meta }
+        MergeEach { meta, holds }
     }
 }
 
@@ -58,7 +90,7 @@ impl Behaviour for MergeEach {
     }
 
     fn next(&self, view: &Value) -> Result<Value, Failed> {
-        Ok(next(&view_of(view)?))
+        Ok(next(&view_of(view)?, self.holds))
     }
 }
 
@@ -95,43 +127,48 @@ pub(crate) fn takes() -> Vec<behaviour::Setting> {
     ]
 }
 
-fn meta() -> Meta {
+fn meta(holds: bool) -> Meta {
+    let mut does: Vec<String> = [
+        "record.list",
+        "place.merge",
+        "place.gather",
+        "place.forward",
+        "place.clear",
+        "place.follows",
+        "place.changed",
+        "place.revert",
+        "review.verdict",
+        "board.get",
+        "board.add",
+        "text.put",
+        "board.move",
+        "actor.holds",
+        "channel.post",
+        "shell",
+    ]
+    .map(str::to_string)
+    .to_vec();
+    if holds {
+        does.push("instance.start".into());
+    }
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
         description: DESCRIPTION.into(),
         takes: takes(),
-        does: [
-            "record.list",
-            "place.merge",
-            "place.gather",
-            "place.forward",
-            "place.clear",
-            "place.follows",
-            "place.changed",
-            "place.revert",
-            "review.verdict",
-            "board.get",
-            "board.add",
-            "text.put",
-            "board.move",
-            "actor.holds",
-            "channel.post",
-            "shell",
-        ]
-        .map(str::to_string)
-        .to_vec(),
+        does,
         ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
         ..Meta::default()
     }
 }
 
-/// What is next for `view`.
-pub fn next(view: &View) -> Value {
+/// What is next for `view`; `holds` where a merge with tests after it
+/// holds the project's place to merge.
+pub fn next(view: &View, holds: bool) -> Value {
     let mut plan = Plan::new(view);
     let ended = match plan.by_hand() {
-        true => by_hand(&mut plan),
-        false => merge(&mut plan, None).map(|came| came.said()),
+        true => by_hand(&mut plan, holds),
+        false => merge(&mut plan, None, holds).map(|came| came.said()),
     };
     match ended {
         Some(said) => {
@@ -165,10 +202,24 @@ impl Came {
 }
 
 /// The card's branch merged, and what that came to: what `std/merge`
-/// does. `by` is who passed it by hand, where a person did.
-pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
-    let item = plan.text("item").to_string();
+/// does. `by` is who passed it by hand, where a person did. Where `holds`
+/// and the row names tests after a merge, all of it is done holding the
+/// project's place to merge, given back once it is done.
+pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>, holds: bool) -> Option<Came> {
     let merging = merging::read(plan)?;
+    let held = match holds {
+        true => merging::hold(plan, &merging)?,
+        false => None,
+    };
+    let came = merged(plan, by, &merging)?;
+    if let Some(pool) = held {
+        merging::give_back(plan, &pool)?;
+    }
+    Some(came)
+}
+
+fn merged(plan: &mut Plan<'_>, by: Option<&str>, merging: &merging::Merging) -> Option<Came> {
+    let item = plan.text("item").to_string();
     let (here, pass) = plan.columns();
     let message = deciding::templated::filled(
         &merging.message,
@@ -188,7 +239,7 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
             Ok(out) => (out.clone(), false, text_at(out, "/why").to_string()),
             Err(why) => (Value::Null, true, why),
         },
-        Some(into) => match merging::into_branch(plan, &item, into, &merging)? {
+        Some(into) => match merging::into_branch(plan, &item, into, merging)? {
             Ok(out) => (out, false, String::new()),
             Err(why) => (Value::Null, true, why),
         },
@@ -242,9 +293,9 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
         return None;
     }
     if came == "merged" && word == "on" {
-        merging::after(plan, &item, &merging, &mut result)?;
+        merging::after(plan, &item, merging, &mut result)?;
         if result.came == "on" {
-            result.to = merging::route(plan, &item, &merging)?;
+            result.to = merging::route(plan, &item, merging)?;
         }
     }
     Some(result)
@@ -316,7 +367,7 @@ fn fixed(plan: &mut Plan<'_>, item: &str) -> Option<bool> {
 
 /// A card a person passed, moving it on themselves: merged for them where
 /// they hold what merging takes, and said so where they do not.
-fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
+fn by_hand(plan: &mut Plan<'_>, held: bool) -> Option<Value> {
     let (item, project) = (plan.text("item").to_string(), plan.text("project").to_string());
     let (channel, actor) = (plan.text("channel").to_string(), plan.text("actor").to_string());
     let (from, to) = (plan.text("from").to_string(), plan.text("to").to_string());
@@ -374,7 +425,7 @@ fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
         return nothing();
     }
     let name = may.as_ref().ok().map(|out| text_at(out, "/name")).unwrap_or_default().to_string();
-    let came = merge(plan, Some(&name))?;
+    let came = merge(plan, Some(&name), held)?;
     if came.merged == "merged" {
         let branch =
             plan.view.done("merged").and_then(|done| done.ended()).map(|out| text_at(out, "/branch"));

@@ -369,7 +369,7 @@ long article's Contents are shown or hidden, and its **Typeface**: Sans,
 the client's own letters, or Serif, a book's, for an article's text, its
 headings and its title (a thread, its replies and the rest of the client
 keep their letters). Each is kept with your account and is the same on a
-library's documents; Settings has them under Appearance.
+library's documents; System has them under Appearance.
 
 ## History
 
@@ -489,7 +489,7 @@ which prints its id, and the line above is written into the text with
 
 ## Blocks of code and hidden tests
 
-Where running blocks is on (Settings › Code blocks, or `mw code on`), a
+Where running blocks is on (System › Code blocks, or `mw code on`), a
 block of code in a language the factory runs has **Run** under it, for
 whoever may change the page: it runs behind the wall with no network, held
 to the runner's time, memory and output, and what it printed is kept under
@@ -589,7 +589,7 @@ they show is fetched by the factory once, as the link is first written
 into a page of a wiki or a library's document, whoever writes it (a person
 in the client, a blueprint through its file action, an agent), and kept;
 never as a page is viewed, and nothing at all while the factory's setting
-to fetch icons and bookmarks is off (Settings, Links, for whoever manages
+to fetch icons and bookmarks is off (System, Links, for whoever manages
 the factory). Pressed, a link offers two ways at the pointer: **Open in a
 browser tab**, and **Open beside**, which shows the page in the drawer:
 the page itself, in a frame, where the site lets itself be framed (as the
@@ -887,7 +887,7 @@ nearest that way (to the nearest thing that way where none linked to it
 is), Enter opens its drawer, `o` its page, Escape closes the drawer and
 then chooses nothing, `/` goes to the filter (Enter there goes back to the
 graph at the first thing found), `d` switches 2D and 3D, `0` fits it to
-its room and `+` and `-` zoom. Each is a command, in Settings › Keys
+its room and `+` and `-` zoom. Each is a command, in System › Hotkeys
 under *On a graph or a chart*, to be bound again there; the same `+`,
 `-` and `0` zoom a chart where the keyboard is on its plot.
 

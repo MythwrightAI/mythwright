@@ -16,6 +16,11 @@
 //! another list that say the same in a cell (`counting`), and which rows
 //! say what is asked of some of their cells (`saying`).
 //!
+//! What it gives back is a step's output, which the runner keeps whole for
+//! as long as the run is kept: a step that reads a table to decide on a few
+//! of its rows names what it keeps (`only`), and the table itself is not
+//! kept round after round (card 1130).
+//!
 //! It knows nothing of what any table is for. What a figure means, and
 //! what is done about a row that says what another says, is whoever asks.
 //! The kernel stands on nothing here, the language included, so the two
@@ -253,7 +258,14 @@ pub struct Asked<'a> {
     /// What one cell says over the rows that say something, by the name
     /// each list is given: `{ of: <cell>, saying: { ... } }`.
     pub gathering: Option<&'a Map<String, Value>>,
+    /// The only things given back, by name (`chosen`, `count`, ...): what a
+    /// step keeps of the table it read, where it keeps less than all of it.
+    pub only: Option<&'a Value>,
 }
+
+/// Everything [`read`] gives back, by name: what `only` may name.
+pub const GIVES: &[&str] =
+    &["rows", "ids", "count", "gone", "went", "again", "sum", "those", "others", "chosen", "gathered"];
 
 /// What a row is to say in a cell to be one of those asked for.
 enum Wanted<'a> {
@@ -263,24 +275,31 @@ enum Wanted<'a> {
     Not(&'a Value),
     /// Any one of these.
     In(&'a [Value]),
+    /// Text that begins with this.
+    Starts(&'a str),
     /// Something, or nothing.
     Said(bool),
 }
 
 /// What `saying` asks of one cell: a value, `{ not: <value> }`,
-/// `{ in: [<value>, ...] }` for any one of those, or `{ said: true }` (or
-/// `false`). Anything else that looks like one of those and is not is
-/// refused: nothing is guessed at.
+/// `{ in: [<value>, ...] }` for any one of those, `{ starts: <text> }` for
+/// text that begins with it, or `{ said: true }` (or `false`). Anything
+/// else that looks like one of those and is not is refused: nothing is
+/// guessed at.
 fn wanted<'a>(cell: &str, asked: &'a Value) -> Result<Wanted<'a>, String> {
     let Some(form) = asked.as_object() else { return Ok(Wanted::Is(asked)) };
+    if let (1, Some(Value::String(begins))) = (form.len(), form.get("starts")) {
+        return Ok(Wanted::Starts(begins));
+    }
     match (form.len(), form.get("not"), form.get("said"), form.get("in")) {
         (1, Some(value), None, None) => Ok(Wanted::Not(value)),
         (1, None, Some(Value::Bool(flag)), None) => Ok(Wanted::Said(*flag)),
         (1, None, None, Some(Value::Array(any))) => Ok(Wanted::In(any)),
         _ => Err(format!(
             "`saying` says of a cell what a row is to say in it: a value, `{{ not: <value> }}` for anything \
-             else, `{{ in: [<value>, ...] }}` for any one of those, or `{{ said: true }}` for something and \
-             `{{ said: false }}` for nothing; of `{cell}` it says {asked}"
+             else, `{{ in: [<value>, ...] }}` for any one of those, `{{ starts: <text> }}` for text that begins \
+             with it, or `{{ said: true }}` for something and `{{ said: false }}` for nothing; of `{cell}` it \
+             says {asked}"
         )),
     }
 }
@@ -304,6 +323,7 @@ fn says(value: Option<&Value>, wanted: &Wanted<'_>) -> bool {
         Wanted::Is(this) => value == Some(*this),
         Wanted::Not(this) => value != Some(*this),
         Wanted::In(any) => value.is_some_and(|value| any.contains(value)),
+        Wanted::Starts(begins) => value.and_then(Value::as_str).is_some_and(|text| text.starts_with(begins)),
         Wanted::Said(something) => *something != nothing,
     }
 }
@@ -487,8 +507,31 @@ pub fn read(
             .collect();
         gathered.insert(name.clone(), json!(values));
     }
-    Ok(json!({
+    let given = json!({
         "rows": rows, "ids": ids, "count": ids.len(), "gone": gone, "went": gone.len(), "again": again,
         "sum": sum, "those": those, "others": others, "chosen": chosen, "gathered": gathered,
-    }))
+    });
+    match asked.only {
+        None => Ok(given),
+        Some(only) => kept_only(given, only),
+    }
+}
+
+/// Of what [`read`] gives, only what `only` names: a list of [`GIVES`].
+fn kept_only(mut given: Value, only: &Value) -> Result<Value, String> {
+    let wrong = || {
+        format!(
+            "`only` names what is given back, a list of any of {}; it says {only}",
+            GIVES.iter().map(|one| format!("`{one}`")).collect::<Vec<_>>().join(", ")
+        )
+    };
+    let names = only.as_array().ok_or_else(wrong)?;
+    let mut kept = Map::new();
+    for name in names {
+        let name = name.as_str().filter(|name| GIVES.contains(name)).ok_or_else(wrong)?;
+        if let Some(value) = given.get_mut(name).map(Value::take) {
+            kept.insert(name.to_string(), value);
+        }
+    }
+    Ok(Value::Object(kept))
 }

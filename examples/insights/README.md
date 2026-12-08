@@ -50,6 +50,11 @@ waited for main, and when it was installed where the Deployments table
 says. A contract changed is set again with the same command: it is the
 pipeline's next version, kept with who set it.
 
+The shaping reads only the rows it decides on: the train its release names
+and the installs of that release, never either table whole, so a round keeps
+a few rows and not the table (card 1130). A factory that loaded it before
+has the new text once it is loaded again with the same command.
+
 To use tables of other names, change `fills` (and `trains` and
 `deployments` in `[shape] with`, which the shaping reads). For a number of
 days since a day of yours, a column a chart can place over time, add
@@ -101,10 +106,11 @@ pipeline's first step shows it, with the device whose key said it.
 | `built` | what it built: a crate, a program, `everything` |
 | `seconds` | how long it took; its row also says it as `took` (`3 min 21 s`) |
 | `result` | `passed` (green) or `failed` (red), the colours its contract declares them in (`colours`) |
-| `date`, `began` | the day (`2026-11-30`) and the time of day (`3:04:05 PM CET`) it began |
+| `date`, `began` | the day (`2026-11-30`) and the time of day (`3:04:05 PM CET`) it began; `date` may carry its time (`2026-11-30T15:04:05+01:00`), and the table then sorts by it |
 | `worktree` | the checkout it ran in, by name; the title is `<kind> <built> · <worktree>` |
 | `where`, `whose`, `branch`, `commit`, `lane`, `run`, `command`, `load`, `log` | as they are |
 | `card` | the card it was for |
+| `warmth` | `warm` or `cold`: whether a measured build found its own earlier artifacts or built everything, as `cargo xtask build-times` reads it from cargo (the `warmth` of its line of `docs/build-history.csv`). Builds measured from the one and the other are not alike, and its title ends with it. Anything else is left out: a build that does not say, and every row from before the column, stays empty, which is not cold. A table kept from before is given the column when `build-times.toml` is set again |
 
 **`release.installed`**: a release was installed. A row of Deployments,
 and the train of that commit is marked installed.
@@ -117,7 +123,7 @@ and the train of that commit is marked installed.
 | `subject` | the commit's subject |
 | `result` | `up` (green) or `failed` (red) |
 | `seconds` | how long it took |
-| `at` | when, as words: the row's title |
+| `at` | when, a date with its time (`2026-12-01T18:17:00+01:00`): the row's `at`, which the table sorts by, and its title in words (`Dec 1, 6:17 PM`) |
 | `branch`, `address`, `environment` | where it came from and went |
 
 **`train.landed`**: the release branch moved. The train's row is added,
@@ -127,14 +133,30 @@ kept, and the cards it names are added to the row's.
 | Field | What it is |
 |---|---|
 | `release` | the short id it moved to: the row's key |
-| `landed`, `first_commit` | when it landed and when its first commit was made, as words |
+| `landed`, `first_commit` | when it landed and when its first commit was made, each a date with its time (`2026-12-07T18:17:00+01:00`), which the table sorts and charts by; the title says when it landed in words |
 | `commits` | how many commits it brought |
 | `cards` | the cards it brought |
 | `subjects` | the commits' subjects |
 | `to_release_seconds` | from the first commit to landing; worded as `to_release`, and in hours |
 | `on_main` | `yes` or `no` |
 | `to_main_seconds` | from the first commit to main; worded as `to_main`, and in hours |
-| `installed` | when it was installed, where the Deployments table does not say |
+| `installed` | when it was installed, a date with its time, where the Deployments table does not say |
+
+A time that is not a date with its time (`Dec 1, 6:17 PM`) is no date: it
+is left out of the row, said, and the rest of the row is written.
+`to_release` and `to_main` are words to read (`1 d 1 h`); `to_release_hours`
+and `to_main_hours` are the same as numbers, to sort and chart by.
+
+### A table kept while its times were words
+
+Until card 1093 a train's times were words (`Dec 7, 6:17 PM CET`), so its
+table sorted them as words. Set the contracts again over such a table and
+it is given what it lacks (Deployments' `at`), and each column of words now
+a date stays words, said so, while a row says words: those rows read as
+they did. Say the trains again with their times as dates (a train's row is
+found by its release, so it is changed and not added), and the installs,
+then set `merge-trains.toml` again: each column whose rows are all dates is
+made one, and said so.
 
 ## Say one
 

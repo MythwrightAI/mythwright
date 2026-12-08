@@ -70,6 +70,8 @@ pub const KEPT: Prompt = prompt!("docs/kept.md", takes: ["documents"], needs: []
 pub const DOC_FILE: Prompt = prompt!("docs/file.md", takes: ["title", "path", "project", "cli"], needs: []);
 pub const DOC_RECORD: Prompt =
     prompt!("docs/record.md", takes: ["title", "doc", "project", "cli"], needs: []);
+pub const DOC_TABLE: Prompt =
+    prompt!("docs/table.md", takes: ["title", "table", "project", "cli"], needs: []);
 pub const ATTACHED: Prompt = prompt!("docs/attached.md", takes: ["card", "attached"], needs: []);
 pub const ATTACHMENT: Prompt =
     prompt!("docs/attachment.md", takes: ["name", "media", "size", "who", "cli", "id"], needs: []);
@@ -88,6 +90,11 @@ pub const UNWORKED: Prompt = prompt!("card/unworked.md", takes: [], needs: []);
 pub const UNSAID: Prompt = prompt!("card/unsaid.md", takes: [], needs: []);
 pub const UNHAPPENED: Prompt = prompt!("card/unhappened.md", takes: [], needs: []);
 pub const UNCOMMENTED: Prompt = prompt!("card/uncommented.md", takes: [], needs: []);
+
+// What a channel to make an extension in is opened with (`channelled`'s `extending`, card 1123): what the factory's
+// conductor says there for the person, and what it tells the agent the channel is for.
+pub const EXTENSION_EXPLAINED: Prompt = prompt!("conductor/extension.md", takes: ["product", "cli", "name", "agent", "person", "guide"], needs: []);
+pub const EXTENSION_ASKED: Prompt = prompt!("conductor/extension-asked.md", takes: ["product", "cli", "name", "agent", "person", "guide"], needs: []);
 
 /// Every one of them, but those told on a page, which are the pages' (`agents::prompts::every`).
 pub const PROMPTS: &[Prompt] = &[
@@ -135,6 +142,7 @@ pub const PROMPTS: &[Prompt] = &[
     KEPT,
     DOC_FILE,
     DOC_RECORD,
+    DOC_TABLE,
     ATTACHED,
     ATTACHMENT,
     IN_COLUMN,
@@ -149,4 +157,6 @@ pub const PROMPTS: &[Prompt] = &[
     UNSAID,
     UNHAPPENED,
     UNCOMMENTED,
+    EXTENSION_EXPLAINED,
+    EXTENSION_ASKED,
 ];

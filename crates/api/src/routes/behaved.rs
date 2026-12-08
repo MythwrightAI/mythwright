@@ -7,7 +7,8 @@
 //! A behaviour may be loaded for one project (`project`), under a name of
 //! its own or of one that ships: it is then what begins there under that
 //! name, and other projects go on with what they had. What stands there
-//! goes on with what it runs until it is applied again by hand (`take`),
+//! goes on with what it runs until it is applied again by hand (`take`,
+//! `channelled`'s route, as `told::taken` takes),
 //! and what runs a version goes on with it; taken away, the name finds
 //! what ships again for what begins from then.
 //!
@@ -38,7 +39,6 @@ pub fn routes() -> Router<App> {
         .route("/blueprints/{name}/try", post(tried))
         .route("/blueprints/{name}/source", get(source))
         .route("/projects/{id}/blueprints", get(ran))
-        .route("/projects/{id}/blueprints/{name}/take", post(take))
 }
 
 /// Which project a request is for, where it is for one.
@@ -349,43 +349,6 @@ async fn tried(
     let found =
         app.engine.behaviour_found(project, &name, asked.version.as_deref()).map_err(Error::not_found)?;
     Ok(Json(modules::kept::asked(found, &view).await?))
-}
-
-/// Applies again, by hand, every instance of `name` that stands in a
-/// project and runs another version than what its name finds there now:
-/// each takes what begins there under the name (the project's own loaded
-/// since, or what ships once that is taken away), as `apply --instance
-/// <id> --take` does one. What is started for one piece of work, and so
-/// ends with it, is left with what it began with.
-async fn take(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path((project, name)): Path<(String, String)>,
-) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
-    app.studio.projects.get(&project).await?;
-    let found = app.engine.behaviour_found(Some(&project), &name, None).map_err(Error::not_found)?;
-    let now = behaviour::named(&name, &found.meta().version);
-    let filter = ProcessFilter {
-        project: Some(project.clone()),
-        live_only: true,
-        limit: READ,
-        ..ProcessFilter::default()
-    };
-    let mut took = Vec::new();
-    for one in app.engine.processes(filter).await? {
-        let Some((of, version)) = behaviour::of_source(&one.source) else { continue };
-        if of != name || behaviour::named(of, version) == now {
-            continue;
-        }
-        let stands = app.engine.behaviour_meta(&one.source).is_some_and(|meta| !meta.hears.is_empty());
-        if !stands {
-            continue;
-        }
-        let applied = app.engine.apply_again(&one.id, who.clone(), false, true).await?;
-        took.push(json!({ "id": one.id, "key": one.key, "was": version, "took": applied.took, "changed": applied.changed }));
-    }
-    Ok(Json(json!({ "project": project, "name": name, "version": found.meta().version, "instances": took })))
 }
 
 /// How many of a project's instances are read for its behaviours, and how

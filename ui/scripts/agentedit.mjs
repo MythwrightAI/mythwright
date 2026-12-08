@@ -8,7 +8,7 @@
 //   daemon's sentence of what the change comes to said over the form's
 //   foot, and what was changed held by the daemon (what it is told,
 //   emptied too, its repository, the web, what it may ask);
-// - one of a fleet's: its row of the fleet's agents in the row form,
+// - one of a fleet's: its row of the fleet's agents, its properties changed in place,
 //   said over it to be where its settings are;
 // - one from outside: what it may ask and its project, moved and held by
 //   the daemon;
@@ -250,9 +250,10 @@ try {
   expect(`its settings said to be its fleet row's, got "${rowSaid}"`, rowSaid.includes("This agent's settings are its fleet row's") && rowSaid.includes('shop-agents-'));
   await page.locator('.drawer-head .about-mark-press').click();
   await page.locator('.drawer-head .about-mark-said').waitFor({ state: 'detached' });
-  await drawer(page).locator('.agent-setup .form').waitFor();
-  const values = await drawer(page).locator('.agent-setup .form input, .agent-setup .form textarea').evaluateAll((all) => all.map((one) => one.value));
-  expect(`the row's own form, with what its row says, got ${JSON.stringify(values)}`, values.includes('worker'));
+  // Its row's own properties, each changed in place as any row's are (card 1131).
+  await drawer(page).locator('.agent-setup .row-props').waitFor();
+  const values = await drawer(page).locator('.agent-setup .row-props .doc-prop > dd').allInnerTexts();
+  expect(`the row's own properties, with what its row says, got ${JSON.stringify(values)}`, values.map((one) => one.trim()).includes('worker'));
   await held(page, 'a fleet agent');
   await putAway(page);
 

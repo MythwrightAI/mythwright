@@ -1,0 +1,44 @@
+//! Half of the command line's families of commands, as `cli` calls them:
+//! channels and what is said to somebody (`channels`, `inbox`, `followed`,
+//! `follows`, `noticed`, `pinned`, `workspaces`), packages, sign-ins,
+//! external agents and devices (`extensions`, `signins`, `external`,
+//! `devices`), a project's environments and flags (`environs`,
+//! `flagged`), blueprints, runs and comparisons (`behaved`, `ran`,
+//! `compare`), pages and the design library (`topics`, `designed`), and
+//! elevating (`elevated`); with the client every command asks the daemon
+//! through (`client`, `joined`, `profiled`) and what every command prints
+//! and asks with (`shown`).
+//!
+//! They came out of `cli` when that crate was at its ceiling (card 1134).
+//! `cli` keeps the program, the daemon, the words of `act` and the rest of
+//! the families, and offers each module here under the name it had
+//! (`cli`'s `crate::client`, …), so nothing that calls them changed. A new
+//! family of commands that needs nothing of the daemon's own code may go
+//! here.
+
+// How the command line reads its words (`manual::args`), under the name every family here says it by.
+use manual::args;
+
+pub mod behaved;
+pub mod channels;
+pub mod client;
+pub mod compare;
+pub mod designed;
+pub mod devices;
+pub mod elevated;
+pub mod environs;
+pub mod extensions;
+pub mod external;
+pub mod flagged;
+pub mod followed;
+pub mod follows;
+pub mod inbox;
+pub mod joined;
+pub mod noticed;
+pub mod pinned;
+pub mod profiled;
+pub mod ran;
+pub mod shown;
+pub mod signins;
+pub mod topics;
+pub mod workspaces;

@@ -19,7 +19,10 @@
 //! them where every word
 //! its rows hold is the id of one, so that what was written goes on
 //! meaning what it meant and is followed to what it names. Nothing a
-//! row holds is changed for that.
+//! row holds is changed for that. So too words now declared a date (a
+//! merge train's Landed, filled by a pipeline whose contract came to say
+//! so, card 1093) are made one where every row's words are a date, as
+//! said again since; otherwise they stay words, and that is said.
 //!
 //! It is given the same way the words its history is said in that its
 //! declaration now has and it lacks, each by the event (or the field of
@@ -89,8 +92,26 @@ impl Collections {
         &self,
         project: &str,
         name: &str,
+        declared: (&Value, &Value),
+        by: &str,
+    ) -> Result<Grown> {
+        self.grown(project, name, declared, by, true).await
+    }
+
+    /// The same, asked by whoever is told at once what it was given (a
+    /// pipeline set again, `settings::fills`): nothing is owed to be said
+    /// of it at the next start.
+    pub async fn grow_told(&self, project: &str, name: &str, declared: &Value, by: &str) -> Result<Grown> {
+        self.grown(project, name, (declared, &Value::Null), by, false).await
+    }
+
+    async fn grown(
+        &self,
+        project: &str,
+        name: &str,
         (declared, worded): (&Value, &Value),
         by: &str,
+        owed: bool,
     ) -> Result<Grown> {
         let Some(table) = self.find(project, name).await? else { return Ok(Grown::default()) };
         // Nothing declared of its fields asks only for the rules of its history.
@@ -120,6 +141,19 @@ impl Collections {
         let mut retyped = Vec::new();
         let mut kept = Vec::new();
         for field in fields.iter().filter(|field| listed(field)) {
+            if field.kind == "date" {
+                match self.misfit(&table, field).await? {
+                    0 => retyped.push(field.clone()),
+                    left => kept.push((
+                        field.name.clone(),
+                        format!(
+                            "{left} record(s) hold words that are not a date (as 2026-11-30, or 2026-11-30T18:17+01:00 \
+                             with its time): it stays words until they are said again as dates"
+                        ),
+                    )),
+                }
+                continue;
+            }
             let Some(of) = field.points_at() else { continue };
             if let Err(why) = self.pointing(project, name, std::slice::from_ref(field)).await {
                 kept.push((field.name.clone(), why.to_string()));
@@ -244,7 +278,7 @@ impl Collections {
             let source = Source::default().taking(reads.as_deref());
             writing.say("collection.grown", source, said.clone())?;
             // The colours a choice is drawn in are no news for whoever reads the project.
-            if noted {
+            if noted && owed {
                 writing.keep(OWED, &owed_key(&project_at, &name_at), &said)?;
             }
             Ok(Grown { given: names, retyped: retyped_now, worded, kept: Vec::new() })
@@ -264,9 +298,10 @@ impl Collections {
 /// Whether `kept` holds words of the kind that a field naming records
 /// as `now` was declared before it named them: a list of words of
 /// several (`records`, a card's `after`), and words of one (`record`, a
-/// card's `part_of`, once the feature it came of).
+/// card's `part_of`, once the feature it came of); or words that are now
+/// declared a date.
 fn once_words(kept: &Field, now: &str) -> bool {
-    matches!((kept.kind.as_str(), now), ("list", "records") | ("text", "record"))
+    matches!((kept.kind.as_str(), now), ("list", "records") | ("text", "record") | ("text", "date"))
 }
 
 /// The rules of `declared` that `held` has none of for the same event.

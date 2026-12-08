@@ -61,6 +61,66 @@ fn asked(behaviour: &dyn Behaviour, view: &View) -> Value {
     answer
 }
 
+/// What the project's pool says as it gives a place to whoever waits.
+fn granted() -> Value {
+    json!({ "event": { "topic": "pool.granted", "data": { "pool": "shop:merging", "to": "i-1", "waited": false } } })
+}
+
+#[test]
+fn a_merge_with_tests_after_it_holds_the_projects_place_to_merge_from_before_it_merges_until_its_tests_have_said()
+ {
+    let row = || ended("row", "record.list", stages(json!({ "after": "make test", "after_fail": "revert" })));
+    let view = |done| View { about: card_about(), done, ..View::default() };
+    // The project's pool of one place stood up, and a place asked for as
+    // the wait for it begins: nothing is merged before it is given.
+    let answer = asked(&MergeEach::default(), &view(vec![row()]));
+    assert_eq!(decided(&answer), ["row record.list", "merging instance.start"], "{answer}");
+    let stands = &answer["do"][1]["with"];
+    assert_eq!(stands["blueprint"], "std/pool@10");
+    assert_eq!(stands["key"], "merging");
+    assert_eq!(stands["params"], json!({ "name": "shop:merging", "project": "shop", "limit": 1 }));
+    let stood = ended("merging", "instance.start", json!({}));
+    let answer = asked(&MergeEach::default(), &view(vec![row(), stood.clone()]));
+    assert_eq!(decided(&answer).last().unwrap(), "held wait", "{answer}");
+    let wait = &answer["do"][2]["with"];
+    assert_eq!(wait["event"], "pool.granted");
+    assert_eq!(wait["say"], json!({ "topic": "pool.asked", "pool": "shop:merging", "about": "shop-1" }));
+    let held = ended("held", "wait", granted());
+    let answer = asked(&MergeEach::default(), &view(vec![row(), stood, held]));
+    assert_eq!(decided(&answer).last().unwrap(), "merged place.merge", "{answer}");
+
+    // A branch that no longer merges goes back, and gives the place back first.
+    let conflict = ended("merged", "place.merge", json!({ "came": "conflict", "begun": true, "files": [] }));
+    let back =
+        ended("then", "review.verdict", json!({ "word": "back", "says": "put it right", "behind": true }));
+    let mut done = vec![
+        row(),
+        ended("merging", "instance.start", json!({})),
+        ended("held", "wait", granted()),
+        conflict,
+        back,
+    ];
+    let answer = asked(&MergeEach::default(), &view(done.clone()));
+    let freed = &answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((freed["key"].clone(), freed["do"].clone()), (json!("given-back"), json!("emit")), "{answer}");
+    assert_eq!(freed["with"], json!({ "topic": "pool.released", "pool": "shop:merging", "as": "" }));
+    done.push(ended("given-back", "emit", json!({})));
+    assert_eq!(decided(&asked(&MergeEach::default(), &view(done))), ["end back"]);
+
+    // As it was before the hold (version 1, and the texts' versions it
+    // stood in for then), nothing is asked for: what was begun under it
+    // goes on as it was begun.
+    let answer = asked(&MergeEach::unheld(), &view(vec![row()]));
+    assert_eq!(decided(&answer), ["row record.list", "merged place.merge"], "{answer}");
+    assert_eq!(MergeEach::unheld().meta().version, "1");
+    for (name, version, holds) in behaviours::merge_each::STANDS_IN {
+        let each = MergeEach::standing_in(name, version, *holds);
+        let answer = asked(&each, &view(vec![row()]));
+        let next = if *holds { "merging instance.start" } else { "merged place.merge" };
+        assert_eq!(decided(&answer)[1], next, "{name}@{version}");
+    }
+}
+
 #[test]
 fn each_card_is_merged_as_the_text_merges_it_step_by_step() {
     let each = MergeEach::default();
@@ -137,6 +197,8 @@ fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
     let through = |row: Value, ran: Value| {
         vec![
             ended("row", "record.list", stages(row)),
+            ended("merging", "instance.start", json!({})),
+            ended("held", "wait", granted()),
             ended("merged", "place.merge", json!({ "came": "merged" })),
             ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })),
             ended("follows", "place.follows", json!({ "reverts": [], "again": [] })),
@@ -148,8 +210,11 @@ fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
     let view = |done| View { about: card_about(), done, ..View::default() };
     let reverting = json!({ "after": "make test", "after_fail": "revert" });
     let mut done = through(reverting.clone(), failed.clone());
-    assert_eq!(decided(&asked(&each, &view(done.clone())))[6], "undone place.revert");
+    assert_eq!(decided(&asked(&each, &view(done.clone())))[8], "undone place.revert");
     done.push(ended("undone", "place.revert", json!({ "came": "reverted" })));
+    // Taken back, the project's place to merge is given back, and then it ends.
+    assert_eq!(decided(&asked(&each, &view(done.clone()))).last().unwrap(), "given-back emit");
+    done.push(ended("given-back", "emit", json!({})));
     let answer = asked(&each, &view(done));
     assert_eq!(answer["end"], "back", "{answer}");
     assert!(answer["said"]["says"].as_str().unwrap().contains("1 failed"), "{answer}");
@@ -159,10 +224,10 @@ fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
     let carding = json!({ "after": "make test" });
     let mut done = through(carding.clone(), failed);
     let answer = asked(&each, &view(done.clone()));
-    assert_eq!(decided(&answer)[6..], ["fix-title text.put", "fix-body text.put"], "{answer}");
+    assert_eq!(decided(&answer)[8..], ["fix-title text.put", "fix-body text.put"], "{answer}");
     let with = json!({ "command": "make test", "item": "shop-1", "words": "1 failed" });
-    assert_eq!(answer["do"][6]["with"]["parts"], json!([{ "from": "merge/fix-title.md", "with": with }]));
-    assert_eq!(answer["do"][7]["with"]["parts"], json!([{ "from": "merge/fix-body.md", "with": with }]));
+    assert_eq!(answer["do"][8]["with"]["parts"], json!([{ "from": "merge/fix-title.md", "with": with }]));
+    assert_eq!(answer["do"][9]["with"]["parts"], json!([{ "from": "merge/fix-body.md", "with": with }]));
     done.push(ended("fix-title", "text.put", json!({ "text": "Fix shop-1", "said": true })));
     done.push(ended("fix-body", "text.put", json!({ "text": "It broke:\n1 failed", "said": true })));
     let answer = asked(&each, &view(done));
@@ -171,7 +236,10 @@ fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
     assert_eq!(added["fields"]["fixes"], json!(["shop-1"]));
     assert_eq!((&added["title"], &added["body"]), (&json!("Fix shop-1"), &json!("It broke:\n1 failed")));
     let passed = json!({ "code": 0, "stdout": "", "stderr": "" });
-    assert_eq!(decided(&asked(&each, &view(through(carding, passed)))), ["end on"]);
+    let mut done = through(carding, passed);
+    assert_eq!(decided(&asked(&each, &view(done.clone()))).last().unwrap(), "given-back emit");
+    done.push(ended("given-back", "emit", json!({})));
+    assert_eq!(decided(&asked(&each, &view(done))), ["end on"]);
 }
 
 #[test]
@@ -185,6 +253,8 @@ fn a_check_after_a_merge_that_never_exits_is_begun_again_as_often_as_the_row_say
     let through = |row: Value, ran: Vec<Done>| {
         let mut done = vec![
             ended("row", "record.list", stages(row)),
+            ended("merging", "instance.start", json!({})),
+            ended("held", "wait", granted()),
             ended("merged", "place.merge", json!({ "came": "merged" })),
             ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })),
             ended("follows", "place.follows", json!({ "reverts": [], "again": [] })),
@@ -204,8 +274,8 @@ fn a_check_after_a_merge_that_never_exits_is_begun_again_as_often_as_the_row_say
     // Once, where the row says so: what it said is what failed.
     let once = json!({ "after": "make test", "rerun_most": 1 });
     let answer = asked(&each, &through(once, vec![cut("after")]));
-    assert_eq!(decided(&answer)[6..], ["fix-title text.put", "fix-body text.put"], "{answer}");
-    assert_eq!(answer["do"][6]["with"]["parts"][0]["with"]["words"], "it was cut off");
+    assert_eq!(decided(&answer)[8..], ["fix-title text.put", "fix-body text.put"], "{answer}");
+    assert_eq!(answer["do"][8]["with"]["parts"][0]["with"]["words"], "it was cut off");
 }
 
 #[test]

@@ -141,7 +141,7 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/routes/iconed.rs",
+        "crates/paging/src/iconed.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,
         "what fetches a site's icon once a link to it is written into a page or a library's document (cards 963, \
@@ -149,7 +149,7 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          as the daemon, and hands nothing on but whether a site gave an icon, said to whoever manages the factory",
     ),
     (
-        "crates/api/src/routes/bookmarked.rs",
+        "crates/paging/src/bookmarked.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,
         "what fetches a bookmarked page once its bookmark is written into a page or a library's document (cards 967, \

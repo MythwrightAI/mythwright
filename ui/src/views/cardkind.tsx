@@ -1,9 +1,11 @@
 // What a card's face says of what it is and what it is part of: its kind, in the colour the kind is drawn in, the
 // release it goes out in (`releasing.ts`), the card it is part of by its title, and of a card that others are part of,
-// how many of them are done ("1 of 2 done", by the board's finished column, its last).
+// how many of them are done ("1 of 2 done", by the board's finished column, its last), and of a closed card in that
+// column why it was closed where it was not completed (`closing.ts`: Not planned, Duplicate of shop-3).
 // Nothing where it is of no kind, goes out in no release and nothing is part of it, so that a card that says none of
 // them keeps no line for it.
 
+import { closedOf, closedSaid } from '../closing.ts';
 import { cardKind, parentOf, partsOf, progressSaid } from '../kinds.ts';
 import { cardRelease, stateSaid } from '../releasing.ts';
 import type { Row } from '../table.ts';
@@ -17,7 +19,7 @@ interface Card {
 
 /** Whether a card has anything for this line to say. */
 export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: string | undefined, releases: Row[] = []): boolean {
-  return cardKind(card.more, kinds) !== null || cardRelease(card.more, releases) !== null || parentOf(card.more) !== null || partsOf(card.id, cards, finished).parts.length > 0;
+  return cardKind(card.more, kinds) !== null || cardRelease(card.more, releases) !== null || parentOf(card.more) !== null || partsOf(card.id, cards, finished).parts.length > 0 || closedSaid(closedOf(card), card.status, finished) !== null;
 }
 
 /**
@@ -33,9 +35,15 @@ export function CardKind({ card, kinds, releases = [], cards = [], finished, par
   const progress = progressSaid(parts);
   // What it is part of, by its title, where that is a card of the board.
   const parent = named !== undefined ? named : cards.find((one) => one.id === parentOf(card.more));
-  if (!kind && !release && !progress && !parent) return null;
+  const closed = closedSaid(closedOf(card), card.status, finished);
+  if (!kind && !release && !progress && !parent && !closed) return null;
   return (
     <span class="row card-kind">
+      {closed && (
+        <span class="badge plain card-closed" data-closed={closedOf(card)?.reason} title={`Closed as ${closed.toLowerCase()}`}>
+          {closed}
+        </span>
+      )}
       {kind && (
         <span class={`tag tag-${kind.tag} tag-small`} data-kind={kind.id} title={`Of kind ${kind.title}`}>
           {kind.title}

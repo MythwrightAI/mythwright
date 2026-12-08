@@ -32,12 +32,15 @@
 
 pub mod addresses;
 mod arranged;
+mod captured;
 pub mod events;
 pub mod frames;
 mod http;
 pub mod insights;
 pub mod measuring;
 mod resolved;
+pub mod servicekeys;
+pub mod telemetry;
 mod templateroutes;
 pub mod tree;
 pub mod typefile;

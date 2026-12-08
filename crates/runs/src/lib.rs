@@ -39,12 +39,19 @@
 //! stops are under way ([`stops`]), what a stop by name is to leave be
 //! ([`unless`]), and what the steps of a run left under way come to
 //! ([`left`]).
+//!
+//! And where an ended run's steps go once it is older than its project
+//! keeps runs whole, and are read back from ([`archive`]).
 
+pub mod acted;
 pub mod address;
 pub mod apart;
+pub mod applying;
+pub mod archive;
 pub mod asked;
 pub mod beside;
 pub mod copy;
+pub mod decided;
 pub mod delivery;
 pub mod expr;
 pub mod handed;
@@ -65,15 +72,18 @@ pub mod received;
 mod runs;
 mod schema;
 pub mod sink;
+pub mod stepped;
 pub mod stops;
 mod store;
 mod supervised;
+pub mod supervisors;
 mod together;
 pub mod track;
 pub mod turns;
 pub mod unless;
 mod upgraded;
 pub mod whole;
+pub mod words;
 pub mod written;
 
 pub use hands::Hands;

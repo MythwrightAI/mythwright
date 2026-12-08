@@ -335,8 +335,8 @@ try {
     await page.getByRole('menu').waitFor();
   };
   await workMenu();
-  const lines = await page.getByRole('menu').getByRole('menuitem').allInnerTexts();
-  expect(`a group's menu to offer a new channel first, got ${lines.join(', ')}`, lines.join(',') === 'New channel…,Rename…,Remove group');
+  const lines = (await page.getByRole('menu').getByRole('menuitem').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
+  expect(`a group's menu to offer a new channel first, and its removal to say its channels stay, got ${lines.join(', ')}`, lines.join(',') === 'New channel…,Rename…,Remove group its channels stay');
   await choose('New channel…');
   const making = page.getByRole('dialog');
   await making.getByText('New channel', { exact: true }).waitFor();

@@ -913,6 +913,7 @@ impl Handler {
             started: journal.now_ms(),
             finished: None,
             steps: Vec::new(),
+            archived: None,
         };
         let id = run.id.clone();
         let store = &self.engine.inner.store;

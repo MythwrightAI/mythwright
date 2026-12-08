@@ -56,7 +56,9 @@ try {
   const docs = join(data, 'projects', 'shop', 'docs');
   await rm(docs, { recursive: true, force: true });
   await mkdir(docs, { recursive: true });
-  await writeFile(join(docs, 'hours.md'), '# Opening hours\n\nNine to five, most days.\n');
+  // Long enough that the drawer scrolls it, for what is held at its top (card 1073).
+  const days = Array.from({ length: 40 }, (_, nth) => `Week ${nth + 1}: as the week before.`).join('\n\n');
+  await writeFile(join(docs, 'hours.md'), `# Opening hours\n\nNine to five, most days.\n\n${days}\n`);
   await writeFile(join(docs, 'prices.md'), '# Price list\n\nMugs are ten each.\n');
   await cli('apply', 'std/docs', '--project', 'shop', '--param', 'fields_kept=beside');
   await loaded(cli, home, NOTES);
@@ -89,7 +91,7 @@ try {
   const peek = drawer.locator('.doc-peek .topic-page[data-peek]');
   /** The document the drawer peeks at, by its title in its path. */
   const peekedAt = async (title, what) => {
-    await peek.locator('.topic-path-title', { hasText: title }).waitFor({ timeout: 10000 }).catch(() => {
+    await drawer.locator('.drawer-head .topic-path-title', { hasText: title }).waitFor({ timeout: 10000 }).catch(() => {
       throw new Error(`expected ${title} peeked at ${what}`);
     });
   };
@@ -104,6 +106,18 @@ try {
   expect("no name of the drawer's own in its head", (await drawer.locator('.drawer-head h2').count()) === 0);
   expect('Open in new tab in its head', (await drawer.locator('.drawer-head').getByRole('button', { name: 'Open in new tab', exact: true }).count()) === 1);
   expect('no drawer gear of its own in the page peeked at', (await peek.locator('.topic-drawer-open').count()) === 0);
+  // Its path in the drawer's head, across from Open in new tab and the », and its title the first of its properties (card 1077).
+  const head = await page.evaluate(() => {
+    const box = (one) => one.getBoundingClientRect().toJSON();
+    const where = document.querySelector('.drawer .drawer-head .drawer-where .topic-path');
+    const out = document.querySelector('.drawer .drawer-head .drawer-out');
+    return { where: where && box(where), out: out && box(out), inPage: document.querySelectorAll('.drawer .doc-peek .topic-path').length };
+  });
+  expect(`its path in the drawer's head and not in the page, got ${JSON.stringify(head)}`, head.where && head.inPage === 0);
+  const middle = (one) => one.y + one.height / 2;
+  expect(`its path on the line of Open in new tab, got ${JSON.stringify(head)}`, Math.abs(middle(head.where) - middle(head.out)) < 2 && head.where.right <= head.out.left + 0.5);
+  const firstProp = peek.locator('.doc-peek-props .doc-prop').first();
+  expect(`Title the first of its properties, got ${await firstProp.getAttribute('data-prop')}`, (await firstProp.getAttribute('data-prop')) === 'title' && (await firstProp.innerText()).includes('Opening hours'));
   await page.screenshot({ path: `${out}/docpeek-1-peek-${scheme}.png` });
 
   // ── Written in there: a property, its title, its text ──────────────────
@@ -111,13 +125,14 @@ try {
   const switched = page.waitForResponse((response) => response.url().includes('/api/records/') && response.request().method() === 'PATCH');
   await publicSwitch.click();
   expect('Public switched on and kept', (await switched).ok() && (await record('shop-docs:hours')).data?.public === true);
-  await peek.locator('.topic-path-name').click();
-  const naming = peek.locator('.topic-path-title input');
+  await drawer.locator('.drawer-head .topic-path-name').click();
+  const naming = drawer.locator('.drawer-head .topic-path-title input');
   await naming.fill('Opening times');
   await naming.press('Enter');
   await line('Opening times').waitFor({ timeout: 10000 }).catch(() => {
     throw new Error("expected the library's line to say the title changed in the drawer");
   });
+  await peek.locator('.doc-prop[data-prop="title"]', { hasText: 'Opening times' }).waitFor();
   await peek.locator('.ProseMirror p', { hasText: 'Nine to five' }).click();
   await page.keyboard.press('End');
   // Kept as the page keeps what is written in it: the save that carries the words, then its file.
@@ -127,6 +142,28 @@ try {
   const file = join(docs, 'hours.md');
   expect(`the words typed in the drawer kept in its file, got ${await readFile(file, 'utf8')}`, (await readFile(file, 'utf8')).includes('Closed on Sundays.'));
   await page.screenshot({ path: `${out}/docpeek-2-written-${scheme}.png` });
+
+  // ── Scrolled while written: its path and its tools held flush at the drawer's top, on the drawer's ground (cards 1073, 1074) ──
+  const held = await page.evaluate(() => {
+    const top = document.querySelector('.drawer .doc-peek .topic-top');
+    let scroller = top.parentElement;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    scroller.scrollTop = scroller.scrollHeight;
+    const writing = document.querySelector('.drawer .doc-peek .topic-page-head.is-writing');
+    const ground = (one) => getComputedStyle(one).backgroundColor;
+    return {
+      gap: (writing ?? top).getBoundingClientRect().top - (scroller.getBoundingClientRect().top + scroller.clientTop),
+      scrolled: scroller.scrollTop,
+      drawer: ground(document.querySelector('.drawer')),
+      top: ground(top),
+      writing: writing ? ground(writing) : null,
+    };
+  });
+  expect(`the document scrolled in the drawer, got ${held.scrolled}`, held.scrolled > 100);
+  expect(`what is held at its top flush at the drawer's top, nothing showing over it, got ${held.gap.toFixed(1)} px between`, Math.abs(held.gap) < 0.5);
+  expect(`its top row on the drawer's ground, got ${held.top} on ${held.drawer}`, held.top === held.drawer);
+  expect(`its tools held while written, on the drawer's ground, got ${held.writing} on ${held.drawer}`, held.writing === held.drawer);
+  await page.screenshot({ path: `${out}/docpeek-2b-held-${scheme}.png` });
 
   // ── The arrows, and another line pressed ───────────────────────────────
   await line('Opening times').locator('.rows-line').focus();

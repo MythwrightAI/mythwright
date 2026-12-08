@@ -130,7 +130,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
     await page.locator(`tr[data-row="shop-${table}-${table === 'stock' ? 30 : 1}"]`).waitFor();
   };
   const head = (page, column) => page.locator(`table.grid thead th[data-column="${column}"]`);

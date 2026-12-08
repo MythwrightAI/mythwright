@@ -43,6 +43,7 @@ import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { Tag } from './tag.tsx';
 import { TableLayout } from './windowed.tsx';
 import type { Reads } from './windowed.tsx';
+import type { RowsChoosing } from './rowschoose.tsx';
 import type { Rows } from './table.tsx';
 import { showView, viewShown } from '../viewshown.ts';
 import { copyName } from '../viewmenu.ts';
@@ -51,7 +52,7 @@ import { isStamped } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
 import { ChartLayout } from './chartlayout.tsx';
-import { FindBox, NewButton, useViewsKept } from './viewfind.tsx';
+import { FindBox, NewButton, useViewsKept, ViewTools } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
 import { signs } from './signs.tsx';
 import type { TuneProps } from './viewtune.tsx';
@@ -328,7 +329,7 @@ const SORTED_ONE = 10_000;
  * says those in its gear. A layout the page draws itself (`drawnHere`, as `own` of `Laid`: a run's steps as its graph)
  * is offered with none of the settings of the layout it stands in for, which it would leave unused.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew, drawnHere = [] }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void; drawnHere?: readonly Layout['kind'][] }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew, drawnHere = [] }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: (from: HTMLElement) => void; drawnHere?: readonly Layout['kind'][] }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();
@@ -382,16 +383,28 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
     <>
       {aside && <Beside project={views.of.project} name={views.of.name} />}
       <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} onMenu={onMenu} renaming={renaming} onRenamed={onRenamed} />
-      <TuneRow
-        {...tune}
-        // At the row's right end and over its own room: the table under it does not move when it comes or goes.
-        end={views.drafted && <DraftBar {...views.drafted} />}
-        // A new row, for whoever may write one, at the row's right end in every layout, as Notion's New (card 885).
-        adds={onNew && <NewButton what={what} onNew={onNew} />}
-        gear={layoutGear}
-      >
-        {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
-      </TuneRow>
+      {views.layout === 'chart' ? (
+        // A chart's Filter and Search are on its own bar, and its filter's chips under it (card 1060, `chartlayout.tsx`):
+        // the row keeps only what stands at its right end, where there is any: New, the draft and the Layout gear (card 1052).
+        (views.drafted || onNew || layoutGear) && (
+          <ViewTools>
+            {onNew && <NewButton what={what} onNew={onNew} />}
+            {views.drafted && <DraftBar {...views.drafted} />}
+            {layoutGear}
+          </ViewTools>
+        )
+      ) : (
+        <TuneRow
+          {...tune}
+          // At the row's right end and over its own room: the table under it does not move when it comes or goes.
+          end={views.drafted && <DraftBar {...views.drafted} />}
+          // A new row, for whoever may write one, at the row's right end in every layout, as Notion's New (card 885).
+          adds={onNew && <NewButton what={what} onNew={onNew} />}
+          gear={layoutGear}
+        >
+          {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
+        </TuneRow>
+      )}
       {views.filter.length > 0 && <Counted what={what} shown={counted && views.layout === 'table' ? counted.count : rows ? filtered(rows, views.filter, views.fields, readerNow()).length : undefined} of={counted?.of ?? rows?.length} />}
     </>
   );
@@ -420,6 +433,8 @@ interface LaidProps extends Rows {
   byHand?: boolean;
   /** Where the page reads the table a window at a time, laid out as a table (`rowsread.ts`). */
   reads?: Reads;
+  /** Where its rows may be chosen to be acted on together, laid out as a table (`rowschoose.tsx`). */
+  choose?: RowsChoosing;
   /** How many rows the table has, where the page counted them and holds none of them (too many to read whole): a chart reads its own. */
   unheld?: number | null;
   /** The row marked as the one asked for, by its id: in a table and a graph. */
@@ -437,7 +452,7 @@ interface LaidProps extends Rows {
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, brings, onBeside, called, under, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, brings, onBeside, called, under, choose, ...all }: LaidProps) {
   const { layout, by } = views;
   // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
   const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
@@ -493,7 +508,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // Rows that make a tree are set in under what they are under where the table is in the tree's order: neither sorted nor gathered.
   if (layout === 'table' && under && views.sorts.length === 0 && !views.group) shown.depth = depthsOf(shown.rows, all.rows, under);
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} brings={brings} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} brings={brings} choose={choose} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);

@@ -821,7 +821,8 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE slots DROP COLUMN on_stop;
              ALTER TABLE slots DROP COLUMN queue_order;
              ALTER TABLE slots DROP COLUMN works;
-             UPDATE schema_versions SET version = version - 9 WHERE namespace = 'agents';",
+             ALTER TABLE slots DROP COLUMN commands;
+             UPDATE schema_versions SET version = version - 10 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);
@@ -868,9 +869,11 @@ fn an_agents_turns_leave_the_daemon_only_as_whoever_asks_may_be_shown_them() {
         "crates/api/src/",
         "crates/channelled/src/",
         "crates/deployed/src/",
+        "crates/paging/src/",
         "crates/served/src/",
         "crates/folders/src/",
         "crates/cli/src/",
+        "crates/commanded/src/",
         "crates/gateway/src/",
     ];
     let lines: Vec<_> = lines_of(&["crates"])
@@ -891,7 +894,7 @@ fn an_agents_turns_leave_the_daemon_only_as_whoever_asks_may_be_shown_them() {
 
 #[test]
 fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_on_by_it() {
-    // The node and the routes that came out of it (`channelled`, `deployed`), what it serves beside its routes (`served`), what it asks
+    // The node and the routes that came out of it (`channelled`, `deployed`, `paging`), what it serves beside its routes (`served`), what it asks
     // of its data folder (`folders`), what follows each project's
     // repository for it (`places::seen::follow`), and what tells followers
     // (`talk::followers`).
@@ -899,6 +902,7 @@ fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_
         "crates/api/src/",
         "crates/channelled/src/",
         "crates/deployed/src/",
+        "crates/paging/src/",
         "crates/served/src/",
         "crates/folders/src/",
         "crates/places/src/",

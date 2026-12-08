@@ -8,4 +8,5 @@ mod catalog;
 mod merged;
 mod sheet;
 mod started;
+mod telemetry;
 mod templates;

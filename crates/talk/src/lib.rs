@@ -21,6 +21,7 @@
 
 mod actions;
 pub mod answered;
+mod approving;
 pub mod archived;
 pub mod arranging;
 mod asking;
@@ -46,6 +47,7 @@ mod joined;
 pub mod kept;
 pub mod limited;
 pub mod managed;
+mod nearly;
 pub mod notices;
 pub mod noticing;
 pub mod pins;
@@ -62,6 +64,7 @@ pub mod taken;
 pub mod telling;
 pub mod trashed;
 mod typing;
+pub mod unattached;
 
 use runner::Registry;
 

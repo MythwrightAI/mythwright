@@ -181,12 +181,16 @@ fn lookers(args: &Fields) -> Vec<String> {
 pub(crate) async fn resume(agents: Agents, cx: ActionCx, args: Fields, saved: Value) -> ActionResult {
     let rules = Rules::of(&args)?;
     let seats: Vec<Seat> = saved["seats"].as_array().into_iter().flatten().map(Seat::read).collect();
+    let mut claimed = Vec::new();
     for seat in &seats {
         if let Seat::Turn(id) = seat {
             // It is this step's, and nobody else's to be given.
             agents.claimed(id);
+            claimed.push(id.clone());
         }
     }
+    // Stopped where the step goes before it waits on them, or as it does.
+    let guards = crate::actions::StopOnDrop::over(&agents, &cx, &claimed);
     cx.log('s', "went on waiting for the council after a restart");
     if !saved["decided"].is_null() {
         for seat in &seats {
@@ -196,9 +200,12 @@ pub(crate) async fn resume(agents: Agents, cx: ActionCx, args: Fields, saved: Va
                 agents.cancel(id).await;
             }
         }
+        guards.into_iter().for_each(crate::actions::StopOnDrop::disarm);
         return Ok(saved["decided"].clone());
     }
-    decide(&agents, &cx, &rules, &seats).await
+    let decided = decide(&agents, &cx, &rules, &seats).await;
+    guards.into_iter().for_each(crate::actions::StopOnDrop::disarm);
+    decided
 }
 
 /// A seat's vote, from how its turn ended: what its agent chose and said,

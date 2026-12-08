@@ -9,10 +9,11 @@ import { drafted } from '../draftsapi.ts';
 import type { Collection } from '../api.ts';
 import { asDrafted, DRAFT_SAYS, goesTo, sameAs } from '../drafts.ts';
 import { attempt } from '../store.ts';
-import { classes } from '../util.ts';
 import { changed } from '../table.ts';
 import type { Carried, Change, Saved, View } from '../table.ts';
 import { signs } from './signs.tsx';
+import { offer, offeredBy, putAway } from './rowmenu.tsx';
+import type { Offered, Said } from './rowmenu.tsx';
 import type { ViewsDoor } from '../listviews.ts';
 
 /**
@@ -39,51 +40,82 @@ export async function sendChange(project: string, of: Collection, views: View[],
   return { next, done: await attempt(() => drafted(project, of.name, next.name, sameAs(next, plain) ? null : next)) };
 }
 
-/** The room the note takes at the row's end, beside its words and its buttons: its own room to the left of them. */
+/** The room between the draft and what stands after it at the row's end (New, the Layout gear). */
 const BESIDE = 8;
 
+/**
+ * What the reader changed of a view and keeps to themselves, at the right end of the row of tools, just before New
+ * (card 1113, the owner: "right side buttons look weird and jumbled"): one quiet line, the lock, whose the changes
+ * are, Reset and Save for everyone as quiet buttons, the row's one orange button being New. It is drawn over the row's
+ * own room, so that nothing under it moves as it comes and goes. Where the row has no room for that line beside its
+ * own (a phone's width, the Tools panel open beside the table), it folds into a … with the lock, just before New,
+ * whose menu says the same and offers the same: nothing of the row wraps.
+ */
 export function DraftBar({ onSave, onReset }: { onSave?: () => void; onReset: () => void }) {
   const own = useRef<HTMLDivElement>(null);
-  // Drawn over the row of tools' own room at its end, it would lie over the row's own where that room is too narrow
-  // (the Tools panel open beside the table): there it is a line of its own under the row, as on a phone.
-  const [under, setUnder] = useState(false);
+  const [folded, setFolded] = useState(false);
+  // How wide the whole line is, measured while it was drawn whole: folded, it is that wide where it would unfold.
+  const whole = useRef(0);
   useLayoutEffect(() => {
     const note = own.current;
     const row = note?.parentElement;
     if (!note || !row) return;
     const fit = () => {
-      // Its words and its buttons are as wide as they are wherever it stands; the row's own stand where they are too.
-      const need = Math.max(...[...note.children].map((one) => one.getBoundingClientRect().width)) + BESIDE;
-      // A New button at the row's very end (card 885) keeps it: the note stands just before it.
-      const adds = row.querySelector(':scope > .view-new');
+      if (!note.classList.contains('view-drafted-folded')) whole.current = note.getBoundingClientRect().width;
+      // What stands at the row's very end after it (New, card 885; the Layout gear, card 1052) keeps it: it stands just before them.
+      const after = [...row.querySelectorAll<HTMLElement>(':scope > .view-new, :scope > .view-layout')];
       const edge = row.getBoundingClientRect().right;
-      const end = adds ? adds.getBoundingClientRect().left - BESIDE : edge;
-      note.style.right = adds ? `${edge - end}px` : '';
-      const others = [...row.children].filter((one) => one !== note && one !== adds).map((one) => one.getBoundingClientRect().right);
-      setUnder(Math.max(row.getBoundingClientRect().left, ...others) > end - need);
+      const end = after.length > 0 ? Math.min(...after.map((one) => one.getBoundingClientRect().left)) - BESIDE : edge;
+      note.style.right = `${edge - end}px`;
+      const others = [...row.children].filter((one) => one !== note && !after.includes(one as HTMLElement)).map((one) => one.getBoundingClientRect().right);
+      setFolded(Math.max(row.getBoundingClientRect().left, ...others) > end - whole.current - BESIDE);
     };
     fit();
     const watch = new ResizeObserver(fit);
     for (const one of [row, ...row.children]) watch.observe(one);
     return () => watch.disconnect();
   });
+  if (folded) {
+    return (
+      <div class="view-drafted view-drafted-folded" role="status" ref={own}>
+        <button
+          type="button"
+          class="ghost view-draft-more"
+          aria-label="Changes only you see"
+          aria-haspopup="menu"
+          title={`${DRAFT_SAYS.said}: ${DRAFT_SAYS.reset} or ${DRAFT_SAYS.save}`}
+          onClick={(event) => {
+            const from = event.currentTarget;
+            if (offeredBy(from)) return putAway();
+            const at = from.getBoundingClientRect();
+            const lines: (Offered | Said)[] = [
+              { said: <span class="menu-note">{DRAFT_SAYS.said}</span> },
+              { label: DRAFT_SAYS.reset, act: onReset },
+              ...(onSave ? [{ label: DRAFT_SAYS.save, act: onSave }] : []),
+            ];
+            offer({ x: at.left, y: at.bottom + 2 }, lines, { from, label: 'Changes only you see' });
+          }}
+        >
+          {signs.lock(12)}
+          {signs.dots()}
+        </button>
+      </div>
+    );
+  }
   return (
-    // On the right, what is changed and whose it is over what can be done with it.
-    <div class={classes('view-drafted', under && 'view-drafted-under')} role="status" ref={own}>
+    <div class="view-drafted" role="status" ref={own}>
       <span class="view-drafted-said">
         {signs.lock(12)}
         {DRAFT_SAYS.said}
       </span>
-      <span class="view-drafted-acts">
-        <button type="button" class="ghost" title="Back to the view as everybody sees it" onClick={onReset}>
-          {DRAFT_SAYS.reset}
+      <button type="button" class="ghost" title="Back to the view as everybody sees it" onClick={onReset}>
+        {DRAFT_SAYS.reset}
+      </button>
+      {onSave && (
+        <button type="button" class="ghost view-drafted-save" title="Keep these changes with the view, for everybody who looks at it" onClick={onSave}>
+          {DRAFT_SAYS.save}
         </button>
-        {onSave && (
-          <button type="button" class="primary" title="Keep these changes with the view, for everybody who looks at it" onClick={onSave}>
-            {DRAFT_SAYS.save}
-          </button>
-        )}
-      </span>
+      )}
     </div>
   );
 }

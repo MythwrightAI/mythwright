@@ -535,7 +535,7 @@ pub(crate) fn held_to(
 /// and why each is no second answer to who may be told.
 const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/fetched.rs",
+        "crates/paging/src/fetched.rs",
         "let takes = event.source.takes.clone();",
         1,
         "what fetches a bookmarked page saying it kept it as taking what the page's revision or the document's file \

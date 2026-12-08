@@ -229,6 +229,42 @@ impl Spec {
         self
     }
 
+    /// The same, its fields in the order `order` names them: `order`, as
+    /// a behaviour writes it, a list of its fields' names. Read as a map,
+    /// `fields` keeps no order of its own and comes by name: what the
+    /// list names stands first, as it names it, and the rest by name
+    /// after. A blueprint in JavaScript says it without writing it
+    /// (`modules`, which says the order its `fields` are written in).
+    /// Nothing said leaves them by name, as a table was before.
+    pub fn ordered(mut self, order: &Value) -> Result<Spec> {
+        let names = match order {
+            Value::Null => return Ok(self),
+            Value::Array(names) => names,
+            _ => {
+                return Err(Error::invalid(
+                    "`order` is the list of its fields' names in the order they stand in, as in `order: [title, rating, notes]`",
+                ));
+            }
+        };
+        let mut first = Vec::with_capacity(names.len());
+        for name in names {
+            let Some(name) = name.as_str() else {
+                return Err(Error::invalid(format!("`order` says {name}, which is not the name of a field")));
+            };
+            let Some(at) = self.fields.iter().position(|field| field.name == name) else {
+                let said = first.iter().any(|field: &Field| field.name == name);
+                return Err(Error::invalid(match said {
+                    true => format!("`order` names `{name}` twice: each field stands in one place"),
+                    false => format!("`order` names `{name}`, which is none of the fields it declares"),
+                }));
+            };
+            first.push(self.fields.remove(at));
+        }
+        first.append(&mut self.fields);
+        self.fields = first;
+        Ok(self)
+    }
+
     /// The same, declared by a step of the behaviour `behaviour`.
     pub fn declared_by(mut self, behaviour: &str) -> Spec {
         self.through = Some(behaviour.to_string()).filter(|behaviour| !behaviour.is_empty());
@@ -386,4 +422,38 @@ impl Spec {
         }
         Ok(Spec::of(read, looked, store))
     }
+}
+
+/// What answers whether a record is the row the agent named is brought
+/// up by: handed the agent and the record's id. Which agents a row
+/// brings up is not the studio's to know, so whoever keeps the agents
+/// says it.
+pub type OwnRow = std::sync::Arc<
+    dyn Fn(String, String) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send>> + Send + Sync,
+>;
+
+/// A table as `collection.ensure` is asked to declare it, by `behaviour`.
+pub fn declared(args: &kernel::Fields, behaviour: &str) -> Result<Spec> {
+    let fields = args.get("fields").cloned().unwrap_or(Value::Null);
+    let views = args.get("views").cloned().unwrap_or(Value::Null);
+    Ok(Spec::read(&fields, &views, text(args, "store").as_deref())?
+        .ordered(args.get("order").unwrap_or(&Value::Null))?
+        .kept_at(text(args, "at").as_deref())
+        .modelled(text(args, "model").as_deref())
+        .taking(text(args, "takes").as_deref())?
+        .read_by(text(args, "reads").as_deref())?
+        .steering(text(args, "steers").as_deref())
+        .keeping_fields(text(args, "fields_kept").as_deref())?
+        .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
+        .grouped(args.get("groups").unwrap_or(&Value::Null))?
+        .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
+        .titled(text(args, "title").as_deref())?
+        .described(text(args, "description").as_deref())?
+        .with_history(args.get("history").unwrap_or(&Value::Null))?
+        .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
+        .declared_by(behaviour))
+}
+
+fn text(args: &kernel::Fields, key: &str) -> Option<String> {
+    args.get(key).and_then(Value::as_str).map(str::to_string).filter(|text| !text.is_empty())
 }

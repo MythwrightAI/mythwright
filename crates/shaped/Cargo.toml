@@ -39,6 +39,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 toml = { workspace = true }
+received = { workspace = true }
 
 [[test]]
 name = "suite"

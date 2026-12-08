@@ -119,14 +119,21 @@ effect(() => {
   if (key.startsWith('channel:')) lastChannel.value = key.slice('channel:'.length);
 });
 
-/** The channels a page's Pin to a channel offers: the one the reader was last in, then the rest they are in, by name, a few. */
-export function channelsToPinTo(most = 6, project?: string): Channel[] {
+/**
+ * Every channel a page may be pinned to by the reader: those they are in, kept or open, and not archived; of a project's
+ * page only those of the project's workspace (the owner, 2026-12-03: a table of one workspace offered a channel of
+ * another). Pin to another channel's picker lists them all (`views/pinpicker.tsx`).
+ */
+export function pinnable(project?: string): Channel[] {
   const who = me.value?.actor;
-  // What is pinned is pinned among its own: a project's thing only to a channel of the project's workspace (the owner,
-  // 2026-12-03: a table of one workspace offered a channel of another).
   const space = project ? spaceOf(project, workspaces.value)?.id : undefined;
   const ours = (channel: Channel) => !space || spaceOfChannel(channel, workspaces.value, projects.value)?.id === space;
-  const mine = channels.value.filter((channel) => !channel.conversation && !channel.archived && channel.members.some((member) => member.actor === who) && ours(channel));
+  return channels.value.filter((channel) => !channel.conversation && !channel.archived && channel.members.some((member) => member.actor === who) && ours(channel));
+}
+
+/** The channels a page's Pin to a channel offers: the one the reader was last in, then the rest they are in, by name, a few. */
+export function channelsToPinTo(most = 6, project?: string): Channel[] {
+  const mine = pinnable(project);
   const last = mine.find((channel) => channel.id === lastChannel.value);
   const rest = mine.filter((channel) => channel !== last).sort((a, b) => a.name.localeCompare(b.name));
   return (last ? [last, ...rest] : rest).slice(0, most);

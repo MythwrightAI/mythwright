@@ -192,6 +192,8 @@ export interface Choice {
   count: boolean;
   /** The column of words whose values colour its points, a series of each; nothing where none does. */
   colour?: string | null;
+  /** Bars along words in the order of their value, the highest first (card 1060); else as the x axis has its places. */
+  order?: 'axis' | 'value';
 }
 
 /** How many values of the column a chart's points are coloured by have a colour of their own: past that, the rest are one, Other. */
@@ -332,6 +334,17 @@ export interface Series {
   /** Of a chart coloured by a choice: what its value says of itself, and its longer name, where the choice says them (`described.ts`). */
   about?: string;
   label?: string;
+  /**
+   * Of a chart coloured by a column: which places along the x axis are its own rows. A line of it passes over the
+   * places of the others' rows and is broken only where a row of its own says nothing (`passedOver`, card 1097): rows
+   * of several series come between each other along a time, and broken at each it would be no line at all.
+   */
+  own?: boolean[];
+}
+
+/** Whether a line of `one` passes over its place `at`, which is another series' row (`Series.own`), rather than break there. */
+export function passedOver(one: Pick<Series, 'own'>, at: number): boolean {
+  return one.own !== undefined && one.own[at] === false;
 }
 
 /** One chart of several side by side: the series of one unit. */
@@ -361,6 +374,16 @@ export interface Plotted {
 }
 
 /** The places along the x axis in the order they are drawn: by their numbers where they place it, as written otherwise. */
+/** Places along words in the order of their value, the highest first, where `order` says so: by all the series drawn at a place together, a place of none last, those alike as they were. */
+export function barsOrdered(rows: number[], order: 'axis' | 'value', series: Pick<Column, 'values'>[]): number[] {
+  if (order !== 'value' || series.length === 0) return rows;
+  const total = (row: number) => {
+    const values = series.map((one) => one.values[row]).filter((value): value is number => value !== null && value !== undefined);
+    return values.length === 0 ? -Infinity : values.reduce((all, value) => all + value, 0);
+  };
+  return rows.map((row, at) => ({ row, at, total: total(row) })).sort((a, b) => b.total - a.total || a.at - b.at).map((one) => one.row);
+}
+
 function placesOf(x: Column, byValue: boolean): number[] {
   const rows = x.texts.map((_, row) => row);
   if (!byValue) return rows;
@@ -389,10 +412,10 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
   const x = from.find((one) => one.name === choice.x) ?? from[0];
   if (!x) return { axis: '', labels: [], xs: null, names: [], panels: [] };
   const byValue = placeable(x) && (choice.kind === 'lines' || choice.kind === 'scatter');
-  const rows = placesOf(x, byValue);
   const words = from.find((one) => !one.numeric && one !== x);
   const numbers = from.filter((one) => one.numeric);
   const chosen = choice.series.map((name) => from.find((one) => one.name === name && one.numeric && one !== x)).filter((one) => one !== undefined);
+  const rows = barsOrdered(placesOf(x, byValue), byValue ? 'axis' : (choice.order ?? 'axis'), chosen.slice(0, MOST_SERIES));
   // A colour follows its column: a series left out does not change the colour of the others.
   const slotOf = (column: Column) => (numbers.length <= MOST_SERIES ? numbers.indexOf(column) : chosen.indexOf(column));
   const panels: Panel[] = [];
@@ -409,7 +432,7 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
           const hue = tone === MOST_COLOURS ? undefined : colour?.hues?.[name];
           const about = tone === MOST_COLOURS ? undefined : colour?.about?.[name];
           const label = tone === MOST_COLOURS ? undefined : colour?.labels?.[name];
-          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), ...(about ? { about } : {}), ...(label ? { label } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
+          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), ...(about ? { about } : {}), ...(label ? { label } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')), own: mine };
         })
       : [whole];
     const key = unitKey(column.unit);

@@ -364,7 +364,12 @@ test_run_s = 450
 # And to 542 on 2026-12-07 for the advisories of card 1006 (the owner's word):
 # snow 0.10.2, which fixes RUSTSEC-2026-0626 in the device links' handshake,
 # needs `universal-hash` 0.6.1 beside the 0.5 already here.
-packages = 542
+# And to 547 on 2026-12-08 for card 1134, the crates of the workspace's own made
+# to give `cli`, `api`, `agents`, `kernel`, `runner` and `studio` room under the
+# 15,000-line ceiling for the months ahead: `paged`, `commanded`, `paging`,
+# `slotted` and `stored`, each code moved out of a crate at its ceiling, using
+# only crates already here; nothing new is fetched.
+packages = 547
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -513,6 +518,28 @@ remeasure_after_growth_percent = 10
 # the base came to 903 to 913, some 23 more. Over release's spread (923 to
 # 933, above) that is up to 956, so `plain_frames` is 960, the spread and
 # a little over.
+# 2026-12-07 (card 1040, runs kept K1): `runs_finished`, the index of when
+# each run ended that packing a project's runs and a removal's walk go by
+# (docs/design/runs-kept.md, A1), is written with every run that begins and
+# ends, and `runs` has a column more (`archived`). No write and no commit
+# more; more pages: the plain card came to 968 to 974 frames in four runs
+# (960 before), so `plain_frames` is 990, the spread and a little over.
+# 2026-12-08 (card 1010, flakes): the test failed 4 of 30 crowded (six at
+# once on two processors) at 6eae5fdee with nothing changed in what a card
+# does: `plain_frames` 991 over 990, `behaved_frames` 1021 and 1024 over
+# 1020, `council_events` 333 over 332. Four runs alone, as the last two
+# raises were measured, do not show the spread. In 90 runs crowded so, every
+# figure but the frames and that one council card was the same each time
+# (233, 237, 329 and 233 events; 23, 24, 29 and 23 runs), and the frames came
+# to 945 to 991 (plain), 957 to 1002 (command), 1286 to 1331 (council) and
+# 983 to 1025 (behaved). The council card that came to 333 events had one
+# run more, the reviewing stage hearing a review of its own end with nothing
+# decided (`std/reviewing@20 on.ended`, four events), as the two of 480 above
+# had (321, 33) by the order the reviews ended in; the test now prints each
+# card's runs by kind and the events of each, and says them where a figure
+# is over. So, as this file's rule says, five in a hundred over the most
+# seen, rounded up: `plain_frames` 1041, `behaved_frames` 1077 and
+# `council_events` 350; the others hold what was seen.
 [card]
 plain_events = 233
 plain_stored = 65
@@ -521,7 +548,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 960
+plain_frames = 1041
 plain_decided = 28740
 command_events = 240
 command_stored = 67
@@ -532,7 +559,7 @@ command_writes = 225
 command_commits = 225
 command_frames = 1036
 command_decided = 34540
-council_events = 332
+council_events = 350
 council_stored = 87
 council_instances = 11
 council_runs = 34
@@ -555,6 +582,8 @@ council_decided = 47890
 # who opens what is made, an `identity.member.*` event each, and no write
 # or commit more. The reviewed card came to 922 to 941 frames in six runs
 # alone, and to 950 once in the gate on four processors.
+# Raised to 1020 on 2026-12-07 (card 1040), for the index `plain_frames`
+# was raised for: the reviewed card came to 997 to 1003 in four runs.
 behaved_events = 235
 behaved_stored = 65
 behaved_instances = 9
@@ -562,7 +591,7 @@ behaved_runs = 27
 behaved_done = 648
 behaved_writes = 215
 behaved_commits = 215
-behaved_frames = 960
+behaved_frames = 1077
 behaved_decided = 28810
 
 # A factory at rest (card 956): four projects with their fleets and stand-in
@@ -585,6 +614,16 @@ behaved_decided = 28810
 # found by `PERIOD=1` (when, a tenth of a second at a time) and the
 # threads it names, not a figure to raise.
 [rest]
+# Held by `ui/scripts/restrate.mjs` and `restrate-tabs.mjs`. A wake is a
+# thread giving up its processor to wait and woken again (its voluntary
+# switches); the times the machine takes one off a processor are said apart
+# and are not wakes. Wakes and frames are held always: they are the
+# factory's and the page's whatever runs beside them. Processor time a
+# minute (each `_ms`) is held only where its minutes were quiet
+# (`ui/scripts/machine.mjs`), and said otherwise: on a busy machine the same
+# work takes more of it (card 986: the page read 63 and 70 against 60
+# beside a train, its client the release's byte for byte, and 67 on
+# 2026-12-08 at a load of 21), so a ceiling met there says nothing.
 # The daemon's processor time a minute, no page open, in ms (3 measured).
 daemon_ms = 10
 # The daemon's threads woken a minute, no page open (38 measured).
@@ -597,6 +636,11 @@ daemon_page_wakes = 80
 # measured, about one wake of its main thread a second: the client's own
 # timers, which card 960 will name).
 page_ms = 60
+# The page's renderer's wakes a minute at rest (card 986): its main thread
+# about once a second and the browser's own pool of threads (135 to 196
+# measured, a board's table and a topic's page with four tabs kept drawn).
+# A timer of the client's own a tenth of a second would add 600.
+page_wakes = 400
 # Frames the page draws in ten seconds at rest: none, as nothing on it
 # moves (0 measured; a mark that breathed for ever drew 606 in five, card
 # 955). A few are let by for a cursor's blink in a field that has the focus.
@@ -609,3 +653,30 @@ page_frames = 5
 # drew 20 with it: the browser's blink, not the page's).
 other_pages_ms = 200
 other_pages_frames = 5
+# The most wakes a minute any of those pages' renderers takes (card 986; 268
+# to 304 measured, the start page the most).
+other_pages_wakes = 600
+
+# A start of a factory of the size of one in use (card 862): the daemon
+# stopped and started again by `cargo xtask reinstall`, whose factory has
+# ten projects with their boards, fleets and eight pipelines each, 33
+# agents and turns in hand behind walls, and its start held here. The
+# owner's factory came back up in 251 s and 351 s after the installs of
+# 2026-12-03, and nothing said where the time went: a start now says it,
+# phase by phase (`up`'s `started` line, `status`, `system.started`). On
+# a stand-in factory of that size, with 1, 3 and 9 GB of old step outputs
+# in one journal, a start answered in 0.2 to 0.4 s, took up everything in
+# 0.6 to 1.3 s and held 205 to 235 MB at most, whatever the journal's
+# size (docs/build-times.md, *A start of a factory in use*). The play runs
+# a build made to be tested (`dev`), slower than an installed copy; on
+# 2026-12-08 its start answered in 0.21 s, took up its 277 instances and
+# three turns in hand in 1.0 s, and held 241 MB. Each ceiling is some
+# ten times that, the machine's load and a slower disk being let by: a
+# ceiling met is a phase grown, which the start's own line names.
+[start]
+# Until it answered at all, in ms (210 measured).
+start_answered_ms = 3000
+# Until it had taken up everything it was doing, in ms (1,000 measured).
+start_taken_up_ms = 10000
+# The most memory the daemon held by then, in MB (241 measured).
+start_peak_mb = 600

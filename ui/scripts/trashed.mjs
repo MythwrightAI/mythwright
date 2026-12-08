@@ -354,7 +354,7 @@ try {
   await page.locator(`.trash-thing[data-thing="${deployingId}"]`).waitFor({ state: 'detached' });
 
   // How long, in Settings, and the terminal saying the same.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'trash');
   const panel = page.locator('.trash-setting');
   await panel.getByRole('heading', { name: 'Trash', level: 2 }).waitFor();
@@ -398,7 +398,7 @@ try {
   const theirLines = await theirs.getByRole('menu').getByRole('menuitem', { name: 'Move to Trash…' }).count();
   expect(`a member offered the Trash for a project as the route lets them, got ${theirLines} with ${scopes.join(',')}`, (theirLines === 1) === writes);
   await theirs.keyboard.press('Escape');
-  await theirs.getByRole('button', { name: 'Settings', exact: true }).click();
+  await theirs.getByRole('button', { name: 'System', exact: true }).click();
   await theirs.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();
   expect('a member not offered how long', (await theirs.locator('.trash-setting').count()) === 0);
 

@@ -140,3 +140,46 @@ async fn an_agent_working_a_card_is_told_what_is_attached_to_it_by_name_and_size
     let named = [(kept.id.as_str(), "<attachment>"), (card.id.as_str(), "<card>")];
     crate::as_kept("attached-brief", &crate::worded::steady(&rig, &seen.system, &named));
 }
+
+#[tokio::test]
+async fn an_agent_asked_in_a_channel_is_told_a_table_it_keeps_to_hand_with_the_command_that_lists_its_rows() {
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    let ran = rig.run(libraries(), json!({})).await;
+    assert_eq!(ran.status, runner::RunStatus::Ok, "{:?}", ran.error);
+    let stock = plan(
+        "stock",
+        &[],
+        vec![step(
+            "stock",
+            "collection.ensure",
+            json!({ "name": "stock", "fields": { "title": { "type": "text" } } }),
+        )],
+        json!({}),
+    );
+    let ran = rig.run(stock, json!({})).await;
+    assert_eq!(ran.status, runner::RunStatus::Ok, "{:?}", ran.error);
+    // A table, said by its address as a resource (card 1105), and one kept from the agent.
+    assert_eq!(Doc::parse("table:shop/stock").unwrap().key(), "table:shop/stock");
+    for doc in ["table:shop/stock", "table:shop/days"] {
+        let doc = Doc::parse(doc).unwrap();
+        assert!(rig.studio.channels.add_doc(&own(), "shop", &doc, &ada()).await.unwrap());
+    }
+    rig.say("hello").await;
+    rig.turns_finished(1).await;
+    let seen = rig.fake.seen.lock().unwrap()[0].clone();
+    assert!(
+        seen.system.contains(&format!(
+            "- stock: the table `stock` of `shop` (`{} record list shop stock`)",
+            brand::CLI
+        )),
+        "{}",
+        seen.system
+    );
+    assert!(!seen.system.contains("`days`"), "{}", seen.system);
+    // Said wrongly, it is refused in a sentence that says how it is said.
+    for wrong in ["table:shop", "table:/stock", "table:shop/"] {
+        let why = Doc::parse(wrong).unwrap_err().to_string();
+        assert!(why.contains("table:shop/stock"), "{wrong}: {why}");
+    }
+}

@@ -13,6 +13,8 @@
 .link-pick-one.gone { color: var(--faint); }
 .link-pick-name { flex: 1; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; line-height: inherit; text-align: left; }
 .link-pick-name:hover { background: none; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+/* A card of another board the person may not read: said faint, and nothing to press (card 1119). */
+.link-pick-withheld .link-pick-name, .link-pick-withheld .link-pick-name:hover { color: var(--faint); text-decoration: none; }
 .link-pick-x { flex: none; width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; color: var(--faint); }
 .link-pick-x:hover { color: var(--text); }
 .link-pick-add { width: 100%; min-width: 0; height: calc(30px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); }
@@ -23,6 +25,10 @@
 .link-pick-option.marked { background: var(--bg2); }
 .link-pick-option > .truncate { min-width: 0; }
 .link-pick-id { flex: none; margin-left: auto; font-size: calc(11.5px * var(--size)); }
+/* A card of another board: the project it is of beside its title (`crossboard.ts`). */
+.link-pick-beside { flex: none; font-size: calc(11.5px * var(--size)); }
+.link-pick-option > .link-pick-beside + .link-pick-id { margin-left: 8px; }
+.link-pick-option > .link-pick-beside { margin-left: auto; }
 /* Under a field in a form, what it does, in a line of its own (a card's Waits on and Fixes). */
 .field-many > .field-says { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 
@@ -63,7 +69,9 @@
 /* A relation shown as a small chart (card 886, `views/shownchart.tsx`): under its label, the property's whole width, in
    a row's form and among a page's properties alike; no frame, the drawer being its frame. */
 .named-charted > .named-chart-room { grid-column: 1 / -1; min-width: 0; }
-.field-read.named-charted { row-gap: 6px; }
 .doc-prop.named-charted > dd.named-chart-room { display: block; min-height: 0; margin-top: 2px; }
 .named-chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .named-chart .chart-panels { grid-template-columns: minmax(0, 1fr); }
+/* The arrow every link that opens a page has (card 1096). */
+.relation-link-arrow { display: inline-block; margin-left: 4px; color: var(--dim); vertical-align: -2px; }
+.relation-link:hover .relation-link-arrow { color: var(--text); }

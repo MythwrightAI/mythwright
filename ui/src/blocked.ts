@@ -50,14 +50,15 @@ export interface Blocker {
 
 /**
  * The cards `more` says it waits on (in the field `depends` says) that are not done, `done` being the column a card is
- * done in and `known` what is known of each by its id. One not known (gone, or not read) blocks nothing: the daemon
- * reads it as nothing, and so does the fleet.
+ * done in and `known` what is known of each by its id (of another board, whether it is done in its own). One not known
+ * (gone, not read, or of a board the person may not read) is not listed here.
  */
-export function blockersOf(more: Record<string, unknown> | undefined, depends: Depends | null, known: (id: string) => { title: string; column: string } | undefined, done: string | undefined): Blocker[] {
+export function blockersOf(more: Record<string, unknown> | undefined, depends: Depends | null, known: (id: string) => { title: string; column: string; done?: boolean } | undefined, done: string | undefined): Blocker[] {
   if (!depends) return [];
   return namedIn(more?.[depends.by]).flatMap((id) => {
     const one = known(id);
-    return one && one.column !== done ? [{ id, title: one.title, column: one.column }] : [];
+    // One of another board says whether it is done in its own board's last column (`crossboard.ts`).
+    return one && !(one.done ?? one.column === done) ? [{ id, title: one.title, column: one.column }] : [];
   });
 }
 

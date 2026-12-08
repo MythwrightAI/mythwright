@@ -1,0 +1,44 @@
+/* Rows chosen to be acted on together (card 1091, `views/rowschoose.tsx`, `views/chosenbar.tsx`). */
+
+/* A box at the start of each row, in its first cell, as a row's Open is at its end: laid out always and shown only where
+   the row is pointed at, has the keyboard, or once any row is chosen (`visibility`, never `display`, which laid the table
+   out again at each row the pointer crossed). The head's box is shown with the rest. */
+.grid-choose { position: absolute; left: 7px; top: calc(9px * var(--tall)); z-index: 1; width: calc(15px * var(--tall)); height: calc(15px * var(--tall)); margin: 0; visibility: hidden; cursor: pointer; }
+.grid tr:hover .grid-choose, .grid-choosing .grid-choose, .grid-choose:focus-visible, .grid tr:focus-within > td > .grid-choose { visibility: visible; }
+.grid th.grid-chooses > .grid-choose { top: 50%; transform: translateY(-50%); }
+/* The head's is shown while the pointer is anywhere over the table. Where nothing points (a phone), it is shown with the
+   rows' once any row is chosen, by a finger resting on one, as Notion's are: never on every table at rest. */
+.grid:hover > thead .grid-choose { visibility: visible; }
+/* The box has room of its own at the start of the first column: what the column's head and its cells are pressed by
+   begins after it, and is never under it (a press there was the box's, the head's under it, and the two lay one over the
+   other). What they say stands as far into them as in any other column. */
+.grid-choosable { --choose-room: calc(11px + 15px * var(--tall)); }
+.grid th.grid-chooses > .grid-head { margin-left: var(--choose-room); width: calc(100% - var(--choose-room)); }
+.grid-choosable td.grid-chooses > .cell, .grid-choosable td.grid-chooses > .cell-edit, .grid-choosable td.grid-chooses > label.cell { margin-left: var(--choose-room); width: calc(100% - var(--choose-room)); }
+.grid-choosable td.grid-chooses.grid-turns > .grid-turn { left: var(--choose-room); }
+@media (pointer: coarse) {
+  .grid.grid-choosable td.grid-chooses.grid-title > .cell { width: calc(100% - var(--choose-room) - 36px - 26px * var(--tall)); }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .grid.grid-choosable td.grid-chooses.grid-title > .cell { width: calc(100% - var(--choose-room) - 46px); }
+}
+/* A chosen row is on the ground a row is lit on, and keeps it. */
+.grid tbody tr.grid-chosen td { background: var(--bg2); }
+/* A finger resting on a row chooses it: no menu of the page's words, nor its words chosen, comes up instead. */
+@media (hover: none) {
+  .grid-choosable tbody { -webkit-touch-callout: none; user-select: none; }
+}
+
+/* What can be done to the chosen rows: over the foot of the table, in its middle, so that nothing of the table moves as
+   the first row is chosen. */
+.chosen-bar { position: absolute; z-index: 8; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); }
+.chosen-count { margin-right: 4px; font-weight: 600; white-space: nowrap; }
+.chosen-set { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; width: 100%; padding-top: 6px; border-top: 1px solid var(--line); }
+.chosen-set > label, .chosen-set > .field-many { display: grid; gap: 3px; min-width: 160px; }
+/* On a phone it lies across the foot of the page, its buttons on as many lines as they take. */
+@media (max-width: 600px) {
+  .chosen-bar { left: 8px; right: 8px; bottom: 8px; transform: none; max-width: none; }
+}
+
+/* The way from one chosen row's form to the next and back, at the head of the drawer. */
+.row-steps { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

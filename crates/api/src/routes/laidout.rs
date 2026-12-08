@@ -13,6 +13,9 @@ use crate::state::{App, Auth};
 /// How many of a process's latest runs its steps are counted over, and
 /// learned from where its blueprint lays out none.
 pub const MOST_RUNS: usize = 100;
+/// How many of them that are packed into their project's archive are read
+/// back: the others are counted as more that are archived.
+pub const MOST_ARCHIVED: usize = 10;
 
 pub fn routes() -> Router<App> {
     Router::new().route("/processes/{id}/steps", get(steps))
@@ -32,12 +35,20 @@ async fn steps(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) 
         false => behaviour::split(&info.behaviour).is_some().then_some(info.behaviour.as_str()),
     };
     let meta = named.and_then(|named| app.engine.behaviour_meta(named));
-    let mut runs = Vec::new();
+    let (mut runs, mut archived) = (Vec::new(), 0);
     for one in app.engine.runs(&id, MOST_RUNS).await? {
+        // A packed run's steps are a member of its archive to inflate: so many at most.
+        if one.archived.is_some() {
+            archived += 1;
+            if archived > MOST_ARCHIVED {
+                continue;
+            }
+        }
         if let Ok(whole) = app.engine.run(&one.id).await {
             runs.push(whole);
         }
     }
     let laid = meta.map(|meta| meta.steps).unwrap_or_default();
-    Ok(Json(json!({ "flows": runs::laid::flows(&laid, &runs), "runs": runs.len() })))
+    let more = archived.saturating_sub(MOST_ARCHIVED);
+    Ok(Json(json!({ "flows": runs::laid::flows(&laid, &runs), "runs": runs.len(), "archived_more": more })))
 }

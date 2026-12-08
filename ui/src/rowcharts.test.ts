@@ -27,6 +27,9 @@ test("a project's rows are a column a field, each as its kind says, and a field 
   );
   assert.deepEqual(columns[2]!.values, [5, 9, 12]);
   assert.deepEqual(columns[3]!.texts, ['2026-12-02', '2026-12-01', '']);
+  // A day with its time is placed at that time on the reader's clock, a day alone at its start (card 1093).
+  const wall = Date.parse('2026-12-02T10:00:00Z') - new Date(Date.parse('2026-12-02T10:00:00Z')).getTimezoneOffset() * 60_000;
+  assert.deepEqual([columns[3]!.times, columns[3]!.clocked], [[wall, Date.UTC(2026, 11, 1), null], true]);
   assert.deepEqual(columns[1]!.order, ['todo', 'doing', 'done']);
   assert.deepEqual(columns[4]!.values, [958, 1200, 40]);
 });

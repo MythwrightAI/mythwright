@@ -118,6 +118,8 @@ try {
     const box = one.getBoundingClientRect();
     return box.top + box.height / 2;
   });
+  // A table has its project's path above its head (card 1112): the panel stands from the top beside the two.
+  const pageTop = await page.locator('.view:not([hidden]) .table-main > .sametab-trail').evaluate((one) => one.getBoundingClientRect().top);
   await openRow('shop-stock-1');
   await tools.waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
@@ -130,10 +132,11 @@ try {
     const box = one.getBoundingClientRect();
     return { top: box.top, bottom: box.bottom };
   });
-  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, acts });
-  // The Tools panel is the page's, under its row of tabs, its head on the line of the page's own; the drawer's head is just
-  // under the page's action row, which it leaves in sight (card 995), and as tall as the panel's.
-  expect(`the Tools panel's head on the page's own title's line, got ${said}`, Math.abs(toolsHead.middle - pageTitle) <= 2);
+  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, pageTop, acts });
+  // The Tools panel is the page's, under its row of tabs, its head beginning where the page's does, with the table's path
+  // above its title (card 1112); the drawer's head is just under the page's action row, which it leaves in sight (card
+  // 995), and as tall as the panel's.
+  expect(`the Tools panel's head level with the top of the page, its path over its title, got ${said}`, Math.abs(toolsHead.top - pageTop) <= 0.5 && toolsHead.middle < pageTitle);
   expect(`the drawer's head just under the page's action row, and as tall as the panel's, got ${said}`, drawerHead.top >= acts.bottom - 0.5 && drawerHead.top - acts.bottom <= 12 && Math.abs(drawerHead.height - toolsHead.height) < 0.5);
   expect(`the two titles in one size and weight, got ${said}`, toolsHead.size === drawerHead.size && toolsHead.weight === drawerHead.weight);
   expect(`the » of each as big, as far from the right edge and on the title's line, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && Math.abs(toolsHead.away.fromRight - drawerHead.away.fromRight) < 0.5 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);

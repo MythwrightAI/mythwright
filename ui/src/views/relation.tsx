@@ -28,15 +28,22 @@ import { PAGES, iconOfRow, namesPages, pageOffers } from '../pagerelation.ts';
 import { SOURCES, TABLES } from '../pipelinerows.ts';
 import { PROCESSES_LIST } from '../processrows.ts';
 import type { Tab } from '../tab.ts';
+import { tabKey } from '../tab.ts';
+import { drawerScope, remember } from '../returned.ts';
 import { tabOfPage } from '../shelf.ts';
-import { collections, openTab, showCard } from '../store.ts';
+import { active, collections, openTab, showCard } from '../store.ts';
 import { topics, wantTopics } from '../topicsread.ts';
 import { HIDDEN_PAGE, idsOf, knownBy, namedAll } from '../table.ts';
 import type { Field, Named, Row } from '../table.ts';
 import { classes } from '../util.ts';
 import { showRow } from './records.tsx';
 import { NamedWords, hiddenSaid } from './pagenamed.tsx';
+import { HIDDEN_CARD, WITHHELD_WHY, acrossSaid, cardsElsewhere, readAcross } from '../crossboard.ts';
+import type { Across } from '../crossboard.ts';
 import { offer } from './rowmenu.tsx';
+import { DETAILS } from './recordtabs.tsx';
+import { placeFrom } from './sametab.tsx';
+import { signs } from './signs.tsx';
 
 /**
  * Opens the record `id` of the table `name`: a document as its file, a
@@ -55,19 +62,28 @@ export function openNamed(project: string, name: string, id: string, rows?: Name
     if (line) openTab(tabOfPage(line));
     return;
   }
-  // A card opens on its board, where cards are opened.
+  // A card opens on its board at its Details, and a row over its table at its Details, in the place of what was
+  // showing where that is a table (`sametab.tsx`, card 1096); a card from a channel in the panel beside it, as ever.
   if (name === 'board') {
-    showCard(id, project);
+    if (active.value.startsWith('channel:')) return showCard(id, project);
+    atDetails({ kind: 'board', project }, `card-tab:${id}`);
+    placeFrom({ kind: 'board', project }, active.value, { item: id });
     return;
   }
   const table = (collections.value[project] ?? []).find((one) => one.name === name);
   if (table?.store !== 'documents') {
-    showRow(project, name, id);
+    atDetails({ kind: 'table', project, name }, `row-tab:${id}`);
+    showRow(project, name, id, (tab) => placeFrom(tab, active.value));
     return;
   }
   const row = rows?.find((one) => one.id === id);
   if (row) openTab({ kind: 'file', project, path: fileOf(table, row) });
   else void api.record(id).then((read) => openTab({ kind: 'file', project, path: fileOf(table, read) }), () => showRow(project, name, id));
+}
+
+/** What the drawer of `tab` shows of the record it opens next (`kept`, its tabs' key): its Details, whatever was shown before. */
+function atDetails(tab: Tab, kept: string): void {
+  remember(drawerScope(tabKey(tab)), kept, { is: DETAILS });
 }
 
 /** A table of `project` by its name, as its tab: the board, a library, mockups, else a table. */
@@ -107,8 +123,12 @@ export function RelationLinks({ project, field, value, others }: { project: stri
             <NamedWords one={one} pages />
           </span>
         ) : (
-          <button key={one.id} type="button" class="relation-link" title={`Open ${one.words}${pages ? '' : `, of ${of}`}`} aria-label={`Open ${one.words}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
+          <button key={one.id} type="button" class="relation-link" data-id={one.id} title={`Open ${one.words}${pages ? '' : `, of ${of}`}`} aria-label={`Open ${one.words}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
             <NamedWords one={one} pages={pages} />
+            {/* The arrow every link that opens a page has, as a relation's cell has it (card 1096). */}
+            <span class="relation-link-arrow" aria-hidden="true">
+              {signs.openOut(12)}
+            </span>
           </button>
         ),
       )}
@@ -175,7 +195,7 @@ function useLinked(project: string, of: string, ids: string[], others: Named, se
  * Escape closes, and Backspace in the empty box removes the last. It says
  * each change as ids, or nothing for none.
  */
-export function RelationPick({ project, field, value, others, self, label, focused, placeholder, onChange }: { project: string; field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
+export function RelationPick({ project, field, value, others, self, withheld = 0, label, focused, placeholder, onChange }: { project: string; field: Field; value: unknown; others: Named; self?: string; withheld?: number; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
   const many = field.kind === 'records';
   const of = field.of[0] ?? '';
   // A relation of pages is picked from the pages the client has whole already (`pagerelation.ts`), by title.
@@ -203,6 +223,14 @@ export function RelationPick({ project, field, value, others, self, label, focus
   const input = useRef<HTMLInputElement>(null);
   const list = useId();
   const linked = useLinked(project, of, held, others, seen.current);
+  // A board's Waits on names cards of other boards the person may read too, each with its project beside it, and one
+  // they may not read as only that (`crossboard.ts`): what the card names of them is read once, what is added kept.
+  const crossing = of === 'board' && field.depends === true;
+  const [crossed, setCrossed] = useState<Map<string, Across>>(new Map());
+  const cross = (ones: Across[]) => setCrossed((was) => new Map([...was, ...ones.flatMap((one) => (one.id ? [[one.id, one] as const] : []))]));
+  useEffect(() => {
+    if (crossing && self) void readAcross(self).then((read) => cross(read.waits_on), () => undefined);
+  }, [crossing, self]);
 
   // What is offered for what is typed: read from the daemon, the last answer asked for kept and every earlier one not.
   const read = async (words: string, now: string[]) => {
@@ -223,11 +251,14 @@ export function RelationPick({ project, field, value, others, self, label, focus
     const asked = reading(project, of, askedFor(words, now.length + (self ? 1 : 0)));
     const ids = idsTyped(words, [...seen.current.keys(), ...now]);
     const byId = ids.length > 0 ? rowsApi.seen(project, of, {}, ids).then((answer) => answer.rows.flatMap((one) => (one.row ? [one.row] : [])), () => [] as Row[]) : Promise.resolve([] as Row[]);
+    const elsewhere = crossing ? cardsElsewhere(project, words).catch(() => [] as Across[]) : Promise.resolve([] as Across[]);
     try {
-      const [window, exact] = await Promise.all([asked, byId]);
+      const [window, exact, theirs] = await Promise.all([asked, byId, elsewhere]);
       for (const row of [...window.rows, ...exact]) seen.current.set(row.id, row);
       if (mine !== turn.current) return;
-      const fresh = offered(exact, window.rows, now, self, fields, offering(words));
+      cross(theirs);
+      const away = theirs.filter((one) => one.id && !now.includes(one.id)).map((one) => ({ id: one.id!, words: acrossSaid(one).words, beside: one.project }));
+      const fresh = [...offered(exact, window.rows, now, self, fields, offering(words)), ...away];
       setOffers(fresh);
       setOffersFor(words.trim());
       setMarked(0);
@@ -285,6 +316,8 @@ export function RelationPick({ project, field, value, others, self, label, focus
   const at = Math.min(marked, Math.max(shown.length - 1, 0));
   const said = (id: string) => {
     const row = linked.get(id);
+    const theirs = row ? undefined : crossed.get(id);
+    if (theirs) return acrossSaid(theirs).words;
     return row ? knownBy(row, fields) : pages ? HIDDEN_PAGE : id;
   };
   return (
@@ -298,10 +331,12 @@ export function RelationPick({ project, field, value, others, self, label, focus
         turn.current += 1;
       }}
     >
-      {held.length > 0 && (
+      {held.length + withheld > 0 && (
         <ul class="link-pick-linked" aria-label={`Linked in ${label}`}>
           {held.map((id) => {
             const row = linked.get(id);
+            const theirs = row ? undefined : crossed.get(id);
+            if (theirs) return <CrossLinked key={id} one={theirs} id={id} onRemove={() => remove(id)} />;
             const gone = row === null;
             const hidden = pages && row === undefined;
             const words = said(id);
@@ -326,6 +361,13 @@ export function RelationPick({ project, field, value, others, self, label, focus
               </li>
             );
           })}
+          {/* Cards of other boards it names that the person may not read: only how many, nothing to press or remove, and
+              kept by whatever they save (card 1119). */}
+          {Array.from({ length: withheld }, (_, at) => (
+            <li key={`withheld-${at}`} class="link-pick-one link-pick-across link-pick-withheld" title={WITHHELD_WHY}>
+              <span class="link-pick-name truncate faint">{HIDDEN_CARD}</span>
+            </li>
+          ))}
         </ul>
       )}
       {
@@ -395,6 +437,7 @@ export function RelationPick({ project, field, value, others, self, label, focus
                 onClick={() => add(one.id)}
               >
                 <span class="truncate">{pages ? <NamedWords one={{ words: one.words, icon: one.icon ?? null }} pages /> : one.words}</span>
+                {one.beside && <span class="link-pick-beside faint">{one.beside}</span>}
                 <span class="link-pick-id faint">{one.id}</span>
               </div>
             ))}
@@ -402,5 +445,27 @@ export function RelationPick({ project, field, value, others, self, label, focus
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A card of another board a card waits on, as the picker lists it: by its title with its project beside it, pressed to
+ * open it on its board; one the person may not read only as that, with its id on hovering; each with its ×.
+ */
+function CrossLinked({ one, id, onRemove }: { one: Across; id: string; onRemove: () => void }) {
+  const { words, beside } = acrossSaid(one);
+  return (
+    <li class="link-pick-one link-pick-across" title={one.hidden ? WITHHELD_WHY : `${id}, of ${beside}`}>
+      {one.hidden ? (
+        <span class="link-pick-name truncate faint">{words}</span>
+      ) : (
+        <button type="button" class="link-pick-name truncate" onClick={() => openNamed(one.project ?? '', 'board', id)}>
+          {words} <span class="link-pick-beside faint">{beside}</span>
+        </button>
+      )}
+      <button type="button" class="link-pick-x ghost" aria-label={`Remove ${words}`} title={`Remove ${words}`} onMouseDown={(event) => event.preventDefault()} onClick={onRemove}>
+        ×
+      </button>
+    </li>
   );
 }

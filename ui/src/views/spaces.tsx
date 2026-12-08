@@ -25,7 +25,7 @@ import { held, hold } from '../chosen.ts';
 import { hashed } from '../kept.ts';
 import { covers } from '../holds.ts';
 import { pinning } from '../latelykept.ts';
-import { me, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
+import { asking as askingMade, me, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import { forgetWorkspaces, readWorkspaces, spaces, workspaces } from '../spaces.ts';
 import { listed, removeClosed, spaceOf, usualOf } from '../workspaces.ts';
@@ -35,6 +35,7 @@ import type { Place, Question } from '../moveto.ts';
 import { More, offer } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
 import { signs } from './signs.tsx';
+import { RowActs } from './rowacts.tsx';
 import { trees } from '../tree.ts';
 import { WorkspaceTree } from './treeview.tsx';
 import { newTabLines } from './newtab.tsx';
@@ -44,7 +45,7 @@ import { TrashProject } from './trash.tsx';
 import { placed } from '../foldered.ts';
 import type { Placed } from '../foldered.ts';
 import { ProjectsFolder } from './foldered.tsx';
-import { forgetLine, projectLines, shownLine } from './outline.tsx';
+import { forgetLine, projectLines, projectRename, shownLine } from './outline.tsx';
 import { secretsLine } from './projectsecrets.tsx';
 import { trustLines } from './trusted.tsx';
 import { holds as heldBy, ofChannels, shows } from '../panelsought.ts';
@@ -117,15 +118,48 @@ function forProject(project: Project): Offered[] {
   // Its keys, from its row too (card 939, `projectsecrets.tsx`).
   const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...secretsLine(project.id), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
   if (!holds('projects:write')) return items;
+  return [...items, moveLine(project), ...forgetLine(project), trashLine(project)];
+}
+
+/** The line that moves a project to another workspace, or to a new one, for whoever may change projects. */
+function moveLine(project: Project): Offered {
   const sub = placesMenu(
     projectPlaces(project.id, workspaces.value),
     (place) => askMoveProject(project, place),
     () => (asking.value = { kind: 'new', project: project.id }),
   );
-  const move: Offered = { label: 'Move to…', apart: true, sub, act: () => {} };
-  // Set apart at the foot, as what takes something away: behind a question that says what happens.
-  const away: Offered = { label: 'Move to Trash…', mark: signs.bin(), look: 'grave', apart: true, act: () => (asking.value = { kind: 'trash', project }) };
-  return [...items, move, ...forgetLine(project), away];
+  return { label: 'Move to…', mark: signs.move(), apart: true, sub, act: () => {} };
+}
+
+/** Set apart at the foot, as what takes something away: behind a question that says what goes with it (`TrashProject`). */
+const trashLine = (project: Project): Offered => ({ label: 'Move to Trash…', mark: signs.bin(), look: 'grave', apart: true, act: () => (asking.value = { kind: 'trash', project }) });
+
+/** The project a channel is being made for from its group's menu in the Channels panel, while the dialog that makes it is open. */
+export const madeFor = signal<string | null>(null);
+
+/**
+ * What a project's group of channels in the Channels panel offers at its ⋯ (card 1109; the owner: "a three dot icon to
+ * modify properties of this group (includes renaming and deleting) IF i have permission to do so"): a channel made in
+ * it, and what the project's own menu does with the project itself, its lines and questions: renamed, moved to another
+ * workspace, and moved to the Trash with what goes with it said first. Each only for whoever may do it; none, and the
+ * group has no ⋯.
+ */
+export function forProjectChannels(project: Project): Offered[] {
+  const lines: Offered[] = [];
+  if (holds('channels:write')) {
+    lines.push({
+      label: 'New channel…',
+      mark: signs.plus(),
+      act: () => {
+        madeFor.value = project.id;
+        // The dialog that makes a channel, which the panel's + opens too: this one belongs to the project.
+        askingMade.value = 'channel';
+      },
+    });
+  }
+  lines.push(...projectRename(project));
+  if (holds('projects:write')) lines.push(moveLine(project), trashLine(project));
+  return lines;
 }
 
 /**
@@ -182,7 +216,7 @@ export function HeadLock() {
 }
 
 /** A branch of the channels: a project's name, which folds it, how many wait unread under it while it is folded, and its channels. */
-function Branch(props: { at: string; name: string; locked?: boolean; said: string; waiting: number; held?: boolean; children: ComponentChildren }) {
+function Branch(props: { at: string; name: string; locked?: boolean; said: string; waiting: number; held?: boolean; more?: ComponentChildren; children: ComponentChildren }) {
   // Held open by what was typed in the panel's box where something under it was found, whatever its fold was left as.
   const hold = !!props.held;
   // It starts folded, as everything of the panel does: what is kept is that it was unfolded.
@@ -198,6 +232,7 @@ function Branch(props: { at: string; name: string; locked?: boolean; said: strin
           <span class="truncate">{props.name}</span>
           {!open && props.waiting ? <span class="count">{props.waiting}</span> : null}
         </button>
+        {props.more && <RowActs>{props.more}</RowActs>}
       </div>
       {open && <div class="tree">{props.children}</div>}
     </div>
@@ -267,6 +302,7 @@ export function GatheredChannels(props: {
             said={`${project.name}: the ${locked ? 'private ' : ''}channels of this project`}
             waiting={waiting(inside)}
             held={heldBy(props.sought, ofChannels.project(project.id))}
+            more={forProjectChannels(project).length > 0 ? <More label={`More for ${project.name}`} items={() => forProjectChannels(project)} /> : null}
           >
             {inside.map((channel) => props.one(channel, ofChannels.project(project.id)))}
           </Branch>

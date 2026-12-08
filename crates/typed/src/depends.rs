@@ -20,6 +20,7 @@
 //! what a ring is are handed in.
 
 use kernel::{Error, Result};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::fields::Field;
@@ -83,6 +84,64 @@ impl Start {
     /// What a field says of it: nothing, for the default.
     pub fn of(field: &Field) -> Start {
         field.blocked_start.as_deref().and_then(|said| Start::read(said).ok()).unwrap_or_default()
+    }
+}
+
+/// The column a card that a board frees is taken from where the board has
+/// it, and the one it is moved to ([`Freed`]).
+pub const FREED_FROM: &str = "backlog";
+pub const FREED_TO: &str = "ready";
+
+/// The column of a board with `columns` a card it frees is taken from:
+/// Backlog where it has one, else its first (Draft, of a board made with
+/// the usual columns); none where it has no Ready to move it to, or Ready
+/// is its first.
+pub fn freed_from(columns: &[String]) -> Option<&str> {
+    if !columns.iter().any(|column| column == FREED_TO) {
+        return None;
+    }
+    let from = columns.iter().find(|column| *column == FREED_FROM).or(columns.first())?;
+    (from != FREED_TO).then_some(from.as_str())
+}
+
+/// What becomes of a card in Backlog (or the board's first column, where it
+/// has none: [`freed_from`]) once the last card it waits on comes
+/// to its own board's last column, as the board says on its `depends` field
+/// (`freed`): it stays (the usual), or the factory's bot moves it to Ready,
+/// within what whoever chose that may do, asked again each time.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Freed {
+    /// `stays` or `ready`.
+    pub to: String,
+    /// Who chose it, as an actor (`user:<id>`).
+    pub by: String,
+}
+
+impl Freed {
+    /// The words it is written as, the usual first.
+    pub const WORDS: [&'static str; 2] = ["stays", FREED_TO];
+
+    /// What `said` is, as somebody wrote it; nothing written is `stays`.
+    pub fn read(said: &str) -> Result<&'static str> {
+        let said = said.trim();
+        if said.is_empty() {
+            return Ok(Freed::WORDS[0]);
+        }
+        Freed::WORDS.into_iter().find(|one| *one == said).ok_or_else(|| Error::invalid(Freed::wrong(said)))
+    }
+
+    /// What `freed` is, said where it is something else.
+    pub fn wrong(said: &str) -> String {
+        format!(
+            "`freed` is what becomes of a card in {FREED_FROM} once the last card it waits on is done: `stays` \
+             (nothing moves it, the usual) or `{FREED_TO}` (the factory's bot moves it there); `{}` is neither",
+            said.chars().take(40).collect::<String>()
+        )
+    }
+
+    /// The choice a field says that moves a card, where it says one.
+    pub fn moving(field: &Field) -> Option<&Freed> {
+        field.freed.as_ref().filter(|freed| freed.to == FREED_TO)
     }
 }
 
@@ -264,7 +323,7 @@ pub fn ring_said(ring: &[String], called: impl Fn(&str) -> String) -> String {
 /// Why a card that waits on `blockers` (each its id and what it is called)
 /// is not begun, where the board refuses it.
 pub fn refused(card: &str, blockers: &[(String, String)]) -> String {
-    let named: Vec<String> = blockers.iter().map(|(id, title)| format!("{id} ({title})")).collect();
+    let named: Vec<String> = blockers.iter().map(said).collect();
     format!(
         "{card} waits on {}, not done yet, and this board does not begin a card that is blocked: finish {} first, \
          or take {} out of what {card} waits on",
@@ -274,7 +333,57 @@ pub fn refused(card: &str, blockers: &[(String, String)]) -> String {
     )
 }
 
+/// A blocker as it is said: `id (title)`, or its words alone where it has no id to say (a card of another
+/// board, which whoever reads this may not read: card 1119).
+fn said((id, title): &(String, String)) -> String {
+    if id.is_empty() { title.clone() } else { format!("{id} ({title})") }
+}
+
 /// What an allowed move of a blocked card says it waits on, in its history.
 pub fn waits_said(blockers: &[(String, String)]) -> String {
-    blockers.iter().map(|(id, title)| format!("{id} ({title})")).collect::<Vec<_>>().join(", ")
+    blockers.iter().map(said).collect::<Vec<_>>().join(", ")
+}
+
+/// What a card of another board is said as where whoever reads it may not
+/// read that board: nothing of it, not its id, its project or its title
+/// (card 1119). A history is one text for every reader, so it says every
+/// card of another board so.
+pub const ELSEWHERE: &str = "a card of another board";
+
+/// What an event of a change carries a card of another board as, in its
+/// `was` and `now`, followed by a number: the same card the same in both,
+/// so that what came and went is still told apart.
+const CARRIED: &str = "elsewhere:";
+
+/// Whether `id` is a card of the board of `project`: its own id, which
+/// names its project, and never one of another board's.
+pub fn ours(project: &str, id: &str) -> bool {
+    windowed::is_record_id(project, crate::BOARD, id)
+}
+
+/// Whether `id` is what an event carries a card of another board as.
+pub fn carried_elsewhere(id: &str) -> bool {
+    id.starts_with(CARRIED)
+}
+
+/// `was` and `now` of an event of a change of a card of `project`'s board,
+/// with every card of another board that `fields` name said only as
+/// `elsewhere:<n>`: whoever hears it may not read that board (card 1119).
+pub fn unnamed(project: &str, fields: &[&str], was: &mut Map<String, Value>, now: &mut Map<String, Value>) {
+    let mut numbered: Vec<String> = Vec::new();
+    for held in [was, now] {
+        for field in fields {
+            let Some(Value::Array(ids)) = held.get_mut(*field) else { continue };
+            for id in ids.iter_mut() {
+                let Some(theirs) = id.as_str().filter(|one| !ours(project, one)).map(str::to_string) else {
+                    continue;
+                };
+                let at = numbered.iter().position(|one| *one == theirs).unwrap_or_else(|| {
+                    numbered.push(theirs);
+                    numbered.len() - 1
+                });
+                *id = Value::String(format!("{CARRIED}{}", at + 1));
+            }
+        }
+    }
 }

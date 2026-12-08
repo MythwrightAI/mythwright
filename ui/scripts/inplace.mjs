@@ -240,7 +240,7 @@ try {
   // A narrow window may have folded the side panel away: it is brought back as a person would.
   await side('Resources');
   await sideSettled(page);
-  // The bar is there with the side panel too, holding Help and then the bell at its right, and nothing that brings the panel back.
+  // The bar is there with the side panel too, holding the mark and then the bell at its right (no ? since card 1116), and nothing that brings the panel back.
   const bar = page.locator('.placebar');
   expect('the bar over what shows, with nothing in it that brings the side panel back while it is there', (await bar.count()) === 1 && (await bar.getByRole('button', { name: 'Expand the side panel', exact: true }).count()) === 0);
   const corner = await bar.evaluate((held) => {
@@ -248,7 +248,7 @@ try {
     const box = (one) => one?.getBoundingClientRect();
     return { parts: [...(end?.children ?? [])].map((one) => one.className), right: box(end)?.right ?? 0, bar: box(held).right, width: window.innerWidth };
   });
-  expect(`the mark, Help and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 3 && corner.parts[0].includes('tabs-about') && corner.parts[1].includes('tabs-help') && corner.parts[2].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
+  expect(`the mark and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 2 && corner.parts[0].includes('tabs-about') && corner.parts[1].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
   await page.screenshot({ path: `${out}/inplace-4-bar.png` });
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
   await sideSettled(page);

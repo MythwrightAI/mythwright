@@ -43,7 +43,7 @@ How to read the tables:
 | `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
 | `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
 | `POST /api/me/elevate/asked` | the owner's session | A `code` for the page to show, which a terminal on this machine answers within two minutes (`mw elevate <code>`). |
-| `GET /api/elevations` | person (`all=true`: `admin`) | The record of elevated access, newest first, each with what was done in it: one's own, or everybody's. `limit`. |
+| `GET /api/elevations` | person (`all=true`: `admin`) | The record of elevated access, newest first, each with what was done in it: one's own, or everybody's. `limit`; `workspace` keeps what was done of its projects and of none (decision 0019). |
 | `GET /api/routes` | signed in | Every route the daemon serves, by area, as this page writes it: `method`, `path`, the `scope` it takes (and the `scopes` it names), what it `does`, and an `example` (the path and body sent, and the answer) where the guide writes one out; and `sender`, the program the guide sends its requests with. |
 | `PUT /api/me/name` | person, holding everything their account holds | Names the account: `name`. |
 | `PUT /api/me/password` | person, holding everything their account holds | Sets a password on an account that has none: `password`, `email`. |
@@ -57,8 +57,8 @@ with the kind `elevate`.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/credentials` | person (no scope of its own; gives only what they hold) | Makes a key: `name`, `scopes`. Its token is in this answer and nowhere else. |
-| `GET /api/credentials` | signed in (one's own); `admin` for all | Lists keys, agents' and devices' credentials, never a token. |
+| `POST /api/credentials` | person (no scope of its own; gives only what they hold) | Makes a key: `name`, `scopes`, and the `workspace` it is made in, which Settings lists it under. Its token is in this answer and nowhere else. |
+| `GET /api/credentials` | signed in (one's own); `admin` for all | Lists keys, agents' and devices' credentials, never a token; `workspace`, those of it and of no project, each saying whether it is the factory's (`factory`, decision 0019). |
 | `GET /api/credentials/{id}/withdrawing` | the key's maker, or `admin` | What withdrawing a key would withdraw and stop. Changes nothing. |
 | `DELETE /api/credentials/{id}` | the key's maker, or `admin` | Withdraws a key and every key made with it, and stops what they applied unless `leave=true`. |
 | `POST /api/credentials/{id}/roll` | the key's maker, `admin`, or the key itself | Gives a key a new token; the old one is refused from then. |
@@ -95,9 +95,17 @@ with the kind `elevate`.
 | `GET /api/callers` | `admin` | Lists the callers described. |
 | `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`. |
 | `DELETE /api/callers/{name}` | `admin` | Removes a caller's description. |
-| `POST /api/otlp/{project}/v1/{signal}` | `emit:otel.<spans, metrics or logs>.<project>` | `{signal}` is `traces`, `metrics` or `logs`. An application's OpenTelemetry, in protobuf or JSON, as it is or with gzip: said as events of the project on `otel.<signal>.<project>` in one write, at most 1,000 items and 64 KiB an event; answered as OTLP answers, every refusal a `Status` (`mw help otlp`). |
-| `GET /api/otlp/{project}` | `projects:read` | What the project's signals are held to: `written_per_minute`, `received_per_minute`, `level`. |
-| `PUT /api/otlp/{project}` | `projects:write` | Sets any of them, said as `otlp.set`. |
+| `POST /api/otlp/{project}/v1/{signal}` | `emit:otel.<spans, metrics or logs>.<project>` | `{signal}` is `traces`, `metrics` or `logs`. An application's OpenTelemetry, in protobuf or JSON, as it is or with gzip: said as events of the project on `otel.<signal>.<project>` in one write, at most 1,000 items and 64 KiB an event; redacted as it is read, before any of it is said (the project's secrets, the patterns it has on, the keys it keeps and hashes), the first event saying how many values each rule masked, dropped and hashed as `redacted`; answered as OTLP answers, every refusal a `Status` (`mw help otlp`). A project's service key (its signals narrowed to one service, `emit:otel.<signal>.<project>/<service>`, made beside the telemetry switch) is taken only where every item says its service: a request with another's, or none, is refused whole, 403. |
+| `GET /api/otlp/{project}` | `projects:read` | What the project's signals are held to: `written_per_minute`, `received_per_minute`, `events_per_minute`, `level`, `redaction` (`patterns`, each pattern's word and whether it is on; `allowed`, the attribute keys kept, or `null` for every one; `hashed`, the keys kept as a hash), and `capture` (`on`, `days`, `bytes_per_day`); `redacted`, by signal, the last request's counts and when (`at`); and `captured`, what its captured exports hold: `bytes`, `files`, `from`, `today` and whether today's are `full`, beside the capture. A window of them is downloaded, and read again, beside the telemetry switch (`mw help otlp`). |
+| `PUT /api/otlp/{project}` | `projects:write` | Sets any of them, said as `otlp.set`; of `redaction`, each part it names, whole; of `capture`, each part it names (`days` 1 to 30, `bytes_per_day` at least 1024). |
+| `GET /api/projects/{id}/telemetry` | `projects:read`; whether each pipeline is on, as `records:read` reads it | Whether the project's telemetry is `on`: each of its `tables` with its `signal`, the `pipeline` that fills it and whether that is `on` and `set`; its `key` (its `name`, whether it is `out`, when `made` and last `used`, never the key itself); the `endpoint` its application sends to; and its `services`, each service's key with when it was made, by whom and last used. |
+| `PUT /api/projects/{id}/telemetry` | person, `blueprints:run`, `records:write` and each `emit:otel.<signal>.<project>` the key says; off, person and `blueprints:run` | The telemetry switch: `on: true` sets each table's pipeline, or switches it on again as it was, and makes the project's key where none is out, its `token` in the answer once; `on: false` withdraws the project's key and every service's, and pauses the pipelines, their rows kept. |
+| `POST /api/projects/{id}/telemetry/keys` | person holding the project's signals (or that `service`'s) | A key that sends the project's telemetry as one `service` alone, its `token` in the answer once; while the telemetry is on and that service has no key out (`mw help otlp`). |
+| `DELETE /api/projects/{id}/telemetry/keys/{service}` | the key's maker, or `admin` | Withdraws that service's key, and no other. |
+| `GET /api/projects/{id}/telemetry/captured` | `records:read`, and opening the project | A window of one `signal`'s captured exports (`spans`, `metrics` or `logs`), `from` and `to` in milliseconds: OTLP's JSON, a request a line, streamed as a file to download. |
+| `POST /api/projects/{id}/telemetry/captured/again` | `records:write`, and opening the project | Reads a window (`from`, `to`) of every signal's captured exports again in the background, answered at once; `otlp.captured.read` says what it came to. |
+| `GET /api/projects/{id}/insights` | `projects:read`; whether each is on, as `records:read` reads it | The project's insights (builds, deployments, merge trains and the like), each with its `kind`, `table`, the pipeline that fills it and whether that is `on` and `set`; whether its measuring `key` is kept, and the `topics` it is told on. |
+| `PUT /api/projects/{id}/insights` | person, each `emit:<topic>` of its measuring key where none is kept, and what setting a pipeline takes (`blueprints:run`, `records:write`) | Switches the `insights` it names (every one where none is said) `on` or off: on sets each pipeline, or switches it on as it was, offers its table its charts and keeps the measuring key; with every one off, the key is withdrawn. |
 
 ## Projects and their files
 
@@ -112,6 +120,7 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/move` | `projects:write`; `admin` outside the factory's own place for projects | Moves the project's folder to `to`, a whole path that is not there or is an empty folder; refused while something works in it, naming what. Answers the project, `moved` (where it was, whether it was copied, its worktrees) and `said`. |
 | `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
 | `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
+| `GET /api/projects/{id}/attached` | `projects:read`; each message as its channel is read | The messages that attach the file at `path` (or a file in that folder), and how many more are in channels the reader may not read. |
 | `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |
 | `PUT /api/projects/{id}/file` | `projects:write`, and the table's own | Writes `content` at `path`; `new` refuses to write over a file. A design file written from what it was (`base`) is merged by node id with what was saved of it meanwhile, property by property, the later save's where both changed one; what it came to is `merged`. |
 | `DELETE /api/projects/{id}/file` | `projects:write`, and the table's own | Puts the file or folder at `path` in the Trash. |
@@ -135,6 +144,9 @@ with the kind `elevate`.
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
 | `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
 | `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `admin` and `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes, and who gains and loses each project by it is said (`identity.member.moved`). |
+| `GET /api/workspaces/{id}/tree` | `projects:read` | The workspace's tree in the side panel, as whoever asks may see it: its folders, projects, channels and pages, with the nodes implied by what is in it in place. |
+| `POST /api/workspaces/{id}/tree` | `projects:write` | One operation on the tree, said as `op`: `folder` (a new one), `name` (a folder renamed), `move` (`nodes`, `into`, `before`), `link` (an `address`) or `unlink`; with `seen`, the implied nodes the page drew that it does not name; answered with the tree as whoever asks may see it. |
+| `GET /api/resources/{*address}` | what the address's kind takes to read: `records:read` (a page, a table, a record), `board:read` (the board), `channels:read`, `projects:read` (a project, its library, repository or a type), `agents:read`, `blueprints:read` (a process) | What an address names (`table:shop/notes`, `channel:general`), resolved for whoever asks: what it is and where it is opened; one kept from them is answered as nothing there, in the same words. |
 
 ### Files of this machine outside every project
 
@@ -166,6 +178,7 @@ link that leads out of its folder are refused, saying why.
 | `POST /api/board/items/{id}/route` | `board:write` | Sends a card to another stage than where its merge sends it (`to`, by its title or column; `why`): moved there at once, or, riding a train whose gates run, once the train lands (`card.routed`). |
 | `POST /api/board/{project}/trains/{stage}/cancel` | `board:write` | Cancels the train of a stage (by its title or column) while its gates run (`why`): the gates are cut off and its cards go back to gathering (`train.cancel`, then `train.back` for each). Refused where its gates are not running, or were cancelled already and are still ending. |
 | `GET /api/board/items/{id}/cost` | `board:read` | What a card cost, round by round: turns, what agents said they used. |
+| `GET /api/board/items/{id}/across` | `board:read` | What a card waits on of other projects' boards (`waits_on`) and the cards of other boards that wait on it (`blocking`), as whoever asks may read them: each by its `id`, `project`, `title`, column (`status`) and whether it is `done` in its own board's last column; one they may not read, or that is gone, as `hidden` (of `blocking`, not even by its id). Only the waiting card keeps the link: this is read as it is asked for (card 1079). |
 | `GET /api/board/items/{id}/parts` | `board:read` | What a card is part of (`parent`, or `names` where that is no card of its board) and its parts, each with its column, with how many are in the board's last column (`done`, `finished`). |
 | `GET /api/board/{project}/kinds` | `records:read` | The board's kinds of card (rows of its `kinds`) and what it is offered of the kinds that ship: `offered.new`, those this version adds, and `offered.back`, those it was given and took away. |
 | `POST /api/board/{project}/kinds` | `records:write` | `add` a kind by its name (one that ships is given as it ships; `colour`, `icon`), `take` offered kinds by name, or `decline` them so they are offered no more. |
@@ -179,6 +192,7 @@ link that leads out of its folder are refused, saying why.
 | `GET /api/board/{project}/times` | `board:read`, the board's own | How long each card of the board took, a window of cards at a time in the order of their numbers from `after` (`limit`, 100 at most): each card's `card`, `title`, `status` and its times as a card's path says them, the board's `columns`, and `after` where there are more; read from each card's history as it is asked. |
 | `GET /api/board/{project}/holding` | `board:read` | Who has each card of the board just now: each agent's turn on one that is not over (`turns`: `turn`, `slot`, `card`, `thread`, and `waiting` while it is in the agent's queue), followed by `agent.turn.queued`, `.started` and `.finished`; and, for whoever also holds `blueprints:read`, the work under way for cards that is no agent's turn (`work`: the `instance`, its `key`, `what` it is, `command`, `merge`, `train` or `gates`, and the `cards`), with the `behaviours` whose instances that is. |
 | `GET /api/board/{project}/rules` | `board:read` | What the factory's bot does with the cards of each column, as the rows of the project's `stages` say: the bot's name (`bot`) and every column (`columns`), each with its rules (`rules`: the `row`, its `title`, the rule in a sentence `says`, its `state` where something holds it up, what `waits` in the column because of it, who it is `driven` by, whether it is `paused`, whom it `gives` a card to, and what is `wrong` with that), what a rule that brings cards to it says there (`brings`), the few words its head says of them (`head`), and whether a rule of it is paused (`marked`). The same sentences as `mw board rules`. |
+| `GET /api/board/{project}/elsewhere` | `board:read` | The cards of boards other than this project's whose id or title holds `q`, of the boards and cards whoever asks may read, the last edited first, at most `limit` (20): what a card's Waits on offers of other boards (`cards`, each its `id`, `project`, `title`, `status` and `done`). |
 | `GET /api/board/items/{id}/diff` | `board:read`, `projects:read` | What the card's work changed on its own branch (`lane/<card>`): its commits the project's branch has not, git's summary (`stat`), and with `?whole=true` the change itself (`patch`, at most a megabyte, `cut` where longer); `worked` is null with `said` where it has no branch. |
 | `GET /api/board/items/{id}/file` | `board:read`, `projects:read` | A file as it stands at the tip of the card's own branch, as its review draws a document rendered (card 983): `{ "path", "text", "cut" }`, at most a megabyte, cut at a line. Asked with `?path=<path>`, the repository's path as the change names it; one that leaves it is refused. A file the branch has not got, or a card with no branch, is not there. |
 | `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
@@ -195,6 +209,7 @@ routes.
 | `GET /api/collections` | `projects:read` (a private table one may not read left out) | The tables blueprints declared; `project` for one project's. |
 | `GET /api/collections/{project}/{name}/records` | `records:read` (`board:read` for the board), the table's own | Every record of a table, in the order they were made. |
 | `POST /api/collections/{project}/{name}/records` | `records:write`, the table's own, and what its fields take | Adds a record: `fields`. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
+| `POST /api/collections/{project}/{name}/records/batch` | `records:write`, the table's own, and what each row and its fields take | Does one thing to several rows of a table at once (`ids`, ten thousand at most), as a person's choice of rows in the client does: `remove: true` puts them in the Trash as one thing, given back together by one restore (`trash`, `kept`, `removed`), and `fields` gives every row the same values (`changed`, the ids of those that did not hold them already). Every row is checked as one alone is, with every row's turn held, and nothing is done to any where one is refused, a row of another table or one not there included, in the sentence that row was refused in. One write, with each row's `record.removed` or `record.updated` saying `batch`. Not of a board, nor of a table kept outside the factory's database; `?override=true` mends rows of a table written by what keeps it, as of one row. |
 | `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view` (as the asker changed it, where they did), `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
 | `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
 | `GET /api/live/{project}/{name}` | as the rows | A table through a saved view, live (`view`, `fields`, `since` or `Last-Event-ID`): its rows (`row`), then each that changes as the view shows it now (`row`, `gone`), read again whole (`again`) where the journal took events out past its place or the table or view changed, `ready` with a place, `ended`. Refuses a table whose rows are files and a view held to a day said by a word. |
@@ -343,7 +358,15 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
 | `GET /api/pipelines/ran` | `blueprints:read` | What each pipeline that runs (`name`, said once for each) of a `project` came to `since` (milliseconds): when it `last` began, how many began (`today`) and `failed` since, and its `latest` runs, the newest first, as far as 500 runs of each. |
 | `GET /api/fills` | `records:read`; `blueprints:read` for what its rounds came to | A project's pipelines that fill a table (`project`), each with its contract, version, whether it is `on`, why it cannot run (`says`), its four `steps` with what each came to `since` (milliseconds), what `failed` and at which step, and its latest `rounds` (each its `run` and the process it is a run of, `instance`; a file's, each with what `began` it and why it was `late` where it was); a file kept in sync by itself says when its `next` round begins, where that can be said. |
+| `GET /api/types` | `projects:read` | The resource types kept: tables a group (a project) can be given as they are declared, each at its version. |
+| `GET /api/types/{name}` | `projects:read` | One resource type. |
+| `PUT /api/types/{name}` | `projects:write` or `admin` | Saves a type at its own name, from its declaration as a body, or from a table as it is declared now (`from`: `group` and `table`, which whoever asks opens; `says`), at the next version; answered with the type, whether it `changed`, and `notices` of what it does not keep. |
+| `DELETE /api/types/{name}` | `projects:write` or `admin` | Takes a type away, and its file; the tables made of it stay. |
+| `GET /api/types/{name}/plan` | `projects:read` | What using the type in a `group` would do to its table, changing nothing: each field added or changed, and whether what it steers changes (which takes `admin`). |
+| `POST /api/types/{name}/use` | `projects:write`; `blueprints:run` for a type with a blueprint | Uses the type in a `group`: its table made, or brought to the type's declaration. |
+| `POST /api/types/{name}/update` | `projects:write`; `blueprints:run` for a type with a blueprint | Use again, of a `group` whose table is of the type. |
 | `GET /api/fills/{project}/{name}` | as above | One, as above, with its contract as `text` and each of its `versions` (who, when, the line of the row's history). |
+| `GET /api/fills/{project}/{name}/rounds` | as above | A window of its rounds, the latest first: at most `limit` (50 where none is said, 200 at most), going on `after` the round whose `run` that is, and whether there are `more`, with the table it `fills`. Each as `rounds` above says it, with who said what began it (`from`) and the rows it `wrote`: added with their `values`, changed with their values now and what each changed field was `before`, removed with their `key`; `unkept` where its pipeline keeps no history. Said whole only to whoever reads the table and hears what set it off; to anybody else `kept_from`, when it was and how it went. |
 | `PUT /api/fills/{project}` | `blueprints:run`, `records:write`; `projects:write` for the first, which makes the table | Sets a pipeline's `contract` (TOML): added, or its next version where one of its name is there. Refused, a sentence for each thing wrong, where it is wrong or does not fit the table it fills; a file's contract only where smart connect made it, and never from once to kept in sync or back. |
 | `PUT /api/fills/{project}/{name}/on` | `blueprints:run` | Switches it on (`on: true`) or pauses it (`on: false`). |
 | `DELETE /api/fills/{project}/{name}` | `blueprints:run` | Takes it away into the Trash (`trash`): its table and rows stay. |
@@ -433,13 +456,20 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
 | `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
 | `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | An agent's last fifty turns. |
+| `POST /api/turns/{id}/stop` | `agents:read`, and `agents:write` or having asked it | Calls off one turn, its agent and its queue kept: one in hand is stopped where it is and ends saying who called it off, one waiting is ended where it waits (card 715). |
 | `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`, `template`. A new one told no `scopes` and no template holds its own `inbox` alone. |
 | `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
 | `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
+| `GET /api/agent/templates` | `agents:read` | The agent templates: those that ship and the factory's own, each with what it holds and whether it is vouched for. |
+| `GET /api/agent/templates/{name}` | `agents:read` | One agent template. |
+| `PUT /api/agent/templates/{name}` | `admin`, `agents:write`, and each scope it gives | Saves the factory's own template as a file of the application project, from its `text`, or `from` an agent's settings as they are (with `title`), and vouches for it. |
+| `POST /api/agent/templates/{name}/vouch` | `admin`, `agents:write`, and each scope it gives | Vouches for a template of the factory's own as its file says it now. |
+| `DELETE /api/agent/templates/{name}` | `agents:write` | Takes the factory's own template away, into the Trash. |
 | `GET /api/packages` | `agents:read` | Packages installed, and those that come with the program (`offered`). |
 | `POST /api/packages` | `admin` | Installs a package: one that comes with the program by `name`, or a `source`. |
 | `DELETE /api/packages/{name}` | `admin` | Removes a package. |
 | `POST /api/packages/{name}/update` | `admin` | Replaces an installed package with the copy that comes with the program. |
+| `POST /api/packages/create` | `channels:write`, and `agents:write` to bring the agent in | Opens a channel to make a new extension in with an agent of the factory that is running: `name` (the extension to be; the channel is `extension-<name>`), `agent`, and the `workspace` it is in. Whoever asks, the agent and the factory's conductor are in it; the conductor says there how an extension is made, with a link to the guide, and tells the agent what the channel is for, by its name, which begins its first turn. Its words are the factory's prompts `conductor/extension.md` and `conductor/extension-asked.md`. Answered with the channel; nothing is installed. |
 | `GET /api/providers/{name}/models` | `agents:read`; `agents:write` where they were never asked | The models a package's program offers. |
 | `POST /api/providers/{name}/models` | `agents:write` | Asks the program which models it offers again. |
 | `GET /api/signins` | `admin` | What agents' programs can sign in with, never a value. |
@@ -478,6 +508,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/attachments/{id}/view` | as the file | An attached page, shown in a sandbox. |
 | `GET /api/attachments/{id}/seen` | `channels:read`, members | What an attachment is, and whether the project file it names is still there. |
 | `POST /api/attachments/{id}/project` | `channels:write`, members, `projects:write` | Keeps an attachment as a project's file: `project`, `path`. |
+| `DELETE /api/messages/{message}/attachments/{id}` | `channels:write`, whoever said the message or manages the channel | Takes an attachment off a message, which keeps saying so: a project's file stays, a copy goes to the Trash. |
 | `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. |
 | `POST /api/channels/{id}/managers` | `channels:write`, a manager of it or `admin` | Makes a member a manager of it, or not: `member`, `manages`. |
 | `POST /api/channels/{id}/leave` | `channels:write`, members; `agents:write` with `agent` | Takes whoever asks, or the `agent` named, out of the channel. |
@@ -538,14 +569,14 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages` | `records:read` | Every page (the code's topics), where it is and how many replies it has; narrowed, as the forum's views are, by `discussion` (`on` or `off`), `status` and `followed` (`true`: what whoever asks follows). |
 | `POST /api/pages` | `records:write` (`admin` for the first) | Makes a page: `title`, `body`, `discussion` (true for New discussion; none otherwise unless a `status` is said), `status`, `workspace`, `project` or `under`. |
 | `GET /api/pages/{id}` | `records:read` | A page, by id or title, with its replies, where it is in its wiki (`path`) and the pages under it (`pages`). |
-| `PATCH /api/pages/{id}` | `records:write` | Saves what its page says as it is written: `fields`, `base` (what each document began from), `sitting`, and `live` (the `room` of the document written with others it saves from, and its `version` there). What was changed elsewhere meanwhile is put together; where both changed the same lines differently nothing is written, and `conflicts` hands back each such document with `there` and its `places` to choose between. |
+| `PATCH /api/pages/{id}` | `records:write` | Saves what its page says as it is written (by a row's id, a row's page: `fields` its `page` alone, card 1114): `fields`, `base` (what each document began from), `sitting`, and `live` (the `room` of the document written with others it saves from, and its `version` there). What was changed elsewhere meanwhile is put together; where both changed the same lines differently nothing is written, and `conflicts` hands back each such document with `there` and its `places` to choose between. |
 | `POST /api/pages/{id}/visuals` | `records:write` | Asks one of the page's project's agents for a visual of it (`std/visualise`): `kind` (`passage` or `simulation`), `passage`, `on` (the words, as a comment on words keeps them), `heading`, `around`, `agent` (its tutor where none is named); or `again` (a visual's id) with `asked`, the changes. The page's visual as it is now, being made, and its `project`. |
 | `DELETE /api/pages/{id}/visuals/{visual}` | `records:write` | Takes one of a page's visuals away, its file into the Trash. The page as it is then. |
 | `POST /api/pages/{id}/visuals/{visual}/stop` | `records:write` | Stops one of a page's visuals being made: the page says it was stopped and by whom, and the blueprint that asked its agent is stopped, which ends the agent's turn. The page as it is then. |
 | `POST /api/pages/{id}/visuals/pick` | `records:write` | Asks the agent `agent` names (the project's tutor where none is) to name the passages of the page a moving picture would help most, as many as the page lacks of the most its project's setting says, and asks for a visual of each it names (`std/visualise`, `kind: pick`, which reads the setting's row). `{ "most" }`, how many at most; refused where the setting is off, or the page has its most. |
 | `GET /api/projects/{id}/visuals` | `projects:read` | Visuals picked as a page is written: whether a page's writer picks them as it writes or revises a page of the project, and how many at most a page: `{ "on", "most" }` (on, and 3, unless it was set), as the one row of the project's `page-visuals` table says. Asking for a visual at will is never limited by it. |
 | `PUT /api/projects/{id}/visuals` | `projects:write` | Sets it: `on` and `most` (0 to 10), each where it is said, written to that row (said as `record.updated`, and in the project's `pages` settings file). What it is now. |
-| `POST /api/pages/{id}/live` | `records:read` | Joins a document written by several at once (`field`, `client`): its text, version and the steps since, and who is here. |
+| `POST /api/pages/{id}/live` | `records:read` | Joins a document written by several at once (`field`: `body`, `summary`, or `page` by a row's id; `client`): its text, version and the steps since, and who is here. |
 | `POST /api/pages/{id}/live/steps` | `records:write` | Steps of a document at a `version` of the `room` joined: `taken`, or the steps the page has not seen, or `rejoin`. |
 | `POST /api/pages/{id}/live/here` | `records:read` | Where the page `client` is (`field`, `anchor`, `head`, `version`), or that it went (`gone`); who is here. |
 | `POST /api/pages/{id}/replies` | `records:write` | Replies: `body`, `parent`; refused, with how to switch it on, where the page's discussion is off. |
@@ -565,10 +596,10 @@ Each of these answers `404`, saying running blocks is off, while no package that
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/secrets` | `secrets:use`; `admin` with `named=true` | The names of what the factory keeps secret; `named` adds where each is named. |
+| `GET /api/secrets` | `secrets:use`; `admin` with `named=true` | The names of what the factory keeps secret; `named` adds where each is named; `workspace`, those something of it or nothing of a project names (`factory`, decision 0019). |
 | `PUT /api/secrets/{name}` | `admin` | Keeps a secret: `value`. It is never read back. |
 | `DELETE /api/secrets/{name}` | `admin` | Removes a secret. |
-| `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept. |
+| `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept; `workspace`, what was of it and of no project (decision 0019). |
 | `POST /api/trash/{id}/restore` | what removing it took | Gives something back; `beside` keeps a file beside what is in its place. |
 | `DELETE /api/trash/{id}` | what removing it took, and `elevated:erase` | Removes it for good. |
 | `GET /api/system/trash` | `admin` | How long the Trash keeps things. |
@@ -597,7 +628,11 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/system/drain` | `fleet:read` | Whether the daemon is draining; `wait=true` answers when it is done. |
 | `POST /api/system/stop` | `admin` | Stops the daemon: at once, by draining (`drain`, `within`), or at a step. |
 | `GET /api/system/logs` | `admin` | How long steps' logs are kept, where, how many bytes of what each step was handed are kept once it has ended (`received_kept`, `received_usual`), and how many times its usual time a step may take before it is stuck (`stuck_after`, `stuck_after_usual`). |
-| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`), `stuck_after` (1 to 100 times, or `usual`). |
+| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`), `stuck_after` (1 to 100 times, or `usual`), `runs_whole` (days a run stays whole before its steps are packed into its project's archive, `always` or `usual` for 90). |
+| `GET /api/projects/{project}/runs-whole` | `projects:read` | For how many days the project's runs stay whole before they are packed (`days`, null for always), what the project said itself (`own`) and the factory's span (`factory`). |
+| `POST /api/projects/{project}/runs-whole` | `projects:write` | Says the project's own span: `days` (a number, `always`, or `usual` to go by the factory's), by whoever may change the project. |
+| `GET /api/projects/{project}/runs-deleted` | `projects:read` | As `runs-whole`, and `deleted`: after how many days its packed runs are deleted through the Trash (`days`, null for never), what the project said itself (`own`) and the factory's span (`factory`). |
+| `POST /api/projects/{project}/runs-deleted` | `projects:write` | Says after how many days the project's packed runs are deleted: `days` (a number, `never`, or `usual` to go by the factory's); a span shorter than the factory's counts only where its owner says it. |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |
@@ -649,6 +684,9 @@ Each of these is the person's own, and follows them to any browser.
 | `POST /api/clock/first` | person, `clock:write` | Sets that only where nothing is set yet. |
 | `GET /api/me/views` | anybody signed in | Whether the factory keeps who looks at what (`kept`), whether one's own are (`own`), and whether one may say the first (`may`). |
 | `PUT /api/me/views` | person | Keeps what one looks at, and shows one among who looked, or not: `keep`. |
+| `POST /api/client/frames` | `emit:frames.measured` | What a page measured of its frames in the minute just gone (`pointer_frames`, `rest_p95`, `renders` and the like, and `engine`, `window`, `cause`), said as `frames.measured`. |
+| `GET /api/client/frames/kept` | `records:read` | Whether what pages measure is kept as rows of the application project's table Client frames, and where. |
+| `PUT /api/client/frames/kept` | `blueprints:run`, `records:write` | Keeps what pages measure as rows of Client frames (`on: true`), or stops (`on: false`): the pipeline set from its contract, or switched. |
 
 ## Served beside the API
 

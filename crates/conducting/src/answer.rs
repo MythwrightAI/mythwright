@@ -54,6 +54,29 @@ impl runner::Supervisors for Answer {
                  the key `{KEY}`: nobody else applies it. `mw conductor` says what each looks after"
             ));
         }
+        // What keeps a place's runs is its conductor's alone, and so is its key.
+        let (kept, keeping) = (crate::kept::NAME, crate::kept::KEY);
+        if behaviour == kept && !(top && key == keeping && its_own) {
+            return Some(format!(
+                "`{kept}` is applied only by each project's conductor, as itself, at the top under the key \
+                 `{keeping}`: nobody else applies it. How long a project's runs are kept is its `runs` settings"
+            ));
+        }
+        match there {
+            Some(there) if behaviour == kept && there != kept => {
+                return Some(format!(
+                    "the runs were not kept: `{there}` holds the key `{keeping}` there from before. It goes on as it \
+                     is; with it stopped, they are kept from the daemon's next start"
+                ));
+            }
+            _ if behaviour != kept && top && key == keeping && there.is_none_or(|there| there == kept) => {
+                return Some(format!(
+                    "`{behaviour}` was not applied: the key `{keeping}` is kept for what keeps each project's runs. \
+                     Apply it under another key"
+                ));
+            }
+            _ => {}
+        }
         match there {
             // What held the key from before the conductors goes on as it is, and keeps it from them.
             Some(there) if behaviour == NAME && there != NAME => Some(format!(

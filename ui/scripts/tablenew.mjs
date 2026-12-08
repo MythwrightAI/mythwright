@@ -11,7 +11,8 @@
 //
 //   - Builds says New build on the row of its tools in every layout, its
 //     right end at the row's, on the line of Filter and Sort (their middles
-//     level), at the same place in each; the head has no button of its own
+//     level) where the row has them (a chart's are on its own bar, card
+//     1060), at the same place in each; the head has no button of its own
 //     for a new row;
 //   - pressed on the table, a row is written at the table's foot as + New
 //     there does, and Enter adds it; pressed on the chart, the calendar and
@@ -21,7 +22,12 @@
 //     before New build, over none of the row's own, and New build stays;
 //   - Runs, which its blueprint keeps, has no New at all;
 //   - at a phone's width New build is inside the screen and apart from the
-//     row's other tools.
+//     row's other tools;
+//   - card 1113: a draft is one quiet line (the lock, its words, Reset and Save
+//     for everyone, level, nothing wrapped), New build the one orange button of
+//     the row; with too little room for it (1024 with the Tools panel open, a
+//     phone's 390) it folds into a … just before New, its menu saying whose the
+//     changes are and offering Reset and Save for everyone.
 //
 // Run with SCHEME=light too (`tablenew-*.png`).
 import { execFile, spawn } from 'node:child_process';
@@ -109,7 +115,7 @@ try {
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await unfold(page, 'Shop');
   await resourcesOf(page).getByRole('button', { name: 'Builds', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop builds' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Builds' }).waitFor();
   const head = page.locator('.split .view-head').first();
   const tools = head.locator('.view-tools');
   const newBuild = tools.getByRole('button', { name: 'New build', exact: true });
@@ -125,7 +131,9 @@ try {
         return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, middle: (box.top + box.bottom) / 2 };
       };
       const adds = row.querySelector(':scope > .view-new');
-      return { adds: adds && of(adds), row: of(row), filter: of(row.querySelector('.view-filter-open')), sort: of(row.querySelector('.view-sort-open')) };
+      const filter = row.querySelector('.view-filter-open');
+      const sort = row.querySelector('.view-sort-open');
+      return { adds: adds && of(adds), row: of(row), filter: filter && of(filter), sort: sort && of(sort) };
     });
   const near = (a, b) => Math.abs(a - b) <= 1;
   const seen = [];
@@ -135,7 +143,9 @@ try {
     const at = await placed();
     const said = `${layout}: ${JSON.stringify(at)}`;
     expect(`New build at the row's right end, ${said}`, near(at.adds.right, at.row.right));
-    expect(`New build on the line of Filter and Sort, ${said}`, near(at.adds.middle, at.filter.middle) && near(at.adds.middle, at.sort.middle) && at.adds.left > at.sort.right);
+    // A chart's Filter and search are on its own bar and it has no Sort (card 1060): its row holds New alone.
+    if (layout === 'chart') expect(`no Filter nor Sort in a chart's row, ${said}`, at.filter === null && at.sort === null);
+    else expect(`New build on the line of Filter and Sort, ${said}`, near(at.adds.middle, at.filter.middle) && near(at.adds.middle, at.sort.middle) && at.adds.left > at.sort.right);
     seen.push(at.adds);
     if (layout === 'table') {
       await newBuild.click();
@@ -183,12 +193,54 @@ try {
   expect(`the draft's note just before New build, over none of the row's own, got ${JSON.stringify(drafted)}`, drafted.note.right <= drafted.adds.left && drafted.adds.left - drafted.note.right <= 12 && drafted.clear);
   let box = await head.boundingBox();
   await page.screenshot({ path: `${out}/tablenew-drafted-${scheme}.png`, clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 60 } });
+  // One quiet line (card 1113, the owner: "right side buttons look weird and jumbled"): the lock, its words, Reset and
+  // Save for everyone, their middles level and nothing wrapped; the one orange button of the row is New.
+  const line = await tools.evaluate((row) => {
+    const note = row.querySelector('.view-drafted');
+    const parts = [note.querySelector('.view-drafted-said'), ...note.querySelectorAll('button')].map((one) => one.getBoundingClientRect());
+    const middles = parts.map((one) => (one.top + one.bottom) / 2);
+    const orange = [...row.querySelectorAll('button')].filter((one) => one.matches('.primary') || getComputedStyle(one).backgroundColor === getComputedStyle(row.querySelector('.view-new')).backgroundColor);
+    return {
+      level: Math.max(...middles) - Math.min(...middles) <= 1,
+      inOrder: parts.every((one, at) => at === 0 || one.left >= parts[at - 1].right - 0.5),
+      words: [...note.querySelectorAll('button')].map((one) => one.textContent.trim()),
+      oneLine: [...note.querySelectorAll('.view-drafted-said, button')].every((one) => one.getBoundingClientRect().height < 34),
+      orange: orange.map((one) => one.textContent.trim()),
+    };
+  });
+  expect(`the draft on one line, its words then Reset and Save for everyone, level and unwrapped, got ${JSON.stringify(line)}`, line.level && line.inOrder && line.oneLine && JSON.stringify(line.words) === JSON.stringify(['Reset', 'Save for everyone']));
+  expect(`New build the one orange button of the row, got ${JSON.stringify(line.orange)}`, JSON.stringify(line.orange) === JSON.stringify(['New build']));
+  // At 1024 with the Tools panel beside the table, nothing of the row wraps: the draft folds into a … beside New.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.waitForFunction(() => innerWidth === 1024);
+  await head.locator('.head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
+  await page.locator('.table-with > .table-tools[data-rest]').waitFor();
+  const folded = async (what) => {
+    const more = tools.getByRole('button', { name: 'Changes only you see', exact: true });
+    await more.waitFor({ timeout: 10_000 }).catch(() => expect(`${what}: the draft folded into a … beside New`, false));
+    const at = await tools.evaluate((row) => {
+      const box = (el) => el.getBoundingClientRect();
+      const [more, adds] = [box(row.querySelector('.view-draft-more')), box(row.querySelector('.view-new'))];
+      const own = [...row.children].filter((one) => !one.matches('.view-drafted, .view-new')).map(box);
+      const middle = (one) => (one.top + one.bottom) / 2;
+      return { beside: more.right <= adds.left && adds.left - more.right <= 12 && Math.abs(middle(more) - middle(adds)) <= 1, clear: own.every((one) => one.right <= more.left || one.bottom <= more.top || one.top >= more.bottom), inside: more.left >= 0 && adds.right <= innerWidth, rows: new Set([...row.children].filter((one) => !one.matches('.view-drafted')).map((one) => Math.round(middle(box(one)) / 4))).size };
+    });
+    expect(`${what}: the … just before New, on its line, over none of the row's own, nothing wrapped, got ${JSON.stringify(at)}`, at.beside && at.clear && at.inside && at.rows === 1);
+    return more;
+  };
+  await folded('at 1024 with the panel open');
+  await page.screenshot({ path: `${out}/tablenew-folded-${scheme}.png` });
+  await head.locator('.head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
+  await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => innerWidth === 1280);
+  await head.locator('.view-drafted-said').waitFor();
   await head.getByRole('button', { name: 'Reset', exact: true }).click();
   await note.waitFor({ state: 'detached' });
 
   // ── A table its blueprint keeps offers no New ──
   await resourcesOf(page).getByRole('button', { name: 'Runs', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop runs' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Runs' }).waitFor();
   await page.locator('.split .view-tools .view-filter-open').waitFor();
   expect('no New on a table its blueprint keeps', (await page.locator('.split .view-head .view-new').count()) === 0 && (await page.locator('.split .view-head').getByRole('button', { name: /^(New|Add an? run$)/ }).count()) === 0);
 
@@ -204,6 +256,24 @@ try {
     return { adds: { left: adds.left, right: adds.right, top: adds.top, bottom: adds.bottom }, apart: own.every((one) => one.right <= adds.left || one.bottom <= adds.top || one.top >= adds.bottom), room: innerWidth };
   });
   expect(`New build inside the screen and apart from the row's tools at 390px, got ${JSON.stringify(narrow)}`, narrow.adds.right <= narrow.room && narrow.adds.left >= 0 && narrow.apart);
+  // A draft there is the … beside New, its menu saying whose the changes are, with Reset and Save for everyone (card 1113).
+  await tools.locator('.view-filter-open').click();
+  await page.locator('.dropdown').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('.view-chip').first().waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.dropdown').waitFor({ state: 'detached' });
+  const more = await folded('at 390');
+  await page.screenshot({ path: `${out}/tablenew-phone-folded-${scheme}.png` });
+  await more.click();
+  const menu = page.locator('.row-menu').last();
+  await menu.getByText('Only you see these changes').waitFor();
+  expect("the …'s menu to offer Reset and Save for everyone", (await menu.getByRole('menuitem', { name: 'Reset', exact: true }).count()) === 1 && (await menu.getByRole('menuitem', { name: 'Save for everyone', exact: true }).count()) === 1);
+  const menuBox = await menu.boundingBox();
+  expect(`the menu inside the screen, got ${JSON.stringify(menuBox)}`, menuBox.x >= 0 && menuBox.x + menuBox.width <= 390.5);
+  await page.screenshot({ path: `${out}/tablenew-phone-menu-${scheme}.png` });
+  await menu.getByRole('menuitem', { name: 'Reset', exact: true }).click();
+  await tools.locator('.view-drafted').waitFor({ state: 'detached' });
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
   failed = err;

@@ -1,6 +1,6 @@
-// A field of a row read and never written: what a row's form shows of a
+// A field of a row read and never written: what a row's properties show of a
 // row of a table people do not write (`byhand.ts`), whose rows are what
-// happened. Its name, and its value as words: a choice as its chip, a
+// happened (card 1131, `docprops.tsx`). Its value as words: a choice as its chip, a
 // row or a page it names as a link to it, an address as a link, a long
 // text as text, a file's path with the way to open it. Nothing to write
 // in, no toolbar, no box drawn as if it could be changed.
@@ -10,16 +10,16 @@ import type { Field, Named } from '../table.ts';
 import { opensFile } from '../machinefile.ts';
 import { readAs } from '../readfield.ts';
 import { OpenFile } from './machinefile.tsx';
+import { RelationLinks } from './relation.tsx';
 import { Shown } from './table.tsx';
 import type { Person } from './table.tsx';
 
-/** One field of a row, read. */
-export function ReadField({ project, field, value, people, others }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named }) {
+/** What one field of a row says, read. */
+export function ReadValue({ project, field, value, people, others }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named }) {
   const name = heading(field);
   const as = readAs(field, value);
   const words = said(value);
-  const read =
-    as === 'empty' ? (
+  return as === 'empty' ? (
       <span class="faint">Empty</span>
     ) : as === 'flag' ? (
       <>{value === true ? 'Yes' : 'No'}</>
@@ -29,6 +29,9 @@ export function ReadField({ project, field, value, people, others }: { project?:
       </a>
     ) : as === 'long' ? (
       <span class="field-read-long">{words}</span>
+    ) : (field.kind === 'record' || field.kind === 'records') && project && others ? (
+      // What it names, each opened at its Details by a press, the arrow beside each (card 1096).
+      <RelationLinks project={project} field={field} value={value} others={others} />
     ) : opensFile(field) ? (
       <span class="field-read-file">
         {words}
@@ -37,12 +40,4 @@ export function ReadField({ project, field, value, people, others }: { project?:
     ) : (
       <Shown field={field} value={value} people={people} others={others} />
     );
-  return (
-    <div class="field-read" data-field={field.name} role="group" aria-label={name}>
-      <span class="field-read-name" title={name}>
-        {name}
-      </span>
-      <span class="field-read-value">{read}</span>
-    </div>
-  );
 }

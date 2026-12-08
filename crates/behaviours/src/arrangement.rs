@@ -238,7 +238,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "permission": item["permission"], "holds": item["holds"], "wall": item["wall"],
             "reads": item["reads"], "changes": item["changes"], "git": item["git"],
             "secrets": item["secrets"], "outlives": item["outlives"], "web": item["web"],
-            "steps": item["steps"], "on_stop": item["on_stop"], "order": item["order"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
+            "commands": item["commands"], "steps": item["steps"], "on_stop": item["on_stop"], "order": item["order"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
             "prompt": item["prompt"],
         });
         let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });

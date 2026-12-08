@@ -397,6 +397,13 @@ environment holds.
   emitted from outside as whoever asks), as a branch moves
   (`project.branch.moved`), as a card comes to a column, a set time after it
   last ran (`every`), and at a time of day with its zone (`at`).
+- Its fields read plainly (`std/pipeline` 7, card 1092): each declares a `label` and a
+  `description` (`on` is headed Runs, its options By hand, As a branch moves, As a card comes to a
+  column, Every…, At a time of day; `with` is Handed to it, each `name=value`), `branch`, `column`,
+  `every` and `at` are shown in a row's form only where `on` says their way (`shown_if`), the
+  fields are grouped How it runs and What it runs, and `pipeline` offers the project's blueprints
+  (`offers`). The table is declared again as the instance comes up (`instance.active`), so a
+  project's triggers from before read so too; an instance on 6 is answered by 7 (`behaviours::WAS`).
 - They are rows and not handlers each pipeline writes, because a pipeline run
   again is applied over, which ends its own handlers.
 - Which rows fire, under which key and handed what, and which go by the clock,
@@ -496,6 +503,17 @@ environment holds.
   field, `contract::unwritten` (a shape blueprint is not asked: what it
   gives back is read only through the fields), refused naming them, the
   table never changed for it, while a column changed after is held to value by value as below;
+  but a table only pipelines write (`by_hand: false`) is first grown by the contract's fields
+  where the setter holds `columns` (`Collections::grow_told`, card 1093): a column it lacks is
+  added, and words the contract now says are a `date` are made one where every row's words are
+  a date, else stay words (a `date` field writes into words, as a `record` one does), each said
+  in the set's answer (`said`) and nothing owed to the next start;
+  and, once it fits, shown as the contract's `[[views]]` say where they say any (card 1097,
+  `settings::fills::shown`): each declared view in place of the one of its name declared before,
+  one somebody saved standing where it is and those declared before and no longer said taken
+  away (`whose::kept_over`, as a blueprint's table declared again keeps them), said in `said`;
+  what each view draws and goes by is held to the contract's fields as it is set, so a chart
+  of a column that cannot colour it is refused then and not at the table's first round;
   and the table declared with `by_hand: false` where the project has none), the
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made
@@ -515,6 +533,133 @@ environment holds.
   to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
   with `history = true`, its `diff` (each row with its fields, or each
   field's `was` and `now`). Nothing new is kept beside runs.
+- **A round of many items** (`std/fill` 4, card 951 O3): where the contract
+  says `[source] items = "items"`, the event carries a list of rows (what
+  the OpenTelemetry routes say of a project, `otel.<signal>.<project>`)
+  and the round is `fill.contract` and one step, `fill.items`
+  (`sources::items`). It reads the items from the event its run began with
+  (never handed to the step, which would keep them twice), shapes each by
+  the fields and asks each value of the table, refuses and counts in
+  `over` those past `typed::contract::MOST_ITEMS` (1,000: the cap is held
+  where the rows are written, however the event came, `/api/emit`
+  included), finds the rows already kept with one keyed read of every
+  key (a filter `any` of the key's column, gathered by its index), and
+  writes adds and changes as one `Records::lay`, which says
+  `project.fill.items` in the same write. A step done again after a stop
+  finds that event said by it and writes nothing; one stopped before it
+  finds the table as it was. A contract with `items` takes no `[shape]`.
+  Version 3 stays answered by 4 (`behaviours::WAS`); the race of 4
+  against 3 is the API suite's `filledraced.rs`.
+- **Telemetry tables** (card 951, O3): `shaped::telemetry::TELEMETRY`, the
+  contracts of a project's Spans, Metrics and Logs (`telemetry/<table>.toml`,
+  parts of the kind an insight's are), each keyed by `id` with
+  `history = false`, apart from `insights::SHIPPED`. Nothing sets them by
+  itself: a project has them only where its telemetry is turned on, for
+  now by setting the three contracts (`telemetried.rs` does so); O4 adds
+  the switch, the key and the rows' retention.
+- **The Telemetry switch and rows kept for so many days** (card 951, O4;
+  `docs/design/otel.md` §6): `PUT /api/projects/{id}/telemetry`
+  (`resources::telemetry`) sets the three pipelines from their parts and
+  makes the key `otel-<project>`, holding only `received::way::scopes`,
+  answered once and kept nowhere but as every key is; off withdraws it
+  first, then pauses the three. A contract's `[keep] days` (and
+  `trash_days`) has each project's night (`std/runs-kept` 3, raced against
+  2 in `runskeptraced.rs`) ask `fill.expire` (`settings::expiring`,
+  registered by `conducting` and refused to all but that night), which
+  sends a window of rows not written since to the Trash as one entry
+  (`studio::expired`: the first row, the rest in `with`, `kept.days` read
+  by the Trash's emptying), each window one write saying
+  `project.fill.expired`. A table written by hand is passed over, and a row
+  mended by hand (`mended` in its history) is kept. The API suite's
+  `telemetried/kept.rs`.
+- **Service keys** (card 1121, O7; `docs/design/otel.md` §6.7): beside the
+  project's one key, `POST /api/projects/{id}/telemetry/keys`
+  (`{ "service" }`) makes `otel-<project>/<service>`, holding the three
+  scopes narrowed to that service (`resources::servicekeys`), answered once;
+  `DELETE …/keys/{service}` withdraws it alone. The switch's `GET` lists
+  them as `services` (who made each, when, and `used`, which the OTLP route
+  notes in the kv of the journal it says the request's events in, `otlp.used`,
+  in that same write; the project's key says `used` too). A request it sends
+  with an item of another service, or of none, is refused whole (403, said
+  as the per-minute refusal is); off withdraws them with the project's key.
+  The client lists them under Service keys in Spans', Metrics' or Logs'
+  details (`views/telemetrykeys.tsx`): New service key… asks the name and
+  shows the key once with `OTEL_SERVICE_NAME` among its exporter's lines;
+  Withdraw asks first. The API suite's `telemetried/services.rs`, the CLI
+  suite's `telemetrykeys.rs`, the client's `servicekeys.mjs`.
+- **Telemetry in the client** (card 951, O5; card 1100): `views/telemetry.tsx`.
+  No page's head holds a switch for it or for the ready-made Builds, Test
+  runs and Deploys: the Pipelines table's New offers each while it is off
+  (`views/pipelinenew.tsx`; Builds, tests and deploys switched on at once,
+  Telemetry… opening a dialog that switches it and shows the key once, held
+  by the dialog alone and never read again, with the three addresses and an
+  exporter's lines), and once on their pipelines are rows like any other.
+  A row's gear opens its details (`views/pipelinedetails.tsx`): for one of
+  Builds, Test runs and Deploys, Take them away… (asked first: paused, the
+  measuring key withdrawn, their rows kept); for Spans, Metrics or Logs,
+  that the key is out and since when, Withdraw after a confirmation, and
+  `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
+  switch does at the daemon is unchanged. The tables' views are the parts'
+  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
+  Streams or Levels), declared with the table by its pipeline. A contract's
+  view may be laid out as a list, a gallery or a chart (`layout`, and what a
+  chart draws as a view's `chart` says it, card 1097); its views are listed
+  by their names, as every declared table's are (`serde_json` keeps a map
+  by its keys), so the one a table opens at is the first of them by name.
+- **Telemetry's rounds are bounded in number** (card 951, O3): each event
+  a signal says is a run of its `std/fill`, kept until the runs kept
+  delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived
+  instance, never its latest main run, so held by nothing). Bytes alone
+  leave how many events unbounded, so beside the bytes written and
+  received each signal has a third bucket, of events a minute
+  (`received::way::Rates::events`, `EVENTS_PER_MINUTE` 60 unless the
+  project's `events_per_minute` says), let in while any are left and
+  counted once said; a request held back by it is answered 429 saying so.
+- **What telemetry receives is redacted before anything is kept** (card
+  1122, O8; `docs/design/otel.md` §10): `received::redact`, a `Sink` in
+  front of the one that makes items (`Redacting`), so a decoder's every
+  text and attribute is redacted before an item, an event, a run or a row
+  is made of it, and an item's digests are of what was redacted. The
+  route reads the project's rules (its setting's `redaction`, kept with
+  the rates in `otlp.setting`), every value its environments keep
+  (`Secrets::values_of`) and, where it hashes, its key
+  (`Secrets::telemetry_key`: sealed under `@telemetry/<project>` beside the
+  secrets, made the first time, taken away with the project), all off the
+  runtime's threads with the decoding (`hosting::secrets::redaction`).
+  Each request's first event says `redacted`, and the same write keeps it
+  as the signal's last (`otlp.redacted`, `<project>/<signal>`, read back
+  by `GET /api/otlp/<project>`). What is said on an `otel.` topic through
+  `/api/emit` has its texts masked by the same rules
+  (`otlp::redact_said`, `Redaction::json`). O6 keeps what was received
+  through the same `Redacting` (below). The cases:
+  `received`'s `redacted.rs`, the API suite's `redacted.rs` (each rule on
+  rows, events and counts, and every file of the data folder searched for
+  the planted values once the node is stopped) and the CLI suite's
+  `unredacted.rs` (the daemon as a process: what it printed and said on
+  its error stream too). The settings are in the Spans, Metrics and Logs
+  rows' details (`views/telemetryredaction.tsx`).
+- **Captured exports** (card 1120, O6; `docs/design/otel.md` §11): where
+  a project's setting says `capture.on` (`received::setting`, kept in
+  `otlp.setting` beside the rates), each request its route takes is kept,
+  once its events are, as what was decoded and redacted written again as
+  OTLP's JSON (`received::redacted_captured`, the sink `Capturing` behind
+  `Redacting`), never the bytes that came, which hold what no decoder
+  reads. `received::archived::Captures` keeps them in
+  `archive/otlp/<project>/<day>.<signal>.jsonl.gz`, a gzip member a
+  request, its time the member's `MTIME`, held to the project's bytes a
+  day (compressed, its three signals together). `GET /api/otlp/<project>`
+  says `captured`. `resources::captured` downloads a signal's window as
+  `application/x-ndjson`, streamed (`records:read`), and reads a window
+  again in the background (`records:write`): each request made into items
+  by the setting as it is now, its hashing aside, and said again on its
+  topic with `again`, its events one write, for the pipelines to lay rows
+  by their keys; `otlp.captured.read` says when it ends. The project's
+  night deletes whole days past `capture.days` first thing in
+  `fill.expire` (`otlp.captured.trimmed`), and `trash::project_gone`
+  removes the folder with the project. The cases: `received`'s
+  `captured.rs`, the API suite's `telemetried/captured.rs`, the CLI
+  suite's `captured.rs`, the client's `capturedpanel.mjs`
+  (`views/telemetrycaptured.tsx`).
 - An event said with `mw emit --from <name>` (`?from=` of the emit
   addresses) keeps the name as `source.from` (the journal's `sender`
   column), and is said on the device whose credential said it, else on
@@ -524,7 +669,13 @@ environment holds.
   counted to whoever may read the table, though the events are not theirs
   to hear, card 1000, and where the table is not theirs the rounds are
   `writes.kept`, said as kept from them, never as nothing written), `/api/fills/{project}` (PUT a contract),
-  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
+  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT),
+  `/{name}/rounds` (`?limit=&after=<run>`: a window of its rounds, the
+  latest first, each as the list says it with who said what began it and
+  `wrote`, the rows it wrote: added with their values, changed with their
+  values now and `before`, removed with their key; said whole only where
+  the reader reads the table and hears what set it off, card 1099,
+  `settings::fills::rounds`);
   `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
   (printed by `settings::printed`). What each pipeline that runs came
   to (when it last began, how often and how many failed since a moment,
@@ -534,7 +685,15 @@ environment holds.
   (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
   no table* in client-tables.md), each row opening the pipeline in the
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
-  Runs, Run); a table's Automations name the process that fills it,
+  Runs, Run; its Runs one table of what each round wrote, a row for each
+  row with the filled table's own values, a round of several rows a line
+  with them under it folded past three, Diff and Run its actions, its
+  Source who said what began it and from where, or what began a round
+  that began by itself or by Sync now (`sourceOf`: As the file changed,
+  On its timer, ...), read a window at a time and again as the page reads the pipeline again, card
+  1099, `fillruns.ts`, `views/fillruns.tsx`), its Actions Sync now, Pause or Resume and a gear for its
+  details, its settings a line each and its contract as kept (card 1100,
+  `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,
   by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.

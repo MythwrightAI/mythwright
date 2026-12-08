@@ -1,6 +1,7 @@
 //! What the command line says of an agent's steps: the list of tasks its
 //! program keeps as it works, read where it publishes one, and the
-//! setting that asks an agent to keep one.
+//! setting that asks an agent to keep one; and of the commands an agent
+//! may run unasked under `edit` (card 483).
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
@@ -33,6 +34,39 @@ change how it works, which is why it is off unless said. `--no-steps` turns
 it off again: nothing is added. In a fleet it is the cell `steps` of the
 agent's row (`on` or `off`), and the agent's setup in the client says it
 as Ask it to list its steps before it starts."
+        ),
+        "commands" | "command" => format!(
+            "{cli} agent add <name> --command \"npm test\" [--command \"node --test\"]... | --no-commands
+
+(`{cli} help` lists every command of {cli}; this is the commands an agent
+may run.) An agent's program is held to its approval mode. On `edit` it
+changes files where it works, and any command it would ask about is
+refused, since in a piece of work nobody is there to answer: so it cannot
+run the project's own tests. On `full` it runs anything unasked.
+
+Its commands sit between the two: each is a program and its first words
+(`npm test`, `cargo test -p shop`, `node --test`), which its program may run
+on `edit` with nobody asked, as written and with anything after it, and
+nothing else is let through. Name as much of a command as you mean: `npm`
+alone lets it run anything `npm` runs. A command is letters, digits, spaces
+and `-_./=:+@%`, with nothing that joins, redirects or expands commands
+(`;`, `&&`, `|`, `>`, `$(`, backticks, `*`); one that has any is refused,
+saying which, so that a command allowed cannot be widened into another.
+
+A command that runs the project's own code runs whatever the agent wrote
+there, so naming one it may not yet run takes `shell`, as `full` does;
+taking one away takes nothing more. They are used only on `edit`: on
+`read` and `full` they are kept and have no effect, and saying so is what
+changing the agent answers. Whether a program can be held to such a list
+is its package's to say (`{cli} package modes <name>` says it, and the agent's
+setup in the client says it under the box). An agent on a program that
+cannot be held to one is refused a list, never run more or less freely
+than it was told.
+
+In a fleet it is the cell `commands` of the agent's row, a list, which a
+team file says as `commands = [\"npm test\", \"node --test\"]`
+(`{cli} help settings`); the agent's setup in the client says it as
+Commands it may run unasked on edit, a line each."
         ),
         _ => return None,
     })

@@ -248,8 +248,14 @@ async fn a_daemon_stopped_between_a_persons_pass_and_its_merge_ends_as_one_never
         let journal = rig.node().app.journal.clone();
         let passed = Arc::new(AtomicBool::new(false));
         journal.shut_after(move |event| at_place(event, &passed));
-        move_card(&rig, &id, "done", None).await;
-        journal.shut().await;
+        // A move whose place is its own, or one that comes before its
+        // answer, is never answered: what answers it reads the card again
+        // as its mover may see it, after the place.
+        tokio::select! {
+            () = move_card(&rig, &id, "done", None) => {}
+            () = journal.shut() => {}
+        }
+        rig.shut(place).await;
         rig.restart().await;
 
         let merged = id.clone();

@@ -5,7 +5,7 @@ sit beside another, tables not written by hand, column groups, scope-list cells,
 views, windowed reading of large tables and live updates, column icons, column heads and their
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
-Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
+Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `rowschoose.tsx`, `chosenbar.tsx`,
 `headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`, `colourpart.tsx`,
 `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
@@ -19,6 +19,21 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   opened there from that one's page, and one row of any table is opened into its form from
   wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
   buttons for what a tab's page has in its panel (Tables, Layout).
+- **Its head says its name alone** (`tableCalled`), as Notion's database title does, never its project's before it
+  (card 1112, the owner: "nephilim nephilim · 1 nephilim"); the project is the path above it (`Trail` in
+  `views/sametab.tsx`, `Nephilim › Nephilim`), a short line at the top of the table's page, the Tools panel standing
+  beside both from the top (`trail` of `RecordsView`; a table shown in another's place keeps the path the frame draws). Its tab keeps `project table`, but where
+  the two are one word. Its rows are counted and added in its own words (`rowWords` in `sits.ts`), but a word that would
+  only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New).
+- **Its name is renamed in place in its head** (`views/tabletitle.tsx`, card 1111), as a page's title is (card 848,
+  `Title` in `pagewhere.tsx`): pressed, or Enter on it, it is a field holding the name chosen, as wide as what is
+  written in it; Enter, or leaving it (a press anywhere else, which need not take the keyboard), keeps what is
+  written, Escape leaves it as it was. It goes by Rename…'s route (`PUT`/`DELETE …/title`), emptied it is called its
+  name again, and the side panel, the tab and the drawer follow as they do a rename there. Whoever may not rename it
+  (`mayArrange`) reads it with nothing to press.
+- **On a card** (`.panel`, as Activity's Processes is) the line drawn over a table's head where what scrolls begins and
+  the room at its right edge are the card's ground (`--grid-ground`, card 1102), never the page's darker one: that
+  ground once showed as a stray dark line at the card's left edge where its table began.
 - What a table is for, as its blueprint says (its description), is the tip of its name, and takes
   no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
@@ -71,11 +86,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   for everyone** for whoever may change the table (`mayChoose`), which writes the view as any save
   does. Somebody who only reads the table keeps their own changes from the layout panel and the view
   row, with no Save; the column menu's view lines stay with whoever may save a view.
-  It stands at the right end of the view's row of tools (`end` of `TuneRow`), its words over its
-  buttons, drawn over the row's own room so that the chips and the table under it never move as it
-  comes and goes; where the row has no room for it beside its own (the Tools panel open, a phone) it
-  measures so and is a line of its own under the row (`view-drafted-under`). A filter's chips coming
-  under the row move the table, which is what the reader asked for.
+  It stands at the right end of the view's row of tools (`end` of `TuneRow`), just before New and the Layout gear,
+  one quiet line (card 1113, the owner: "right side buttons look weird and jumbled"): the lock, its words, Reset and
+  Save for everyone as quiet buttons, the row's one orange button being New. It is drawn over the row's own room so
+  that the chips and the table under it never move as it comes and goes; where the row has no room for that line
+  beside its own (the Tools panel open on a narrow window, a phone) it measures so and folds into a … with the lock
+  just before New (`view-drafted-folded`), whose menu says the same and offers Reset and Save for everyone: nothing of
+  the row wraps. A filter's chips coming under the row move the table, which is what the reader asked for.
 - The view menu says once, at its foot, who sees the view (`whoSees`), and that private is private
   from the factory's other people, not from whoever runs the machine.
 - One model: the board's filter and sort are a draft like any other (`board.chosen`, kept by the tab,
@@ -198,6 +215,16 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table, a relation's cell is a link too: its
   words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
+- **At its Details, in the table's place** (card 1096): a card opens on its board, and any other
+  row over its table, at its Details whatever tab was last showing there (`atDetails` in
+  `relation.tsx` sets the drawer's kept tab), through `placeFrom` with the card as its `hint`
+  (`sametab.tsx`): in the window in the tab of the table it was pressed in, in a browser in place,
+  with Ctrl or ⌘ in a tab of its own; a card pressed in a channel opens beside it as before. Of
+  several (`records`, a train's Cards) each item in the cell is pressed alone (`data-id` of its
+  chip, `openedFrom` in `windowed.tsx`), in a cell people write and one they only read alike, and
+  the boxed arrow is there where it names one; among a row's Details that are only read
+  (`ReadField`) and a document's properties each is a link (`RelationLinks`) with the arrow a link
+  that opens a page has (`relation-link-arrow`). `relationopen.mjs` checks it.
 - A link read beside its page (cards 966, 1019) that is word for word a text of a row of a table of
   the page's project shows that row at the top of the drawer, as Notion's side peek shows a database
   page's properties (card 1048, `views/linkedrow.tsx`, decided in `ui/src/linkedrows.ts` with cases):
@@ -429,7 +456,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Client: one function (`banded` in `ui/src/groups.ts`, with cases): the field a record is known
   by first, ungrouped fields as before, then each group in order; a group with nothing visible
   is no band. `TableLayout` draws a band of headings over the heads (two sticky rows, a divider
-  where a group begins), and a row's form has a section per heading (`Whole` in
+  where a group begins), and a row's properties have a heading per group (`PropLines` in
   `views/records.tsx`). A table without groups is drawn as before.
 - **Nothing of a row shows over the heads** (`headstrip.mjs`). The heads stick at the top of what
   scrolls (`.grid-scroll`), which has no room of its own above them. That top is often a part of a
@@ -499,6 +526,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   again on `board.item.*`, and **Mark released** (the day, today unless changed, and an optional git
   tag, written as one change). The row is followed on `record.updated`, since the form is of the
   row as it was opened. `cardreleases.mjs` checks it.
+- **By a text column** (card 1094, as Notion has it): every text but the one a record is called by
+  is offered in Group whether or not rows are in hand (`groupable`; a table read a window at a time
+  has none), each of its words a band in order of the words, and the rows that say nothing last under
+  `No <column>` (`noneCalled`; any other kind keeps `Ungrouped`). The title, and a list, are offered
+  where two rows in hand share a thing of it, as before. A table draws at most `MOST_BANDS` (100)
+  bands that hold something, and the band of none, and counts the rest at its foot, `and 5 more
+  groups` (`drawnBands`, with the daemon's `more_bands` past its own 500). A number or a date is not
+  offered: each value its own band is no use, and bucketing them as Notion does (ranges, days, weeks)
+  needs the daemon to band by a bucket, which it does not yet. `groupedtext.mjs` checks it.
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across
@@ -545,7 +581,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
   adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
   handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
-  which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
+  which keeps the keyboard. With nothing sorted, Sort lists the columns to choose one from, and never an editor of
+  nothing: the last sort taken away, it is the columns again (card 1062); with sorts, the panel is as wide as what it
+  holds (`fit` of `Dropdown`), 340 px at most. A chart offers no Sort (card 1060).
   One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
 - **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
   across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
@@ -619,6 +657,23 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Sort and magnifier are the muted grey (`--dim`) with nothing set, no edge and no ground, the words' colour pointed at,
   open or set, the same button for button in every layout. Ctrl+F opens it where nothing is being typed into, and not
   from what lies over the page (the drawer, a dialog), which may find in its own. `tablequiet.mjs` checks it.
+- **A line in the syntax of issue trackers' search becomes the view's filter** (card mythwright-36; the owner,
+  2026-11-16: the board follows the model people know from issue trackers). In a view's search (`FindBox`, the board's
+  and every table's, where it stands in a row of tools: `QueryLine` of `ui/src/queryline.ts`, given by `TuneRow`), a
+  line that says a qualifier (`qualified`: `is:open label:bug assignee:@me no:assignee -label:ops kind:bug`) is read on
+  Enter by the daemon, `GET …/rows?view=<view>&q=<line>&limit=1`, which answers what it read beside the rows (`query`:
+  the conditions, `find`, `unread`). The conditions are added after those in force (`withRead`, each once) as any
+  change of the view is, so they are chips and the reader's own until Save for everyone; the line's words that are no
+  qualifier are left in the search; what could not be read is said beside the box (`.view-find-unread`, *Not read: …*)
+  until something else is typed. The reading is the daemon's alone (`typed::queried`, with cases in the studio suite's
+  `queried.rs`; what a word names, a kind by its title, a person by handle or email, found by `acting::queried` as the
+  reader may read it): `is:open`/`is:closed` (a board's status none/any of its last column), `no:`/`has:` (empty,
+  filled), `label`, `type`/`kind`, `milestone`/`release`, `column`/`status`, `reason` (`closed_as`), `parent`
+  (`part_of`), `blocked-by` (`after`) and any column by its name or label; a list of things is `any` (`none` with
+  `-`), words `contains` (`lacks`), numbers and days `>=`, `<=`, `>`, `<` or plain, a flag `true`/`false`. The rows
+  route with `q` holds the window to the same (`typed::queried::held_with`, the view's own conditions first, nothing
+  saved), which `mw board <project> --query` reads. API suite `queried.rs`, CLI suite `queried.rs`, client check
+  `queryline.mjs`.
 - **Search and filter find cards that were not read.** A board laid out in columns has only each
   column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
   come to no lane's order, a column's own filter or bands read the board whole once from the
@@ -635,12 +690,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `ui/src/tabletools.ts` with cases. It is opened by the gear at the end of the head's row (`tool`
   of `TableActs`, handed to `PageActs`, called Page settings, its tip Settings; the owner, 2026-12-03: "make the side
   panel a gear icon"), at its list by a view tab's
-  Settings (`onTool` of `ViewsHead`) and by the palette's `tools.details` (both give it the
+  Settings (`onTool` of `ViewsHead`) and by the palette's `tools.settings`, Settings of this page (both give it the
   keyboard, `askTools`), and at Layout by the drawer's popover's Open in the panel. Such a page's
   head has no Layout button (the owner, 2026-12-01): the layout is a line of the panel; a table in
   the drawer, which has no panel, keeps the button and its popover.
-- **It is one list, Details, with no tabs** (card 724, after Notion's view settings): the view's
-  name written in place at the top, then a group per heading, each heading over its lines, each line
+- **It is one list, Settings, with no tabs** (card 724, after Notion's view settings; called Details until card
+  1106, the owner: "when hovering the gear icon it says settings but the panel says details", so its head, the
+  region its list is and the palette's command say Settings, and the panel itself is Page settings, as the gear is): the view's
+  name written in place at the top, read as its name and not as a search box (card 1089, `.tools-name`: no edge or
+  ground of a field at rest, its weight and size, the pointer's grey over it, a quiet ring while written in), then a group per heading, each heading over its lines, each line
   quiet with its mark, its name and at its end how it is or what it opens (`TableDetails` in
   `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
   Layout, Property visibility where the layout shows some columns or a board's cards some of what
@@ -797,7 +855,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   chart it was. A blueprint may declare one (`views.*.chart`, `docs/blueprints.md`). What it names is
   checked as the view is declared or saved (`View::shows`), each refusal a sentence, never as it is
   kept: a column taken away is taken out of it (`Chart::forget`), and the view stays.
-- **It is set up under Layout in the Tools panel's Details**: choosing the Chart tile shows its
+- **It is set up under Layout in the Tools panel's Settings**: choosing the Chart tile shows its
   settings in the same part (`ChartSettings` in `views/chartpart.tsx`, handed as `chart` of
   `LayoutMenuProps`, so the drawer's Layout popover has them too): the kind, X axis, Time of day where
   the x axis is a date, Count, the y axis's columns as chips, Colour by and Log scale. Each change is a
@@ -819,7 +877,11 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **A point's colour by a column** (`tonesOf`, `toneOf` in `views/charted.tsx`): each value a series
   in the order its table declares them, then as they come, past seven the rest one series, Other, in
   the page's quiet colour; colours from the chart palette (`--chart-*`, light and dark) without its
-  orange, which is the page's accent; each value its shape of point too. The legend is headed by the
+  orange, which is the page's accent; each value its shape of point too. Drawn as lines, each
+  value's line joins its own rows in order along the x axis, passing over the others' rows between
+  them and broken only where a row of its own says nothing (`own` of a series, `passedOver` in
+  `charts.ts`, card 1097: before, a line was broken at every other series' row, so rows of several
+  values along a time drew no line at all). `chartlines.mjs` checks it. The legend is headed by the
   column and names each value. Pointing at a point says its row (`Tip`): its title, its place along
   the x axis, each value up the y axis and the colour column's; pressing it opens the row
   (`onPick`). The table layout stays the way to read exact values.
@@ -863,11 +925,29 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   in order along the x axis (`pointsCsv`); Save as PNG and SVG, the panels, titles and legend drawn as on the page with
   the theme's colours written on each element (`chartSvg`), named by the chart; and Full screen, the page's own where it
   has one round more than the chart (a written table's), else the chart's. Each is a command in the `graph` context,
-  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in Settings › Keys); the
+  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in System › Hotkeys); the
   chart's zooms are the graph's own commands (`+`, `-`, `0`) and the rest its own (`z`, `p`, `s`, `x`, `y`, `b`,
   Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
   its zooms and folds the rest, series too, into More. A relation's small chart among a row's properties has no bar, its
   marks alone saying anything there (`namedchart.mjs`), and its keys all the same. `chartbar.mjs` checks it.
+- **The zoom said and set, and the ranges typed** (card 1060; `views/chartlevel.tsx`, `views/chartrange.tsx`,
+  `chartlevel.ts` with cases). Beside Zoom out a box says the zoom as a percentage of all the axis reaches (100%; half of
+  it 200%; an axis of words by its places; a log axis by powers of ten), of the axis the bar zooms (both: the x axis's),
+  as the first panel is (`Works.level`): each panel tells the bar as it is drawn over another range (`Tools.zoomed`), so
+  the box follows the buttons, the keys, a box drawn, the wheel and Reset (100%). Typed, with or without %, Enter zooms
+  about the middle of what is shown (`Works.zoomTo`, held to the chart's limits), Escape puts back what was there, a
+  word is said wrong; the wheel over it is a press of Zoom in (up) or out (down) a notch, the page not scrolled. Named
+  `Zoom, 150 percent`. The line that says what a panel is zoomed or held to is a button that opens its ranges: an x and a
+  y from and to, each of its axis's kind (a date and time, a number, a place of words; a log axis above nothing), first
+  saying what is drawn, an empty box that end of it all; Enter zooms there, Escape leaves it, a range that is no range
+  is said and not applied. In full screen the bar is on Exit full screen's line, its middle at the button's, clear of
+  it and shown (`charts.css`); a written table's chart, whose first line is what it is drawn by, has that line there.
+- **A chart view's tools** (card 1060). A view laid out as a chart has no row of filter, sort and search: its Filter
+  and its search are on the chart's bar at its end (`ChartLayout`, `useTune(…, sortless)`), a filter's chips under the
+  bar, and Sort is offered nowhere for it; the row keeps only New and the draft's note, where there are those. Bars
+  along words are put in an order of the chart's own, in its settings (*Bars in order*: Axis, or Value, high to low;
+  `order` of the view's `chart`, `barsOrdered`), and a chart view saved with a sort keeps it. `chartlevel.mjs` checks
+  both.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's
@@ -1044,6 +1124,43 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
 
+## Rows chosen and acted on together
+
+- **A table's rows are chosen as Notion chooses them** (card 1091; `ui/src/rowschosen.ts`, plain values with cases;
+  `views/rowschoose.tsx` in the table; `views/chosenbar.tsx`, the bar). A table's own page (`records.tsx`) lets them be
+  chosen where it is laid out as a table; another page that draws a table (a library, a board) hands it no `choose`, and
+  nothing is chosen there.
+- A box stands at the start of each row's first cell, laid out always and shown (`visibility`) where the row is pointed
+  at or has the keyboard, and on every row once any is chosen (`grid-choosing`); the head's first column has the box that
+  chooses every row, shown while the table is pointed at, and on a phone only once a row is chosen (nothing points
+  there: a box on every table at rest was over its first column's head). The box has room of its own
+  (`--choose-room`): the first column's head and cells begin after it, so that nothing pressed lies under it, and what
+  they say stands as far into them as in any other column. Pressed, a box chooses its row or lets it go, and the run begins there; Shift with a press on a box
+  chooses the run from there to it (in one band; rows of it not read are read where they stand, `read`); Ctrl or Cmd with
+  a press anywhere on a row adds or takes it, and the cell is not opened; Shift with a press on a row, once something is
+  chosen, chooses the run. On a phone a finger resting on a row (`LONG_PRESS`) chooses it, and while any is chosen a tap
+  chooses. By the keys: Shift and Space chooses the row the keyboard is on, Shift and Up or Down goes on a row and carries
+  the run to it, Ctrl or Cmd and A chooses every row, and Escape lets go where nothing in the table is open and no row's
+  form is over the table. A row chosen says so (`aria-selected`, on the lit row's ground).
+- **The head's box chooses every row the view shows, not the window drawn** (`EVERY`): it is kept as every row but those
+  let go of since, counted from the daemon's count, and only read, a window of 200 at a time, once something is done to
+  them (`chosenIds`, `chosenRows`). Rows chosen one by one are read by their ids, 100 at a time, where their words are
+  wanted. Another view, filter, sort or search lets go of all of them, and a row taken away by anyone is let go of.
+- A row is drawn again only where it is chosen or let go of: whether it is chosen is among what its `Kept` is drawn from,
+  and what its box does is read from a ref as it is pressed, never from what it was drawn with.
+- **The bar** stands over the foot of the table, in its middle (across the foot on a phone), so that nothing of the table
+  moves as the first row is chosen. It says how many are chosen and offers, each where the reader may do it to every row
+  (a table of the factory's own database, written by hand, that is no board, and whose records they may write):
+  **Set…** (a column, its value as a form takes it, and Set on N), **Delete** (into the Trash as one thing, with Undo,
+  which gives them all back), **Copy** (a line of the columns' heads and a line a row, a tab between cells, `asText`),
+  **Export CSV** (the chosen rows as a table's CSV is written), **Open each** (the first chosen row's form, with the way to
+  the next and back at the drawer's head, `RowSteps`) and × to let go. A table kept outside the factory, or whose rows
+  what keeps it writes, offers Copy and Export CSV alone.
+- What deletes or sets is one request for every row (`POST …/records/batch`, `rowsApi.batch`), which the daemon checks row
+  by row and refuses whole, never a request a row. `rowschosen.mjs` checks all of it.
+- A board's cards are not chosen yet: moving a card is the board's own event, with what each column's rules ask of it,
+  and a batch of moves and deletions of cards checked together is a route of the board's of its own to come.
+
 ## The scrollbar beside the rows
 
 - A table's vertical scrollbar runs beside its rows alone, never up over its head (card 977): its track is held in
@@ -1072,6 +1189,63 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   left edge (`--from`, set on the cells by `sweepFrom` in `rowfound.ts` as the row is marked), so that together they
   come across as one; under the cells that stay (z-index 1), over each one's words. `rowshade.mjs` holds it from the
   table and from the side panel, by the screen's pixels.
+
+## A row's page
+
+- Every row of a table people write has a page under its properties (card 1114, decision 0022, `views/rowpage.tsx`,
+  `rowpage.ts` with its cases), as Notion's database rows are pages: in its Details, under its properties, the client's
+  page editor (blocks, `/`, pictures pasted in), saving itself and written by several at once as a
+  wiki's page is (`useHolding`, `useLive`, `DocField` named `page`), over what names it, its stamps and Remove. Its
+  words are read with the row alone (a window says only `paged`), and again as the row is written elsewhere.
+- It is drawn wherever the row opens: in the drawer beside its table as a side peek (its line, its Open), and as a page
+  of its own in a tab (`{ kind: 'row' }`, `RowTab`, its title and its table at its head, at `/<project>/<table>/<id>`,
+  or `/<project>/tables/<table>/<id>` for a table called as a project's page is), which the drawer's Open in new tab
+  and Ctrl or Cmd (or the middle button) on the row's Open open. The tab is called what the row is, as last read.
+- Whoever may not write the row reads its page; a table whose rows only what keeps it writes (a pipeline's) shows its
+  form read and its page read under it. A board's card, a wiki's page, a library's document and mockups have their own
+  pages; a table kept as files or by a store service has none. Client check `rowpage.mjs`.
+- **A table's line says where its row's page says something** (card 1131): a quiet page mark at the end of its title
+  cell (`.grid-paged`, its tip *Its page has something written in it*, `PAGED_SAID`), from the window's `paged`, put
+  away as the line is pointed at and its Open shows there. Client check `rowprops.mjs`.
+- A row whose drawer says its own page (`{ kind: 'row' }`) is still the row its table marks while the drawer is open
+  (`openedRow` in `rowfound.ts`, with cases; `rowfound.mjs`, `rowshade.mjs`).
+
+## A row's properties, changed in place
+
+- **No Save on a row** (card 1131), as Notion's database pages and a library document's peek (card 872): a row
+  opened in the drawer or its tab (`Whole` in `views/records.tsx`) shows its fields as properties (`PeekProps` with
+  `row`, `DocProps` and `PropLines` in `views/docprops.tsx`), a line each of its name and its value, in its table's
+  column order, every group a heading across both columns (`banded`), what names it after them (`NamedLines`), then
+  its page, its stamps, its id and Remove. Each value is pressed and changed where it is with its table cell's own
+  editor (`Editing`): words and numbers on a line kept on Enter or as the caret leaves; a choice one press; a list
+  chosen from or typed into; somebody chosen from the factory's agents as a cell chooses them (`peopleHere`); a day
+  from the client's calendar; a yes or no a switch; a relation picked as everywhere, one at a press, several as the
+  picker is left; a list of scopes in the cell's panel (`ScopesEdit`), each line written as it changes; words over a
+  line, and a document field, in the box a document is written in (`WriteBox`), kept as the box is left, never a letter
+  at a time (something may be following the table); a button pressed as in its cell (`ButtonCell`); a file's path
+  with its Open beside it. Pressed anywhere else, a value is left and what was chosen kept. **Escape** leaves it as it
+  was and is the editor's alone: the drawer stays open (`stopPropagation` before the keymap's `drawer.close` hears it).
+- A change is one `PATCH /api/records/<id>` of the one field (the daemon holds the record's turn, `Collections::changing`,
+  as for a cell); the table draws it as the reader's own (`reading.mine`, `onWriting`), and a table read whole reads
+  again. **Refused**, it is said as a cell's is (`attempt`'s toast, the daemon's sentence) and the value put back as the
+  row holds it (a switch turned back too). What is written elsewhere meanwhile is read again (`record.updated`).
+- Closed fields stay as they were: a reader without `records:write` or the table's `takes`, a field whose `takes` they
+  lack (`closedFor`, an agent's setup), or an agent's own setup row (`closed`) see each value with why on hover; a table
+  only what keeps it writes reads each as words (`ReadValue` in `views/readfield.tsx`, `readAs`), with no Remove.
+- **A required field that says nothing** says so under its value, *Every <row> has to say something here*
+  (`unsaidOf`), in the bad tone, as the daemon would refuse the row without it; emptying one is refused as above.
+- **A new row is made without Save** (`rowmaking.ts` with its cases, `views/rowmaking.tsx`). As Notion makes a database
+  row once it has a title, `+ New` (and the toolbar's New) writes the title in the line and the row is made at Enter.
+  Where its table asks more of every row (a required field besides its title, `asksMore`), a row made by its title
+  alone would be refused, so it is held in the drawer as *New <row>* with the title typed and its properties changed
+  in place as any row's (no button, which acts on a row that is there), each required one that says nothing said so,
+  and made the moment the last is given (`stillNeeded`, `given`: what says nothing is left out). Refused then, why is
+  said and what was given stays; closed before, nothing is made. Made, the drawer becomes the row, with its page. Why
+  not a row made at once with what it needs unset: the daemon holds a required field to every write
+  (`typed::fields::check`), and a row it could not have kept would be a row nobody may change until it is mended; the
+  client asks for what the table asks before the row exists, as a cell's refusal would have said after.
+- A board's card keeps its own form and its Save for now (`cardform.tsx`, `cardinputs.tsx`): its fields changed in place
+  as a row's are is a piece of its own, after this one.
 
 ## A view read a page at a time
 
@@ -1310,6 +1484,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   never `required`, `quiet` or `hidden`, and one of `kernel::added::KINDS` (which excludes
   `actor`); a `record` or `records` column names a table the adder may read. A test checks that
   the field `add_column` makes declares none of these.
+- **The `+` that adds one** (`AddHead` in `views/shaping.tsx`), the narrow column after the last, is held to the
+  table's right edge while it is scrolled across (`position: sticky`, before the buttons by `--right`, card 1088), as
+  Notion keeps it in reach: in sight at the start, the middle and the end of a wide table, on a desk and a phone.
 - Changing which columns exist (add, retype, remove, a choice's options) takes its own scope,
   `columns`, beside what saving a view takes. Members hold it; agents do not unless their row
   says so. A label and option order take what saving a view takes. A hidden table answers as
@@ -1422,6 +1599,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   where the declaration says one; `null` lets it go. All are left out where empty, so a field kept
   before reads unchanged and needed no table step. The row keeps the option's word: filters,
   pipelines and rows are unchanged.
+- A column may also say, as declared only (card 1092, kept the same way and left out where empty):
+  `label`, the heading it is called by where its name is a word a person does not say (`heading` of
+  `ui/src/table.ts`: what somebody called it, else this, else its name), at most 80 letters;
+  `shown_if: { on: [every] }`, that a row's form shows it only where each field named holds one of
+  the words given (`ui/src/shownif.ts`; a field whose value is said is shown still, every column is
+  a column of the table still, and nothing is held to it); and `offers: blueprints`, that whoever
+  fills it is offered the project's own blueprints beside the words it suggests (`useOffered` in
+  `views/table.tsx`, from `blueprintsheld.ts`). A form's field has its description as its tip, and a
+  choice's options their labels. A type saved from the table keeps all three (`described::written`).
 - Chosen through the column route (`PATCH …/fields/<field>` with any of `description`,
   `descriptions`, `labels`; `Change::Described`, `collection.fields` with `did: described`) by
   whoever holds `columns`, of a declared and a kept table too, as a colour is: it gives nothing.

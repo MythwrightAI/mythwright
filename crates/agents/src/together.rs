@@ -25,76 +25,14 @@
 //! to say there: its answer, or the factory's word that it gave none.
 
 use behaviour::labels::beside;
-use journal::{Writing, optional};
-use kernel::{Result, Source};
+use kernel::Result;
 use rusqlite::params;
 use serde_json::{Value, json};
 
 use crate::turns::{MOST_RESTARTS, TurnInfo, TurnRequest};
-use crate::{Agents, Reply, Slot};
+use crate::{Agents, Slot};
 
-/// How a turn came out, as its row keeps it.
-pub(crate) struct Answer {
-    pub reply: Reply,
-    pub error: Option<String>,
-    /// For work given a choice to end on, and for a consult: what was chosen.
-    pub chosen: Option<String>,
-    pub finished: i64,
-}
-
-impl Answer {
-    fn status(&self) -> &'static str {
-        if self.error.is_none() { "done" } else { "failed" }
-    }
-
-    /// Writes it on the row of `turn`, as `status`, where the turn is
-    /// still in hand: how many rows that was.
-    fn keep(&self, connection: &rusqlite::Connection, turn: &str, status: &str) -> rusqlite::Result<usize> {
-        connection.execute(
-            "UPDATE turns SET status = ?2, reply = ?3, error = ?4, decision = ?5, cost_usd = ?6,
-                    input_tokens = ?7, output_tokens = ?8, finished = ?9, refused = ?10, cost_said = ?11
-             WHERE id = ?1 AND status IN ('running', 'answered')",
-            params![
-                turn,
-                status,
-                self.reply.text,
-                self.error,
-                self.chosen,
-                self.reply.cost_usd.unwrap_or(0.0),
-                self.reply.input_tokens as i64,
-                self.reply.output_tokens as i64,
-                self.finished,
-                (!self.reply.refused.is_empty()).then(|| json!(self.reply.refused).to_string()),
-                i64::from(self.reply.cost_usd.is_some()),
-            ],
-        )
-    }
-}
-
-/// Says `topic` of the turn `id` in the write under way, as its agent,
-/// with whose the turn is as its row says it there: nothing of that for
-/// one that is nobody's, or whose row is gone. `kept` is the channel
-/// kept to its members that the turn is of, where it is of one: what is
-/// said of it is then said to that channel's members (`crate::kept`).
-pub(crate) fn say(
-    writing: &mut Writing<'_>,
-    (id, slot, kept): (&str, &str, Option<&str>),
-    topic: &str,
-    mut data: Value,
-) -> rusqlite::Result<()> {
-    let reads = crate::apart::TURNS.reads();
-    let whose: Option<Option<String>> = optional(writing.transaction().query_row(
-        &format!("SELECT {reads} FROM turns kept WHERE kept.id = ?1"),
-        [id],
-        |row| row.get(0),
-    ))?;
-    if let Some(project) = whose.flatten() {
-        data["project"] = json!(project);
-    }
-    let takes = kept.map(studio::Channels::kept_takes);
-    writing.say(topic, Source::actor(format!("agent:{slot}")).taking(takes.as_deref()), data)?;
-    Ok(())
-}
+pub(crate) use slotted::together::{Answer, Unbegun, say};
 
 impl Agents {
     /// Writes a turn down as queued, in the journal that keeps the turns
@@ -109,11 +47,9 @@ impl Agents {
     ) -> Result<i64> {
         let (id, now, outlives) = (id.to_string(), self.inner.journal.now_ms(), slot.outlives);
         let journal = self.turns_of(slot.project.as_deref());
-        // A project's own journal holds no list of agents to read whose
-        // the turn is from: it is that project's, which is why it is
-        // kept there. In the factory's own it is its slot's project as
-        // the rows say it in this write (`crate::apart`); or, where it is
-        // placed, the project it was asked in (`crate::placed`).
+        // A project's own journal holds no list of agents to read whose the turn is from: it is that project's, which
+        // is why it is kept there. In the factory's own it is its slot's project as the rows say it in this write
+        // (`crate::apart`); or, where it is placed, the project it was asked in (`crate::placed`).
         let own = slot.project.clone().filter(|_| slot.placed || journal.name() != self.inner.journal.name());
         let (agents, name, queued) = (self.clone(), slot.name.clone(), id.clone());
         let wrote = journal.write(move |writing| {
@@ -152,8 +88,8 @@ impl Agents {
                         .then(|| serde_json::to_string(&request.hidden).unwrap_or_default()),
                 ],
             )?;
-            // The conversation it is part of, as its beginning says it: what
-            // waits for an agent on a card is known as it is queued.
+            // The conversation it is part of, as its beginning says it: what waits for an agent on a card is known as
+            // it is queued.
             let mut data = json!({ "slot": request.slot, "turn": id });
             if !request.thread.is_empty() {
                 data["thread"] = json!(request.thread);
@@ -179,12 +115,10 @@ impl Agents {
     pub(crate) async fn begin(&self, turn: &TurnInfo, started: i64, about: Value) {
         let (id, slot, restarts, kept) =
             (turn.id.clone(), turn.slot.clone(), turn.restarts, turn.kept.clone());
-        // In hand from just before the write that says so: its agent's
-        // key opens the kept channel it is of, where it is of one, by
-        // the time anybody hears that it began. That is said in the
-        // write, and heard as soon as the write is kept, which may be
-        // before whoever made it goes on. Its program is not started
-        // until this is done, and nothing else holds its key.
+        // In hand from just before the write that says so: its agent's key opens the kept channel it is of, where it
+        // is of one, by the time anybody hears that it began. That is said in the write, and heard as soon as the
+        // write is kept, which may be before whoever made it goes on. Its program is not started until this is done,
+        // and nothing else holds its key.
         let taking = self.inner.hand.taking(&turn.id, &turn.slot, turn.kept.as_deref());
         let wrote = self.keeps(turn).write(move |writing| {
             let begun = writing.transaction().execute(
@@ -196,9 +130,8 @@ impl Agents {
             }
             Ok(begun == 1)
         });
-        // Not begun after all (its row is gone, the write was not made,
-        // or this was let go of before it was answered): it is in hand
-        // no longer, which is what letting go of `taking` does.
+        // Not begun after all (its row is gone, the write was not made, or this was let go of before it was
+        // answered): it is in hand no longer, which is what letting go of `taking` does.
         if wrote.await.is_ok_and(|(begun, _)| begun) {
             taking.begun();
         }
@@ -231,8 +164,7 @@ impl Agents {
         if let Some(card) = deciding::spent::card_in(&turn.thread) {
             data["card"] = json!(card);
         }
-        // In hand no longer, before its row says so: its agent's key
-        // opens the kept channel it was of no more.
+        // In hand no longer, before its row says so: its agent's key opens the kept channel it was of no more.
         self.inner.hand.gives_back(&turn.id);
         let wrote = self.keeps(turn).write(move |writing| {
             if answer.keep(writing.transaction(), &id, answer.status())? == 1 {
@@ -314,8 +246,8 @@ impl Agents {
         }
         let Some(channel) = &turn.channel else { return };
         let channels = &self.inner.studio.channels;
-        // The daemon's own: where a turn was asked is read to say its
-        // answer there, and what the agent says it says as itself.
+        // The daemon's own: where a turn was asked is read to say its answer there, and what the agent says it says
+        // as itself.
         let own = &studio::Channels::daemon(
             "where a turn was asked, to say its answer there, and the factory saying that an agent could not \
              answer",
@@ -324,16 +256,15 @@ impl Agents {
             Some(asked) => channels.message(own, asked).await.ok(),
             None => None,
         };
-        // Answering a message, where that is said; asked to go on with a
-        // thread of the channel and answering nothing, under that thread.
+        // Answering a message, where that is said; asked to go on with a thread of the channel and answering nothing,
+        // under that thread.
         let thread = match (&turn.reply_to, asked) {
             (Some(_), asked) => asked.and_then(|asked| asked.thread),
             (None, _) => turn.thread.strip_prefix("thread:").map(str::to_string),
         };
         match (&answer.error, self.slot(&turn.slot).await) {
             (None, Ok(slot)) if !answer.reply.text.trim().is_empty() => {
-                // Its own words, by it, in answer to what this turn answers:
-                // an agent has one turn for a message.
+                // Its own words, by it, in answer to what this turn answers: an agent has one turn for a message.
                 let (author, words) = (format!("agent:{}", slot.name), &answer.reply.text);
                 let its = |said: &studio::Message| {
                     said.author == author && said.body == *words && said.reply_to == turn.reply_to
@@ -341,9 +272,8 @@ impl Agents {
                 if unless_said && self.was_said(channel, thread.as_deref(), answer.finished, its).await {
                     return;
                 }
-                // Which model wrote it: what the program said it used,
-                // else what the slot runs on as far as its provider
-                // has said, else not known.
+                // Which model wrote it: what the program said it used, else what the slot runs on as far as its
+                // provider has said, else not known.
                 if let Some(said) = &answer.reply.model {
                     self.note_model(&slot.name, said).await;
                 }
@@ -352,28 +282,27 @@ impl Agents {
                 // An answer the agent said is a plan is marked so, where it was offered the word.
                 let mark =
                     answer.chosen.as_deref().filter(|chosen| kernel::discussed::MARKS.contains(chosen));
-                // Its answer to what it was asked there: in the channel from it where it was not, so
-                // that no answer is lost.
+                // Its answer to what it was asked there: in the channel from it where it was not, so that no answer
+                // is lost.
                 let place = studio::Place {
                     reply_to: turn.reply_to.as_deref(),
                     thread: thread.as_deref(),
                     model,
                     mark,
                     answers: true,
-                    // Its project's: in a channel several projects' fleets
-                    // share, what says which project the answer is of.
+                    // Its project's: in a channel several projects' fleets share, what says which project the answer
+                    // is of.
                     about: slot.project.as_deref(),
                     ..studio::Place::default()
                 };
-                // Said by the factory for it, on the leave of whoever asked
-                // it there: its own scopes are not asked, as in a topic.
+                // Said by the factory for it, on the leave of whoever asked it there: its own scopes are not asked,
+                // as in a topic.
                 let Err(why) =
                     channels.post_answer(channel, &slot.principal(), &answer.reply.text, place).await
                 else {
                     return;
                 };
-                // Not said, it is said why, by the factory's bot, so that
-                // whoever asked is not left with nothing.
+                // Not said, it is said why, by the factory's bot, so that whoever asked is not left with nothing.
                 let note = format!(
                     "{} answered, and its answer could not be said here: {}",
                     slot.name,
@@ -386,9 +315,8 @@ impl Agents {
                 let place = studio::Place { thread: thread.as_deref(), ..studio::Place::default() };
                 let _ = channels.post_speaker(own, channel, &note, place).await;
             }
-            // Work given by a behaviour fails as that behaviour's step,
-            // and what is said of that is the behaviour's to say; said
-            // here as well it would be said twice.
+            // Work given by a behaviour fails as that behaviour's step, and what is said of that is the behaviour's
+            // to say; said here as well it would be said twice.
             (Some(message), _) if turn.kind != "task" => {
                 let note = format!("{} could not answer: {message}", turn.slot);
                 let its = |said: &studio::Message| said.body == note;
@@ -396,8 +324,7 @@ impl Agents {
                     return;
                 }
                 let place = studio::Place { thread: thread.as_deref(), ..studio::Place::default() };
-                // Said of the agent, by the factory's bot: the agent
-                // itself said nothing.
+                // Said of the agent, by the factory's bot: the agent itself said nothing.
                 let _ = channels.post_speaker(own, channel, &note, place).await;
             }
             _ => {}
@@ -438,44 +365,6 @@ impl Agents {
     }
 }
 
-/// Which turns that never began are called off.
-pub(crate) enum Unbegun {
-    /// This one, if it is still waiting.
-    Turn(String),
-    /// All that this slot has waiting.
-    Of(String),
-}
-
-impl Answer {
-    /// The same, for the write that keeps it.
-    fn kept(&self) -> Answer {
-        Answer {
-            reply: self.reply.clone(),
-            error: self.error.clone(),
-            chosen: self.chosen.clone(),
-            finished: self.finished,
-        }
-    }
-
-    /// What a turn found answered by a daemon that starts came out as,
-    /// read from its row.
-    pub(crate) fn of(turn: &TurnInfo, now: i64) -> Answer {
-        Answer {
-            reply: Reply {
-                text: turn.reply.clone(),
-                cost_usd: turn.cost_said.then_some(turn.cost_usd),
-                input_tokens: turn.input_tokens,
-                output_tokens: turn.output_tokens,
-                refused: turn.refused.clone(),
-                ..Reply::default()
-            },
-            error: turn.error.clone(),
-            chosen: turn.decision.clone(),
-            finished: turn.finished.unwrap_or(now),
-        }
-    }
-}
-
 impl Agents {
     /// Brings a turn to its end, as `answer` says: its answer said where
     /// it was asked, what its agent changed noticed, what it took and
@@ -509,29 +398,25 @@ impl Agents {
                 Some(slot) => (slot.adapter.clone(), slot.project.clone().unwrap_or_default()),
                 None => Default::default(),
             };
-            // The project comes among the first three, so that what a turn cost
-            // is put down to it as well.
+            // The project comes among the first three, so that what a turn cost is put down to it as well.
             let mut own = vec![
                 ("slot", turn.slot.as_str()),
                 ("adapter", adapter.as_str()),
                 ("project", project.as_str()),
                 ("kind", turn.kind.as_str()),
             ];
-            // What it chose, where it was given something to choose between:
-            // how often each agent approves or sends back is counted from this,
-            // by whoever wants it counted, in whatever its options were.
+            // What it chose, where it was given something to choose between: how often each agent approves or sends
+            // back is counted from this, by whoever wants it counted, in whatever its options were.
             if let Some(chosen) = &answer.chosen {
                 own.push(("decision", chosen.as_str()));
             }
-            // And the labels of the step it was taken for go on both: which of
-            // two agents did the same work sooner, and for less. A turn
-            // somebody called off is counted, and not among those that
-            // failed: a reviewer still looking when enough of the others
-            // had approved was counted as having failed at its card.
+            // And the labels of the step it was taken for go on both: which of two agents did the same work sooner,
+            // and for less. A turn somebody called off is counted, and not among those that failed: a reviewer still
+            // looking when enough of the others had approved was counted as having failed at its card.
             let took = (answer.finished - started) as f64;
             journal.measure("agent.turn", &beside(&own, &turn.labels), took, ok || called_off);
-            // What it cost and what it read and wrote, where its program says:
-            // each is what its name ends in, and is added up by whoever asks.
+            // What it cost and what it read and wrote, where its program says: each is what its name ends in, and is
+            // added up by whoever asks.
             let spent = [
                 ("agent.cost_usd", reply.cost_usd.unwrap_or(0.0)),
                 ("agent.input_tokens", reply.input_tokens as f64),
@@ -558,11 +443,9 @@ impl Agents {
         if called_off && !ok {
             data["called_off"] = json!(true);
         }
-        // What its program left for a later daemon to find is taken away
-        // once the turn is kept as ended, and never before: a daemon that
-        // went after reading the answer and before keeping the end left
-        // the next with a turn in hand and nothing to take up, and its
-        // agent was asked again.
+        // What its program left for a later daemon to find is taken away once the turn is kept as ended, and never
+        // before: a daemon that went after reading the answer and before keeping the end left the next with a turn in
+        // hand and nothing to take up, and its agent was asked again.
         if self.end(turn, &answer, data).await {
             hosting::kept::clean(&self.inner.hosting.kept(&format!("turn.{}", turn.id)));
         }

@@ -21,6 +21,7 @@ pub mod adapter;
 pub mod brought;
 pub mod builtin;
 mod checked;
+pub mod commands;
 pub mod declared;
 pub mod extension;
 pub mod handed;
@@ -38,6 +39,8 @@ pub mod runners;
 pub mod running;
 pub mod shown;
 pub mod signins;
+mod started;
+pub mod unasked;
 pub mod walled;
 
 pub use adapter::{Adapter, Failure, Reply, Turn};

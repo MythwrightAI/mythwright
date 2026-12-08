@@ -32,6 +32,7 @@ new_without_default = "allow"
 brand = { path = "crates/brand" }
 link = { path = "crates/link" }
 work = { path = "crates/work" }
+paged = { path = "crates/paged" }
 received = { path = "crates/received" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
@@ -53,6 +54,7 @@ typed = { path = "crates/typed" }
 forms = { path = "crates/forms" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
+stored = { path = "crates/stored" }
 studio = { path = "crates/studio" }
 acting = { path = "crates/acting" }
 deciding = { path = "crates/deciding" }
@@ -65,6 +67,7 @@ topics = { path = "crates/topics" }
 automations = { path = "crates/automations" }
 requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
+slotted = { path = "crates/slotted" }
 agents = { path = "crates/agents" }
 behaviours = { path = "crates/behaviours" }
 ran = { path = "crates/ran" }
@@ -81,8 +84,10 @@ shaped = { path = "crates/shaped" }
 resources = { path = "crates/resources" }
 channelled = { path = "crates/channelled" }
 deployed = { path = "crates/deployed" }
+paging = { path = "crates/paging" }
 api = { path = "crates/api" }
 mcp = { path = "crates/mcp" }
+commanded = { path = "crates/commanded" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 # `float_roundtrip`: a double read from JSON is the double that was written, to the last bit, as one read from

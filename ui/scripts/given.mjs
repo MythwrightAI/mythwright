@@ -96,7 +96,7 @@ try {
   expect('a member not to set an environment\'s secret before she is given it', (await sets()) === 403);
 
   // The owner's People: each line says what that person holds.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'people');
   const line = (email) => page.locator(`.beyond[data-account="${email}"]`);
   await line('grace@example.com').getByText('Holds what a member holds').waitFor();
@@ -150,8 +150,8 @@ try {
   await page.locator('.people-panel').screenshot({ path: `${out}/given-3-taken.png` });
 
   // A member manages nothing: no People, and refused by the route.
-  await theirs.getByRole('button', { name: 'Settings', exact: true }).click();
-  await theirs.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await theirs.getByRole('button', { name: 'System', exact: true }).click();
+  await theirs.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect('a member not shown People', (await theirs.locator('.people-panel').count()) === 0);
   const refused = await theirs.evaluate(async (scope) => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '' };

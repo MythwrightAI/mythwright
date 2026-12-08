@@ -128,7 +128,7 @@ export const membersTab = (on, name) => on.locator('.members-tabs').getByRole('t
 export async function themeHeld(on, what, expect, press = 'click') {
   if (!(await on.locator('.rail').isVisible())) await on.getByRole('button', { name: 'Expand the side panel', exact: true })[press]();
   await sideSettled(on);
-  await on.locator('.rail').getByRole('button', { name: 'Settings', exact: true })[press]();
+  await on.locator('.rail').getByRole('button', { name: 'System', exact: true })[press]();
   await on.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();
   const wrong = await themeCrowded(on);
   expect(`nothing of the Theme panel over anything else of it, past its sides or scrolling sideways ${what}, got ${JSON.stringify(wrong)}`, wrong.length === 0);

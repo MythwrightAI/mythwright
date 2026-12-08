@@ -269,6 +269,11 @@ pub struct Field {
     /// declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_start: Option<String>,
+    /// Of a board's dependency, what becomes of a card in Backlog once the
+    /// last card it waits on is done, and who chose it
+    /// ([`crate::depends::Freed`]): kept as `blocked_start` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freed: Option<crate::depends::Freed>,
     /// Of a button, what a press of it does ([`crate::button`]): of each
     /// of its buttons, where its column holds several side by side. A
     /// program from before buttons reads the field without it, and says
@@ -321,6 +326,7 @@ impl Field {
             reverse: None,
             depends: false,
             blocked_start: None,
+            freed: None,
             button: None,
             within: None,
             described: Default::default(),
@@ -516,6 +522,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             depends,
             within,
             blocked_start: None,
+            freed: None,
             button: None,
             required: flag("required"),
             quiet: flag("quiet"),
@@ -617,22 +624,9 @@ fn several(ids: impl Iterator<Item = String>) -> Value {
     if kept.is_empty() { Value::Null } else { serde_json::json!(kept) }
 }
 
-/// Whether text is a day as a date field keeps one: `2026-11-30`.
+/// Whether text is a day as a date field keeps one: `2026-11-30` ([`crate::dated`]).
 pub(crate) fn is_day(text: &str) -> bool {
-    let parts: Vec<&str> = text.split('-').collect();
-    let number = |part: &str, digits: usize| {
-        (part.len() == digits && part.bytes().all(|byte| byte.is_ascii_digit()))
-            .then(|| part.parse::<u32>().ok())
-            .flatten()
-    };
-    match parts.as_slice() {
-        [year, month, day] => {
-            number(year, 4).is_some()
-                && number(month, 2).is_some_and(|month| (1..=12).contains(&month))
-                && number(day, 2).is_some_and(|day| (1..=31).contains(&day))
-        }
-        _ => false,
-    }
+    crate::dated::is_day(text)
 }
 
 /// Makes `data` fit a collection's fields, or says why it does not. What
@@ -647,6 +641,12 @@ pub fn check(collection: &Collection, mut data: Map<String, Value>) -> Result<Ma
         if nothing(&value) && field.required {
             return Err(Error::invalid(format!("`{}` is needed", field.name)));
         }
+        checked.insert(field.name.clone(), fit(&collection.project, &collection.name, field, value)?);
+    }
+    // A row's page (`crate::paged`), kept where it says something.
+    if let (Some(field), Some(value)) = (collection.page_field(), data.remove(crate::paged::PAGE))
+        && !nothing(&value)
+    {
         checked.insert(field.name.clone(), fit(&collection.project, &collection.name, field, value)?);
     }
     Ok(checked)
@@ -768,8 +768,11 @@ pub fn still_guarded(name: &str, was: &[Field], now: &[Field], by: &kernel::Prin
 
 /// Says that `name` is a field of a collection, or which ones are.
 pub fn known(collection: &Collection, name: &str) -> Result<()> {
-    if collection.field(name).is_some() {
+    if collection.field_or_page(name).is_some() {
         return Ok(());
+    }
+    if let Some(refused) = (name == crate::paged::PAGE).then(|| crate::paged::refused(collection)).flatten() {
+        return Err(Error::invalid(refused));
     }
     if let Some(stamp) = kernel::stamped::of(name) {
         return Err(Error::invalid(kernel::stamped::refused(stamp, &collection.name)));
@@ -798,18 +801,17 @@ pub fn may_set<'a>(
     let mut held = std::collections::BTreeMap::new();
     for (name, value, kept) in fields {
         let Some(field) = collection.field(name) else { continue };
-        if let Some(why) = field.takes.refused(by) {
-            return Err(Error::denied(format!("changing `{name}` of `{}` {why}", collection.name)));
+        if let Some(refused) = field.takes.refusal(by, &format!("changing `{name}` of `{}`", collection.name))
+        {
+            return Err(refused);
         }
         // What only one of its values takes is asked of that value, as it
         // is written: any other, and nothing at all, takes no more than
         // changing the record does.
         let written = kernel::text::display(value);
-        if let Some(why) = field.takes_for(&written).and_then(|takes| takes.refused(by)) {
-            return Err(Error::denied(format!(
-                "giving `{name}` of `{}` the value `{written}` {why}",
-                collection.name
-            )));
+        let giving = format!("giving `{name}` of `{}` the value `{written}`", collection.name);
+        if let Some(refused) = field.takes_for(&written).and_then(|takes| takes.refusal(by, &giving)) {
+            return Err(refused);
         }
         if field.takes_each {
             held.insert(name, kept.map(scopes).unwrap_or_default());
@@ -924,8 +926,12 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
             Value::Number(number)
         }
         ("number", _) => return Err(wrong("a number")),
-        ("date", Value::String(day)) if is_day(&day) => Value::String(day),
-        ("date", _) => return Err(wrong("a day written year-month-day, like 2026-11-30")),
+        ("date", Value::String(day)) if crate::dated::is_date(&day) => Value::String(day),
+        ("date", _) => {
+            return Err(wrong(
+                "a day written year-month-day, like 2026-11-30, or with its time, like 2026-11-30T18:17+01:00",
+            ));
+        }
         ("record", Value::String(id)) => Value::String(id.trim().to_string()),
         // Several: a list of ids, or one line of them with commas between,
         // as they are written on a command line. Each is named once.

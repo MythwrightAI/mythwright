@@ -1,5 +1,5 @@
 // Vim mode as the page hears it: built in, and off until the person turns it
-// on (Settings › Keys, kept with their account: `keymapkept.ts`'s `vimOn`).
+// on (System › Hotkeys, kept with their account: `keymapkept.ts`'s `vimOn`).
 //
 // Each box Vim works in says so as it is made (`vimBox`): a page's editor
 // (`write/vimmed.ts`) and the composer (`views/vimarea.ts`). The keymap

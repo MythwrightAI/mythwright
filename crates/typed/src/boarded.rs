@@ -66,6 +66,9 @@ pub struct Item {
     /// When it was last edited, and by whom (`windowed::Record::edited`).
     pub edited: i64,
     pub edited_by: Option<String>,
+    /// How many of the cards it names are kept from whoever it was read for (`windowed::Record::withheld`).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub withheld: std::collections::BTreeMap<String, u64>,
 }
 
 /// A card on a board is read as the card it is: `item.title`, and not
@@ -92,6 +95,7 @@ pub fn item(record: Record) -> Item {
         updated: record.updated,
         edited: record.edited,
         edited_by: record.edited_by,
+        withheld: record.withheld,
     }
 }
 

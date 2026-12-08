@@ -12,30 +12,28 @@
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
-//! other factories on this device), `compared` (one behaviour started
-//! several ways, side by side). This file holds what is common
+//! other factories on this device); comparisons (one behaviour started
+//! several ways, side by side) are `deployed`'s. This file holds what is common
 //! to all of them: signing in, and the event stream.
 
-mod about;
 mod across;
+mod agented;
 mod analysed;
 mod appearance;
 mod arranged;
-mod articled;
 mod automated;
+mod batched;
 mod begun;
 pub(crate) mod behaved;
-pub(crate) mod bookmarked;
 mod bot;
 mod broughtin;
 mod byhand;
+mod calledoff;
 mod clocked;
 mod coded;
 mod collab;
-mod compared;
 mod conductors;
 mod connected;
-mod designed;
 mod devices;
 pub(crate) mod elevated;
 mod examples;
@@ -49,7 +47,6 @@ mod forms;
 pub mod git;
 mod grouped;
 mod holding;
-pub(crate) mod iconed;
 mod keymap;
 mod kinds;
 mod laidout;
@@ -60,10 +57,8 @@ mod membered;
 mod members;
 mod offered;
 pub(crate) mod otlp;
-mod outlined;
 mod outside;
 mod parts;
-mod placed;
 mod posted;
 mod profiles;
 mod recordfiles;
@@ -76,12 +71,12 @@ pub(crate) mod saved;
 mod settled;
 mod setups;
 mod signins;
+pub(crate) mod spaced;
 mod talked;
 mod themes;
-pub(crate) mod topics;
 mod views;
+mod waited;
 mod work;
-mod workspaces;
 
 use std::convert::Infallible;
 use std::time::Duration;
@@ -121,12 +116,15 @@ pub fn router(app: App) -> Router {
         .merge(conductors::routes())
         .merge(offered::routes())
         .merge(coded::routes())
-        .merge(designed::routes())
         .merge(collab::routes())
+        .merge(agented::routes())
+        .merge(calledoff::routes())
+        .merge(batched::routes())
         .merge(byhand::routes())
         .merge(routed::routes())
         .merge(talked::routes())
         .merge(holding::routes())
+        .merge(waited::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
         .merge(laidout::routes())
@@ -172,18 +170,17 @@ pub fn router(app: App) -> Router {
                 .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
         )
         .merge(experiments::routes())
-        .merge(iconed::routes())
-        .merge(bookmarked::routes())
-        .merge(articled::routes())
+        // Pages and what is around them, by the crate below (`paging`), behind who is asking.
+        .merge(
+            paging::routes()
+                .with_state(paging(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
         .merge(git::routes())
         .merge(outside::routes())
         .merge(otlp::routes())
         .merge(machine::routes())
-        .merge(compared::routes())
         .merge(behaved::routes())
-        .merge(outlined::routes())
-        .merge(topics::routes())
-        .merge(placed::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
@@ -191,14 +188,17 @@ pub fn router(app: App) -> Router {
         .merge(crate::opened::routes())
         .merge(external::routes())
         .merge(releases::routes())
-        .merge(about::routes())
-        .merge(workspaces::routes())
         .merge(crate::mockups::api())
         // What an address names, by the crate below that resolves it (`resources`), behind who is asking.
         .nest_service("/resources", resourced::routes(&app))
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .route_service("/projects/{id}/insights", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/keys", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/keys/{service}", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/captured", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/captured/again", resourced::trees(&app))
         .route_service("/client/frames", resourced::trees(&app))
         .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
@@ -266,6 +266,19 @@ pub(crate) fn channels(app: &App) -> channelled::App {
         studio: app.studio.clone(),
         agents: app.agents.clone(),
         hosting: app.hosting.clone(),
+    }
+}
+
+/// The node's handles, as the routes of pages ask them (`paging`).
+pub(crate) fn paging(app: &App) -> paging::App {
+    paging::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        live: app.live.clone(),
+        place: paging::Place { data: app.place.data.clone() },
+        channels: channels(app),
     }
 }
 
@@ -346,6 +359,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // While it takes up what it was doing as it starts, how far it has
         // come (`crate::resuming`): nothing once it has.
         "taking_up": app.resuming.said(&app.engine),
+        // Where the start's time went, phase by phase (`served::started`).
+        "started": app.resuming.started(),
         // Which of what is not yet whole this factory turned on (Settings, Experiments).
         "experiments": if signed_in { json!(experiments::on(&app).await?) } else { json!([]) },
     })))

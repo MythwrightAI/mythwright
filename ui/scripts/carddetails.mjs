@@ -237,9 +237,10 @@ try {
   const added = await page.locator('.board [data-card]', { hasText: 'Count the till' }).getAttribute('data-card');
   expect(`the new card's body to be what was typed, got ${JSON.stringify(await fieldOf(added, 'body'))}`, (await fieldOf(added, 'body')) === '## Steps\n\n1. Open it');
 
-  // ---- a row's long field in its form ----------------------------------------------------------
+  // ---- a row's long field among its properties, pressed to be changed in place (card 1131) ----------------------
   await page.goto(`${url}/shop/notes#shop-notes-1`);
   const row = drawerAtRest(page);
+  await row.getByRole('button', { name: 'Words: change it', exact: true }).click();
   const words = row.getByRole('textbox', { name: 'Words', exact: true });
   await words.locator('h2', { hasText: 'Hours' }).waitFor();
   expect('the row\'s long field to be shown formatted, with the tools over it', (await words.locator('li strong', { hasText: 'Saturday' }).count()) === 1 && (await row.locator('.write-box-tools').getByRole('button', { name: 'Bulleted list', exact: true }).count()) === 1);

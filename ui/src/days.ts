@@ -1,6 +1,7 @@
 // A day as the client's own date picker works with it (`views/daypick.tsx`,
-// card 849): a day is `YYYY-MM-DD`, as a date field keeps it, and nothing
-// here knows of a time of day or a zone. A month is drawn as six weeks from
+// card 849): a day is `YYYY-MM-DD`, as a date field keeps it. A date field
+// may keep a day with its time too (`2026-12-07T18:17:00+01:00`, card
+// 1093), which is said in the reader's zone (`isMoment`, `dayWritten`). A month is drawn as six weeks from
 // Monday, as the calendar view draws one; what is typed is read in the ways
 // people write a day (`dayRead`). Pure functions with their cases
 // (`days.test.ts`).
@@ -15,6 +16,14 @@ export function isDay(said: unknown): said is string {
   if (!found) return false;
   const [year, month, date] = [Number(found[1]), Number(found[2]), Number(found[3])];
   return month >= 1 && month <= 12 && date >= 1 && date <= daysIn(year, month - 1);
+}
+
+/** A day with its time as a date field keeps one: seconds, a fraction and the zone where said. */
+const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?$/;
+
+/** Whether `said` is a day with its time, as a date field keeps one (`2026-12-07T18:17:00+01:00`). */
+export function isMoment(said: unknown): said is string {
+  return typeof said === 'string' && MOMENT.test(said) && isDay(said.slice(0, 10)) && !Number.isNaN(Date.parse(said));
 }
 
 /** How many days the month has (`month` from 0). */
@@ -112,8 +121,12 @@ function checked(year: number, month: number, date: number): string | null {
   return dayOf(year, month, date);
 }
 
-/** A day as it is read: `Dec 3, 2026` where the reader writes so. What is no day is said as it is. */
+/**
+ * A day as it is read: `Dec 3, 2026` where the reader writes so; one with its time, with the time in the reader's zone:
+ * `Dec 7, 2026, 6:17 PM`. What is no day is said as it is.
+ */
 export function dayWritten(day: string, locale?: string): string {
+  if (isMoment(day)) return new Date(Date.parse(day)).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   if (!isDay(day)) return day;
   const { year, month, date } = partsOf(day);
   return new Date(Date.UTC(year, month, date)).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

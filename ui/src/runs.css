@@ -83,6 +83,9 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
 .process-triggers { margin: 0; padding-left: 18px; }
 .process-versions { width: 100%; }
 .process-blueprint { white-space: nowrap; }
+/* A process's name keeps room for its words before what stands beside it does: in a narrow place (peeked at in the
+   drawer, card 1103; a phone) what is beside it goes under it, and the name is never cut to a letter. */
+.blueprint-page > .view-head > h1 { min-width: min(12em, 100%); }
 
 /* A run's steps as a graph beside their list (`views/rungraph.tsx`, card 930): the list at the left, as a CI service's run
    summary lists a workflow's jobs, the canvas the main room, its tools in its corner. Each mark says how its step stands

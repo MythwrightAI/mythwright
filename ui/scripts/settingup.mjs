@@ -106,10 +106,24 @@ try {
     expect(`the settings of ${title} to be folded as it opens`, (await fold(title).getAttribute('aria-expanded')) === 'false');
   }
   const settings = (title) => dialog.getByRole('group', { name: `Settings of ${title}`, exact: true });
+  // Each fold is a chevron, and what it folds slides open and shut rather than showing at once (card 1086).
+  const slideOf = (title) => fold(title).locator('xpath=ancestor::div[contains(@class, "setup-row")][1]').locator('.setup-slide');
+  const foldLook = async (title) => ({
+    chevron: await fold(title).locator('.setup-chevron').count(),
+    open: await fold(title).locator('.setup-chevron.open').count(),
+    height: (await slideOf(title).boundingBox())?.height ?? -1,
+    slides: await slideOf(title).evaluate((one) => getComputedStyle(one).transitionProperty),
+  });
+  const shut = await foldLook('Board');
+  expect(`a chevron that folds, its settings taking no room and sliding, got ${JSON.stringify(shut)}`, shut.chevron === 1 && shut.open === 0 && shut.height < 1 && /grid-template-rows/.test(shut.slides));
   for (const title of folding) {
     await fold(title).click();
     await settings(title).waitFor();
   }
+  // Slid all the way open: each as tall as what it holds.
+  await page.waitForFunction(() => [...document.querySelectorAll('.setup-slide.open')].every((one) => one.getBoundingClientRect().height >= one.firstElementChild.scrollHeight - 1));
+  const shown = await foldLook('Board');
+  expect(`the chevron turned and the settings slid open, got ${JSON.stringify(shown)}`, shown.open === 1 && shown.height > 20);
   // What each is set up with is its blueprint's own settings, less what it is told of the project.
   const labels = async (title) => settings(title).locator('.comparing-label').evaluateAll((all) => all.map((one) => one.firstChild.textContent.trim()));
   expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database,kinds');
@@ -128,7 +142,8 @@ try {
       const frame = box.getBoundingClientRect();
       const boxes = [...box.querySelectorAll(picked)]
         .map((one) => ({ said: (one.getAttribute('aria-label') ?? one.textContent.trim()).slice(0, 30) || one.className, box: one.getBoundingClientRect(), one }))
-        .filter((one) => one.box.width > 0 && one.box.height > 0);
+        // What a shut part's settings hold is slid away, out of sight (card 1086): not laid out among the rest.
+        .filter((one) => one.box.width > 0 && one.box.height > 0 && !one.one.closest('.setup-slide:not(.open)'));
       const wrong = [];
       for (const [index, one] of boxes.entries()) {
         if (one.box.left < frame.left - 0.5 || one.box.right > frame.right + 0.5) wrong.push(`${one.said} leaves it`);

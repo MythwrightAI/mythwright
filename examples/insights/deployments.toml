@@ -21,6 +21,13 @@ from = "title"
 to = "title"
 kind = "text"
 
+# When it was installed, a date with its time: what the table sorts and
+# charts by, where the title says it in words.
+[[fields]]
+from = "at"
+to = "at"
+kind = "date"
+
 [[fields]]
 from = "result"
 to = "result"
@@ -57,3 +64,9 @@ kind = "text"
 from = "seconds"
 to = "seconds"
 kind = "number"
+
+# The newest install first, by when it was.
+[[views]]
+name = "all"
+sort = "at"
+down = true

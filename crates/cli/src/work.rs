@@ -1,72 +1,13 @@
 //! Commands about the daemon itself, signing in, projects, behaviours,
 //! instances and runs.
 
-use std::io::{IsTerminal, Write};
-
 use serde_json::{Value, json};
 
 use crate::args::Args;
-use crate::client::{Client, ago, encode, now_ms, table, took};
-
-/// Prints `value` as JSON when asked for it, else the summary.
-pub fn show(client: &Client, value: &Value, summary: impl FnOnce() -> String) {
-    if client.json {
-        println!("{}", serde_json::to_string_pretty(value).unwrap_or_default());
-    } else {
-        let text = plain(&summary());
-        if !text.is_empty() {
-            println!("{text}");
-        }
-    }
-}
-
-/// Text as it is safe to print where somebody reads it: what a terminal
-/// would obey and not show (an escape, a bell, a carriage return) is shown
-/// as a mark. Much of what is printed was written by an agent or a
-/// program, and a terminal does what such characters say: moves the
-/// cursor, retitles the window, rewrites what was printed above.
-pub fn plain(text: &str) -> String {
-    let obeyed = |c: char| c.is_control() && c != '\n' && c != '\t';
-    if !text.chars().any(obeyed) {
-        return text.to_string();
-    }
-    text.chars().map(|c| if obeyed(c) { '\u{fffd}' } else { c }).collect()
-}
-
-pub fn text<'a>(value: &'a Value, key: &str) -> &'a str {
-    value[key].as_str().unwrap_or_default()
-}
-
-pub fn list(value: &Value) -> &[Value] {
-    value.as_array().map_or(&[], Vec::as_slice)
-}
-
-/// Asks for a line of input. A secret is not echoed when typed at a
-/// terminal that can be told so, which is Unix's (`stty`); elsewhere it
-/// is shown as it is typed.
-pub(crate) fn ask(label: &str, secret: bool) -> Result<String, String> {
-    eprint!("{label}: ");
-    let _ = std::io::stderr().flush();
-    let hide = secret && cfg!(unix) && std::io::stdin().is_terminal();
-    if hide {
-        let _ = std::process::Command::new("stty").arg("-echo").status();
-    }
-    let mut line = String::new();
-    let read = std::io::stdin().read_line(&mut line);
-    if hide {
-        let _ = std::process::Command::new("stty").arg("echo").status();
-        eprintln!();
-    }
-    read.map_err(|err| format!("could not read {label}: {err}"))?;
-    Ok(line.trim_end_matches(['\n', '\r']).to_string())
-}
-
-pub(crate) fn given_or_ask(args: &Args, flag: &str, label: &str, secret: bool) -> Result<String, String> {
-    match args.value(flag) {
-        Some(value) => Ok(value.to_string()),
-        None => ask(label, secret),
-    }
-}
+use crate::client::{Client, ago, encode, now_ms, table};
+// What every command prints and asks with came out of this file into `commanded` with half the commands (card
+// 1134), and is offered here under the names it had.
+pub use commanded::shown::{ask, given_or_ask, list, plain, project_of, show, step_rows, text};
 
 /// Stops the daemon, however it was started: by `up`, or by the desktop app
 /// on someone's behalf.
@@ -179,6 +120,7 @@ pub async fn status(client: &Client) -> Result<(), String> {
         lines.extend(runs_from(&meta).map(str::to_string));
         // A daemon that has just started, still taking up what it was doing.
         lines.extend(taking_up(&meta));
+        lines.extend(meta["started"]["says"].as_str().map(str::to_string));
         lines.extend(draining.clone());
         // What another installation sees this one prove, when the two link.
         if let Some(id) = fleet["device"]["id"].as_str() {
@@ -551,33 +493,6 @@ pub async fn fleet(client: &Client, args: &Args) -> Result<(), String> {
         None | Some("status") => status(client).await,
         Some(other) => Err(format!("`fleet {other}` is not a command; try `fleet init <project>`")),
     }
-}
-
-pub fn project_of(args: &Args) -> Option<String> {
-    args.value("project")
-        .map(str::to_string)
-        .or_else(|| std::env::var(brand::env_var("PROJECT")).ok().filter(|p| !p.is_empty()))
-}
-
-pub fn step_rows(run: &Value) -> String {
-    let decided = list(&run["steps"]).iter().any(|step| step["decided"]["do"].is_string());
-    let rows: Vec<Vec<String>> = list(&run["steps"])
-        .iter()
-        .map(|step| {
-            let duration = match (step["started"].as_i64(), step["finished"].as_i64()) {
-                (Some(started), Some(finished)) if step["status"] != "skipped" => took(finished - started),
-                _ => String::new(),
-            };
-            let mut row = vec![format!("  {}", text(step, "step"))];
-            // A behaviour's decision says the action it was decided as.
-            if decided {
-                row.push(step["decided"]["do"].as_str().map_or(String::new(), |does| format!("({does})")));
-            }
-            row.extend([text(step, "status").into(), duration, text(step, "error").into()]);
-            row
-        })
-        .collect();
-    table(&rows)
 }
 
 pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {

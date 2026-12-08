@@ -137,8 +137,8 @@ async function onADesk(browser, prod, dev, plain, product) {
   await picture(page, 'side-panel-says-what-it-is');
   await page.getByRole('button', { name: 'Resources', exact: true }).click();
   await heads('under Resources', 'Resources');
-  await page.getByRole('button', { name: 'Packages', exact: true }).click();
-  await heads('under Packages', 'Packages');
+  await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).click();
+  await heads('under Extensions', 'Extensions');
   await page.locator('.rail .rail-inbox').click();
   await heads('under the inbox', 'Inbox');
   // Dragged as narrow as it goes, the title gives way before anything that is pressed at the head does (`heads`).
@@ -148,8 +148,8 @@ async function onADesk(browser, prod, dev, plain, product) {
   await page.mouse.move(60, edge.y + 300, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 180);
-  for (const name of ['Channels', 'Resources', 'Packages']) {
-    await page.getByRole('button', { name, exact: true }).click();
+  for (const name of ['Channels', 'Resources', 'Extensions']) {
+    await page.locator('.rail').getByRole('button', { name, exact: true }).click();
     await heads(`under ${name} dragged as narrow as it goes`, name, true);
   }
   await page.locator('.rail .rail-inbox').click();
@@ -169,7 +169,7 @@ async function onADesk(browser, prod, dev, plain, product) {
 
   // The others on the device are listed in Settings, with what a profile is: this one, and the way to the other.
   const settings = async () => {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'System', exact: true }).click();
     await settingsAt(page, 'profile');
     await page.locator('.where-list').waitFor();
   };
@@ -218,8 +218,8 @@ async function onADesk(browser, prod, dev, plain, product) {
   await page.goto(plain.url);
   await signIn(page, 'ada');
   expect('nothing to say where a factory with no profile is', (await page.locator('.where').count()) === 0);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect('its settings to say nothing of a profile', (await page.locator('.where-panel, .where').count()) === 0);
   expect('its tab to be called what the product is', (await page.title()) === product);
   await picture(page, 'no-profile');
@@ -291,7 +291,7 @@ async function onAPhone(browser, prod) {
   await page.locator('.nav-item', { hasText: 'general' }).tap();
   await page.getByRole('heading', { name: '# general' }).waitFor();
   await still('in a channel');
-  await page.getByRole('button', { name: 'Tools' }).tap();
+  await page.getByRole('button', { name: 'Expand the tools panel', exact: true }).tap();
   await toolsAtRest(page).waitFor();
   await page.locator('.context').waitFor();
   await still('with the tools panel over the page');
@@ -304,7 +304,7 @@ async function onAPhone(browser, prod) {
   await page.locator('.context').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).tap();
   await settingsAt(page, 'profile');
   await page.locator('.where-list').waitFor();
   await page.locator('.where-panel').scrollIntoViewIfNeeded();

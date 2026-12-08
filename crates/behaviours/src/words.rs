@@ -29,6 +29,16 @@ pub const WORDS: &[(&str, &str)] = &[
         include_str!("../../../behaviours/std/prompts/conductor/greeting.md"),
     ),
     ("std/prompts/conductor/note.md", include_str!("../../../behaviours/std/prompts/conductor/note.md")),
+    // What the factory's conductor says as a channel to make an extension in opens, and tells its agent (card 1123),
+    // read by `channelled` and by no behaviour.
+    (
+        "std/prompts/conductor/extension.md",
+        include_str!("../../../behaviours/std/prompts/conductor/extension.md"),
+    ),
+    (
+        "std/prompts/conductor/extension-asked.md",
+        include_str!("../../../behaviours/std/prompts/conductor/extension-asked.md"),
+    ),
     ("std/prompts/connect.md", include_str!("../../../behaviours/std/prompts/connect.md")),
     ("std/prompts/connect/again.md", include_str!("../../../behaviours/std/prompts/connect/again.md")),
     ("std/prompts/connect/names.md", include_str!("../../../behaviours/std/prompts/connect/names.md")),
@@ -279,6 +289,7 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("docs/file.md"),
     shipped!("docs/kept.md"),
     shipped!("docs/record.md"),
+    shipped!("docs/table.md"),
     shipped!("finish.md"),
     shipped!("finish/cut-plain.md"),
     shipped!("finish/cut-told.md"),

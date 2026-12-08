@@ -19,3 +19,9 @@
 .ext-asked h2 { margin: 0; overflow-wrap: anywhere; }
 .ext-asked p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 .ext-asked p + p { color: var(--dim); font-size: calc(13px * var(--size)); }
+
+/* Create extension: its two ways, a line each, then the extension to be and its agent. */
+.ext-ways { display: grid; gap: 8px; }
+.ext-way { display: grid; gap: 2px; text-align: left; padding: 10px 12px; height: auto; white-space: normal; }
+.ext-way span { font-size: calc(12px * var(--size)); line-height: 1.4; }
+.ext-way:disabled { opacity: 0.6; }

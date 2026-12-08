@@ -29,7 +29,7 @@ file that is no text is said to be one.
 Saying a folder, or who reads it, takes managing the factory and
 confirming it's you (`elevated:grant`, help elevate): it shows a place of
 the machine to people who did not see it. Taking one off takes managing
-the factory only. Settings, under Files of this machine, does the same."
+the factory only. System, under Files of this machine, does the same."
         ),
         _ => return None,
     })

@@ -8,6 +8,7 @@ mod amiss;
 mod anywhere;
 mod behaved;
 mod counted;
+mod cutshort;
 mod judged;
 mod lent;
 mod plays;

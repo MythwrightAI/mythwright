@@ -6,7 +6,7 @@
 
 import { call } from './api.ts';
 
-export type Kind = 'record' | 'file' | 'project' | 'channel' | 'attachment' | 'table';
+export type Kind = 'record' | 'file' | 'project' | 'channel' | 'attachment' | 'table' | 'runs' | 'posted';
 
 /** Something in the Trash, as the daemon hands it. */
 export interface Trashed {
@@ -37,7 +37,7 @@ export interface Keeping {
   at?: number;
 }
 
-export const trashed = () => call<{ trash: Trashed[]; days: number | null }>('GET', '/trash');
+export const trashed = (space?: string | null) => call<{ trash: Trashed[]; days: number | null }>('GET', `/trash${space ? `?workspace=${encodeURIComponent(space)}` : ''}`);
 export const restore = (id: string, beside = false) =>
   call<{ restored: Trashed; at: string; said?: string }>('POST', `/trash/${encodeURIComponent(id)}/restore`, { beside });
 export const forget = (id: string) => call<{ gone: Trashed }>('DELETE', `/trash/${encodeURIComponent(id)}`);
@@ -54,6 +54,8 @@ export const KINDS: { kind: Kind; heading: string }[] = [
   { kind: 'channel', heading: 'Channels' },
   { kind: 'attachment', heading: 'Attachments' },
   { kind: 'table', heading: 'Tables' },
+  { kind: 'runs', heading: 'Runs deleted' },
+  { kind: 'posted', heading: 'Taken off messages' },
 ];
 
 /** What is in the Trash, by kind, each kind the latest first; a kind with nothing is left out. */
@@ -96,6 +98,8 @@ export function whereSaid(one: Pick<Trashed, 'kind' | 'project' | 'table' | 'thi
   const project = projectName(one.project);
   switch (one.kind) {
     case 'record':
+      // Rows chosen and deleted together are one thing here, given back together (card 1091).
+      if (one.with) return `${one.with + 1} rows of ${project}'s ${one.table ?? 'table'}, given back together`;
       return one.table === 'board' ? `a card of ${project}'s board` : `a row of ${project}'s ${one.table ?? 'table'}`;
     case 'file':
       return `${one.thing} in ${project}`;
@@ -107,6 +111,10 @@ export function whereSaid(one: Pick<Trashed, 'kind' | 'project' | 'table' | 'thi
       return `attached to ${one.thing} of ${project}`;
     case 'table':
       return `a table of ${project}, with its rows and all of it`;
+    case 'runs':
+      return `runs of ${one.project ? project : 'the factory'} deleted on ${one.thing}, seen by you alone`;
+    case 'posted':
+      return 'taken off a message, given back to it from here';
   }
 }
 

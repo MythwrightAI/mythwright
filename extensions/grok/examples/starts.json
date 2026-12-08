@@ -50,5 +50,37 @@
       "--rules", "<system>",
       "--always-approve"
     ]
+  },
+  {
+    "permission": "edit",
+    "commands": ["npm test", "node --test"],
+    "args": [
+      "-p", "<prompt>", "--output-format", "streaming-messages-json", "--no-auto-update",
+      "--rules", "<system>",
+      "--permission-mode", "dontAsk",
+      "--allow", "Edit(**)",
+      "--allow", "Bash(<cli> *)", "--allow", "Bash(<cli-path> *)",
+      "--allow", "Bash(npm test *)", "--allow", "Bash(npm test)",
+      "--allow", "Bash(node --test *)", "--allow", "Bash(node --test)"
+    ]
+  },
+  {
+    "permission": "read",
+    "commands": ["npm test"],
+    "args": [
+      "-p", "<prompt>", "--output-format", "streaming-messages-json", "--no-auto-update",
+      "--rules", "<system>",
+      "--permission-mode", "dontAsk",
+      "--allow", "Bash(<cli> *)", "--allow", "Bash(<cli-path> *)"
+    ]
+  },
+  {
+    "permission": "full",
+    "commands": ["npm test"],
+    "args": [
+      "-p", "<prompt>", "--output-format", "streaming-messages-json", "--no-auto-update",
+      "--rules", "<system>",
+      "--always-approve"
+    ]
   }
 ]

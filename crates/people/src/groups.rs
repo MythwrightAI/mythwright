@@ -98,41 +98,13 @@ pub struct Changed {
 #[derive(Clone, Default)]
 pub struct Groups {
     kept: Arc<Mutex<BTreeMap<String, Group>>>,
-    turn: Arc<tokio::sync::Mutex<()>>,
+    pub(crate) turn: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Groups {
     pub(crate) async fn open(journal: &Journal) -> Result<Groups> {
         journal.db().migrate("groups", SCHEMA).await?;
-        let rows: Vec<Group> = journal
-            .db()
-            .call(|connection| {
-                let mut groups = connection.prepare("SELECT id, name, holds, created FROM groups")?;
-                let mut all: Vec<Group> = groups
-                    .query_map([], |row| {
-                        Ok(Group {
-                            id: row.get(0)?,
-                            name: row.get(1)?,
-                            holds: serde_json::from_str(&row.get::<_, String>(2)?).unwrap_or_default(),
-                            members: Vec::new(),
-                            created: row.get(3)?,
-                        })
-                    })?
-                    .collect::<rusqlite::Result<_>>()?;
-                let mut members =
-                    connection.prepare("SELECT group_id, actor FROM group_members ORDER BY actor")?;
-                let pairs: Vec<(String, String)> = members
-                    .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-                    .collect::<rusqlite::Result<_>>()?;
-                for (group, actor) in pairs {
-                    if let Some(one) = all.iter_mut().find(|one| one.id == group) {
-                        one.members.push(actor);
-                    }
-                }
-                Ok(all)
-            })
-            .await?;
-        let kept = rows.into_iter().map(|group| (group.id.clone(), group)).collect();
+        let kept = rows(journal).await?.into_iter().map(|group| (group.id.clone(), group)).collect();
         Ok(Groups { kept: Arc::new(Mutex::new(kept)), turn: Arc::default() })
     }
 
@@ -176,6 +148,18 @@ impl Groups {
         held
     }
 
+    /// Puts `actor` in each group of `ids` that is kept, after the write that put it there.
+    pub(crate) fn joined(&self, ids: &[String], actor: &str) {
+        let mut kept = self.kept();
+        for id in ids {
+            let Some(group) = kept.get_mut(id) else { continue };
+            if !group.members.iter().any(|one| one == actor) {
+                group.members.push(actor.to_string());
+                group.members.sort();
+            }
+        }
+    }
+
     /// Puts what is kept of a group at `to` (taken away for nothing).
     fn put(&self, id: &str, to: Option<Group>) {
         let mut kept = self.kept();
@@ -206,6 +190,38 @@ impl Groups {
             self.put(&group.id.clone(), Some(group));
         }
     }
+}
+
+/// Every group as its rows say it, with its members in order.
+async fn rows(journal: &Journal) -> Result<Vec<Group>> {
+    journal
+        .db()
+        .call(|connection| {
+            let mut groups = connection.prepare("SELECT id, name, holds, created FROM groups")?;
+            let mut all: Vec<Group> = groups
+                .query_map([], |row| {
+                    Ok(Group {
+                        id: row.get(0)?,
+                        name: row.get(1)?,
+                        holds: serde_json::from_str(&row.get::<_, String>(2)?).unwrap_or_default(),
+                        members: Vec::new(),
+                        created: row.get(3)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            let mut members =
+                connection.prepare("SELECT group_id, actor FROM group_members ORDER BY actor")?;
+            let pairs: Vec<(String, String)> = members
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            for (group, actor) in pairs {
+                if let Some(one) = all.iter_mut().find(|one| one.id == group) {
+                    one.members.push(actor);
+                }
+            }
+            Ok(all)
+        })
+        .await
 }
 
 /// Adds to `held` each of `more` that it does not cover already.
@@ -307,6 +323,35 @@ fn not_its_own(by: &Principal, group: Option<&Group>, member: Option<&str>) -> R
     Ok(())
 }
 
+/// What putting `member` in `group` takes of `by`, asked with nothing changed: never an agent's own place, done
+/// elevated, of a person or an agent, and, where they are not in it already, by whoever holds everything it holds
+/// (and nothing held only while elevated, for an agent). The account a person is; nothing for an agent.
+pub(crate) fn may_join(group: &Group, member: &str, by: &Principal) -> Result<Option<String>> {
+    not_its_own(by, Some(group), Some(member))?;
+    by.require("elevated:grant")?;
+    let account = match member.split_once(':') {
+        Some(("user", id)) if !id.is_empty() => Some(id.to_string()),
+        Some(("agent", name)) if !name.is_empty() && !name.contains(char::is_whitespace) => None,
+        _ => {
+            return Err(Error::invalid(format!(
+                "`{member}` is nobody a group holds: a member is a person (`user:<account>`) or an agent \
+                 (`agent:<name>`), and a group holds no group"
+            )));
+        }
+    };
+    if group.members.iter().any(|one| one == member) {
+        return Ok(account);
+    }
+    gives(by, &group.holds, &format!("whoever is put in `{}` holds", group.name))?;
+    if account.is_none() {
+        kernel::principal::refuse_kept(
+            &group.holds,
+            &format!("an agent, by being put in `{}`,", group.name),
+        )?;
+    }
+    Ok(account)
+}
+
 /// Whether `by` holds `scope`: an area written whole is held where each
 /// thing done in it is, as a table of areas writes one whose every part
 /// is chosen.
@@ -373,6 +418,15 @@ impl Identity {
     /// Every group there is, by name.
     pub fn groups(&self) -> Vec<Group> {
         self.groups.all()
+    }
+
+    /// Every group there is, by name, as its rows say it: what is handed to whoever asks after hearing a group
+    /// changed, since the memory follows the rows a moment after what is said of a change is heard
+    /// ([`Groups`] says why it is never ahead of them).
+    pub async fn groups_written(&self) -> Result<Vec<Group>> {
+        let mut all = rows(&self.journal).await?;
+        all.sort_by_key(|group| group.name.to_lowercase());
+        Ok(all)
     }
 
     /// The group `word` names, by its id or its name.
@@ -511,27 +565,9 @@ impl Identity {
         by.require("admin")?;
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
-        not_its_own(by, Some(&old), Some(member))?;
-        by.require("elevated:grant")?;
-        let account = match member.split_once(':') {
-            Some(("user", id)) if !id.is_empty() => Some(id.to_string()),
-            Some(("agent", name)) if !name.is_empty() && !name.contains(char::is_whitespace) => None,
-            _ => {
-                return Err(Error::invalid(format!(
-                    "`{member}` is nobody a group holds: a member is a person (`user:<account>`) or an agent \
-                     (`agent:<name>`), and a group holds no group"
-                )));
-            }
-        };
+        let account = may_join(&old, member, by)?;
         if old.members.iter().any(|one| one == member) {
             return Ok(Changed { group: Some(old), changed: false, keys: 0 });
-        }
-        gives(by, &old.holds, &format!("whoever is put in `{}` holds", old.name))?;
-        if account.is_none() {
-            kernel::principal::refuse_kept(
-                &old.holds,
-                &format!("an agent, by being put in `{}`,", old.name),
-            )?;
         }
         let mut new = old.clone();
         new.members.push(member.to_string());

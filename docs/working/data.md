@@ -207,6 +207,18 @@ record, or anything that deletes.
   window 0.05 to 0.21 ms whole, by who, by kind, over a span or further
   on, who did what over all of it 387 ms and over its last tenth 36 ms
   (counts read every line of their span, which is what counting is).
+- A blueprint reads the same of a board with `board.activity`
+  (`analytics::actions`, card 1049): the board's changes since a time,
+  newest first, each with its card's id and title, its kind, when, who
+  (by name and actor) and its sentence; a move with the column it left
+  and came to, a card made with the column it was put in, one given with
+  whom to, something said with its words. Held to `since`, `until`,
+  `kinds` (several at once: the feed's `Held::kinds`, one SQL test of any
+  of them), `card` and `by`, 50 at a time where nothing is said and 200
+  at most, going on from `next`. It takes `board:read` and a project the
+  asker opens, checked as the route checks them (`Collection::may_read`),
+  and is read by `Analytics::window`, the one reader the route uses
+  too. API suite `boardactivity.rs`.
 - The page is tabs (`views/analytics.tsx`, the tab kept with the page's
   tab): Views (who looked, by day), Members (who did what), Card times (a
   board's alone) and History (every line, held as asked).
@@ -362,6 +374,20 @@ record, or anything that deletes.
   saved before says `only`, read as those conditions. Which a view shows is its `stamps` (`View::stamps`): unsaid, it was
   made before a view could say and is offered them; `[]`, it said no.
   API suite `stamped.rs`, studio suite `stamped.rs`.
+
+## A date, with its time
+
+- A `date` field keeps a day (`2026-11-30`) or a day with its time as ISO
+  8601 writes one (`2026-12-07T18:17`, seconds, a fraction and a zone where
+  said; `typed::dated`, card 1093). The words are kept as they came: a
+  table's window sorts them as words (a day before its times, one zone's
+  times in order; two zones a DST hour apart may sort that hour out of
+  order there), a filter and a calendar go by the first ten letters, the
+  day where it was said. The client sorts loaded rows by the time itself,
+  says the time in the reader's zone (`days.ts` `dayWritten`), places it on
+  a chart at that time (`rowcharts.ts`) and on a calendar on the reader's
+  day, and its day picker changes the day and keeps the time. `mw measure`
+  says its `date` as UTC to the second (`kernel::flags::moment_of`).
 
 ## Fields that name records
 
@@ -546,7 +572,9 @@ record, or anything that deletes.
   `part_of`) is made one where every word its rows hold is written as an
   id of what it names, keeping every value and taking what the
   declaration says of being `quiet` (`retyped` of `collection.grown`);
-  otherwise it stays as it was and that is said once. The fields, `collection.grown` and a note owed
+  otherwise it stays as it was and that is said once. Words now declared a `date` are made one
+  the same way where every row's words are a date (card 1093; asked by a pipeline set again,
+  `Collections::grow_told`, which owes no note). The fields, `collection.grown` and a note owed
   to the project (`studio::grown::OWED`) are one write; the note is said
   in the project's channel and taken away, and a start stopped between the
   two says it at the next. A field newly needed over rows that have none,
@@ -555,6 +583,20 @@ record, or anything that deletes.
   reaches every project an earlier version made with no apply; a table of
   something new that ships is a line of `declared`
   (`crates/api/tests/suite/upgraded.rs`).
+- A table's fields stand in the order its blueprint declares them (card
+  1057). `fields` is a map, and a `serde_json` map keeps no order (the
+  workspace builds it without `preserve_order`, on purpose: turning that on
+  would change every map's order everywhere), so the order travels as a
+  list: `collection.ensure`'s `order`, the fields' names, read by
+  `Spec::ordered`. A blueprint in JavaScript need not write it: the host's
+  driver (`modules::script`) says `order` for any `collection.ensure`
+  whose `fields` are written in an order other than by name, in its
+  answers and in its cases' answers alike. A declaration with no `order`
+  (a Rust behaviour's `json!`, a module's answer) stands by name, as every
+  table did before; what is stored is the same list of fields as before,
+  so a table from before reads in the order it was kept until it is
+  declared again. Columns people add stand after what is declared. A
+  type keeps its table's order as its own `order` (`resources::types`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
 - A view is shared or private (`View::visibility`, `owner`; `typed::whose`);
@@ -697,6 +739,31 @@ table, pinned as `name@version`.
   a case of both `found::shows_sql` and `found::shown`, and goes into the
   mark.
 
+## A row's page
+
+- Every row of a table the journal keeps (`store: local`) has a page, as Notion's database rows are pages (card 1114,
+  decision 0022): Markdown kept in the row's data as `page`, a `document` field no table declares
+  (`typed::paged`, `Collection::page_field`, `field_or_page`, `fields_and_page`). It is checked as a document is,
+  never required, and offered by `fields::known` and kept by `fields::check` and every read that keeps only what a
+  table declares (`field_or_page` in `studio::collections`, `column`, `trash`). A window never carries it: a row
+  whose page says something is handed with `paged: true` (`studio::window::handed`), and the row read alone
+  (`GET /api/records/{id}`) has it.
+- Being a field of the row, it is everything the row is: written in the write of its event, a line of its history
+  (`changed its page`, never said from and to) with its earlier text (`studio::earlier` over `fields_and_page`), found
+  by search as the row's words (`served::indexed::text_of`), into the Trash and back with the row, carried by a copy
+  and a move, read and written by whoever may read and write the row. No table step: it is a key of the data.
+- Which tables have one is `Paged`: a board's card, a page of a wiki, a library's document, a mockup and a table that
+  declares `page` itself are pages already (`Own`); a table kept as files or by a store service has none, and a write
+  of one is refused saying so (`Outside`, `paged::refused`); a table only what keeps it writes has its pages read and
+  written only by what keeps it (`Kept`, refused at every door as its other fields are). `page` is not reserved: a
+  column called so (a flashcard's Page) stands, and its table's rows have no page beside it.
+- It is written in place and together as a wiki's page body is, through the same doors by the row's id
+  (`topics::rowpage`: `PATCH /api/pages/{id}` with `fields: { page }`, `base`, `sitting`; `…/live`, `…/live/steps`,
+  `…/live/here` with `field: page`): a save is a change of the row (`Records::checked`, `write`), put together a line
+  at a time with what was written elsewhere meanwhile (`kernel::merged`), and a room's steps are passed on as
+  `topic.live.steps` naming the row and its `table`. Any other field of the row is refused there, and changed as any
+  row's. API suite `rowpages.rs`.
+
 ## Deleting goes through the Trash
 
 - Something new that deletes goes through the Trash. What is deleted is
@@ -711,6 +778,19 @@ table, pinned as `name@version`.
   `trash_path`: where it came from, then the move, then the row, each found
   and finished by a start); a project's row in the write that forgets it
   (`put_project`).
+- **Several rows of one table deleted together** (card 1091, `studio::batch`,
+  `POST …/records/batch`) are one thing in the Trash: the first row kept as
+  its entry, the rest beside it under `with` as the pages under a page are
+  (`Collections::trash_many`), called `<first> and N more`, given back
+  together by one restore. Every row is checked as one deleted alone is,
+  with every row's turn held from the first check to the write (the turn
+  its model's keeper arranges under first, as `trash_saying` takes them), and
+  none is taken unless every one may be; each row's `record.removed` says the
+  entry (`trash`) and how many went together (`batch`). Setting a column of
+  several rows is the same: `Records::checked` for each, then one write
+  (`put_many_saying`), each `record.updated` saying `batch`. A relation of a
+  table to itself with a reverse is refused there, being written in step one
+  row at a time (`depended`).
 - Reading the Trash, restoring, deleting for good and emptying is the
   `trash` crate (`trash::Trash`, called by `api::trash` and `mw trash`).
   Whoever could read a thing now sees it; whoever could have deleted it
@@ -727,6 +807,28 @@ table, pinned as `name@version`.
   emitted in the write that moves it. The client says "Moved to Trash" with
   Undo where it deletes, never "Delete forever".
 - A channel is trashed through `trash::Trash::delete_channel`.
+- **Runs deleted** after the days their project keeps them (`Kind::Runs`,
+  card 1042) are the one kind not kept in the Trash's table: a night's
+  batches of a project are rows of `runs_deleted` in the journal that keeps
+  the project's runs, each run whole in a deletions file of its project's
+  archive (`runs::archive::deleted`), so every write of deleting, giving
+  back and emptying is one file's. `trash::deleted` lists them a night at a
+  time (`runs:<project>:<night>`) to the factory's owner alone (`admin`),
+  who alone gives them back (those the spans said now would not delete
+  again the next night) and deletes them for good; the Trash's emptying
+  takes them at its days, and a project deleted for good takes its own.
+- **A copy taken off a message** (`Kind::Posted`, card 1067; `talk::unattached`,
+  `DELETE /api/messages/{message}/attachments/{id}`, `mw attachment remove`,
+  Remove from this message in the client). The attachment's row stays, marked
+  as taken off (`removed`, `removed_by`, `removed_name`, `removed_trash`), so
+  the message goes on saying what was taken off and by whom; the mark, the
+  Trash's row (written by `studio::trash::put_in`, handed in) and
+  `channel.attachment.removed` are one write, then its file moves into
+  `trash/<id>/kept`. Seen by whoever reads the channel (`would_read`, as a
+  channel's row is); given back or deleted for good by whoever may change the
+  message (`Channels::may_put_back`); given back, the mark goes in one write
+  with `channel.attachment.restored` (`Channels::put_back_posted`). A file of a
+  project taken off a message goes nowhere: only the message's naming of it.
 - **A table, a library or mockups** is removed whole (`Kind::Table`, card 825;
   `trash::tabled`, `DELETE /api/collections/{project}/{name}`, `mw table remove`,
   Remove… in the client). Its own row of `collections` goes into the Trash

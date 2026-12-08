@@ -30,7 +30,7 @@ pub fn tables() -> Vec<Kept> {
         .iter()
         .map(|(table, told)| {
             let depth = match told {
-                Told::Says => 0,
+                Told::Says | Told::Gone(_) => 0,
                 Told::Process(_) | Told::SaysOrProcess(_) => 1,
                 Told::Run(_) => 2,
             };

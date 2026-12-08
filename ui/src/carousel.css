@@ -18,12 +18,14 @@
 .carousel-video { display: block; max-width: calc(100% - 2 * 64px); max-height: 100%; }
 .carousel-file { display: flex; flex-direction: column; align-self: stretch; width: calc(100% - 2 * 64px); min-height: 0; background: var(--bg1); }
 .carousel-file > .peek-body { flex: 1 1 auto; }
+/* The one before and the next: a chevron alone, no box behind it (card 1125). The press is still 44 by 64; a soft
+   shadow of the ground keeps the chevron seen over a picture of any colour. */
 .carousel-step {
   position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 64px; padding: 0;
-  border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); color: var(--text);
-  font-size: calc(28px * var(--size)); line-height: 1; opacity: 0.85;
+  border: none; border-radius: calc(8px * var(--round)); background: transparent; color: var(--dim);
+  font-size: calc(32px * var(--size)); line-height: 1; text-shadow: 0 0 6px var(--bg0), 0 0 2px var(--bg0);
 }
-.carousel-step:hover, .carousel-step:focus-visible { opacity: 1; background: var(--bg2); }
+.carousel-step:hover, .carousel-step:focus-visible { color: var(--text); background: transparent; }
 .carousel-back { left: 10px; }
 .carousel-on { right: 10px; }
 

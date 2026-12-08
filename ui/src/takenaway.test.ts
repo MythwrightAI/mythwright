@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Removal, goes, mayTakeAway, stays } from './takenaway.ts';
+import { type Removal, goes, keepsLabel, mayTakeAway, stays } from './takenaway.ts';
 
 const found = (more: Partial<Removal>): Removal => ({
   name: 'helper',
@@ -57,4 +57,11 @@ test('what stays is what it said, what it was asked, and the cards given to it',
     'The 2 pieces of work it was asked, with what it answered.',
     '2 cards are given to it (shop-1, shop-4), and stay so until somebody gives them to another.',
   ]);
+});
+
+test('what keeps an agent up is opened by a button that says the row by what it is called, or the process', () => {
+  const row = { project: 'lifeos', table: 'agents', row: 'r1', title: 'architect', address: 'record:lifeos/agents/r1' };
+  assert.equal(keepsLabel(row), 'Open the architect row');
+  const process = { instance: 'in_1', key: 'mapper', behaviour: 'std/agent@3', address: 'process:in_1' };
+  assert.equal(keepsLabel(process), 'Open it in Activity');
 });

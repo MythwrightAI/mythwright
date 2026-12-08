@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { facing } from './buttons.ts';
+import { facing, GEAR } from './buttons.ts';
 import type { Fill } from './fills.ts';
 import { CONNECTING, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, actionOf, SOURCES, SYNCING, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
 import { rowGraph } from './rowgraph.ts';
@@ -137,14 +137,16 @@ test('a file kept in sync is its file into its table, and says where a round of 
   assert.equal(drawn([round('syncing', false)])[0]!.data.state, SYNCING);
   // A round that ended is the pipeline's state again; and a round is never a row of its own.
   assert.deepEqual(drawn([round('synced', false)]).map((one) => one.data.state), [ON]);
-  // Sync now is the first of the Actions column's two icon buttons, Pause or resume the second.
+  // Sync now is the first of the Actions column's three icon buttons, Pause or resume the second, the gear of its
+  // details the third (card 1100).
   const actions = PIPELINE_FIELDS.find((one) => one.name === 'actions' && one.kind === 'button');
-  assert.deepEqual(Array.isArray(actions?.button) ? actions.button.map((one) => [one.label, one.shows]) : null, [['Sync now', 'icon'], ['Pause', 'icon']]);
+  assert.deepEqual(Array.isArray(actions?.button) ? actions.button.map((one) => [one.label, one.shows]) : null, [['Sync now', 'icon'], ['Pause', 'icon'], ['Details', 'icon']]);
   // Pause reads Resume, with a play icon, on a pipeline whose State says it is paused.
   const pause = (Array.isArray(actions?.button) ? actions.button : [])[1]!;
   assert.deepEqual([facing(pause, { state: PAUSED }).label, facing(pause, { state: PAUSED }).icon], ['Resume', 'circle-play']);
   assert.deepEqual([facing(pause, { state: ON }).label, facing(pause, { state: ON }).icon], ['Pause', 'circle-pause']);
-  assert.deepEqual([actionOf(1), actionOf(2)], ['sync', 'switch']);
+  assert.deepEqual([actionOf(1), actionOf(2), actionOf(3)], ['sync', 'switch', 'details']);
+  assert.equal((Array.isArray(actions?.button) ? actions.button : [])[2]!.icon, GEAR, 'the client’s own gear');
 });
 
 test('a file kept in sync says when it syncs and, where it syncs by itself on a timer, when next', () => {

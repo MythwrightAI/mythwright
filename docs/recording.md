@@ -10,8 +10,8 @@ table, and recommends one way.
 ## Builds, test runs and deploys, ready-made
 
 For a project's own builds, test runs and deploys there is nothing to
-write. Switch its insights on, in one press from its Pipelines or
-Insights page, or from a terminal:
+write. Switch its insights on from its Pipelines table's New (Builds,
+tests and deploys), or from a terminal:
 
 ```sh
 mw insights on shop
@@ -133,7 +133,7 @@ Run the build, time it, and say how it went:
 
 ```sh
 #!/bin/sh
-began=$(date +%s); day=$(date +%F); at=$(date '+%-I:%M:%S %p %Z')
+began=$(date +%s); day=$(date -Iseconds); at=$(date '+%-I:%M:%S %p %Z')
 "$@"; code=$?
 result=passed; [ "$code" -eq 0 ] || result=failed
 data=$(printf '{"kind": "build", "built": "%s", "seconds": %d, "result": "%s", "date": "%s", "began": "%s", "worktree": "%s", "commit": "%s"}' \
@@ -171,7 +171,7 @@ what it sends needs no key at all (`mw help caller`).
 ```sh
 MW_TOKEN=$(cat ~/.config/insights.key) mw emit release.installed --data "$(printf \
   '{"commit": "%s", "before": "%s", "result": "up", "seconds": %d, "at": "%s", "branch": "release"}' \
-  "$new" "$old" "$took" "$(date '+%b %-d, %-I:%M %p %Z')")"
+  "$new" "$old" "$took" "$(date -Iseconds)")"
 ```
 
 ## From the factory's own pipelines

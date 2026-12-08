@@ -15,6 +15,7 @@ use std::process::{Command, Stdio};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use xtask::clock;
+use xtask::warmth::{self, Warmth};
 
 use crate::gates::{GateResult, failures};
 use crate::repo::{Ran, Repo, brand_value, line_count};
@@ -25,7 +26,7 @@ const HISTORY: &str = "docs/build-history.csv";
 /// What a build may take, and how much code may be added before it is
 /// measured again.
 const BUDGET: &str = "build-budget.toml";
-const COLUMNS: &str = "date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binaries_ms,clean_dev_s,jobs,tests_ms,tests_by_crate_ms,rebuild_runner_ms";
+const COLUMNS: &str = "date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binaries_ms,clean_dev_s,jobs,tests_ms,tests_by_crate_ms,rebuild_runner_ms,warmth";
 /// A crate's tests are named in a line of the history where they took
 /// this long; the rest are put together.
 const NAMED_FROM_MS: u64 = 1000;
@@ -69,6 +70,10 @@ struct Row {
     /// A rebuild of the runner alone after a change to it, with nothing
     /// above it built. A line from before has none.
     rebuild_runner_ms: Option<u128>,
+    /// Whether the build that came first found `target/` warm or cold
+    /// (`xtask::warmth`): lines measured from the one and the other are
+    /// not alike. A line from before has none.
+    warmth: Option<Warmth>,
 }
 
 /// The crate whose tests took longest in a line of the history, and how
@@ -133,6 +138,7 @@ fn history(repo: &Repo) -> Vec<Row> {
                 tests_ms: cells.get(9).and_then(|cell| cell.parse().ok()),
                 tests_by_crate: cells.get(10).unwrap_or(&"").to_string(),
                 rebuild_runner_ms: cells.get(11).and_then(|cell| cell.parse().ok()),
+                warmth: cells.get(12).and_then(|cell| Warmth::read(cell)),
             })
         })
         .collect()
@@ -232,6 +238,26 @@ fn every_test(repo: &Repo) -> Result<(u128, String), String> {
     Ok((whole, said.join(" ")))
 }
 
+/// The build that comes first, so that only a change is timed after it:
+/// whether it found `target/` warm or cold, as cargo said of each thing it
+/// built (`xtask::warmth`).
+fn first_build(repo: &Repo) -> Result<Option<Warmth>, String> {
+    let output = Command::new("cargo")
+        .args(["build", "--message-format=json"])
+        .current_dir(&repo.root)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|err| format!("could not run cargo: {err}"))?;
+    if !output.status.success() {
+        let said = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("`cargo build` failed:\n{}", said.trim_end()));
+    }
+    let found = warmth::found(&String::from_utf8_lossy(&output.stdout));
+    let said = found.warmth().map_or("said nothing of what it built", Warmth::word);
+    println!("target/ was {said}: {} things found built before, {} built now", found.fresh, found.built);
+    Ok(found.warmth())
+}
+
 /// Makes a file look changed, as an edit to it would.
 fn touch(path: &Path) -> Result<(), String> {
     std::fs::File::options()
@@ -248,7 +274,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     let budget = budget(repo)?;
     // Everything built first, so that what is timed is only what a change costs.
     println!("building everything first, so that only a change is timed");
-    cargo(repo, &["build"])?;
+    let warmth = first_build(repo)?;
     cargo(repo, &["test", "--no-run"])?;
     // Every test, with nothing left to compile: what a gate spends most of
     // its time on once the code is built.
@@ -295,6 +321,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
         tests_ms: Some(tests_ms),
         tests_by_crate,
         rebuild_runner_ms: Some(rebuild_runner_ms),
+        warmth,
     };
     // The lines there are kept under the columns as they are now: one from
     // before a column was added has nothing in it.
@@ -308,7 +335,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
         .collect();
     let mut text = format!("{COLUMNS}\n{kept}");
     text.push_str(&format!(
-        "{},{},{},{},{},{},{},{},{},{},{},{}\n",
+        "{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
         row.date,
         row.rust_lines,
         row.test_lines,
@@ -320,7 +347,8 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
         row.jobs,
         row.tests_ms.map_or(String::new(), |millis| millis.to_string()),
         row.tests_by_crate,
-        row.rebuild_runner_ms.map_or(String::new(), |millis| millis.to_string())
+        row.rebuild_runner_ms.map_or(String::new(), |millis| millis.to_string()),
+        row.warmth.map_or("", Warmth::word)
     ));
     std::fs::write(repo.root.join(HISTORY), text)
         .map_err(|err| format!("could not write {HISTORY}: {err}"))?;
@@ -337,8 +365,9 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
 
 fn show(rows: &[Row]) {
     println!(
-        "\n{:<11} {:>10} {:>9} {:>16} {:>13} {:>16} {:>14} {:>10} {:>12}",
+        "\n{:<11} {:>7} {:>10} {:>9} {:>16} {:>13} {:>16} {:>14} {:>10} {:>12}",
         "date",
+        "target",
         "rust lines",
         "packages",
         "bottom rebuild",
@@ -351,8 +380,9 @@ fn show(rows: &[Row]) {
     let seconds = |millis: u128| format!("{:.1} s", millis as f64 / 1000.0);
     for row in rows.iter().rev().take(12).rev() {
         println!(
-            "{:<11} {:>10} {:>9} {:>16} {:>13} {:>16} {:>14} {:>10} {:>12}",
+            "{:<11} {:>7} {:>10} {:>9} {:>16} {:>13} {:>16} {:>14} {:>10} {:>12}",
             row.date,
+            row.warmth.map_or("-", Warmth::word),
             row.rust_lines,
             row.packages,
             seconds(row.rebuild_bottom_ms),
@@ -411,6 +441,34 @@ fn over(budget: &Budget, row: &Row) -> Vec<String> {
     problems
 }
 
+/// How the last line was measured, and what it comes to beside the last
+/// line measured alike before it (`xtask::warmth::alike`): a cold line is
+/// set beside a cold one and a warm beside a warm, never one beside the
+/// other. Nothing where the last line does not say, as one from before
+/// this was measured does not.
+fn beside(rows: &[Row]) -> String {
+    let Some(last) = rows.last() else { return String::new() };
+    let Some(warmth) = last.warmth else { return String::new() };
+    let warmths: Vec<Option<Warmth>> = rows.iter().map(|row| row.warmth).collect();
+    let word = warmth.word();
+    let Some(was) = warmth::alike(&warmths).map(|at| &rows[at]) else {
+        return format!(" from a {word} target/, the first line measured so");
+    };
+    let change = |now: f64, then: f64| match warmth::grown(now, then) {
+        Some(more) if more > 0 => format!("{more}% more"),
+        Some(more) if more < 0 => format!("{}% less", -more),
+        _ => "the same".to_string(),
+    };
+    let mut said = vec![format!(
+        "a rebuild from the bottom {}",
+        change(last.rebuild_bottom_ms as f64, was.rebuild_bottom_ms as f64)
+    )];
+    if let (Some(now), Some(then)) = (last.tests_ms, was.tests_ms) {
+        said.push(format!("every test {}", change(now as f64, then as f64)));
+    }
+    format!(" from a {word} target/, beside the last {word} line ({}): {}", was.date, said.join(", "))
+}
+
 /// The gate: costs nothing to run, and fails when the budget is broken or
 /// when what was last measured is no longer the code there is.
 pub fn gate(repo: &Repo) -> GateResult {
@@ -431,12 +489,17 @@ pub fn gate(repo: &Repo) -> GateResult {
         return Err(problems);
     };
     problems.extend(over(&budget, last));
+    // Lines of Rust are counted the same whether the build was warm or cold,
+    // so the growth is from the last line whatever it was: any measuring
+    // says what the code there is costs.
     let (rust_lines, _) = lines(repo);
     let grown = (rust_lines as f64 - last.rust_lines as f64) / last.rust_lines.max(1) as f64 * 100.0;
     if grown > budget.remeasure_after_growth_percent {
         problems.push(format!(
-            "there are {rust_lines} lines of Rust, {grown:.0}% more than when a build was last measured ({}, {} lines). Run `cargo xtask build-times` so that the history says what a build costs now",
-            last.date, last.rust_lines
+            "there are {rust_lines} lines of Rust, {grown:.0}% more than when a build was last measured ({}, {} lines{}). Run `cargo xtask build-times` so that the history says what a build costs now",
+            last.date,
+            last.rust_lines,
+            last.warmth.map_or(String::new(), |warmth| format!(", {}", warmth.word()))
         ));
     }
     if problems.is_empty() {
@@ -447,10 +510,11 @@ pub fn gate(repo: &Repo) -> GateResult {
             format!(", {:.0} s to run every test{most}", millis as f64 / 1000.0)
         });
         Ok(format!(
-            "{:.1} s to rebuild from the bottom{tests}, measured {} at {} lines; {now} of {} packages",
+            "{:.1} s to rebuild from the bottom{tests}, measured {} at {} lines{}; {now} of {} packages",
             last.rebuild_bottom_ms as f64 / 1000.0,
             last.date,
             last.rust_lines,
+            beside(&rows),
             budget.packages
         ))
     } else {

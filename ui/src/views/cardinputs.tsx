@@ -11,6 +11,7 @@ import { assignedTo } from '../assigned.ts';
 import { asShown, inFormOrder, placeholderOf, saysOf } from '../cardfields.ts';
 import type { CardReview } from '../cardreview.ts';
 import { releaseUnmade } from '../releasing.ts';
+import { closingHidden } from '../closing.ts';
 import { back } from '../drawerkept.ts';
 import { givable } from '../givable.ts';
 import { covers } from '../holds.ts';
@@ -46,6 +47,7 @@ export function CardInputs({
   stands,
   has,
   kept,
+  withheld,
   self,
   review,
   focused,
@@ -60,6 +62,8 @@ export function CardInputs({
   stands: string;
   has: string | null;
   kept?: (name: string) => unknown;
+  /** How many cards of other boards each field names that whoever reads may not read (card 1119). */
+  withheld?: Record<string, number>;
   /** The card itself, where it is one already: a field that names cards does not offer it. */
   self?: string;
   review?: CardReview | null;
@@ -126,7 +130,7 @@ export function CardInputs({
       )}
       {/* What else this board keeps of a card, as its blueprint declared it: but what says how it is worked, where
           that has a tab of its own (`omit`, a card's Stages). */}
-      <ExtraInputs project={project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} self={self} review={review} fields={about.extras.filter((field) => !omit.includes(field.name))} />
+      <ExtraInputs project={project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} withheld={withheld} self={self} review={review} fields={about.extras.filter((field) => !omit.includes(field.name))} />
     </fieldset>
   );
 }
@@ -136,12 +140,13 @@ export function CardInputs({
  * order a card's form holds them: what its form holds, and what its Stages tab holds of how it is worked. A field
  * that takes more than changing the card does is closed to whoever does not hold that.
  */
-export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: Parameters<typeof placeholderOf>[1]; fields: Field[] }) {
+export function ExtraInputs({ project, about, changes, filled, onFill, kept, withheld, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; withheld?: Record<string, number>; self?: string; review?: Parameters<typeof placeholderOf>[1]; fields: Field[] }) {
   const held = me.value?.principal.scopes ?? [];
   const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
   const valueOf = (field: Field) => (field.name in filled.more ? filled.more[field.name] : kept?.(field.name));
-  // A board's Release is left out until somebody makes a release (`releasing.ts`).
-  const shown = inFormOrder(fields).filter((field) => !releaseUnmade(field, about.others[field.of[0] ?? '']?.rows, valueOf(field)));
+  // A board's Release is left out until somebody makes a release (`releasing.ts`); why it was closed, while the card
+  // stands anywhere but the last column, and of a card being added, which is closed by moving it (`closing.ts`).
+  const shown = inFormOrder(fields).filter((field) => !releaseUnmade(field, about.others[field.of[0] ?? '']?.rows, valueOf(field)) && !closingHidden(field, self ? filled.status : '', about.columns.at(-1)));
   return (
     <>
       {shown.map((field) => (
@@ -154,6 +159,7 @@ export function ExtraInputs({ project, about, changes, filled, onFill, kept, sel
             people={about.people}
             others={about.others}
             self={self}
+            withheld={withheld?.[field.name]}
             placeholder={placeholderOf(field, review ?? null)}
             says={saysOf(field)}
             onChange={(next) => onFill({ more: { ...filled.more, [field.name]: next } })}

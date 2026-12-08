@@ -79,7 +79,7 @@ export function Pills<T extends string>(props: { value: T; options: readonly (T 
  * A dialog. `plain` is for one with nothing behind it (signing in): it sits
  * on the bare page instead of dimming an empty one.
  */
-export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boolean; class?: string; children: ComponentChildren }) {
+export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boolean; class?: string; label?: string; children: ComponentChildren }) {
   // Listened for as it is drawn, not after it is painted: its box has the caret by then (`useFocus`), and Escape
   // pressed at once was otherwise heard by nothing.
   useLayoutEffect(() => {
@@ -110,7 +110,7 @@ export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boo
       class={classes('scrim', props.plain && 'plain')}
       onMouseDown={(event) => event.target === event.currentTarget && props.onClose?.()}
     >
-      <div class={classes('modal', props.wide && 'wide', props.class)} role="dialog" aria-modal="true" ref={box} tabIndex={-1} onKeyDown={round}>
+      <div class={classes('modal', props.wide && 'wide', props.class)} role="dialog" aria-modal="true" aria-label={props.label} ref={box} tabIndex={-1} onKeyDown={round}>
         {props.children}
         {/* A wide one has no button of its own to close it: it is left by pressing beside it, and on a phone there is no beside. */}
         {phone.value && props.wide && props.onClose && (

@@ -6,6 +6,12 @@
 // spends and the frames it draws, the most of any held to its line. Each is held to its line of `[rest]` in `build-budget.toml`, which
 // says why it is what it is; what wakes the daemon is said by thread, and the events said meanwhile by topic.
 //
+// Wakes are the times a thread gave up its processor to wait and was woken; the times the machine took one off a
+// processor to run something else are said apart and not held. Wakes and frames are held always: they are the
+// factory's and the page's whatever runs beside them. Processor time a minute is held only where its minutes were
+// quiet (`machine.mjs`: the machine's load and pressure, and how long what was measured waited for a processor), and
+// said otherwise with why, since a busy machine takes more of it for the same work (card 986).
+//
 //   DAEMON=../target/debug/factory node scripts/restrate.mjs [out-dir]
 //
 // `PROJECTS=<n>` (four), `MINUTES=<n>` each part (three), `SETTLE=<s>` before measuring (sixty), `PAGE_MINUTES=<n>`
@@ -21,6 +27,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { between, mark, renderers } from './machine.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -52,7 +59,9 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env, maxBuffer: 64 << 20 });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/** A process's processor time in ms, and each of its threads' wakes (switches, given up and taken), by name. */
+/** A process's processor time in ms, and each of its threads' wakes, by name: the times it gave up a processor to wait
+ *  for something and was woken (its voluntary switches), which are the process's alone. The times it was taken off one
+ *  to let something else run (its involuntary switches) are the machine's, and counted apart (`preempted`). */
 async function sample(pid) {
   const stat = (await readFile(`/proc/${pid}/stat`, 'utf8')).split(') ')[1].split(' ');
   const cpu = ((Number(stat[11]) + Number(stat[12])) * 1000) / TICK;
@@ -60,12 +69,14 @@ async function sample(pid) {
   for (const tid of await readdir(`/proc/${pid}/task`).catch(() => [])) {
     const status = await readFile(`/proc/${pid}/task/${tid}/status`, 'utf8').catch(() => '');
     const name = status.match(/^Name:\s*(.*)$/m)?.[1] ?? '?';
-    const woke = Number(status.match(/^voluntary_ctxt_switches:\s*(\d+)/m)?.[1] ?? 0) + Number(status.match(/^nonvoluntary_ctxt_switches:\s*(\d+)/m)?.[1] ?? 0);
+    const woke = Number(status.match(/^voluntary_ctxt_switches:\s*(\d+)/m)?.[1] ?? 0);
+    const preempted = Number(status.match(/^nonvoluntary_ctxt_switches:\s*(\d+)/m)?.[1] ?? 0);
     const kind = name.replace(/[-_ ]?\d+$/, '');
-    threads[`${kind}`] ??= { count: 0, wakes: 0, by: {} };
+    threads[`${kind}`] ??= { count: 0, wakes: 0, by: {}, preempted: {} };
     threads[kind].count += 1;
     threads[kind].wakes += woke;
     threads[kind].by[tid] = woke;
+    threads[kind].preempted[tid] = preempted;
   }
   return { cpu, threads };
 }
@@ -79,9 +90,18 @@ function rate(a, b, minutes) {
     })
     .filter(([, , wakes]) => wakes > 0)
     .sort((x, y) => y[2] - x[2]);
-  return { cpu: Math.round((b.cpu - a.cpu) / minutes), wakes: threads.reduce((all, one) => all + one[2], 0), threads };
+  const preempted = Object.entries(b.threads).reduce((all, [kind, now]) => all + Object.entries(now.preempted).reduce((sum, [tid, one]) => sum + one - (a.threads[kind]?.preempted[tid] ?? 0), 0), 0);
+  return { cpu: Math.round((b.cpu - a.cpu) / minutes), wakes: threads.reduce((all, one) => all + one[2], 0), threads, preempted: Math.round(preempted / minutes) };
 }
-const saidRate = (what, r) => `${what}: ${r.cpu} ms of a processor a minute (${(r.cpu / 600).toFixed(2)}%), ${r.wakes} wakes a minute; by thread: ${r.threads.map(([kind, count, wakes]) => `${kind}${count > 1 ? ` ×${count}` : ''} ${wakes}`).join(', ')}`;
+const saidRate = (what, r) => `${what}: ${r.cpu} ms of a processor a minute (${(r.cpu / 600).toFixed(2)}%), ${r.wakes} wakes a minute; by thread: ${r.threads.map(([kind, count, wakes]) => `${kind}${count > 1 ? ` ×${count}` : ''} ${wakes}`).join(', ')}; taken off a processor by the machine ${r.preempted} times a minute`;
+/**
+ * Which figures are held always and which only where the minutes they were measured over were quiet (card 986). Wakes
+ * and frames are the factory's and the page's whatever runs beside them. Processor time a minute is not: on a busy
+ * machine the same work takes more of it (the page's renderer read 63 and 70 ms a minute against 60 beside a train's
+ * builds, its client the release's byte for byte), so it is held where the machine and what was measured were quiet
+ * (`machine.mjs`), and said otherwise.
+ */
+const TIMED = { daemon_ms: 'alone', daemon_page_ms: 'page', page_ms: 'page', other_pages_ms: 'others' };
 /** The events said since `after` (a place), by topic, and the place now. */
 let key = '';
 async function eventsSince(after) {
@@ -93,6 +113,8 @@ async function eventsSince(after) {
 
 let failed = null;
 let figures = null;
+/** How busy each stretch measured was (`machine.mjs`): `alone`, `page`, `others`. */
+const machine = {};
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   key = JSON.parse((await cli('key', 'rest', '--json')).stdout).token;
@@ -122,9 +144,12 @@ try {
 
   // ---- no page open --------------------------------------------------------------------------------------------
   let a = await sample(daemon.pid);
+  const aloneFrom = await mark([daemon.pid]);
   await wait(MINUTES * 60_000);
   let b = await sample(daemon.pid);
+  machine.alone = between(aloneFrom, await mark([daemon.pid]));
   const alone = rate(a, b, MINUTES);
+  console.log(`  the machine meanwhile: ${machine.alone.said}`);
   console.log(saidRate(`the daemon at rest, no page open, ${MINUTES} min`, alone));
   seen = await eventsSince(seen.last);
   console.log(`  events said: ${JSON.stringify(seen.topics)}`);
@@ -164,35 +189,20 @@ try {
   await browser.stopTracing();
   const frames = JSON.parse(await readFile(traced, 'utf8')).traceEvents.filter((one) => one.name === 'DrawFrame').length;
   console.log(`the page at rest drew ${frames} frames in 10 s`);
-  // The page's own processes: the renderer is a child of the browser.
-  const parentOf = async (pid) => Number((await readFile(`/proc/${pid}/stat`, 'utf8').catch(() => '')).split(') ')[1]?.split(' ')[1] ?? 0);
-  const renderers = async () => {
-    const found = [];
-    for (const pid of await readdir('/proc')) {
-      if (!/^\d+$/.test(pid)) continue;
-      const line = await readFile(`/proc/${pid}/cmdline`, 'utf8').catch(() => '');
-      if (!line.includes('--type=renderer')) continue;
-      let up = Number(pid);
-      for (let step = 0; step < 8 && up > 1; step += 1) {
-        up = await parentOf(up);
-        if (up === process.pid) {
-          found.push(Number(pid));
-          break;
-        }
-      }
-    }
-    return found;
-  };
+  // The page's own processes: the renderer is a child of the browser (`machine.mjs`).
   const pages = await renderers();
   a = await sample(daemon.pid);
   const pa = await Promise.all(pages.map(sample));
+  const pageFrom = await mark([daemon.pid, ...pages]);
   await wait(MINUTES * 60_000);
   b = await sample(daemon.pid);
   const pb = await Promise.all(pages.map(sample));
+  machine.page = between(pageFrom, await mark([daemon.pid, ...pages]));
   const withPage = rate(a, b, MINUTES);
   console.log(saidRate(`the daemon at rest, a page open, ${MINUTES} min`, withPage));
   const renderer = pages.map((_, nth) => rate(pa[nth], pb[nth], MINUTES));
   renderer.forEach((one, nth) => console.log(saidRate(`  the page's renderer process ${nth + 1}`, one)));
+  console.log(`  the machine meanwhile: ${machine.page.said}`);
   seen = await eventsSince(seen.last);
   console.log(`  events said: ${JSON.stringify(seen.topics)}`);
 
@@ -235,24 +245,31 @@ try {
     const drew = await framesOf(name);
     const ours = await renderers();
     const before = await Promise.all(ours.map(sample));
+    const from = await mark(ours);
     await wait(PAGE_MINUTES * 60_000);
     const after = await Promise.all(ours.map(sample));
+    const meanwhile = between(from, await mark(ours));
     const spent = ours.reduce((all, _, nth) => all + rate(before[nth], after[nth], PAGE_MINUTES).cpu, 0);
-    each[name] = { ms: spent, frames: drew };
-    console.log(`the ${name} page (${path}) at rest: its renderer ${spent} ms of a processor a minute, ${drew} frames in 10 s`);
+    const woke = ours.reduce((all, _, nth) => all + rate(before[nth], after[nth], PAGE_MINUTES).wakes, 0);
+    each[name] = { ms: spent, frames: drew, wakes: woke, quiet: meanwhile.quiet };
+    console.log(`the ${name} page (${path}) at rest: its renderer ${spent} ms of a processor a minute, ${drew} frames in 10 s, ${woke} wakes a minute; the machine meanwhile: ${meanwhile.said}`);
   }
   const most = (what) => Object.entries(each).reduce((top, [name, one]) => (one[what] > top[1] ? [name, one[what]] : top), ['none', 0]);
   const [costly, other_pages_ms] = most('ms');
   const [drawing, other_pages_frames] = most('frames');
-  if (others.length) console.log(`  the most: ${costly} spent ${other_pages_ms} ms a minute; ${drawing} drew ${other_pages_frames} frames`);
+  const [waking, other_pages_wakes] = most('wakes');
+  // The most any spent is held where every page's minute was quiet.
+  machine.others = Object.values(each).every((one) => one.quiet) ? { quiet: true, said: 'every page measured in quiet minutes' } : { quiet: false, said: `said and not held, the machine's and not the page's: ${Object.entries(each).filter(([, one]) => !one.quiet).map(([name]) => name).join(', ')} measured in busy minutes` };
+  if (others.length) console.log(`  the most: ${costly} spent ${other_pages_ms} ms a minute; ${drawing} drew ${other_pages_frames} frames; ${waking} woke ${other_pages_wakes} times a minute`);
   figures = {
     daemon_ms: alone.cpu,
     daemon_wakes: alone.wakes,
     daemon_page_ms: withPage.cpu,
     daemon_page_wakes: withPage.wakes,
     page_ms: renderer.reduce((all, one) => all + one.cpu, 0),
+    page_wakes: renderer.reduce((all, one) => all + one.wakes, 0),
     page_frames: frames,
-    ...(others.length ? { other_pages_ms, other_pages_frames } : {}),
+    ...(others.length ? { other_pages_ms, other_pages_frames, other_pages_wakes } : {}),
   };
   await browser.close();
 } catch (err) {
@@ -269,13 +286,20 @@ if (figures) {
   if (process.env.HISTORY) {
     const file = join(repo, 'docs', 'rest-history.csv');
     const had = await readFile(file, 'utf8').catch(() => '');
-    const names = Object.keys(figures);
+    // By the columns the file was begun with, where it was: a figure added since is said here and kept by its own runs.
+    const names = had ? had.split('\n')[0].split(',').slice(3) : Object.keys(figures);
     if (!had) await appendFile(file, `date,projects,minutes,${names.join(',')}\n`);
-    await appendFile(file, `${new Date().toISOString().slice(0, 10)},${PROJECTS},${MINUTES},${names.map((name) => figures[name]).join(',')}\n`);
+    await appendFile(file, `${new Date().toISOString().slice(0, 10)},${PROJECTS},${MINUTES},${names.map((name) => figures[name] ?? '').join(',')}\n`);
   }
   if (!process.env.MEASURE) {
     const held = await budget();
-    const over = Object.entries(figures).filter(([name, value]) => name in held && value > held[name]);
+    const overAll = Object.entries(figures).filter(([name, value]) => name in held && value > held[name]);
+    // A processor time over its line in a busy minute is said, and holds nothing up; in a quiet one it fails.
+    const busyOver = overAll.filter(([name]) => TIMED[name] && !machine[TIMED[name]]?.quiet);
+    for (const [name, value] of busyOver) console.log(`${name} ${value}, over ${held[name]}, ${machine[TIMED[name]]?.said ?? 'not measured'}`);
+    for (const name of Object.keys(TIMED).filter((one) => one in figures && !overAll.some(([over]) => over === one)))
+      console.log(`${name} ${figures[name]}, within ${held[name]}: ${machine[TIMED[name]]?.quiet ? 'held' : 'within all the same'}, ${machine[TIMED[name]]?.said ?? ''}`);
+    const over = overAll.filter((one) => !busyOver.includes(one));
     const missing = Object.keys(figures).filter((name) => !(name in held));
     if (missing.length) {
       console.error(`build-budget.toml says nothing of ${missing.join(', ')} under [rest]: say what each may be, and why`);

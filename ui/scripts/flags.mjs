@@ -193,7 +193,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
 
   // ---- Settings, Experiments: none listed in this version --------------------------------
-  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('button', { name: 'System', exact: true }).first().click();
   await settingsAt(page, 'experiments');
   const experiments = page.locator('.experiments-panel');
   await experiments.getByText('None is listed in this version.', { exact: false }).waitFor();

@@ -15,7 +15,7 @@
 // goes as it came where it cannot be drawn. Nothing is fetched: a picture
 // named only by an address somewhere else is said not to be there.
 
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Attachment } from '../api.ts';
 import { api } from '../api.ts';
 import { dataOf, drawnAgain, PICTURES, pasteOf, pasteSaid, pastedName } from '../pasted.ts';
@@ -33,7 +33,7 @@ export function Clip() {
 }
 
 /**
- * What is waiting to go with the message, each a small square in a row over the box (card 896): a picture as a small
+ * What is waiting to go with the message, each a small square in a row in the box, under what is written (cards 896, 1128): a picture as a small
  * one of itself, anything else as its kind (`PDF`, `TXT`), each called by its name and size where it is pointed at and
  * to a screen reader, with what takes it off on its corner. Under each its name, on one line, cut short with its ending
  * kept (card 932). Pressed, or Enter on it, it opens to be looked at before it goes (`peek.tsx`). Several wrap, and
@@ -45,18 +45,6 @@ export function Attaching({ attached, arriving, onRemove }: { attached: Attachme
   const [looked, setLooked] = useState<string | null>(null);
   // Taken off while it is looked at, it is looked at no more.
   const lookedAt = attached.find((one) => one.id === looked) ?? null;
-  // How tall it is, said to what holds the composer, where the list it lies over gives itself as much room at its foot.
-  useLayoutEffect(() => {
-    const here = strip.current;
-    const holder = here?.closest('.composer:not(.wide)')?.parentElement;
-    if (!here || !holder) return;
-    const told = new ResizeObserver(() => holder.style.setProperty('--waiting', `${Math.ceil(here.getBoundingClientRect().height) + 4}px`));
-    told.observe(here);
-    return () => {
-      told.disconnect();
-      holder.style.removeProperty('--waiting');
-    };
-  }, [shown]);
   if (!shown) return null;
   return (
     <>

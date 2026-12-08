@@ -35,11 +35,15 @@ pub(crate) async fn rig(label: &str) -> (Rig, PathBuf) {
 /// How many rows `table` has in the database `file`, read while the
 /// daemon runs: none, where the file has no such table.
 ///
-/// Of `instances`, what is run for somebody: each place's conductor, which
-/// every factory has beside what is applied in it, is left out.
+/// Of `instances`, what is run for somebody: each place's conductor and what
+/// keeps its runs, which every factory has beside what is applied in it,
+/// are left out.
 pub(crate) fn rows(file: &Path, table: &str) -> i64 {
     let connection = journal::copy::Connection::open(file).unwrap();
-    let but = if table == "instances" { " WHERE key IS NOT 'conductor'" } else { "" };
+    let but = match table {
+        "instances" => format!(" WHERE key NOT IN {}", crate::CONDUCTORS_KEYS),
+        _ => String::new(),
+    };
     connection.query_row(&format!("SELECT count(*) FROM {table}{but}"), [], |row| row.get(0)).unwrap_or(0)
 }
 
@@ -66,11 +70,11 @@ pub(crate) async fn heard(rig: &Rig, id: &str) -> Value {
     rig.read(&format!("/api/processes/{id}")).await["instance"]["state"]["heard"].clone()
 }
 
-/// The ids of what is listed, but each place's conductor.
+/// The ids of what is listed, but each place's conductor and what keeps its runs.
 pub(crate) fn ids(listed: &Value) -> Vec<String> {
     let all = listed["instances"].as_array().unwrap();
     all.iter()
-        .filter(|one| one["key"] != "conductor")
+        .filter(|one| !crate::conductors(one))
         .map(|one| one["id"].as_str().unwrap().to_string())
         .collect()
 }
@@ -103,8 +107,8 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
         let started = started.clone();
         async move {
             let all = journal.read(started).await.unwrap();
-            // But each place's conductor, which every journal that runs anything has.
-            let theirs = all.into_iter().filter(|event| event.data["key"] != "conductor");
+            // But each place's conductor and what keeps its runs, which every journal that runs anything has.
+            let theirs = all.into_iter().filter(|event| !crate::conductors(&event.data));
             theirs.filter_map(|event| event.source.instance).collect::<Vec<_>>()
         }
     };
@@ -210,9 +214,13 @@ async fn a_project_given_such_a_journal_while_something_of_it_runs_is_not_run_by
 
     // Once nothing of it is alive there as the daemon starts, what is
     // applied for it is run by its own; what ran before is still read. Its
-    // conductor is alive there too, and is stopped with it.
+    // conductor is alive there too, and what keeps its runs, and are stopped with it.
     rig.send(&format!("/api/processes/{shop}/stop"), json!({})).await;
-    let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
+    let conducted = rig.read("/api/conductors/shop").await;
+    let kept =
+        conducted["looks_after"].as_array().unwrap().iter().find(|one| one["key"] == "runs-kept").cloned();
+    rig.send(&format!("/api/processes/{}/stop", kept.unwrap()["id"].as_str().unwrap()), json!({})).await;
+    let conductor = conducted["process"]["id"].as_str().unwrap().to_string();
     rig.send(&format!("/api/processes/{conductor}/stop"), json!({})).await;
     rig.restart().await;
     let now = rig.send("/api/apply", asked).await["instance"].as_str().unwrap().to_string();

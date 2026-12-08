@@ -74,8 +74,8 @@ test('Activity and Measurements say the project they are narrowed to, in a tab o
   }
   // Nothing else is narrowed so: what it says is not said, and not read.
   assert.equal(addressOf(blueprint, known, { project: 'shop' }), '/instance/in_4?from=/shop/build-times');
-  assert.equal(addressOf({ kind: 'settings' }, known, { project: 'shop' }), '/settings');
-  const other = tabAt('/settings?project=shop', known);
+  assert.equal(addressOf({ kind: 'settings' }, known, { project: 'shop' }), '/system');
+  const other = tabAt('/system?project=shop', known);
   assert.deepEqual(other && 'tab' in other ? other.shown : null, {});
   // Narrowed to nothing, or to what cannot be read, is not narrowed.
   for (const address of ['/activity', '/activity?project=', '/activity?project=%E0%A4%A']) {

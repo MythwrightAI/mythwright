@@ -1,7 +1,7 @@
 // Auto-layout first on the canvas (card 910, C10), as the canvas's commands: a node placed freely where it is drawn,
 // or put back in flow; the selection wrapped in a frame that lays it out, or a frame's children put in its place; a
 // row stacked at a narrower breakpoint. Each is a command of the canvas (`canvascommands.ts`), so the palette and
-// Settings › Keys have it; each is one edit, through the editor's `apply`, undone as one. What each writes is a
+// System › Hotkeys have it; each is one edit, through the editor's `apply`, undone as one. What each writes is a
 // plain value (`designauto.ts`).
 
 import type { Acting } from './designcomponents.ts';

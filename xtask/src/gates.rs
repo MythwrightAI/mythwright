@@ -26,6 +26,11 @@ pub enum Scope {
     Crates(Vec<String>),
 }
 
+/// The gates a nightly release (`cargo xtask check --nightly`) reports without failing on: they keep the code in
+/// shape rather than keep anyone's data or the product sound, and a version is not released until they pass
+/// (decision 0020). Everything else holds a nightly as it holds a version.
+pub const HELD_FOR_VERSION: &[&str] = &["size", "budget"];
+
 pub const ALL: &[Gate] = &[
     Gate {
         name: "brand",
@@ -146,7 +151,7 @@ pub const ALL: &[Gate] = &[
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
-    &["brand", "link", "work", "received"],
+    &["brand", "link", "work", "received", "paged"],
     &["kernel"],
     &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
@@ -154,6 +159,7 @@ const LAYERS: &[&[&str]] = &[
     &["runner", "projects"],
     &["blocks", "talk", "pages", "design"],
     &["workspaces", "search", "typed"],
+    &["stored"],
     &["comparisons", "hosting", "studio"],
     &[
         "acting",
@@ -169,6 +175,7 @@ const LAYERS: &[&[&str]] = &[
         "analytics",
         "sources",
     ],
+    &["slotted"],
     &["agents", "behaviours", "ran"],
     &["gateway"],
     &["folders", "precompiled"],
@@ -176,7 +183,9 @@ const LAYERS: &[&[&str]] = &[
     &["shaped"],
     &["resources"],
     &["channelled", "deployed"],
+    &["paging"],
     &["api", "mcp"],
+    &["commanded"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];
 

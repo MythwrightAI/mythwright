@@ -46,6 +46,7 @@ import { AccessLine, AccessPanel, PersonAccess, useMembered } from './membersacc
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
+import { GroupsLine } from './heldby.tsx';
 import { SlideMark } from './slidemark.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
@@ -71,6 +72,13 @@ export function MembersView({ at }: { at?: string }) {
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
+        {/* Whose agents are shown, on the title's line at its right while the agents show; the tabs under it (card 1101). */}
+        {tab === 'agents' && (
+          <>
+            <span class="grow" />
+            <AgentsNarrow />
+          </>
+        )}
         <div class="view-tabs super-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (
@@ -80,8 +88,6 @@ export function MembersView({ at }: { at?: string }) {
             ))}
             <SlideMark />
           </div>
-          {/* Whose agents are shown, at the end of the tabs' row while the agents show: the head stays as it is from one tab to the other. */}
-          {tab === 'agents' && <AgentsNarrow />}
         </div>
       </div>
       <div role="tabpanel" id={`members-panel-${tab}`} aria-label={MEMBERS_CALLED[tab]} class="members-panel" data-members-tab={tab}>
@@ -141,6 +147,7 @@ function PersonLine({ line, kept, admin }: { line: MemberLine; kept: Membered | 
       <Face name={line.name} />
       <strong class="person-name truncate">{line.name}</strong>
       {line.said && <span class="faint person-said">{line.said}</span>}
+      <GroupsLine actor={line.actor} />
       {count ? (
         <span class="person-waiting" title={`${count} unread in the direct message with ${line.name}`}>
           {count}

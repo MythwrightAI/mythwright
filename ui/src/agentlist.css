@@ -65,3 +65,10 @@ button.agent-may[aria-expanded="true"] { background: var(--bg3); color: var(--te
   button.agent-may { height: calc(34px * var(--tall)); }
   .agent-line .row-more { width: calc(34px * var(--tall)); height: calc(34px * var(--tall)); }
 }
+/* A project's team at the head of its band (card 1050): each row of it, what it is called and how many it brings up, the
+   count a small box changed in place; laid as chips that wrap, so each stays whole on a phone. */
+.agents-of > ul.team-rows { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 2px 14px 8px; }
+.team-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.team-row button.link { height: auto; padding: 0; min-width: 0; font-weight: 600; text-align: left; }
+.team-row .team-times { color: var(--faint); }
+.team-row input.team-count { width: 4.5em; height: calc(26px * var(--tall)); padding: 0 6px; }

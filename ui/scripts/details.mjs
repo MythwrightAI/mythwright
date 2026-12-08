@@ -146,6 +146,18 @@ try {
     expect(`${whose} headings drawn the same way, got ${seen.map((one) => one.look).join(' | ')}`, new Set(seen.map((one) => one.look)).size === 1);
   }
 
+  // ── Following is a line of Settings, as it is the head's button (card 1127) ─────────────────
+  const setting = (one, label) => one.locator('.channel-settings .channel-setting').filter({ has: one.locator('.grow', { hasText: new RegExp(`^${label}$`) }) });
+  const headFollow = page.locator('.head-follow');
+  expect('a Follow line in Settings for a channel not followed', (await setting(page, 'Follow').count()) === 1);
+  await setting(page, 'Follow').click();
+  await setting(page, 'Unfollow').waitFor();
+  expect('the head\'s button to say it is followed once the line is pressed', (await headFollow.getAttribute('aria-pressed')) === 'true');
+  expect('Settings marking the line with the bell', (await setting(page, 'Unfollow').locator('.channel-setting-mark svg').count()) === 1);
+  await setting(page, 'Unfollow').click();
+  await setting(page, 'Follow').waitFor();
+  expect('the head\'s button to say it is not followed once Unfollow is pressed', (await headFollow.getAttribute('aria-pressed')) === 'false');
+
   // ── Ada manages it: fields; Nell reads words, and is offered no Rename… ───────────────────
   expect('Ada to have the name in a field', (await field(page, 'Channel name').inputValue()) === 'general');
   expect('Ada to have the description in a field', (await field(page, 'Description').inputValue()) === 'everything');

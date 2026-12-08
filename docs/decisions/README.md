@@ -84,3 +84,8 @@ index lists every entry with its status and date.
 | [0014](0014-one-language-the-code-says-what-people-read.md) | One language: the code says what people read | accepted | 2026-12-05 |
 | [0015](0015-a-stored-or-heard-name-stays-readable-under-it.md) | What a factory has stored or heard under a name stays readable under it | accepted | 2026-12-05 |
 | [0016](0016-an-agent-of-no-project-works-where-it-is-asked.md) | An agent of no project works where it is asked, and its turn is that project's | accepted | 2026-12-07 |
+| [0017](0017-runs-are-packed-after-90-days-and-deleted-after-a-year.md) | A run is packed after 90 days and deleted after a year, through the Trash | proposed | 2026-12-07 |
+| [0019](0019-settings-list-what-is-the-current-workspaces.md) | Settings list what is the current workspace's | proposed | 2026-12-07 |
+| [0020](0020-a-nightly-is-held-to-fewer-gates-than-a-version.md) | A nightly is held to fewer gates than a version | accepted | 2026-12-07 |
+| [0021](0021-what-telemetry-receives-is-redacted-before-it-is-kept.md) | What telemetry receives is redacted before it is kept | proposed | 2026-12-07 |
+| [0022](0022-a-rows-page-is-a-field-of-the-row.md) | A row's page is a field of the row, kept in the journal beside its other fields | proposed | 2026-12-08 |

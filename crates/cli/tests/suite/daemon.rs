@@ -221,6 +221,14 @@ impl Daemon {
         (self.child, self.lines) = (child, lines);
     }
 
+    /// Everything the daemon printed, once it has ended: what was read of it before, and the rest.
+    pub(crate) async fn printed(&mut self) -> String {
+        while let Ok(Some(line)) = soon("the daemon's output to end", self.lines.next_line()).await {
+            self.seen.push(line);
+        }
+        self.seen.join("\n")
+    }
+
     /// Everything this rig's daemons have said on their error streams.
     pub(crate) fn said(&self) -> String {
         std::fs::read_to_string(self.dir.join(SAID)).unwrap_or_default()

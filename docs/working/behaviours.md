@@ -724,6 +724,47 @@ linked to the card it follows up, and the merged card goes on) or `revert`
 card goes back to whoever worked it with the tests' words). What its merge
 follows up is said as today (`place.follows`).
 
+**Held for its tests (version 2, card 766).** The tests after a merge run
+in the project's folder, so in version 1 a card merged while another
+card's tests ran was in what they tested: with `after_fail = revert` a
+card whose own work was sound was taken back for the work of the card
+merged before it (found by card 763, reproduced 8 times in 8). Version 2
+takes a merge whose row names `after` one at a time: before it merges it
+stands up the project's pool of one place (`std/pool`, `name =
+<project>:merging`, applied at the project's top level under `merging`
+with `instance.start`, as the train's keeper is; applied again by each
+card, which changes nothing), and asks for the place as a wait for
+`pool.granted` begins (`held`, saying `pool.asked` about the card); the
+merge, its tests and its being taken back are done holding it, and it is
+given back (`given-back`, `pool.released`) once they have said, or by the
+pool as the instance ends however it ends (`instance.finished`). Two
+other ways were weighed. Running the tests under the repository's own
+turn in `place.merge` holds every git of the project (every card's place
+made, every agent's commit) for the length of a test run, and an action
+cut off by a stop is one that cannot say where it was. Running them in a
+fresh worktree misses what git does not keep (`node_modules`). The pool
+is a behaviour that stands and keeps who holds its place in its kept
+values, so a stop anywhere leaves the place held by the same instance,
+whose wait, merge, tests (begun again under `after-again-<n>`) and
+taking back are taken up as any step is; the runner knows nothing of it
+(`general`). The hold is by project, not by stage, since the tests run in
+the project's folder whichever stage merged and onto whichever branch. A
+row with no `after` asks for nothing and costs nothing more. With
+`after_fail = card` the merges are held the same way, so that a card's
+tests see its merge and those before it, never one after it; a merge
+after one that broke the tests and was kept still fails them, as before.
+Version 1 is kept registered, without the hold, for instances begun
+under it (`MergeEach::unheld`), and so are the texts' versions it stood
+in for then (`std/merge@6`, `std/pass-by-hand@5`); a row from before the
+merge cells now starts `std/merge@7` and `std/pass-by-hand@6`, which
+hold. `std/merge-train@1` merges a card passed by hand as version 1
+does. Raced first: the API suite's `mergeheld.rs` races `@1` against
+`@2` per card on cards merged one after another, where version 1 was
+right, and every card comes to the same; and holds the fault itself,
+with the first card's tests held at a named pipe until the second card
+has come to an end or waits its turn. The simulation plays it stopped at
+each step of the hold (`simulated::mergedheld`).
+
 **`std/merge-train`: a group gathered, gated once, landed together.** A
 behaviour that stands, one for the stage (`train-<stage>`), with the cards
 waiting to be merged in its kept values; each card's own instance hands
@@ -3496,6 +3537,23 @@ it: it is now four contracts and a shape blueprint, making the same rows
 (the API suite's `outside.rs` holds them to what it held the blueprint
 to). A factory running `insights` keeps it until moved by hand
 (`examples/insights/README.md`).
+
+**What a round keeps (card 1130).** A step's output is kept with its run
+(runner.md, *Step and run records*): a round keeps what it decided, never
+a table it read. `std/fill` finds its row by `rows.keyed` since version 3
+(card 843), two rows at most; the insights example's shaping
+(`examples/insights/shaping.js`) found its train with `rows.read`, which
+gave every row of the table as the step's output, and read every install
+to pick one. It now finds the train by `rows.keyed` and the installs of
+its release by `rows.read` with `saying: { built: { starts: ... } }` and
+`only: ["chosen"]`. The shaping is a loaded blueprint whose version is
+its text's hash, so a factory has the new text when it is loaded again
+(`mw blueprint load examples/insights/shaping.js`); a call begun under
+the old text finishes on it, and the new one reads a train found by
+either (`row`, or `chosen` of a run taken up). **Not raced**: it decides
+the same rows and writes the same fields; what changed is what its steps
+keep (the API suite's `outside.rs` and `trainsdated.rs` hold it to the
+rows they held before).
 
 ## As built: smart connect, a file once (`std/connect`, card 808)
 

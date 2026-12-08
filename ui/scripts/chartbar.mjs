@@ -154,7 +154,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Builds', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   };
   const chart = (page) => page.locator('.table-main .chart-layout');
   const plot = (page) => chart(page).locator('.chart-plot');
@@ -404,7 +404,8 @@ try {
   await chart(small).locator('.chart-mark').first().waitFor();
   expect('the bar shown where nothing hovers', (await shown(small)) === 1);
   const names = await bar(small).getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
-  expect(`the bar folded to the zooms and More, got ${names.join(', ')}`, names.join() === 'Zoom in,Zoom out,Reset,More ways to work the chart');
+  // A chart view's Filter and search stand at the bar's end (card 1060).
+  expect(`the bar folded to the zooms and More, then Filter and Search, got ${names.join(', ')}`, names.join() === 'Zoom in,Zoom out,Reset,More ways to work the chart,Filter,Search builds');
   await tool(small, 'More ways to work the chart').tap();
   const menu = bar(small).getByRole('menu', { name: 'More ways to work the chart' });
   await menu.waitFor();

@@ -31,10 +31,10 @@ use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
-pub use crate::apply::{Applied, Apply};
 use crate::delivery::Deliveries;
 use crate::trigger;
 use crate::update::Asker;
+pub use runs::applying::{Applied, Apply};
 use runs::sink::{self, Sink};
 
 /// Runs an action on another device. Installed by the gateway.

@@ -260,13 +260,13 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
-`blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
+`blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-`agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
+`slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -274,6 +274,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `link`: the installation's secret, its keys, the Noise handshake, sealed frames.
 - `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns, who a step's work is named for, what an agent's program remembered of a conversation; `kernel` offers each under its old name.
 - `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted (card 951, O1).
+- `paged`: a page as plain values: what it says of itself, its tree, cover, settings, links and tables; `kernel` offers it as `kernel::topics`.
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
@@ -291,6 +292,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `workspaces`: what groups projects and channels.
 - `search`: the search index, in its own database.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
+- `stored`: records kept by a store service: the client of the protocol a store speaks; `studio` offers it under its old name.
 - `comparisons`: one behaviour started several ways and counted.
 - `hosting`: programs, services, ports, the wrapper, walls, file watching, secrets on disk.
 - `studio`: a project's tables, records, board and files.
@@ -305,6 +307,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `sources`: where a table's rows come from beside an event: a file of a project read as rows, and smart connect, which makes one a table from a contract an agent proposes and a person approves, once or kept in sync (a round by its key each Sync now, and by itself on a timer, at a time of day or as the file changes).
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program; the words the agents tell an agent, declared (`prompts`).
+- `slotted`: the agents' slots and turns as plain values and as their rows: what each is, how its row is read, whose it is, what a copy or a move carries of them; `agents` offers each under its old name.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `ran`: a page's blocks of code run behind the wall with no network, held to limits; the last run of each kept with its page.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
@@ -321,9 +324,11 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
 - `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; its routes are merged by `api`.
 - `channelled`: the routes of channels, conversations, the inbox, follows and asks, merged by `api`.
-- `deployed`: the routes of a project's environments, secrets and feature flags, merged by `api`.
+- `deployed`: the routes of a project's environments, secrets, feature flags and comparisons, merged by `api`.
+- `paging`: the routes of pages, their designs, outlines and workspaces, the page about the program, and what the factory fetches of the web for pages; merged by `api`.
 - `api`: the HTTP routes and the node.
 - `mcp`: the command line as one MCP tool over standard input and output, for an app with no terminal; it knows nothing of the workspace but `brand`.
+- `commanded`: half the command line's families of commands (channels, the inbox, packages, sign-ins, devices, environments, blueprints, runs, pages), the client they ask through and what they print with; `cli` offers each under its old name.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.
 
 ## Commands

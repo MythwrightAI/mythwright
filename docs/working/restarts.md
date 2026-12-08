@@ -256,7 +256,22 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   is, begun again, or left. The asker said which (`again`, `most`, `until`
   of `TurnRequest`; `after_restart` and `restarts` of `agent.task`). Something
   new that asks an agent for work that can be mid-way at a restart passes
-  those on.
+  those on. One whose asker keeps what it does and is over (stopped as the
+  daemon started, or before it stopped with the turn's calling off cut
+  short) is asked for again by nobody, and is let go of
+  (`Agents::let_go_of_stopped` as such an instance is stopped,
+  `let_go_of_the_gone` after `Engine::resume`); so is one a step taken up
+  claimed and was cut before it waited on it (`StopOnDrop::over`). Card
+  428, played by the simulation's `reviewedaway.rs` and `discussedaway.rs`.
+- A turn somebody called off (card 715, `crate::calledoff`, `POST
+  /api/turns/{id}/stop`) is written so in the write that says
+  `agent.turn.called_off`: its row, still `running`, holds why it ends (its
+  `error`, which nothing else writes on a turn in hand), and only then is its
+  program stopped. A daemon stopped between the two finds the turn in hand
+  with that said and ends it so in `turns::run`, whatever `again` says, its
+  kept program stopped and never started again; the turn after it is begun as
+  after any turn. Played by the API suite's `calledoff.rs` (the journal shut
+  at `agent.turn.called_off`).
 - A turn kept for an agent that was stopped (`on_stop` `keep`, or one
   nobody else could be handed) is a `queued` row of `turns`, and nothing
   else: a starting daemon wakes its agent's worker as any, which takes
@@ -354,6 +369,22 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
   holds a start there (`Config::held`).
+- A start says where its time went (`served::started`, card 862): each
+  phase is marked as it ends (`Phases::mark`, `Resuming::mark` once the
+  node is made), those before it answers apart from those after. The
+  daemon prints it under the line that says it is running (`started`),
+  `/api/meta` keeps it as `started` (which `status` prints),
+  `system.started` carries it as `phases`, and the two times are measured
+  (`system.start.answered`, `system.start.taken_up`; a phase is no label,
+  labels being what blueprints say). Something new and slow done as a node starts
+  is a phase of its own. Checked by `rising.rs`.
+- What a start does once its agents are up waits for nothing their work
+  holds. The agents' workers and every card given out hold the turn at
+  choosing (`Agents::choosing`) one after another; a start that asked for
+  it once for each agent (`setup::followed`, through `would_be`) waited
+  behind all of them, 447 s of a start with nine thousand cards ready
+  (card 862). What only asks what would be takes no such turn, and what
+  is applied again at a start is applied for all before any is waited for.
 
 ## Stops
 
@@ -403,7 +434,15 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 - A `stop` step that stops its own instance cannot wait for that stop (which
   cuts its run), so the stop begins beside it, announced from the moment the
   step asks (`meets::Ahead`); the run's ending leaves alone an instance a
-  stop is under way for (`Engine::settling`). Something new that ends an
+  stop is under way for (`Engine::settling`). It is owed from then too,
+  written before the step can be written as ended (`save_stop` in the
+  `stop` of `intrinsic.rs`): stopped once the step had ended and before
+  the stop beside it wrote anything, the instance was found alive and its
+  runs went on as if it had never asked (card 428, a review whose card was
+  moved away, which went on to say what its agent decided). A conductor
+  stopped while that step is under way finishes the stop as it starts, and
+  the run that asked is cut, as it may be with nothing in the way
+  (`judged::stopped_itself`, `plays::stopped::something_that_stops_itself…`). Something new that ends an
   instance from beside its own run announces it the same way first.
 - What is ended begins nothing more. A handler and a waiting run each choose
   between being ended and the next event, and `tokio::select!` picks at
@@ -616,9 +655,20 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   place.
 - A test that set a place asks that node nothing more until it is stopped
   and started; a request in flight may never be answered. It learns the
-  journal reached its place from `Journal::shut()`, not from inside the
-  place's own check. The rig's stop, start and every request it makes have
-  time limits (`crates/api/tests/suite/rig.rs`: `in_time`, `Rig::call`).
+  journal reached its place from `Rig::shut(place)`, which waits for
+  `Journal::shut()` as long as any event is waited for and fails naming the
+  place where it never comes (a bare `shut().await` once hung a gate for 51
+  minutes), not from inside the place's own check. The rig's stop, start and
+  every request it makes have time limits (`crates/api/tests/suite/rig.rs`:
+  `in_time`, `Rig::call`).
+- A request whose own event is the place, or one that comes before its
+  answer, is raced against `journal.shut()` (`tokio::select!`), never
+  awaited: what answers it may read after the place (a card's change is
+  answered as its mover may see it, which reads the board again, card
+  1126). A request of the rig that runs out of time says what it waits on
+  where a shut journal holds it: each database that holds back work asked
+  after the place, and where that work was asked (`Journal::held_up`,
+  `Db::standing`).
 - Whatever goes on after a journal may have shut asks it through
   `Journal::unless_shut`, which gives up when it shuts. Checked by
   `crates/api/tests/suite/shutting.rs`.

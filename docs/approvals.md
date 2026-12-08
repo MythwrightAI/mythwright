@@ -95,6 +95,26 @@ mw decline <ask> --why "count it per role instead"
 `mw asked` prints each cell from what it held to what it is to hold, with
 what it takes and whether you hold it.
 
+### In a channel
+
+The conductor takes the same two, said to it where the ask was told:
+
+```
+@shop-conductor approve <ask>
+@shop-conductor decline <ask> --why "count it per role instead"
+```
+
+Each is done as whoever says it, with what their key holds, by the same
+route `mw approve` asks: so who may decide, and what a key that holds
+less is refused, are as above. A change that takes elevated access asks
+whoever says it to confirm it's them first, as anywhere, and is approved
+when they say it again once confirmed. The conductor answers what was
+given and to whom (`shop-worker-1 is given web to on on shop-agents-3`);
+where the record's table is kept private it says a change was given and
+not what it was. Words near the command and not it (`approve ask_1 gives
+it the web`, `Approve ask_1.`, `aprove ask_1`) are answered with the
+command it would take, and nothing is done.
+
 ### Who may approve
 
 - A person. Never an agent, a device or the system, and never the asker.
@@ -235,6 +255,54 @@ An environment's rules are held wherever something comes to run under
 it, and are shown in its drawer in the client: *Rules* in
 [environments.md](environments.md).
 
+## A take an agent asks for
+
+`mw blueprint take <name> --project <project>` moves what stands of a
+blueprint onto the version its name finds there now
+([blueprints.md](blueprints.md)), and `mw apply --process <id> --take` one
+instance. Each instance runs as whoever applied it, so taking another
+version gives that text their authority. A person takes as themselves,
+as always. An agent takes at once only what it applied itself; what
+somebody else applied it asks for, one ask for each whom what it moves
+runs as, and nothing moves until it is approved:
+
+```sh
+mw blueprint load tally tally.js --project shop     # as the agent
+mw blueprint take tally --project shop
+# ask_… asked of user:…: recount, tally take version … once approved, running as before
+```
+
+**Who may decide:**
+
+- a person, never an agent, and never the agent that asked;
+- holding `blueprints:run`;
+- whoever applied what it moves, where that is a person (or a key of
+  theirs). Nobody else approves the take of a person's own;
+- where the factory, a conductor or another agent applied it, a person who
+  holds everything that holds now, so that nobody gives by approving what
+  they could not do themselves.
+
+Each is told in their inbox; the line's page shows what it moves, onto
+which version, whom it runs as, what that version may use, and **Approve**
+and **Decline**. `mw asked`, `mw approve` and `mw decline` do the same.
+
+**What it comes to:**
+
+- Approved, each instance is applied again with the version asked for and
+  no other, as whoever applied it, holding what they hold now: never as
+  the agent, and never as the approver. Its versions say it was applied by
+  them. The take is the agent's, credited to it: `blueprint.taken` names
+  the agent as `asker` and the approver as `approved_by`. One that stopped,
+  or was applied again by somebody else since, is left, and said so.
+- Declined, nothing moves and the agent is told why.
+- One whose blueprint finds another version since (loaded again, or taken
+  away) is stale, and approves nothing; it waits seven days at most.
+- The agent is told what came of it where it asked from, or in its inbox.
+
+The ask is kept where the project's records are, so a stop of the daemon
+loses nothing; an approval whose take was not yet made when it stopped is
+made as it starts again.
+
 ## Events and history
 
 Each event of a change is said in the write that keeps the ask, with
@@ -250,8 +318,11 @@ values; those are read through the line's page, by whoever may.
 | `record.ask.decided` | it came to anything: approved, declined, stale, expired or withdrawn | the same, `by` (`system` for stale or expired), `status`, and `why` where declined |
 | `project.approval.asked` | a run waits for a go-ahead | `ask`, `run`, `step`, `instance`, `blueprint`, `environment`, `asker`, `project` |
 | `project.approval.decided` | a go-ahead is decided | the same, with the decision |
+| `blueprint.take.asked` | an agent's take is asked | `ask`, `project`, `blueprint`, `version`, `instances`, `applier`, `asker`, `to` |
+| `blueprint.take.decided` | it came to anything: approved, declined, stale, expired or withdrawn | the same, `status`, `by`, and `why` where declined |
+| `blueprint.taken` | an approved take was made | the same, `approved_by` and `took`, what each instance came to |
 
-The go-ahead events are heard by whoever may read blueprints.
+The go-ahead and take events are heard by whoever may read blueprints.
 
 A record's history keeps an approved change as the change's own line,
 ending `· approved by <name>`. An ask and a decline are lines of the
@@ -268,7 +339,7 @@ A table whose blueprint says nothing of them keeps no line of them.
 
 ## What it does not do yet
 
-- **Only a record's cells, and a run's go-ahead, can be asked for.** A
+- **Only a record's cells, a run's go-ahead and an agent's take can be asked for.** A
   card's move, a card given to somebody and a blueprint applied cannot
   be asked for yet. Each would be a kind of its own, asked for by name.
 - **No blueprint step asks for a change of a record.** An agent asks with

@@ -460,6 +460,20 @@ happens when the daemon stops in the middle of any of this is in
   `deciding` action makes and runs nothing and is idempotent. Something that
   reads a step's record between its action ending and the run's next write
   reads `Engine::run`, which includes what is held.
+- **A step's output is what it decided, never what it read whole** (card
+  1130). It is kept with its run for as long as the run is (packed after
+  so many days, never let go by itself), shown on the run's page and in
+  every view of the run after it, and taken up by a restart. A step that
+  reads a table to decide on some of its rows keeps those rows, their ids
+  or counts: `rows.keyed` gives the rows a key names (two at most), and
+  `rows.read` given `only` keeps only the outputs it names (`chosen`,
+  `count`, ...). A later step that needs the table reads it again; one
+  that must know it saw the same table keeps a version or a digest. A
+  round of the insights example's shaping read the table of trains whole
+  each time and kept it (330 KB a round, 2,000 rows 620 KB): on one
+  factory such steps came to 14 of a 15 GB journal. The API suite's
+  `filledsmall.rs` holds every step of a pipeline's rounds over tables of
+  thousands of rows to 16 KB. What is kept already is not rewritten.
 - A step's record is where its own action keeps its place
   (`ActionCx::checkpoint`, a `wait`'s `wake_at`). What is done around a step
   (hooks, a watching rule) keeps no action place there and is redone from
@@ -492,6 +506,88 @@ happens when the daemon stops in the middle of any of this is in
   an update (`store::end_update`), keep the text inline with no version.
   Something new that gives an instance a text does one or the other, never
   both.
+
+## Runs kept: packed after so many days, each night
+
+The design, its measures and its cards are `docs/design/runs-kept.md`.
+
+- **An ended run's steps and its event's data are packed** into its
+  project's archive (`runs::archive`: `archive/runs/<project>/` of the data
+  folder, `@` for nobody's, parts `<day>.<part>.<n>.gz` of gzip members a
+  run a line) once it ended before the days its project keeps runs whole.
+  Its row stays, naming its member (`runs.archived`), and `Store::run`
+  reads it back off the journal's thread; what reads only the row reads
+  `Store::run_row`. A part is never changed once named: a removal's
+  clearing writes it again under the next `n` (`Archive::rewrite`), which
+  follows the part to whatever `n` its rows name, so two rewrites that
+  meet each keep their change. Whatever writes a part, or clears a run
+  packing could take, holds the project's archive lock.
+- **Who packs, and when.** Each conductor (`std/conductor` 5) keeps its
+  place's runs as it first runs, at each start and once it listens
+  (`runs.keep`): it applies `std/runs-kept` (`behaviours/std/runs-kept.js`)
+  as itself, at the top under the key `runs-kept`, looked after by it,
+  with what the project's setting says. Each night at its `at`, that
+  process asks `runs.pack`, which `conducting::kept` refuses to anything
+  else: a person's blueprint, an agent's, or another process of the
+  conductor's (`Answer::refuses` refuses applying `std/runs-kept`, or
+  anything under its key, to anybody but the conductor). A setting
+  changed, or the owner's zone, is heard (`conducting::kept::follow`) and
+  the process applied again with it. A project's conductor stopped as the
+  project goes stops it too, looked for once the conductor is stopped
+  (`conductor.stop`); one that a run of the conductor under way applies after
+  that, an action being done to its end, is stopped again by `kept::keep`,
+  which refuses a process made for a conductor no longer there; and deleting
+  a project for good looks again for what runs for it until it finds nothing
+  (`agents::forgotten`). So a project in the Trash or gone has none.
+- **The days are the zone's.** The cut is the start of the day so many
+  days before today in the zone of `at` (`behaviour::at::Days::cut`), and
+  a part is named by the day of that zone its runs ended in
+  (`Days::day`); never UTC's unless `at` says UTC.
+- **The setting** is the one row of a project's table `runs-kept`
+  (`typed::runs_kept`, checked by its model at every door), given as its
+  `runs` settings file is first exported or applied, or its span first
+  said (`/api/projects/<project>/runs-whole`): `whole_days` or `always`,
+  `at`, `within` minutes. What it does not say is the factory's: the
+  owner's `mw logs --runs-whole` (90), three in the morning in the owner's
+  zone (UTC where none), 60 minutes.
+- **What is said.** Each part named is `runs.packed`; each night's counts
+  are `runs.kept`, and the night's run gives them as its outputs; the
+  first pack of a factory is told once in its owner's inbox (`kv`
+  `conductor`/`runs.first-pack`), with the counts, that the files do not
+  shrink by themselves (`mw repack`) and how to keep every run whole.
+
+- **Deleted after a year, through the Trash** (card 1042). `std/runs-kept`
+  2 asks `runs.delete` after `runs.pack` each night (an instance begun
+  under 1 goes on as 2); `conducting::deleting` refuses it as `runs.pack`
+  is refused. A packed run that ended more than `deleted_days` ago (the
+  owner's `mw logs --runs-deleted`, 365; a project's own in its `runs`
+  file, `deleted_days` or `never_deleted`, counting where it is longer or
+  the owner wrote it, `deleted_by`) is deleted a batch at a time
+  (`Archive::delete`, `runs::archive::deleted`), but those held: the
+  latest main run of each instance, the latest that ended well, every
+  run of an instance whose parent has a run under way, and every run of an
+  instance a comparison under way counts (the labels
+  `comparisons::Comparisons::under_way` gives, which `conducting` hands
+  in: `runs` knows no comparison), asked again inside the batch's write.
+  A batch is at most 8 parts and 8,000 runs, a part split where it has
+  more (measured in the design's §2): its
+  deletions file (`deleted/<night>.<batch>.<n>.gz`, each line the run's
+  part line with its row and its logs) and every part it touches written
+  again are on the disk first; then one write, waiting for the disk,
+  checks every row still names what was read, takes the runs' rows and
+  their `steps`, `step_elements` and `under_way`, writes `runs_gone` and
+  `runs_deleted` and names the new parts; the old parts and the logs go
+  after (`forgotten`, which a stop before it leaves for the next pass).
+  `run_named` stays, reached through `runs_gone`, so a removal finds a
+  deleted run and writes its deletions file again
+  (`Archive::rewrite_deleted`, which names the new file in the batch's
+  row). Nothing is deleted before the factory's `deleting_from` (kv
+  `runs.deleting`), set by the first night that finds runs due to 14 days
+  on and told once in the owner's inbox with the counts; each night that
+  deletes tells the owner once (`runs.deleted.told`). Said: `runs.deleted`
+  (a batch), `runs.given_back`, `runs.erased`; measured `runs.delete` and
+  `runs.delete.write`. Given back (`Archive::give_back`) and let go
+  (`Archive::erase`) from the Trash, each one checked write under the lock.
 
 ## Behaviours, versions and words
 
@@ -554,7 +650,7 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/comparisons/src/counted.rs`, `system.comparison.came`): whoever
   starts the comparison says which events, which field names the thing and
   which fields say the outcome. The usual list for cards is `CARDS` in
-  `crates/api/src/routes/compared.rs` (`counts: "cards"`, the CLI's
+  `crates/deployed/src/compared.rs` (`counts: "cards"`, the CLI's
   `--per item`); a request that says nothing counts nothing. Something new
   worth counting for a card is an event a blueprint emits plus a line of
   that list.

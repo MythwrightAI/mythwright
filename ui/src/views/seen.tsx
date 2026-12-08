@@ -30,6 +30,7 @@ import { ManagerLine } from './channeldetails.tsx';
 import { LastAsked } from './lastasked.tsx';
 import { PlanBar } from './planbar.tsx';
 import { AgentFacts } from './agentfacts.tsx';
+import { HeldBy, PersonHeldBy } from './heldby.tsx';
 import { Standing } from './who.tsx';
 
 /**
@@ -119,6 +120,7 @@ export function AgentSeen({ slot }: { slot: string }) {
       {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
       <AgentFacts key={kept.name} slot={kept} />
       <AgentHolds slot={kept} />
+      <HeldBy actor={`agent:${slot}`} own={kept.scopes} />
       <h3>What it was told it is for</h3>
       {kept.instructions ? <div class="context-card-body">{kept.instructions}</div> : <p class="faint">Nothing beyond what every agent here is told.</p>}
       <h3>What it was last asked</h3>
@@ -238,6 +240,7 @@ export function PersonSeen({ channel, member, messages }: { channel?: Channel; m
       <p class="muted">{you ? `Signed in here as ${me.value?.principal.name}.` : 'Has an account on this installation.'}</p>
       {channel && <ManagerLine channel={channel} member={member} />}
       <PersonHolds you={you} />
+      <PersonHeldBy actor={member.actor} />
       {messages ? (
         <>
           <h3>What they said here lately</h3>

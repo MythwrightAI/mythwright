@@ -46,7 +46,7 @@ impl Withdrawing {
 }
 
 /// The columns a credential is read by.
-const COLUMNS: &str = "id, kind, subject, name, scopes, created, revoked, made_with";
+const COLUMNS: &str = "id, kind, subject, name, scopes, created, revoked, made_with, workspace";
 
 /// The key `id`, in use, if `by` may withdraw or roll it: its maker,
 /// signed in, and whoever manages the installation. Asked with a key, it

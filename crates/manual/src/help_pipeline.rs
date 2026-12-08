@@ -33,6 +33,8 @@ pipeline makes it a row. Its contract is one TOML text:
   [source]
   kind = \"event\"
   topic = \"build.ran\"            # who may say it is the key's scope
+  items = \"items\"                # optional: the event carries a list of rows by
+                                 # this name, each made a row as `[[fields]]` say
 
   [sync]
   when = \"each\"                  # as each event comes; a file: once, asked (Sync
@@ -46,6 +48,23 @@ pipeline makes it a row. Its contract is one TOML text:
   history = true                 # each round keeps its diff
   makes = false                  # optional: only changes rows another pipeline
                                  # made, found by the key; makes none
+
+  [keep]                         # optional: a row not written for `days` goes to
+  days = 7                       # the Trash on the project's night, and from there
+  trash_days = 1                 # for good after `trash_days` (1 unless said)
+
+  [[views]]                      # optional, each a view its table is made with,
+  name = \"Latest\"                # listed by their names, and it opens at the first;
+  sort = \"took\"                  # sorted by a field (`down` for the largest first),
+  down = true                    # and gathered by one (`group`); `all` alone where
+                                 # the contract says none. Set again over a table
+                                 # its pipeline keeps, they take the place of the
+                                 # views it declared before; one saved stays
+
+  [[views]]                      # laid out as a chart (or `list`, `gallery`):
+  name = \"Over time\"             # what it draws, as a view's chart says it, a
+  layout = \"chart\"               # line for each value of `colour`
+  chart = {{ kind = \"lines\", x = \"date\", y = [\"seconds\"], colour = \"result\" }}
 
   [shape]                        # optional: a blueprint of the project's own,
   blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives
@@ -68,7 +87,9 @@ shown wherever the option is read while the row keeps its word. A table keeps ea
 by dashes, and so is a value that came: `daemon with a page` is kept as
 `daemon-with-a-page`, said however it is written; two options a table would
 keep as one, or one with no letter or digit, are refused. A record or records
-says the table it names (`of = \"board\"`). A field that the event does not say is
+says the table it names (`of = \"board\"`). A date is a day (`2026-11-30`) or
+a day with its time and zone (`2026-12-07T18:17:00+01:00`), which the table
+sorts and charts by. A field that the event does not say is
 not written, so a later event keeps what an earlier one said. A value that does
 not fit its field, or that the table refuses (a choice it does not offer, a
 record that is not there), is left out and said with why; the rest of the row
@@ -76,6 +97,27 @@ is written, and a round fails only where the row cannot be. A source of another
 kind than an event or a file, and a time other than each (for an event) or
 once, asked, every, at and watch (for a file), are refused for now (\"not
 yet\"), so a contract written today is read the same later.
+
+Set again over a table only its pipelines write, a contract that writes a
+field the table lacks has it added, and one of words it now says is a date
+makes it a date once every row's words are dates; until then the words stay,
+dates are written as words, and setting it says so. Say those rows again, as
+dates, and set it again.
+
+An event that says `items` carries many rows at once, as the OpenTelemetry
+routes say a project's spans, points and log records ({cli} help otlp): each
+item is made a row by the fields, those already kept found by the `key` in one
+read, and the round writes what it adds and changes together, as one. An event
+carries at most 1,000 items; those past them are refused and counted
+(`over`). Such a contract takes no `[shape]`.
+
+A contract that says `[keep]` keeps its table's rows for so many days after
+each was last written (1 to 3,650). Each project's night, once its runs are
+packed ({cli} help logs), sends the rows past them to the Trash, a thousand at
+a time, each thousand one entry there, given back whole and gone for good after
+`trash_days` (0 to 30), or the factory's own keep where that is shorter. A row
+written again is young again. A table people write by hand is never trimmed,
+nor a row somebody mended by hand: the night says it passed them over.
 
 A file's pipeline is made by smart connect ({cli} help connect): `when =
 \"once\"` made its table once, and nothing runs it again; `when = \"asked\"`

@@ -32,15 +32,20 @@
 //! What each item holds, its `id`, and what is left out on purpose are
 //! said where it is made (`items.rs`).
 
+pub mod archived;
+mod captured;
 mod items;
 mod json;
 mod model;
 mod proto;
+pub mod redact;
+pub mod setting;
 mod value;
 pub mod way;
 mod wire;
 
 pub use items::{kind_of, severity_name, severity_of_text, status_of};
+pub use redact::Redaction;
 pub use value::{CUT, DEEPEST, double, hex};
 
 use serde_json::Value;
@@ -157,17 +162,53 @@ impl std::fmt::Display for Refused {
 /// The spans of an `ExportTraceServiceRequest`: those with no parent, a server's or a consumer's, and those that
 /// failed.
 pub fn spans(body: &[u8], encoding: Encoding, limits: &Limits) -> Result<Batch, Refused> {
-    made(body, encoding, model::Signal::Traces, limits, 0)
+    made(body, encoding, model::Signal::Traces, (limits, 0), &mut Redaction::none(), false)
+        .map(|(batch, _)| batch)
 }
 
 /// The points of an `ExportMetricsServiceRequest`: of gauges, sums and histograms (without their buckets).
 pub fn metrics(body: &[u8], encoding: Encoding, limits: &Limits) -> Result<Batch, Refused> {
-    made(body, encoding, model::Signal::Metrics, limits, 0)
+    made(body, encoding, model::Signal::Metrics, (limits, 0), &mut Redaction::none(), false)
+        .map(|(batch, _)| batch)
 }
 
 /// The records of an `ExportLogsServiceRequest` at `level` or above, a severity number (`WARN` is 13).
 pub fn logs(body: &[u8], encoding: Encoding, limits: &Limits, level: i64) -> Result<Batch, Refused> {
-    made(body, encoding, model::Signal::Logs, limits, level)
+    made(body, encoding, model::Signal::Logs, (limits, level), &mut Redaction::none(), false)
+        .map(|(batch, _)| batch)
+}
+
+/// What a request of `signal` is made into once `redaction` has redacted everything of it a decoder reads, before any
+/// item is made of it (O8): what a project's route receives. Logs are kept at `level` or above; what was redacted is
+/// counted in `redaction.counts`.
+pub fn redacted(
+    body: &[u8],
+    encoding: Encoding,
+    signal: way::Signal,
+    (limits, level): (&Limits, i64),
+    redaction: &mut Redaction,
+) -> Result<Batch, Refused> {
+    made(body, encoding, model_of(signal), (limits, level), redaction, false).map(|(batch, _)| batch)
+}
+
+/// As [`redacted`], and the request as it is captured (O6, `captured`): what was decoded and redacted, written again
+/// as OTLP's JSON request, one line; none where nothing was read of it.
+pub fn redacted_captured(
+    body: &[u8],
+    encoding: Encoding,
+    signal: way::Signal,
+    (limits, level): (&Limits, i64),
+    redaction: &mut Redaction,
+) -> Result<(Batch, Option<Vec<u8>>), Refused> {
+    made(body, encoding, model_of(signal), (limits, level), redaction, true)
+}
+
+fn model_of(signal: way::Signal) -> model::Signal {
+    match signal {
+        way::Signal::Spans => model::Signal::Traces,
+        way::Signal::Metrics => model::Signal::Metrics,
+        way::Signal::Logs => model::Signal::Logs,
+    }
 }
 
 /// The severity number a log record is kept at or above where nothing else is said: `WARN`.
@@ -180,13 +221,37 @@ fn made(
     body: &[u8],
     encoding: Encoding,
     signal: model::Signal,
-    limits: &Limits,
-    level: i64,
-) -> Result<Batch, Refused> {
+    (limits, level): (&Limits, i64),
+    redaction: &mut Redaction,
+    capture: bool,
+) -> Result<(Batch, Option<Vec<u8>>), Refused> {
     let mut builder = items::Builder::new(limits, level);
+    let line = match capture {
+        false => {
+            read(body, encoding, signal, &mut redact::Redacting { redaction, inner: &mut builder })?;
+            None
+        }
+        true => {
+            let mut capturing = captured::Capturing::new(signal, &mut builder);
+            read(body, encoding, signal, &mut redact::Redacting { redaction, inner: &mut capturing })?;
+            (capturing.things > 0).then(|| {
+                let mut line = serde_json::to_vec(&capturing.request()).unwrap_or_default();
+                line.push(b'\n');
+                line
+            })
+        }
+    };
+    Ok((Batch { items: builder.items, left: builder.left }, line))
+}
+
+fn read(
+    body: &[u8],
+    encoding: Encoding,
+    signal: model::Signal,
+    sink: &mut dyn model::Sink,
+) -> Result<(), Refused> {
     match encoding {
-        Encoding::Protobuf => proto::read(body, signal, &mut builder)?,
-        Encoding::Json => json::read(body, signal, &mut builder)?,
+        Encoding::Protobuf => proto::read(body, signal, sink),
+        Encoding::Json => json::read(body, signal, sink),
     }
-    Ok(Batch { items: builder.items, left: builder.left })
 }

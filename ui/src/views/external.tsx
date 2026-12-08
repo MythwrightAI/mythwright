@@ -34,6 +34,7 @@ import { channels, hasBoard, me, meta, projects, refreshAgents, toast } from '..
 import { Empty, Field, Modal, useEvents } from '../ui.tsx';
 import { clock, when } from '../util.ts';
 import { AgentHolds, HoldsTable } from './holds.tsx';
+import { GroupsPick } from './heldby.tsx';
 
 /** An agent as the daemon lists one that it does not start: with how it stands. */
 export type External = Slot & { external?: Standing | null };
@@ -51,11 +52,13 @@ export interface Asking {
   project: string;
   scopes: string[];
   lasts: string;
+  /** The groups it is put in, by id (card 1065). */
+  groups?: string[];
 }
 
 /** Makes an invitation (`POST /api/agent/invite`). */
 export const invite = (name: string, asking: Asking) =>
-  call<Invited>('POST', '/agent/invite', { name, project: asking.project || null, scopes: asking.scopes, expires: asking.lasts });
+  call<Invited>('POST', '/agent/invite', { name, project: asking.project || null, scopes: asking.scopes, expires: asking.lasts, groups: asking.groups?.length ? asking.groups : undefined });
 
 /**
  * What an invitation begins being made with, listed with `project`: what
@@ -88,8 +91,8 @@ export function CalledSaid({ typed }: { typed: string }) {
 
 /**
  * What an invitation is made with, beside the name: the project it is
- * listed with, what it may ask of the factory by area, and how long the
- * invitation works. The Agents tab's dialog asks it, and a channel's
+ * listed with, what it may ask of the factory by area, the groups it is
+ * put in (card 1065), and how long the invitation works. The Agents tab's dialog asks it, and a channel's
  * where an agent from outside is added.
  */
 export function InviteFields({ asking, onChange, holds = true }: { asking: Asking; onChange: (asking: Asking) => void; holds?: boolean }) {
@@ -114,6 +117,7 @@ export function InviteFields({ asking, onChange, holds = true }: { asking: Askin
           <HoldsTable scopes={asking.scopes} giver={mine} onChange={(area, verbs) => onChange({ ...asking, scopes: scopesAfter(asking.scopes, areas, area, verbs) })} />
         </Field>
       )}
+      <GroupsPick chosen={asking.groups ?? []} onChange={(groups) => onChange({ ...asking, groups })} who="agent" />
       <Field label="The invitation works for">
         <select value={asking.lasts} onChange={(event) => onChange({ ...asking, lasts: event.currentTarget.value })} aria-label="How long the invitation works">
           {LASTS.map(([said, words]) => (

@@ -11,7 +11,7 @@
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
 //! elsewhere (`contract`) and when a file of them is read again (`when`),
-//! a file's columns guessed (`guessed`) and the
+//! a file's columns guessed (`guessed`), a row's page (`paged`) and the
 //! columns a filter is asked of (`held`), what a behaviour's step did to a
 //! row and who the row is credited to (`through`), who alone writes the rows of
 //! a table kept by what keeps it (`kept`), what a change to a row was in words
@@ -20,7 +20,7 @@
 //! say of themselves (`described`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
-//! the plain words and figures of a board's cards (`boarded`).
+//! the plain words and figures of a board's cards (`boarded`), and why a closed card was closed (`closing`).
 //!
 //! None of it asks anything of a database, a journal or a project's
 //! files: the studio keeps the tables and asks this of them, and offers
@@ -34,10 +34,12 @@ pub mod came;
 pub mod changed;
 pub mod charted;
 pub mod chosen;
+pub mod closing;
 mod collection;
 pub mod coloured;
 pub mod columned;
 pub mod contract;
+pub mod dated;
 pub mod declared;
 pub mod depends;
 pub mod described;
@@ -53,8 +55,12 @@ pub mod icons;
 pub mod kept;
 pub mod mockups;
 pub mod models;
+pub mod paged;
 pub mod parts;
+pub mod queried;
 pub mod reshaped;
+pub mod rows;
+pub mod runs_kept;
 pub mod shipped;
 pub mod shown;
 pub mod stood;

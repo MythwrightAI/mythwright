@@ -274,11 +274,17 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
     assert_eq!(cards["shop-4"]["in"], "backlog", "{cards}");
 
     // Nothing was said by a conductor of its own, in a channel, an inbox or on a bell: what the fleet says in its
-    // project's channel is said as that project's conductor, which says which blueprint it was (`said_by`).
+    // project's channel is said as that project's conductor, which says which blueprint it was (`said_by`). But that a
+    // table was made by an earlier version and given what its blueprint now declares (`setup::grown`), which every
+    // field a fleet's table has gained since the program from before is said by once (`commands`, card 483).
     let said = since(&rig, "channel.message,inbox.*,notice.*", 0).await;
+    let grown = |event: &&kernel::Event| {
+        event.data["body"].as_str().is_some_and(|body| body.contains("was made by an earlier version"))
+    };
     let its_own = |event: &&kernel::Event| {
         event.source.actor.as_deref().is_some_and(|by| by.starts_with("conductor:"))
             && event.data["said_by"]["blueprint"].as_str().is_none_or(|by| by.starts_with("std/conductor"))
+            && !grown(event)
     };
     let theirs: Vec<_> = said.iter().filter(its_own).collect();
     assert!(theirs.is_empty(), "{theirs:?}");

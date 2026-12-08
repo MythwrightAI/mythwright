@@ -19,7 +19,14 @@ pub fn events() -> Vec<EventSpec> {
             .field("resumed", Int, "how many instances it took up again")
             .maybe("note", String, "why it was started, when it was said")
             .maybe("profile", String, "the profile this factory is")
-            .field("runs_from", String, "`installed`, or `checkout` for one run from where it was built"),
+            .field("runs_from", String, "`installed`, or `checkout` for one run from where it was built")
+            .maybe(
+                "phases",
+                Object,
+                "where its start's time went: `answered_ms`, `taken_up_ms`, each phase in order (`phase`, `ms`, \
+                 whether it was before it `answering`) and a sentence that `says` so; nothing from a program before \
+                 a start said it",
+            ),
         EventSpec::new(
             "card.routed",
             "A card is sent to another stage than its router sent it: by somebody (`board route`), or because the \
@@ -75,50 +82,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who turned it, as an actor")
         .field("by_name", String, "who turned it, by name"),
         EventSpec::new(
-            "system.icons",
-            "Whether the factory fetches the small icons of the sites pages link to, and what a page a bookmark \
-             links to says of itself, was turned on or off, in Settings: on, it asks once, as a link is first \
-             written into a page.",
-        )
-        .field("on", Bool, "whether it fetches them now")
-        .field("by", String, "who turned it, as an actor")
-        .field("by_name", String, "who turned it, by name"),
-        EventSpec::new("site.icon.kept", "A site's small icon was fetched, once, and kept for the links to it.")
-            .field("site", String, "the site, as its host and the port it says"),
-        EventSpec::new(
-            "site.icon.missing",
-            "A site linked to was asked for its small icon, once, and gave none: its links keep a plain mark.",
-        )
-        .field("site", String, "the site, as its host and the port it says"),
-        EventSpec::new(
-            "bookmark.kept",
-            "A page a bookmark links to was fetched, once, and what it says of itself kept: its bookmarks are drawn \
-             as cards of it.",
-        )
-        .field("url", String, "the address the bookmark links to"),
-        EventSpec::new(
-            "bookmark.missing",
-            "A page a bookmark links to was asked, once, and said nothing of itself: its bookmarks stay plain cards.",
-        )
-        .field("url", String, "the address the bookmark links to"),
-        EventSpec::new("bookmark.picture.kept", "A bookmarked page's picture was fetched, once, and kept.")
-            .field("url", String, "the address the bookmark links to"),
-        EventSpec::new(
-            "bookmark.picture.missing",
-            "A bookmarked page's picture was asked, once, and was not had: its cards are drawn without it.",
-        )
-        .field("url", String, "the address the bookmark links to"),
-        EventSpec::new(
-            "article.kept",
-            "A page a link leads to was fetched, once, as somebody first read it in the drawer, and its article kept.",
-        )
-        .field("url", String, "the address the link leads to"),
-        EventSpec::new(
-            "article.missing",
-            "A page a link leads to was asked, once, as somebody first read it in the drawer, and did not answer.",
-        )
-        .field("url", String, "the address the link leads to"),
-        EventSpec::new(
             "caller.set",
             "A caller was described, or described again: a service outside that signs what it sends.",
         )
@@ -128,10 +91,12 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "otlp.set",
             "A project's setting for the OpenTelemetry it receives was set (`PUT /api/otlp/{project}`): the bytes a \
-             minute each signal may write and may send, and the least severity a log is kept at.",
+             minute each signal may write and may send, the events a minute it may say, the least severity a log \
+             is kept at, what is redacted of what they send (the patterns on, the keys kept and those hashed), and \
+             whether what is received is captured, for how many days and how many bytes a day.",
         )
         .field("project", String, "the project")
-        .field("setting", Object, "the setting now: `written_per_minute`, `received_per_minute` and `level`")
+        .field("setting", Object, "the setting now: `written_per_minute`, `received_per_minute`, `events_per_minute`, `level`, `redaction` and `capture`")
         .field("was", Object, "the setting before, in the same form")
         .field("by", String, "who set it, as an actor"),
         EventSpec::new("caller.removed", "A caller was taken away, and its address answers nobody.")
@@ -166,13 +131,6 @@ pub fn events() -> Vec<EventSpec> {
             ("system.across", ANYONE),
             ("system.stopped", ANYONE),
             ("system.experiment", ANYONE),
-            ("system.icons", ANYONE),
-            // Which sites pages link to is the factory's own to see: a page's links are read as the page is.
-            ("site.icon", "admin"),
-            // A bookmark is said to whoever may read the page it was first written in, as its revision was.
-            ("bookmark", "records:read"),
-            // Said to whoever read it alone (`member:own:`): which pages somebody reads is theirs.
-            ("article", "records:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
             // A project's setting is read by whoever may read the project (`GET /api/otlp/{project}`).

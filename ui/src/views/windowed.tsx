@@ -24,14 +24,15 @@ import { frozen } from '../columns.ts';
 import { countDrawn } from '../drawn.ts';
 import { called as figureCalled, figure, fits, meaning, written } from '../figures.ts';
 import { banded, headed, headings } from '../groups.ts';
-import { bandCalled } from '../ordered.ts';
+import { bandCalled, drawnBands } from '../ordered.ts';
 import type { Band } from '../ordered.ts';
 import type { Placed, Reading } from '../rowsread.ts';
 import { isScopes } from '../scopes.ts';
-import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
+import { heading, knownBy, named, namedAll, said, sorted, titleField } from '../table.ts';
 import type { Field, Named, Row, Sort } from '../table.ts';
 import { openNamed } from './relation.tsx';
 import { signs } from './signs.tsx';
+import { PAGED_SAID } from '../rowpage.ts';
 import { classes, many } from '../util.ts';
 import { anchorAt, drawn, keyOf, measured, paged, roomFor, rowAt, shifted, totalOf, yOf } from '../window.ts';
 import { markSaid, said as liveSaid } from '../rowslive.ts';
@@ -65,6 +66,9 @@ import { actorNamed } from '../actornamed.ts';
 import { PLAIN, tintClass } from '../tinting.ts';
 import { sweepFrom } from '../rowfound.ts';
 import type { PagedDrawing } from './pagedrows.tsx';
+import { usePicks } from './rowschoose.tsx';
+import type { RowsChoosing } from './rowschoose.tsx';
+import { count as chosenCount, has as isChosen } from '../rowschosen.ts';
 
 /** How the page reads the table a window at a time: what it has read, and what the view is sorted by, which it reads by. */
 export interface Reads {
@@ -100,6 +104,8 @@ interface TableProps extends Rows {
   /** Whether the table is brought to `current` as it is asked (the default), or `current` is only marked: a row's drawer
    *  opened over a table already showing leaves the table where it is (card 976, `records.tsx`). */
   brings?: boolean;
+  /** Where rows may be chosen to be acted on together (`rowschoose.tsx`): what is chosen and what chooses. */
+  choose?: RowsChoosing;
 }
 
 /** A choice of the reader's that is kept in this browser. */
@@ -181,7 +187,7 @@ export function TableLayout(props: TableProps) {
   const calledBy = heads?.fields ?? props.fields;
   const calls = title?.name === 'title' && calledBy.some((field) => (field.calls ?? 0) > 0);
   const shownIn = (row: Row, field: Field, value: unknown) =>
-    props.drawnBy?.[field.name] ? props.drawnBy[field.name]!(row) : field === title && calls ? <span class="cell-called">{knownBy(row, calledBy)}</span> : <Shown field={field} value={value} people={people} others={props.named} />;
+    props.drawnBy?.[field.name] ? props.drawnBy[field.name]!(row) : field === title && calls ? <span class="cell-called">{knownBy(row, calledBy)}</span> : <Shown field={field} value={value} people={people} others={props.named} withheld={row.withheld?.[field.name]} />;
   // A table whose rows are written only by what keeps it is read here: its cells are words, and nothing adds a row.
   const hand = props.byHand !== false;
   const adding = hand && (props.adding || writing);
@@ -200,6 +206,8 @@ export function TableLayout(props: TableProps) {
   const pinsAt = heldAt(pinned_);
   const pinStyle = (nth: number) => `--right:${pinsAt[nth]};--bw:${columnWidth(pinned_[nth]!.buttons, pinned_[nth]!.headed)}`;
   const pins = (cell: (field: Field, style: string) => ComponentChildren) => buttons.map((field, nth) => cell(field, pinStyle(nth)));
+  // The + that adds a column, held to the right edge before the buttons (card 1088): in sight wherever it is scrolled.
+  const addsStyle = `--right:${pinned_.length === 0 ? '0px' : `calc(${pinned_.map((one) => columnWidth(one.buttons, one.headed)).join(' + ')})`}`;
   // The columns that stay while the rest are scrolled sideways, each told where it begins.
   const { table, stay, left } = useStaying(frozen(drawnColumns, view?.freezes), drawnColumns.join(' '));
   // How wide each column is where the view says (`widths.ts`): its cells say so, by the size of the reader's text.
@@ -228,6 +236,9 @@ export function TableLayout(props: TableProps) {
   const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null, props.sought?.trim() ?? '']));
   const counted = reads?.reading.counted ?? null;
   const drawing = size ? pagedDrawing(all, size, pages, counted?.whole ?? true, sizes) : all;
+  // Rows chosen to be acted on together, where the page lets them be: a box at each row's start and in the head.
+  const picks = usePicks(props.choose, drawing);
+  const anyChosen = props.choose && chosenCount(props.choose.chosen, props.choose.shown) > 0;
   // The figures at the feet of the columns, where the view says any of a column that is drawn.
   const figures = fields.map((field) => ({ field, which: view?.figures?.[field.name] })).filter((one) => one.which && fits(one.field.kind, one.which));
 
@@ -242,15 +253,16 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth, !!picks];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
-  const line = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => (
-    <Kept key={`${band} ${row.id}`} same={[turn, row, band, rank, kept, mark, marked]} draw={() => drawLine(row, band, rank, kept, mark, marked)} />
-  );
+  const line = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
+    const chosen = props.choose ? isChosen(props.choose.chosen, row.id) : false;
+    return <Kept key={`${band} ${row.id}`} same={[turn, row, band, rank, kept, mark, marked, chosen]} draw={() => drawLine(row, band, rank, kept, mark, marked, chosen)} />;
+  };
   /** One row. A record that holds several of what the rows are gathered by is drawn under each, and is one record all the same. */
-  const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
+  const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean, chosen = false) => {
     // Counted for the checks, which hold a change of one row to drawing that row alone (`hovering.mjs`).
     countDrawn('row');
     // A row opens into what is under it where there is something: every row, unless the table says which (`opens`).
@@ -262,7 +274,7 @@ export function TableLayout(props: TableProps) {
     return (
       <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
-        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} ref={props.current === row.id ? sweepFrom : undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
+        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} ref={props.current === row.id ? sweepFrom : undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', chosen && 'grid-chosen', tintClass(tinted.row, 'row'))} aria-selected={picks ? chosen : undefined} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
           {fields.map((field, nth) => {
             // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
             const value = valueOf(row, field);
@@ -274,10 +286,11 @@ export function TableLayout(props: TableProps) {
               <td
                 key={field.name}
                 style={deep > 0 ? [put(nth), `--depth:${deep}`].filter(Boolean).join(';') : put(nth)}
-                class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', deep > 0 && 'grid-nested', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))}
+                class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', field === title && props.within && 'grid-turns', deep > 0 && 'grid-nested', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))}
                 aria-description={tinted.cells[field.name]?.said}
                 data-depth={deep > 0 ? deep : undefined}
               >
+                {picks && nth === 0 && picks.box(row.id, kept ?? keyOf(null), rank ?? 0, called, chosen)}
                 {field === title && turns && (
                   <button
                     class="grid-turn"
@@ -297,7 +310,7 @@ export function TableLayout(props: TableProps) {
                   // A list of scopes is filled a line at a time, each written as it is changed, in a panel that stays.
                   <ScopesEdit field={field} value={value} called={called} onChange={(next) => props.onChange(row, field, next)} onClose={() => setEditing(null)} />
                 ) : here ? (
-                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} onHue={hues && ((option, hue) => hues(field.name, option, hue))} onDone={(next) => change(row, field, next)} />
+                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} withheld={row.withheld?.[field.name]} onHue={hues && ((option, hue) => hues(field.name, option, hue))} onDone={(next) => change(row, field, next)} />
                 ) : writes ? (
                   <button
                     class="cell"
@@ -305,26 +318,40 @@ export function TableLayout(props: TableProps) {
                     aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`}
                     onClick={(event) => {
                       // A relation's words are a link to what they name; the rest of the cell is how its value is chosen.
-                      const linked = field.kind === 'record' && props.of && (event.target as Element).closest('.cell-linked') ? named(field, value, props.named ?? {}) : null;
-                      if (linked && !linked.gone && !linked.hidden && props.of) return openNamed(props.of.project, field.of[0] ?? '', linked.id, props.named?.[field.of[0] ?? '']?.rows);
+                      if (props.of && openedFrom(event, field, props.of.project, props.named ?? {})) return;
                       setEditing({ row: row.id, field: field.name, band });
                     }}
                   >
-                    <span class={classes('cell-words', field.kind === 'record' && props.of && 'cell-linked')}>
+                    <span class={classes('cell-words', relation(field) && props.of && 'cell-linked')}>
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
                   </button>
                 ) : (
                   // A row nobody writes by hand is opened by its title, as its Open is pressed: there is nothing to change in it.
-                  <div class={classes('cell read', field === title && !hand && 'cell-opens')} tabIndex={-1} onClick={field === title && !hand ? () => props.onOpen(row) : undefined}>
-                    <span class="cell-words">
+                  <div
+                    class={classes('cell read', field === title && !hand && 'cell-opens')}
+                    tabIndex={-1}
+                    onClick={(event) => {
+                      // What a relation names is opened by a press on it, here as in a cell that is written (card 1096).
+                      if (props.of && openedFrom(event, field, props.of.project, props.named ?? {})) return;
+                      // With Ctrl or Cmd, as its Open, in a tab of its own (card 1103).
+                      if (field === title && !hand) props.onOpen(row, event.ctrlKey || event.metaKey);
+                    }}
+                  >
+                    <span class={classes('cell-words', relation(field) && props.of && 'cell-linked')}>
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
                   </div>
                 )}
                 {field === title && mark && <span class="grid-live-said faint">{markSaid(mark)}</span>}
+                {/* Its page says something (card 1114): marked after its title, as Notion marks a database page with words in it. */}
+                {field === title && row.paged && !here && (
+                  <span class="grid-paged" role="img" aria-label={PAGED_SAID} title={PAGED_SAID}>
+                    {signs.page(13)}
+                  </span>
+                )}
                 {/* What a relation names is opened from its cell, as a row is from its title's (`relation.tsx`). */}
-                {field.kind === 'record' && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
+                {relation(field) && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
                 {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
                 {!here && typeof value === 'string' && opensFile(field) && <OpenFile class="grid-open-file" path={value} project={props.of?.project} label={heading(field)} />}
                 {field === title && !here && (
@@ -345,7 +372,7 @@ export function TableLayout(props: TableProps) {
               </td>
             );
           })}
-          {adds && <td class="grid-adds" aria-hidden="true" />}
+          {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
           {pressing &&
             pins((field, style) => (
               <td key={field.name} class="grid-button" style={style}>
@@ -398,10 +425,11 @@ export function TableLayout(props: TableProps) {
       // It is the one stop of Tab in the table: the arrows go into its cells from it, each cell tabbed past (`gridkeys.ts`).
       tabIndex={0}
       onFocusIn={windowed.focused}
+      onKeyDown={picks?.keyed}
       data-scrolls-itself={windowed.paging ? '' : undefined}
     >
       {windowed.live}
-      <table ref={table} role="grid" class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded')} data-windowed={reads ? '' : undefined}>
+      <table ref={table} role="grid" class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded', picks && 'grid-choosable', anyChosen && 'grid-choosing')} aria-multiselectable={picks ? true : undefined} data-windowed={reads ? '' : undefined}>
         <thead>
           {headed(bands) && (
             <tr class="grid-bands">
@@ -411,13 +439,14 @@ export function TableLayout(props: TableProps) {
                 </th>
               ))}
               {/* Over the place a column is added from: no heading, and no head. */}
-              {adds && <td class="grid-adds" aria-hidden="true" />}
+              {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
               {pins((field, style) => <td key={field.name} class="grid-button" style={style} aria-hidden="true" />)}
             </tr>
           )}
           <tr>
             {fields.map((field, nth) => (
-              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
+              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
+                {picks && nth === 0 && picks.head()}
                 <ColumnHead
                   field={field}
                   known={field === title}
@@ -432,7 +461,7 @@ export function TableLayout(props: TableProps) {
               </th>
             ))}
             {adds && heads && props.of && (
-              <th class="grid-adds">
+              <th class="grid-adds" style={addsStyle}>
                 <AddHead of={props.of} fields={heads.fields} groups={heads.groups} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
               </th>
             )}
@@ -443,7 +472,7 @@ export function TableLayout(props: TableProps) {
             ))}
           </tr>
         </thead>
-        <tbody ref={windowed.body}>
+        <tbody ref={windowed.body} onClickCapture={picks?.clicked} onPointerDown={picks?.pressed}>
           {windowed.drawn}
           {adding && (
             <tr>
@@ -474,6 +503,11 @@ export function TableLayout(props: TableProps) {
                 {counted && !counted.whole ? 'at least ' : ''}
                 {count.toLocaleString()} {count === 1 ? what : many(what)}
               </span>
+              {(drawing.more ?? 0) > 0 && (
+                <span class="grid-count faint grid-more-bands">
+                  and {drawing.more} more {drawing.more === 1 ? 'group' : 'groups'}
+                </span>
+              )}
               {reads?.reading.error && <span class="grid-count faint grid-unread">{reads.reading.error}</span>}
               {/* Read a page at a time and gathered by no column, the pager stands at the table's foot, where it has more than one page; a band's beside its head. */}
               {size && pagesOf(count, size) > 1 && !drawing.bands.some((band) => band.headed) && (
@@ -499,7 +533,7 @@ export function TableLayout(props: TableProps) {
                   </td>
                 );
               })}
-              {adds && <td class="grid-adds" aria-hidden="true" />}
+              {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
               {pins((field, style) => <td key={field.name} class="grid-button" style={style} />)}
             </tr>
           )}
@@ -535,11 +569,12 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
   const inHand = useMemo(() => {
     if (reads) return new Map<string, { band: Band | null; rows: Row[] }>();
     const inOrder = (rows: Row[]) => (sort.length > 0 || !props.ordered ? sorted(rows, fields, sort) : rows);
-    if (gathered.all && by) return new Map(gathered.all.map((band) => [keyOf(band.key), { band, rows: inOrder(band.rows) }]));
+    if (gathered.all && by) return new Map(drawnBands(gathered.all).drawn.map((band) => [keyOf(band.key), { band, rows: inOrder(band.rows) }]));
     return new Map([[keyOf(null), { band: null, rows: inOrder(props.rows) }]]);
   }, [!!reads, props.rows, gathered.all, by, JSON.stringify(sort), order, props.ordered]);
   if (!reads) {
     return {
+      more: gathered.all && by ? drawnBands(gathered.all).more : 0,
       bands: [...inHand.entries()].map(([key, { band, rows }]) => ({ key, count: rows.length, open: !band || !gathered.folded.includes(band.key), headed: band !== null })),
       head: (key) => {
         const band = inHand.get(key)?.band;
@@ -553,9 +588,12 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
       },
     };
   }
+  // At most so many bands drawn, the rest counted at the foot with those the daemon did not say (card 1094).
+  const drawnSaid = bandsSaid ? drawnBands(bandsSaid) : null;
   return {
-    bands: bandsSaid
-      ? bandsSaid.map((band) => ({ key: keyOf(band.key), count: band.count, open: !folds.shut(band.key), headed: true }))
+    more: (drawnSaid?.more ?? 0) + (bandsSaid ? (counted?.more_bands ?? 0) : 0),
+    bands: drawnSaid
+      ? drawnSaid.drawn.map((band) => ({ key: keyOf(band.key), count: band.count, open: !folds.shut(band.key), headed: true }))
       : [{ key: keyOf(null), count: counted?.count ?? 0, open: true, headed: false }],
     head: (key) => {
       const said = bandsSaid?.find((one) => keyOf(one.key) === key);
@@ -886,9 +924,25 @@ function bandOf(key: string): string | null {
   return key.startsWith('=') ? key.slice(1) : null;
 }
 
-/** The way from a relation's cell to what it names, where it names a record that is there. */
+/** Whether a field names records: one (`record`) or several (`records`). */
+const relation = (field: Field): boolean => field.kind === 'record' || field.kind === 'records';
+
+/**
+ * Opens what a relation's cell names where the press was on one of them (`data-id` of its words, `table.tsx`): true
+ * where it opened one, so that the press does nothing else.
+ */
+function openedFrom(event: MouseEvent, field: Field, project: string, others: Named): boolean {
+  if (!relation(field)) return false;
+  const id = (event.target as Element).closest<HTMLElement>('.cell-linked .cell-names[data-id]')?.dataset.id;
+  if (!id) return false;
+  openNamed(project, field.of[0] ?? '', id, others[field.of[0] ?? '']?.rows);
+  return true;
+}
+
+/** The way from a relation's cell to what it names, where it names one record that is there: of several, each is pressed. */
 function OpensNamed({ project, field, value, named: others }: { project: string; field: Field; value: unknown; named: Named }) {
-  const one = named(field, value, others);
+  const all = field.kind === 'records' ? namedAll(field, value, others) : [];
+  const one = field.kind === 'records' ? (all.length === 1 ? all[0] : undefined) : named(field, value, others);
   // A page that whoever looks may not read is no link: what it is is not theirs to open.
   if (!one || one.gone || one.hidden) return null;
   const of = field.of[0] ?? '';

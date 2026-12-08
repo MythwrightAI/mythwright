@@ -5,6 +5,8 @@
    page draws of its records (`.table-body`) fills the row under its head. */
 .table-with { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; min-width: 0; }
 .table-main, .table-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+/* A table's path above its head (card 1112) takes its own height, the page the rest. */
+.table-main:has(> .sametab-trail) { grid-template-rows: auto minmax(0, 1fr); }
 /* The page beside the panel is as wide as its column and no wider: its head wraps there, and nothing of it lies under the panel. */
 .table-main > .split { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 /* In the panel the layout is a part of it, not a popover: no frame, and its lists as long as they are. */
@@ -22,7 +24,11 @@
 /* Its list (`views/tabledetails.tsx`), one column as Notion's view settings are: each group's heading over its lines, each
    line quiet, its drawing, its name and at its end how it is or what it opens, in the theme's greys. */
 .table-details { display: grid; gap: calc(10px * var(--density)); align-content: start; min-width: 0; }
-.tools-name { width: 100%; min-width: 0; height: calc(30px * var(--tall)); font-weight: 600; }
+/* The view's name at the top of the list reads as its name, Notion's way, and is renamed where it stands (card 1089):
+   no edge or ground of a field at rest, the pointer's grey over it, and a quiet ring while it is written in. */
+.tools-name, .tools-name:focus { width: 100%; min-width: 0; height: calc(30px * var(--tall)); padding: 0 6px; border: 0; border-radius: calc(6px * var(--round)); background: transparent; box-shadow: none; outline: none; color: var(--text); font-size: calc(15px * var(--size)); font-weight: 600; text-overflow: ellipsis; }
+.tools-name:hover { background: var(--bg2); }
+.tools-name:focus { background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .tools-group { display: grid; gap: 2px; min-width: 0; }
 .tools-heading { padding: 0 6px 2px; color: var(--faint); font-size: calc(11.5px * var(--size)); font-weight: 600; line-height: 1.4; }
 .table-details-lines.table-details-lines { display: grid; gap: 1px; justify-items: stretch; font-size: calc(13px * var(--size)); }

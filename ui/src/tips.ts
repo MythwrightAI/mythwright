@@ -19,6 +19,11 @@
 // its place. The ⋯ at the end of a row of a side panel is one: its tip lay
 // over the panel, and what it is called is for whoever hears it read out.
 //
+// What is under the pointer is also asked of the page once a frame as it
+// moves, and after a press: a control the browser sends no events to (a
+// disabled one, in the desktop window) or one that comes under a pointer at
+// rest is said by the client too, never by the system (card 1062).
+//
 // While something is carried (a tab, `workbench.tsx`), nothing is said
 // (`hushTips`): a tab's name was shown over the row it was carried along,
 // in the desktop window, where the pointer held by the tab still went
@@ -129,17 +134,21 @@ export function sayTitles(): void {
     if (!held) return;
     held.watch.disconnect();
     if (!held.on.hasAttribute('title')) held.on.setAttribute('title', held.says);
+    held.on.removeAttribute('data-title');
     held = null;
   };
   const take = (on: Element) => {
     const says = on.getAttribute('title') ?? '';
     on.removeAttribute('title');
+    // What it says stays readable on it while the tip says it (a reader, a check), where no system draws a tooltip from it.
+    on.setAttribute('data-title', says);
     // The view may say something else while the pointer is still here (a
     // button that changes what it does when pressed): that is taken too.
     const watch = new MutationObserver(() => {
       const now = on.getAttribute('title');
       if (now === null || !held) return;
       on.removeAttribute('title');
+      on.setAttribute('data-title', now);
       held.says = now;
       fill(on, now);
     });
@@ -159,13 +168,37 @@ export function sayTitles(): void {
         if (under && !under.hasAttribute('data-untipped') && under.getAttribute('title')) take(under);
       });
   };
+  // What is under the pointer, asked of the page where no event says it: a control the browser sends no pointer events
+  // to (a disabled one, in the desktop window's engine), or one that came to be under a pointer at rest (a sort's line
+  // moved up under it as the one over it went). Its title is taken as any other, or the system said it in its own
+  // tooltip, which the desktop window cut off at its edge (card 1062). Asked once a frame at most.
+  let asking = false;
+  const takeAt = () => {
+    asking = false;
+    if (hushed || !last) return;
+    const at = document.elementFromPoint(last.x, last.y);
+    if (!at || held?.on.contains(at)) return;
+    const on = at.closest('[title], [data-untipped]');
+    if (!on || on === held?.on || on.hasAttribute('data-untipped') || !on.getAttribute('title')) return;
+    letGo();
+    take(on);
+    resting = setTimeout(show, REST);
+  };
+  const ask = () => {
+    if (asking || typeof requestAnimationFrame !== 'function') return;
+    asking = true;
+    requestAnimationFrame(takeAt);
+  };
   document.addEventListener(
     'pointermove',
     (event) => {
-      if (hushed) last = { x: event.clientX, y: event.clientY };
+      last = { x: event.clientX, y: event.clientY };
+      if (!hushed && event.pointerType === 'mouse') ask();
     },
     true,
   );
+  // A press changes what is under a pointer that stays where it is: asked once what it changed is drawn.
+  document.addEventListener('click', () => requestAnimationFrame(ask), true);
   document.addEventListener('pointerover', (event) => {
     // A finger has nothing to rest: what it touches, it presses.
     if (hushed || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;

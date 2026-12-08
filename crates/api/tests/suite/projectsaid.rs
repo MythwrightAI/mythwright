@@ -25,7 +25,7 @@ async fn a_project_made_as_the_daemon_stopped_in_the_write_of_its_row_is_said_to
         _ = rig.send("/api/projects", json!({ "name": "Shop" })) => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the project is placed").await;
     rig.restart().await;
 
     let (_, projects) = rig.get("/api/projects").await;
@@ -46,7 +46,7 @@ async fn a_project_removed_as_the_daemon_stopped_after_the_write_of_its_row_is_s
         _ = rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None) => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the project is put in the Trash").await;
     rig.restart().await;
 
     let (_, projects) = rig.get("/api/projects").await;

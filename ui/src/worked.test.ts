@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filesOf, handedBack, headingsOf, isDocument, partsOf, sideBySide, statSaid } from './worked.ts';
+import { GIST_MOST, filesOf, gistOf, handedBackAll, headingsOf, isDocument, partsOf, picturesOf, sideBySide, statSaid } from './worked.ts';
 
 const PATCH = [
   'diff --git a/src/cart.ts b/src/cart.ts',
@@ -93,11 +93,39 @@ test('a hand-back is cut into its three parts, however each is headed, and one t
   assert.equal(partsOf('Before.\n## What I did\nA.\n## How I checked it\nB.\n## What is left\nC.'), null, 'words before the first part');
 });
 
-test('what was handed back is the last thing the round said on the card for its worker', () => {
-  const line = (seq: number, through: string | null, body = 'Done.') => ({ seq, topic: 'record.commented', actor: 'agent:shop-worker-1', who: 'shop-worker-1', ts: seq, data: { body, ...(through ? { through } : {}) } });
-  const lines = [line(1, 'std/asks'), line(2, null, 'A person said this.'), line(3, 'std/asks', 'Again.'), line(4, 'std/told')];
-  assert.equal(handedBack(lines)?.seq, 3);
-  assert.equal(handedBack([line(1, null)]), null);
+const said = (seq: number, through: string | null, body = 'Done.') => ({ seq, topic: 'record.commented', actor: 'agent:shop-worker-1', who: 'shop-worker-1', ts: seq * 1000, data: { body, ...(through ? { through } : {}) } });
+
+test('every hand-back is what a round said on the card for its worker, the latest first', () => {
+  const lines = [said(1, 'std/asks'), said(2, null, 'A person said this.'), said(3, 'std/asks', 'Again.'), said(4, 'std/told'), said(5, 'std/asks', '  ')];
+  assert.deepEqual(
+    handedBackAll(lines).map((one) => one.seq),
+    [3, 1],
+  );
+  assert.deepEqual(handedBackAll([said(1, null)]), []);
+});
+
+test('a hand-back is listed by the first thing it says it did, without the marks it was written with', () => {
+  assert.equal(gistOf('## What I did\n- **Added** the `cart`.\n- And more.\n## How I checked it\nRan it.\n## What is left\nNothing.'), 'Added the cart.');
+  assert.equal(gistOf('\n\n# Left it\nNo branch.'), 'Left it', 'one without its parts, by its first words');
+  assert.equal(gistOf(''), '');
+  const long = gistOf(`## What I did\n${'word '.repeat(60)}\n## How I checked it\nA.\n## What is left\nB.`);
+  assert.equal(long.length, GIST_MOST);
+  assert.ok(long.endsWith('…'));
+});
+
+test('the pictures of a hand-back are its worker’s attached since the one before it, the latest taking those since', () => {
+  const all = handedBackAll([said(1, 'std/asks'), said(5, 'std/asks')]);
+  const picture = (name: string, at: number, by = 'agent:shop-worker-1') => ({ name, at: at * 1000, by });
+  const pictures = [picture('first', 0.5), picture('second', 3), picture('since', 9), picture('theirs', 3, 'person:ada')];
+  assert.deepEqual(
+    picturesOf(all, 0, pictures).map((one) => one.name),
+    ['second', 'since'],
+  );
+  assert.deepEqual(
+    picturesOf(all, 1, pictures).map((one) => one.name),
+    ['first'],
+  );
+  assert.deepEqual(picturesOf(all, 2, pictures), []);
 });
 
 test('a document among the changes is a Markdown file there at the tip, and its outline is its headings outside code', () => {

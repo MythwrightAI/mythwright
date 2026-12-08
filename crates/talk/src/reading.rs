@@ -40,6 +40,7 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
         replies: row.get::<_, i64>(skip + 13)? as u32,
         // Read separately, for all the messages asked for at once.
         attachments: Vec::new(),
+        removed: Vec::new(),
     })
 }
 
@@ -52,8 +53,10 @@ impl Channels {
     pub(crate) async fn with_attached(&self, mut messages: Vec<Message>) -> Result<Vec<Message>> {
         let ids: Vec<String> = messages.iter().map(|message| message.id.clone()).collect();
         let mut found = self.attachments.of(&ids).await?;
+        let mut taken_off = self.removed_of(&ids).await?;
         for message in &mut messages {
             message.attachments = found.remove(&message.id).unwrap_or_default();
+            message.removed = taken_off.remove(&message.id).unwrap_or_default();
         }
         Ok(messages)
     }

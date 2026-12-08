@@ -157,6 +157,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .required("name", T::String, "the collection's name; a project's board is the one called `board`")
         .required("fields", T::Object, "what its records are made of: each field by its name, with what it holds")
         .within("fields", kernel::inside::FIELDS)
+        .arg("order", T::List, "the order its fields stand in, by name, as in `[title, rating, notes]`: what it names stands first, as named, and the rest by name after. A blueprint in JavaScript need not say it: the order its `fields` are written in is said for it. A table declared again stands in the order it is declared in, with the columns people added after")
         .arg("views", T::Object, "the ways it starts laid out: each by its name, with how its records are laid out and what that goes by")
         .within("views", kernel::inside::VIEWS)
         .arg("store", T::String, "where the records are kept: `local`, this installation's database (the default), `files`, one file a record in the project, `service`, a store service another blueprint hosts, `documents`, the Markdown files of a folder of the project as they are, or `mockups`, the folders of a folder of the project that each hold a page")
@@ -208,6 +209,8 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .arg("had", T::Int, "how many times the card had been moved when whoever moves it looked (`moved` of the card, its count): where it has been moved since, it is left where it is and nothing is said")
             .arg("uncounted", T::Bool, "it is sent back for something other than a verdict on its work, such as to be brought up to date: said with the move, and not counted among the times it was sent back")
             .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and the card is told what it was last sent back with")
+            .arg("closed_as", T::String, "moved to the board's last column, why it is closed: `completed` (said of none), `not planned` or `duplicate`; refused of a move anywhere else, where a card is open")
+            .arg("duplicate_of", T::String, "closed as a duplicate, the card of the board it duplicates")
             .capability("board:write")
             .output("status", "the column it is now in")
             .idempotent(),
@@ -218,7 +221,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
             let (note, through) = (text(&args, "note"), studio::board::Through { decided, had, uncounted, ..through(&cx) });
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
-            let moved = studio.board.moved(&id, &to, (None, note.as_deref(), give), cx.principal(), Some(&through), (None, None));
+            let closing = typed::closing::Closing::taken(&mut args.clone());
+            let moving = studio::board::Moving { note: note.as_deref(), give, closing: Some(&closing), ..Default::default() };
+            let moved = studio.board.moved(&id, &to, moving, cx.principal(), Some(&through), (None, None));
             Ok(item_value(&moved.await?))
         },
     );

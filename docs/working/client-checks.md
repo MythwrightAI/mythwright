@@ -73,8 +73,14 @@ are in `client.md`.
   `networked.mjs` (`droppedByNetwork`, `pageErrors`, `sendsAgain`: a request the browser dropped as the system said the
   network changed is no fault of the page's: not counted among the console's errors, and what a check sends
   for itself sent once more),
+  `drafted.mjs` (`draftDo`: Reset or Save for everyone of a view's draft, from its line, or from the menu of the … it is
+  folded into where the row has no room, card 1113),
   `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
-  turn and its handlers, loaded with `mw blueprint load`, for what a check sets up).
+  turn and its handlers, loaded with `mw blueprint load`, for what a check sets up),
+  `machine.mjs` (`mark`, `between`, `renderers`: how busy the machine was over a stretch a check measured, from the
+  system's own counts: its load against a quarter of its processors, how long some task waited for a processor, and how
+  long the processes measured waited to run; a figure the machine moves, as time between frames or processor time a
+  minute, is held only where the stretch was quiet and said otherwise with why, card 986. `QUIET=1` or `0` decides).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),
   `filled.mjs` (a page of tables fills its tab evenly), `apart.mjs` (the Members page's
   Agents tab and Settings by their boxes), `heads.mjs` (table heads keep their words whole), `joined.mjs` (each
@@ -207,6 +213,12 @@ part of itself; that one is not run alone.
   and its time, in the margin and the drawer, gone once let go and answered; one that fails says why
   with Try again, which asks again; a stopped one said at once to answer nobody; a card's Comments; a
   phone's width (`STANDIN`).
+- `turnstop.mjs` (card 715): Stop on an agent's turn in hand: on its line in a channel's list of agents at
+  work, beside Ask, asked first in a dialog that says what it does ("Stop maker's turn?"), Cancel
+  leaving the turn in hand; Stop turn calling it off, the channel saying "maker could not answer: Ada
+  called it off", the agent kept and the turn that waited begun; at 390 the line's Stop big enough to
+  touch and the dialog whole on the screen; Stop turn… in the agent's menu on the Agents page while it
+  works, and not once it does not (`STANDIN`).
 - `threadfold.mjs`: a thread of four folded in its margin card (its first, "1 more", the one naming
   her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
   of each other and the second moved down; kept after a reload; folded again by the command from the
@@ -232,7 +244,7 @@ part of itself; that one is not run alone.
   moving as it goes; a count from the terminal widening Attachments, and one widening Comments
   before History, it follows; with reduced motion it is never between; the tab chosen draws no
   line of its own and the mark is the words' colour, never the accent (card 811); one mark to every row of tabs and to the
-  rail; on the rail it slides from Channels to Packages and rests beside it, goes with the panel
+  rail; on the rail it slides from Channels to Extensions and rests beside it, goes with the panel
   and is beside Topics from its first frame after; the drawer and the rail again at a phone's width.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
   removing, the page read again with its reading of the workspaces dropped once its stream is up
@@ -288,7 +300,7 @@ part of itself; that one is not run alone.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
   across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
   channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
-- `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Packages, its tip
+- `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Extensions, its tip
   saying the dialog's keys; pressed, the panel with the caret in its box; hits listed by kind and
   place inside the panel, the kinds wrapping; Cards narrowing them; Enter and Down and Enter opening
   two in tabs while the list and the caret stay; the head's icon opening the dialog with the words
@@ -298,11 +310,13 @@ part of itself; that one is not run alone.
 - `filtered.mjs`: the search of everything held to filters typed among its words: each a chip
   under the box (its × takes it out of what was typed, the caret staying), and a word typed
   wrong found through the nearest with "Showing results for …" above what was found; phone width.
-- `foot.mjs`: the side panel foot and Help at the top right: Help's menu (opening downward, its
-  right edge at Help's, inside the window), What's new, the workspace menu, Settings, Log out.
+- `foot.mjs`: the side panel foot, and what Help at the top right offered, in System › Version since card 1116:
+  the dot on the rail's gear while a release is new, the Setup Guide, what to say in a report copied, What's new and
+  its notes, the way to support only where one is written; the workspace menu, System, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
 - `grouprow.mjs` (card 846): a channel group's name begins where the `#` of the channels in no group above it begins, and its fold box where theirs are, by the boxes of the text itself, at every size of text and density a look may say. Run it with `SCHEME=light` too (`grouprow-*.png`).
+- `groupmenu.mjs`: the ⋯ at the right of each group's head in the Channels panel (card 1109): shown when the shop's head is pointed at, at its right; its menu what the project's own does with it (New channel…, Rename…, Move to…, Move to Trash…); New channel… makes the channel the shop's, asking no workspace; Rename… asks the project's name; Move to… offers Studio beside it; Move to Trash… asks first; by the keyboard the head and Tab reach the ⋯, shown, and Enter opens the menu with the keyboard in it; Work, a group of one's own, offers New channel…, Rename… and Remove group saying its channels stay; somebody who may make channels and change no project is offered New channel… alone, and somebody who may do neither has no ⋯ on the shop while Work keeps its; at 390 the ⋯ stands in the head's room and its menu is inside the screen (`groupmenu-*.png`).
 - `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
   restored; four changes asked with each save's answer held back, every one still drawn as the
   answers come in one at a time.
@@ -338,7 +352,7 @@ part of itself; that one is not run alone.
 - `menukeys.mjs` (the owner, 2026-12-04): the menu of workspaces opened by its key with the keyboard on the workspace
   showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
   round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
-  (Ctrl, Shift and W) with Vim mode on, over Settings › Keys (`menukeys-*.png`). And (card 943) opened by the key, then
+  (Ctrl, Shift and W) with Vim mode on, over System › Hotkeys (`menukeys-*.png`). And (card 943) opened by the key, then
   Down three times, j and k: after each exactly one line drawn chosen, by computed outline or ground, the one with the
   keyboard; again with `:focus-visible` drawing nothing (the page's rules rewritten, the engine's ring put away), so
   only the menu's own mark shows it; and again with the pointer resting on another line (`menukeys-lit-*.png`).
@@ -366,12 +380,15 @@ part of itself; that one is not run alone.
 - `todobox.mjs` (card 958): each to-do's box on the middle of its first line, by element boxes (within a pixel): a short
   item, one that wraps and an empty one begun with Enter, the caret's line for that, at every size and density of
   `looks.ts`, in the writer and where the page is read by one who may not change it (`.prose-todo`) (`todobox-*.png`).
-- `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
+- `prreview.mjs` (cards 921, 1038): a card in review on a branch, its fleet of nobody, read as a pull request at the top
+  of its Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above its worker's
+  two hand-backs, each one line (the latest first, its words nowhere in Details), above its two files (each folded, one
+  new), above its own fields; the latest hand-back opened from the keyboard over the window in its three parts, the arrow
+  key stepping to the one before and Escape giving the keyboard back to its line; at 390 wide, in a page of its own, the
+  same opened over the whole screen with its words within it; a file opened to its change, unified and side by side, the
+  new file whole, the two commits and the branch; the hand-back said (not asked) in Comments; Approve moving it to done
+  and merging its branch into the project's (`prreview-*-<scheme>.png`, SCHEME).
 - `carddocument.mjs` (card 983): a card in review whose branch makes a long note and changes a README: the note opens Rendered, drawn as a page draws it (its tables as tables), with an outline of its headings that brings one into view; Changes shows its diff; the changed README is folded, opens at its Changes, and Rendered shows it as the branch has it (`carddocument-*-<scheme>.png`).
-  Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
-  handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
-  change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
-  Comments; Approve moving it to done and merging its branch into the project's (`prreview-*.png`).
 - `tablecards.mjs` (card 942): plain tables as cards where their own room is narrow (`views/cardable.tsx`): Shop's
   Environments page a table at 1280, cards beside the drawer at 1280 and at 760 and 390; its Blueprints page a table at
   1280 and 760 (its columns fit) and cards at 390; what was run on its page a table at 1280 and cards at 390; at every
@@ -456,7 +473,8 @@ part of itself; that one is not run alone.
   project's board with a + that unfolds it into its pages, each opening, its fold kept across a
   reading of the page, and a page with nothing under it last (card 1035), at 1280 and 390.
   `SCHEME=light` for the light pictures.
-- `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
+- `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder; New… offering Page… first (card 1110); its dialog asks only the name (and an environment where the project has them), with no "Laid out as", and each table is made as a table (card 1087).
+- `newpage.mjs` (card 1110): a folder's New… in a project's tree offering Page… first; its title asked with the caret in it, saying it is a document of the shop's Docs library shown in Plans; made, opened as its page with its writer and its title, and a line of Plans that opens it; in a project with no library and no wiki the sentence saying the page begins its wiki, the page made a line of its folder, and asked again saying it is a page of its wiki; at 390, by touch, the dialog inside the screen and the page made and opened (`newpage-*.png`).
 - `types.mjs` (card 865, G4): Save as type… from a table's Details, its page opened at `/resource/type:<name>`; Table of a type… from another group's New…, saying what it comes to first; that table's Details saying "Of the type", opening it; behind a version saved from a terminal, Update beside its name showing what changes; no request for an instance of an owner that is a type (`types-*.png`).
 - `tableremoved.mjs`: a table and a library removed into the Trash from the side panel, a table's settings and the Pages panel, behind a question; Undo, a refusal in the daemon's words, and nothing offered without `columns`.
 - `study.mjs`: a table of cards made as a person makes one, studied in a Study view (its answer
@@ -516,6 +534,15 @@ part of itself; that one is not run alone.
   again; held to 0.3.0 from the Filter, its two cards alone; gathered by Release, a band for it and one for the rest;
   from a card's Release, Go to release opens its page: "1 of 2 done", its cards under backlog and done, Planned, and
   Mark released with a day and a git tag, which the terminal reads back and the page says (`cardreleases-*.png`).
+- `queryline.mjs`: a line in the syntax of issue trackers' search typed in a board's search (card mythwright-36):
+  `is:open label:ui` and Enter makes a Status chip and a Labels chip, leaves the search empty, shows the cart and the
+  wheel alone and the draft's bar; `assignee:@me cart` holds it to the cart, keeping `cart` in the search; a column the
+  board has not is said as not read; pictured typed, read and not read at 1280 and 390 wide (`queryline-*.png`).
+- `cardclosed.mjs`: why a closed card was closed (card mythwright-36): two cards moved to Done from the terminal,
+  pictured with the first one's form at 1280 and 390 wide; a done card's Closed as offers Completed, Not planned and
+  Duplicate, Not planned saved is read back by the terminal and said on its face; another closed from the terminal as a
+  duplicate of the bell says Duplicate of shop-3 without the board being read again; opened again from the terminal the
+  first says nothing of it, and an open card's form has no Closed as (`cardclosed-*.png`).
 - `cardtypes.mjs`: a board's card types under Card types, the first line of the Board settings of its Tools panel, as
   GitHub lists issue types: the four that ship in order, each with its mark in a colour of its own, its name and its
   description; New type's form (name with the keyboard, description, colour) makes Epic,
@@ -543,6 +570,7 @@ part of itself; that one is not run alone.
   something), its cell red for a failure and amber for a warning by the view's own colours, and its
   Details… opening the drawer with the whole sentence; the warning is a process that keeps
   nothing, stopped by the daemon being started again.
+- `activitypage.mjs` (cards 1101, 1102, 1104, 1103): Activity's page as it is laid out, with sixty processes of Shop: its tabs (Processes, Recent runs, Log, History) a row of their own under its title, at its left, above the Processes card, and the workspace, Running and All on the title's line at its right; Members' tabs under its title too; the Processes card's left and right edges its own ground from its tools to its foot, painted, with no line of the page's darker ground where its table begins (card 1102); in a window 1,100 tall the card reaching within 32 px of its foot, its count and page controls held in sight at its bottom with the table at its top (card 1104); a process's Open opening its page in the drawer (card 1103), Activity still the tab and no tab more, the drawer's head offering Open in new tab, Down and Up taking it to the row after and back, Open in new tab opening it in a tab with the drawer put away, Ctrl and Open and the middle button opening a tab at once, and a run of Recent runs pressed peeked at in the drawer too; at 390 by touch the tabs under the title and inside the screen, and a process's Open opening its page with no drawer (`activitypage-*.png`). Run it with `SCHEME=light` too.
 - `processes.mjs` (cards 858, 859 C7, 901): Activity's Processes as one table, its tabs Processes,
   Recent runs, Log and History; its first view Processes, its columns beginning Name, Does and
   Blueprint, each row called for what it does (Shop's pipeline by its name, Build times, saying
@@ -570,7 +598,13 @@ part of itself; that one is not run alone.
   call opened into its child's steps, rows open as left when the tab is shown again), and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
-- `measured.mjs` (cards 948, 949): a project's Pipelines page has the switch Builds, tests and deploys, off; pressed, it is on and lists Builds, Test runs and Deploys; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; pressed again the switch is off and the row stays; at 390 px the switch is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
+- `fillruns.mjs` (card 1099): a pipeline's Runs in its drawer one table of what each round wrote, the filled table's
+  own columns first and then When, Wrote, Source and Actions; the latest round, which changed nothing, one quiet line;
+  the build said again Changed, its Seconds saying what it was before to whoever points at it, and its source; six
+  builds of one event a line with three under it and a line of three more, which opened shows all six; a round's Diff
+  opening what it wrote; a build said while it is open coming in first; at 1280 and 390 wide nothing over anything
+  else (`fillruns-*-<width>-<scheme>.png`).
+- `measured.mjs` (cards 948, 949, 1100): neither a project's Pipelines page's head nor its Insights page's holds a switch; the Pipelines table's New offers Builds, tests and deploys, and chosen, the table lists Builds, Test runs and Deploys and New offers them no more; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; the gear of Builds' row opens its details (its settings and contract), whose Take them away… asks first saying their rows stay, and taken away the rows are Paused, the row of Builds stays and New offers them again; at 390 px New's line for them is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
   trains and a pipeline of the project's own as rows, Name, Does and Blueprint first, each saying
@@ -629,6 +663,18 @@ part of itself; that one is not run alone.
   form, by its title listed in the picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on
   that opening the card with a way back, and the press doing the same; the empty review
   fields, in its Stages tab, saying what applies, the column's or by default.
+- `hiddenacross.mjs`: a card waiting on a card of another board that whoever reads it may not read (card 1119), at 1280
+  and 390 wide: Grace, given Shop alone, opens Shop's card waiting on Office's card and Shop's other; its Waits on lists
+  Shop's by its title and the other as "A card you cannot read", with nothing to press or remove and nothing of it in
+  the drawer, within the screen; she takes Shop's card out and saves, and Office's card is still waited on as the
+  terminal reads it.
+- `waitsacross.mjs`: a card waiting on a card of another project's board (card 1079), at 1280 and 390 wide: Shop's
+  card's Waits on offers Office's card as part of its title is typed, with its project beside it; chosen and saved, the
+  card waits on it as the terminal reads it, and opened again lists it by its title with its project beside it, within
+  the screen; Office's card says it blocks a card of other boards, Shop's, by its title and project, within the screen;
+  Office's card done by the terminal, Shop's, whose board moves a card freed to Ready, leaves Backlog on Shop's board as
+  it is looked at (the fleet takes it on from Ready at once), its history saying the bot moved it to Ready, and its
+  rules say so.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: its Filter opening the view's Filter on a
   condition of the column, gather, figures, freeze, hide, move, sort (the reader's draft of the
@@ -673,16 +719,17 @@ part of itself; that one is not run alone.
   columns given nothing that changes them, and the button all the same; a phone, where no button is held and the one
   scrolled to is whole and opens the drawer (`buttons-*.png`).
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing (a choice's Options
-  only, for its colours), its row's form every field as words with no Save and no Remove; a table said so from
+  only, for its colours), its row's properties each read as words, nothing to press, and no Remove (card 1131); a
+  table said so from
   its Details (Rows written by) is read-only at once and editable again when said back. Its rows are put in
   with `mw record add --override`, since the daemon refuses them to anybody but what keeps the table (card 785;
   so are `hued.mjs`', `tabsstay.mjs`', `toldtabs.mjs`' and `gitwork.mjs`').
 - `credited.mjs` (card 824): a row of Build times a pipeline filled says Created by and Last edited by
   `conductor · Build times` in its cells and its drawer's foot, never who set the pipeline up; its
   drawer reads every field as words (a choice its chip, the log's address a link, the long command
-  as wrapped text) with nothing to write in, no toolbar, Save or Remove; its history says
-  `conductor (Build times)`, and something said on it is kept; a note of a table people write is a
-  form as it always was; a phone (`credited-*.png`, `SCHEME` dark or light).
+  as wrapped text) with nothing to write in or press, no toolbar, Save or Remove; its history says
+  `conductor (Build times)`, and something said on it is kept; a note of a table people write has values
+  changed in place, Remove and no Save (card 1131); a phone (`credited-*.png`, `SCHEME` dark or light).
 - `scrollbar.mjs` (card 977): a wide table of 400 runs drawn as it is scrolled, its scrollbars drawn (`--hide-scrollbars`
   left off): the head's measured height said to the track (`--grid-head`); beside the head nothing of the scrollbar and
   just under it the thumb, at its top; scrolled down the head staying and the thumb come down; scrolled sideways the
@@ -693,6 +740,15 @@ part of itself; that one is not run alone.
   (`rowfound-sweep-*.png`), then held over the frozen cells too with nothing moving; another row opened taking the
   mark; a search that leaves it out said at the top of its form, Show it clearing it and the box; with less motion,
   marked at once and no sweep.
+- `rowschosen.mjs` (card 1091): a table of 450 notes, more than the window drawn. At 1280: a row's box shown where the
+  row is pointed at and on no other; pressed, its row chosen and every box shown; Shift with a press on a box chooses the
+  run, Ctrl with a press on a row's cell adds and takes a row, never opening the cell; Escape lets go. By the keys:
+  Shift and Space, Shift and Down twice, Ctrl and A, Escape. The head's box chooses all 450; Copy puts a line of heads and
+  450 lines on the clipboard; Export CSV writes 451 lines; Set… gives every row a column's value in one request to the
+  daemon and none a row; two rows deleted in one request, into the Trash, both back by Undo; Open each opens the first
+  chosen row's form with `1 of 2` and Next to the second. At 390 by touch: a finger resting on a row chooses it (held by
+  the protocol's touches until the bar says so), a tap chooses another, the head's box all, × lets go, and the bar is
+  inside the window (`rowschosen-*.png`).
 - `rowshade.mjs` (card 1024): a table of five interests, in dark and light, at 1280 and at a phone's 390: a row opened
   from its own table, and one pressed where the table is unfolded in the side panel (wide, a second one pressed with
   the table showing), each marks that row alone: the mark drawn by each of its cells, never the row's own (a table's
@@ -715,10 +771,15 @@ part of itself; that one is not run alone.
 - `hovering.mjs`: the board's table of three hundred cards crossed by the pointer one row a frame,
   with the factory quiet and with ten things a second happening in it (cards moved, messages
   posted), the browser four times slower: every row lit at the frame after the pointer got there;
-  with cards changing, no frame of the crossing over 100 ms and at most ten over 50; the cards
-  changed drawing again their own rows and those whose place they changed, never every row shown;
-  a change of the row pointed at painting no more than 2.5 ms a time the browser is slowed (each
-  row a painting of its own, `table.css`), and the first row's Status opened over the rows under
+  the crossing drawing nothing of the table again (neither it nor a row: a hover is the browser's);
+  the cards changed drawing again their own rows and those whose place they changed, never every
+  row shown; a change of the row pointed at painting no more than 60% of the script the same thread
+  ran at each move of the same crossing (each row a painting of its own, `table.css`: a quarter to a
+  third measured, all of it with the page painted at each move), a measure a busy machine moves on
+  both sides alike, and each thing that happened at most 60 ms of its script, both read as the
+  browser's thread time (card 986). Where the crossing was quiet (`machine.mjs`), a change painting
+  no more than 2.5 ms a time the browser is slowed, and with cards changing no frame of the crossing
+  over 100 ms and at most ten over 50; on a busy machine those are said with why and not held; and the first row's Status opened over the rows under
   it; and the page at rest with the agents' mark on it drawing nothing once it has breathed (card
   955). It says, from the browser's trace, the frames, the longest tasks and the time spent
   working out styles, laying out, painting and running script, at rest and per change of the row
@@ -727,10 +788,13 @@ part of itself; that one is not run alone.
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's
   renderer's processor time, and the frames the page draws in ten seconds, each held to `[rest]`
-  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956). Then each
+  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956). A wake is a
+  thread giving up its processor and woken again; the times the machine took one off a processor are
+  said apart. Wakes and frames are held always; processor time a minute only where its minutes were
+  quiet (`machine.mjs`), and on a busy machine said with why (card 986). Then each
   other page a person leaves open, a minute each by its address (the start page, a channel, a board
   laid out as a board, a project's table, Activity, the agents): what its renderer spends and the
-  frames it draws, the most of any held to `other_pages_ms` and `other_pages_frames`, a field that
+  frames it draws, the most of any held to `other_pages_ms`, `other_pages_frames` and `other_pages_wakes`, a field that
   opened with the keyboard let go of first and said (card 49). `PAGES=` and `PAGE_MINUTES=` choose.
   `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
@@ -786,7 +850,8 @@ part of itself; that one is not run alone.
 - `restrate-tabs.mjs`: the factory at rest as `restrate.mjs` has it, with its page showing a topic's
   page in its live room and the last four tabs it showed kept drawn and hidden, as the desktop window
   keeps them (card 972): the daemon's wakes and processor time a minute, what the page asked of it
-  by address, the renderer's processor time and the frames drawn at rest, held to `[rest]`.
+  by address, the renderer's processor time and wakes and the frames drawn at rest, held to `[rest]`
+  as `restrate.mjs` holds them (processor time where its minutes were quiet).
   `AWAKE=0` keeps no tab drawn, to set against; `PERIOD_PAGE=1` says when the daemon wakes. Linux
   only.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
@@ -803,8 +868,11 @@ part of itself; that one is not run alone.
   (frame times in a buffer that does not grow, at most twenty changes on their way, its process
   and the page's script under 2 GB), and it says the peak memory of each process under it.
 - `beside.mjs`: tables that sit beside a board, opened from its Details, column marks and their
-  menus.
-- `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited.
+  menus; a stage's row changed in place from a column's menu (card 1131), an action's switches kept as they are
+  turned and laid in the properties' value column, and the agents' row with a heading over each group of its
+  properties and its Holds said the usual, open by area in the cell's panel.
+- `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited; a row's Count changed in place in
+  its drawer, nothing written while it is typed and the fleet following it once Enter keeps it (card 1131).
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
   colours, a label picked in a card's drawer from those already on the board's cards.
 - `nested.mjs`: notes by period, each table naming the one above; private days.
@@ -845,11 +913,14 @@ part of itself; that one is not run alone.
 - `viewfilter.mjs`: a view's Filter and Sort as Notion has them, on a table of builds: Filter by Enter drops a dialog under itself, inside the window, the keyboard in its box; typing narrows the columns and Enter opens a new filter's editor; Escape gives the keyboard back to Filter. Builds only from today (a day is Today), then more than 3 points too ("and"), a chip pressed and changed to at most 2, words that contain "flaky" in any case and none, a choice any of passed, a tick checked, made today and not yesterday; each a chip of column, condition and value, taken away by its ×. Sort lists the columns, then a second sort moved first by the arrow on its handle and back by dragging it, the head of the column first sorted saying so, one chip for both; Save for everyone, and the same after a reload; a view saved with `only` shows what it showed, as a chip; the palette's Filter this view; a board filtered to a label and sorted, still in its columns; at 390 px the chips and the editor inside the screen (`viewfilter-*-dark.png`, `viewfilter-*-light.png`).
 - `boardsearch.mjs`: a board's own search and its Filter and Sort for the whole view: Ctrl+F goes to the box behind the magnifier; "cart" narrows every column, each count saying "n of m" and the page head "2 of 6 cards", the word marked on the faces; words of a card's details and its labels find it; Escape clears it. Filter holds the whole view to the label ui, then the kind Bug, each a chip, with the bar saying only the reader sees it and Reset and Save for everyone; saved, as it was after a reload, and kept as the view's `only`; a chip's × taken away and saved; Ready's own filter (Bug) then holds it to "1 of 2" on top. Sort newest first is a chip, and Reset puts it back. Grouped by label with a band folded, a search finding a card in it unfolds it; laid out as a table, the search narrows its rows. The rail's Search says the keys of the dialog, and Ctrl+K opens it (`boardsearch-*.png`).
 - `selectlook.mjs` (card 854): every select looks as the text field beside it: Activity's History, whose Who and What stand as tall as its search field, their tops and text level with it, at each size of text and density; and each select there, in an agent's setup and in the dialog that adds to a channel, against a field put beside it for the measure, the same height, border, corners, background, padding and size of text, with a small caret the page draws. Run it with `SCHEME=light` too (`selectlook-*.png`).
-- `viewtools.mjs`: a view's search, Filter and Sort in a row of their own under its tabs, by element boxes: directly under the tabs and on the left, Add card still at the right of the row of tabs and Analytics and Follow above; a filter set on Board (label ui, a change kept as the reader's draft) and a search typed there ("cart") are not on Table, and Table's own filter (label ops) is not on Board, each as it was after switching views and after a reload; a project's table (`stages`) has the same row, its search there and Filter dropping its panel down under it; a column hidden from its head brings the view's draft note at the right end of that row, its words over Reset and Save, over none of the row's own, and the table's head row does not move by a pixel as it comes or goes; a filter added from the dropdown puts its chip under the row and leaves the note where it stood; with the Tools panel open it stays at the narrower row's end while it has room there, and at 1000 px wide with the panel open (no room) it is a line of its own under the row; a list view of it searched in its own box narrows the list and not the table's view; Doing's head says nothing while nothing is at work or waiting, then "Paused" on a line of its own under the name, and "The worker is busy" once the bot gave the held stand-in worker a card; at 390 px the tabs, Add card, Search, Filter and Sort are apart and inside the screen, and Doing's sentence apart from its name and count (`viewtools-*-dark.png`, `viewtools-*-light.png`).
-- `tablenew.mjs` (card 885): a table's New on the row of its tools, as Notion's New: Builds, which people write, seen as a table, a chart, a calendar and a board, says New build at the row's right end on the line of Filter and Sort (their middles level) and at the same place in each, and the head has no other button for a new row; pressed on the table a row is written at its foot and Enter adds it, on the chart, the calendar and the board the name is asked at the top of what is laid out, with the keyboard, and Enter adds it, the head's count saying so each time; a filter set makes the view a draft whose note stands just before New build over none of the row's own; Runs, which its blueprint keeps, has no New; at 390 px New build is inside the screen and apart from the row's tools. Run it with `SCHEME=light` too (`tablenew-*.png`).
+- `viewtools.mjs`: a view's search, Filter and Sort in a row of their own under its tabs, by element boxes: directly under the tabs and on the left, Add card still at the right of the row of tabs and Analytics and Follow above; a filter set on Board (label ui, a change kept as the reader's draft) and a search typed there ("cart") are not on Table, and Table's own filter (label ops) is not on Board, each as it was after switching views and after a reload; a project's table (`stages`) has the same row, its search there and Filter dropping its panel down under it; a column hidden from its head brings the view's draft note at the right end of that row, its words, Reset and Save on one line (card 1113), over none of the row's own, and the table's head row does not move by a pixel as it comes or goes; a filter added from the dropdown puts its chip under the row and leaves the note where it stood; with the Tools panel open it stays at the narrower row's end, whole where it has room and else folded into a …, and at 840 px wide with the panel open (no room) it is the … on the row's line, nothing wrapped; a list view of it searched in its own box narrows the list and not the table's view; Doing's head says nothing while nothing is at work or waiting, then "Paused" on a line of its own under the name, and "The worker is busy" once the bot gave the held stand-in worker a card; at 390 px the tabs, Add card, Search, Filter and Sort are apart and inside the screen, and Doing's sentence apart from its name and count (`viewtools-*-dark.png`, `viewtools-*-light.png`).
+- `sortmenu.mjs` (card 1062): a view's Sort on the table of builds, at 1280 and 390 across with a mouse: with no sort, Sort opens `Sort by`, the columns, with no `Add a sort`; Seconds chosen, the sorts' panel under 340 px and as wide as what it holds, nothing of it cut; Add a sort's tip whole in the window; of two sorts the first taken away under a resting pointer, the remove that comes under it said in the client's tip, whole in the window, its title taken; the last taken away, `Sort by` again; Sort's tip at the window's left and the head's last button's at its right whole inside it (`sortmenu-*-<width>-<scheme>.png`).
 - `tablequiet.mjs` (card 877): a table's search, Filter and Sort as a chart's: a table of builds with a view laid out as a table and one as a chart, the row of tools on both the magnifier, Filter and Sort in the muted grey, drawn alike button for button (colour, ground, edge, size), the table's search no field until its magnifier is pressed; the box it opens has the keyboard, no edge and no ground, the magnifier in the words' colour, and "cart" narrows the rows to the two the daemon found; Escape clears it and puts it away, every row back; Ctrl+F from the table opens it again; Filter pointed at is the words' colour, and with a filter set stays so, Sort still muted. Run it with `SCHEME=light` too (`tablequiet-*.png`).
-- `tabletools.mjs`: the Tools panel beside a table: opened from the head's Tools button it slides in and takes room, the table wholly beside it and nothing over it; it stands from the top of the page's area to its foot, the head level with it and ending before it, the row of tabs over both, on a table, a list, a board and a library; it is one list with no tabs, the view's settings first (Layout, Property visibility, Filter, Sort, Group, Load limit, Conditional colour, Chart, Copy link to view), and no gear in the head; Aisle left out under Property visibility is gone from the table at once; the view's Filter dropdown holds it to those doing and its Sort orders them most points first (the column's head saying so) with the panel open; laid out as a list under Layout, the list is held and sorted the same, then a table again; read again, it is open on Chart at once with the rows as left; its close button gives the room back, the head has no Layout button, and opened again at its Layout line it has the ways to lay the view out; a table's Details in their groups (View settings, Table settings with Rename…, Save as type…, Edit properties, Automations and View archived rows, Data, Activity, Last edited; no Copy link but the view's), its Automations saying People write its rows and opening what declared it, and the palette's Details of this page opening the panel there; a board sorted by Created, descending, from its Sort with the panel open (a chip under its views), and its Details hold its settings, data, tables and tools, Add a column asking about the columns; a library's has its layout, and Details with no CSV; at a phone's width it has the screen as the drawer does, its Details whole there, and its way back puts it away (`tabletools-*.png`).
-- `toolslist.mjs`: the Tools panel's list walked by keys and by pointer: the palette's Details of this page opens it with the keyboard on the view's name, the arrows going line by line and stopping at the ends, Home and End; Enter on Filter opens it in the list's place with the way back at its head, Add a filter, a column typed and a value made a condition that holds the table and is the chip under the view at once (one state) and a draft ("Only you see these changes"); Escape back a step at a time, the keyboard on the line it came from, which says what is so; Sort by keys and Backspace back; Group, Layout and Edit properties (a column called something else, one added) by the pointer; Reset taking the draft away and the lines saying None; everything inside the panel, in dark and light; and on a phone the panel over the page, a filter made by touch in a part, its ways back (`toolslist-*.png`).
+- `tablenew.mjs` (card 885): a table's New on the row of its tools, as Notion's New: Builds, which people write, seen as a table, a chart, a calendar and a board, says New build at the row's right end, on the line of Filter and Sort (their middles level) where the row has them (a chart's are on its own bar, card 1060), and at the same place in each, and the head has no other button for a new row; pressed on the table a row is written at its foot and Enter adds it, on the chart, the calendar and the board the name is asked at the top of what is laid out, with the keyboard, and Enter adds it, the head's count saying so each time; a filter set makes the view a draft whose note stands just before New build over none of the row's own, one quiet line (card 1113: the lock, its words, Reset and Save for everyone, level and unwrapped, New build the row's one orange button), folded into a … just before New on the row's line at 1024 with the Tools panel open; Runs, which its blueprint keeps, has no New; at 390 px New build is inside the screen and apart from the row's tools, a draft there the … beside it whose menu says whose the changes are and offers Reset and Save for everyone, inside the screen. Run it with `SCHEME=light` too (`tablenew-*.png`).
+- `tablehead.mjs` (cards 1112, 1111, 1088, 1089): a table's page head. Nephilim has a table called nephilim, a table cast called Nephilim for people and a wide table of builds: each head says the table's name alone (Nephilim, Builds), never its project's before it, with the project as the path above it (Nephilim › Nephilim); a table named as its project, or called only what its project is called, counts and adds its rows as rows (`1 row`, `+ New row`), and its tab says the name once; Builds' name renamed in place in its head (card 1111): pressed, a field holding it chosen, as wide as what is written in it, Enter keeping it with the side panel and the tab following, Escape leaving it, reached by the keyboard and Enter, kept by leaving it, emptied called its name again, and nothing to press for whoever may not rename it; the + that adds a column in sight at the wide table's right edge with nothing over it, scrolled across to its start, middle and end, and pressed opening Add a column (card 1088); the view's name at the top of its Settings read as its name, with no edge nor ground of a field and in its weight, renamed in place there and its tab following (card 1089); at 390 px by touch the path and the head inside the screen, the name whole, the + in sight scrolled to the start and the end, and the view's name with no edge of a field (`tablehead-*.png`). Run it with `SCHEME=light` too.
+- `tablequiet.mjs` (card 877): a table's search, Filter and Sort as a chart's: a table of builds with a view laid out as a table and one as a chart, the table's row of tools the magnifier, Filter and Sort in the muted grey, and the chart's row none of them, its Filter and magnifier on its own bar and no Sort (card 1060), the table's search no field until its magnifier is pressed; the box it opens has the keyboard, no edge and no ground, the magnifier in the words' colour, and "cart" narrows the rows to the two the daemon found; Escape clears it and puts it away, every row back; Ctrl+F from the table opens it again; Filter pointed at is the words' colour, and with a filter set stays so, Sort still muted. Run it with `SCHEME=light` too (`tablequiet-*.png`).
+- `tabletools.mjs`: the Tools panel beside a table: opened from the head's Tools button it slides in and takes room, the table wholly beside it and nothing over it; it stands from the top of the page's area to its foot, the head level with it and ending before it, the row of tabs over both, on a table, a list, a board and a library; it is one list with no tabs, headed Settings as the gear's tip says and called so to whoever hears it (the panel Page settings, its list Settings, Details nowhere), the view's settings first (Layout, Property visibility, Filter, Sort, Group, Load limit, Conditional colour, Chart, Copy link to view), and no gear in the head; Aisle left out under Property visibility is gone from the table at once; the view's Filter dropdown holds it to those doing and its Sort orders them most points first (the column's head saying so) with the panel open; laid out as a list under Layout, the list is held and sorted the same, then a table again; read again, it is open on Chart at once with the rows as left; its close button gives the room back, the head has no Layout button, and opened again at its Layout line it has the ways to lay the view out; a table's Details in their groups (View settings, Table settings with Rename…, Save as type…, Edit properties, Automations and View archived rows, Data, Activity, Last edited; no Copy link but the view's), its Automations saying People write its rows and opening what declared it, and the palette's Settings of this page opening the panel there; a board sorted by Created, descending, from its Sort with the panel open (a chip under its views), and its Details hold its settings, data, tables and tools, Add a column asking about the columns; a library's has its layout, and Details with no CSV; at a phone's width it has the screen as the drawer does, its Details whole there, and its way back puts it away (`tabletools-*.png`).
+- `toolslist.mjs`: the Tools panel's list walked by keys and by pointer: the palette's Settings of this page opens it with the keyboard on the view's name, the arrows going line by line and stopping at the ends, Home and End; Enter on Filter opens it in the list's place with the way back at its head, Add a filter, a column typed and a value made a condition that holds the table and is the chip under the view at once (one state) and a draft ("Only you see these changes"); Escape back a step at a time, the keyboard on the line it came from, which says what is so; Sort by keys and Backspace back; Group, Layout and Edit properties (a column called something else, one added) by the pointer; Reset taking the draft away and the lines saying None; everything inside the panel, in dark and light; and on a phone the panel over the page, a filter made by touch in a part, its ways back (`toolslist-*.png`).
 - `paged.mjs`: a view read a page at a time (`paging.ts`, `views/pagedrows.tsx`, `views/pagesize.tsx`, `views/boardpages.tsx`): a table of six thousand runs whose view says nothing paged at 50 with no draft, every reading held inside the page; Off in the Tools panel kept as nought and read a window at a time as it is scrolled, never whole; Default there saying nothing again; the control beside the pager by the pointer (75) and the keys (100, the keyboard on it again), a number typed and Off; the reader's own setting (Rows per page) worn at once by a view that says nothing; no pager on a table of fewer rows than a page; a row added from page one of two brought into view on the second; a row opened by its address over the table, the table turned to its page and the row marked (card 976); 50 a page chosen, a draft; Next and Previous by their buttons and by Alt and Page Down or Page Up, each page from its top and read inside its ends; the page's number typed (card 878): a small field with no edge at rest, 37 and Enter going to page 37 from its top and read inside its ends, 500, 0, "ten" and 2.5 going nowhere, Escape letting a half typed number go, 120 the last with Next closed, 1 the first again (`paged-2-typed-*.png`, `SCHEME=light` too); saved for everyone and read again at page one; words searched for going back to page one; a board laid out as a table paged, and its columns not until the view says 25: the board read with each column's first 25, the long column's next pages read by the rank of their first card by the button and by the keys from a card; a card added while a column shows page 2 and ranked onto page 1 not shown there, and one placed among page 2's cards shown in its place, the column counting both; and on a phone the pager in the window, a page turned and a size chosen by touch (`paged-*.png`). `ROWS=<n>` and `CARDS=<n>` set how many. A check of a table drawn as it is scrolled turns pages off first for who looks (`scripts/unpaged.mjs`).
 - `heldby.mjs`: who has a card while the fleet's stand-in agents work it: "Being worked by" on its face (after a reload too), in its form under Assigned to and from `mw board holding`, then "Its command is running" while a command of the review stage holds it, then "In review with", then neither once done; the worker named on it in its Comments, two faces on its face and "2 members are here", which opens to each marked as which; a face's foot (the assignee's line with their face first and whoever else is here after them, who has it, labels) each line 6px apart scaled by the density, at compact and roomy, and on a phone; a card given to the same worker and talked on by nobody has its face in the same place, which opens the worker and not the card.
 - `chained.mjs`: a card waiting on people in turn, each told once by the fleet.
@@ -876,7 +947,11 @@ part of itself; that one is not run alone.
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; the start's screen going as a slight fade of about
   300 ms, easing out (its first half fainter than a straight line's), nothing under it animated meanwhile (card 938);
-  with less movement asked for, a shorter fade of about 120 ms, never a cut (`booting-*-<scheme>.png`).
+  with less movement asked for, a shorter fade of about 120 ms, never a cut (`booting-*-<scheme>.png`). Each fade is
+  read by the screen's own animation, from the page's start on its timeline: its timing, when it began and ended, its
+  opacity at each step of its time, and the screen taken away only once it ended; the frames drawn meanwhile are held
+  never to go the wrong way but not counted on, since a busy machine may draw none of a 260 ms fade; the wave's three
+  moments are taken with its strokes held at those times of its own timeline, not by the clock (card 986).
 - `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
   the library beside it and never under it, its line marked, the drawer's head with no name of its own and Open in new
   tab, no gear of the page's; Public switched on there kept, its title changed in its path the library's line's, words
@@ -885,6 +960,19 @@ part of itself; that one is not run alone.
   middle button on a line opening the tab at once; laid out as a table, Open in the row's own words (not in capitals)
   opening the drawer, the row marked; a row of a table that is no page keeping its form
   (`docpeek-*-<scheme>.png`).
+- `rowpage.mjs` (card 1114): a row's page: a row of a table people write opened from its Open in the drawer beside
+  its table, its properties over its page and the table never under the drawer; words typed in its page saved as the
+  row's `page` and kept in it; Open in new tab opening the row as a page of its own, more typed there and saved, its
+  address `/shop/nephilim/<id>`; read again (a reload), the tab showing both; the row's address opened at 390 wide with
+  the page within the screen, and once in the light (`rowpage-*-<width>-<scheme>.png`).
+- `rowprops.mjs` (card 1131): a row's properties changed in place, with no Save: the line of a row whose page says
+  something carrying the page's mark, and only it; the other row opened in the drawer, its properties over its page,
+  its group's heading over its fields; a number, a choice, a list, a switch, a day, somebody, a row of another table and
+  words over a line each changed in place and kept in the row as it is left (the words not before); Escape leaving a
+  value as it was with the drawer open; its title emptied refused, said and put back; read again, each as it was left;
+  a row of a table that asks somebody of every row made from `+ New` without Save, held in the drawer saying what it
+  still has to say and made the moment somebody is chosen, the drawer then the row with its page; the row's tab at 390
+  wide with every value within the screen, and once in the light (`rowprops-*-<width>-<scheme>.png`).
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
@@ -899,14 +987,17 @@ part of itself; that one is not run alone.
   by the gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big
   and as far in, as tall; the panel's on the page title's line, the drawer's just under the page's action row, card 995); a
   channel's gear (`oneside-*-<scheme>.png`).
-- `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
-  settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
+- `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone, New the table's beside its
+  filter, sort and search (card 1100); the gear's panel View settings, Pipelines (New pipeline that fills a table, Smart
+  connect…, and Builds, tests and deploys and Telemetry… while they are off), Pin and Activity; its Layout a graph and a table
   again; what it makes, and a row, opening in the drawer as the panel gives way (`pipelinesettings-*-<scheme>.png`).
 - `buttoncols.mjs` (card 882): a button column of three (an icon, an icon and words, words) set in their cells in every
   row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
   buttons added to, moved, removed and saved; its heading hidden and shown; one pressed from `mw record press`; the
-  Pipelines page's Actions two icons under a whole heading, Pause pressed on a row showing Resume with a play icon
-  there, and Pause again pressed (`buttoncols-*-<scheme>.png`).
+  Pipelines page's Actions three icons (Sync now, Pause, the gear of its details, card 1100) under a whole heading,
+  Pause pressed on a row showing Resume with a play icon
+  there, and Pause again pressed; every icon alone quiet (card 1098: the theme's muted ink, no border and no ground at
+  rest, a ground pointed at, the keyboard's ring reached by Tab) (`buttoncols-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
@@ -1035,7 +1126,8 @@ part of itself; that one is not run alone.
   screen with a dissolve, a hover swapping the button to another variant, an overlay opened from a
   link and closed from a button in it, a flow named; a destination that is no screen refused in its
   sentence by the client and by the daemon, nothing written; the connection drawn, its end dragged
-  onto another frame and that undone. Then the flow played at a phone's size: the button hovered
+  onto another frame, with the canvas drawn again half way by an agent saving another screen, and the drop landing all
+  the same (card 985), and that undone. Then the flow played at a phone's size: the button hovered
   (drawn as the other variant, and back as it is left) and tapped through to the second screen, back
   by Backspace, the overlay closed from inside it and from its backdrop; a node matched by its id
   tweened by smart animate, its box measured half way between where it was and where it goes; the
@@ -1165,7 +1257,8 @@ part of itself; that one is not run alone.
   over the box counting agents while none is at work (card 876), everybody listed at the Tools
   panel's Channel; messages, threads, pastes; runs `sidefolds.mjs` (the side
   panel folded by its button and by Ctrl and backslash, and the keys listed),
-  `attaching.mjs` (what waits to go a small square each, a file by its kind and its name said
+  `attaching.mjs` (what waits to go a small square each, in the box under what is written and over nothing said,
+  the list kept at its newest message (card 1128), a file by its kind and its name said
   where it is pointed at; Send on the accent's ground; no edge or ground to the box on a phone: card
   896), `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
@@ -1195,6 +1288,12 @@ part of itself; that one is not run alone.
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
   waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
   a card named in it, a name in its Comments); a press outside starts afresh.
+- `docscode.mjs` (card 1066): a file of code read in the Docs tab of the Tools panel: a JavaScript file
+  of 4,007 lines and a Rust file, each drawn by the file tab's editor, read only and with line numbers,
+  its keywords, strings and comments each in the theme's colour for it (none the text's own), only a
+  window of the long one drawn; a plain text with nothing coloured; the key that finds, pressed on the
+  channel, opening no bar in the panel; at 1280 and 390 wide, in the dark and the light, the code
+  inside the panel with nothing over it (`docscode-{js,rs}-{1280,390}-{dark,light}.png`).
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab; added from the menu under Add a document,
   found by the search (a library document by its record, never again as its file), the second by the keys.
 - `pinned.mjs`: tabs pinned to a channel's Tools panel: the + always there, reached by keys and
@@ -1202,6 +1301,7 @@ part of itself; that one is not run alone.
   on a second page), the shop's board for everyone (marked as the channel's, who pinned it); Nell,
   in the light theme, has the channel's and not Ada's, no For everyone, hides it, brings it back
   from Hidden from you and hides it again; Ada unpins it for everybody; a phone's width.
+- `pinpicker.mjs`: Pin to another channel's picker (card 1107): from a board's Settings › Pin it opens over the page with the keyboard in its box, each channel of the board's workspace once, by name, with For me and For everyone on its line and none of another workspace's; typed into it narrows, Right and Enter pin for everyone and say so, the keyboard back on the line that opened it; a choice pressed pins, Escape pins nothing; the Activity page's tab menu lists the side panel's workspace's channels first and Studio's after a rule, Other workspaces, each saying its workspace; at 390 across it is inside the screen, every line whole, and a choice tapped pins (`pinpicker-*.png`).
 - `savedpinned.mjs`: a message saved and pinned (card 707): Nell saves one from its hover actions
   (the bookmark filled) and another by keys (Tab to the newest, k, s), finds both under Saved at
   the head of her inbox and from the bell's Saved line, opens one in its thread from there, and
@@ -1216,6 +1316,12 @@ part of itself; that one is not run alone.
   from there and is taken off there; at a phone's width the bookmark is a finger's size inside the
   screen and a touch takes the message off, which her other page follows.
 - `posted.mjs`: a project file posted in a channel as that file, and a copy added to a project.
+- `unattached.mjs` (card 1067): a project's file a message names moved to the Trash by `mw file remove`, which
+  says first which message attaches it; the message's chip saying In the Trash, with Restore, and no link; the copy
+  of another message taken off by Remove from this message in its More actions menu, the message then saying what was
+  removed and by whom; the Tools panel's Files drawing the gone file as gone with Restore and no link, and Remove
+  from this message on its line; at 1280 and 390 wide, nothing over anything else
+  (`unattached-{gone,menu,message,panel,removed}-{1280,390}.png`).
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
 - `discussed.mjs`: a channel's agents talking things over in a thread (Discussions…).
@@ -1242,14 +1348,13 @@ part of itself; that one is not run alone.
 - `inbox.mjs`: the inbox place on the rail, its grey dot while anything waits (no number, never the
   accent), its lines (conversations written to her, one raised in a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.
-- `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
+- `bell.mjs`: the bell at the top right, after the program's mark and with no Help (card 1116), with no Split and nothing of either at the
   side panel's foot: its orange dot (the theme's `--unread`, no number) and its name as two
   mentions arrive, and a told line
   counted on the rail's inbox alone; its log dropping down inside the window without opening
   anything, the latest mention first, by keys (arrows, Home, End, Escape giving the bell the
   keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
-  waits in another workspace as a dot and a line that shows it; Open the inbox; Help's menu
-  downward; at a phone's width.
+  waits in another workspace as a dot and a line that shows it; Open the inbox; at a phone's width.
 - `notices.mjs`: the bell lists notices, the inbox what waits: the empty log saying what rings as
   it ships and that card moves ring once chosen; turned on from a terminal, a card added from a
   terminal one short line on the bell of whoever works in its project, pressed opening the card on
@@ -1260,6 +1365,9 @@ part of itself; that one is not run alone.
 - `synced.mjs` (cards 821 and 822): a file kept in sync: Smart connect… with Keep in sync approved (its When it syncs offered, When I press Sync now unless another is chosen), saying the table is kept in sync and its Pipelines row saying `data/customers.csv → Clients`, On; the file changed and the row's Sync now pressed, the drawer's Writes coming to ~1 changed and Diff › showing Barbara added and Ada's age 36 → 40; the drawer saying plainly whose the rows are and what a change made there becomes; the drawer's Change… setting it to sync When the file changes, its row saying so and the file changed coming to a round by itself whose Runs line says As the file changed; changed again to every hour, the drawer saying Every hour and when next; half the table gone from the file and the drawer's Sync now pressed, A round waits for you opening the rows to take away, Take them away coming to −2 removed; Restore in that round's diff putting Grace back; Pause saying Paused in the drawer and the row, Sync now not to be pressed; the table's Automations naming the process that keeps it, Clients, and nothing else (card 904); the drawer's boxes at three widths; the page never read again (`synced-*.png`).
 - `connect.mjs` (card 808): smart connect, a CSV from this computer made a table once from the contract the stand-in agent (`cli-standin`, `STANDIN`) proposes: the Pipelines page's Smart connect… opening the drawer, the file put in `imports/` and chosen; Connect followed to Waits for you to approve it, with the file in a line, its columns and kinds, who proposed it and what it changed of the guess, the contract as text; a change that does not check refused in its sentence; Approve coming to Made clients: 3 rows added, 2 values left out, each left out with its row and why; Open clients showing its rows; the table's Automations naming what made it, Clients, and nothing else (card 904), pressed to open its page on its Runs; the table's columns in the contract's order, its bold title column the file's first (Name, not Email); that page's boxes at three widths; on a phone, the inbox line opening what came of it, nothing crowded or sideways; the page never read again (`connect-*.png`).
 - `fedby.mjs` (card 805): a project's pipelines that fill a table: the insights example's Build times and Merge trains set from a terminal and filled by a script (`--from gate.sh`); the Pipelines page listing both as rows of its table (what each does, `build.ran → Build times`, source with the event, the key, the script and the device, what it fills, On, today, the contract's version), a row opened in the drawer with its four steps (the event, the key, the script and the device; reads; the contract's version and fields; rows added and changed), no Sync now for an event; Merge trains' Diff › with each field's was and now, Runs listing both rounds and the first's diff; Pause (said in the drawer and the row; a build said meanwhile writes nothing) and Resume; Edit refused in a sentence, then saved as version 2, which the row says; the table's Automations naming the process that fills it, Build times, and nothing else nor of other tables (card 904), pressed to open that process's page on its Runs (in the table's place, `sametab.mjs` holds the path), its tab called Build times and nothing of its blueprint or key, its Steps tab saying each step laid out by what it does, its Triggers naming `build.ran` and no hole and its path `Shop › Build times › Build times` (card 928), a run of what it heard drawn with its steps as boxes as std/fill lays them out (one not run hollow) and its row step opened to what it Received; the page never read again; its boxes at three widths and a phone's (`fedby-*.png`).
+- `trainsdated.mjs` (card 1093): the insights example's Merge trains filled by three trains said with their times as dates; the table opens newest first by Landed, as its contract's view says, each Landed a date with its time in the reader's zone (`Dec 7, 2026, 6:17 PM`) and each title when in words; sorted up from Landed's head, the oldest first, by when and not by the words; at 1280 and 390 wide, nothing scrolling sideways (`trainsdated-*.png`).
+- `groupedtext.mjs` (card 1094): the insights example's Build times filled by builds said with their branch and over a hundred with a run each; Group offering Branch and Run (text columns) and not Title; gathered by Branch, a band for each branch in order with its count and those of none last as `No Branch`; gathered by Run, the first band r-001 and the foot counting the bands not drawn, `and 5 more groups`; at 1280 and 390 wide, nothing scrolling sideways (`groupedtext-*.png`).
+- `relationopen.mjs` (card 1096): the insights example's Merge trains filled by a train of one card and one of two; the Cards cell of one card has the arrow (`Go to Hang the sign`) where pointed at, that of two none; a card pressed in a cell opens on its board in the table's place (the window's tabs as many, Merge trains gone), its drawer at Details; Comments shown there, the arrow pressed opens its card at Details; the train opened, its Details say Cards as two links each with the arrow, one pressed opens its card at Details; at 1280 and 390 wide, nothing scrolling sideways (`relationopen-*.png`).
 - `automations.mjs` (card 158): the Automations panel one list (card 970: the line of what fills the table and each automation alike, each opening its controls, then New automation, no headings and nothing said of none), holding its place as it is read (card 912: what feeds the table and its automations held back by the page's routes and released in turn, the list, the line of what feeds it and New automation where they stood at first draw, by their boxes); an automation made by hand from an empty Automations panel, as the owner's example: a table the insights example's Build times pipeline fills from a script's `build.ran` said with a key (its panel naming the process that fills it, Build times, and nothing else, card 904), New automation (When comes to match, an inbox message to me), a condition Seconds > 1200 by the filter's editor with the sentence and the words following it, nothing to set on a table a blueprint keeps, Try it on a row (the newest does not match, another chosen does, nobody told), saved and on; a build over it told once in the inbox, from the bot, opening the row; one under it none; a second one more; when it last acted opening that row; switched off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by keys alone; the page never read again; its boxes at three widths; the bot's page listing them and opening the table's panel; a member who may not change records reading them with no switch, Edit or New automation (`automations-*.png`).
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
@@ -1302,6 +1410,38 @@ part of itself; that one is not run alone.
   from the terminal bringing the first row in and the table opened with it; the key refused another topic; Mill's
   New… offering Insights, its line put and its guide opened, and offering it no more after; at a phone's width
   nothing over anything else nor sideways (`insights-*-<scheme>.png`).
+- `spacedsettings.mjs` (card 1058): Shop in Ada's workspace and Mill in Nephilim's, a key for scripts made in each and
+  one naming no project; Settings › Credentials of Ada's listing Shop's key and not Mill's, and the key of no project
+  under a small Factory heading; of Nephilim, Mill's and not Shop's, and the Factory one; a key made from Settings in
+  Nephilim listed there and not in Ada's; at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
+  (`spacedsettings-*-<width>-<scheme>.png`).
+- `telemetrypanel.mjs` (card 951 O5, card 1100): no Telemetry in Shop's Pipelines page's head; the table's New offering
+  Telemetry…, whose dialog switches it on and shows the key once with Copy, the three addresses at the factory as the
+  page reached it and the lines an exporter is given; Spans, Metrics and Logs then rows, and New offering it no more;
+  loaded again, the gear of Spans' row opening its details with no key in the page, only that one is out, and its
+  contract; a span sent with the key to the address shown a row of Spans, which the details' Spans opens; Withdraw
+  there asking first, saying the key stops working at once; switched off, the next span refused, the rows Paused and
+  New offering it again; the dialog and the details on and off at 1280 and 390 wide, dark and light, nothing over
+  anything else nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
+- `servicekeys.mjs` (card 1121, O7): Shop's telemetry on; the details of Spans' row saying under Service keys that the
+  project's key sends as any service, and listing none; New service key… refusing `unknown_service:java` as it is
+  typed, then Make for checkout showing its key once with Copy and its exporter's lines with `OTEL_SERVICE_NAME`;
+  Done leaving the key nowhere in the page and checkout listed, by Ada, never used; a span sent as checkout taken and
+  the list then saying last used, one as payments refused; Withdraw asking first that the project's key goes on, then
+  the row gone and the next span refused; shown and asked at 1280 and 390 wide, dark and light, nothing over anything
+  else nor sideways (`servicekeys-*-<width>-<scheme>.png`).
+- `redactionpanel.mjs` (card 1122, O8): Shop's telemetry on and its environment keeping a secret; a log sent with the
+  secret and an email a row with both masked; the details of Spans' row saying Redaction with every pattern on, the
+  project's own secrets always masked, and the last request of Logs masked 1 secret and 1 email, nothing of what in the
+  page; Emails turned off, only `user.id` kept and hashed, saved and said so by the daemon; the next log keeping its
+  email and masking the secret, Logs' line following as its row is laid; loaded again as saved; at 1280 wide light and
+  390 dark, nothing over anything else nor sideways (`redactionpanel-*-<width>-<scheme>.png`).
+- `capturedpanel.mjs` (card 1120, O6): Shop's telemetry on; a log sent before capture is on not kept, the details of
+  Spans' row saying under Captured exports Nothing kept, capture off, and that what is kept carries what an application
+  sent; switched on for 3 days and saved, said so by the daemon; the next log kept, the part saying how much and since
+  when as its row is laid; Download Logs saving `shop-logs.jsonl`, one line, the request with its body; Read again
+  saying it read 1 request as 1 event once the daemon says it is done; at 1280 wide light and 390 dark, nothing over
+  anything else nor sideways (`capturedpanel-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;
@@ -1322,7 +1462,8 @@ part of itself; that one is not run alone.
 - `typedalone.mjs`: a library's document typed in without pause for several save delays, a pause ending on a space,
   every save held on its way to the daemon and back (card 847): no chooser ever, one save on its way at a time,
   several sent, everything typed kept in the file; then two people typing at once at the end of the same line: both
-  pages with the words of both, kept, and no chooser on either (`typedalone-*-<scheme>.png`).
+  pages with the words of both, kept, and no chooser on either (`typedalone-*-<scheme>.png`). `CPU_SLOW=4`, eight at
+  once on two processors, is how a loaded gate ran it: the page behind a save lost its words (card 1005).
 - `calendarday.mjs`: a calendar's day by the boxes (card 838): today's number in its circle, and on it and on a day of
   two rows the first entry 7 pixels under the number, the second 3 under the first, in Compact, Balanced and Roomy
   (`calendarday-<scheme>.png`).
@@ -1348,6 +1489,7 @@ part of itself; that one is not run alone.
 - `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.
+- `takeasked.mjs`: an agent's take of what a person applied, told in their inbox: approved on its line's page, the instance taking the agent's version and still applied by the person; a later one declined with why on a phone, nothing moving and the agent shown why; the part's boxes at three widths and a phone's, the buttons a finger's size.
 - `cardtalk.mjs`: the factory's assistant named on a card in its Comments, offered as answering when named; its typing line while it works, its answer as its comment, said to follow the card; answered without naming, it moves the card with the factory's command and says so, the card in doing and its History saying the assistant moved it; Stop says `@assistant stop` and nobody follows; replies: its answer under what asked it, Reply under a comment opens a box given the keyboard, a reply is drawn under its comment as replied, the assistant named in a reply answers in that thread, told to stop there, and five replies fold the earlier two behind `2 more replies`, which unfolds them oldest first.
 - `cardmembers.mjs`: a card's Members in its Details, no tab of their own: under its fields and headed as they are, nobody on it, then an agent of the project added by part of its name and Enter, the card's form not saved by it; made a reviewer here and set to answer only when named, the card waiting in review for a person is reviewed at once with it seated, its line saying it has the card in its review; its name opens it in the drawer with the line back to the card's Details, which goes back with the Members in sight; it approves, the card is done and its History says who brought it on and set what; how many are on it in their head; the tabs' counts, each within its tab's box and Comments counted live; at the drawer's usual width and a phone's, every tab's name whole, in sight or reached by scrolling the row, the one showing whole in sight, the last too once chosen; on a phone the Members within the drawer.
 - `tagged.mjs`: somebody named with @ on a card, a record or in a topic's reply, told in their inbox; a name drawn as a mention, with who it is on hover and focus; a page somebody follows, changed, as one line of their inbox.
@@ -1369,10 +1511,10 @@ part of itself; that one is not run alone.
 - `keysgrid.mjs`: a table of three hundred rows by keys alone: Tab stopping once at it, the arrows and h, j, k and l cell by cell wearing the ring, Tab and Shift and Tab round the rows; Enter changing a cell and Escape leaving it as it was with the keyboard on it, F2 and Enter keeping what was written, Tab from a cell being changed keeping it and going on; Ctrl and Enter opening the row and Escape back on the cell; j past the rows drawn going on row by row as they are drawn, a window drawn; with Vim on, j and l the table's; dark and light, and at 390 px.
 - `keysmenus.mjs`: every menu, picker and dialog found on the main pages (the start with Channels, Resources, a board, Topics with a page, Settings): each button that says it opens one (`aria-haspopup`) and those that open dialogs by name (New channel, New group, New project, a page's icon and cover), reached by Tab from its pane (a page's tools by Alt and F10 from its words), opened by Enter (a view's tab by Shift and F10), holding the keyboard under the arrows, a letter going to a line of a menu and Tab staying in a dialog, and Escape closing it with the keyboard given back; the palette, the search, the shortcuts, a line's menu, a block's (Ctrl and /) and a card's Give (`a`) by their keys; fails naming each that cannot; dark, light and at 390 px.
 - `keystree.mjs`: the side panel's tree by keys alone: one line tabbed to, every line with its level and those that fold whether they are unfolded; j, k and the arrows line by line, Home, End, `g g` and G to the ends; letters typed going to the name they begin (`gar`, then `sh`), the tree's own letters going on with a name while one does; l unfolding and going in, h going up and folding; Enter opening a board and `o` another beside it in a split; Shift and F10 opening a line's menu with the keyboard in it, a letter going to its line, Escape giving the keyboard back; with Vim on, j, G and `g g` the tree's; dark and light, and at 390 px.
-- `palette.mjs`: every action a command (`commands.ts`): Ctrl, Shift and P opens the palette of commands, apart from Search everything; "bold" finds Bold first with its keys, and Enter on words chosen in a page's text makes them bold; Bold first again as run lately; nothing found said; the keys the client had before still heard (Ctrl and K both ways, the shortcuts with Ctrl, Shift and /, listed from the keymap, Ctrl, Shift and J or K, Alt and 2, 5 and 1, Ctrl and \\ both ways, Ctrl and Page Down and Up, the slash to the composer and a slash typed there a slash); Settings › Keys reached from the palette, Search everything given Ctrl, Alt and K by pressing them, heard at once and Ctrl and K no more, Italic given Ctrl and B said as a clash with both lines marked, the terminal's `keymap` reading what was kept, and after a reload and in another browser the keys the same; the keymap written as JSON refused in the daemon's sentence; at 390 px the palette and Settings › Keys with nothing over anything else; pictures dark and light.
+- `palette.mjs`: every action a command (`commands.ts`): Ctrl, Shift and P opens the palette of commands, apart from Search everything; "bold" finds Bold first with its keys, and Enter on words chosen in a page's text makes them bold; Bold first again as run lately; nothing found said; the keys the client had before still heard (Ctrl and K both ways, the shortcuts with Ctrl, Shift and /, listed from the keymap, Ctrl, Shift and J or K, Alt and 2, 5 and 1, Ctrl and \\ both ways, Ctrl and Page Down and Up, the slash to the composer and a slash typed there a slash); System › Hotkeys reached from the palette, Search everything given Ctrl, Alt and K by pressing them, heard at once and Ctrl and K no more, Italic given Ctrl and B said as a clash with both lines marked, the terminal's `keymap` reading what was kept, and after a reload and in another browser the keys the same; the keymap written as JSON refused in the daemon's sentence; at 390 px the palette and System › Hotkeys with nothing over anything else; pictures dark and light.
 - `runcode.mjs`: running a page's blocks of code, off until turned on: off, a topic with blocks has no Run anywhere and the terminal's `code` says it is off; turned on in Settings › Code blocks (the runners listed, cuda said to have no compiler here); a python and a C block each run behind the wall with their output and how they ended under them; the python block changed says its run was of the text before, and Ctrl, Shift and Enter runs it again as it is now; a `while True` block stopped at its ten seconds with a sentence; cuda has no Run and says why when No Run is pressed; light, and at 390 px dark and light, each block's place inside the window; turned off from the terminal, the Runs go and the command is not offered. Skips, saying so, where the system holds no wall.
 - `hiddentests.mjs`: a block's hidden tests (card 750): a challenge whose fence says `tests=rate`, running blocks on from the terminal; for whoever may change the page its tests folded under the block as Tests (hidden), none kept yet, written and saved there; Run saying one of three hidden tests passed with what the two that failed said and nothing of the tests' source under it; the block made right as it is written and run by Ctrl, Shift and Enter, all three; tests that print nothing of their own failed with the assertion's message, the traceback's line of them said as hidden; somebody who may only read shown no tests, their page never asking for them; light, and at 390 px dark and light, the block's tests and run inside the window. Skips, saying so, where the system holds no wall.
-- `vim.mjs`: Vim mode, off until turned on: off, `j` in a topic's editor types a j and there is no status line; turned on in Settings › Keys and said on by the terminal's `keymap vim`; in the editor `dw`, `3j`, `ciw` with a word typed, `u` and Ctrl and R, `/` to find, `v` and `l l` choosing three letters that Ctrl and B makes bold and nothing else, `yy p` with the cursor on the copy; Escape in Insert mode leaving the topic's drawer open and Escape in Normal mode closing it; outside the editor j and k moving the page, G and `g g` to its foot and top, Ctrl, Shift and J still moving it, `:` opening the commands; in the message box `b` and `dw`, and Enter in Normal mode sending; Visual Line in light; at 390 px the status line inside the window, dark and light; turned off from the terminal, `j` types a j again.
+- `vim.mjs`: Vim mode, off until turned on: off, `j` in a topic's editor types a j and there is no status line; turned on in System › Hotkeys and said on by the terminal's `keymap vim`; in the editor `dw`, `3j`, `ciw` with a word typed, `u` and Ctrl and R, `/` to find, `v` and `l l` choosing three letters that Ctrl and B makes bold and nothing else, `yy p` with the cursor on the copy; Escape in Insert mode leaving the topic's drawer open and Escape in Normal mode closing it; outside the editor j and k moving the page, G and `g g` to its foot and top, Ctrl, Shift and J still moving it, `:` opening the commands; in the message box `b` and `dw`, and Enter in Normal mode sending; Visual Line in light; at 390 px the status line inside the window, dark and light; turned off from the terminal, `j` types a j again.
 - `pageicons.mjs`: a page's own icon: the plain page's until one is chosen, in the colour of the text; a project's wiki saying no project in its line and saying it where pointed at; a page holding pages showing the box that folds it and its icon after it, pointed at or not, the box a plus folded and a minus unfolded, opening no picker; a page holding none showing no box, its icon under the other's in the next column, the tree one tree; the icon pressed in the tree opening its picker under it, a star chosen there drawn in the tree, the tab and the open page's head; Add icon above the title shown only where the head is pointed at, opening the picker at Emoji; an icon of the set found on Icons and chosen in the theme's blue, then an emoji from the large icon, each in the tree, the tab and the head by the boxes; Remove bringing back the plain page's; one given by `page icon` shown with nothing read again, in the colour of the text; Chevrons chosen in Settings: a page holding pages showing its icon, the chevron while its line is pointed at, the chevron unfolding and folding it turned down while unfolded, still chevrons after a reload, and Boxes chosen again bringing the boxes back, after a reload too; at a phone's width the box and the icon, nothing over anything and the picker wholly in the window; pictures dark and light.
 - `topicpage.mjs`: a topic as a page: a tracked question as a thread (its post over its replies, written in place, no tabs; its status by its title opening Details, a thread's drawer Details and History alone; Add post; answered, closed, a reply's address in view with no drawer) and an untracked topic as an article (no tab row; the gear opening the drawer at Details, a status set there shown as a badge by the title and pressed opening Details; summary, post; replies two deep in Comments, counted; the gear and the drawer's tabs by keyboard, the tab last open kept; History counted, two revisions compared; sub-pages; a reply's address, `#comments/r-<n>` and `#talk/r-<n>`, opening Comments at it marked and in view, the topic alone with no drawer; Comments on a phone).
 - `wikipage.mjs`: a wiki page and the addresses that open it; an inbox line opening the drawer at Comments at a reply.
@@ -1384,11 +1526,14 @@ part of itself; that one is not run alone.
 - `reading.mjs`: a long article read as a paper, at 1440 and a phone's width: a table (headings, rules, right-aligned figures, a pipe and bold in cells, a footnote marker, its link to a page followed), five diagrams (a wide flowchart, a state diagram laid sideways, a gantt of eight weeks, a pie, a mind map of seven branches) each inside its column with its words at 10.5px or more, the gantt scrolling in its box with the edge that has more marked and opened whole by Open and by pressing it, the pie's slices told apart and from the page, the mind map's box fitted to it; Contents in view after 3000px, the section marked; Linked from with the three pages of a series gathered into one folded line that unfolds; Edit and Save after a letter typed and taken back keeping the post byte for byte, the table in the editor as its text; Aa's Typeface Serif on the article's words and headings, kept after a reload and on the phone, Sans again; nothing over anything else, nothing fetched elsewhere. Run it with `LOOK` and `SCHEME=light` too.
 - `charts.mjs`: a table seen as a chart by whoever reads it: a topic's table of four ways to share load (Throughput, p99 and Dropped % in three units) shows its Chart button only on pointing at it; pressed, the chart takes the table's place, a panel per unit and a legend of three, the bars of Dropped % as tall as 0.52, 0.65, 0.08 and 0.08 are to each other on one baseline (by their boxes), and pointing at one says `0.52` as written; as lines a line in each panel; on a log scale the points as far apart as their logarithms, ruled at powers of ten; in full screen the same controls change it to bars there, taller, the box the window's height; Table puts the table back and the choice holds over Chart again and a reload, nothing written into the topic; at a phone's width the chart inside the screen; a document being written has the button under its table and draws a bar per aisle there, its file unchanged; and the stock table's Tools panel has a Chart line with a bar per choice in its declared order, as tall as how many rows chose it, which changes as a row is changed beside it (`charts-*.png`).
 - `chartview.mjs`: a view laid out as a chart (Notion's chart view): a table of builds (a day, the time it began written beside it as `6:00:00 PM CET`, seconds, kind and result) whose second view is laid out as a Chart from Details under Layout, the reader's draft, first guessed as points of Seconds over the dates; Time of day chosen as Began, coloured by Result; the x axis ruled in times a person reads (an hour, a day), a point for every build, the leftmost the earliest (Nov 22 at 9 AM); a legend headed Result with passed and failed in two colours, neither the accent; pointing at the slowest point says its title, when it began, its seconds and its result, inside the window, and pressing it opens the row; Save for everyone keeps the view as a chart with what it draws, as it is after the page is read again, the other view still a table; a table of more rows than a page reads whole (`ROWS`, 5,100) with a chart view its blueprint declares read a window at a time and never whole, 2,000 points, the latest rightmost, and the chart saying it was drawn from the most recent 2,000; at 390px the chart inside the screen and nothing over anything (`chartview-*.png`).
-- `chartbar.mjs` (card 990): a chart's bar on the table of builds `chartzoom.mjs` draws: shown with the pointer over the chart and not away, at its top centre (within 2 px) over no point nor the plot, reached by Shift+Tab from the plot (shown then too), Zoom in's tooltip `Zoom in (+)` and the log scale's `(Shift+L)`; Zoom in zooms both axes (fewer points), Zoom out puts both back, the x axis alone and Zoom in zooms Date alone, Reset puts it back; on the plot `y` then `=` zooms Y alone, `0` ends it, `b` both; `p` makes a drag pan, the point under the pointer following it 100 px (within 3), no box drawn; Copy gives the heads `Name,Date,Seconds (passed),Seconds (failed)` and a line a point in range; `s` makes a box choose points, the head saying `N chosen`, the rest under half opacity, nothing zoomed, Copy giving those alone, Escape letting them go and Copy then giving all 24; the log scale drawn and in the view's draft (`log: true`), and back; `failed` hidden by its legend button (only the passed points drawn), unchecked in the bar's Series menu, shown again from it; a PNG and an SVG saved, named `Seconds.png`/`.svg`, the SVG with no classes and the theme's colours written on it; `f` puts it in full screen, taller, Escape out; no fading where less motion is asked for; at 390 px the bar folded to Zoom in, Zoom out, Reset and More, shown with nothing hovering, it and its menu inside the screen, nothing over anything (`chartbar-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `chartlines.mjs` (card 1097): a table filled by a pipeline whose contract says its views, the rest rates of four trains said as `rest.measured` with a key that may say only that (the daemon alone, with a page open, and two pages each): it opens at By train, the contract's first view, a band for each train holding its four figures (`t130 4` … `t133 4`); Over time, laid out as a chart by the contract, a line for each thing measured (`daemon`, `daemon-with-a-page`, `page`), each line's path joining every point of its own (4, 4 and 8 points, 3, 3 and 7 joins) over the others' rows between them, the legend naming each; at 1280 and at 390 px the page inside the screen and nothing of the chart over anything (`chartlines-<width>-*.png`).
+- `chartbar.mjs` (card 990): a chart's bar on the table of builds `chartzoom.mjs` draws: shown with the pointer over the chart and not away, at its top centre (within 2 px) over no point nor the plot, reached by Shift+Tab from the plot (shown then too), Zoom in's tooltip `Zoom in (+)` and the log scale's `(Shift+L)`; Zoom in zooms both axes (fewer points), Zoom out puts both back, the x axis alone and Zoom in zooms Date alone, Reset puts it back; on the plot `y` then `=` zooms Y alone, `0` ends it, `b` both; `p` makes a drag pan, the point under the pointer following it 100 px (within 3), no box drawn; Copy gives the heads `Name,Date,Seconds (passed),Seconds (failed)` and a line a point in range; `s` makes a box choose points, the head saying `N chosen`, the rest under half opacity, nothing zoomed, Copy giving those alone, Escape letting them go and Copy then giving all 24; the log scale drawn and in the view's draft (`log: true`), and back; `failed` hidden by its legend button (only the passed points drawn), unchecked in the bar's Series menu, shown again from it; a PNG and an SVG saved, named `Seconds.png`/`.svg`, the SVG with no classes and the theme's colours written on it; `f` puts it in full screen, taller, Escape out; no fading where less motion is asked for; at 390 px the bar folded to Zoom in, Zoom out, Reset and More, then the view's Filter and Search (card 1060), shown with nothing hovering, it and its menu inside the screen, nothing over anything (`chartbar-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `chartlevel.mjs` (card 1060): a chart's zoom said and set, on the table of builds `chartbar.mjs` draws: beside Zoom out a box saying `100%`, named `Zoom, 100 percent`; it follows Zoom in (`150%`), the zoom-in key (`225%`), a box drawn and the y axis alone, and Reset brings it back to `100%`; typed `300` and Enter zooms (`300%`), `999%` and Escape puts back `300%`, a word is said wrong, `100%` and Enter is no zoom; the wheel over it a notch up `150%`, two `225%`, one down `150%`, the page not scrolled; the line that says what it is zoomed to, pressed, offers Date from and to as dates and times and Y from and to as numbers: `500` to `100` said in a sentence and nothing zoomed, Y `75` to `150` with the dates emptied zooming Y there and the x axis to all of it (`100%`), dates typed zooming Date there, Escape leaving it as it was; in full screen the bar's middle within 2 px of Exit full screen's and clear of it, at 1280 and 390; at 390 the box and the ranges inside the screen; on a chart view of builds counted by kind, no row of filter, sort and search and no Sort anywhere, Filter and Search on the chart's bar, a filter of `install` from there a chip under the bar and over the chart and the installs' bar alone, `install` searched the same, Escape all three again; *Bars in order* Value, high to low drawing `install,build,check` and Axis `build,check,install`; and a chart view saved with a sort keeping it (`chartlevel-*-<width>-<scheme>.png`).
 - `chartzoom.mjs` (card 879): a chart's tip only near a mark, and zooming into a range: a table of builds seen as points of Seconds over the days, as counted bars and as a line; over empty plot nothing is said, a point says its row eight pixels from its middle and nothing twenty away; the keyboard on the plot goes from the earliest build to the last (End) and Enter opens its row; a box dragged over the plot zooms it, the head saying Zoomed, the y axis ruled anew, fewer points on the plot and the marks settling in by their opacity (not where less motion is asked for); a double-click and Reset zoom each put it back; Ctrl and the wheel zooms the x axis round the pointer (the head Zoomed along Date alone, the y axis as it was, the point under the pointer within 2 px of where it was, the page not moved, no settling), out a notch the same, Shift and the wheel pans it (the point going left), a plain wheel let go to the page and changing nothing, Reset putting the x axis back and Shift and the wheel then let go too (card 989); Keep range keeps it with the view's draft (`y_from`, `y_to`, `x_from`, `x_to`), said Held, as it is after the page is read again; the chart's Range under Layout showing those ends (the x axis's as times), Auto letting them go, and Y from 75 to 150 ruling the axis from 75 to 150, only the builds between on the plot; a bar says its count pointed at and nothing between two or above; Ctrl and the wheel over the kinds zooms to the two nearest the pointer (`check`, `install`), never fewer, and out again to all three; along a line the crosshair anywhere over the plot and nothing over the y axis's words; at 390 px the held head inside the screen and nothing over anything (`chartzoom-*-<scheme>.png`). Run it with `SCHEME=light` too.
 - `condcolour.mjs`: a view's conditional colour (Notion's): a table of builds (seconds, result, host) with a table, a list and a board by result; from Details, Conditional colour says None and opens a part saying nothing is coloured; Add a rule, Result typed and chosen, failed ticked and Red chosen colours each failed build's row red at once, the reader's draft; a second rule, Seconds > 300 typed, colouring the Seconds cell amber, colours each slow build's cell and no other; a red row says `Row coloured red: Result is failed` and an amber cell `Seconds coloured amber: Seconds > 300` in their accessible descriptions, a plain row nothing; the part lists the two in order; a third rule (Seconds > 100, blue) colours only the rows the first left, moved up to the first by its arrow colours the failed slow builds blue, and taken away leaves them red; in dark and in light the red, amber and plain grounds three, none the accent, each scheme's own, the words reading on them at 4.5 to 1 or more; a rule's line opened by Enter and left by Escape, the keyboard back on it; Save for everyone keeps the two rules with the view in order, and read again the page colours the same with no draft; the list's lines and the board's cards (a slow failed card saying both rules, its Seconds amber) coloured by their views' rules, and a card of the project's board by its view's; at 390px the rows coloured and the part opened by touch inside the screen with nothing over anything (`condcolour-*.png`).
 - `fullscreen.mjs`: a view (a page that counts) as a figure in a topic's article, Open larger and Full screen under it beside its caption; opened larger in a dialog, whose Full screen Escape leaves with the dialog staying; Full screen from the article, left by Exit full screen and by Escape: the client's box in full screen (`document.fullscreenElement`), its frame and the page inside the viewport's size, the page's background behind it, Exit full screen small in the corner and given the keyboard, none shown from the moment full screen is left, the frame's sandbox `allow-scripts` and no `allow`, and the page the same one throughout (a number it drew once is unchanged, its count went on), back as tall as it was; a diagram's Full screen filling the screen, pressing it opening nothing, and back at its size; a channel's view and the tools panel's the same. Run it with `LOOK` and `SCHEME=light` too.
 - `history.mjs`: a topic written in place, its typing kept with the drawer opened and put away, saving itself; History's revisions in the drawer (reached by the keyboard from the gear, counted), two compared with the words added marked, one restored, `#history` and `#history/<n>`; a question's thread with its post read and Edit at its head, its summary by its small Edit and its history in its drawer (no Comments there), calling its post Post; a reader with no Edit or Restore. Run it with `SCHEME=light` and a `LOOK` too.
+- `chosentogether.mjs`: a page written with others where both changed one line (card 1063): Ada types in two paragraphs with her saves held, an agent's whole text changes one of them, she chooses Theirs there and keeps her own words in the other; Nell then opens the page and it shows what Ada's shows word for word, nothing twice, and the daemon keeps that; a summary removed on Ada's page goes from both and from the daemon, the article as it was. `SAVES_SAID=1` prints what Ada's page sends (`chosentogether-*-<scheme>.png`).
 - `together.mjs`: a topic's page written by two people at once (Ada and Nell, each in a browser of their own): each head with the other's face in a colour of its own, saying who; Nell's caret in Ada's article flagged with her name, at the end of the line she put it on, and her chosen words marked; what Nell types arriving in Ada's article, Ada's the same element; both typing at once at the same place coming to the same text on both pages with both their words; an agent's whole text from a terminal put together with both, and kept; the daemon stopped and started again in the middle, Ada's typing after arriving in Nell's page and kept. Run it with `SCHEME=light` too.
 - `diagramfit.mjs`: a topic's article with a diagram 1.36 times as wide as the reading column and
   one 4.4 times, read (the page told its reader may not write) and written in place, at 1440 and
@@ -1403,8 +1548,9 @@ part of itself; that one is not run alone.
 - `pagewords.mjs`: words anywhere on a topic's page taking comments: words of its References with the bar over them offering Comment alone, the comment marked by the browser's highlights and its card beside them in the margin; a table cell's words by Ctrl, Alt and M; an info box row's by Comment, its card clear of the box; three cards in the margin; each marked after a reload and after a line is put in above by another door; at 390px the card in the drawer's Comments. Run it with `SCHEME=light` too.
 - `commenttool.mjs`: Comment at the end of the tools line under a topic's title: with words chosen in the article, a card for them begun (as `comment.add`); with nothing chosen, the drawer open at Comments with its box given the keyboard; the same at 390px, the card in the drawer. Run it with `SCHEME=light` too.
 - `quietwriting.mjs`: writing quiets the frame (`quietwriting.ts`, card 925): read and scrolled, the tabs and the rail
-  whole; typed in a page, both faded by their computed opacity, the root marked `data-quiet`, nothing under them moved
-  by its box; back as the pointer moves, as Escape is pressed and as the drawer's button is pressed; with the drawer open
+  whole; typed in a page with the side panel open, the tabs faded by their computed opacity and the rail and the side
+  panel whole (card 1115), and with the side panel put away the rail faded with the tabs, the root marked `data-quiet`,
+  nothing under them moved by its box, at 1280 and at 390 (where the rail goes with the side panel); back as the pointer moves, as Escape is pressed and as the drawer's button is pressed; with the drawer open
   the frame fading and never the drawer; typing in the palette fading nothing; with less motion, gone in the next frame
   and back at once; with *While writing* kept as Keep them, nothing faded; Ctrl, Alt and `\` hiding the rail, its room
   taken, kept across a reload, Alt and 2 still showing Pages, and the palette's *Show or hide the rail* bringing it back,
@@ -1443,6 +1589,15 @@ part of itself; that one is not run alone.
   long string cut on its line, whole on hover; Down, Right and Left moving, unfolding and folding as the side panel's;
   Copy giving the JSON; Tree kept across a reload, and Raw showing the text as before (`jsonview-*-<scheme>.png`). Run
   it with `SCHEME=light` too.
+- `copyas.mjs`: Copy as JSON, YAML, TOML, XML or CSV beside a value shown Raw or as a tree (`views/jsonview.tsx`,
+  `copyas.ts`, card 1084): a run whose one step said an event for each of a list of rows, its step opened from the
+  graph, at 1280 and 390 wide; Copy alone still giving the JSON; the menu beside it opened by the keys (Tab to it,
+  Enter, Down, a letter, End, Escape back to what opened it, the drawer left open) and by the pointer; each form copied
+  and read off the clipboard and well formed (the JSON parsing to the value, YAML and TOML as `copyas.ts` writes them,
+  TOML saying it leaves out the key that is null, the XML with one root, `value`, by the browser's own parser); CSV
+  offered disabled for an object with why under its name and as its tip, and pressed copying nothing; for what the
+  step gave, a list of rows, CSV copying them under the expected header and TOML disabled with why; the menu inside
+  the window under what opened it (`copyas-*-<width>-<scheme>.png`).
 - `secretsplace.mjs`: secrets found where they are wanted (card 939): an agent's line in the Agents list saying Needs a
   key with Set for a secret nobody set, set there and gone, its value never on the page; a project's menu line Secrets
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer
@@ -1450,12 +1605,50 @@ part of itself; that one is not run alone.
   project needs a key and what names it; the palette's Open secrets opening the factory's Secrets and Add a secret
   asking for one at `/settings/secrets`; Settings' list of its sections at the left whose Secrets shows that section
   alone (card 984) (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
-- `settingsnav.mjs` (card 984): Settings as Notion's are: its sections listed down the left under Account, Workspace,
-  Security and This machine, the first shown alone at the right of the list by their boxes, and no row of links across
-  the top; Secrets pressed shown alone and marked, the address `/settings/secrets`; `/settings/devices` opening there;
+- `settingsnav.mjs` (card 984): System (Settings until card 1116) as Notion's Settings are: its sections listed down
+  the left under Account, Workspace, Security, This machine and Version, the first shown alone at the right of the list
+  by their boxes, and no row of links across the top; Secrets pressed shown alone and marked, the address
+  `/system/secrets`; `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
-  the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
-  scrolling sideways (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
+  the list does not name; at 600 px the list put away for a menu over the section, choosing Hotkeys showing it, nothing
+  scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the
+  chosen one's, 14 px wide and 7 px from its name and level with it, every name and every mark at one line; and at
+  390 the menu with the chosen section's mark before it, changing with it, inside the screen
+  (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `hotkeys.mjs` (card 1118): System's Keys is called Hotkeys: the list names Hotkeys and no Keys, its head Hotkeys
+  with its line, at `/system/hotkeys`; `/settings/keys` and `/system/keys` from before opening it, the bar then saying
+  `/system/hotkeys`; the palette's Open System at Hotkeys opening it; at 390 the menu saying Hotkeys, inside the
+  screen, nothing over anything (`hotkeys-*.png`).
+- `system.mjs` (card 1116): the page the rail's gear opens is System: the gear's tip, its title and its tab say so,
+  at `/system`; its groups Account, Workspace, Security, This machine and Version; Version shows the version, where it
+  runs, its data folder, the extensions installed, What's new with View all releases, the guides (one pressed opening
+  the page about the program at it) and what to say in a report; no ? at the top right; the palette's Open System at
+  Version opening it; `/settings` and `/settings/devices` from before opening System, the bar then saying
+  `/system/devices`; at 390 Version inside the screen, nothing over anything, nothing sideways (`system-*.png`).
+- `zonelist.mjs` (card 1117): System › Time's list of zones: the zone chosen marked by its ground alone, no border or
+  rule down its left; Tab from the box puts the keyboard on the first zone, its mark square and inside its line and the
+  list; at 1280 and 390 (`zonelist-*.png`).
+- `triggersform.mjs` (card 1092): a pipeline's triggers read plainly: Shop's row Nightly release (every hour) opened in
+  the drawer heads its properties Name, Pipeline, Runs, Every, Handed to it, with no Branch, Column or At and no On or
+  With; Runs says Every… and, pressed in place, offers By hand, As a branch moves, As a card comes to a column, Every…,
+  At a time of day, its tip what sets the pipeline off; changed in place to At a time of day (card 1131), At shown with
+  its tip saying the project's zone; at
+  390 the same inside the screen, nothing over anything (`triggersform-*.png`).
+- `chatabout.mjs` (card 1105): Chat about this… in a table's Tools panel: a group Chat just after Pin with its one line;
+  pressed, a part headed Chat listing the channels Ada may write in, the table's project's first, found by what is
+  typed; #aisles pressed opens it in the panel under the path Settings › Chat › #aisles with its messages and a box;
+  what is sent names the table as context (a link to it at its view, `table:shop/stock`); Add to this channel's Docs
+  keeps the table there and is offered no more; the path's Chat and Settings go back; at 390 inside the screen,
+  nothing over anything (`chatabout-*.png`).
+- `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
+  words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
+  broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over
+  lines, the wide one scrolling across in its own box (the page not) with its first column where it was scrolled to its
+  end; nothing of the bar past the window, Attach, Bold, Link, Bulleted list, Send and More tools on its one line, the box
+  as wide as the composer; More tools opening a menu wholly on the screen, every line reachable in it, of what is off
+  the bar in its order, each tool pressed there doing to chosen words what `format.ts` says, moving the box into the
+  panel and back; Tab from the box reaching More tools, Enter opening it at its first line, Escape giving the keyboard
+  back, the arrow and Enter using the second (`squeezed-*.png`).
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the
   buttons' boxes, inside the head, nothing over anything else nor sideways, the row's first tools in order with Comment
@@ -1492,8 +1685,13 @@ part of itself; that one is not run alone.
 - `modelpick.mjs`: an agent's model from a stand-in's list whose usual one names a model: the dialog's first line, as it opened, saved as that model's id; its setup showing it chosen again, and again after being put on another program and back, with nothing to save; one given no model showing Default; a list of nine showing five, See more and Another model, See more showing the rest in place with the line chosen staying chosen, and one chosen further down kept in sight beside the five.
 - `agents.mjs`: the Members page's Agents tab: bands, permissions, history in the drawer, removal; runs
   `agentmenu.mjs`.
+- `teamrow.mjs`: a project's team (card 1050): listed as Team in the side panel and opened as a table; its rows at the
+  head of the project's band on the Members page's Agents tab, a count changed in place (and a second worker comes up)
+  and a row opened to its form; removing an agent a row keeps up says the daemon's sentence as it was with Open the
+  worker row beside it, which opens that row's form; `mw agent remove` names the row's address; at 1280 and 390.
 - `stopqueue.mjs`: Stop on an agent's line asks what becomes of what waits for it (fail, keep, hand on), its slot's way first; one nothing waits for stops at once; kept, it is taken when the agent is back; its setup's two settings, What waits for it (card 721). Uses `agentmenu.mjs`.
 - `agentedit.mjs`: an agent's whole setup from Edit… in the drawer; uses `agentmenu.mjs`.
+- `agentcommands.mjs`: the commands an agent may run unasked on edit in its setup (card 483): held, saved and filled in again on a program its package holds to a list, said to have no effect off edit, and refused on one that cannot be held; uses `agentmenu.mjs`.
 - `agentfacts.mjs`: an agent's details in the Tools panel beside a channel changed where they are shown (card 833): to the owner Runs on, May do, Sees, Works on and The web each pressed to change it; its model put back as it was when its program is changed and changed back; its model changed in place, asked once with what it does (from its next turn, its conversations carried over, a card's own model kept), held by the daemon, said by its name, and its next turn run on it; full leave asked and not answered changing nothing; the web and another project, each asked with what it does; to somebody who may not change agents, the same lines as words only; Made from naming the template the agent was made from (card 870). Run it with `SCHEME=light` too (`agentfacts-*.png`).
 - `worksin.mjs`: where an agent of no project works, in its facts in the Tools panel beside a channel (card 870, A3): its Works on line saying no project and that it works where it is asked; pressed, Works in offered beside the project, and changed to its own folder asked once with what that does and nothing of a move, held by the daemon with nothing else of it changed, and said on its line; the line and the question at 390 wide with nothing over anything. Run it with `SCHEME=light` too (`worksin-*.png`).
 - `external.mjs`: an agent the factory does not start: invited, joined, given cards; runs
@@ -1505,6 +1703,7 @@ part of itself; that one is not run alone.
   neutral colours with End; the code a terminal answers; the Audit log a plain table; the line gone as
   the page's clock runs out. Checks that do a dangerous act answer the dialog by `confirming.mjs`.
 - `peoplegroups.mjs`: Settings' Groups: made, members, scopes, renamed, removed.
+- `groupsdoor.mjs` (card 1065): a group chosen in the Agents tab's Add agent dialog (confirming it's you) and in Members' People invite; the agent's line, its Permissions panel and its details, and the invited person's line and details, saying their groups and which group gives each scope, with what leaving takes; at 1280 and 390 (`groupsdoor-*.png`).
 - `membersaccess.mjs`: who opens what (decision 0012) on the Members page's People tab: an invitation let in to one workspace and one project, said before it is made, and the person it lets in opening that project alone; each line's count of what they open, an admin's saying they open everything; Access naming her on a second project, making her a member of a workspace and a project closed to it with its Everyone in the workspace, each followed by what she opens; the admins' note in the ordinary colour in the dark and the light; nothing of it to the person let in; nothing crowded or sideways, at a desk's width and a phone's.
 - `keyrevoked.mjs`: keys revoked and rolled from Settings, and what they applied.
 - `secrets.mjs`: the factory's secrets page: set, named, replaced, removed.
@@ -1536,6 +1735,7 @@ part of itself; that one is not run alone.
   (it was 200), every line inside the drawer; the older answer opened shows its own; opened again from
   Saved, the Checks box as saved.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
+- `extensionmade.mjs`: Create extension (card 1123), from the menu of Factory › Extensions and from the Extensions panel's +: a dialog of two ways, From a file and With an agent; With an agent, a name and a running agent (on the built-in assistant) open a channel named `extension-<name>`, where the conductor says how an extension is made with a link to the guide, and then tells the agent what the channel is for; the link pressed reads the guide in place on the About page, at its *Making one, step by step*. At 1280 and 390.
 - `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups;
   a project whose fleet reports in a workspace's channel, made with none of its own, its
   fleet's line there saying its project.

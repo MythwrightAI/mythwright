@@ -5,12 +5,16 @@
 //! its own, what it does is an event, and what a behaviour may do with it is
 //! an action registered here.
 
+mod across;
 pub mod added;
 mod alongside;
-pub mod apart;
+// Whose each row kept here is came out of this crate as plain lines (`windowed::apart`), and is offered under the
+// name it had here.
+pub use ::windowed::apart;
 pub mod assigned;
 pub mod attaching;
 pub mod automated;
+pub mod batch;
 mod became;
 pub mod board;
 mod byhand;
@@ -29,6 +33,7 @@ pub mod documents;
 pub mod done;
 mod earlier;
 pub mod events;
+pub mod expired;
 pub mod factory;
 mod fields;
 pub mod fieldsaid;
@@ -58,7 +63,8 @@ pub mod retired;
 pub mod roomed;
 pub use replied::PARENT;
 mod reworded;
-pub mod rows;
+// A table read as what its rows come to is `typed`'s (card 1134), offered under the name it had.
+pub use ::typed::rows;
 pub mod said;
 // Projects and their files came out of this crate (`projects`), and so
 // did the search index (`search`) and the workspaces (`workspaces`): each
@@ -75,6 +81,7 @@ pub use ::typed::typedrule;
 mod unsaid;
 pub mod whole;
 pub mod window;
+pub mod withheld;
 pub use ::workspaces;
 // What a table is, what its records are made of and the models this
 // program reads came out of this crate as plain values (`typed`), and are
@@ -183,6 +190,7 @@ impl Studio {
         channels.inbox.records_with(Arc::new(on_records));
         let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables));
         let board = Board::open(journal.clone(), collections.clone()).await?;
+        let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
         let reading = board.reading();
         channels.columns_with(Arc::new(move |project, column| {

@@ -44,6 +44,8 @@ POST /api/otlp/<project>/v1/metrics
 POST /api/otlp/<project>/v1/logs
 GET  /api/otlp/<project>
 PUT  /api/otlp/<project>
+GET  /api/projects/<project>/telemetry/captured?signal=spans&from=&to=
+POST /api/projects/<project>/telemetry/captured/again
 
 Where an application sends its OpenTelemetry over HTTP: its spans, metric
 points and log records, in protobuf (`application/x-protobuf`) or JSON
@@ -57,7 +59,43 @@ Each request's items are said as events of the project's own, on
 `otel.spans.<project>`, `otel.metrics.<project>` or `otel.logs.<project>`, in
 one write: at most 1,000 items and 64 KiB an event, each saying `project`,
 `items`, `part` and `of`, the first also `left` (what was left out, counted).
-A pipeline that fills a table hears them (`{cli} help pipeline`). They are told
+A pipeline that fills a table hears them (`{cli} help pipeline`): where a
+project's telemetry is turned on, its Spans, Metrics and Logs tables are kept
+so, each item a row known by its `id`, so an item sent again changes its row
+and never adds one. Their contracts are parts of the factory
+(`telemetry/spans.toml` and its two siblings in the application project),
+changed as any part is. A project's telemetry is switched on by a person who
+holds what its key holds: `{cli} api PUT /api/projects/shop/telemetry --body
+'{{\"on\": true}}'` sets its three pipelines from the parts, and makes the key
+`otel-shop`, which holds the three scopes above and nothing else, and is shown
+in that answer once (`token`): nothing keeps it, so give it to the application
+then, or roll it later (`{cli} keys`, then `{cli} key roll <id>`). Off (`{{\"on\": false}}`) pauses the
+three, keeps their rows, and withdraws the key, and every service key with it.
+
+One key a project is the usual. A project whose telemetry is on may also have
+a key for each of its services, which sends its signals as that
+`service.name` and nothing else, made by a person who holds the project's
+signals and shown once (`token`):
+
+  {cli} api POST /api/projects/shop/telemetry/keys --body '{{\"service\": \"checkout\"}}'
+  {cli} api GET /api/projects/shop/telemetry
+  {cli} api DELETE /api/projects/shop/telemetry/keys/checkout
+
+It is `otel-shop/checkout`, holding `emit:otel.spans.shop/checkout` and its
+two siblings, so a key made with `{cli} key --scope` holding those three is
+one too. A service is 1 to 100 letters, digits, `-`, `_` or `.`; one a
+service is out at a time, rolled as any key is. The `GET` lists each with who
+made it, when, and when it last sent something kept (`used`). A request it
+sends with an item of another service, or of none, is refused whole (403),
+nothing of it written: send each service's with its own key, or a
+collector's with the project's, which sends as any. Withdrawing one leaves
+the others and the project's key; withdrawing the project's key
+(`{cli} key revoke`) leaves the service keys.
+
+Their rows are kept a week
+after each was last written, then a day in the Trash (`[keep]`, {cli} help
+pipeline). A project whose telemetry is off is given no table and
+no pipeline: what it sends is its events alone. They are told
 to whoever holds both `records:read` and `blueprints:read`, and handed only to
 a follower that asks for them (`{cli} events --follow --topics 'otel.**'`),
 never to a page.
@@ -68,25 +106,73 @@ rest counted as rejected in the answer's partial success. A log less severe
 than the project's level (`warn` unless said) is left out.
 
 What a project's signals may write, each on its own: 256 KiB a minute, holding
-4 MiB, and 8 MiB a minute received, holding 8 MiB. A request is let in only
-while both hold something, and is answered 429 with `Retry-After` while either
-is empty. As it is let in it holds back the most it may write, 4 MiB, and is
-given back what it did not write: so one request that writes its whole 4 MiB
-leaves its signal refused for some 16 minutes at the default rate. The
-buckets are kept in memory: a daemon started again starts them full.
+4 MiB; 8 MiB a minute received, holding 8 MiB; and 60 events a minute, holding
+a minute's, since each event is a round of the pipelines that hear it and a
+run kept, however small it is. A request is let in only while all three hold
+something, and is answered 429 with `Retry-After` while any is empty. As it is
+let in it holds back the most it may write, 4 MiB, and is given back what it
+did not write: so one request that writes its whole 4 MiB leaves its signal
+refused for some 16 minutes at the default rate. Its events are counted once
+said. The buckets are kept in memory: a daemon started again starts them full.
 
 The rates and the level are the project's setting, read by whoever may read
 the project and set by whoever may change it, said as `otlp.set`:
 
   {cli} api GET /api/otlp/shop
   {cli} api PUT /api/otlp/shop --body '{{\"written_per_minute\": 1048576, \"level\": \"info\"}}'
+  {cli} api PUT /api/otlp/shop --body '{{\"events_per_minute\": 600}}'
+
+Everything a request says is redacted as it is read, before an item, an event
+or a row is made of it. Each of the project's own secrets (those its
+environments keep, `{cli} help secret`) is `‹secret›` wherever it appears in a
+value, but one shorter than 6 characters. And, each on unless the project
+turns it off: bearer tokens (`‹bearer›`), the values of `Authorization` and
+`Cookie` headers, known by their keys (`‹header›`), private key blocks
+(`‹private key›`), card numbers that pass Luhn's check (`‹card›`) and emails
+(`‹email›`). A project may keep only the attribute keys it names, the rest
+dropped (`service.name`, `service.instance.id` and `http.route` are always
+kept), and keep the values of keys it groups by as a hash made with a key of
+the project's (`hash:` and 16 hex digits), never the value. A request's first
+event says how many values each rule masked, dropped and hashed, never what,
+and the setting's `redacted` says the last of each signal:
+
+  {cli} api PUT /api/otlp/shop --body '{{\"redaction\": {{\"patterns\": {{\"emails\": false}}, \"allowed\": [\"user.id\", \"region\"], \"hashed\": [\"user.id\"]}}}}'
+
+A project may also capture what it receives: each request kept as it came,
+redacted as above (what was read of it, written again as OpenTelemetry's JSON,
+so that what a decoder passes over, a log record's attributes among it, is
+never kept), compressed, in its own folder of the factory's archive, beside
+its rows. Off unless said; switched on in its setting, kept 7 days unless said
+(1 to 30), and at most 64 MiB a day, compressed, unless said (past it what
+comes is received as ever and not captured until the next day). Its
+attributes carry what the application sent, so keep it short. Its setting's
+`captured` says how much is kept, from when, and today's bytes. The project's
+night deletes a day's captures once its every request is older than the
+days, and they go with the project deleted for good; a copy of the factory
+does not carry them.
+
+  {cli} api PUT /api/otlp/shop --body '{{\"capture\": {{\"on\": true, \"days\": 3}}}}'
+
+Whoever may read the project's records downloads a window of one signal, a
+request a line of OpenTelemetry's JSON in the order they came (`from` and
+`to` in milliseconds, to the second; all that is kept where neither is said),
+the file a tool that replays OTLP's JSON reads, or what is posted again a
+line at a time to another factory's `/api/otlp/<project>/v1/<signal>`.
+Whoever may write them has a window read again (`{{\"from\": …, \"to\": …}}`,
+each if wanted): each request made into items by the setting as it is now
+(its hashing aside), said again on its signal's topic for the pipelines to
+make rows of by their contracts as they are now, an item's row written again
+and never twice; `otlp.captured.read` says when it is done and how much:
+
+  {cli} api GET '/api/projects/shop/telemetry/captured?signal=spans' > spans.jsonl
+  {cli} api POST /api/projects/shop/telemetry/captured/again --body '{{}}'
 
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say
-the signal, 404 for a project there is not, 415 for another encoding, 400 for
+the signal or a service key sending as another service, 404 for a project there is not, 415 for another encoding, 400 for
 a body that cannot be read. An event on an `otel.` topic said through
-`{cli} emit` is told to the same readers, and is not decoded, split or
-counted."
+`{cli} emit` is told to the same readers, has its texts masked the same way,
+and is not decoded, split or counted."
         ),
         "insights" | "insight" => format!(
             "{cli} insights <project>

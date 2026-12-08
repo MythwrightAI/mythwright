@@ -1,8 +1,8 @@
 //! The routes of channels and of what is said to somebody: a channel, what is said and attached there, who is in it,
 //! its documents and pins, kept to its members and opened again, renamed, archived and held to its limits;
-//! conversations; somebody's inbox and bell; what they follow; and changes asked for and decided. They came out of
-//! `api` when that crate was at its ceiling, and `api` merges them into its router as they are, every path as it
-//! was (`api::routes::channels`).
+//! conversations; somebody's inbox and bell; what they follow; changes asked for and decided; and a blueprint's
+//! take. They came out of `api` when that crate was at its ceiling, and `api` merges them into its router as they
+//! are, every path as it was (`api::routes::channels`).
 //!
 //! A crate below `api` can name neither how `api` says who is asking nor how it answers a refusal, so `api` puts
 //! who is asking on each request by the layer that does it for `resources` (`resources::Caller`), which answers as
@@ -14,13 +14,16 @@ mod asked;
 mod channeldocs;
 pub mod channels;
 mod conversed;
+mod extending;
 pub mod followers;
 pub mod follows;
 mod inbox;
 pub mod kept;
 mod limits;
 mod renamed;
+mod taking;
 pub mod trashed;
+mod unattached;
 
 use agents::Agents;
 use axum::Router;
@@ -68,11 +71,14 @@ pub type ApiResult<T> = Result<T, Refused>;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(channels::routes())
+        .merge(unattached::routes())
         .merge(channeldocs::routes())
         .merge(inbox::routes())
         .merge(follows::routes())
         .merge(asked::routes())
+        .merge(taking::routes())
         .merge(conversed::routes())
+        .merge(extending::routes())
 }
 
 /// The texts of the list at `key` of a body, where it has one.

@@ -295,12 +295,19 @@ impl Agents {
         };
         let mut targets: Vec<&str> =
             members.iter().copied().filter(|name| mentioned.iter().any(|m| m == name)).collect();
-        // What names a bot, council or conductor there and no agent is its: no agent takes it up.
+        // What names a bot, council or conductor there and no agent is its: no agent takes it up. The factory's
+        // bot, as itself or a conductor, is named only outside code and quotations, as it hears (`addressed`).
+        let (speaker, spoken) = (studio.channels.speaker.name(), studio::channels::addressed(&text("body")));
         let to_a_bot = channel.members.iter().any(|member| {
             let (kind, _) = member.actor.split_once(':').unwrap_or_default();
+            let named = if kind == "conductor" || member.actor == format!("bot:{speaker}") {
+                &spoken
+            } else {
+                &mentioned
+            };
             matches!(kind, "bot" | "council" | "conductor")
-                && mentioned.contains(&kernel::text::slug(&member.name))
-        }) || mentioned.contains(&studio.channels.speaker.name());
+                && named.contains(&kernel::text::slug(&member.name))
+        }) || spoken.contains(&speaker);
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
         let to_outside = mentioned.iter().any(|named| outside.contains(named));

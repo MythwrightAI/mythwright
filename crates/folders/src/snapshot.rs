@@ -17,6 +17,7 @@
 //! attachments/     what was attached to messages, a file each
 //! extensions/      the installed packages
 //! projects/        the files of the projects kept in the factory's own projects folder
+//! archive/         the parts of each project's archive of runs that the rows copied name
 //! ```
 //!
 //! and nothing else of the data folder: what goes is listed here, and what
@@ -72,6 +73,9 @@ pub const ATTACHMENTS: &str = "attachments";
 /// factory's own database lists them.
 pub const JOURNALS: &str = "journals";
 pub const EXTENSIONS: &str = "extensions";
+/// The folder of a data folder each project's archive of runs is in
+/// (`runs::archive`): of it, a copy takes the parts its rows name.
+pub const ARCHIVE: &str = runs::archive::FOLDER;
 /// The folder of a data folder that files are kept in while they are in
 /// the Trash (`studio::trash`): it goes, with the rows that say them.
 pub const TRASH: &str = studio::trash::FOLDER;
@@ -533,7 +537,7 @@ pub(crate) fn take(
         for file in [MANIFEST_FILE.to_string(), DATABASE.to_string()].into_iter().chain(beside) {
             let _ = std::fs::remove_file(to.join(file));
         }
-        for folder in [ATTACHMENTS, EXTENSIONS, TRASH, OWN, PROJECTS, JOURNALS] {
+        for folder in [ATTACHMENTS, EXTENSIONS, TRASH, OWN, PROJECTS, JOURNALS, ARCHIVE] {
             let _ = std::fs::remove_dir_all(to.join(folder));
         }
         if made {
@@ -557,6 +561,12 @@ fn write(
     // taken out of any, so that no file is held as it was for longer
     // than the copying of it and of those before it takes: what holds a
     // file so keeps its log from being brought back.
+    // And every project's archive of runs held, in the order of the
+    // projects' ids, from before that moment until the parts its rows
+    // name are copied: a part written again meanwhile would have its old
+    // file removed before it was read.
+    let archive = runs::archive::Archive::of(journal);
+    let held = archive.lock_every();
     let Moment { factory, beside, stood_ms } = journal.moment()?;
     let database = to.join(DATABASE);
     factory.write(&database)?;
@@ -575,6 +585,8 @@ fn write(
         tree::private_file(&copy)?;
         journals.push(copy);
     }
+    let archived = copy_archived(&archive, std::iter::once(&database).chain(&journals), to)?;
+    drop(held);
     // Then, from the copies and never from the factory's own, what does
     // not travel.
     let connection = journal::copy::open(&database)?;
@@ -608,7 +620,7 @@ fn write(
     // Then the files the copy speaks of, and no others.
     let guarded = [settled(&source.data), settled(&source.projects)];
     let copier = Copier { guarded: &guarded, stop };
-    let mut tally = Tally::default();
+    let mut tally = Tally { files: archived.0, bytes: archived.1, ..Tally::default() };
     let kept = to.join(ATTACHMENTS);
     std::fs::create_dir_all(&kept).map_err(|err| Error::from(err).context(kept.display()))?;
     let mut attachments = 0;
@@ -699,6 +711,36 @@ fn write(
     std::fs::write(&path, format!("{text}\n")).map_err(|err| Error::from(err).context(path.display()))?;
     tree::private_file(&path)?;
     Ok((manifest, tally, stood_ms))
+}
+
+/// Copies into `to` the parts of each project's archive of runs that the
+/// rows of the copied databases name, and the deletions files their
+/// batches of runs deleted name, and no other: how many, and their bytes.
+fn copy_archived<'a>(
+    archive: &runs::archive::Archive,
+    copies: impl Iterator<Item = &'a PathBuf>,
+    to: &Path,
+) -> Result<(usize, u64)> {
+    let Some(root) = archive.root() else { return Ok((0, 0)) };
+    let (mut files, mut bytes) = (0, 0);
+    for copy in copies {
+        let connection = journal::copy::open(copy)?;
+        let named = runs::archive::named_in(&connection).map_err(journal::db_error)?;
+        drop(connection);
+        for (project, file) in named {
+            // A deletions file is in its project's folder of them (`runs::archive::deleted`).
+            let into = to.join(ARCHIVE).join(runs::archive::RUNS).join(&project);
+            let folder = into.join(&file).parent().map_or_else(|| into.clone(), Path::to_path_buf);
+            for one in [&into, &folder] {
+                std::fs::create_dir_all(one).map_err(|err| Error::from(err).context(one.display()))?;
+                tree::private_dir(one)?;
+            }
+            bytes += tree::file(&root.join(&project).join(&file), &into.join(&file))?;
+            tree::private_file(&into.join(&file))?;
+            files += 1;
+        }
+    }
+    Ok((files, bytes))
 }
 
 /// Adds `factory.snapshot` to what a behaviour can do here.

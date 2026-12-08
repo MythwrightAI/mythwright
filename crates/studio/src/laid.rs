@@ -168,6 +168,7 @@ impl Records {
             updated: now,
             edited: now,
             edited_by: Some(by.actor()),
+            withheld: Default::default(),
         };
         let said = vec![Say::new("record.created", said_of(&collection, by, through, Self::about(&record)))];
         crate::whole::made(&mut record, &said);

@@ -131,7 +131,7 @@ impl Anew {
     /// began it on.
     pub(crate) async fn made_before(&self, engine: &Engine, key: &str) -> Option<runs::ProcessInfo> {
         let store = &engine.inner.store;
-        let mut parent = store.run(&self.top).await.ok()??.instance;
+        let mut parent = store.run_row(&self.top).await.ok()??.instance;
         for (nth, (_, level)) in self.levels.iter().enumerate() {
             let found = match nth {
                 0 => store.last_over_by_key(&parent, level).await,

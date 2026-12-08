@@ -1,4 +1,4 @@
-/* ---- the palette of commands, the keys drawn as caps, and Settings › Keys ---- */
+/* ---- the palette of commands, the keys drawn as caps, and System › Hotkeys ---- */
 
 /* Keys as caps: each press its caps side by side, presses one after another a little apart. */
 .keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -43,7 +43,7 @@
   .keys-acts { margin-left: 0; }
 }
 
-/* ---- Vim mode: its status line, Normal mode's cursor, and its switch in Settings › Keys ---- */
+/* ---- Vim mode: its status line, Normal mode's cursor, and its switch in System › Hotkeys ---- */
 .vim-line { position: fixed; z-index: 60; display: inline-flex; align-items: center; gap: 8px; height: 26px; max-width: calc(100vw - 16px); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); font: calc(11.5px * var(--size)) var(--mono); pointer-events: none; }
 .vim-mode { font-weight: 600; letter-spacing: 0.04em; color: var(--dim); }
 .vim-mode[data-mode="INSERT"] { color: var(--text); font-weight: 650; }

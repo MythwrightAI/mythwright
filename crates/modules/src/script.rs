@@ -56,8 +56,31 @@ pub fn reading(bytes: usize) -> u64 {
 /// What is put after the behaviour's text: reads what it is asked, asks
 /// the behaviour, and writes what that came to. Two askings: `meta` (what
 /// it says of itself, and whether it defines `next`) and `next`.
+///
+/// A table's fields are written as a map, in the order they are to stand
+/// in, and JSON read as a map keeps no order: so where a `collection.ensure`
+/// that says no `order` writes its fields in an order other than by name,
+/// that order is said beside them as its `order` (card 1057). The answers
+/// its cases expect are said so too, so that a case answers as before.
 const DRIVER: &str = r#"
 ;(function () {
+  // Each object once: one that holds itself is refused by JSON.stringify, as it was before.
+  const seen = new Set();
+  function ordered(value) {
+    if (value === null || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) { for (const one of value) ordered(one); return; }
+    if (value.do === "collection.ensure") {
+      for (const said of Array.isArray(value.with) ? value.with : [value.with]) {
+        const fields = said && typeof said === "object" ? said.fields : null;
+        if (!fields || typeof fields !== "object" || Array.isArray(fields) || said.order !== undefined) continue;
+        const names = Object.keys(fields);
+        const byName = names.slice().sort();
+        if (names.some((name, at) => name !== byName[at])) said.order = names;
+      }
+    }
+    for (const key of Object.keys(value)) ordered(value[key]);
+  }
   const chunks = [];
   let total = 0;
   for (;;) {
@@ -77,8 +100,9 @@ const DRIVER: &str = r#"
     switch (asked.call) {
       case "meta":
         out = { next: typeof next === "function", meta: typeof meta === "undefined" ? null : meta };
+        if (out.meta && Array.isArray(out.meta.cases)) for (const one of out.meta.cases) ordered(one && one.answer);
         break;
-      case "next": out = next(asked.view); break;
+      case "next": out = next(asked.view); ordered(out); break;
     }
     said = JSON.stringify({ out: out === undefined ? null : out });
   } catch (e) {

@@ -47,7 +47,9 @@ fn scopes(body: &Value, key: &str) -> Option<Vec<String>> {
 async fn list(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("channels:read")?;
     let admin = who.can("admin");
-    let groups: Vec<Value> = app.studio.identity.groups().iter().map(|group| shown(group, admin)).collect();
+    // From the rows: whoever heard a group changed and asks at once is not answered from a memory a moment behind.
+    let listed = app.studio.identity.groups_written().await?;
+    let groups: Vec<Value> = listed.iter().map(|group| shown(group, admin)).collect();
     Ok(Json(json!({ "groups": groups })))
 }
 
@@ -136,4 +138,37 @@ async fn member(app: &App, word: &str) -> Result<String, Error> {
         )));
     }
     Ok(actor)
+}
+
+/// The groups an agent is put in at the door that adds it (card 1065): those said (`groups`) and those the template it
+/// is made from names, each asked of whoever adds it as putting it in that group is, and held to the board's work as
+/// joining is (decision 0012, §3), before anything is made: a refusal makes nothing. Nothing, where none is named.
+pub(super) async fn at_the_door(
+    app: &App,
+    body: &Value,
+    name: &str,
+    project: Option<&str>,
+    who: &kernel::Principal,
+) -> Result<Vec<Group>, Error> {
+    let mut words = super::collab::strings(body, "groups").unwrap_or_default();
+    if let Some(template) = text(body, "template").filter(|template| !template.is_empty()) {
+        words.extend(app.shaped.template_to_use(template)?.groups);
+    }
+    let agent = kernel::text::slug(name);
+    let groups = app.studio.identity.may_join_all(&words, &format!("agent:{agent}"), who)?;
+    if !groups.is_empty() {
+        let ids: Vec<String> = groups.iter().map(|group| group.id.clone()).collect();
+        super::fleetheld::joining_held(app, &agent, project, &ids).await?;
+    }
+    Ok(groups)
+}
+
+/// Puts the agent `name`, made at the door, in the groups [`at_the_door`] found.
+pub(super) async fn joined_at_the_door(
+    app: &App,
+    groups: &[Group],
+    name: &str,
+    who: &kernel::Principal,
+) -> Result<(), Error> {
+    app.studio.identity.join_all(groups, &format!("agent:{name}"), who).await
 }

@@ -117,6 +117,20 @@ each point and restarted, then compared with a run never stopped.
   check the card and its events share a journal (`one_write` in the API
   suite's `main.rs`); the journal suite checks every level (`kept.rs`).
 
+## A write is one journal's
+
+- A write is one transaction of one journal's database, on that
+  database's thread. Rows of two projects whose journals keep their
+  records are in two files, and nothing writes them as one: not even a
+  database attached to the connection, since in WAL each file of a
+  transaction is committed alone and a stop between them keeps one.
+- So nothing that must stay in step is stored on both sides of two
+  projects. A card waiting on a card of another board (card 1079) keeps
+  the link on the waiting card alone; the reverse is read as it is asked
+  for (`studio::across`), and what the other project is told of it is an
+  event said in its journal after the write is kept, with a look at start
+  behind it (`board.md`, *Waiting on a card of another board*).
+
 ## Event numbers
 
 - The journal numbers events itself (`journal::numbered`). An events table
@@ -383,7 +397,15 @@ each point and restarted, then compared with a run never stopped.
   with how a row says whose it is (`runs::moved::tables`,
   `folders::studio_moved::tables`, `agents::moved::tables`) and say what blocks a
   move (`runs::moved::under_way`, `agents::moved::in_hand`; `answered`
-  counts as in hand). Anything new that can be mid-way with no run or turn is
+  counts as in hand). A conductor's own runs count as any run does: as a
+  project's conductor is applied, listens and hears `system.started`, each
+  run of it keeps the project's runs (`runs.keep`, applying `std/runs-kept`,
+  whose first steps run too), and ensures and adopts what it looks after,
+  which is work across journals a move does not cut. A factory stopped just
+  after it started may have one under way, and the move says so; started
+  again and let be a moment, it is at rest. A test that stops a factory to
+  move a project waits for those runs first (`settled` and
+  `conductor_at_rest` in the API suite's `moved.rs`). Anything new that can be mid-way with no run or turn is
   added where blockers are gathered (`looked` in
   `crates/folders/src/moved.rs`).
 - Conductor `kv` keys move in the same writes by their line
@@ -445,6 +467,24 @@ each point and restarted, then compared with a run never stopped.
   copy, and each read is released when its file is done.
 - In a copy, turns in hand are ended, and nothing is in hand in a factory
   started from it.
+- A copy is put away by `journal::copy::seal`: written out once more beside
+  itself without the pages nobody uses (`VACUUM INTO`) and moved into place,
+  one write of the file. Never a `VACUUM` in place: with a copy's rollback
+  journal that wrote the file three times over, and a start from a copy whose
+  project journal had grown to 15 GB of kept runs wrote 40 GB in ten minutes
+  without answering (2026-12-07). On arrival a journal is sealed only where
+  something was taken out of it on the way or it has an unused page
+  (`journal::copy::put_away`); one put away as the snapshot was made is left
+  as it came. What a copy's connection takes out is written over as it goes
+  (`secure_delete`). The API suite's `arriving.rs` holds a start from a copy
+  with a large project journal to writing about what the copy holds
+  (`Arrived::wrote`, what the thread putting it in place wrote, on Linux).
+- While a copy is put in place there is no database to answer from: the
+  node listens first and answers every request at once, 503 with how far it
+  has come (`served::arriving`, `arrival::Plan::how_far`), and a start asked
+  to stop meanwhile (`Config::asked_to_stop`, set by `serve` on a signal)
+  stops between pieces of what it copies; starting from the same copy again
+  finishes it.
 
 ## The database thread
 

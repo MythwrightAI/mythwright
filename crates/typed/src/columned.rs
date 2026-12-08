@@ -80,6 +80,9 @@ pub fn asked(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, Stri
     if let Some(start) = value("blocked-start") {
         asked.push(json!({ "blocked_start": start }));
     }
+    if let Some(freed) = value("freed") {
+        asked.push(json!({ "freed": freed }));
+    }
     if let Some(button) = value("button") {
         let button: Value = serde_json::from_str(&button)
             .map_err(|err| format!("`--button` is what a press does, as JSON: {err}"))?;
@@ -88,7 +91,7 @@ pub fn asked(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, Stri
     match asked.len() {
         0 => Ok(None),
         1 => Ok(asked.pop()),
-        _ => Err("say one thing of the column at a time: `--label`, `--file`, `--show-on`, `--show-chart`, `--kind` (with `--of`), `--of`, `--rename` (with `--to`), `--colour`, `--description` (with `--describe` and `--option-label`), `--blocked-start` or `--button`".to_string()),
+        _ => Err("say one thing of the column at a time: `--label`, `--file`, `--show-on`, `--show-chart`, `--kind` (with `--of`), `--of`, `--rename` (with `--to`), `--colour`, `--description` (with `--describe` and `--option-label`), `--blocked-start`, `--freed` or `--button`".to_string()),
     }
 }
 
@@ -168,6 +171,9 @@ pub fn said(one: &Value) -> String {
             .map(|(option, hue)| format!("{option}={}", hue.as_str().unwrap_or_default()))
             .collect();
         lines.push(format!("colours: {}", each.join(", ")));
+    }
+    if let Some(freed) = one["freed"]["to"].as_str() {
+        lines.push(format!("a card freed: {freed} (as {})", one["freed"]["by"].as_str().unwrap_or("nobody")));
     }
     lines.join("\n")
 }

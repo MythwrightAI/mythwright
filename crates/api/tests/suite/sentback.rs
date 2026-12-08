@@ -175,8 +175,13 @@ async fn a_card_given_one_more_round_by_a_move_the_daemon_stopped_after_is_worke
     // anything has heard it.
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "board.item.moved" && event.data["given"] == 1);
-    give(&rig, &id, "doing", 1, None).await;
-    journal.shut().await;
+    // The move is never answered: what answers it reads the card again,
+    // as its mover may see it, after the place.
+    tokio::select! {
+        _ = give(&rig, &id, "doing", 1, None) => {}
+        () = journal.shut() => {}
+    }
+    rig.shut("as the move that gives the card is said").await;
     rig.restart().await;
 
     // It is worked again, told what it was last sent back with, and

@@ -241,14 +241,14 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     });
     let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "stopped" }, "asked": "one" });
     rig.send("/api/emit/pipeline.asked", asked).await;
-    journal.shut().await;
+    rig.shut("as the pipeline's run is started").await;
     rig.stop().await;
     rig.start().await;
 
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
     let asked =
-        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@6" && event.data["flow"] == "on.go";
+        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@7" && event.data["flow"] == "on.go";
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
@@ -490,7 +490,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["blueprint"] == "std/pipeline@6"
+            && event.data["blueprint"] == "std/pipeline@7"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;

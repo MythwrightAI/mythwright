@@ -347,7 +347,7 @@ try {
     await opens(panel.locator('.nav-item', { has: windowed.locator(`.truncate:text-is("${name}")`) }));
   await opens(panel.locator('.nav-item', { has: windowed.locator('.truncate:text-is("Shop")') }));
   await opens(panel.locator('.nav-item', { has: windowed.locator('.truncate:text-is("Intro")') }));
-  await opens(windowed.locator('.rail').getByRole('button', { name: 'Settings', exact: true }));
+  await opens(windowed.locator('.rail').getByRole('button', { name: 'System', exact: true }));
   const tabs = await marked(windowed, 'the tabs');
   expect(`a tab of each kind open, got ${tabs.filter((one) => one.said).length}`, (await windowed.locator('.tabs .tab').count()) >= 13);
   await windowed.screenshot({ path: join(out, `glyphless-tabs-1280-${scheme}.png`), clip: { x: 0, y: 0, width: 1280, height: 120 } });

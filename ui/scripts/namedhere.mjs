@@ -132,7 +132,8 @@ try {
   const days = list.locator('> [data-named="days:week"]');
   await until(desk, () => [...document.querySelectorAll('.drawer [data-named="days:week"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, 'Monday and Tuesday on Week 49');
   const labels = await list.locator('dt').allInnerTexts();
-  expect(`Days among the properties, after Tags and before the page's Template, got ${labels}`, labels.indexOf('Days') === labels.indexOf('Tags') + 1 && labels.indexOf('Template') === labels.indexOf('Days') + 1);
+  // In the order the library declares its fields, and a column added after them after them (card 1057).
+  expect(`Days among the properties, after Public and before the page's Template, got ${labels}`, labels.indexOf('Days') === labels.indexOf('Public') + 1 && labels.indexOf('Template') === labels.indexOf('Days') + 1);
   const columns = await list.locator('dt').evaluateAll((all) => all.map((dt) => [dt.getBoundingClientRect().left, dt.nextElementSibling.getBoundingClientRect().left]));
   expect(`Days at the list's columns, ${JSON.stringify(columns)}`, columns.every(([left, value]) => Math.abs(left - columns[0][0]) <= 0.5 && Math.abs(value - columns[0][1]) <= 0.5));
   // A day moved to the week from the terminal comes in as it is.
@@ -152,9 +153,10 @@ try {
   const decemberRow = desk.locator('table.grid tbody tr', { hasText: 'December' }).first();
   await decemberRow.hover();
   await decemberRow.locator('.grid-open').click();
-  const named = drawerAtRest(desk).locator('.form [data-named="days:month"]');
-  await until(desk, () => [...document.querySelectorAll('.drawer .form [data-named="days:month"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, "December's form saying its days");
-  expect('the line called Days', (await named.locator('.field-read-name').innerText()).trim() === 'Days');
+  // Among its properties (card 1131).
+  const named = drawerAtRest(desk).locator('.row-props [data-named="days:month"]');
+  await until(desk, () => [...document.querySelectorAll('.drawer .row-props [data-named="days:month"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, "December's form saying its days");
+  expect('the line called Days', (await named.locator('dt').innerText()).trim() === 'Days');
   await desk.screenshot({ path: `${out}/namedhere-3-form-${scheme}.png` });
 
   // ── Linked entries in the week's text ──────────────────────────────────

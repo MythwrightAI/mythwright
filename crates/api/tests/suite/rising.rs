@@ -82,3 +82,66 @@ async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_w
     rig.event("instance.finished", |event| event.source.instance.as_deref() == Some(instance.as_str())).await;
     assert_eq!(rig.read("/api/meta").await["taking_up"], Value::Null);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_start_says_where_its_time_went_phase_by_phase() {
+    let mut rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let applied = rig.send("/api/apply", json!({ "source": WAITS, "project": "shop" })).await;
+    let instance = applied["instance"].as_str().unwrap().to_string();
+    rig.event("step.waiting", |event| event.source.instance.as_deref() == Some(instance.as_str())).await;
+    rig.stop().await;
+
+    // Held as it is about to take up: what it took to answer is said, and nothing yet of what it takes up.
+    let held = Arc::new(api::resuming::Held::default());
+    let mut config = rig.config.clone();
+    config.held = Some(held.clone());
+    let starting = tokio::spawn(Node::start(config));
+    let at = format!("http://{}", soon("the start to reach its taking up", held.reached()).await);
+    let (_, meta) = asked(&rig, &at, Method::GET, "/api/meta").await;
+    let started = &meta["started"];
+    assert!(started["answered_ms"].is_u64(), "{meta}");
+    assert_eq!(started["taken_up_ms"], Value::Null, "{meta}");
+    let named = |started: &Value| -> Vec<String> {
+        let phases = started["phases"].as_array().cloned().unwrap_or_default();
+        phases.iter().filter_map(|phase| phase["phase"].as_str().map(str::to_string)).collect()
+    };
+    for phase in ["factory's journal", "projects' journals", "studio", "blueprints", "client"] {
+        assert!(named(started).iter().any(|one| one == phase), "{phase} is said before it answers: {meta}");
+    }
+    assert!(!named(started).iter().any(|one| one == "instances"), "{meta}");
+    held.go();
+    let node = in_time("the node to take up what it was doing", starting).await.unwrap().unwrap();
+    rig.url = node.url();
+    rig.node = Some(node);
+
+    // Once it is up: to the first answer and to everything taken up, each phase in order, in
+    // `system.started`, in `/api/meta` and as a sentence, and the two measured.
+    let said = rig.event("system.started", |event| event.data["resumed"].as_u64() >= Some(1)).await;
+    let phases = &said.data["phases"];
+    let (answered, over) = (phases["answered_ms"].as_u64().unwrap(), phases["taken_up_ms"].as_u64().unwrap());
+    assert!(answered <= over, "{phases}");
+    let names = named(phases);
+    let at =
+        |name: &str| names.iter().position(|one| one == name).unwrap_or_else(|| panic!("{name}: {phases}"));
+    assert!(
+        at("client") < at("services")
+            && at("services") < at("instances")
+            && at("instances") < at("conductors")
+    );
+    let answering: Vec<&Value> =
+        phases["phases"].as_array().unwrap().iter().filter(|phase| phase["answering"] == true).collect();
+    assert_eq!(answering.last().unwrap()["phase"], "client", "{phases}");
+    let meta = rig.read("/api/meta").await;
+    assert_eq!(meta["started"]["taken_up_ms"], phases["taken_up_ms"], "{meta}");
+    let says = meta["started"]["says"].as_str().unwrap();
+    assert!(says.starts_with("Started answering in ") && says.contains("everything taken up in"), "{says}");
+    rig.node().app.journal.flush_metrics().await.unwrap();
+    for name in ["system.start.answered", "system.start.taken_up"] {
+        let measured = rig.read(&format!("/api/metrics?name={name}")).await;
+        assert!(
+            measured["series"][0]["total"]["count"].as_u64() >= Some(1),
+            "{name} is measured: {measured}"
+        );
+    }
+}

@@ -72,6 +72,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "slotted",
  "studio",
  "sysinfo",
  "tokio",
@@ -79,6 +80,7 @@ dependencies = [
  "topics",
  "trash",
  "windowed",
+ "work",
 ]
 
 [[package]]
@@ -144,6 +146,7 @@ dependencies = [
  "modules",
  "outline",
  "pages",
+ "paging",
  "people",
  "places",
  "projects",
@@ -618,6 +621,7 @@ dependencies = [
  "behaviour",
  "blocks",
  "brand",
+ "commanded",
  "comparisons",
  "extensions",
  "hmac",
@@ -634,6 +638,7 @@ dependencies = [
  "rustix",
  "search",
  "serde_json",
+ "served",
  "settings",
  "sha2 0.11.1",
  "tokio",
@@ -677,6 +682,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "commanded"
+version = "0.4.0"
+dependencies = [
+ "agents",
+ "api",
+ "base64",
+ "brand",
+ "comparisons",
+ "hosting",
+ "kernel",
+ "link",
+ "manual",
+ "people",
+ "reqwest",
+ "serde_json",
+ "served",
+ "tokio",
+ "told",
+ "topics",
+]
+
+[[package]]
 name = "comparisons"
 version = "0.4.0"
 dependencies = [
@@ -701,15 +728,20 @@ dependencies = [
  "behaviour",
  "behaviours",
  "brand",
+ "comparisons",
  "journal",
  "kernel",
  "people",
  "projects",
+ "received",
  "runner",
  "runs",
  "serde_json",
+ "settings",
+ "studio",
  "talk",
  "tokio",
+ "typed",
 ]
 
 [[package]]
@@ -1119,6 +1151,7 @@ dependencies = [
  "runner",
  "serde",
  "serde_json",
+ "served",
  "setup",
  "studio",
 ]
@@ -1983,6 +2016,7 @@ dependencies = [
  "kernel",
  "link",
  "notify",
+ "received",
  "runner",
  "runs",
  "rusqlite",
@@ -2480,6 +2514,7 @@ name = "kernel"
 version = "0.4.0"
 dependencies = [
  "getrandom 0.4.3",
+ "paged",
  "serde",
  "serde_json",
  "tokio",
@@ -3091,6 +3126,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "paged"
+version = "0.4.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "pages"
 version = "0.4.0"
 dependencies = [
@@ -3101,6 +3143,30 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "paging"
+version = "0.4.0"
+dependencies = [
+ "agents",
+ "axum",
+ "behaviour",
+ "brand",
+ "channelled",
+ "journal",
+ "kernel",
+ "link",
+ "manual",
+ "outline",
+ "reqwest",
+ "resources",
+ "runner",
+ "serde",
+ "serde_json",
+ "served",
+ "studio",
+ "topics",
 ]
 
 [[package]]
@@ -3597,6 +3663,8 @@ version = "0.4.0"
 dependencies = [
  "base64",
  "flate2",
+ "hmac",
+ "regex-lite",
  "serde_json",
  "sha2 0.11.1",
 ]
@@ -3710,10 +3778,12 @@ dependencies = [
  "behaviour",
  "behaviours",
  "brand",
+ "futures-util",
  "hosting",
  "journal",
  "kernel",
  "people",
+ "received",
  "runner",
  "serde",
  "serde_json",
@@ -3771,6 +3841,7 @@ name = "runs"
 version = "0.4.0"
 dependencies = [
  "behaviour",
+ "flate2",
  "journal",
  "kernel",
  "regex-lite",
@@ -4102,6 +4173,7 @@ dependencies = [
  "manual",
  "people",
  "runner",
+ "runs",
  "rusqlite",
  "serde",
  "serde_json",
@@ -4109,6 +4181,7 @@ dependencies = [
  "talk",
  "tokio",
  "topics",
+ "typed",
  "windowed",
 ]
 
@@ -4198,6 +4271,7 @@ dependencies = [
  "modules",
  "people",
  "projects",
+ "received",
  "runner",
  "runs",
  "serde",
@@ -4260,6 +4334,24 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "slotted"
+version = "0.4.0"
+dependencies = [
+ "behaviour",
+ "brand",
+ "extensions",
+ "journal",
+ "kernel",
+ "link",
+ "runner",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "studio",
+ "work",
+]
 
 [[package]]
 name = "smallvec"
@@ -4356,6 +4448,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "stored"
+version = "0.4.0"
+dependencies = [
+ "brand",
+ "journal",
+ "kernel",
+ "link",
+ "reqwest",
+ "serde",
+ "typed",
+ "windowed",
+]
+
+[[package]]
 name = "string_cache"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4399,6 +4505,7 @@ dependencies = [
  "search",
  "serde",
  "serde_json",
+ "stored",
  "talk",
  "tokio",
  "typed",
@@ -4907,6 +5014,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "received",
  "runner",
  "runs",
  "rusqlite",
@@ -4931,6 +5039,7 @@ dependencies = [
  "brand",
  "kernel",
  "pages",
+ "runs",
  "serde",
  "serde_json",
  "toml",

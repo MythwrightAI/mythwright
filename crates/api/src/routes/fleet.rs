@@ -396,6 +396,8 @@ async fn accounts(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
 fn listed(identity: &studio::Identity, account: &studio::Account) -> Value {
     let mut said = json!(account);
     said["holds"] = json!(identity.principal_of(account).scopes);
+    // What it holds of its own, its role's and what it was given, so that what each group gives is told apart.
+    said["own"] = json!(account.principal().scopes);
     let groups: Vec<String> =
         identity.grouped().of(&format!("user:{}", account.id)).into_iter().map(|group| group.id).collect();
     said["groups"] = json!(groups);
@@ -501,9 +503,17 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         None => None,
     };
     let grant = granted(&app, &body, &who).await?;
-    let (code, expires) =
-        app.studio.identity.invite_granting(&who, text(&body, "email"), lasts, grant).await?;
-    Ok(Json(json!({ "code": code, "expires": expires })))
+    // The groups it puts them in as they accept it (card 1065), each asked of whoever invites as joining one is.
+    let groups = super::collab::strings(&body, "groups").unwrap_or_default();
+    let found = app.studio.identity.may_invite_into(&groups, &who)?;
+    let ids: Vec<String> = found.iter().map(|group| group.id.clone()).collect();
+    if grant.is_some() || !ids.is_empty() {
+        super::fleetheld::invited_held(&app, grant.as_ref(), &ids).await?;
+    }
+    let identity = &app.studio.identity;
+    let (code, expires) = identity.invite_into(&who, text(&body, "email"), lasts, grant, &ids).await?;
+    let groups: Vec<&str> = found.iter().map(|group| group.name.as_str()).collect();
+    Ok(Json(json!({ "code": code, "expires": expires, "groups": groups })))
 }
 
 async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
@@ -515,8 +525,14 @@ async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) 
 
 /// The credentials there are, without their tokens: all of them for
 /// whoever manages the installation, and for anybody else the keys that
-/// are their own.
-async fn credentials(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+/// are their own. Asked of a workspace (`?workspace=`, card 1058), those of
+/// it and the factory's, each of those saying so (`factory`).
+async fn credentials(
+    State(app): State<App>,
+    Auth(who): Auth,
+    axum::extract::Query(asked): axum::extract::Query<super::spaced::Spaced>,
+) -> ApiResult<Json<Value>> {
+    let space = super::spaced::asked(&app, &who, &asked).await?;
     let mut all = app.studio.identity.credentials().await?;
     if !who.can("admin") {
         if who.kind != kernel::PrincipalKind::User {
@@ -524,7 +540,19 @@ async fn credentials(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<
         }
         all.retain(|one| one.kind == CredentialKind::Key && one.subject == who.id);
     }
-    Ok(Json(json!({ "credentials": all })))
+    let Some(space) = space else { return Ok(Json(json!({ "credentials": all }))) };
+    let slots = app.agents.slots().await?.into_iter().map(|slot| (slot.name, slot.project)).collect();
+    let projects: Vec<String> = app.studio.projects.list().await?.into_iter().map(|one| one.id).collect();
+    let listed: Vec<Value> = all
+        .into_iter()
+        .filter_map(|one| {
+            let factory = super::spaced::listed(&super::spaced::of(&one, &slots, &projects), &space)?;
+            let mut said = json!(one);
+            said["factory"] = json!(factory);
+            Some(said)
+        })
+        .collect();
+    Ok(Json(json!({ "credentials": listed, "workspace": space.id })))
 }
 
 #[derive(serde::Deserialize)]
@@ -651,11 +679,16 @@ async fn credential_issue(
     // `shell` unless it is asked for by name (`Principal::unasked`).
     let scopes = asked.unwrap_or_else(|| who.unasked());
     let name = text(&body, "name").unwrap_or("key");
+    // Made in a workspace, it is listed there (card 1058): one whoever makes it is not shown is as one not there.
+    let workspace = match text(&body, "workspace") {
+        Some(said) => Some(app.studio.workspaces.asked(said, &who).await?.id),
+        None => None,
+    };
     // Made with a key, it is withdrawn with that key (`people::keys`).
     let token = app
         .studio
         .identity
-        .issue_with(CredentialKind::Key, &who.id, name, Some(scopes.clone()), who.key.clone())
+        .issue_in(CredentialKind::Key, &who.id, name, Some(scopes.clone()), who.key.clone(), workspace)
         .await?;
     // Its id is what an event said with it is said by (`key:<id>`).
     let (_, id) = app.studio.identity.known(&token).await?;
@@ -694,7 +727,5 @@ async fn granted(
         (None, true) => studio::membered::Reach::Whole,
         (None, false) => studio::membered::Reach::Named,
     };
-    let grant = studio::membered::Grant { workspace: workspace.id, reach, projects };
-    super::fleetheld::invited_held(app, &grant).await?;
-    Ok(Some(grant))
+    Ok(Some(studio::membered::Grant { workspace: workspace.id, reach, projects }))
 }

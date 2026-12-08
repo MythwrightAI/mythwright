@@ -220,3 +220,39 @@ pub fn load_all_with(
     }
     (found, problems)
 }
+
+/// A package's folder, or its manifest, read and checked here as installing it reads it, with no daemon asked and
+/// nothing installed (`mw package check`, the step the guide's *Making one, step by step* checks with): what it
+/// brings, in a sentence; or every problem, each where it is, and nothing else.
+pub fn checked(given: &std::path::Path) -> Result<String, String> {
+    let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
+    let source = std::fs::read_to_string(&manifest).map_err(|err| {
+        format!(
+            "cannot read {}: {err}. A package is a folder with an `{}` in it.",
+            manifest.display(),
+            MANIFEST
+        )
+    })?;
+    let folder = manifest.parent().unwrap_or(std::path::Path::new("."));
+    let read = Extension::load_package(&source, &beside(folder))
+        .map_err(|problems| format!("the package does not check:\n  {}", problems.join("\n  ")))?;
+    let mut brings = Vec::new();
+    if read.agent {
+        brings.push(format!("an agent, which runs `{}`", read.program));
+    }
+    if !read.actions.is_empty() {
+        let named: Vec<&str> = read.actions.keys().map(String::as_str).collect();
+        brings.push(format!("the actions {}", named.join(", ")));
+    }
+    if !read.behaviours.is_empty() {
+        let named: Vec<&str> = read.behaviours.keys().map(String::as_str).collect();
+        brings.push(format!("the blueprints {}", named.join(", ")));
+    }
+    Ok(format!(
+        "`{}` checks: it brings {}. Installing it takes `admin` (`{} package add {}`).",
+        read.name,
+        brings.join("; "),
+        brand::CLI,
+        given.display()
+    ))
+}

@@ -29,7 +29,7 @@ pub const FOLDER: &str = "trash";
 /// What says, beside a file kept in the Trash, where it came from.
 pub const WHENCE: &str = "whence.json";
 /// What the file or folder itself is called there.
-pub const KEPT: &str = "kept";
+pub const KEPT: &str = kernel::trash::KEPT;
 /// What says a file kept in the Trash is going for good.
 pub const GOING: &str = "going";
 
@@ -67,7 +67,7 @@ fn source(entry: &Trashed, by: &str) -> Source {
 
 /// Writes `entry` into the Trash in `writing`, and says so.
 pub fn put_in(writing: &mut Writing<'_>, entry: &Trashed) -> rusqlite::Result<()> {
-    let project = if matches!(entry.kind, Kind::Project | Kind::Channel) {
+    let project = if matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted) {
         String::new()
     } else {
         entry.project.clone()
@@ -307,6 +307,33 @@ impl Projects {
         Ok(back)
     }
 
+    /// Where a file of `project` at `path` that is no longer there went,
+    /// for `by`: the row of the Trash that holds it (the file, or a folder
+    /// it was in), the latest, where `by` could read it there, with
+    /// whether they may give it back (`may`); nothing where it went for
+    /// good, or is not theirs to know of. For something attached that
+    /// names the file (`served::attachments`), which says where it went.
+    pub async fn in_trash(&self, project: &str, path: &str, by: &Principal) -> Option<Trashed> {
+        if !by.can("projects:read") || self.is_kept_from(project, path, by) {
+            return None;
+        }
+        let (of, at) = (project.to_string(), path.to_string());
+        let asked = format!(
+            "SELECT {COLUMNS}, 0 FROM trash WHERE kind = 'file' AND project = ?1
+             AND (thing = ?2 OR substr(?2, 1, length(thing) + 1) = thing || '/') ORDER BY at DESC LIMIT 1"
+        );
+        let journal = self.journal.records_of(Some(project));
+        let found = journal
+            .db()
+            .call(move |connection| optional(connection.query_row(&asked, [&of, &at], read_trashed)));
+        let mut found = found.await.ok().flatten()?;
+        if found.reads.as_deref().is_some_and(|scope| !by.can(scope)) {
+            return None;
+        }
+        found.may = by.can("projects:write");
+        Some(found)
+    }
+
     pub async fn restore_project(&self, entry: &Trashed, by: &Principal) -> Result<()> {
         by.require("projects:write")?;
         let kept = &entry.kept["project"];
@@ -412,10 +439,12 @@ pub(crate) fn put_project(
 }
 
 /// What is in the Trash of `journal`, the latest first, with nothing of
-/// what puts each back (a channel's is all that was said in it); or the
+/// what puts each back (a channel's is all that was said in it) but the
+/// days it keeps itself, where it says them (rows past their keep); or the
 /// one called `id`, whole.
 pub async fn rows(journal: &Journal, id: Option<String>) -> Result<Vec<Trashed>> {
-    let columns = if id.is_some() { COLUMNS.to_string() } else { COLUMNS.replace(" kept,", " 'null',") };
+    let listed = " json_object('days', json_extract(kept, '$.days')),";
+    let columns = if id.is_some() { COLUMNS.to_string() } else { COLUMNS.replace(" kept,", listed) };
     // How many went in with it, which a listing says without reading what is kept of them.
     let columns = format!("{columns}, coalesce(json_array_length(kept, '$.with'), 0)");
     journal

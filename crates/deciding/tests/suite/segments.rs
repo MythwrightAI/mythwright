@@ -401,6 +401,19 @@ fn a_segment_is_handed_what_its_row_says_and_of_the_rest_only_what_it_declares()
     let unhanded = fitted(&run(json!({}), &[]), &staged, &Map::new(), &counts).unwrap();
     assert_eq!(unhanded.get("most"), None, "{unhanded:?}");
     assert_eq!(fitted(&run(json!({}), &["most=3"]), &staged, &Map::new(), &counts).unwrap()["most"], 3);
+    // What a stage says of itself as text, by a name the segment takes as
+    // a list of something else, is not handed to it: a reviewing stage's
+    // `not` is whose work it does not review, `std/turn`'s the agents that
+    // may not take it (428). A list of its own is handed as it is.
+    let lists = [&declared[..], &[("not".to_string(), ValueType::List)]].concat();
+    let reviewing = mapping(json!({ "not": "working", "role": "reviewer" }));
+    let unhanded = fitted(&run(json!({}), &[]), &reviewing, &Map::new(), &lists).unwrap();
+    assert_eq!(unhanded.get("not"), None, "{unhanded:?}");
+    let named = mapping(json!({ "not": ["shop-worker-1"] }));
+    assert_eq!(
+        fitted(&run(json!({}), &[]), &named, &Map::new(), &lists).unwrap()["not"],
+        json!(["shop-worker-1"])
+    );
 
     let refused: Vec<(Run, &str)> = vec![
         (

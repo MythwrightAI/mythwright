@@ -4,6 +4,7 @@
 //! what a package does once it is installed is played through the
 //! agents' suite (its `extensions.rs`), with a stand-in for its program.
 
+mod commanded;
 mod expr;
 mod manifests;
 mod retried;

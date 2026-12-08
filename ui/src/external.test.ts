@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { didOf, externalDoing, givenTo, inHand, isExternal, joinCommand, kindSaid, nameOf, offeredScopes, standingOf, within } from './external.ts';
+import { didOf, externalDoing, givenTo, inHand, isExternal, joinCommand, nameOf, offeredScopes, standingOf, within } from './external.ts';
 import type { Outside, Said } from './external.ts';
 
 const NOW = Date.UTC(2026, 10, 20, 12, 0, 0);
@@ -104,10 +104,3 @@ test('what it did is what says it did it: its moves, what it took and said, and 
   assert.deepEqual(didOf(events, 'helper', named), []);
 });
 
-test('who is offered to a channel says an agent the factory does not start is external', () => {
-  const slots = [walls(), { name: 'helper', adapter: 'stand-in', active: true }];
-  assert.equal(kindSaid('agent:walls', slots), 'agent (external)');
-  assert.equal(kindSaid('agent:helper', slots), 'agent');
-  assert.equal(kindSaid('agent:gone', slots), 'agent');
-  assert.equal(kindSaid('user:acct_1', slots), 'person');
-});

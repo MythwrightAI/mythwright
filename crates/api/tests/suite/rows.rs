@@ -345,7 +345,7 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
     rig.send(&format!("/api/processes/{}/stop", of("std/cards@9")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/processes/{}/apply", of("std/board@23")), json!({ "force": true })).await;
+        rig.send(&format!("/api/processes/{}/apply", of("std/board@24")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.

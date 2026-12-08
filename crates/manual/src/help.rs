@@ -23,7 +23,7 @@ running it
   profiles | folders [add <folder> [--reader R] | remove <folder>]     the factories here that have a profile, as prod and dev1 (help profile) | the folders of this machine whose files a table opens in a tab, and who reads each (help folders)
 
 signing in
-  register | login | logout [--everywhere] | whoami | elevate [<code>] [--end] | elevations [--all] [--limit N] | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] [--workspace W [--reach R] [--project P]...] | member [list] | member put|take <workspace> <who> [--named] | member name|unname <project> <who>... | member open|close <project> | keymap [set|unbind|reset <keys> [<command>] [--context C] | vim [on|off]]   who you are | what is held only for minutes, confirmed again, and the record of it (help elevate) | keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register, and where they are let in | who opens which project and workspace, and how far (help member) | the keys you bound to the client's commands yourself (help keymap)
+  register | login | logout [--everywhere] | whoami | elevate [<code>] [--end] | elevations [--all] [--limit N] | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] [--workspace W [--reach R] [--project P]...] [--group G]... | member [list] | member put|take <workspace> <who> [--named] | member name|unname <project> <who>... | member open|close <project> | keymap [set|unbind|reset <keys> [<command>] [--context C] | vim [on|off]]   who you are | what is held only for minutes, confirmed again, and the record of it (help elevate) | keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register, and where they are let in | who opens which project and workspace, and how far (help member) | the keys you bound to the client's commands yourself (help keymap)
 
 projects
   project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | git show <project> <commit> | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off] | pipeline list|show|set|on|pause|remove <project> ... | pipeline round <run> | connect <project> <file> [--names-only] [--agent A] | connect list|show|accept|refuse ...     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | one commit of it, with its message and what it changed (help git) | its feature flags in each environment (help flag) | its team, board, pipelines, pages and hosting as TOML files of its folder, each written from the other (help settings) | its pipelines that fill a table, each with its steps, and what a round wrote (help pipeline) | a file of it made a table once, from a contract an agent proposes and you approve (help connect) | each being connected, what it proposes, and your answer (help connect)
@@ -35,25 +35,25 @@ what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
   processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive, each called for what it does, with the blueprint it runs | one process, its runs and children | add labels to it and take them away
   apply --process <id> | stop <id>   apply one again as it is | stop it and what it holds
-  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual] [--received-kept BYTES|usual] [--stuck-after TIMES|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, where, how much of what each step received, and when a step is stuck (help logs)
+  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual] [--received-kept BYTES|usual] [--stuck-after TIMES|usual] [--runs-whole DAYS|always|usual] [--runs-deleted DAYS|never|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, where, how much of what each step received, and when a step is stuck (help logs)
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
   channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end|limits <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
   bots | conductor [<project>|@] | conductor apply [<project>|@] | offer [show] <message>|@ | offer take <message>|@ <key> | tour | begin a project     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor) | what a conductor's message offers to begin, and one taken as you | the tour, and a project begun, that the factory's conductor offers (help conductor)
   read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...> | notices [--after <notice>] | notices read <notice>|--all | notices kinds | notices on|off|usual <kind> [--project P] [--everybody] | notices kind <kind> ... | saved [--after <id>] | save <message>|<line> | unsave <message>|<line>     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | what happened, on your bell, and which of it you are told (help notices) | messages and inbox lines you saved to come back to (help saved) | page list|make|show|discussion|reply|answer|move|follow|icon|cover ...: pages beside the channels, each a wiki's, each with a discussion or without (help page) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a project changes, and how often (help follow)
-  post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
-  board <project> | board columns <project> [<column>...] [--colour <column>=<colour>]... | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
+  post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE] | attachment remove <message> <id>     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it | taken off a message (help channel)
+  board <project> [--query LINE] | board columns <project> [<column>...] [--colour <column>=<colour>]... | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board kinds <project> | board kinds add <project> <name> [--description D] [--colour C] [--icon I] | board kinds take|decline <project> <name>... | board parts <card>     the kinds its cards may be, and those that ship offered to it; what a card is part of and its parts, with how many are done (help kinds); the releases its cards go out in (help releases)
-  board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
+  board move <card> <column> [--note TEXT] [--give N] [--closed-as completed|not-planned|duplicate] [--duplicate-of <card>]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows; to the last column, why it is closed (help record)
   board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... [--log] | board review <card> | board approve <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts] [--times]     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under, what its worker handed back and what its work changed; passed by you where it waits on a person (merged where its stage says so); where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always] | table remove <project> <table> | table column <project> <table> <field> [--label W | --file on|off|declared | --show-on on|off | ...]     what else a project keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash) | a table, a library or mockups into the Trash whole; a column of it, said or changed as its menu does (help table)
   record comment <record> <words...> | earlier <record> <number> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   study <project> <table> [--filter field=value]... [--answer FIELD] | form read|send|sent|senders <project> <form> [field=value|members|user:<id>|group:<id>]... [--before <seq>]     its rows that are due, a card at a time: what each is called, Enter for its answer (`answer`, else `body`), then 1 to 4 to grade it again, hard, good or easy; the schedule applied to the table (std/spaced) gives it its next day | a form of a table: what it asks, a row sent through it, what you sent, who may send it (help form)
-  agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> [--template T] | agent join --url U | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
-  agent add <name> [--template T [--yes]] [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission MODE] [--scope S]... [--no-scopes] [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--on-stop W] [--order W] [--works own|asked] | agent templates | agent template show|vouch|remove|save <template> [--from <agent> [--title T] | --file <file>]     a new agent holds nothing unless given scopes or made from a template, where it starts (help agent, templates, wall, outlives, web, steps, queue)
+  agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent turns <name> | agent turn stop <turn> | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> [--template T] | agent join --url U | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); turns: what it was asked, each by its id; turn stop: call off that one, the agent kept (help queue); remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
+  agent add <name> [--template T [--yes]] [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission MODE] [--scope S]... [--no-scopes] [--group G]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--command C]... [--no-commands] [--on-stop W] [--order W] [--works own|asked] | agent templates | agent template show|vouch|remove|save <template> [--from <agent> [--title T] | --file <file>]     a new agent holds nothing unless given scopes, put in groups or made from a template, where it starts (help agent, templates, wall, outlives, web, steps, commands, queue)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
-  package list | add <folder> | update <name>|--all | remove <name> | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
+  package list | check|add <folder> | update <name>|--all | remove <name> | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
   package models <name> [--fresh] | package modes <name> | part [show <path>] | part take|keep|leave|hand <path> | part set-up [--internal <project>]|decline | part css [on|off] | part start     the models it offers | its program's own approval modes | the parts this factory runs, as files of its application project: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off | the start screen a window shows with no tab open (help part)
 
 finding and measuring
@@ -72,7 +72,7 @@ more than one device
 
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database of a project's own
-  help packages                       how agents other than the built-in one, and other products, are added
+  help packages | help extension      how agents other than the built-in one, and other products, are added | making one, step by step
   help <command> | help --json | version | docs export <folder>     this, for one command | every command, its flags and topics | this program | all of this written out as pages (help docs)
 
 Add --json to any command for exactly what the daemon answered.
@@ -90,6 +90,8 @@ pub fn topic(name: &str) -> Option<String> {
         // are written out.
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
+        // Making a package of one's own, step by step: the guide a channel to make one in links to (card 1123).
+        "extension" | "extensions" => body(guide("extensions")).to_string(),
         // The program a static site's builder hosts, which asks no daemon.
         "site" => format!(
             "{cli} site serve <folder> [--listen ADDRESS]
@@ -143,7 +145,7 @@ A pipeline runs a folder of them with the step `requests.run`.
         "tree" => crate::help_resource::tree(),
         "type" | "types" => crate::help_resource::types(),
         "packages" | "package" => format!(
-            "{cli} package list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh] | modes <name>
+            "{cli} package list | check <folder> | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh] | modes <name>
 
 Out of the box an agent runs on the built-in assistant, which needs no model
 and understands only a few requests. A real agent is somebody's command-line
@@ -152,6 +154,7 @@ package, a folder with an `extension.yaml` that says which program
 it is, how a turn is put to it, how what it prints is read, and how to ask it
 which models it offers.
 
+  {cli} package check <folder>  read and check a package as installing would, here, installing nothing
   {cli} package add <folder>    install a package (it is checked first)
   {cli} package add <name>      install one that came with this installation; over one of
                                 that name, it replaces it and keeps the old copy beside it
@@ -200,8 +203,8 @@ decides as `<package>.<name>`. The program is run directly, with no shell, and
 doing one takes `extensions:<package>` rather than `shell`. `{cli} package
 list` says which there are, and `{cli} actions <package>.<name>` shows one.
 
-Some packages are kept with the source, in `extensions/`. Writing one is
-described in docs/extensions.md."
+Writing one, step by step, is `{cli} help extension`; the client's Create
+extension opens a channel to write one in with an agent of the factory."
         ),
         "record" | "records" => format!(
             "{cli} record list <project> <collection> [--follow [--view <view>]]
@@ -223,6 +226,12 @@ described in docs/extensions.md."
 {cli} record press <record> <button> [<which>]
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
+
+Several rows of one table are put in the Trash together, given back by one
+restore, or given the same values together, by `POST
+/api/collections/<project>/<table>/records/batch` with `ids` and
+`remove: true` or `fields`, which the client's chosen rows use: nothing is
+done to any row unless every one may be.
 
 `record list --follow` goes on as the rows change: each row the view shows
 (`--view`, as it is saved; every row where none is said) is written with a
@@ -282,6 +291,18 @@ names one more, and `after=` none; `{cli} board set shop-5 fixes=shop-2`
 says shop-5 is a fix for shop-2, which a comparison counts. A card named
 there has to be on the board, and whoever names it has to be able to read
 it. A feature's plan fills the `after` of each card it makes.
+
+`after` may also name a card of another project's board that whoever
+names it may read (`{cli} board set shop-3 after=office-7`): it waits
+until that card is in its own board's last column, and the fleet reads it
+so. The other card keeps nothing of it; what waits on it from other boards
+is read as it is asked for, and a card one may not read is said only as
+that. A ring across boards is refused. Where the board says so (`{cli}
+table column shop board after --freed ready`), a card in Backlog (or the
+board's first column) whose last such card is done is moved to Ready by
+the factory's bot, as whoever chose that may, asked again each time.
+
+A board held to a line of issue trackers' search: `{cli} help query`. Why a closed card was closed: `{cli} help closed`.
 
 A card sent back as often as its stage's `rounds` allows is left for a
 person. `{cli} board move <card> doing --give 1` gives that card alone one
@@ -489,7 +510,7 @@ Exits 1 if the run fails.",
         "connect" => crate::help_pipeline::connect(),
         "part" => crate::help_more::part(),
         "keymap" => crate::help_more::keymap(),
-        "code" => crate::help_more::code(),
+        "code" => crate::help_code::code(),
         "search" => crate::help_more::search(),
         "rules" | "rule" => crate::help_more::rules(),
         "workers" | "worker" | "threads" => format!(
@@ -531,7 +552,8 @@ owner's to say, and a snapshot of the factory takes it, with the Trash."
         ),
         "logs" | "retention" => format!(
             "{cli} logs [--keep DAYS | always] [--folder DIR | usual] [--received-kept BYTES | usual]
-          [--stuck-after TIMES | usual]
+          [--stuck-after TIMES | usual] [--runs-whole DAYS | always | usual]
+          [--runs-deleted DAYS | never | usual]
 {cli} logs <run> [step]
 
 With no run, how long the detail of runs' steps is kept, where it is
@@ -541,7 +563,7 @@ written, and how much of what each step received is kept; with `--keep`,
 `--keep 30` has what runs' steps printed (their logs), and what the runner
 said of each step as it went (`step.*`, `run.started`, `run.resumed`), let
 go of once it is older than 30 days: at once, as the daemon starts, and once
-an hour after that. What each run came to stays for ever: its row, how each
+an hour after that. What each run came to stays: its row, how each
 of its steps ended and what it gave, `run.finished` and `run.failed`; so do
 records, their history, channels and what was said there, and measurements.
 Nothing goes that something alive has not been handed yet (a handler that
@@ -569,7 +591,37 @@ it has taken five times as long as it usually does (the middle of its last
 runs that ended well, once there are five), and never sooner than ten
 seconds; 3 unless said, as `--stuck-after usual` says again. A step whose
 blueprint says by when is stuck past that, and one that waits for a person
-or for something to be said is never stuck for how long that takes."
+or for something to be said is never stuck for how long that takes.
+
+`--runs-whole 30` keeps a run whole for 30 days after the day it ended;
+after that, each night its project's conductor packs its steps and what
+set it off into the project's archive (`archive/runs/<project>/` in the
+data folder, gzip that `zcat` reads), and its page, `{cli} run` and its
+log read them back from there; its row stays where it is. 90 unless said,
+as `--runs-whole usual` says again; `always` keeps every run whole. The
+first pack is told once in your inbox: the factory's files do not shrink
+by themselves, and `{cli} repack` gives the room back.
+
+A project says its own in its `runs` settings (`{cli} settings show
+<project> runs`, then `apply`): `whole_days` (or `always = true`); `at`,
+the time of day its runs are packed with its zone, whose days are the days
+counted (`03:00 Europe/Zagreb`; three in the morning in your own zone, or
+UTC, unless said); and `within`, the minutes a night's packing goes on at
+most (60), what is left being packed the next night. The process that
+packs them is the conductor's (`std/runs-kept`, `{cli} conductor
+<project>`), and nothing else may pack them. A comment removed is cleared
+from packed runs too.
+
+`--runs-deleted 400` deletes a packed run 400 days after the day it ended,
+each night after packing, into the Trash, where only you see it and can
+give it back until the Trash is emptied (its logs come back with it); 365
+unless said, as `--runs-deleted usual` says again, and `never` keeps every
+run. It is more than `--runs-whole`. Nothing a process still needs is ever
+deleted: the latest run of each, the latest that ended well, and those of
+a process called by one under way. The first night that finds runs due
+says in your inbox from which day, fourteen days on, and how many; none goes
+before. A project says a longer span in its runs settings (`deleted_days`,
+or `never_deleted = true`); a shorter one counts where you said it."
         ),
         "down" | "drain" => format!(
             "{cli} down                          stop the daemon now
@@ -674,7 +726,7 @@ is not empty is refused, not kept (a key made with `{cli} key` into a pipe
 is one line, `{cli} key ci --scope emit | {cli} secret set ci`). A value
 that really is several lines is given with `--file`. Setting and taking
 away are the owner's; `list` shows the names. The client has the same under
-Settings, Secrets.
+System, Secrets.
 
 `list --where` is the owner's: who set each, and what names it (the agents
 handed it, the services started with it, the running instances whose
@@ -929,10 +981,12 @@ stays in doing, and the channel says that no agent is available."
         _ => {
             return crate::help_copies::topic(name)
                 .or_else(|| crate::help_who::topic(name))
+                .or_else(|| crate::help_asked::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
                 .or_else(|| crate::help_members::topic(name))
                 .or_else(|| crate::help_folders::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
+                .or_else(|| crate::help_board::topic(name))
                 .or_else(|| crate::help_table::topic(name))
                 .or_else(|| crate::help_history::topic(name))
                 .or_else(|| crate::help_steps::topic(name))

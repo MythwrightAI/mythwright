@@ -24,6 +24,7 @@ page actions/approval.ask.md
 page actions/automation.do.md
 page actions/automation.done.md
 page actions/automation.due.md
+page actions/board.activity.md
 page actions/board.add.md
 page actions/board.after.md
 page actions/board.came.md
@@ -100,6 +101,8 @@ page actions/factory.snapshot.md
 page actions/fail.md
 page actions/fill.contract.md
 page actions/fill.contracts.md
+page actions/fill.expire.md
+page actions/fill.items.md
 page actions/fill.shape.md
 page actions/flag.set.md
 page actions/flags.due.md
@@ -171,6 +174,9 @@ page actions/rows.defaults.md
 page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
+page actions/runs.delete.md
+page actions/runs.keep.md
+page actions/runs.pack.md
 page actions/search.drop.md
 page actions/search.find.md
 page actions/search.put.md
@@ -333,6 +339,7 @@ page commands/up.md
 page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
+page events/after.again.md
 page events/agent.output.md
 page events/agent.planned.md
 page events/agent.signin.added.md
@@ -352,6 +359,7 @@ page events/agent.slot.stopped.md
 page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md
 page events/agent.turn.again.md
+page events/agent.turn.called_off.md
 page events/agent.turn.finished.md
 page events/agent.turn.handed.md
 page events/agent.turn.queued.md
@@ -367,6 +375,9 @@ page events/blueprint.current.md
 page events/blueprint.loaded.md
 page events/blueprint.refused.md
 page events/blueprint.removed.md
+page events/blueprint.take.asked.md
+page events/blueprint.take.decided.md
+page events/blueprint.taken.md
 page events/board.columns.md
 page events/board.item.blocked.md
 page events/board.item.created.md
@@ -374,6 +385,8 @@ page events/board.item.held.md
 page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
+page events/board.item.stays.md
+page events/board.item.unringed.md
 page events/board.item.updated.md
 page events/bookmark.kept.md
 page events/bookmark.missing.md
@@ -388,6 +401,8 @@ page events/card.routed.md
 page events/cards.measured.md
 page events/channel.archived.md
 page events/channel.attachment.placed.md
+page events/channel.attachment.removed.md
+page events/channel.attachment.restored.md
 page events/channel.created.md
 page events/channel.described.md
 page events/channel.discussion.begun.md
@@ -467,6 +482,7 @@ page events/identity.group.held.md
 page events/identity.group.joined.md
 page events/identity.group.left.md
 page events/identity.group.made.md
+page events/identity.group.passed.md
 page events/identity.group.removed.md
 page events/identity.group.renamed.md
 page events/identity.key.made.md
@@ -509,6 +525,8 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/message.offer.taken.md
+page events/otlp.captured.read.md
+page events/otlp.captured.trimmed.md
 page events/otlp.set.md
 page events/package.added.md
 page events/package.broken.md
@@ -550,6 +568,8 @@ page events/project.environment.ran.md
 page events/project.environment.ready.md
 page events/project.environment.removed.md
 page events/project.file.changed.md
+page events/project.fill.expired.md
+page events/project.fill.items.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md
@@ -587,6 +607,12 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/runs.deleted.md
+page events/runs.erased.md
+page events/runs.given_back.md
+page events/runs.kept.md
+page events/runs.packed.md
+page events/runs.unread.md
 page events/search.dropped.md
 page events/search.indexed.md
 page events/search.progress.md
@@ -713,8 +739,10 @@ page help/blueprint.md
 page help/bots.md
 page help/caller.md
 page help/channel.md
+page help/closed.md
 page help/code.md
 page help/columns.md
+page help/commands.md
 page help/compare.md
 page help/conductor.md
 page help/connect.md
@@ -728,6 +756,7 @@ page help/emit.md
 page help/environment.md
 page help/events.md
 page help/example.md
+page help/extension.md
 page help/file.md
 page help/flag.md
 page help/folders.md
@@ -762,6 +791,7 @@ page help/pipeline.md
 page help/play.md
 page help/profile.md
 page help/project.md
+page help/query.md
 page help/queue.md
 page help/record.md
 page help/register.md

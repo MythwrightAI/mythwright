@@ -8,7 +8,7 @@
 // opening Folder… and Table… beside it; Table… a dialog with the caret in
 // the name, a name the project has a table of (the board, the notes)
 // refused before anything is asked with Make it closed, and a table made
-// laid out as a list, opened as a tab called what it was called, listed among
+// as a table with nothing asked of how it is laid out (card 1087), opened as a tab called what it was called, listed among
 // what nobody placed in Shop, in the usual order, on a second page of Ada's that is never read
 // again; the same from Insights's line, the table put in Insights on both
 // pages. On Nell's page (a member, who may not read the diary): a table
@@ -176,7 +176,7 @@ try {
     const offered = await newOn(page, label, shot && `${shot}-menu`);
     // A table made from a file (smart connect, card 808) is offered beside it, and after them a channel or a page linked (card 810).
     // And Insights, which a project may be given later from the same menu (card 864).
-    expect(`New… to offer a folder, a table, a table from a file, Insights and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…', 'Insights', 'Link a channel…', 'Link a page…']));
+    expect(`New… to offer a page (card 1110), a folder, a table, a table from a file, Insights and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Page…', 'Folder…', 'Table…', 'Table from a file…', 'Insights', 'Link a channel…', 'Link a page…']));
     await press(page, beside(page).getByRole('menuitem', { name: 'Table…', exact: true }));
     await dialog(page).waitFor();
     // The caret is in its name.
@@ -198,7 +198,8 @@ try {
     expect(`${taken} refused before anything is asked, got ${says}`, says.includes('has a table called') && says.includes('already'));
   }
   await name.fill('Reading list');
-  await dialog(page).getByLabel('List', { exact: true }).check();
+  // Made as a table, its views chosen after (card 1087): the dialog asks nothing of how it is laid out.
+  expect('no "Laid out as" in the dialog, nor a way to choose one', (await dialog(page).getByText('Laid out as').count()) === 0 && (await dialog(page).getByRole('radio').count()) === 0);
   await crowded(page, 'the dialog that makes a table', ['.modal']);
   await page.screenshot({ path: `${out}/tablemade-b-dialog.png` });
   await makeIt(page).click();
@@ -213,7 +214,6 @@ try {
   await tableOn(page, 'Insights: more');
   expect('the dialog to say it is made in Insights', (await dialog(page).locator('h2').textContent()).includes('New table in Insights'));
   await dialog(page).getByLabel('Table name').fill('Test runs');
-  await dialog(page).getByLabel('Gallery', { exact: true }).check();
   await makeIt(page).click();
   await dialog(page).waitFor({ state: 'detached' });
   await page.locator('.view-head h1', { hasText: 'Test runs' }).waitFor();
@@ -224,7 +224,7 @@ try {
   const reader = JSON.parse((await cli('key', 'reader', '--scope', 'projects:read', '--json')).stdout).token;
   const kinds = await fetch(`${url}/api/collections?project=shop`, { headers: { authorization: `Bearer ${reader}` } }).then((one) => one.json());
   const kindOf = (table) => kinds.collections.find((one) => one.name === table)?.views?.[0]?.kind;
-  expect(`each laid out as it was chosen, got ${kindOf('reading-list')} and ${kindOf('test-runs')}`, kindOf('reading-list') === 'list' && kindOf('test-runs') === 'gallery');
+  expect(`each made as a table, got ${kindOf('reading-list')} and ${kindOf('test-runs')}`, kindOf('reading-list') === 'table' && kindOf('test-runs') === 'table');
 
   // ── A member: the daemon's refusal, in words that say nothing of the diary ──
   const hers_ = await signedIn({ who: 'nell' });
@@ -245,7 +245,7 @@ try {
   // ── Somebody who may not apply: no table ───────────────────────────────
   const lacking = await signedIn({ lacking: true });
   const theirs = await newOn(lacking, 'More for Shop');
-  expect(`New… to offer no table to somebody who may not apply, a folder and links still, got ${theirs.join(', ')}`, JSON.stringify(theirs) === JSON.stringify(['Folder…', 'Link a channel…', 'Link a page…']));
+  expect(`New… to offer no table to somebody who may not apply, a page, a folder and links still, got ${theirs.join(', ')}`, JSON.stringify(theirs) === JSON.stringify(['Page…', 'Folder…', 'Link a channel…', 'Link a page…']));
 
   // ── By the boxes: three widths and a phone's ─────────────────────────────
   for (const width of [1280, 1000, 800]) {

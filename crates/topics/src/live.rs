@@ -13,8 +13,13 @@
 //! daemon keeps and hands it on, and reads nothing of it.
 //!
 //! **Saving** stays as `Topics::save` makes it: one page of those writing a
-//! document saves it, at a version, and the room then holds that text as its
-//! base and forgets the steps it takes in. A whole text saved by any other
+//! document saves it, at a version, and the room then holds what the document
+//! says at that version as its base, which a page joining goes from (the text
+//! saved, or, where that holds steps of the page's own the room had not yet
+//! taken, the text the save names as the room's there: card 1063); the steps it takes in are kept a
+//! while for a page still behind it, handed them as any page behind is (card
+//! 1005: told to join afresh, such a page put back the saved text over what
+//! it had typed). A whole text saved by any other
 //! door (an agent's) is put together with the page's by that save.
 //!
 //! **Who is here** (`topic.live.here`) is never kept: each page says where its
@@ -44,6 +49,10 @@ use serde_json::{Value, json};
 pub const GONE_AFTER_MS: i64 = 60_000;
 /// The most steps a room holds unsaved: a page that sends more is asked to save first.
 pub const MOST_STEPS: usize = 20_000;
+/// How many steps a room keeps from before its base, for a page still behind a save (card 1005): one that sent its
+/// own at a version the save went past is handed what it has not seen, as any page behind is, and not told to join
+/// afresh, which put back over what it had typed the text the room was saved as.
+pub const KEPT_BEHIND: u64 = 2_000;
 
 /// One step taken: the version it made, what it says, and which page sent it.
 #[derive(Clone, Debug)]
@@ -99,7 +108,9 @@ struct Room {
     version: u64,
     based: u64,
     base: String,
+    /// The steps after `from`: those after `based` are unsaved, and those before it are kept for a page still behind.
     steps: Vec<Stepped>,
+    from: u64,
 }
 
 /// What joining a document hands a page: the text the steps go from, the version that text is at, the steps since, and
@@ -159,7 +170,7 @@ impl Rooms {
             room: room.name.clone(),
             base: room.base.clone(),
             based: room.based,
-            steps: room.steps.clone(),
+            steps: room.steps.iter().filter(|one| one.version > room.based).cloned().collect(),
             version: room.version,
         }
     }
@@ -181,14 +192,15 @@ impl Rooms {
         let Some(room) = rooms.get_mut(&(topic.to_string(), field.to_string())) else {
             return Err(Refused::Unknown);
         };
-        if version > room.version || version < room.based {
+        if version > room.version || version < room.from {
             return Err(Refused::Unknown);
         }
         if version < room.version {
             let since = room.steps.iter().filter(|one| one.version > version).cloned().collect();
             return Err(Refused::Behind { steps: since, version: room.version });
         }
-        if room.steps.len() + steps.len() > MOST_STEPS {
+        let unsaved = room.steps.iter().filter(|one| one.version > room.based).count();
+        if unsaved + steps.len() > MOST_STEPS {
             return Err(Refused::Full);
         }
         let taken: Vec<Stepped> = steps
@@ -201,7 +213,8 @@ impl Rooms {
         Ok((room.version, taken))
     }
 
-    /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, and the steps up to it are let go.
+    /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, which a page that
+    /// joins goes from; the steps up to it are kept for a page still behind it, at most [`KEPT_BEHIND`] of them.
     /// A save at a version the room has gone past, or does not know, changes nothing of it.
     pub fn saved(&self, topic: &str, field: &str, (name, version): (&str, u64), text: &str) {
         let mut rooms = locked(&self.rooms);
@@ -212,7 +225,10 @@ impl Rooms {
         }
         room.base = text.to_string();
         room.based = version;
-        room.steps.retain(|one| one.version > version);
+        // Those before it are kept a while for a page behind, which is handed them as any page behind is.
+        room.from = room.from.max(version.saturating_sub(KEPT_BEHIND));
+        let from = room.from;
+        room.steps.retain(|one| one.version > from);
     }
 
     /// `sitting` saved `field` of `topic` as it then reads `kept`, nothing else put into it; or, with no sitting, the
@@ -272,15 +288,75 @@ impl Rooms {
 // What a request to the daemon says of a page written with others, read here and not in its routes, which
 // were at their ceiling.
 
-/// The room a page writing with others saves from, and the version of it: `{"room": "…", "version": 3}`.
-pub fn asked(body: &Value) -> Result<Option<(String, u64)>, kernel::Error> {
+/// The room a page writing with others saves from, the version of it, and what the document says there where that is
+/// not the text saved: `{"room": "…", "version": 3}`, or with `"text"`.
+pub struct SavedAt {
+    pub room: String,
+    pub version: u64,
+    /// What the document says at `version`, where the text saved holds steps of the page's own the room had not yet
+    /// taken (card 1063): a page that joined from the text saved would do those steps again.
+    pub text: Option<String>,
+}
+
+/// What a save says of the room it saves from (`live`), where it says it.
+pub fn asked(body: &Value) -> Result<Option<SavedAt>, kernel::Error> {
     let Some(said) = body.get("live").filter(|said| !said.is_null()) else { return Ok(None) };
+    let text = match said.get("text") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(_) => {
+            return Err(kernel::Error::invalid(
+                "`live.text` is what the document says at the version named, as text",
+            ));
+        }
+    };
     match (said.get("room").and_then(Value::as_str), number(said, "version")?) {
-        (Some(room), Some(version)) => Ok(Some((room.to_string(), version))),
+        (Some(room), Some(version)) => Ok(Some(SavedAt { room: room.to_string(), version, text })),
         _ => Err(kernel::Error::invalid(
             "`live` says the room a page writing with others saves from and its version there: \
              `{\"room\": \"…\", \"version\": 3}`",
         )),
+    }
+}
+
+/// The documents a save sends that a room may be of; refused where it names one text for the room and sends several.
+pub fn documents(
+    fields: &serde_json::Map<String, Value>,
+    at: Option<&SavedAt>,
+) -> Result<Vec<&'static str>, kernel::Error> {
+    let documents: Vec<&'static str> = ["body", "summary", typed::paged::PAGE]
+        .into_iter()
+        .filter(|field| fields.contains_key(*field))
+        .collect();
+    if at.is_some_and(|at| at.text.is_some()) && documents.len() > 1 {
+        return Err(kernel::Error::invalid(
+            "`live.text` is what one document says at the version named: save one document at a time with it",
+        ));
+    }
+    Ok(documents)
+}
+
+impl Rooms {
+    /// A save of `documents` (as `sent`) came to `record`: the room of each holds what it says at the version named,
+    /// which is the text the save names (`text`) where the text saved holds steps the room had not yet taken (card
+    /// 1063), and otherwise what was kept, where it was written as it was sent.
+    pub fn saved_as(
+        &self,
+        record: &studio::Record,
+        sent: &serde_json::Map<String, Value>,
+        documents: &[&str],
+        at: &SavedAt,
+    ) {
+        for field in documents {
+            let kept = record.data.get(*field).and_then(Value::as_str);
+            match (&at.text, kept) {
+                (Some(text), _) => self.saved(&record.id, field, (&at.room, at.version), text),
+                (None, Some(kept)) if sent.get(*field).and_then(Value::as_str) == Some(kept) => {
+                    self.saved(&record.id, field, (&at.room, at.version), kept);
+                }
+                _ => {}
+            }
+        }
     }
 }
 

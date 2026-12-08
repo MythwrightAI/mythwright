@@ -79,7 +79,9 @@ sign-in for an account that has a password (`{cli} help register`)."
 Whether a daemon is running where commands look for one, which program and
 version it is, and what it has: how many instances, services and agents. Of
 a factory nobody has registered at yet (one an earlier program started) it
-says so, with the command that makes the first account."
+says so, with the command that makes the first account. It says how long
+its last start took to answer and to take up everything it was doing, and
+the slowest phases of each (`up` prints the same as it starts)."
         ),
         "register" | "login" | "logout" | "whoami" => format!(
             "\
@@ -99,7 +101,7 @@ a flag instead. The email is only what the account is
 known by here: nothing is sent to it, and nothing leaves this machine.
 
 Anybody else registers with an invitation (`--invite CODE`), which
-somebody who may invite makes in the client's Settings, and signs this
+somebody who may invite makes in the client's System, and signs this
 terminal in to the account made.
 
 `login` signs this terminal in to an account that has a password; with
@@ -225,6 +227,8 @@ it is from its page. `read` writes the file to standard output as it is
 (`{cli} file read shop docs/logo.png > logo.png`), or with `--json` the
 daemon's answer for a file of text. `remove` moves it to the Trash, which
 says how long it is kept there; `{cli} trash restore <id>` gives it back.
+It says first which messages attach the file (or a file in the folder):
+each says it is in the Trash from then on.
 `mkdir` makes an empty folder, with the folders it is in, and is refused
 where anything is there under its name already.
 

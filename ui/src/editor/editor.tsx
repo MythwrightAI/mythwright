@@ -29,6 +29,13 @@ export interface CodeEditorProps {
   onMark?: (seqs: number[], anchor: Anchor, box: DOMRect) => void;
   /** Where files pasted or dropped in the text are taken (a document's): as it is when the editor is made. */
   taking?: Taking;
+  /**
+   * Read beside a page and not as its main thing (a file read in a channel's Tools panel): the keys that find are
+   * the page's, and only the text's own while the keyboard is in it.
+   */
+  aside?: boolean;
+  /** What where its text was scrolled to is kept under by its tab: the file it shows, where one view shows many. */
+  kept?: string;
 }
 
 export function CodeEditor(props: CodeEditorProps) {
@@ -39,7 +46,7 @@ export function CodeEditor(props: CodeEditorProps) {
   // What this editor has said its text is, until it is handed back.
   const said = useRef<string[]>([]);
   // Where its text was scrolled to, kept by its tab (`views/returned.tsx`): the frame keeps the rest of a view's.
-  const scrolled = useKeptRef<unknown>(`editor.scrolled:${props.language}`, null);
+  const scrolled = useKeptRef<unknown>(`editor.scrolled:${props.kept ?? props.language}`, null);
 
   // Read as it is taken off the page, while it is still there to be read: what an effect cleans up after is done once
   // the page is drawn without it.
@@ -96,6 +103,7 @@ export function CodeEditor(props: CodeEditorProps) {
   // this view is on it, and `answers` says which are this editor's. It is
   // asked as the key comes down, before the frame has put a drawer away.
   useEffect(() => {
+    if (props.aside) return;
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
     const onKey = (event: KeyboardEvent) => {
       const asked = asks(event, mac);

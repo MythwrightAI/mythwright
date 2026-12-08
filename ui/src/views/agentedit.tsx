@@ -22,13 +22,13 @@ import { useEffect, useId, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Fields, GraphParam, Slot } from '../api.ts';
 import { answered, startOf, written as writtenAs } from '../applyasked.ts';
-import { bodyOf, closedOf, outsideChange, OWN_PARAMS, sameWritten, setupOf, stoppedSaid, writtenOf } from '../agentedit.ts';
+import { bodyOf, closedOf, commandsSaid, outsideChange, OWN_PARAMS, sameWritten, setupOf, stoppedSaid, writtenOf } from '../agentedit.ts';
 import type { Closed, Setup, SetupSlot, Written } from '../agentedit.ts';
 import { held } from '../chosen.ts';
 import { namesOf } from '../envsheld.ts';
 import { isExternal } from '../external.ts';
 import { covers, scopesAfter } from '../holds.ts';
-import { agents, collections, drawer, me, meta, projects, refreshAgents } from '../store.ts';
+import { agents, collections, drawer, me, meta, projects, providers, refreshAgents } from '../store.ts';
 import type { Field, Row } from '../table.ts';
 import { workspaces } from '../spaces.ts';
 import { listed } from '../workspaces.ts';
@@ -187,6 +187,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
         fullClosed={closed.full}
         fresh={form.adapter !== start.adapter}
       />
+      <Commands quiet={!!all} form={form} closed={shut(closed.device, false)} onChange={(commands) => write({ ...form, commands })} />
       <Check
         quiet={!!all}
         label="Ask it to list its steps before it starts"
@@ -283,6 +284,23 @@ function Check({ label, about, on, closed, quiet, onChange }: { label: string; a
         </span>
       )}
       {closed && !quiet && <span class="faint setup-check-why">{closed}</span>}
+    </label>
+  );
+}
+
+/** The commands it may run unasked on edit, a line each (card 483), with what they come to on its program and mode said under the box. */
+function Commands({ form, closed, quiet, onChange }: { form: Written; closed: string | null; quiet?: boolean; onChange: (text: string) => void }) {
+  const about = useId();
+  const program = providers.value.find((one) => one.name === form.adapter);
+  const { said, bad } = commandsSaid(program, modeOf(form.adapter, form.permission), form.commands);
+  return (
+    <label class="setup-commands">
+      Commands it may run unasked on edit, a line each
+      <textarea rows={2} value={form.commands} placeholder="npm test" disabled={!!closed} title={closed ?? undefined} aria-describedby={about} onInput={(event) => onChange(event.currentTarget.value)} />
+      <span id={about} class={bad ? 'setup-commands-bad' : 'faint'}>
+        {said}
+      </span>
+      {closed && !quiet && <span class="faint">{closed}</span>}
     </label>
   );
 }

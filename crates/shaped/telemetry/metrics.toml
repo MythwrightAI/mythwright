@@ -1,0 +1,115 @@
+# Metrics: a row for each point of a metric an application sends the factory over OpenTelemetry
+# (`/api/otlp/<project>/v1/metrics`, said as otel.metrics.<project>): a gauge's or a sum's value, a histogram's count
+# and sum, a point a minute of each stream. Made for a project only where its telemetry is turned on, which puts the
+# project's id where `{project}` is. Each item is known by its `id`, which is made of what it is, so an
+# item sent again changes its row and never adds a second. Change it as any part of the factory: what is received
+# from then is kept the new way.
+name = "Metrics"
+fills = "metrics"
+
+[source]
+kind = "event"
+topic = "otel.metrics.{project}"
+items = "items"
+
+[sync]
+when = "each"
+key = "id"
+history = false
+
+# A row not written for a week goes to the Trash on the project's night, and from there for good after a day.
+[keep]
+days = 7
+trash_days = 1
+
+[[fields]]
+from = "id"
+to = "id"
+kind = "text"
+
+[[fields]]
+from = "name"
+to = "name"
+kind = "text"
+
+[[fields]]
+from = "service"
+to = "service"
+kind = "text"
+
+[[fields]]
+from = "instance"
+to = "instance"
+kind = "text"
+
+[[fields]]
+from = "scope"
+to = "scope"
+kind = "text"
+
+[[fields]]
+from = "kind"
+to = "kind"
+kind = "text"
+
+[[fields]]
+from = "unit"
+to = "unit"
+kind = "text"
+
+[[fields]]
+from = "value"
+to = "value"
+kind = "number"
+
+[[fields]]
+from = "count"
+to = "count"
+kind = "number"
+
+[[fields]]
+from = "sum"
+to = "sum"
+kind = "number"
+
+[[fields]]
+from = "time"
+to = "time"
+kind = "number"
+
+[[fields]]
+from = "start"
+to = "start"
+kind = "number"
+
+[[fields]]
+from = "temporality"
+to = "temporality"
+kind = "text"
+
+[[fields]]
+from = "monotonic"
+to = "monotonic"
+kind = "flag"
+
+[[fields]]
+from = "attrs"
+to = "attrs"
+kind = "text"
+
+[[fields]]
+from = "stream"
+to = "stream"
+kind = "text"
+
+# How Metrics is first looked at: the latest point first, and each stream's points together.
+[[views]]
+name = "Latest"
+sort = "time"
+down = true
+
+[[views]]
+name = "Streams"
+sort = "time"
+down = true
+group = "stream"

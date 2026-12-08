@@ -68,6 +68,7 @@ pub fn read(collection: &Collection, found: &Found, nth: usize) -> Record {
         updated: found.at.1,
         edited: found.at.1,
         edited_by: None,
+        withheld: Default::default(),
     }
 }
 

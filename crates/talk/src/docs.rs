@@ -2,10 +2,13 @@
 //! context, for everybody in it and for its agents.
 //!
 //! **What an entry is.** A document of a project's library, by its
-//! record's id (`shop-docs:guides:install`), or a file of a project's
+//! record's id (`shop-docs:guides:install`), a file of a project's
 //! folder, by the project and its path (`shop/README.md`, which is how
-//! it is written wherever one is said as text). A record's id never has
-//! a `/` in it, so the two are told apart by that ([`Doc::parse`]). Each
+//! it is written wherever one is said as text), or a table of a project,
+//! by its address as a resource (`table:shop/stock`, card 1105: the table
+//! a person chatted about from its Tools panel, kept to hand). A record's
+//! id never has a `/` in it, so a record and a file are told apart by
+//! that, and a table by what it begins with ([`Doc::parse`]). Each
 //! is kept by that text and nothing else: this crate knows no library and
 //! no project's files, so what an entry names is looked at by whoever
 //! shows it, as the one who looks may read it, and one that names
@@ -48,7 +51,12 @@ pub enum Doc {
     Record(String),
     /// A file of a project's folder.
     File { project: String, path: String },
+    /// A table of a project, by its name.
+    Table { project: String, name: String },
 }
+
+/// What an entry that names a table begins with, as its address as a resource does.
+pub const TABLE: &str = "table:";
 
 impl Doc {
     /// What `said` names: `<project>/<path>` a file, and anything else a
@@ -58,13 +66,31 @@ impl Doc {
         let said = said.trim();
         if said.is_empty() || said.len() > LONGEST || said.contains(['\n', '\r', '\\']) {
             return Err(Error::invalid(format!(
-                "a document is said as a library's record (`shop-docs:guides:install`) or a project's file \
-                 (`shop/README.md`), on one line and in {LONGEST} letters at most"
+                "a document is said as a library's record (`shop-docs:guides:install`), a project's file \
+                 (`shop/README.md`) or a project's table (`table:shop/stock`), on one line and in {LONGEST} \
+                 letters at most"
             )));
+        }
+        if let Some(named) = said.strip_prefix(TABLE) {
+            return Doc::table(named);
         }
         match said.split_once('/') {
             None => Ok(Doc::Record(said.to_string())),
             Some((project, path)) => Doc::file(project, path),
+        }
+    }
+
+    /// A table said as `<project>/<name>`, each a word with no `/` or `:`.
+    fn table(named: &str) -> Result<Doc> {
+        let sound = |part: &str| !part.trim().is_empty() && !part.contains(['/', ':', '\\', ' ']);
+        match named.split_once('/') {
+            Some((project, name)) if sound(project) && sound(name) => {
+                Ok(Doc::Table { project: project.to_string(), name: name.to_string() })
+            }
+            _ => Err(Error::invalid(format!(
+                "`{TABLE}{named}` is no table of a project: a table is said by its project and its name, as \
+                 `{TABLE}shop/stock`"
+            ))),
         }
     }
 
@@ -115,6 +141,7 @@ impl Doc {
         match self {
             Doc::Record(id) => id.clone(),
             Doc::File { project, path } => format!("{project}/{path}"),
+            Doc::Table { project, name } => format!("{TABLE}{project}/{name}"),
         }
     }
 }

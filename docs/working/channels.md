@@ -36,6 +36,16 @@ the bot, or the client's channel views. How agents behave in channels is in
   panel's workspace (`listed` and `gathered` in `ui/src/workspaces.ts`;
   reading and following is `ui/src/spaces.ts`).
 
+### Settings list the workspace's (card 1058, decision 0019)
+
+Credentials, Secrets, the Trash and the record of elevated access are asked of the workspace the side panel is of
+(`spaced.ts`, `?workspace=`): each route answers its projects' things and what is of no project, flagged `factory`,
+which the client lists under a small Factory heading (`routes/spaced.rs`; `workspaces::Workspace::holds`). A key
+for scripts keeps the workspace it was made in (`credentials.workspace`); one from before goes by the project its
+`emit:` scopes name. A request done elevated keeps the project its path named (`elevated_did.project`), which
+`doors::layer` puts on its answer (`doors::Named`) for the elevated layer outside the router. A workspace whoever
+asks is not shown is answered as not there. Asked of none, each route answers as before.
+
 ### Every project and channel has a place
 
 - Once somebody owns the factory it always has a workspace, every project is
@@ -136,7 +146,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 
 - One door (`talk::door`; `agents::door` for the agents in it; routes in
   `crates/channelled/src/kept.rs`; `mw channel create --kept`, `keep`, `open`,
-  `add`, `leave`, `alone` in `crates/cli/src/channels.rs`).
+  `add`, `leave`, `alone` in `crates/commanded/src/channels.rs`).
 - *Made*: one write with its maker, the people and bots asked for
   (`Asked::members`) and its place; agents asked for are checked first
   (`Agents::could_be_in`) and brought in after (`bring_in`).
@@ -282,7 +292,13 @@ the bot, or the client's channel views. How agents behave in channels is in
   repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
   everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
-  table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
+  table's, a library's or a board's Settings offer Pin to #channel (`views/pinto.tsx`), the channel the reader was last
+  in by name, and Pin to another channel…, a picker over the page (`views/pinpicker.tsx`, over `pinpick.ts`; card 1107,
+  the owner: "I cant really seem to select any channels I want" of a menu of every channel twice): a box to find a
+  channel by name, each channel the reader is in once (of a project's page only its workspace's), those of the side
+  panel's workspace first and the rest after a rule under Other workspaces, each saying its workspace, with For me and,
+  for its managers, For everyone at the end of its line; Up and Down a line, Left and Right between the two, Enter
+  pins, a choice pressed pins, Escape pins nothing; `pinpicker.mjs` checks it at 1280 and 390. Checked by `ui/scripts/pinned.mjs` and the API suite's
   `pinnedtabs.rs`.
 
 ## Messages pinned to a channel (card 707)
@@ -313,7 +329,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 - A channel's and a thread's messages are worked by keys (`ui/src/messagekeys.ts`, the `message` context, kept by
   the daemon in `people::keymap::CONTEXTS`): Tab comes to the newest message (the one row with `tabIndex` 0), j, k
   and the arrows go between them, Home and End (g g, G) to either end, r replies in its thread, s saves, p pins,
-  each a command of the registry (`message.*`), rebound in Settings › Keys.
+  each a command of the registry (`message.*`), rebound in System › Hotkeys.
 
 ## The Channel tab of the Tools panel
 
@@ -446,6 +462,18 @@ value said as `null` (`usual`) is said no more.
   channels reach it, as whoever spoke, held to the bot's ceiling
   (`bidden::answer`). A blueprint's bot may be called neither
   (`channel.join`).
+- **Named in code or a quotation, it is shown, not spoken to** (card
+  1070). Where a mention addresses the factory's bot (as itself or a
+  conductor) it is `talk::channels::addressed`: the message's mentions
+  outside a block of code, a span of code and a line beginning with `>`,
+  the one rule in `kernel::spoken` (read as the client draws a message,
+  `prose.ts` and `codeblocks.ts`; cases in the kernel suite's
+  `spoken.rs`). It decides whether the bot hears (`Speaker::heard`),
+  which name was called and where the command begins (`commanded::after`),
+  and whether an agent leaves the message to the bot (`to_a_bot` in
+  `Agents::dispatch`). Every other mention (an agent, a person, a
+  blueprint's bot, a council, the inbox, `mentions` on `channel.message`)
+  is every `@name`, code or not, as before: unchanged on purpose here.
 - **Credits by project, at read.** A record's history and what the bot did
   lately say what the bot did in a project as that project's conductor
   (`Collections::bot_in`, from the record's table, or from its id where
@@ -591,7 +619,10 @@ value said as `null` (`usual`) is said no more.
   /api/system/speaker`, `BotHolds`, `BotDone`), then each bot of a channel;
   a channel's bot pressed opens its settings (`openSettings` of
   `views/runsin.tsx`) for whoever may apply, else its instance, else its
-  page. Read once and again on `HEARD`; `mw bots` prints the same.
+  page. Read once and again on `HEARD` (`heardOf`: a process changed or
+  ended only where it runs a bot listed, since every process of every
+  project read them again, a conductor keeping its runs among them as the
+  owner's zone was kept); `mw bots` prints the same.
   Checked by `bots.rs` (API and command line suites) and
   `ui/scripts/bots.mjs`.
 
@@ -696,6 +727,26 @@ value said as `null` (`usual`) is said no more.
   that parses wins (`Command::read`, cases in `taken.rs`). `bot.rs` (command
   line suite) checks lines against help and flags; `commanded.rs` checks each
   is accepted.
+- Words near a command and not it (its words in capitals or with a stop
+  after them, its first word a letter or two wrong from five letters, words
+  after it that it does not take, or the command said whole after a few
+  words of asking) are answered with the command it would take, and the
+  words put right where they are one (`talk::nearly`, `Unread::Near`);
+  never done. Fewer of the words are offered only where they are the same
+  command (`board move` with no card is not offered `board`). Words that
+  are a command and cannot be read (a word missing, one too many, a card
+  that is no card, the marks of a block of code among them) are answered
+  with the one thing wrong, in a sentence, and where `help` is
+  (`Unread::Wrong`); only words that are no command and near none are
+  answered with the whole list (`Unread::Unknown`). Cases in the talk
+  suite's `nearly.rs`; played by the API suite's `quoted.rs`.
+- `approve <ask>` and `decline <ask> [--why WORDS]` decide an ask
+  (`docs/approvals.md`) by its routes as whoever says them
+  (`talk::approving`); the answer says what was given and to whom, and
+  not what changed where the record's table is kept private. A refusal for
+  elevated access asks to confirm, as the route does; one the ceiling
+  causes for an elevated scope says the bot is never given it (`beyond`).
+  Played by the API suite's `botasked.rs`.
 - Board and agent commands are in `talk::bidden`, the rest in `talk`'s
   `asking`; each route's scopes are a line of `REACHES`. Excluded: workspaces,
   projects, accounts, keys, scopes, secrets, sign-in, the factory itself,
@@ -706,6 +757,8 @@ value said as `null` (`usual`) is said no more.
   `talk::bidden`); the route checks whether the caller may act at all before
   whose the thing is, so a refusal never reveals that something exists.
 - In the composer Tab inserts an offered command and Enter always sends.
+- The composer's bar is one line at any width, what does not fit under "…", and a table in a message keeps its words
+  whole and scrolls across with its first column held (card 1071; client.md, *The composer's Send*).
 - A message naming a bot of the channel and no agent is the bot's
   (`Agents::dispatch`). A bot's `@` of an agent gives it a turn, so
   `greeting` in `std/fleet` names agents without `@`. The bot does not hear
@@ -754,6 +807,29 @@ value said as `null` (`usual`) is said no more.
 - New code handing out messages calls `served::attachments::seen_all`; new code serving
   bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
   `ui/scripts/posted.mjs`.
+
+### A file that went, and something taken off a message (card 1067)
+
+- A file of a project a message names that is gone says where it went, never a link that hands
+  over nothing: `file.state` `gone`, with `file.trash` (its row of the Trash, the file's or a
+  folder's it was in) where the reader may know of it (`Projects::in_trash`) and `file.restores`
+  where they may give it back. The client draws it gone in the message (`FileChip`) and in the
+  Tools panel's Files and Media (`views/channelattached.tsx`), with Restore, and reads it again as
+  files go into the Trash and come back (`filesMoved`, `useSeen` in `views/unattached.tsx`).
+- Whoever said a message, or manages its channel, takes something off it
+  (`Channels::unattach`, `DELETE /api/messages/{message}/attachments/{id}`,
+  `mw attachment remove <message> <id>`; Remove from this message in the message's More actions
+  menu and on each line of the panel's Media and Files). The row stays, marked, and the message
+  keeps saying what was taken off and by whom (`Message::removed`, `TakenOff`); the mark and
+  `channel.attachment.removed` are one write. A file of a project is never touched; a copy goes
+  to the Trash (`Kind::Posted`, data.md) and comes back to the message from there
+  (`channel.attachment.restored`). A message read hands out only what it carries
+  (`Attachments::of`, `get`: `removed IS NULL`).
+- Moving a project's file (or folder) to the Trash says first which messages attach it
+  (`Channels::attaching`, `GET /api/projects/{id}/attached?path=`): in the question the client
+  asks (`views/filehead.tsx`, `attachingSaid`) and in what `mw file remove` prints first (`says`).
+- Tests: `unattached.rs` (API), `filed.rs` (CLI), `ui/src/unattached.test.ts`,
+  `ui/scripts/unattached.mjs`.
 
 ### Attachments on records
 
@@ -833,6 +909,14 @@ value said as `null` (`usual`) is said no more.
   page; videos and sounds, played in place), Files (anything else, saved as a copy) and
   Artifacts (pages attached, looked at in place: the visuals, mockups and pages its
   agents made, and any page somebody attached). Checked by `docsgroups.mjs`.
+- A document pressed is read in place (`Opened` in `views/channeldocs.tsx`): a picture as
+  itself, Markdown as its page, and any other file by the editor its own tab draws it with
+  (`CodeEditor`, card 1066): coloured by its language where the editor knows it
+  (`editor/language.ts`, fetched as the tab fetches it) and plain where it does not, read only,
+  with line numbers, in the theme's colours, and only what is in sight drawn. It is `aside`: the
+  keys that find stay the page's, and are the text's own only while the keyboard is in it; where
+  it was scrolled to is kept by the file (`kept`). The panel's body gives it the height it has
+  left (`.reads-code`). Checked by `docscode.mjs`.
 - Add a document, at the head of Documents for whoever may change the list, is a menu
   under it and nothing else (card 835: `views/docadd.tsx` over `ui/src/docadding.ts`, a
   `Popover`): a search box first with the keyboard in it; before anything is typed the six

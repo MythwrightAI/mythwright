@@ -1,10 +1,11 @@
 //! What the factory's bot does when it is spoken to.
 //!
-//! It has no model, so it does not read. A message that names it is taken
-//! as one of the commands of its list (`commanded`), word for word, or it
-//! is not taken at all and is answered once with what it does take. It
-//! never guesses: whoever wants to be understood in ordinary words asks an
-//! agent.
+//! It has no model, so it does not read. A message that names it outside
+//! code and quotations (`channels::addressed`) is taken as one of the
+//! commands of its list (`commanded`), word for word, or it is not taken
+//! at all and is answered once with what is wrong with it, the command it
+//! is near, or what it does take. It never guesses: whoever wants to be
+//! understood in ordinary words asks an agent.
 //!
 //! The commands are the command line's own, in the command line's words,
 //! and each is done the way the command line does it: by asking one of
@@ -87,7 +88,8 @@ pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, m
     // there is about that project, and it does nothing to another's.
     let within = project.as_deref();
     // Named as itself, or, in a project's channel, as that project's conductor; another project's is not it.
-    let mentioned = crate::channels::mentions(&message.body);
+    // Named only in code or a quotation, it is shown to somebody, not spoken to (`addressed`).
+    let mentioned = crate::channels::addressed(&message.body);
     let handle = channels.speaker.handle_in(within);
     let called = match (mentioned.contains(&name), within.is_some() && mentioned.contains(&handle)) {
         (true, _) => name.clone(),
@@ -106,6 +108,9 @@ pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, m
             )
         }
         Err(Unread::Elsewhere(why)) => why,
+        Err(Unread::Near(why) | Unread::Wrong(why)) => {
+            format!("{why}\n\n`@{called} help` says everything I take.")
+        }
         Err(Unread::Unknown(why)) => format!("{why}\n\n{}", help(&name, within)),
     };
     let place = crate::Place {

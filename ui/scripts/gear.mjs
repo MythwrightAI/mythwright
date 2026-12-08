@@ -154,7 +154,7 @@ async function toList(page, how) {
   }
 }
 
-/** Opens the Tools panel beside the page at its list, Details, by a press or a touch, and hands the list back. */
+/** Opens the Tools panel beside the page at its list, Settings, by a press or a touch, and hands the list back. */
 export async function openDetails(page, how = 'click') {
   await toList(page, how);
   await detailsPart(page).waitFor();
@@ -235,8 +235,8 @@ export async function detailLine(page, name, how = 'click') {
 export async function closeTools(page, how = 'click') {
   const panel = toolsOf(page);
   if ((await panel.count()) === 0) return;
-  if ((await panel.getByRole('button', { name: 'Close the tools panel' }).count()) === 0) await toList(page, how);
-  await panel.getByRole('button', { name: /^(Close the tools panel|Back to the table)$/ })[how]();
+  if ((await panel.getByRole('button', { name: 'Close settings' }).count()) === 0) await toList(page, how);
+  await panel.getByRole('button', { name: /^(Close settings|Back to the table)$/ })[how]();
   await panel.waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
 }

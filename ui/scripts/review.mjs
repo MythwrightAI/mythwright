@@ -411,8 +411,10 @@ try {
   await faces('with a record that asked');
   await page.screenshot({ path: `${out}/review-7c-for-a-record.png` });
   await forTest.locator('button.journey-for').click();
-  await drawer.getByLabel('Card', { exact: true }).waitFor();
-  expect('the row of the record that asked to be opened', (await drawer.getByLabel('Card', { exact: true }).inputValue()) === 'shop-1');
+  // Its properties, changed in place (card 1131): its Card says the card it is of.
+  const card = drawer.locator('.row-props .doc-prop').filter({ has: page.locator(':scope > dt', { hasText: /^Card$/ }) }).locator('dd');
+  await card.waitFor();
+  expect(`the row of the record that asked to be opened, got ${await card.innerText()}`, (await card.innerText()).trim() === 'shop-1');
   await close();
   // Ada's own picture and name, pressed and reached by the keyboard, are who she is, read about in the drawer.
   await cart.click();

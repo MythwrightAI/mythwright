@@ -48,6 +48,7 @@ import { listed } from '../workspaces.ts';
 import { AgentPick } from './agentpick.tsx';
 import { CalledSaid, InviteFields, InviteForm, Invitation, OUTSIDE_SAID, firstAsking, invite } from './external.tsx';
 import { FillHead, Kept, PickLines } from './picklines.tsx';
+import { GroupsPick } from './heldby.tsx';
 import type { Pickable } from './picklines.tsx';
 import { signs } from './signs.tsx';
 import { classes } from '../util.ts';
@@ -194,6 +195,8 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
   const closed = page ? addClosed(taken?.name ?? null, environments, under) : null;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The groups a new one is put in (card 1065): it holds what they hold, and nothing of its own unless more is chosen.
+  const [groups, setGroups] = useState<string[]>([]);
   const called = (id: string) => projects.value.find((one) => one.id === id)?.name ?? id;
   // Chosen, a template fills the form, and nothing is added yet: what it holds, how much it may do, what it is told, and where it works.
   const startFrom = (name: string, all: Template[] = templates ?? []) => {
@@ -255,6 +258,7 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
                   permission_mode: mode || undefined,
                   scopes: sends ? scopes : undefined,
                   template: chosen?.name,
+                  groups: groups.length ? groups : undefined,
                   // A template of no project makes one of none here too, where the channel would give it its project.
                   project: chosen?.project === 'none' ? '' : undefined,
                 },
@@ -271,8 +275,9 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
     setBusy(true);
     setError('');
     try {
-      const body: Record<string, string> = addedBody({ name, adapter, model, instructions, mode, project, environments, under });
+      const body: Record<string, string | string[]> = addedBody({ name, adapter, model, instructions, mode, project, environments, under });
       if (chosen) body.template = chosen.name;
+      if (groups.length) body.groups = groups;
       if (!project) body.works = works;
       // A daemon from before says no environment of an agent.
       const slot = await call<Slot & { environment?: string }>('POST', '/agents', body);
@@ -315,6 +320,7 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
           onWorks={setWorks}
         />
       )}
+      {starts && <GroupsPick chosen={groups} onChange={setGroups} who="agent" />}
       {existing && <p class="muted add-agent-there">{thereSaid(existing, Date.now())}</p>}
       {asks.invitation && <InviteFields asking={asking} onChange={setAsking} holds={false} />}
       {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} paired fresh />}
@@ -479,7 +485,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed, pa
               showSide('extensions', false);
             }}
           >
-            Install one from Packages
+            Install one from Extensions
           </button>
         </p>
       )}

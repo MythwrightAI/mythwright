@@ -213,22 +213,23 @@ try {
   );
   expect('the list to be at its end', await page.locator('.messages').evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight < 2));
   await page.screenshot({ path: `${out}/carried-5-typing.png` });
-  // A picture pasted while somebody is writing waits over the box and over the line that says so, flush with the
-  // box and outside it, and moves nothing: not the line, not the box, not the list.
+  // A picture pasted while somebody is writing waits in the box, under what is written (card 1128): the line that
+  // says who is writing stays at the box's top, and the list at its newest message, whole above the box.
   await paste(box, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
-  await page.locator('.composer-over .attaching-picture').waitFor();
+  await page.locator('.composer-box .attaching-picture').waitFor();
   await standOneOverAnother(page, expect, 'while somebody is writing');
   const waited = await placed();
   expect(
-    `nothing to move as a picture came to wait: the box was at ${busy.written.y} and is at ${waited.written.y}, the line at ${busy.said.y} and ${waited.said.y}, the list ${busy.list.height} and ${waited.list.height} tall`,
-    waited.written.y === busy.written.y && waited.written.height === busy.written.height && waited.said.y === busy.said.y && waited.list.height === busy.list.height,
+    `the last thing said to stay whole above where one writes as a picture came to wait: it ends at ${waited.last.y + waited.last.height}, the list at ${waited.list.y + waited.list.height}`,
+    waited.last.y + waited.last.height <= waited.list.y + waited.list.height + 0.5 && waited.written.height === busy.written.height,
   );
+  expect('the list to stay at its end', await page.locator('.messages').evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight < 2));
   {
     const near = await page.locator('.composer').boundingBox();
     await page.screenshot({ path: `${out}/carried-5-typing-attaching.png`, clip: { x: busy.list.x, y: near.y - 140, width: near.x + near.width - busy.list.x, height: near.height + 140 } });
   }
   await page.getByRole('button', { name: /^Remove pasted-/ }).click();
-  await page.locator('.composer-over .attaching').waitFor({ state: 'detached' });
+  await page.locator('.composer-box .attaching').waitFor({ state: 'detached' });
   // Beside the words three dots move, so that the line is seen: inside
   // the line's own room, before its words, in the theme's grey of its words (`--dim`), never the accent; and
   // they are seen to move while everything else stays where it is.
@@ -301,7 +302,10 @@ try {
   // at three widths and a phone's.
   const toolMenus = async (scope, said, called) => {
     if ((await page.locator(`${scope} .agents-pill`).count()) > 0) await agentsWhole(page, expect, scope, said, `${out}/carried-agents-${called}.png`);
-    await toolMenuWhole(page, expect, scope, 'Kind of line', 'Kind of line', said, `${out}/carried-kinds-${called}.png`);
+    // Where the bar has folded the kind of line under "…" (card 1071), "…" is the menu held so.
+    const folded = (await page.locator(`${scope} .composer-foot`).getByRole('button', { name: 'Kind of line' }).count()) === 0;
+    const tool = folded ? 'More tools' : 'Kind of line';
+    await toolMenuWhole(page, expect, scope, tool, tool, said, `${out}/carried-kinds-${called}.png`);
   };
   const named = async (scope, said, sizes) => {
     for (const size of sizes) {
@@ -372,13 +376,18 @@ try {
   // And in a window too low for it over the box, where it goes under or scrolls in itself.
   await named('.thread', 'named in a thread', [...sizes, { width: 1100, height: 420 }]);
   stopsWriting();
-  // A picture pasted in the thread waits over its box and over the line there, and moves neither.
+  // A picture pasted in the thread while somebody writes there waits in its box, under what is written (card 1128): the
+  // line that says who is writing stays over the box and clear of it, and what is written as tall as it was.
   const before = await boxes(page, inThread);
   await paste(reply, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
-  await thread.locator('.composer-over .attaching-picture').waitFor();
-  const waiting = await boxes(page, { ...inThread, strip: '.thread .composer-over > .attaching' });
-  expect(`what waits in the thread to lie over its line of who is writing, got ${JSON.stringify(waiting.strip)} over ${JSON.stringify(waiting.typing)}`, waiting.strip.bottom <= waiting.typing.y + 0.5 && !over(waiting.strip, waiting.typing));
-  expect(`nothing in the thread to move as a picture came to wait, was ${JSON.stringify(before)}, is ${JSON.stringify(waiting)}`, ['box', 'written', 'typing'].every((name) => JSON.stringify(before[name]) === JSON.stringify(waiting[name])));
+  await thread.locator('.composer-box .attaching-picture').waitFor();
+  const waiting = await boxes(page, { ...inThread, strip: '.thread .composer-box > .attaching' });
+  expect(
+    `what waits in the thread to be in its box, under what is written, got ${JSON.stringify(waiting.strip)} in ${JSON.stringify(waiting.box)} under ${JSON.stringify(waiting.written)}`,
+    waiting.strip.x >= waiting.box.x - 0.5 && waiting.strip.right <= waiting.box.right + 0.5 && waiting.strip.bottom <= waiting.box.bottom + 0.5 && waiting.strip.y >= waiting.written.bottom - 0.5,
+  );
+  expect(`the thread's line of who is writing to stay over its box and clear of what waits, got ${JSON.stringify(waiting.typing)} over ${JSON.stringify(waiting.box)}`, waiting.typing.bottom <= waiting.box.y + 0.5 && !over(waiting.strip, waiting.typing));
+  expect(`what is written in the thread to be as tall as it was, was ${before.written.height}, is ${waiting.written.height}`, before.written.height === waiting.written.height);
   await thread.getByRole('button', { name: /^Remove pasted-/ }).click();
   // A thread begun on a message nobody answered yet: its box is just under that message, high in the panel, with a
   // few lines between it and the panel's tabs, where the list of names was cut off under them.

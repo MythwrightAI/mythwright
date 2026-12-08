@@ -130,6 +130,16 @@ impl Journal {
         self.inner.shut.told.notify_waiters();
     }
 
+    /// What whoever is kept waiting by the journal's having shut waits on:
+    /// for each database of the journals that shut together that holds
+    /// back something asked of it after the place, how it stands and where
+    /// each such thing was asked ([`Db::standing`]). Nothing, where none
+    /// does. For whoever waited too long to say what it waited on.
+    pub fn held_up(&self) -> Vec<String> {
+        let dbs = self.inner.shut.dbs.lock().expect("journal lock").clone();
+        dbs.iter().filter(|db| db.holds_back()).map(Db::standing).collect()
+    }
+
     /// Whether the journal has come to the place it was told and shut.
     pub fn is_shut(&self) -> bool {
         self.inner.shut.is()

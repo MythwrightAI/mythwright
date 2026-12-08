@@ -205,14 +205,14 @@ function pageTurned(on: On, way: 'next' | 'prev'): boolean {
   return pager !== null && pager !== undefined;
 }
 
-/** The key of a tab whose page has a Tools panel with Details (a board, a table, a library), where `key` is one. */
+/** The key of a tab whose page has a Tools panel with Settings (a board, a table, a library), where `key` is one. */
 function paneled(key: string | null | undefined): string | null {
   const tab = key ? tabs.value.find((one) => tabKey(one) === key) : undefined;
   return tab && (tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library') ? key! : null;
 }
 
-/** Opens the Tools panel beside the page the keyboard is on (or the one in front) at its Details: whether there was one. */
-function detailsShown(on: On): boolean {
+/** Opens the Tools panel beside the page the keyboard is on (or the one in front) at its Settings: whether there was one. */
+function settingsShown(on: On): boolean {
   const view = on.el?.closest<HTMLElement>('.view') ?? document.querySelector<HTMLElement>('.view[data-focused="true"]');
   const key = paneled(view?.dataset.tab ?? active.value);
   if (key === null) return false;
@@ -329,7 +329,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'table.open': { run: (on) => gridOpen(on.el) },
   // A panel's or the drawer's way back, and else the path over what is shown in a table's place (`views/sametab.tsx`).
   'tools.back': { run: (on) => pressIn(on, '.tools-back') || pressIn(on, '.sametab-back') },
-  'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
+  'tools.settings': { run: (on) => settingsShown(on), offered: () => paneled(active.value) !== null },
   'page.properties': { run: (on) => askProperties(on.el), offered: propertiesOffered },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
@@ -337,8 +337,9 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'view.page-prev': { run: (on) => pageTurned(on, 'prev'), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
-    run: () => (showSettings('keys'), true),
+    run: () => (showSettings('hotkeys'), true),
   },
+  'system.version': { run: () => (showSettings('version'), true) },
   // Offered only while elevated (`views/elevated.tsx`).
   'elevation.end': {
     run: () => (void elevation.end().then(() => api.me()).then((read) => (me.value = read)), true),

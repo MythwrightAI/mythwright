@@ -14,22 +14,26 @@ use serde_json::{Map, Value};
 
 use crate::principal::covers;
 
-/// The kinds of thing that can be asked for: a record's cells, and a run
-/// let go on (`crate::go`); another guarded act is a kind of its own,
+/// The kinds of thing that can be asked for: a record's cells, a run
+/// let go on (`crate::go`), and a blueprint's instances taken onto another
+/// version (`behaviour::taking`); another guarded act is a kind of its own,
 /// with a door of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Cells,
     Go,
+    /// A blueprint's instances moved onto another version (`behaviour::taking`).
+    Take,
 }
 
 impl Kind {
-    pub const ALL: &[Kind] = &[Kind::Cells, Kind::Go];
+    pub const ALL: &[Kind] = &[Kind::Cells, Kind::Go, Kind::Take];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Kind::Cells => "cells",
             Kind::Go => "go",
+            Kind::Take => "take",
         }
     }
 

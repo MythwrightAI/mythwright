@@ -172,6 +172,20 @@ Rust and how many packages there were, so the history shows what growth
 has cost. A line from before something was measured has nothing there,
 and is not held to it.
 
+Each line also says whether the build that comes first found `target/`
+`warm` or `cold` (`warmth`, card 1095): read from what cargo says of each
+thing it builds (`--message-format=json`, `fresh` where what was built
+before was taken as it was), warm where anything was, cold where
+everything was built, never from a flag (`xtask/src/warmth.rs`). What is
+timed comes after that build either way, but a cold measuring follows a
+machine that has just compiled hundreds of crates, and the two are not
+alike. The gate's passing line says which the last line was and sets it
+beside the last line measured alike (`a rebuild from the bottom 10% more,
+every test 10% less`), never a warm line beside a cold one; the lines from
+before this was measured say neither and are set beside nothing. How much
+the Rust has grown since the last line is counted from the last line
+whatever its warmth: lines of Rust are counted the same either way.
+
 [build-budget.toml](../build-budget.toml) says what each may take: half a
 minute for a rebuild from the bottom is the most that is acceptable. The
 `budget` gate, which costs nothing to run, fails when
@@ -2235,6 +2249,85 @@ left it), `place.clear` from 48 to 105 ms and `place.make` from 110 to
 200 ms. Some of that is the rate's own: each card adds a file to the
 project's top folder, so a checkout after 900 merges is 1,921 files where
 it began at 1,001.
+
+## A start of a factory in use, 2026-12-08
+
+Card 862. The owner's factory came back up in 251 s and 351 s after the
+installs of 2026-12-03 (about 200 instances, 33 agents, a journal of 15 GB,
+14 GB of it old step outputs), and nothing said where the time went. A
+start now says it, phase by phase, as it ends each (`served::started`): `up`
+prints it under the line that says it is running, `status` says it,
+`system.started` carries it, and the two times are measured
+(`system.start.answered`, `system.start.taken_up`).
+It reads, for one of the factories below:
+
+```
+started  Started answering in 0.37 s (studio 0.10 s, actions 0.06 s, blueprints 0.05 s), everything taken up in 1.2 s (instances 0.61 s, boards 0.08 s, own parts 0.07 s).
+```
+
+**A factory of that size starts in about a second, whatever its journal
+holds.** A stand-in factory (scripts under the card's slot,
+`target/s862/tools/`: `make.sh` makes it, `bigjournal.py` grows its
+`mythwright` journal by finished turns of four ~330 KB step outputs each,
+`measure.py` starts it and watches it): ten projects with boards, fleets and
+eight pipelines that fill tables each, 38 agents on a stand-in program
+(five of them mid-turn and outliving the daemon), 200 cards through work,
+review and merge, 348 live instances. Started by an installed build
+(`fast`), three times warm and once with its files put out of the page
+cache (`posix_fadvise`), before (db6c6089e) and after:
+
+| journal of old outputs | first answer | everything taken up | most memory |
+|---|---|---|---|
+| 1 GB, before | 0.20 s (0.40 cold) | 0.61 s (1.23 cold) | 209-234 MB |
+| 1 GB, after | 0.20 s (0.39 cold) | 0.67 s (1.27 cold) | 191-219 MB |
+| 3 GB, before | 0.21-0.47 s (0.40 cold) | 0.61-1.09 s (1.22 cold) | 211-232 MB |
+| 3 GB, after | 0.20-0.72 s (0.62 cold) | 0.63-1.35 s (1.66 cold) | 209-220 MB |
+| 9 GB, before | 0.22-0.37 s (0.37 cold) | 0.64-1.21 s (1.31 cold) | 205-219 MB |
+| 9 GB, after | 0.20-0.32 s (0.44 cold) | 0.65-0.96 s (1.29 cold) | 184-218 MB |
+
+Nothing of a start reads old steps: the 9 GB cost nothing, cold or warm,
+and the memory a daemon holds does not grow with its journal. Half of a
+start is taking up its instances, one after another (`instances`, 0.5 to
+0.7 s of 348).
+
+**What made a start of minutes was work in hand, not history.** The same
+factory driven far past what anybody keeps (nine thousand cards ready at
+once, 2,700 live instances, 63 agents, four workers and three reviewers a
+project) took ten minutes to start in a build made to be tested (`dev`),
+and its phases said why: `instances` 144 s, and 447 s in one step after the
+agents were up, `setup::followed`, which asks of each agent what its row
+would make of it (`Agents::would_be`). That asked for the agents' turn at
+choosing (`Agents::choosing`), which every card given out holds while it
+reads the board, and with thousands ready it waited behind each of them,
+once for each of 63 agents. It now reads without that turn (nothing is
+written), and what it applies again it applies for all before waiting for
+any. Started from one copy of that factory, one after the other (the
+machine busy with a gate during the second): before, 1,393 s to take up
+everything, 852 s of it `agents set again` and 530 s `instances`; after,
+590 s, `agents set again` 42 s and `instances` 351 s. The start's other
+steps after the instances are taken up then wait in the databases' queues
+behind the work those instances resumed (`boards`, the upgrades of earlier
+boards, 0.9 s before and 195 s after, as it now comes at the busiest
+moment); what is next for it is the start's own work going first in each
+database's queue.
+
+That factory also held 27 GB at a start of the installed build within a
+minute, some 4 MB for each instance taken up, and was ended by the system
+(2026-12-08 02:52, outside the work's memory cap, which took the machine
+down). Not with the size of its journal: on the factories above the daemon
+held 220 MB whether its journal was 1 GB or 9 GB. What holds it is not
+found yet: neither the pages of handlers catching up (bounded, tried),
+the live events' buffer, the trays, the turns taken by key (none waited),
+the databases' queues (tens deep) nor glibc's arenas (two, tried) changed
+it; three in five bytes of it are zeros. `cargo xtask reinstall` holds the
+memory of a start of a factory of the owner's size from now
+(`start_peak_mb`).
+
+`cargo xtask reinstall` plays a start of that size and holds it to
+`[start]` of `build-budget.toml`: its factory is ten projects with boards,
+fleets and eight pipelines each, and 33 agents, and the start after the
+install (277 instances, three turns in hand behind walls) answered in
+0.21 s, took up everything in 1.0 s and held 241 MB, in a `dev` build.
 
 ## Tried on the old codebase, and not adopted
 

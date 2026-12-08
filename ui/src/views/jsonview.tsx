@@ -5,7 +5,8 @@
 // with its count, the first two levels unfolded. A switch above it says
 // which; it is the reader's, kept in this browser under who is signed in,
 // as what they lately opened is, and every value shown so follows it.
-// Copy gives the JSON whichever is shown.
+// Copy gives the JSON whichever is shown; the menu beside it gives it as
+// JSON, YAML, TOML, XML or CSV, each where that form can say it (`copyas.ts`).
 //
 // The tree is worked by the keys the side panel's trees are
 // (`treekeys.ts`, a `.page-tree`): the arrows and j and k along the lines,
@@ -15,9 +16,10 @@
 
 import { effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { copyWord } from '../codeblocks.ts';
 import type { Copied } from '../codeblocks.ts';
+import { FORMS, writtenAs } from '../copyas.ts';
 import { copyOf, countSays, FIRST, hasTree, isOpen, linesIn, moreSays, shownOf, turnedWith } from '../jsontree.ts';
 import type { JsonLine, Shown } from '../jsontree.ts';
 import { me } from '../store.ts';
@@ -25,6 +27,10 @@ import { keepTree } from '../treekeys.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { onClipboard } from './codeblock.tsx';
+import { useMenuKeys } from './menukeys.ts';
+import { Floating } from './offered.tsx';
+import type { Beside } from './offered.tsx';
+import { signs } from './signs.tsx';
 import { WithRunning } from './running.tsx';
 
 const SAVED_SHOWN = 'client.values-shown';
@@ -91,25 +97,89 @@ export function JsonView({ value, raw, label, rawClass, head }: { value: unknown
   );
 }
 
-/** Copy, which puts the value's JSON on the clipboard and says for a moment that it did, or could not. */
+/**
+ * Copy, which puts the value's JSON on the clipboard as it always did, and beside it a menu of the forms it can be
+ * copied as (card 1084): each says for a moment on Copy that it did, or could not. A form that cannot say the value is
+ * offered disabled with why under its name and as its tip (`copyas.ts`), and one that leaves something out says what.
+ */
 function CopyJson({ value, label }: { value: unknown; label: string }) {
-  const [copied, setCopied] = useState<Copied>('idle');
-  const press = () =>
-    void onClipboard(copyOf(value)).then(
-      () => setCopied('copied'),
-      () => setCopied('failed'),
+  const [copied, setCopied] = useState<{ said: Copied; as: string | null }>({ said: 'idle', as: null });
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const copy = (text: string, as: string | null) =>
+    void onClipboard(text).then(
+      () => setCopied({ said: 'copied', as }),
+      () => setCopied({ said: 'failed', as }),
     );
   useLayoutEffect(() => {
-    if (copied === 'idle') return;
-    const back = setTimeout(() => setCopied('idle'), SAYS_FOR);
+    if (copied.said === 'idle') return;
+    const back = setTimeout(() => setCopied({ said: 'idle', as: null }), SAYS_FOR);
     return () => clearTimeout(back);
   }, [copied]);
+  const close = () => setOpen(false);
+  useMenuKeys(menu, open, close, opener);
+  // A press anywhere else puts it away; so does Escape where the keyboard is still on what opened it.
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: Event) => !menu.current?.contains(event.target as Node) && !opener.current?.contains(event.target as Node) && close();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.activeElement !== opener.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', escape, true);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', escape, true);
+    };
+  }, [open]);
+  const written = open ? FORMS.map((one) => ({ ...one, written: writtenAs(one.form, value) })) : [];
+  const chosen = (name: string, text: string) => {
+    close();
+    opener.current?.focus();
+    copy(text, name);
+  };
   return (
-    <button type="button" class="ghost jv-copy" data-copied={copied} aria-label={`Copy ${label} as JSON`} title="Copy it as JSON, whichever way it is shown" onClick={press}>
-      {copyWord(copied)}
-    </button>
+    <span class="jv-copies" data-copied={copied.said} data-as={copied.as ?? undefined}>
+      <button type="button" class="ghost jv-copy" data-copied={copied.said} aria-label={`Copy ${label} as JSON`} title="Copy it as JSON, whichever way it is shown" onClick={() => copy(copyOf(value), null)}>
+        {copied.said === 'copied' && copied.as ? `Copied ${copied.as}` : copyWord(copied.said)}
+      </button>
+      <button ref={opener} type="button" class="ghost icon jv-copy-as" aria-label={`Copy ${label} as…`} title="Copy it as JSON, YAML, TOML, XML or CSV" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {signs.chevron()}
+      </button>
+      {open && (
+        <Floating beside={() => besideOpener(opener.current)} own={menu} class="jv-forms" role="menu" label={`Copy ${label} as`}>
+          {written.map(({ form, name, written: one }) =>
+            'cannot' in one ? (
+              <button key={form} type="button" role="menuitem" data-form={form} aria-disabled="true" title={one.cannot}>
+                <span class="truncate">{name}</span>
+                <span class="jv-form-why">{one.cannot}</span>
+              </button>
+            ) : (
+              <button key={form} type="button" role="menuitem" data-form={form} title={one.left ?? `Copy it as ${name}`} onClick={() => chosen(name, one.text)}>
+                <span class="truncate">{name}</span>
+                {one.left && <span class="jv-form-why">{one.left}</span>}
+              </button>
+            ),
+          )}
+        </Floating>
+      )}
+    </span>
   );
 }
+
+/** The menu's place: under what opened it, its right edge at that's, or over it where there is no room under. */
+function besideOpener(opener: HTMLElement | null): Beside | null {
+  if (!opener) return null;
+  const box = opener.getBoundingClientRect();
+  return { left: box.right - FORMS_WIDE, above: box.top - 4, below: box.bottom + 4, first: 'under' };
+}
+
+/** How wide the menu of forms is, as `jsonview.css` draws it. */
+const FORMS_WIDE = 280;
 
 /** The tree of `value`: its lines, with what the reader folded or unfolded from how it starts. */
 export function JsonTree({ value, label }: { value: unknown; label: string }) {

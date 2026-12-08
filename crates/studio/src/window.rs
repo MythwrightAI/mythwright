@@ -103,14 +103,25 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
 /// A row as a window hands it: the fields its table declares (those
 /// asked, where some are), and how many things were said on it.
 fn handed(table: &Collection, mut record: Record, fields: Option<&[String]>, commented: u64) -> Value {
+    // Whether its page says anything (card 1114): its words are read with the row alone, never in a window.
+    let paged = table.page_field().is_some()
+        && record
+            .data
+            .get(typed::paged::PAGE)
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.trim().is_empty());
     record.data.retain(|name, _| {
         table.field(name).is_some() && fields.is_none_or(|fields| fields.iter().any(|one| one == name))
     });
-    json!({
+    let mut handed = json!({
         "id": record.id, "number": record.number, "data": record.data, "position": record.position,
         "created_by": record.created_by, "created": record.created, "updated": record.updated,
         "edited": record.edited, "edited_by": record.edited_by, "commented": commented,
-    })
+    });
+    if paged {
+        handed["paged"] = json!(true);
+    }
+    handed
 }
 
 impl Collections {
@@ -537,7 +548,11 @@ impl Records {
     /// A window of a table, for whoever may read its records.
     pub async fn window(&self, project: &str, table: &str, asked: &Asked, by: &Principal) -> Result<Answer> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window(&table, asked, by).await
+        let mut answer = self.collections.window(&table, asked, by).await?;
+        // Each row as whoever asks is handed it (card 1119).
+        let around = answer.around.as_mut().and_then(|around| around.get_mut("row"));
+        self.collections.withheld_rows(&table, answer.rows.iter_mut().chain(around), by).await?;
+        Ok(answer)
     }
 
     /// Each of `ids` as a view of a table shows it.
@@ -550,7 +565,10 @@ impl Records {
         by: &Principal,
     ) -> Result<Vec<Value>> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window_ids(&table, asked, ids, by).await
+        let mut found = self.collections.window_ids(&table, asked, ids, by).await?;
+        let rows = found.iter_mut().filter_map(|one| one.get_mut("row")).filter(|row| row.is_object());
+        self.collections.withheld_rows(&table, rows, by).await?;
+        Ok(found)
     }
 
     /// What is counted of a view of a table.
@@ -563,7 +581,9 @@ impl Records {
         by: &Principal,
     ) -> Result<Value> {
         let table = self.readable(project, table, by).await?;
-        self.collections.counted_rows(&table, asked, figures, by).await
+        let mut counted = self.collections.counted_rows(&table, asked, figures, by).await?;
+        self.collections.withheld_bands(&table, &mut counted, by).await?;
+        Ok(counted)
     }
 
     /// The table `table` of `project`, where `by` may read it: as every read of its rows asks, and as a live view of

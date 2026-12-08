@@ -21,6 +21,7 @@ import { agents, attempt, channels, contextFront, contextOpen, contextWidth, con
 import { Empty, Prose } from '../ui.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
+import { ComposerMore, useComposerFold } from './composerfold.tsx';
 import { actorKind, agentState, classes, initials, isBot, when } from '../util.ts';
 import { AgentsPill } from './agentspill.tsx';
 import { AddChannelMember, Participants } from './participants.tsx';
@@ -41,7 +42,7 @@ import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { Attaching, Clip, pasted } from './attaching.tsx';
 import { Receipts } from './receipt.tsx';
-import { DiscussionHead, DiscussSend, MarkTag } from './discussing.tsx';
+import { DiscussionHead, DiscussSend, MarkTag, useAsksToDiscuss } from './discussing.tsx';
 import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
@@ -146,6 +147,18 @@ export function ChannelView({ id }: { id: string }) {
     },
     [!!channel],
   );
+  // Made shorter by the box under it growing (card 1128), the list keeps its newest message in sight if the reader was there.
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    let tall = box.clientHeight;
+    const told = new ResizeObserver(() => {
+      if (box.clientHeight < tall && pinned.current && !flash && !steady.current) toFoot(box);
+      tall = box.clientHeight;
+    });
+    told.observe(box);
+    return () => told.disconnect();
+  }, [!!channel, flash]);
   // What was shown or folded under the pointer leaves the press where it was: what came before it is drawn over it.
   useLayoutEffect(() => {
     const held = steady.current;
@@ -532,7 +545,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             </WordsOf.Provider>
           </div>
         )}
-        {(message.attachments?.length ?? 0) > 0 && <Attached attachments={message.attachments!} channel={message.channel} />}
+        {((message.attachments?.length ?? 0) > 0 || (message.removed?.length ?? 0) > 0) && <Attached attachments={message.attachments ?? []} channel={message.channel} removed={message.removed} />}
         {(message.offers?.length ?? 0) > 0 && <Offers message={message} />}
         <Receipts message={message.id} />
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
@@ -599,6 +612,9 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   // What is offered as it is written is placed by these, on the page's body (`offered.tsx`).
   const boxed = useRef<HTMLDivElement>(null);
   const standing = useRef<HTMLDivElement>(null);
+  // The bar folds what does not fit into "…", anew as the box moves into the panel and back and as it is emptied (`composerfold.tsx`).
+  const [bar, room] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const folded = useComposerFold(bar, room, !!onWide, `${!!wide} ${text.trim() === ''}`, useAsksToDiscuss(channel, text));
   // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read.
   useEffect(() => {
     const area = box.current;
@@ -728,7 +744,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   };
 
   return (
-    <div class={classes('composer', wide && 'wide')}>
+    <div ref={room} class={classes('composer', wide && 'wide')}>
       <div
         ref={boxed}
         class={classes('composer-box', over && 'over')}
@@ -747,9 +763,9 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           void attach(files);
         }}
       >
-        {/* What stands over the box and outside it, taking no room: what is waiting to go with the message
-            (`attaching.tsx`), and over that who can be named and what the bot takes, offered, which are drawn on the
-            page's body by where this is (`offered.tsx`), so that nothing they are in cuts them off. */}
+        {/* What stands over the box and outside it, taking no room: who can be named and what the bot takes, offered,
+            which are drawn on the page's body by where this is (`offered.tsx`), so that nothing they are in cuts them
+            off. */}
         <div class="composer-over" ref={standing}>
           {at && offered.length > 0 && (
             <Offered box={boxed} over={standing} area={box} wide={wide} class="names" label="Mention">
@@ -804,7 +820,6 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
               <span class="faint commands-how">Tab puts the marked one in. Enter sends what is written.</span>
             </Offered>
           )}
-          <Attaching attached={attached} arriving={arriving} onRemove={(one) => setAttached(attached.filter((other) => other.id !== one.id))} />
         </div>
         <input
           ref={picker}
@@ -935,14 +950,18 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             }
           }}
         />
-        <div class="composer-foot">
+        {/* What waits to go with the message is in the box, under what is written (card 1128): it takes room of its own,
+            so it never lies over what was said. */}
+        <Attaching attached={attached} arriving={arriving} onRemove={(one) => setAttached(attached.filter((other) => other.id !== one.id))} />
+        <div ref={bar} class="composer-foot" data-dropped={folded.length}>
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
         </button>
-        <Formatting area={box} />
+        <Formatting area={box} hide={folded} />
+        <ComposerMore dropped={folded} area={box} wide={wide} onWide={onWide} />
         {/* Sending is the last of them, after a rule: beside the other tools, not off by itself at the far edge. */}
         <span class="format-rule" />
-        {onWide && (
+        {onWide && !folded.includes('widen') && (
           <button
             type="button"
             class={classes('ghost icon widen', wide && 'on')}
@@ -955,7 +974,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           </button>
         )}
         {/* Beside Send, while what is written names two or more of the agents who talk things over here. */}
-        <DiscussSend channel={channel} text={text} disabled={arriving > 0} onDiscuss={() => void send('discuss')} />
+        <DiscussSend channel={channel} text={text} disabled={arriving > 0} short={folded.includes('discuss')} onDiscuss={() => void send('discuss')} />
         <button
           class="primary icon send"
           aria-label="Send"

@@ -163,6 +163,10 @@ pub struct Message {
     pub replies: u32,
     /// What is attached to it: pictures, documents, anything.
     pub attachments: Vec<Attachment>,
+    /// What was attached to it and taken off since, in the order it was
+    /// taken off (`crate::unattached`): the message goes on saying so.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<crate::unattached::Removed>,
     /// For one a behaviour's step said: which, and in which run. The name
     /// on it is the bot's it was said as; this is what was speaking.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -290,6 +294,15 @@ pub fn mentions(body: &str) -> Vec<String> {
         rest = &rest[at + 1..];
     }
     found
+}
+
+/// Names a message speaks to with `@`: those it names outside code and
+/// quotations (`kernel::spoken`). A name in a block of code, a span of
+/// code or a quotation is shown to whoever reads it, as a command written
+/// for somebody else to post is, and is said to nobody. What addresses the
+/// factory's bot is this, wherever it is asked; `mentions` is every name.
+pub fn addressed(body: &str) -> Vec<String> {
+    mentions(&kernel::spoken::spoken(body))
 }
 
 /// What is said of a message as it is said.

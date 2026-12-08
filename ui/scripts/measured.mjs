@@ -1,17 +1,20 @@
-// A project's ready-made insights switched on in one press from its Pipelines page (card 949), and a build measured
+// A project's ready-made insights switched on from its Pipelines table's New (cards 949 and 1100), and a build measured
 // from a terminal (`measure`, card 948) seen as a row of its Builds table and a point of its chart.
 //
 //   DAEMON=../target/debug/factory node scripts/measured.mjs [out-dir]
 //
 // Held here:
-//   - the Pipelines page's head has the switch Builds, tests and deploys, off; pressed, it is on, and the page lists
-//     the three pipelines (Builds, Test runs, Deploys);
+//   - neither the Pipelines page's head nor the Insights page's holds a switch (card 1100); the table's New offers
+//     Builds, tests and deploys, and chosen, the table lists the three pipelines (Builds, Test runs, Deploys), New
+//     offering them no more;
 //   - a build measured from a terminal (`measure client --project shop -- <a command>`) is a row of Builds, named
 //     client and passed, the command's own output passed through;
 //   - its view Time over days draws a chart with a mark for the build, and Passed and failed one too, coloured by its
 //     result;
-//   - pressed again, the switch is off and the row stays;
-//   - at a phone's width the switch is inside the window;
+//   - the gear of Builds' row opens its details in the drawer, its settings and its contract, and Take them away…
+//     there asks first, saying their rows stay; taken away, the three are paused, the row stays, and New offers them
+//     again;
+//   - at a phone's width New's line for them is inside the window;
 //   - and nothing on a page throws.
 //
 // The environment variables are those of walkthrough.mjs. Run it with `SCHEME=light` too (`measured-*.png`).
@@ -70,16 +73,31 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.panes').waitFor();
 
-  // ── Switched on in one press ──
+  // ── No switch in a head; the table's New offers them ──
+  await page.evaluate(() => (location.hash = '/insights/shop'));
+  await page.locator('.view:not([hidden]) .insights-page h1').waitFor();
+  expect('no switch in the Insights page’s head', (await page.locator('.view:not([hidden]) .insights-page .view-head').locator('[role="switch"], .telemetry-open').count()) === 0);
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.view:not([hidden]) .pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  const toggle = list.locator('.view-head').getByRole('switch', { name: 'Builds, tests and deploys' });
-  await toggle.waitFor();
-  expect('the switch off before it is pressed', (await toggle.getAttribute('aria-checked')) === 'false');
-  await toggle.click();
-  await list.locator('.view-head [role="switch"][aria-checked="true"]').waitFor();
+  const offered = async () => {
+    await list.locator('.view-new').click();
+    const menu = page.getByRole('menu', { name: 'New pipeline' });
+    await menu.waitFor();
+    const lines = await menu.getByRole('menuitem').allInnerTexts();
+    return { menu, lines: lines.map((one) => one.split('\n')[0].trim()) };
+  };
+  expect('no switch in the Pipelines page’s head', (await list.locator('.view-head').locator('[role="switch"], .telemetry-open').count()) === 0);
+  let { menu, lines } = await offered();
+  expect(`New offering Builds, tests and deploys, got ${lines}`, lines.includes('Builds, tests and deploys'));
+  await page.screenshot({ path: `${out}/measured-0-new-${scheme}.png` });
+  await menu.getByRole('menuitem', { name: /^Builds, tests and deploys/ }).click();
   for (const name of ['Builds', 'Test runs', 'Deploys']) await list.locator(`tr[data-row="fill:${name}"]`).waitFor();
+  await page.locator('.toast', { hasText: 'Builds, Test runs and Deploys are on' }).first().waitFor();
+  ({ menu, lines } = await offered());
+  expect(`New offering them no more once on, got ${lines}`, !lines.includes('Builds, tests and deploys'));
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/measured-1-on-${scheme}.png` });
 
   // ── A build measured from a terminal: its output passed through, its row in Builds ──
@@ -100,20 +118,36 @@ try {
     await page.screenshot({ path: `${out}/measured-3-${view === 'Passed and failed' ? 'went' : 'time'}-${scheme}.png` });
   }
 
-  // ── Switched off, the row stays ──
+  // ── Its details, by the gear of its row: taken away, asked first, the row kept ──
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
-  await toggle.waitFor();
-  await toggle.click();
-  await list.locator('.view-head [role="switch"][aria-checked="false"]').waitFor();
+  const builds = list.locator('tr[data-row="fill:Builds"]');
+  await builds.getByRole('button', { name: 'Details, for Builds' }).click();
+  const details = page.locator('.drawer[data-rest]');
+  await details.getByText('Details of Builds').first().waitFor();
+  await details.locator('[data-detail="Fills"]', { hasText: 'Builds' }).waitFor();
+  await details.locator('.pipeline-contract', { hasText: 'name = "Builds"' }).waitFor();
+  await page.screenshot({ path: `${out}/measured-4-details-${scheme}.png` });
+  await details.getByRole('button', { name: 'Take them away…' }).click();
+  const sure = details.getByRole('alertdialog');
+  expect('Take them away asks first, saying their rows stay', (await sure.innerText()).includes('their rows stay'));
+  await sure.getByRole('button', { name: 'Take them away', exact: true }).click();
+  await builds.locator('td').filter({ hasText: /^Paused$/ }).first().waitFor();
   const rows = JSON.parse((await cli('record', 'list', 'shop', 'builds', '--json')).stdout);
   const kept = (rows.records ?? rows).length;
-  expect(`the build's row kept once switched off, got ${kept}`, kept === 1);
+  expect(`the build's row kept once taken away, got ${kept}`, kept === 1);
+  await page.keyboard.press('Escape');
+  await details.waitFor({ state: 'hidden' });
+  ({ menu, lines } = await offered());
+  expect(`New offering them again once taken away, got ${lines}`, lines.includes('Builds, tests and deploys'));
 
-  // ── At a phone's width the switch is in the window ──
+  // ── At a phone's width New's line for them is in the window ──
   await page.setViewportSize({ width: 390, height: 844 });
-  const box = await toggle.boundingBox();
-  expect(`the switch inside the window at 390 px, got ${JSON.stringify(box)}`, box && box.x >= 0 && box.x + box.width <= 390);
-  await page.screenshot({ path: `${out}/measured-4-phone-${scheme}.png` });
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
+  ({ menu, lines } = await offered());
+  const box = await menu.getByRole('menuitem', { name: /^Builds, tests and deploys/ }).boundingBox();
+  expect(`its line inside the window at 390 px, got ${JSON.stringify(box)}`, box && box.x >= 0 && box.x + box.width <= 390);
+  await page.screenshot({ path: `${out}/measured-5-phone-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
@@ -129,4 +163,4 @@ if (failed) {
   console.error(failed);
   process.exit(1);
 }
-console.log(`insights switched on, a measured build a row and a point of its charts, switched off with the row kept; pictures are in ${out}`);
+console.log(`insights switched on from New, a measured build a row and a point of its charts, taken away from its details with the row kept; pictures are in ${out}`);

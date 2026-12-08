@@ -125,6 +125,19 @@ impl Board {
         if written.is_empty() {
             return Ok(late);
         }
+        // What waits on a card written as the daemon stopped was looked at after its write was kept, as a second
+        // write: looked at again here (card 1079), a card freed then moved only where it was not written since.
+        let last = ::typed::boarded::columns_of(&board).last().cloned();
+        for card in &written {
+            let waiting = self.collections.waiting_on(&card.id).await?;
+            let moved = crate::board::item(card.clone());
+            self.tell_elsewhere(&moved, &waiting).await;
+            if last.as_ref() == Some(&moved.status) {
+                for (_, id) in &waiting {
+                    self.free(id, Some(card.updated)).await?;
+                }
+            }
+        }
         let of_late = self.said_of_late(project).await?;
         for card in written {
             let said = match of_late.get(&card.id) {

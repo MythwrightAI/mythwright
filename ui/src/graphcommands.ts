@@ -2,7 +2,7 @@
 // it is called and the keys the client binds to it: the one list of them,
 // taken up whole in the `graph` context (`commandspecs.ts`), heard where the
 // keyboard is on the graph's stage (`keyed.ts`), so that each is in the
-// palette and rebound in Settings › Keys. The graph showing does each by
+// palette and rebound in System › Hotkeys. The graph showing does each by
 // its name (`views/graph.tsx`, which says it is there by `controlGraph`).
 
 import type { CanvasCommand } from './canvascommands.ts';

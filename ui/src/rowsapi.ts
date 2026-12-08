@@ -106,4 +106,7 @@ export const rowsApi = {
   /** What is counted of a view of `name`: the figures asked, or the view's own. */
   counted: (project: string, name: string, asked: Asked, figures?: Record<string, string>) =>
     call<Counted>('GET', `/collections/${part(project)}/${part(name)}/rows/counted${addressed({ ...asked, from: undefined, limit: undefined }, figures)}`),
+  /** Several rows of `name` done to at once, checked row by row and refused whole (card 1091): taken to the Trash together, or given `fields`. */
+  batch: (project: string, name: string, asked: { ids: string[]; remove: true } | { ids: string[]; fields: Record<string, unknown> }) =>
+    call<{ trash?: string | null; kept?: number | null; removed?: number; changed?: string[] }>('POST', `/collections/${part(project)}/${part(name)}/records/batch`, asked),
 };

@@ -12,10 +12,10 @@ import type { Described } from '../described.ts';
 import type { Field } from '../table.ts';
 
 /** A word as a tag, in its option's colour or the one its name comes to; `small` where it sits in a line of other marks. Hovered, it says its option's longer name and what it means, where its field says them (`described.ts`). */
-export function Tag({ of, small, field }: { of: unknown; small?: boolean; field?: (Hued & Described) | null }) {
+export function Tag({ of, small, field, said }: { of: unknown; small?: boolean; field?: (Hued & Described) | null; said?: string | null }) {
   return (
     <span class={`${chipClass(field, of)}${small ? ' tag-small' : ''}`} title={optionTitle(field, of)}>
-      {String(of)}
+      {said ?? String(of)}
     </span>
   );
 }

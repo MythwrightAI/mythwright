@@ -74,8 +74,11 @@ export type Tab =
   | { kind: 'blueprints'; project: string }
   /** Settings, at the section the address says after `/settings/` (`settingsshown.ts`): no part of what the tab is known by. */
   | { kind: 'settings'; at?: string }
-  /** What was deleted, kept to be given back: the factory's page, under Resources. */
-  | { kind: 'trash' }
+  /**
+   * What was deleted, kept to be given back: the factory's page, under Resources. Opened from Settings it says so
+   * (`came`), its head a breadcrumb back (card 1059); its address is the same, and a page opened anew is the plain one.
+   */
+  | { kind: 'trash'; came?: 'settings' }
   /** The factory's secrets: the owner's page, reached from Settings. */
   | { kind: 'secrets' }
   | { kind: 'profile' }
@@ -127,7 +130,13 @@ export type Tab =
    * says the latest in `by` as it is read now, drawn by that row's title and opened as that row opens (`newestread.ts`).
    * Kept to hand as `/newest/<project>/<table>/<field>`, and moves to a later row as one is added, with nothing kept again.
    */
-  | { kind: 'newest'; project: string; name: string; by: string };
+  | { kind: 'newest'; project: string; name: string; by: string }
+  /**
+   * A row of a table as a page of its own (card 1114): its properties at the top and its page under them, as Notion
+   * opens a database's row as a full page (`views/rowpage.tsx`). At `/<project>/<table>/<id>`; `title` is what it was
+   * called as it was opened.
+   */
+  | { kind: 'row'; project: string; name: string; id: string; title?: string };
 
 /**
  * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
@@ -227,6 +236,8 @@ function keyOf(tab: Tab): string {
       return `form:${tab.project}:${tab.table}:${tab.form}`;
     case 'newest':
       return `newest:${tab.project}:${tab.name}:${tab.by}`;
+    case 'row':
+      return `row:${tab.project}:${tab.name}:${tab.id}`;
     default:
       return tab.kind;
   }
@@ -282,6 +293,8 @@ export function keptAs(tab: Tab): string | null {
       return `/machine/${encodeURIComponent(tab.path)}`;
     case 'newest':
       return `/newest/${[tab.project, tab.name, tab.by].map(encodeURIComponent).join('/')}`;
+    case 'row':
+      return `/row/${[tab.project, tab.name, tab.id].map(encodeURIComponent).join('/')}`;
     default:
       return null;
   }
@@ -338,6 +351,8 @@ export function fromKept(hash: string): Tab | null {
       return more ? null : { kind, path: first };
     case 'newest':
       return rest.length === 2 ? { kind, project: first, name: rest[0]!, by: rest[1]! } : null;
+    case 'row':
+      return rest.length === 2 ? { kind, project: first, name: rest[0]!, id: rest[1]! } : null;
     default:
       return null;
   }
@@ -366,7 +381,7 @@ export const RESERVED = {
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
    * takes their word first.
    */
-  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph'],
+  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph', 'system'],
 } as const;
 
 const RESERVED_WORDS: ReadonlySet<string> = new Set(Object.values(RESERVED).flat());
@@ -457,6 +472,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       return at(UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? `/tables/${part(tab.name)}` : `/${part(tab.name)}`);
     case 'analytics':
       return at(`/analytics/${part(tab.name)}`);
+    case 'row':
+      return at(`${UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? '/tables' : ''}/${part(tab.name)}/${part(tab.id)}`);
     case 'file': {
       // A document is named by its library and where it is in it; any other file by where it is in the project.
       for (const library of (known(tab.project) ?? []).filter((one) => one.store === 'documents')) {
@@ -489,9 +506,9 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/#${keptAs(tab)}`;
     case 'form':
       return `/form/${part(tab.project)}/${part(tab.table)}/${part(tab.form)}`;
-    // Settings at a section: `/settings/secrets` (card 984).
+    // System at a section: `/system/secrets` (card 984; `/settings/...` until card 1116, which still opens it).
     case 'settings':
-      return tab.at ? `/settings/${part(tab.at)}` : '/settings';
+      return tab.at ? `/system/${part(tab.at)}` : '/system';
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -505,6 +522,8 @@ function pathOf(tab: Tab, known: Known): string | null {
  * them by these as it keeps a project's things by their paths.
  */
 const PAGES = [
+  // System, the page the rail's gear opens (card 1116), and its word from before, which an address may still say.
+  ['system', 'settings'],
   ['settings', 'settings'],
   ['activity', 'activity'],
   ['measurements', 'metrics'],
@@ -737,8 +756,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;
   const page = PAGES.find(([word]) => word === first);
-  // Settings at a section by its word, which the page shows (card 984).
-  if (first === 'settings' && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
+  // System at a section by its word, which the page shows (card 984), at its address from before too (card 1116).
+  if ((first === 'system' || first === 'settings') && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
   if (page) return second === undefined ? named({ kind: page[1] } as Tab) : null;
   if (isReserved(first)) return null;
   const project = first;
@@ -768,6 +787,10 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     const kind = table?.store === 'documents' ? 'library' : table?.store === 'mockups' ? 'mockups' : 'table';
     return named({ kind, project, name: name! });
   }
+  // A row of a table, as a page of its own (card 1114): by its table and its id.
+  const rowOf = second === 'tables' ? (rest.length === 2 ? rest : null) : rest.length === 1 ? [second, rest[0]!] : null;
+  const rowTable = rowOf && tables?.find((one) => one.name === rowOf[0] && one.store !== 'documents' && one.store !== 'mockups' && one.name !== 'board');
+  if (rowOf && rowTable) return named({ kind: 'row', project, name: rowOf[0]!, id: rowOf[1]! });
   if (second === 'tables') return null;
   // A document, by its library and where it is in it: where the library is not known, its folder is its name, as a library's is unless it says.
   if (!tables) return { reads: project };

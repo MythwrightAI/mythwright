@@ -43,10 +43,10 @@ When Mythwright is upgraded, a file you left alone takes the new
 version; one you changed is never replaced without your word, and where
 its new version changed too, a card on that project's board shows both
 changes and the two put together, for you to take, keep yours, or hand
-to an agent (`mw help part`, or **Settings**). Its second project is
+to an agent (`mw help part`, or **System**). Its second project is
 yours, a library and a board for notes on how you shaped the factory.
 A factory from before is offered the workspace once, in your inbox and
-in Settings, and is given it only if you say yes.
+in System, and is given it only if you say yes.
 
 ## 2. A channel, and an agent in it
 
@@ -441,7 +441,7 @@ nothing is planned: that takes an agent package (step 2).
 A board's cards can be gathered into the releases they go out in, as
 GitHub's projects and Linear keep them. A board starts with none, and
 nothing on it changes until somebody makes one: they are rows of
-**Releases**, a table beside the board (in the Tools panel's Details,
+**Releases**, a table beside the board (in the board's Settings, its gear's list,
 under *Tables*), each with a name ("0.3.0"), a target date and where
 it stands (planned, in staging, released). Once there is one, every
 card's form has a **Release**, chosen by its name, at most one a card and

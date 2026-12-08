@@ -473,6 +473,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
         <PageTop
+          inHead={peek}
           where={
             <PageWhere
               path={read.path}
@@ -549,7 +550,22 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
           }
         />
         {/* Peeked at, its properties stand over its text, changed there (`docpeek.tsx`). */}
-        {peek && filed?.of && hasProps && <PeekProps project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
+        {peek && filed?.of && (
+          <PeekProps
+            project={filed.file.project}
+            library={filed.of.library}
+            record={filed.of.record}
+            title={topic.title}
+            setTitle={
+              mayChange
+                ? async (title) => {
+                    await api.setRecord(topic.id, { title });
+                    changed();
+                  }
+                : undefined
+            }
+          />
+        )}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
           {mayChange && <EditingTools held={held} onComment={parts.article && !peek ? commentOnPage : undefined} />}
         </div>

@@ -26,10 +26,12 @@ interface Props {
   shows?: string;
   /** Which of the things it shows in turn it shows now (a list, then an editor): each takes the keyboard as it comes. */
   step?: string;
+  /** As wide as what it holds, `width` at most, where what it holds says how wide it is (a view's sorts, card 1062). */
+  fit?: boolean;
   children: ComponentChildren;
 }
 
-export function Dropdown({ opener, label, width, onClose, shows = '', step = '', children }: Props) {
+export function Dropdown({ opener, label, width, onClose, shows = '', step = '', fit = false, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number; most: number } | null>(null);
   const wide = Math.min(width, window.innerWidth - 16);
@@ -38,7 +40,9 @@ export function Dropdown({ opener, label, width, onClose, shows = '', step = '',
     const whole = box.current?.scrollHeight ?? 0;
     // Under or over, whichever has more room, and no taller than that: past it, it scrolls in itself.
     const most = Math.max(window.innerHeight - at.bottom - 12, at.top - 12, 160);
-    setPlace({ ...placed(at, { width: wide, height: Math.min(whole, most) }, { width: window.innerWidth, height: window.innerHeight }), most });
+    // As wide as it is drawn, where it is as wide as what it holds.
+    const across = fit ? Math.min(wide, box.current?.offsetWidth ?? wide) : wide;
+    setPlace({ ...placed(at, { width: across, height: Math.min(whole, most) }, { width: window.innerWidth, height: window.innerHeight }), most });
   };
   // Put where it will be before it is seen, and again as what it shows changes.
   useLayoutEffect(put, [shows, wide]);
@@ -98,7 +102,7 @@ export function Dropdown({ opener, label, width, onClose, shows = '', step = '',
       class="dropdown"
       role="dialog"
       aria-label={label}
-      style={{ width: `${wide}px`, left: `${place?.left ?? 0}px`, top: `${place?.top ?? 0}px`, maxHeight: place ? `${place.most}px` : undefined, visibility: place ? 'visible' : 'hidden' }}
+      style={{ width: fit ? 'max-content' : `${wide}px`, maxWidth: `${wide}px`, left: `${place?.left ?? 0}px`, top: `${place?.top ?? 0}px`, maxHeight: place ? `${place.most}px` : undefined, visibility: place ? 'visible' : 'hidden' }}
       onKeyDown={onKeyDown}
     >
       {children}

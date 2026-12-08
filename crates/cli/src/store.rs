@@ -14,8 +14,8 @@ use std::process::ExitCode;
 use api::store::StoreServer;
 
 use crate::args::Args;
-use crate::serve::Asked;
 use crate::site::fail;
+use served::asked::Asked;
 
 pub async fn store(args: &Args) -> ExitCode {
     let cli = brand::CLI;

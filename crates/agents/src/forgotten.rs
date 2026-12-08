@@ -38,6 +38,9 @@ use crate::Agents;
 /// stopped, before it is left and said to be.
 const WAITED: Duration = Duration::from_secs(60);
 
+/// How often what runs for a project deleted for good is looked for and stopped.
+const PASSES: usize = 4;
+
 /// What deleting a project for good did to what ran for it and its agents.
 #[derive(Clone, Debug, Default, serde::Serialize)]
 pub struct Forgotten {
@@ -56,9 +59,19 @@ impl Agents {
     /// else.
     pub async fn forget_project(&self, project: &str, engine: &Engine, by: &Principal) -> Result<Forgotten> {
         let mut forgotten = Forgotten::default();
-        for root in engine.processes(roots(project)).await? {
-            engine.stop(&root.id).await?;
-            forgotten.stopped.push(root.id);
+        // Looked for again once what was found is stopped: a run of something found, under way as it was stopped,
+        // may have applied something more at the top meanwhile (its conductor keeping its runs, an action done to
+        // its end). Once all that runs for it was stopped, nothing more is applied for it, so a second look finds
+        // what the first missed and a third nothing; the passes are bounded all the same.
+        for _ in 0..PASSES {
+            let found = engine.processes(roots(project)).await?;
+            if found.is_empty() {
+                break;
+            }
+            for root in found {
+                engine.stop(&root.id).await?;
+                forgotten.stopped.push(root.id);
+            }
         }
         // What agents of no project were asked there goes with it too (`crate::placed`).
         for (id, at_work) in self.placed_in(project).await? {

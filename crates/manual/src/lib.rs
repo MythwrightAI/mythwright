@@ -9,6 +9,9 @@
 //! are handed to it.
 
 mod help;
+mod help_asked;
+mod help_board;
+mod help_code;
 mod help_conducted;
 mod help_copies;
 mod help_elevated;

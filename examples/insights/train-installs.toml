@@ -28,4 +28,4 @@ kind = "text"
 [[fields]]
 from = "installed"
 to = "installed"
-kind = "text"
+kind = "date"

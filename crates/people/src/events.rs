@@ -125,6 +125,15 @@ pub fn events() -> Vec<EventSpec> {
             .field("name", String, "what it is called")
             .field("member", String, "who, as an actor")
             .field("keys", Int, "how many of their keys were narrowed to what they hold now"),
+        EventSpec::new(
+            "identity.group.passed",
+            "A group an invitation named was not joined as it was accepted: taken away since, or holding more than \
+             when the invitation was made, which is all whoever made it was asked to hold.",
+        )
+        .field("group", String, "the group's id")
+        .field("name", String, "what it is called, or was")
+        .field("member", String, "who accepted the invitation, as an actor")
+        .field("why", String, "why it was not joined"),
         EventSpec::new("identity.group.removed", "A group was taken away, with everybody's place in it.")
             .field("group", String, "the group's id")
             .field("name", String, "what it was called")

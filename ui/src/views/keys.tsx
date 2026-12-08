@@ -1,4 +1,4 @@
-// Settings › Keys: every command with its keys, and where two are bound to
+// System › Hotkeys (System › Hotkeys until cards 1116 and 1118): every command with its keys, and where two are bound to
 // the same keys, said. A command's keys are changed by pressing them: the
 // keys pressed are bound to it in the context its keys are heard in, and
 // the keys it had there are unbound, as an editor's keyboard shortcuts are
@@ -116,7 +116,7 @@ function KeymapWritten({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Every command with its keys, in Settings. */
+/** Every command with its keys, in System › Hotkeys. */
 export function KeysPanel({ at }: { at?: { current: HTMLDivElement | null } }) {
   const [sought, setSought] = useState('');
   const [pressing, setPressing] = useState<string | null>(null);
@@ -131,8 +131,8 @@ export function KeysPanel({ at }: { at?: { current: HTMLDivElement | null } }) {
   return (
     <div class="panel keys-panel" ref={at} id="settings-keys">
       <div class="panel-head">
-        <h2>Keys</h2>
-        <span class="muted grow">every command, and the keys that run it, in every browser</span>
+        <h2>Hotkeys</h2>
+        <span class="muted grow">every command, and the hotkeys that run it, in every browser</span>
         <button onClick={() => setWriting(!writing)} aria-expanded={writing}>
           Edit as JSON
         </button>

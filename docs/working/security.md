@@ -165,11 +165,33 @@ with more authority than whoever asked for it.
   (`not_its_own`). Groups are held in memory for synchronous checks
   (`Groups`, `Identity::grouped`), changed one at a time and set before
   each write to the union of before and after, and after it to the new
-  value (`change_or`), so memory never says more than the rows. Events
+  value (`change_or`), so memory never says more than the rows. Since
+  what is said of a change is heard a moment before the memory follows,
+  `GET /api/groups` is answered from the rows (`groups_written`), so a page
+  that reads on hearing it is never told the group as it was. Events
   are `identity.group.*`; membership is heard as `/people` is read
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from
   `Agents::remove`).
+- Groups are chosen at the door too (card 1065, `people::joined`): an agent
+  added (`POST /api/agents`, `/api/channels/{id}/agents`, `/api/agent/invite`,
+  `groups` beside what its template names) or a person invited
+  (`POST /api/invites`, `groups`). Each group is asked of whoever asks as
+  putting somebody in it is (`groups::may_join`: `admin`, elevated,
+  holding all it holds, never an agent's own place) and held to the
+  board's work (`fleetheld::joining_held`, `invited_held`), every group
+  before anything is made (`Identity::may_join_all`), so a refusal makes
+  nothing; whoever may add agents but not change groups adds one in none.
+  A new agent put in groups and given no scopes holds nothing of its own.
+  An invitation keeps each group with what it held when made
+  (`invites.groups`); accepted, the person is put in each in the write
+  that makes their account, said as done by whoever invited
+  (`identity.group.joined`), and one taken away since or holding more
+  than it did is passed over (`identity.group.passed`). A template that
+  names `groups` is vouched for only by whoever holds what they hold.
+  `/api/accounts` says each account's `own` (role and given) beside
+  `holds`, so that the client says which group gives each scope
+  (`ui/src/heldby.ts`).
 - Nothing is sent off the factory but by somebody, or something, holding
   `http:send`: a saved request whose path is an address
   (`requests::outside`, which asks it before a byte is sent, by
@@ -456,10 +478,24 @@ said here.
   log, another machine), and one that carried elevation would be an
   elevation anybody holding it could use. A script on this machine is
   elevated as its terminal is; a script elsewhere does nothing dangerous.
+- An agent's take of what somebody else applied (`told::taken`,
+  `behaviour::taking`) is never made on the agent's authority: it is asked of
+  whoever applied it (a person, who alone approves the take of their own;
+  for the factory, a conductor or another agent, a person who holds all
+  that holds now), and approved, each instance is applied again with the
+  version asked for (`Engine::apply_again_to`, no version loaded since) as
+  whoever applied it, holding what they hold now: never as the agent and
+  never as the approver. The take is credited to the agent with the
+  approver named (`blueprint.taken`). An agent's own instances it takes as
+  itself. API suite `takeasked.rs`.
 - An agent's approved ask (`told::asks`) stays one change made as the agent
   with every check asked of the approver: where the change takes an
   `elevated:*` scope the approver is asked it as they approve (their
   principal, elevated or not), and nothing of it outlives that write.
+  A cell whose `takes` names an `elevated:*` scope refuses a person who
+  holds it at rest in the elevate kind, asking them to confirm
+  (`typed::Takes::refusal`), so `mw approve` and the conductor's
+  `approve` are asked again elevated as any route is.
 
 ### The record
 
@@ -725,6 +761,20 @@ session. So whoever could have a command run could be the owner.
 - Who emitted an event is `source.actor` (`user:`, `key:<id>`,
   `caller:<name>`), set by the route and never by what was sent. A key is
   named by its id, since its name is chosen by its maker.
+- A project's telemetry key (`otel-<project>`) holds its three
+  `otel.<signal>.<project>` topics and sends as any service. A service key
+  (card 1121, `resources::servicekeys`) holds the same three narrowed to one
+  `service.name` (`emit:otel.spans.shop/checkout`): a topic has no `/`, so it
+  says nothing through `/api/emit`, and the OTLP route takes it only where
+  every item a request keeps says that service, refusing the whole request
+  otherwise (403). What it holds is what says it is one, kept nowhere else,
+  so it cannot be found unnarrowed after a failed write. It is made only by
+  a signed-in person holding the project's signals or the service's (a key
+  holds no more than its maker), only while telemetry is on, and is
+  withdrawn as any key is (`theirs`); telemetry switched off withdraws it
+  with the project's key, and the project's key withdrawn leaves it. Its
+  list (`GET /api/projects/{id}/telemetry`, `services`) is given to whoever
+  may read the project, never a key.
 
 ## Fields, rows and deputies
 
@@ -929,6 +979,11 @@ session. So whoever could have a command run could be the owner.
   door, a miss the one sentence, and only the asker's own sends, so the
   owner and whoever may change the table read nobody else's there, as
   they are told nobody else's `form.sent` on the stream.
+- A card's Waits on may name a card of another board (card 1079), whose
+  id names its project: something new that hands out a board's rows hands
+  them through `Collections::withheld` (`withheld_rows`, `Board::seen_by`,
+  `list_for`, `get_for`), which takes out what the reader may not read and
+  counts it (card 1119, *What a card waits on* in board.md).
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -1065,6 +1120,39 @@ session. So whoever could have a command run could be the owner.
   every file. Where this program cannot say where it is, a program handed
   a secret is not started. A step handed a secret that leaves something
   holding its output is over only when that is.
+- What a project's telemetry receives (card 1122, O8) is redacted as it
+  is decoded, before any of it is an item, an event, a run or a row
+  (`received::redact`): every value its environments keep is masked as
+  `‹secret›` wherever it appears in a text (one shorter than 6 bytes is
+  not sought), and bearer tokens, `Authorization` and `Cookie` headers by
+  their keys, private key blocks, Luhn-checked card numbers and emails
+  each as its mark unless the project turns that pattern off. A project
+  may keep only the attribute keys it names, and keep those it groups by
+  as an HMAC-SHA-256 with a key of its own, sealed beside the secrets and
+  carried by no copy, never the value. What is counted is how many values
+  each rule met, never what. The values are read for each request and
+  held only while it is read; nothing of them is kept or said. A test
+  plants each kind, sends it, and searches every file of the data folder,
+  what the daemon printed and what it said on its error stream
+  (`redacted.rs`, `unredacted.rs`); something new that keeps what is
+  received does so through `Redacting`.
+- A project's captured exports (card 1120, O6) are kept only as
+  `Redacting` left them: what a decoder read, written again as OTLP's
+  JSON, so that nothing a decoder passes over (a log record's
+  attributes, a span's links) is ever on disk, and nothing the project's
+  rules mask. Off unless the project says, 7 days and 64 MiB a day unless
+  it says; its attributes still carry what an application sent, which
+  the client says where it is switched on. A window is downloaded by
+  whoever holds `records:read` and opens the project, and read again by
+  whoever holds `records:write`; its address is one a page's browser
+  fetches by itself (`by`, `served::carried::shown`), since a page saves
+  it as a file. Its files are the owner's alone (0600, 0700), never said
+  in an event or a channel, carried by no copy of the factory, deleted by
+  the project's night past their days (not through the Trash: a window
+  the project chose, as events past 14 days are) and with the project.
+  The API suite's `telemetried/captured.rs` plants each kind of secret,
+  captures it, and searches every file of the data folder, gzip files
+  inflated (`found_in`).
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and

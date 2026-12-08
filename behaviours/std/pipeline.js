@@ -40,7 +40,9 @@ function later(one, n) {
 
 var meta = {
   name: "std/pipeline",
-  version: "6",
+  // 7: each field of `triggers` said in words, shown only where how it runs needs it, and the table declared again as
+  // the instance comes up, so a factory from before reads it so (card 1092).
+  version: "7",
   // A keeper: what a person acts on is the pipelines it runs, each a process of its own labelled `pipeline` (card 901).
   labels: ["keeper"],
   process_name: "Runs the pipelines of its triggers",
@@ -211,27 +213,68 @@ var meta = {
   ],
 };
 
+// Each said in words, with what it is for as its tip, and what only one way of running needs shown only where `on`
+// says that way (card 1092; the owner, of a row: "im not sure i understand the on / with options here"). The row
+// keeps the words it always kept.
 var FIELDS = {
-  title: { type: "text" },
-  pipeline: { type: "text", required: true, takes: "blueprints:run" },
-  on: { type: "choice", of: ["hand", "branch", "column", "every", "at"], required: true, takes: "blueprints:run" },
-  branch: { type: "text", takes: "blueprints:run" },
-  column: { type: "text", takes: "blueprints:run" },
-  every: { type: "text", takes: "blueprints:run" },
-  at: { type: "text", zoned: true, takes: "blueprints:run" },
-  key: { type: "text", takes: "blueprints:run" },
+  title: { type: "text", label: "Name", description: "What the row is called where its runs are listed." },
+  pipeline: {
+    type: "text", required: true, takes: "blueprints:run", label: "Pipeline", offers: "blueprints",
+    description: "The blueprint of the project's this row runs.",
+  },
+  on: {
+    type: "choice", of: ["hand", "branch", "column", "every", "at"], required: true, takes: "blueprints:run",
+    label: "Runs", description: "What sets the pipeline off.",
+    labels: {
+      hand: "By hand", branch: "As a branch moves", column: "As a card comes to a column", every: "Every…",
+      at: "At a time of day",
+    },
+    descriptions: {
+      hand: "When somebody asks for it: from its page, the command line or the API.",
+      branch: "Each time the branch named under Branch moves to another commit.",
+      column: "Each time a card comes to the column named under Column.",
+      every: "So long after it last ran, as Every says: 30m, 1h, 1d.",
+      at: "Each day at the time of day At says, in the project's zone.",
+    },
+  },
+  branch: {
+    type: "text", takes: "blueprints:run", label: "Branch", shown_if: { on: ["branch"] },
+    description: "The branch of the project's repository whose moving runs it.",
+  },
+  column: {
+    type: "text", takes: "blueprints:run", label: "Column", shown_if: { on: ["column"] },
+    description: "The board's column a card comes to that runs it.",
+  },
+  every: {
+    type: "text", takes: "blueprints:run", label: "Every", shown_if: { on: ["every"] },
+    description: "How long after it last ran it runs again: 30m, 1h, 1d.",
+  },
+  at: {
+    type: "text", zoned: true, takes: "blueprints:run", label: "At", shown_if: { on: ["at"] },
+    description: "A time of day, in the project's zone, as 02:00.",
+  },
+  key: {
+    type: "text", takes: "blueprints:run", label: "Key",
+    description: "Runs under the same key go one at a time; empty, the pipeline's name is its key.",
+  },
   // The environment its runs are under. They are started as whoever
   // applied this, whom the environment's rule of who approves may name,
   // so saying it takes what saying that rule takes.
-  environment: { type: "text", takes: ["blueprints:run", "environments:secrets"] },
+  environment: {
+    type: "text", takes: ["blueprints:run", "environments:secrets"], label: "Environment",
+    description: "The environment its runs are under, with its variables and secrets.",
+  },
   // Who last wrote it, which the factory writes: a run under an
   // environment whose rule says who approves waits for one of them
   // unless whoever wrote it is one of them (`triggers.fired`).
   environment_by: { type: "text", quiet: true, hidden: true, writer_of: "environment" },
   // What more the pipeline is handed, each `name=value`: a value may reach
   // a command or name a secret, so saying it takes what those take.
-  with: { type: "list", takes: ["blueprints:run", "shell", "secrets:use"] },
-  paused: { type: "flag", takes: "blueprints:run" },
+  with: {
+    type: "list", takes: ["blueprints:run", "shell", "secrets:use"], label: "Handed to it",
+    description: "What more the pipeline is handed, each name=value, as in version=1.2.",
+  },
+  paused: { type: "flag", takes: "blueprints:run", label: "Paused", description: "Nothing runs it while it is paused." },
 };
 
 var HISTORY = {
@@ -252,6 +295,8 @@ function next(view) {
       return set_up(steps, about);
     case "instance.active":
       if ((heard.source || {}).instance !== (view.instance || {}).id) return ended();
+      // The table declared again as it ships now, so one a version before declared reads as this one says (card 1092).
+      if (!steps.need("declared", "collection.ensure", triggers(about))) return steps.answer();
       return timed(steps, project, "", "t") || ended();
     case "system.started":
       return timed(steps, project, "", "t") || ended();
@@ -280,12 +325,20 @@ function ended() {
 
 // The table of what runs which pipeline, and the project's pool for
 // pipelines, which every run asks for a place by its key.
-function set_up(steps, about) {
-  var table = {
+function triggers(about) {
+  return {
     name: "triggers", project: about.project, fields: FIELDS, views: { triggers: { kind: "table" } },
     history: HISTORY,
+    // A row read in the order it is set up: what runs it, and then what it runs (card 1092).
+    groups: [
+      { "How it runs": ["on", "branch", "column", "every", "at", "paused"] },
+      { "What it runs": ["pipeline", "with", "environment", "key"] },
+    ],
   };
-  if (!steps.need("table", "collection.ensure", table)) return steps.answer();
+}
+
+function set_up(steps, about) {
+  if (!steps.need("table", "collection.ensure", triggers(about))) return steps.answer();
   var pool = { name: about.project + "/pipelines", project: about.project, limit: about.at_once };
   if (!steps.need("pool", "call", { blueprint: "std/pool", as: "pool", with: pool })) return steps.answer();
   return ended();

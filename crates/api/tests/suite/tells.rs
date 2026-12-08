@@ -229,7 +229,7 @@ async fn a_fleet_tells_whoever_its_rows_say_of_what_waits_for_a_person_once_wher
         _ = answer(rig, &id, "Without tax, as was said.") => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the answer is commented once").await;
     owned.restart().await;
     let rig = &owned;
     let third = asks(rig, &id, second).await;

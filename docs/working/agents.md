@@ -59,7 +59,7 @@ the stand-in program (`crates/hosting/standin`).
   is kept: `ensure` refuses only a slot that does not yet exist. Nothing may
   tell the two apart by name; an actor says its kind (`agent:`, `bot:`).
 - An agent never changes its own slot, even within what it holds: a slot is
-  set by a person or another agent (`own::not_its_own` in `crates/agents/src/own.rs`).
+  set by a person or another agent (`own::not_its_own` in `crates/slotted/src/own.rs`).
 - A slot made before walls existed has none until told (the column's
   default; `ensure` gives a new one a wall). Do not wall them in a migration:
   their programs were never run behind one.
@@ -72,7 +72,9 @@ the stand-in program (`crates/hosting/standin`).
   gives an external agent its own `inbox` alone). It answers what it is asked
   all the same: its answers are said on the asker's leave (*Answers and
   posts*). One that is there keeps what it holds where nothing is said, and
-  `scopes: []` (`--no-scopes`) takes everything away.
+  `scopes: []` (`--no-scopes`) takes everything away. Put in groups at the
+  door (`groups`, `mw agent add --group`, card 1065; security.md), it holds
+  what they hold and nothing of its own unless more is chosen.
 - How: `std/agent`'s `usual` (`on` unless said) says whether `holds` left
   empty is what an agent usually holds or nothing, and `agent.ensure` takes it
   as `usual`. `byhand` always says `usual: off`, and `params_of` says it with
@@ -87,7 +89,8 @@ the stand-in program (`crates/hosting/standin`).
   (`shaped::catalog::Kind::Template`); five ship, the texts
   `behaviours/std/agents/*.toml` (`behaviours::TEMPLATES`). One is read by
   `shaped::templates::read`: a template's own keys (`title`, `says`,
-  `project` `ask`|`none`, `offered`, `first`, `works`) and the settings of
+  `project` `ask`|`none`, `offered`, `first`, `works`, `groups`: groups its
+  agents are put in, by name, asked of whoever adds one as joining is) and the settings of
   `std/agent` it may give many agents; never what the door asks each time
   (name, adapter, model, channel) nor what lets a program past its wall, at a
   secret or beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
@@ -102,7 +105,7 @@ the stand-in program (`crates/hosting/standin`).
   `POST /api/agent/templates/{name}/vouch`; an upgrade's merge taken
   (`mw part take`) as whoever takes it. Each takes `admin` (the owner and
   whoever manages the factory, security.md), `agents:write` and holding
-  every scope it gives; one changed since is refused at every door with what to
+  every scope it gives, its groups' included; one changed since is refused at every door with what to
   do. The routes are `resources`' (`template_routes`), merged by `api` under
   `/api/agent/templates` behind its caller layer, like the resource types'.
 - Applied at a door (`Shaped::from_template`, then `byhand::add`): the template
@@ -361,6 +364,34 @@ the stand-in program (`crates/hosting/standin`).
   slot is written), so choosing asks no database more than it did.
 - Kept turns are rows of `turns`, so a daemon started meanwhile finds
   them waiting still. Played by the API suite's `stopping.rs`.
+- **One turn called off** (card 715, `crate::calledoff`): `POST
+  /api/turns/{id}/stop` (`api`'s `routes/calledoff.rs`), `mw agent turn
+  stop <turn>` (`mw agent turns <name>` lists the ids), and Stop on an
+  agent's line among those at work and Stop turn… in its menu, asked first
+  (`ui/src/views/turnstop.tsx`, who is offered it in `ui/src/turnstop.ts`).
+  The agent, its slot and the rest of its queue are kept. One in hand: its
+  row is given why it ends (`<name> called it off`) in the write that says
+  `agent.turn.called_off` (`by`, the actor), then its `Cancel` is called, so
+  its program is stopped where it is, behind its wall, as `agent stop` stops
+  one; it ends `failed` as a turn called off (`called_off` on
+  `agent.turn.finished`, counted as not failing, `Agents::as_called_off`
+  giving it the row's words), said where it was asked as any failed message
+  turn is (`<agent> could not answer: Ada called it off`), and its worker
+  takes the next. One waiting is ended where it waits
+  (`call_off_unbegun`). One that has ended is refused, 409. One whose
+  program answered in the instant it was called off ends with that answer:
+  the answer is kept over the calling off, which came too late for it.
+- Who may, asked in `Agents::call_off` (the route says whether whoever asks
+  holds `agents:write`): whoever may stop its agent (`agents:write`, as `DELETE
+  /api/agents/{name}` takes), or whoever wrote the channel message the turn
+  answers and still reads that channel, who needs `agents:read` and nothing
+  more; nobody else (403, saying who may). An agent not shown to whoever
+  asks (decision 0012) has no turn there for them (404). An agent holds no
+  `agents:write` by default, so calls off only what it asked. A card's or a
+  page's comment asking an agent is not read for who asked: there it is
+  whoever may stop the agent. The client offers it on the same terms, for a
+  message it holds. Played by the API suite's `calledoff.rs`, the CLI
+  suite's `calledoff.rs` and the client's `turnstop.mjs`.
 
 ### A turn that met a file of its own being written
 
@@ -517,15 +548,38 @@ the stand-in program (`crates/hosting/standin`).
   `docs/working/security.md`): a program past its wall can read the data
   folder, and so act as the owner. What brings an agent up again (a fleet's
   row, `std/agent`) asks `shell` alone of whoever applied it.
-- So does turning on a program outliving the daemon (`Agents::outlives_of`;
+- So does turning on a program outliving the daemon (`extensions::unasked::outlives`;
   `takes: { on: shell }`), and letting it use the web unasked
-  (`Agents::web_of`, the slot's `web`), since a wall does not hold the network.
+  (`extensions::unasked::web`, the slot's `web`), since a wall does not hold the network.
 - An agent's program is told by its package that the factory's own command
   needs no permission prompt (`turn.cli`, `turn.cli_path`); that command is
   checked by the slot's key at the factory. Nothing else is allowed on the
   application's say-so; `web` is a word the package maps to its tools. A
   package declares its start command for each kind of wall
   (`examples/starts.json`), checked by a test.
+- **The commands it may run unasked** (card 483): a slot's `commands`, a
+  list of command prefixes (`npm test`), between `edit` (any command it
+  would ask about is refused) and `full` (anything). A column of `slots`
+  (JSON), a list param of `std/agent` and `std/role`, a cell of the fleet's
+  `agents` row (`takes: shell`, `stands`), `--command`/`--no-commands` of
+  `mw agent add`, a box of the agent's setup in the client. Each entry is
+  checked where it is said (`extensions::commands::checked`: letters,
+  digits, spaces and `-_./=:+@%`, nothing that joins, redirects, quotes,
+  expands or matches, not beginning with `-`, 30 at most); naming one the
+  slot did not have takes `shell` (`extensions::unasked::commands`), since a command
+  that runs the project's code runs whatever the agent wrote there.
+  A turn is handed them as `turn.commands` under `edit` alone
+  (`extensions::commands::handed`); the package maps them
+  (`extensions/<name>/extension.yaml`, `each` or `join`). A package whose
+  `args` never read `turn.commands` cannot hold its program to a list, and
+  `ensure` refuses a non-empty list for an agent on it (`refused_by`),
+  saying the package's sentence (`agent.commands`): never kept to no
+  effect, never widened. On `read` or `full` the list is kept and unused,
+  and what changing the agent answers (`byhand::came_to`) says so. A
+  template never gives them (`shaped::templates::DEVICE`). Tests: the
+  extensions suite's `commanded.rs` and each package's `starts.json`, the
+  agents suite's `extensions.rs`, the API suite's `unasked.rs`, the CLI
+  suite's `allowedrun.rs` and the client's `agentcommands.mjs`.
 
 ### Repositories and keys
 
@@ -672,6 +726,28 @@ the stand-in program (`crates/hosting/standin`).
   copy kept once as `extension.was.yaml`, `package.added`, `settle_kept`);
   an identical one writes nothing; one not installed is refused.
 
+## Making a package: Create extension (card 1123)
+
+- Create extension (the Extensions panel's +, the menu of Factory › Extensions;
+  `ui/src/views/extensionmade.tsx`) is From a file (`POST /api/packages`, as
+  the + always was; `admin`) or With an agent: `POST /api/packages/create`
+  (`channelled/src/extending.rs`), which takes `channels:write` and
+  `agents:write`, refuses an agent that is not active, is stopping or runs
+  elsewhere, and makes `extension-<name>` with the person, brings the agent
+  in, and has the factory's conductor (`post_speaker`, the channel being of
+  no project) say two messages: `prompts/conductor/extension.md` for the
+  person, which names the agent without `@` so that it starts no turn, and
+  `prompts/conductor/extension-asked.md`, which names it with `@` and so is
+  its first turn. Both are `Prompt`s of `extensions::prompts`
+  (`EXTENSION_EXPLAINED`, `EXTENSION_ASKED`), told through
+  `Prompt::told`, so the factory's own words are read first.
+- The guide it links to is `docs/extensions.md` (`/about#docs/extensions`,
+  `mw help extension`), whose *Making one, step by step* ends in a worked
+  example that the extensions suite reads as a package
+  (`the_guides_worked_example_…`). `mw package check <folder>`
+  (`extensions::brought::checked`) reads a folder as installing would, with
+  no daemon asked: what an agent without `admin` checks its work with.
+
 ## Agents in kept (private) channels
 
 Five rules keep an agent from being a way out of a kept channel
@@ -760,7 +836,7 @@ external agent is in a kept channel as a person is.
   `Agents::unjoin` (`POST /api/agent/leave`). A copy keeps the slot only.
   Events (`agent.slot.invited`, `.joined`, `.unjoined`) carry no secrets.
 - The command line keeps its token in the user's settings, one file per agent
-  name and factory address (`crates/cli/src/joined.rs`); commands run as it by
+  name and factory address (`crates/commanded/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
   file needs (`external::instructions`), which steer it to `mw --as`.

@@ -6,7 +6,9 @@
 // another's.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { QueryLine, qualified, unreadSaid } from '../queryline.ts';
+import { attempt } from '../store.ts';
 import { keepView, viewsKept } from '../viewtools.ts';
 import type { ViewKept } from '../viewtools.ts';
 import { daySaid } from '../filtering.ts';
@@ -61,6 +63,10 @@ export function ViewTools({ children }: { children: ComponentChildren }) {
 export function FindBox({ typed, onTyped, what = 'card', label }: { typed: string; onTyped: (typed: string) => void; what?: string; label?: string }) {
   const awayRef = useAwayRef();
   const [open, setOpen] = useState(typed !== '');
+  // In a view's row of tools, a line in the syntax of issue trackers' search is read on Enter into the view's filter
+  // (`QueryLine`, `queryline.ts`); what of it could not be read is said beside the box until something else is typed.
+  const query = useContext(QueryLine);
+  const [unread, setUnread] = useState('');
   // Each time the box is asked for, it takes the keyboard as it is drawn, before anything is pressed in it.
   const [asked, setAsked] = useState(0);
   const box = useRef<HTMLInputElement>(null);
@@ -112,11 +118,24 @@ export function FindBox({ typed, onTyped, what = 'card', label }: { typed: strin
           type="search"
           class="view-find-box"
           aria-label={label ?? `Search the ${many(what)} of this view`}
-          placeholder="Type to search…"
+          placeholder={query ? 'Search or filter…' : 'Type to search…'}
+          title={query ? 'Words narrow the view; qualifiers such as is:open, label:bug, assignee:@me, kind:bug, no:assignee or -label:ops become its filters on Enter' : undefined}
           value={typed}
-          onInput={(event) => onTyped(event.currentTarget.value)}
+          onInput={(event) => {
+            setUnread('');
+            onTyped(event.currentTarget.value);
+          }}
           onFocusOut={() => typed === '' && setOpen(false)}
           onKeyDown={(event) => {
+            if (event.key === 'Enter' && query && qualified(typed)) {
+              event.preventDefault();
+              void attempt(async () => {
+                const read = await query(typed);
+                onTyped(read.find);
+                setUnread(unreadSaid(read.unread));
+              });
+              return;
+            }
             if (event.key !== 'Escape') return;
             // The box's alone: nothing else is put away by it, the drawer included.
             event.preventDefault();
@@ -127,6 +146,11 @@ export function FindBox({ typed, onTyped, what = 'card', label }: { typed: strin
           }}
         />
       )}
+      {unread && (
+        <span class="view-find-unread faint" role="status">
+          Not read: {unread}
+        </span>
+      )}
     </div>
   );
 }
@@ -135,9 +159,9 @@ export function FindBox({ typed, onTyped, what = 'card', label }: { typed: strin
  * A new row of the view's table, at the right end of the row of tools in every layout, as Notion's New (card 885): named
  * after the table's rows where it has a word for them (`newSaid`). The draft note stands beside it (`drafted.tsx`).
  */
-export function NewButton({ what, onNew }: { what: string; onNew: () => void }) {
+export function NewButton({ what, onNew }: { what: string; onNew: (from: HTMLElement) => void }) {
   return (
-    <button type="button" class="primary view-new" title={`Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} to this table`} onClick={onNew}>
+    <button type="button" class="primary view-new" title={`Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} to this table`} onClick={(event) => onNew(event.currentTarget)}>
       {newSaid(what)}
     </button>
   );

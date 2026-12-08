@@ -22,6 +22,7 @@ fn topic(name: &str, says: &str) -> EventSpec {
             String,
             "the library it is a document of, where it is one: a page in its project's journal",
         )
+        .maybe("table", String, "the table it is a row of, where it is a row's page (card 1114)")
         .maybe("by", String, "who did it, as an actor")
 }
 
@@ -131,7 +132,7 @@ pub fn events() -> Vec<EventSpec> {
             "Steps a page writing it with others sent, taken by the daemon at the version they come to: passed on \
              to whoever reads the page, and never kept (`live`).",
         )
-        .field("field", String, "the document they are of: `body` or `summary`")
+        .field("field", String, "the document they are of: `body` or `summary`, or a row's `page` (card 1114)")
         .field("from", Int, "the version they were taken at")
         .field("version", Int, "the version they come to")
         .field("steps", List, "the steps, as the page that sent them wrote them")

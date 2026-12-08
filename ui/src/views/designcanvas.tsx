@@ -16,7 +16,7 @@
 // Every action is a command by name (`canvascommands.ts`), done by `act`,
 // which the keymap runs by the keys bound to it (`keyed.ts`, the `canvas`
 // context), so that every one is reached by keys, from the palette, and
-// bound again in Settings › Keys. While the board moves nothing is drawn
+// bound again in System › Hotkeys. While the board moves nothing is drawn
 // again but its transform: the view is kept in a ref and painted straight
 // onto the board, the minimap and the zoom's words.
 

@@ -117,8 +117,8 @@ try {
   };
   // The side panel turned to Extensions, with what is installed read.
   const listing = async (on) => {
-    const panel = on.getByRole('navigation', { name: 'Packages' });
-    if ((await panel.count()) === 0) await on.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).click();
+    const panel = on.getByRole('navigation', { name: 'Extensions' });
+    if ((await panel.count()) === 0) await on.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).click();
     await panel.locator('.ext-row[data-extension="steady"]').waitFor();
     return panel;
   };
@@ -211,8 +211,8 @@ try {
   // The side panel starts put away there, and lies over the page once it is brought.
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
-  await phone.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
-  const small = phone.getByRole('navigation', { name: 'Packages' });
+  await phone.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
+  const small = phone.getByRole('navigation', { name: 'Extensions' });
   await line(small, 'sample').locator('.ext-behind').waitFor();
   await apart(line(small, 'sample'), LINE, 'the line of a package that differs on a phone');
   await phone.screenshot({ path: `${out}/updated-3-phone-listed.png` });

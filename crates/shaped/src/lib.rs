@@ -46,6 +46,7 @@ pub mod settled;
 pub mod sheet;
 pub mod started;
 pub mod styled;
+pub mod telemetry;
 pub mod templated;
 pub mod templates;
 pub mod themes;

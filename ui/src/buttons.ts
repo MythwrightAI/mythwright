@@ -59,6 +59,9 @@ export const MOST = 6;
 
 export const KIND = 'button';
 
+/** The name of the client's own gear among a button's icons (`signs.gear`), which no icon of the set is called. */
+export const GEAR = 'gear';
+
 /** What one with nothing said does: its row, in the drawer. */
 export const USUAL: Button = { open: 'row', in: 'drawer' };
 

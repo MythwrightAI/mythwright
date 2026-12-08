@@ -291,6 +291,8 @@ pub struct RunInfo {
     pub finished: Option<i64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<StepInfo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub archived: Option<crate::archive::Archived>,
 }
 
 #[derive(Clone, Debug, Serialize)]

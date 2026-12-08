@@ -101,12 +101,13 @@ try {
     const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => one.getAttribute('aria-label'));
     const drawn = tail.querySelector('.tabs-about svg');
     const box = (one) => one.getBoundingClientRect().toJSON();
-    return { parts, places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: box(drawn), about: box(tail.querySelector('.tabs-about')), help: box(tail.querySelector('.tabs-help')), helpSign: box(tail.querySelector('.tabs-help svg')) };
+    return { parts, places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: box(drawn), about: box(tail.querySelector('.tabs-about')), bell: box(tail.querySelector('.bell')), bellSign: box(tail.querySelector('.bell svg')) };
   });
-  expect(`the mark just before Help at the row's end, got ${rail.parts.join(', ')}`, rail.parts[0] === `About ${NAME}` && /tabs-help|^Help/.test(rail.parts[1]));
+  // The ? that stood between them is System › Version (card 1116).
+  expect(`the mark just before the bell at the row's end, got ${rail.parts.join(', ')}`, rail.parts[0] === `About ${NAME}` && /bell|^Notifications/.test(rail.parts[1]));
   expect(`the mark no longer on the rail, got ${rail.places.join(', ')}`, !rail.places.includes(`About ${NAME}`));
   const told = JSON.stringify(rail);
-  expect(`the mark as tall as Help, beside it and on its line: ${told}`, Math.abs(rail.about.height - rail.help.height) < 0.5 && rail.about.right <= rail.help.left + 0.5 && Math.abs((rail.drawn.top + rail.drawn.bottom) / 2 - (rail.helpSign.top + rail.helpSign.bottom) / 2) <= 1);
+  expect(`the mark as tall as the bell, beside it and on its line: ${told}`, Math.abs(rail.about.height - rail.bell.height) < 0.5 && rail.about.right <= rail.bell.left + 0.5 && Math.abs((rail.drawn.top + rail.drawn.bottom) / 2 - (rail.bellSign.top + rail.bellSign.bottom) / 2) <= 1);
   expect(`the mark drawn by its own two strokes, got ${told}`, rail.paths === 2 && rail.fill === 'currentColor' && rail.drawn.width >= 14 && rail.drawn.width <= 20);
   await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: Math.max(0, rail.about.left - 200), y: 0, width: 360, height: 60 } });
   await mark.hover();
@@ -189,7 +190,7 @@ try {
   await page.screenshot({ path: `${out}/about-4-technical.png` });
 
   // ---- the tab shown again as it was left ---------------------------------------------------------------------------
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'plan');
   await page.getByRole('heading', { name: 'Plan' }).waitFor();
   await page.locator('.tabs .tab', { hasText: `About ${NAME}` }).click();

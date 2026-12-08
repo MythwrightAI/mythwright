@@ -225,6 +225,15 @@ async fn an_agent_with_work_in_hand_or_that_a_fleet_counts_is_not_taken_away() {
     let said = why(&refused);
     assert!(said.starts_with("`shop-worker-2` is brought up by `workers` (std/role@7, in_"), "{said}");
     assert!(said.contains("in the `agents` table of the project `shop`, lower the row's count"), "{said}");
+    // What keeps it up is said beside the sentence as data, and by its address after it (card 1050): applied
+    // by hand under a key of its own, a role is no fleet's row, and is the process to stop.
+    let looked = rig.read("/api/agents/shop-worker-2/remove").await;
+    let keeps = &looked["keeps"];
+    assert_eq!((keeps["key"].as_str(), keeps["row"].as_str()), (Some("workers"), None), "{looked}");
+    let address = format!("process:{}", keeps["instance"].as_str().unwrap());
+    assert_eq!(keeps["address"].as_str(), Some(address.as_str()), "{looked}");
+    assert!(said.ends_with(&format!("What keeps it up is `{address}`.")), "{said}");
+    assert_eq!(looked["refused"].as_str().map(|refused| said.starts_with(refused)), Some(true), "{looked}");
     // One added by hand that is called as a fleet's are is nobody's but
     // its own: it is what holds an agent that is asked, not its name.
     rig.send("/api/agents", json!({ "name": "shop-worker-7", "project": "shop" })).await;
@@ -236,4 +245,30 @@ async fn an_agent_with_work_in_hand_or_that_a_fleet_counts_is_not_taken_away() {
     assert_eq!(remove(&rig, &rig.token, "shop-worker-2").await.0, StatusCode::OK);
     assert_eq!(remove(&rig, &rig.token, "shop-worker-1").await.0, StatusCode::CONFLICT);
     assert_eq!(names(&rig).await, ["shop-worker-1"]);
+}
+
+/// One a fleet's row keeps up is refused naming that row, by its project,
+/// table, id and what it is called, and by its address (card 1050); and
+/// the fleet's team is said to be the team setting's table, called Team,
+/// so that the side panel lists it though it sits beside the board.
+#[tokio::test]
+async fn one_a_fleets_row_keeps_up_names_that_row_and_the_team_is_said_to_be_the_team() {
+    let (rig, _) = crate::observed::node_with_stand_ins("api-teamrow").await;
+    crate::simulated::shop_with_a_board(&rig, &[]).await;
+    crate::fleets::fleet(&rig, json!({ "workers": 1, "reviewers": 0 })).await;
+    let looked = rig.read("/api/agents/shop-worker-1/remove").await;
+    let keeps = &looked["keeps"];
+    let row = keeps["row"].as_str().unwrap_or_else(|| panic!("a row: {looked}"));
+    assert_eq!(
+        (keeps["project"].as_str(), keeps["table"].as_str(), keeps["title"].as_str()),
+        (Some("shop"), Some("agents"), Some("worker")),
+        "{looked}"
+    );
+    assert_eq!(keeps["address"].as_str(), Some(format!("record:shop/agents/{row}").as_str()));
+    assert_eq!(rig.read(&format!("/api/records/{row}")).await["data"]["title"], "worker");
+    let tables = rig.read("/api/collections?project=shop").await;
+    let team = tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "agents").unwrap();
+    assert_eq!((team["setting"].as_str(), team["title"].as_str()), (Some("team"), Some("Team")), "{team}");
+    let board = tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "board").unwrap();
+    assert_eq!(board["setting"], Value::Null, "the board is no setting's table: {board}");
 }

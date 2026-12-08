@@ -136,9 +136,9 @@ const READERS: &[(&str, usize, &str)] = &[
         "a council's seat as its settings write it (`agent:`, `person:`, `bot:`) and a `label: word` \
          line; a seat of any other kind is refused, and a conductor is no seat",
     ),
-    ("crates/cli/src/compare.rs", 1, NOT_AN_ACTOR),
-    ("crates/cli/src/followed.rs", 1, TAIL_AS_NAME),
-    ("crates/cli/src/follows.rs", 1, NOT_AN_ACTOR),
+    ("crates/commanded/src/compare.rs", 1, NOT_AN_ACTOR),
+    ("crates/commanded/src/followed.rs", 1, TAIL_AS_NAME),
+    ("crates/commanded/src/follows.rs", 1, NOT_AN_ACTOR),
     ("crates/cli/src/outlined.rs", 2, NOT_AN_ACTOR),
     ("crates/deciding/src/chain.rs", 2, NO_AGENT),
     ("crates/deciding/src/chosen.rs", 1, NOT_AN_ACTOR),
@@ -175,8 +175,8 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/kernel/src/pinned.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/principal.rs", 6, NOT_AN_ACTOR),
     ("crates/kernel/src/talked.rs", 1, AS_THE_FACTORY),
-    ("crates/kernel/src/topics.rs", 1, NOT_AN_ACTOR),
-    ("crates/kernel/src/topics/cover.rs", 1, NOT_AN_ACTOR),
+    ("crates/paged/src/topics.rs", 1, NOT_AN_ACTOR),
+    ("crates/paged/src/topics/cover.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/worded.rs", 2, NO_AGENT),
     ("crates/manual/src/guides.rs", 1, NOT_AN_ACTOR),
     ("crates/manual/src/routes.rs", 2, NOT_AN_ACTOR),
@@ -196,7 +196,14 @@ const READERS: &[(&str, usize, &str)] = &[
          names nobody on it, and an event a conductor said opens nothing by it, since a conductor is no member \
          of anything (decision 0012)",
     ),
-    ("crates/people/src/holders.rs", 1, HOLDS_NOTHING),
+    (
+        "crates/people/src/holders.rs",
+        2,
+        "looks up a person, a key or an agent and answers nobody, holding nothing, for any other kind: a \
+         conductor holds only what it runs with; and who did something, by name (`who`, out of \
+         `studio::history`), names somebody nobody holds by what follows the `:`: a conductor is called by \
+         its project's id (`@`, the factory's), shown and never given or refused anything",
+    ),
     ("crates/places/src/commit.rs", 2, NOT_AN_ACTOR),
     ("crates/places/src/merged.rs", 1, NOT_AN_ACTOR),
     ("crates/ran/src/pages.rs", 1, NOT_AN_ACTOR),
@@ -228,7 +235,6 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/assigned.rs", 1, NO_AGENT),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
-    ("crates/studio/src/history.rs", 1, TAIL_AS_NAME),
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
     (
@@ -344,12 +350,6 @@ const READERS: &[(&str, usize, &str)] = &[
         "an environment's members are people and agents only (`environments::members::named`)",
     ),
     ("ui/src/envrules.ts", 1, NO_PERSON),
-    (
-        "ui/src/external.ts",
-        1,
-        "says what is offered to be added to a channel, which is people and agents only (a conductor \
-         comes in by what it says), an agent as one and anybody else as a person",
-    ),
     (
         "ui/src/following.ts",
         2,

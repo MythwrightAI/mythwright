@@ -1,0 +1,34 @@
+/* A project's Telemetry (`views/telemetry.tsx`, card 951 O5): its dialog, opened by the Pipelines table's New, and its
+   part of a row's details in the drawer (`.telemetry-said`, card 1100), laid out as a settings section is. */
+.telemetry-dialog { display: flex; flex-direction: column; gap: 14px; max-width: min(640px, 100%); }
+.telemetry-dialog h2 { margin: 0; }
+:is(.telemetry-dialog, .telemetry-said) h3 { margin: 0; font-size: calc(13px * var(--size)); }
+:is(.telemetry-dialog, .telemetry-said) p { margin: 0; }
+.telemetry-part { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.telemetry-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+:is(.telemetry-dialog, .telemetry-said) code { max-width: 100%; padding: 2px 6px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
+.telemetry-token, .telemetry-lines { display: block; flex: 1 1 260px; padding: 6px 8px !important; white-space: pre-wrap; }
+.telemetry-addresses { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-tables { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.telemetry-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.telemetry-sure p { flex: 1 1 100%; }
+.telemetry-setting input, .telemetry-setting select { max-width: 220px; }
+.telemetry-withdraw, .telemetry-on, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
+.telemetry-service-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-service { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.telemetry-service-new, .telemetry-service-done { align-self: flex-start; }
+.telemetry-service-ask input { max-width: 260px; }
+/* What a project redacts (card 1122): each pattern a line, the lists as text, and each signal's last request. */
+.telemetry-patterns { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.telemetry-patterns legend { margin-bottom: 4px; padding: 0; color: var(--faint); }
+.telemetry-check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.telemetry-redaction textarea { width: 100%; max-width: 420px; }
+.telemetry-redacted { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.telemetry-redacted div { display: contents; }
+.telemetry-redacted dt { color: var(--faint); }
+.telemetry-redacted dd { margin: 0; overflow-wrap: anywhere; }
+/* What a project captures (card 1120): its setting, what is kept, and a window to download or read again. */
+.telemetry-captured input[type='text'] { max-width: 120px; }
+.telemetry-capture-save, .telemetry-read-again { align-self: flex-start; }
+.telemetry-captured-window { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.telemetry-download { white-space: nowrap; }

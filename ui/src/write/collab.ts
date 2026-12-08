@@ -139,6 +139,28 @@ export function restarted(tr: Transaction, version: number): Transaction {
 export const unsentOf = (state: EditorState): number => liveKey.getState(state)?.unsent.length ?? 0;
 
 /**
+ * The document at the version it has, as the room has it there: what it shows with its own steps not yet taken undone,
+ * the last first. What a save names as the room's text at that version (card 1063): the text it saves holds those
+ * steps too, and a page that joined from that would do them again. Nothing where they cannot be undone.
+ */
+export function confirmedDoc(state: EditorState): Node | null {
+  const now = liveKey.getState(state);
+  let doc = state.doc;
+  if (!now) return doc;
+  for (let at = now.unsent.length - 1; at >= 0; at--) {
+    let undone;
+    try {
+      undone = now.unsent[at]!.inverted.apply(doc);
+    } catch {
+      return null;
+    }
+    if (!undone.doc) return null;
+    doc = undone.doc;
+  }
+  return doc;
+}
+
+/**
  * Carried on in a room joined afresh at `version`, whose text (`base`) is what the document said as it was saved: the
  * document is set to the room's, and goes back to what it shows by the least step there is (what was typed since, and
  * anything the text came to otherwise as it was read again), which is the one it has to send. A step made from the
