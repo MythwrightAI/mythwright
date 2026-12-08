@@ -19,7 +19,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { sideAtRest } from './drawer.mjs';
+import { sideAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -136,7 +136,9 @@ try {
     await page.screenshot({ path: `${out}/workspaceswitch-${name}-1280.png` });
     await page.setViewportSize({ width: 390, height: 844 });
     const expand = page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true });
+    // The panel, which a phone lays over the page, goes as the page comes to be that narrow: pictured once it has gone.
     await expand.waitFor();
+    await sideSettled(page);
     await page.screenshot({ path: `${out}/workspaceswitch-${name}-390.png` });
     await page.setViewportSize({ width: 1280, height: 860 });
     if (await expand.isVisible()) await expand.click();
