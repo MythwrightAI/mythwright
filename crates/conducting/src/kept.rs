@@ -94,7 +94,12 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
 
 /// The process that keeps the runs of `project` (nobody's with none),
 /// applied as its conductor and looked after by `by`: found where it is
-/// there with what is said now, applied again where that changed.
+/// there with what is said now, applied again where that changed. One
+/// made for a conductor that was stopped meanwhile (its project put in the
+/// Trash or deleted as the run asking was under way, an action being done
+/// to its end) is stopped again and refused: what stopped the conductor
+/// stopped what keeps its runs before this one was there, and nothing
+/// else would.
 pub async fn keep(
     engine: &Engine,
     conducting: &Conducting,
@@ -122,7 +127,18 @@ pub async fn keep(
     apply.params.insert("at".into(), json!(at));
     apply.params.insert("within".into(), json!(said.within.unwrap_or(WITHIN)));
     apply.supervisor = Some(by.to_string());
-    engine.apply(apply).await
+    let applied = engine.apply(apply).await?;
+    if applied.created && !engine.is_there(by).await {
+        engine.stop(&applied.instance).await?;
+        return Err(kernel::Error::conflict(format!(
+            "the runs of {} are kept by nothing: its conductor `{by}` was stopped as it asked",
+            match project {
+                Some(project) => format!("`{project}`"),
+                None => "the factory".to_string(),
+            }
+        )));
+    }
+    Ok(applied)
 }
 
 /// The live process that keeps the runs of `project` (nobody's with none), where there is one.

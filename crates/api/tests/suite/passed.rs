@@ -249,7 +249,7 @@ async fn a_daemon_stopped_between_a_persons_pass_and_its_merge_ends_as_one_never
         let passed = Arc::new(AtomicBool::new(false));
         journal.shut_after(move |event| at_place(event, &passed));
         move_card(&rig, &id, "done", None).await;
-        journal.shut().await;
+        rig.shut(place).await;
         rig.restart().await;
 
         let merged = id.clone();

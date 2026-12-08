@@ -241,7 +241,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     });
     let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "stopped" }, "asked": "one" });
     rig.send("/api/emit/pipeline.asked", asked).await;
-    journal.shut().await;
+    rig.shut("as the pipeline's run is started").await;
     rig.stop().await;
     rig.start().await;
 

@@ -414,6 +414,20 @@ impl Rig {
         }
     }
 
+    /// Waits for the node's journal to shut at the place it was told
+    /// (`Journal::shut_after`), which is `place`: a place never come to
+    /// fails the test saying so, where the bare wait waited for ever (51
+    /// minutes once in the offline gate's run, train 132).
+    pub async fn shut(&self, place: &str) {
+        let journal = self.node().app.journal.clone();
+        if tokio::time::timeout(PATIENCE, journal.shut()).await.is_err() {
+            panic!(
+                "timed out waiting for: the journal to shut {place}\nwhat happened last, the latest first:\n{}",
+                self.lately().await
+            );
+        }
+    }
+
     pub fn order(&self) -> &Arc<journal::Order> {
         self.config.order.as_ref().expect("a rig's node keeps the order things were written in")
     }

@@ -519,7 +519,12 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   anything under its key, to anybody but the conductor). A setting
   changed, or the owner's zone, is heard (`conducting::kept::follow`) and
   the process applied again with it. A project's conductor stopped as the
-  project goes stops it too.
+  project goes stops it too, looked for once the conductor is stopped
+  (`conductor.stop`); one that a run of the conductor under way applies after
+  that, an action being done to its end, is stopped again by `kept::keep`,
+  which refuses a process made for a conductor no longer there; and deleting
+  a project for good looks again for what runs for it until it finds nothing
+  (`agents::forgotten`). So a project in the Trash or gone has none.
 - **The days are the zone's.** The cut is the start of the day so many
   days before today in the zone of `at` (`behaviour::at::Days::cut`), and
   a part is named by the day of that zone its runs ended in
