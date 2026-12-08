@@ -76,7 +76,11 @@ are in `client.md`.
   `drafted.mjs` (`draftDo`: Reset or Save for everyone of a view's draft, from its line, or from the menu of the … it is
   folded into where the row has no room, card 1113),
   `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
-  turn and its handlers, loaded with `mw blueprint load`, for what a check sets up).
+  turn and its handlers, loaded with `mw blueprint load`, for what a check sets up),
+  `machine.mjs` (`mark`, `between`, `renderers`: how busy the machine was over a stretch a check measured, from the
+  system's own counts: its load against a quarter of its processors, how long some task waited for a processor, and how
+  long the processes measured waited to run; a figure the machine moves, as time between frames or processor time a
+  minute, is held only where the stretch was quiet and said otherwise with why, card 986. `QUIET=1` or `0` decides).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),
   `filled.mjs` (a page of tables fills its tab evenly), `apart.mjs` (the Members page's
   Agents tab and Settings by their boxes), `heads.mjs` (table heads keep their words whole), `joined.mjs` (each
@@ -758,10 +762,15 @@ part of itself; that one is not run alone.
 - `hovering.mjs`: the board's table of three hundred cards crossed by the pointer one row a frame,
   with the factory quiet and with ten things a second happening in it (cards moved, messages
   posted), the browser four times slower: every row lit at the frame after the pointer got there;
-  with cards changing, no frame of the crossing over 100 ms and at most ten over 50; the cards
-  changed drawing again their own rows and those whose place they changed, never every row shown;
-  a change of the row pointed at painting no more than 2.5 ms a time the browser is slowed (each
-  row a painting of its own, `table.css`), and the first row's Status opened over the rows under
+  the crossing drawing nothing of the table again (neither it nor a row: a hover is the browser's);
+  the cards changed drawing again their own rows and those whose place they changed, never every
+  row shown; a change of the row pointed at painting no more than 60% of the script the same thread
+  ran at each move of the same crossing (each row a painting of its own, `table.css`: a quarter to a
+  third measured, all of it with the page painted at each move), a measure a busy machine moves on
+  both sides alike, and each thing that happened at most 60 ms of its script, both read as the
+  browser's thread time (card 986). Where the crossing was quiet (`machine.mjs`), a change painting
+  no more than 2.5 ms a time the browser is slowed, and with cards changing no frame of the crossing
+  over 100 ms and at most ten over 50; on a busy machine those are said with why and not held; and the first row's Status opened over the rows under
   it; and the page at rest with the agents' mark on it drawing nothing once it has breathed (card
   955). It says, from the browser's trace, the frames, the longest tasks and the time spent
   working out styles, laying out, painting and running script, at rest and per change of the row
@@ -770,10 +779,13 @@ part of itself; that one is not run alone.
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's
   renderer's processor time, and the frames the page draws in ten seconds, each held to `[rest]`
-  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956). Then each
+  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956). A wake is a
+  thread giving up its processor and woken again; the times the machine took one off a processor are
+  said apart. Wakes and frames are held always; processor time a minute only where its minutes were
+  quiet (`machine.mjs`), and on a busy machine said with why (card 986). Then each
   other page a person leaves open, a minute each by its address (the start page, a channel, a board
   laid out as a board, a project's table, Activity, the agents): what its renderer spends and the
-  frames it draws, the most of any held to `other_pages_ms` and `other_pages_frames`, a field that
+  frames it draws, the most of any held to `other_pages_ms`, `other_pages_frames` and `other_pages_wakes`, a field that
   opened with the keyboard let go of first and said (card 49). `PAGES=` and `PAGE_MINUTES=` choose.
   `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
@@ -829,7 +841,8 @@ part of itself; that one is not run alone.
 - `restrate-tabs.mjs`: the factory at rest as `restrate.mjs` has it, with its page showing a topic's
   page in its live room and the last four tabs it showed kept drawn and hidden, as the desktop window
   keeps them (card 972): the daemon's wakes and processor time a minute, what the page asked of it
-  by address, the renderer's processor time and the frames drawn at rest, held to `[rest]`.
+  by address, the renderer's processor time and wakes and the frames drawn at rest, held to `[rest]`
+  as `restrate.mjs` holds them (processor time where its minutes were quiet).
   `AWAKE=0` keeps no tab drawn, to set against; `PERIOD_PAGE=1` says when the daemon wakes. Linux
   only.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
@@ -925,7 +938,11 @@ part of itself; that one is not run alone.
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; the start's screen going as a slight fade of about
   300 ms, easing out (its first half fainter than a straight line's), nothing under it animated meanwhile (card 938);
-  with less movement asked for, a shorter fade of about 120 ms, never a cut (`booting-*-<scheme>.png`).
+  with less movement asked for, a shorter fade of about 120 ms, never a cut (`booting-*-<scheme>.png`). Each fade is
+  read by the screen's own animation, from the page's start on its timeline: its timing, when it began and ended, its
+  opacity at each step of its time, and the screen taken away only once it ended; the frames drawn meanwhile are held
+  never to go the wrong way but not counted on, since a busy machine may draw none of a 260 ms fade; the wave's three
+  moments are taken with its strokes held at those times of its own timeline, not by the clock (card 986).
 - `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
   the library beside it and never under it, its line marked, the drawer's head with no name of its own and Open in new
   tab, no gear of the page's; Public switched on there kept, its title changed in its path the library's line's, words

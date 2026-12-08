@@ -1,5 +1,5 @@
 // The quiet screen as the client starts, and while the daemon is started again under an open page (card 869,
-// `src/booting.ts`, `src/views/restarting.tsx`), read frame by frame by what the page draws, never by a wait for a time.
+// `src/booting.ts`, `src/views/restarting.tsx`), read by what the page draws, never by a wait for a time.
 //
 //   DAEMON=../target/debug/factory node scripts/booting.mjs [out-dir]
 //
@@ -10,13 +10,19 @@
 // turning, its strokes where they were a moment later. The animation kept ready for it (`booting.ts`) is then asked
 // for as it would go in, the check setting `data-animate` itself, since nothing does today: card 974's calm wave
 // through its strokes, each a sine of 1.6 s by transform and opacity, a third of a turn apart, none with less movement
-// (three moments of it in `booting-wave-*.png`), stopped as it fades. Let go, it fades out frame by frame and the
+// (three moments of it in `booting-wave-*.png`), stopped as it fades. Let go, it fades out and the
 // sign-in is there. Signed in, the daemon is stopped and started again on the same data:
 // the same screen over the page, saying it waits for the daemon, and once the events arrive again it fades out, the
 // page signed in as it was and answering a press. The start's screen goes as a slight, calm fade (card 938): about 300 ms,
-// easing out, read by its opacity frame by frame, nothing of the page under it moving meanwhile. Where less movement is
-// asked for, it goes by a shorter fade of about 120 ms, never a cut. The environment variables are those of
-// walkthrough.mjs.
+// easing out, nothing of the page under it moving meanwhile. Where less movement is asked for, it goes by a shorter
+// fade of about 120 ms, never a cut.
+//
+// Each fade is read as it is meant, from the page's own start, by the screen's own animation and its timeline: when it
+// began and ended, its timing, and its opacity at each step of its time (card 986). The frames the page drew while a
+// fade ran are held too, never fainter going in nor brighter going out, but they are not counted on: on a busy machine
+// the page may draw no frame at all between a 260 ms fade's first and last (train 133 sampled the start's fade in only
+// once it was whole), which is the machine's and not the page's. It says, of each fade, what its animation drew and
+// how many frames of it were drawn. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
@@ -106,7 +112,68 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme, ...how });
     await context.addInitScript(() => {
       window.screens = [];
+      // Each screen's fade as its own animation says it, not as the frames that happened to be drawn while it ran: on a
+      // busy machine the page may draw no frame at all between a fade's first and last. The start's fade in is the
+      // `booting-in` of `booting.css`, noted as the page begins (`window.came`); a fade out is the one `goes` begins as it
+      // marks the screen `.booting-going` (`window.fades`), noted in the same task, with its keyframes, its timing, what
+      // else moved then, when it began and ended on the page's timeline, and when the screen was taken away.
+      window.fades = [];
+      const stillOthers = () =>
+        document.getAnimations().filter((one) => {
+          const target = one.effect?.target;
+          return target && !target.closest?.('#booting, .booting-again') && one.playState === 'running';
+        }).length;
+      // The mark's wave: an animation of its strokes by keyframes. A transition the screen's attributes set going moves nothing.
+      const wavingIn = (screen) => [...screen.querySelectorAll('svg > path')].some((path) => path.getAnimations().some((one) => one.animationName && one.playState === 'running'));
+      /** What a fade's own keyframes and timing draw at each of `n` steps of its time: its opacity, read off a twin of it
+       *  on the page's timeline, paused and set to each time in turn (nothing drawn by it). */
+      const shapeOf = (effect, n = 40) => {
+        const frames = effect.getKeyframes().map((one) => ({ offset: one.computedOffset, opacity: one.opacity }));
+        const timing = effect.getTiming();
+        const twin = new Animation(new KeyframeEffect(null, frames, { ...timing, delay: 0, fill: 'both' }), document.timeline);
+        twin.pause();
+        const from = Number(frames[0]?.opacity);
+        const to = Number(frames.at(-1)?.opacity);
+        const shape = [];
+        for (let step = 0; step <= n; step += 1) {
+          twin.currentTime = (Number(timing.duration) * step) / n;
+          shape.push(Math.round((from + (to - from) * Number(twin.effect.getComputedTiming().progress)) * 1000) / 1000);
+        }
+        twin.cancel();
+        return shape;
+      };
+      const noteGoing = (screen) => {
+        if (screen.__noted) return;
+        screen.__noted = true;
+        const fade = screen.getAnimations().find((one) => !one.animationName && one.effect?.getKeyframes().some((frame) => 'opacity' in frame));
+        const one = { screen: screen.id === 'booting' ? 'start' : 'again', at: Math.round(performance.now()), others: stillOthers(), waving: wavingIn(screen), found: Boolean(fade) };
+        window.fades.push(one);
+        if (!fade) return;
+        const timing = fade.effect.getTiming();
+        Object.assign(one, { duration: Number(timing.duration), easing: timing.easing, from: Number(fade.effect.getKeyframes()[0]?.opacity), to: Number(fade.effect.getKeyframes().at(-1)?.opacity), shape: shapeOf(fade.effect) });
+        fade.ready.then(() => (one.began = Math.round(Number(fade.startTime))));
+        fade.finished.then(
+          () => Object.assign(one, { ended: Math.round(Number(document.timeline.currentTime)), othersEnded: stillOthers() }),
+          () => (one.cancelled = true),
+        );
+        screen.__fade = one;
+      };
+      new MutationObserver((changes) => {
+        for (const change of changes) {
+          if (change.type === 'attributes' && change.target.classList?.contains('booting-going')) noteGoing(change.target);
+          for (const gone of change.removedNodes ?? [])
+            for (const screen of gone.nodeType === 1 ? [gone, ...gone.querySelectorAll('.booting')].filter((one) => one.matches('.booting')) : [])
+              if (screen.__fade) screen.__fade.gone = Math.round(Number(document.timeline.currentTime));
+        }
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
       const frame = () => {
+        // The start's fade in, as the page has it from its first frame: when its animation began on the page's timeline
+        // (whose zero is the page's start) and the delay before it shows anything.
+        const first = document.getElementById('booting')?.getAnimations().find((one) => one.animationName === 'booting-in');
+        if (first && first.startTime !== null && !window.came) {
+          const timing = first.effect.getTiming();
+          window.came = { began: Number(first.startTime), delay: Number(timing.delay), duration: Number(timing.duration) };
+        }
         const [start, again] = [document.getElementById('booting'), document.querySelector('.booting-again')];
         const seen = (one) => (one ? Number(getComputedStyle(one).opacity) : null);
         // Anything animated that is not a screen: what is under it does not move or scale as it goes.
@@ -127,6 +194,64 @@ try {
     return page;
   };
   const framesOf = (page) => page.evaluate(() => window.screens);
+  /**
+   * A screen's fade in as its own animation draws it (`booting-in`), however few frames the page drew while it ran: its
+   * timing, when it began on the page's timeline, and its opacity at each eighth of its time, read by setting the
+   * animation to each time in turn and back to its end within one task, so that no frame is drawn of it meanwhile.
+   */
+  const fadeInOf = (page, selector) =>
+    page.evaluate((selector) => {
+      const screen = document.querySelector(selector);
+      const one = screen?.getAnimations().find((each) => each.animationName === 'booting-in');
+      if (!one) return null;
+      const timing = one.effect.getTiming();
+      const at = [];
+      for (let step = 0; step <= 8; step += 1) {
+        one.currentTime = Number(timing.delay) + (Number(timing.duration) * step) / 8;
+        at.push(Math.round(Number(getComputedStyle(screen).opacity) * 1000) / 1000);
+      }
+      one.finish();
+      return { began: Math.round(Number(one.startTime)), delay: Number(timing.delay), duration: Number(timing.duration), easing: one.effect.getKeyframes()[0]?.easing ?? timing.easing, at, after: Number(getComputedStyle(screen).opacity) };
+    }, selector);
+  /** Holds a fade in read by `fadeInOf`: an animation of some 260 ms from nothing to whole, never fainter as it goes. */
+  const fadesIn = (fade, what, frames) => {
+    const said = JSON.stringify(fade);
+    expect(`${what} fading in by an animation of its own (booting-in): ${said}`, fade !== null);
+    expect(`${what} fading in from nothing to whole, never fainter as its time goes, by its own animation: ${said}`, fade.at[0] <= 0.001 && fade.at.at(-1) >= 0.999 && fade.after >= 0.999 && fade.at.every((one, at) => at === 0 || one >= fade.at[at - 1] - 0.001));
+    expect(`${what} fading, not cut in: some of its time between nothing and whole, over at least 150 ms: ${said}`, fade.at.some((one) => one > 0.001 && one < 0.999) && fade.duration >= 150);
+    console.log(`${what} faded in by its own animation: ${fade.duration} ms ${fade.easing}, after ${fade.delay} ms, begun at ${fade.began} ms of the page's time; its opacity each eighth of the way ${fade.at.join(' ')}; ${frames} frames of it drawn`);
+  };
+  /** Holds a fade out noted as `goes` began it: from where the screen stood to nothing, over `about` ms (within a fifth),
+   *  easing out, run its whole time before the screen was taken away, nothing else moving as it began or ended. */
+  const fadesOut = (fade, what, about, frames, easesOut = false) => {
+    const said = JSON.stringify(fade);
+    expect(`${what} going by a fade of its own: ${said}`, fade && fade.found && !fade.cancelled);
+    expect(`${what} fading from where it stood to nothing, never brighter as its time goes: ${said}`, fade.to <= 0.001 && Math.abs(fade.shape[0] - fade.from) <= 0.001 && fade.shape.every((one, at) => at === 0 || one <= fade.shape[at - 1] + 0.001));
+    expect(`${what} fading over about ${about} ms, got ${fade.duration} ms: ${said}`, Math.abs(fade.duration - about) <= about / 5);
+    expect(`${what} fading, never a cut: some of its time between whole and gone: ${said}`, fade.shape.some((one) => one > 0.001 && one < fade.from - 0.001));
+    expect(`${what} run its whole time on the page's timeline before the screen was taken away: ${said}`, fade.began !== undefined && fade.ended - fade.began >= fade.duration - 1 && fade.gone !== undefined && fade.gone >= fade.began + fade.duration - 1);
+    expect(`nothing of the page moving under ${what} as it began or ended: ${said}`, fade.others === 0 && fade.othersEnded === 0);
+    expect(`the mark's wave stopped as ${what} began: ${said}`, !fade.waving);
+    if (easesOut) {
+      // Easing out: most of it goes early, so over the first half of its time it is on the whole fainter than a
+      // straight line from where it stood to nothing, by its own timing.
+      const half = fade.shape.slice(0, Math.floor(fade.shape.length / 2) + 1);
+      const mean = half.reduce((sum, one) => sum + one, 0) / half.length;
+      const straight = half.reduce((sum, _, at) => sum + fade.from * (1 - at / (fade.shape.length - 1)), 0) / half.length;
+      expect(`${what} easing out, its first half fainter than a straight line's (${straight.toFixed(3)}), got ${mean.toFixed(3)}: ${said}`, mean < straight - 0.02);
+    }
+    console.log(`${what} faded out by its own animation: ${fade.duration} ms ${fade.easing} from ${fade.from}, run from ${fade.began} to ${fade.ended} ms of the page's time and taken away at ${fade.gone}; ${frames} frames of it drawn`);
+  };
+  /** The fade of `screen` that `goes` began after the `seen`th, once it has ended and the screen is gone. */
+  const goneFade = async (page, screen, seen) => {
+    const done = ([screen, seen]) => {
+      const one = window.fades.filter((each) => each.screen === screen)[seen];
+      return Boolean(one && (one.cancelled || !one.found || ('ended' in one && 'gone' in one)));
+    };
+    await page.waitForFunction(done, [screen, seen], { timeout: 30000 }).catch(() => undefined);
+    return page.evaluate(([screen, seen]) => window.fades.filter((one) => one.screen === screen)[seen] ?? null, [screen, seen]);
+  };
+  const fadesSeen = (page, screen) => page.evaluate((screen) => window.fades.filter((one) => one.screen === screen).length, screen);
   /** How the screen `selector` is drawn: its box, its ground and the mark's colour, the theme's ground and faint and accent, its words, whether anything turns. */
   const lookOf = (page, selector) =>
     page.evaluate((selector) => {
@@ -192,6 +317,9 @@ try {
   const quickFrames = await framesOf(quick);
   const seenEarly = quickFrames.filter((one) => one.start !== null && one.start > 0.001 && one.t < 400);
   expect(`nothing of the screen seen before 400 ms: ${JSON.stringify(seenEarly)}`, seenEarly.length === 0);
+  // By its own animation too, whatever frames were drawn: it shows nothing before 400 ms of the page's time.
+  const quickCame = await quick.evaluate(() => window.came ?? null);
+  expect(`the start's screen showing nothing before 400 ms of the page's time, by its own animation: ${JSON.stringify(quickCame)}`, quickCame && quickCame.delay >= 400 && quickCame.began + quickCame.delay >= 400);
 
   // ── A start held: the screen comes, quiet; let go, it fades out and the sign-in is there ──
   holding = true;
@@ -213,44 +341,60 @@ try {
   const firstSeen = come.find((one) => one.start > 0.001);
   expect(`the screen coming only after 400 ms, got ${JSON.stringify(firstSeen)}`, firstSeen && firstSeen.t >= 400);
   const rising = come.filter((one) => one.start > 0.001).map((one) => one.start);
-  expect(`the screen fading in, never fainter frame by frame: ${JSON.stringify(rising)}`, rising.every((one, at) => at === 0 || one >= rising[at - 1] - 0.001) && rising.some((one) => one > 0.001 && one < 0.999));
+  // Frame by frame where frames were drawn while it came (on a busy machine there may be none: the fade is then read
+  // from its own animation alone), and by its own animation whatever was drawn.
+  expect(`the screen fading in, never fainter frame by frame: ${JSON.stringify(rising)}`, rising.every((one, at) => at === 0 || one >= rising[at - 1] - 0.001));
+  const startIn = await fadeInOf(page, '#booting');
+  fadesIn(startIn, "the start's screen", rising.filter((one) => one < 0.999).length);
+  expect(`the start's screen coming only after 400 ms of the page's time, by its own animation: ${JSON.stringify(startIn)}`, startIn.delay >= 400 && startIn.began + startIn.delay >= 400);
   await page.screenshot({ path: `${out}/booting-1-start-${scheme}.png` });
   // The animation kept ready, asked for as it would go in (`booting.ts`): the start's screen saying `data-animate`.
   await page.evaluate(() => document.getElementById('booting').setAttribute('data-animate', ''));
   quiet(await lookOf(page, '#booting'), '', "the start's screen with its animation asked for", true);
-  // Three moments of the wave, a third of a turn apart, the mark close: each stroke where the wave has it then.
+  // Three moments of the wave, a third of a turn apart, the mark close: each stroke where the wave has it then. The
+  // moments are the wave's own: its strokes held at each time of its timeline in turn. Taken by the clock, a picture
+  // that took a second on a busy machine put the first and the third a whole turn apart, the strokes where they were
+  // (card 986). Let go, the wave is asked for afresh, so that the style sheet alone says again when it stops: an
+  // animation held from a script no longer heeds it.
   const mark = await page.locator('#booting svg').boundingBox();
   const clip = { x: mark.x - 18, y: mark.y - 18, width: mark.width + 36, height: mark.height + 36 };
+  const held = (at) =>
+    page.evaluate((at) => {
+      const screen = document.getElementById('booting');
+      if (at === null) {
+        screen.removeAttribute('data-animate');
+        for (const path of screen.querySelectorAll('svg > path')) void getComputedStyle(path).animationName;
+        screen.setAttribute('data-animate', '');
+        return;
+      }
+      for (const one of [...screen.querySelectorAll('svg > path')].flatMap((path) => path.getAnimations()).filter((each) => each.animationName === 'booting-wave')) {
+        one.pause();
+        one.currentTime = at;
+      }
+    }, at);
   const placed = [];
   for (const nth of [1, 2, 3]) {
+    await held(3200 + (nth - 1) * 533);
     placed.push(await strokes());
     await page.screenshot({ path: `${out}/booting-wave-${nth}-${scheme}.png`, clip, scale: 'device' });
-    await page.waitForTimeout(533);
   }
+  await held(null);
   expect(`the strokes moving with the wave across three moments, got ${JSON.stringify(placed)}`, new Set(placed.map((one) => one.join())).size === 3);
   const heldAt = (await framesOf(page)).length;
+  const startGoes = await fadesSeen(page, 'start');
   letGo();
   await page.getByLabel('Email').waitFor();
   await until(page, () => !document.getElementById('booting'), 'the screen gone once the sign-in is drawn');
   const goingFrames = (await framesOf(page)).slice(heldAt);
   const going = goingFrames.filter((one) => one.start !== null).map((one) => one.start);
-  expect(`the screen fading out, never brighter frame by frame: ${JSON.stringify(going)}`, going.every((one, at) => at === 0 || one <= going[at - 1] + 0.001) && going.some((one) => one > 0.001 && one < 0.999));
-  /** A fade as its frames read it: when it began (the last frame whole) and ended (the first frame gone), and its frames between. */
-  const fadeOf = (frames, which) => {
-    const whole = frames.findLastIndex((one) => one[which] !== null && one[which] >= 0.999);
-    const gone = frames.findIndex((one, at) => at > whole && (one[which] === null || one[which] <= 0.001));
-    return { began: frames[whole]?.t, ended: frames[gone]?.t, between: frames.slice(whole + 1, gone) };
-  };
-  const fade = fadeOf(goingFrames, 'start');
-  const took = fade.ended - fade.began;
-  // A slight fade of about 300 ms: never quicker than its time, and on a busy machine a frame or two slower.
-  expect(`the start's screen fading out over about 300 ms, got ${took} ms: ${JSON.stringify(fade)}`, took >= 280 && took <= 900);
-  // Easing out: most of it goes early, so the first half of its time is on the whole fainter than a straight line's.
-  const firstHalf = fade.between.filter((one) => one.t - fade.began <= took / 2).map((one) => one.start);
-  const mean = firstHalf.reduce((sum, one) => sum + one, 0) / Math.max(1, firstHalf.length);
-  expect(`the fade easing out, its first half fainter than a straight line's, got ${JSON.stringify(firstHalf)}`, firstHalf.length > 0 && mean < 0.72);
-  expect(`nothing of the page moving under the screen as it fades: ${JSON.stringify(fade.between.map((one) => one.others))}`, fade.between.every((one) => one.others === 0));
-  expect(`the mark's wave stopped as the screen fades: ${JSON.stringify(fade.between.map((one) => one.waving))}`, fade.between.every((one) => !one.waving));
+  expect(`the screen fading out, never brighter frame by frame: ${JSON.stringify(going)}`, going.every((one, at) => at === 0 || one <= going[at - 1] + 0.001));
+  // The frames drawn while it went, where there were any: nothing under it moving, the mark's wave stopped.
+  const between = goingFrames.filter((one) => one.start !== null && one.start > 0.001 && one.start < 0.999);
+  expect(`nothing of the page moving under the screen as it fades: ${JSON.stringify(between.map((one) => one.others))}`, between.every((one) => one.others === 0));
+  expect(`the mark's wave stopped as the screen fades: ${JSON.stringify(between.map((one) => one.waving))}`, between.every((one) => !one.waving));
+  // A slight fade of about 300 ms, easing out, by its own animation.
+  const startOut = await goneFade(page, 'start', startGoes);
+  fadesOut(startOut, "the start's screen", 300, between.length, true);
 
   // ── Signed in, the daemon started again under the page ─────────────────
   await page.getByLabel('Email').fill('ada@example.com');
@@ -269,11 +413,14 @@ try {
   await page.screenshot({ path: `${out}/booting-2-away-${scheme}.png` });
   const awayFrames = (await framesOf(page)).slice(before).filter((one) => one.again !== null).map((one) => one.again);
   expect(`the screen over the page fading in, never fainter frame by frame: ${JSON.stringify(awayFrames)}`, awayFrames.every((one, at) => at === 0 || one >= awayFrames[at - 1] - 0.001));
+  fadesIn(await fadeInOf(page, '.booting-again'), 'the screen over the page', awayFrames.filter((one) => one > 0.001 && one < 0.999).length);
   const backAt = (await framesOf(page)).length;
+  const againGoes = await fadesSeen(page, 'again');
   daemon = await started();
   await until(page, () => document.querySelector('.booting-again') === null, 'the screen gone once the events arrive again');
   const back = (await framesOf(page)).slice(backAt).filter((one) => one.again !== null).map((one) => one.again);
-  expect(`the screen over the page fading out, never brighter frame by frame: ${JSON.stringify(back)}`, back.every((one, at) => at === 0 || one <= back[at - 1] + 0.001) && back.some((one) => one > 0.001 && one < 0.999));
+  expect(`the screen over the page fading out, never brighter frame by frame: ${JSON.stringify(back)}`, back.every((one, at) => at === 0 || one <= back[at - 1] + 0.001));
+  fadesOut(await goneFade(page, 'again', againGoes), 'the screen over the page', 300, back.filter((one) => one > 0.001 && one < 0.999).length);
   // Signed in as it was, and answering a press.
   await page.locator('.rail').getByRole('button', { name: 'Resources', exact: true }).click();
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
@@ -290,12 +437,14 @@ try {
   const stillWave = await still.evaluate(() => [...document.querySelectorAll('#booting svg > path')].flatMap((path) => path.getAnimations()).filter((one) => one.animationName).length);
   expect(`no wave through the mark with less movement, got ${stillWave} animations`, stillWave === 0);
   const stillAt = (await framesOf(still)).length;
+  const stillGoes = await fadesSeen(still, 'start');
   letGo();
   await still.getByLabel('Email').waitFor();
   await until(still, () => !document.getElementById('booting'), 'the screen gone once the sign-in is drawn, with less movement');
-  const stillFade = fadeOf((await framesOf(still)).slice(stillAt), 'start');
-  const stillTook = stillFade.ended - stillFade.began;
-  expect(`a short fade of the screen with less movement, not a cut, got ${stillTook} ms: ${JSON.stringify(stillFade)}`, stillFade.between.some((one) => one.start > 0.001 && one.start < 0.999) && stillTook >= 100 && stillTook < took && stillTook <= 600);
+  // A shorter fade than the start's, of about 120 ms, and still a fade: by its own animation.
+  const stillOut = await goneFade(still, 'start', stillGoes);
+  fadesOut(stillOut, "the start's screen with less movement", 120, (await framesOf(still)).slice(stillAt).filter((one) => one.start !== null && one.start > 0.001 && one.start < 0.999).length);
+  expect(`the fade with less movement shorter than the start's (${startOut.duration} ms), got ${stillOut.duration} ms`, stillOut.duration < startOut.duration && stillOut.duration >= 100);
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

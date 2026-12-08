@@ -9,6 +9,15 @@
 // longest tasks and the time spent working out styles, laying out, painting and running script, at rest and per
 // change of the row pointed at.
 //
+// What it holds is the page's own work, whatever else runs beside it (card 986): the row lit the frame after the
+// pointer got there; a crossing drawing nothing of the table again (a hover is the browser's); the page's thread's time
+// painting a change of the row pointed at against its script at each move of the same crossing, and its script for
+// each thing that happened, read as the browser's thread time, which does not run while the thread waits for a
+// processor; the rows a card changed drew again. The gaps
+// between frames as the pointer crosses with things happening are the machine's as much as the page's: they are held
+// where the crossing was quiet (`machine.mjs`), and on a busy machine said with why, and not held (in trains 131 and 133
+// a walk beside a train's builds had 48 of them over 50 ms, and none alone).
+//
 //   DAEMON=../target/debug/factory node scripts/hovering.mjs [out-dir]
 //
 // `CARDS=<n>` says how many cards the board has (three hundred), `RATE=<n>` how many things happen a second (ten) and
@@ -26,6 +35,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { between, mark, renderers } from './machine.mjs';
 import { sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 import { unpaged } from './unpaged.mjs';
@@ -40,6 +50,10 @@ const CARDS = Number(process.env.CARDS ?? 300);
 const RATE = Number(process.env.RATE ?? 10);
 /** How many times slower than this machine the browser goes: the desktop window's engine is slower than Chromium. */
 const THROTTLE = Number(process.env.THROTTLE ?? 4);
+/** The most script a thing that happens may cost the page's thread at rest, in ms, the browser `THROTTLE` times slower. */
+const SCRIPT_A_THING = 60;
+/** The most the page's thread may spend painting a change of the row pointed at, against the script it runs at each move. */
+const PAINT_OF_SCRIPT = 0.6;
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -120,6 +134,8 @@ try {
   if (process.env.STYLE) await page.addStyleTag({ content: process.env.STYLE });
   const settle = () => page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
   await settle();
+  // The page's own processes, whose waiting for a processor says whether a stretch was the machine's (`machine.mjs`).
+  const pages = await renderers();
 
   /** What the browser did over `does`, read from its own trace: each kind of work's time and count, the frames it
    *  drew, the tasks over 50 ms, and what ran as script, by what started it. */
@@ -127,16 +143,20 @@ try {
     const path = join(process.env.TRACE ? resolve(process.env.TRACE) : out, `hovering-${name}.json`);
     await browser.startTracing(page, { path, screenshots: false, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'blink.user_timing', ...(process.env.INVALIDATIONS ? ['disabled-by-default-devtools.timeline.invalidationTracking'] : [])] });
     const began = Date.now();
+    const machineWas = await mark(pages);
     const more = await does();
+    const machine = between(machineWas, await mark(pages));
     await settle();
     const took = Date.now() - began;
     await browser.stopTracing();
     const events = JSON.parse(await readFile(path, 'utf8')).traceEvents;
     const main = events.find((one) => one.name === 'thread_name' && one.args?.name === 'CrRendererMain');
     const ours = events.filter((one) => one.pid === main?.pid && one.tid === main?.tid && one.ph === 'X');
+    // Each kind of work's time as it took (`ms`) and the thread's own time on a processor while it did it (`thread`):
+    // what the page did, which a busy machine does not lengthen, as it does the time it took.
     const sum = (names) => {
       const these = ours.filter((one) => names.includes(one.name));
-      return { ms: Math.round(these.reduce((all, one) => all + one.dur, 0) / 100) / 10, count: these.length };
+      return { ms: Math.round(these.reduce((all, one) => all + one.dur, 0) / 100) / 10, thread: Math.round(these.reduce((all, one) => all + (one.tdur ?? one.dur), 0) / 100) / 10, count: these.length };
     };
     const ran = {};
     for (const one of ours.filter((one) => ['FunctionCall', 'TimerFire', 'FireAnimationFrame', 'EventDispatch', 'XHRReadyStateChange', 'v8.callFunction'].includes(one.name))) {
@@ -154,16 +174,18 @@ try {
       composite: sum(['Layerize', 'Commit', 'UpdateLayer', 'CompositeLayers']),
       script: sum(['FunctionCall', 'EvaluateScript', 'TimerFire', 'FireAnimationFrame', 'v8.callFunction']),
       long: ours.filter((one) => one.name === 'RunTask' && one.dur > 50_000).map((one) => Math.round(one.dur / 1000)),
+      tasks: sum(['RunTask']),
       frames,
+      machine,
       top,
       ...more,
     };
   };
   const said = (cost, per) =>
     `${cost.name}: ${cost.took} ms, ${cost.frames} frames; styles ${cost.styles.ms} ms (${cost.styles.count}), layout ${cost.layout.ms} ms (${cost.layout.count}), paint ${cost.paint.ms} ms (${cost.paint.count}), compositing ${cost.composite.ms} ms (${cost.composite.count}), script ${cost.script.ms} ms (${cost.script.count}); tasks over 50 ms: ${cost.long.length ? cost.long.join(', ') : 'none'}` +
-    (per ? `; per hover change: styles ${(cost.styles.ms / per).toFixed(2)} ms, layout ${(cost.layout.ms / per).toFixed(2)} ms, paint ${(cost.paint.ms / per).toFixed(2)} ms` : '') +
+    (per ? `; per hover change: styles ${(cost.styles.ms / per).toFixed(2)} ms, layout ${(cost.layout.ms / per).toFixed(2)} ms, paint ${(cost.paint.ms / per).toFixed(2)} ms (its thread ${(cost.paint.thread / per).toFixed(2)} ms), script ${(cost.script.thread / per).toFixed(2)} ms of its thread` : '') +
     (cost.gaps ? `; frame gaps: middle ${cost.gaps.middle} ms, slowest ${cost.gaps.slowest} ms, ${cost.gaps.slow} over 34 ms, ${cost.gaps.late} over 50; ${cost.lagged} of ${cost.moves} moves not lit the frame after` : '') +
-    `\n  running: ${cost.top.join('; ') || 'nothing'}`;
+    `\n  running: ${cost.top.join('; ') || 'nothing'}\n  the machine meanwhile: ${cost.machine.said}`;
 
   const first = await page.locator('table.grid tbody tr[data-row]').first().boundingBox();
   const shown = await page.evaluate(() => {
@@ -175,6 +197,7 @@ try {
   /** The pointer down the rows shown and back, one row a frame as a hand moves it, each move held to its frame:
    *  whether the row under it was lit at the frame after it got there. */
   const crossed = async () => {
+    const drawnWas = await page.evaluate(() => ({ ...window.__drawn }));
     await page.evaluate(() => {
       const seen = { gaps: [], last: performance.now(), going: true };
       window.__gaps = seen;
@@ -211,14 +234,18 @@ try {
       const gaps = window.__gaps.gaps.slice(1).sort((a, b) => a - b);
       return { middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), slowest: Math.round(gaps.at(-1) ?? 0), slow: gaps.filter((gap) => gap > 34).length, late: gaps.filter((gap) => gap > 50).length };
     });
-    return { lagged, moves, gaps };
+    // What the crossing drew again of the table, which a hover is not to draw at all: it is the browser's `:hover`.
+    const redrawn = await page.evaluate((was) => ({ table: (window.__drawn.table ?? 0) - (was.table ?? 0), rows: (window.__drawn.row ?? 0) - (was.row ?? 0) }), drawnWas);
+    return { lagged, moves, gaps, redrawn };
   };
   /** Things happening in the factory, `RATE` a second, until stopped: a card moved to the next column, then a message. */
   let cardsMoved = 0;
+  let happened = 0;
   const happening = () => {
     let nth = 0;
     const timer = setInterval(() => {
       nth += 1;
+      happened += 1;
       const happens = process.env.HAPPEN ?? 'both';
       const card = happens === 'cards' || (happens === 'both' && nth % 2);
       if (card) cardsMoved += 1;
@@ -251,9 +278,14 @@ try {
   await page.waitForTimeout(1000);
   const drawnBefore = await page.evaluate(() => ({ ...window.__drawn }));
   const movedBefore = cardsMoved;
+  const happenedBefore = happened;
   const restBusy = await traced(`at rest, ${RATE} things a second, 5 s`, () => page.waitForTimeout(5000).then(() => ({})));
   console.log(said(restBusy));
   const moved = cardsMoved - movedBefore;
+  // What the page's thread worked, of its own time, for each thing that happened while it was at rest.
+  const things = Math.max(1, happened - happenedBefore);
+  const perThing = { script: restBusy.script.thread / things, all: restBusy.tasks.thread / things };
+  console.log(`  for each of ${things} things that happened: ${perThing.script.toFixed(1)} ms of script, ${perThing.all.toFixed(1)} ms of work in all, of the page's thread`);
   const drawnBusy = await page.evaluate((was) => (window.__drawn.row ?? 0) - (was.row ?? 0), drawnBefore);
   console.log(`  rows drawn again: ${drawnBusy} for ${moved} cards changed`);
   if (process.env.PROFILE) {
@@ -305,9 +337,24 @@ try {
     [pointedBusy, 'with things happening'],
   ])
     if (cost.lagged) throw new Error(`${cost.lagged} of ${cost.moves} moves of the pointer across the rows ${what} were not lit at the frame after it got there`);
-  // A row lit repaints itself and the row it left, each a painting of its own, and not the page with them.
-  const painted = quiet.paint.ms / quiet.moves;
-  if (painted > 2.5 * THROTTLE) throw new Error(`a change of the row pointed at took ${painted.toFixed(1)} ms painting, the browser ${THROTTLE} times slower: no more than ${2.5 * THROTTLE}, as each row is a painting of its own (\`table.css\`)`);
+  // A hover is the browser's `:hover`: crossing the rows draws nothing of the table again, neither it nor a row.
+  if (quiet.redrawn.table || quiet.redrawn.rows) throw new Error(`the pointer crossing the rows drew the table again ${quiet.redrawn.table} times and ${quiet.redrawn.rows} rows: a hover is the browser's, and draws nothing of the table again`);
+  // A row lit repaints itself and the row it left, each a painting of its own, and not the page with them. Held against
+  // the same thread's script in the same crossing, which is the same work at every move (the pointer's events and the
+  // check's own look at the row lit), so that a busy machine, which lengthens both alike, moves neither line: painting
+  // took a quarter to a third of that script in every run, quiet or beside a train, and as much as all of it with the
+  // page painted at each move (card 986). The thread's time painting, a change, is also held to 2.5 ms a time the
+  // browser is slowed where the crossing was quiet, and said otherwise.
+  const painted = quiet.paint.thread / quiet.moves;
+  const scripted = quiet.script.thread / quiet.moves;
+  const share = painted / Math.max(scripted, 0.001);
+  if (share > PAINT_OF_SCRIPT) throw new Error(`a change of the row pointed at took ${painted.toFixed(1)} ms of the page's thread painting, ${Math.round(share * 100)}% of the ${scripted.toFixed(1)} ms of script it ran at each move: no more than ${Math.round(PAINT_OF_SCRIPT * 100)}%, as each row is a painting of its own (\`table.css\`)`);
+  const paintSaid = `a change of the row pointed at took ${painted.toFixed(1)} ms of the page's thread painting (no more than ${2.5 * THROTTLE}, the browser ${THROTTLE} times slower), ${Math.round(share * 100)}% of its script at each move`;
+  if (painted > 2.5 * THROTTLE && quiet.machine.quiet) throw new Error(`${paintSaid}, as each row is a painting of its own (\`table.css\`)`);
+  console.log(`${paintSaid}: ${painted > 2.5 * THROTTLE ? 'over' : 'within'}, ${quiet.machine.said}`);
+  // What each thing that happened cost the page's thread at rest, of its own time: a card moved or a message said is
+  // to draw what it changed, not the board (some 25 ms each of script measured, the browser four times slower).
+  if (perThing.script > SCRIPT_A_THING) throw new Error(`each thing that happened cost the page's thread ${perThing.script.toFixed(1)} ms of script, the browser ${THROTTLE} times slower: no more than ${SCRIPT_A_THING}`);
   // What a cell's editor opens is over the rows under it: the row whose cell is changed is no painting of its own.
   await page.mouse.move(first.x + 400, first.y - 200);
   await page.locator('table.grid tbody tr[data-row]').first().getByRole('button', { name: /^Status of / }).click();
@@ -319,9 +366,13 @@ try {
   await page.keyboard.press('Escape');
   // At rest, with the mark of agents at work on the page, nothing drawn once it has breathed.
   if (rest.frames > 30) throw new Error(`the page at rest drew ${rest.frames} frames in 5 s with the agents' mark on it: it is to breathe a few times and hold still`);
-  // Cards changing ten times a second leave the pointer's frames on time, the browser four times slower.
-  if (pointedBusy.gaps.slowest > 100 || pointedBusy.gaps.late > 10)
-    throw new Error(`with cards changing, the frames as the pointer crossed the rows came ${pointedBusy.gaps.late} times over 50 ms and once ${pointedBusy.gaps.slowest} ms apart: no more than ten over 50 and none over 100`);
+  // Cards changing ten times a second leave the pointer's frames on time, the browser four times slower: held where the
+  // crossing was quiet. On a busy machine the gap between frames is the machine's (a quota's stop alone is up to a
+  // tenth of a second), and what the page did for them is held above by its own thread's time.
+  const late = pointedBusy.gaps.slowest > 100 || pointedBusy.gaps.late > 10;
+  const gapsSaid = `with cards changing, the frames as the pointer crossed the rows came ${pointedBusy.gaps.late} times over 50 ms and at most ${pointedBusy.gaps.slowest} ms apart (no more than ten over 50 and none over 100)`;
+  if (late && pointedBusy.machine.quiet) throw new Error(gapsSaid);
+  console.log(`${gapsSaid}: ${late ? 'over' : 'within'}, ${pointedBusy.machine.said}`);
   // A card changed draws its own row again, and those whose place among the rows it changed: never every row shown.
   if (drawnBusy > moved * 5) throw new Error(`${moved} cards changed drew ${drawnBusy} rows again: a card changed is to draw its own row, not every row shown`);
   console.log(`hovering: the row under the pointer lit at the frame after it got there, quiet and busy; ${moved} cards changed drew ${drawnBusy} rows`);
