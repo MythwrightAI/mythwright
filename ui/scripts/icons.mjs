@@ -152,7 +152,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    if (table !== 'board') await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
   };
   /** The head of a column, by what the column is called. */
   const head = (page, column) => page.locator('table.grid thead th', { has: page.locator('.grid-head .truncate', { hasText: new RegExp(`^${column}$`) }) });

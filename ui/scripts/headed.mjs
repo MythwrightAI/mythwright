@@ -158,7 +158,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    if (table !== 'board') await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
   };
   /** The table a page is showing (the one in the drawer, where `within` says so), its heads by what each is called, and the menu of a head. */
   const grid = (page, within = '') => page.locator(`${within} table.grid`.trim());
@@ -256,7 +256,8 @@ try {
   };
 
   const scheme = process.env.SCHEME ?? 'dark';
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  // 900 tall: a table's head stands a little lower under its project's path (card 1112), and its tallest menu still has room under it.
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
   const { page, counted } = await opened(context);
 
   // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways; each sent

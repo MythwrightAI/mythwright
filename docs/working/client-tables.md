@@ -21,7 +21,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   buttons for what a tab's page has in its panel (Tables, Layout).
 - **Its head says its name alone** (`tableCalled`), as Notion's database title does, never its project's before it
   (card 1112, the owner: "nephilim nephilim · 1 nephilim"); the project is the path above it (`Trail` in
-  `views/sametab.tsx`, drawn over every table's tab, `Nephilim › Nephilim`). Its tab keeps `project table`, but where
+  `views/sametab.tsx`, `Nephilim › Nephilim`), a short line at the top of the table's page, the Tools panel standing
+  beside both from the top (`trail` of `RecordsView`; a table shown in another's place keeps the path the frame draws). Its tab keeps `project table`, but where
   the two are one word. Its rows are counted and added in its own words (`rowWords` in `sits.ts`), but a word that would
   only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New).
 - **Its name is renamed in place in its head** (`views/tabletitle.tsx`, card 1111), as a page's title is (card 848,

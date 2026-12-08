@@ -152,7 +152,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    if (table !== 'board') await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
   };
   const grid = (page, within = '') => page.locator(`${within} table.grid`.trim());
   const head = (page, column, within = '') => grid(page, within).locator('thead th[data-column]', { has: page.locator('.grid-head .truncate', { hasText: new RegExp(`^${column}$`) }) });
@@ -303,7 +303,8 @@ try {
   await form(page).waitFor({ state: 'detached' });
   await plus.click();
   await form(page).waitFor();
-  await page.locator('.view-head h1').click();
+  // A press on the head's count, outside the form (its name is renamed in place, card 1111).
+  await page.locator('.view-head h1 + .muted').first().click();
   await form(page).waitFor({ state: 'detached' });
   expect('nothing to have been added by a form that was put away', (await columns(page)).join(' | ') === [...STOOD, 'Notes'].join(' | '));
 
@@ -315,7 +316,11 @@ try {
   await form(page).waitFor();
   const under = await pressed(page, 'Points').boundingBox();
   const put = await laidOut(page, '.colform', 'the form, from a column\'s menu');
-  expect('the form to be under the head it was asked from', Math.abs(put.panel.left - under.x) <= 0.5 && put.panel.top >= under.y + under.height);
+  // At the head's left, or where the window has no room for it there (the + held at the table's right edge, card 1088,
+  // leaves the table unscrolled), held inside the window and still over the head.
+  const room = page.viewportSize().width;
+  const lined = Math.abs(put.panel.left - under.x) <= 0.5 || (put.panel.left < under.x && put.panel.right <= room && put.panel.right >= room - 12 && put.panel.left >= under.x - 12);
+  expect(`the form to be under the head it was asked from, got ${JSON.stringify(put.panel)} under ${JSON.stringify(under)}`, lined && put.panel.top >= under.y + under.height);
   await addAs(page, 'Weight', 'Number');
   await standsAs(page, ['Title', 'Status', 'Weight', 'Points', 'Notes']);
   await standsAs(beside, ['Title', 'Status', 'Weight', 'Points', 'Notes']);

@@ -53,6 +53,7 @@ import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { worn } from '../clock.ts';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
+import { Trail } from './sametab.tsx';
 import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
@@ -216,7 +217,7 @@ function firstHere(event: KeyboardEvent): void {
   closeOpen();
 }
 
-export function RecordsView({ project, name, aside }: { project: string; name: string; aside?: boolean }) {
+export function RecordsView({ project, name, aside, trail }: { project: string; name: string; aside?: boolean; trail?: boolean }) {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
   // `null` while they are first being read.
   // What was read is shown at once when its tab shows again, and read again behind.
@@ -447,6 +448,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         />
       )}
     >
+    {/* Its project the path above its head, which says its name alone (card 1112); the Tools panel stands beside both. */}
+    {trail && !aside && <Trail tab={{ kind: 'table', project, name }} />}
     <div class={aside ? 'split sits-table' : 'split'} ref={shown} onKeyDown={aside ? firstHere : undefined}>
       <div class="view-head">
         <Titled>

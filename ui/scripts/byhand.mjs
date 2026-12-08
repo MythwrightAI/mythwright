@@ -197,7 +197,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
     await page.locator('table.grid tbody tr[data-row]').first().waitFor();
   };
   const grid = (page) => page.locator('.view-body table.grid, .split table.grid').first();

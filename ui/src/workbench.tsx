@@ -391,8 +391,7 @@ export function Workbench() {
           {/* What it showed is kept by its tab, and it is drawn again as it was left when its tab shows again. */}
           <Away.Provider value={awayOf(key, away)}>
             <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
-              {/* A table's project is the path above it, its head saying its name alone (card 1112). */}
-              {(fromOf(tab) || tab.kind === 'table') && <Trail tab={tab} />}
+              {fromOf(tab) && <Trail tab={tab} />}
               <View tab={tab} />
             </Returned>
           </Away.Provider>
@@ -814,7 +813,8 @@ function View({ tab }: { tab: Tab }) {
     case 'mockups':
       return <MockupsView project={tab.project} name={tab.name} />;
     case 'table':
-      return <RecordsView project={tab.project} name={tab.name} />;
+      // Its project is the path above it, beside which its Tools panel stands (card 1112), where no path is drawn over it.
+      return <RecordsView project={tab.project} name={tab.name} trail={!fromOf(tab)} />;
     case 'analytics':
       return <AnalyticsView project={tab.project} name={tab.name} />;
     case 'project':

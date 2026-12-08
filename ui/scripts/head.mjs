@@ -848,9 +848,9 @@ try {
 
   // ---- at every width, the side panel open and folded, and a long name
   const pages = [
-    ['/table/shop/tickets', 'Shop tickets', 'a table'],
+    ['/table/shop/tickets', 'Tickets', 'a table'],
     ['/board/shop', 'Shop board', 'the board'],
-    [`/table/${long}/tickets`, 'A workshop with a long name for its sign tickets', 'a table of a project with a long name'],
+    [`/table/${long}/tickets`, 'Tickets', 'a table of a project with a long name (its name alone, card 1112)'],
     [`/files/${long}`, 'A workshop with a long name for its sign repo', 'the files of a project with a long name'],
     [`/board/${long}`, 'A workshop with a long name for its sign board', 'the board of a project with a long name'],
     [`/library/${long}/docs`, 'A workshop with a long name for its sign docs', 'the library of a project with a long name'],
@@ -858,7 +858,7 @@ try {
     [`/mockups/${long}/mockups`, 'A workshop with a long name for its sign mockups', 'the mockups of a project with a long name'],
   ];
   // The panels the Details were read in are put away: the head is held first as it is with none beside it.
-  for (const [hash, heading] of [['/table/shop/tickets', 'Shop tickets'], ['/board/shop', 'Shop board'], ['/library/shop/docs', 'Shop docs']]) {
+  for (const [hash, heading] of [['/table/shop/tickets', 'Tickets'], ['/board/shop', 'Shop board'], ['/library/shop/docs', 'Shop docs']]) {
     await open(hash, heading);
     await closeTools(page);
   }
@@ -918,12 +918,12 @@ try {
     await centred(small, `on a phone, on ${what}`);
   };
   for (const [hash, heading, what] of pages) await onPhone(hash, heading, what);
-  await onPhone('/table/shop/tickets', 'Shop tickets', 'a table');
+  await onPhone('/table/shop/tickets', 'Tickets', 'a table');
   await small.locator('table.grid tr[data-row]').first().waitFor();
   // When it was changed is not in a phone's head, which has no room for it: the Details say it.
   await small.locator('.view-head .head-edited').waitFor({ state: 'attached' });
   expect("when it was changed not to take room in a phone's head", !(await small.locator('.view-head .head-edited').isVisible()));
-  await onPhone('/table/shop/tickets', 'Shop tickets', 'a table once it is read');
+  await onPhone('/table/shop/tickets', 'Tickets', 'a table once it is read');
   const theirDetails = await openDetails(small, 'tap');
   const [detailsAt, room] = [await theirDetails.boundingBox(), small.viewportSize()];
   // As wide as the screen and no wider; as long as they are, scrolled in the panel.
