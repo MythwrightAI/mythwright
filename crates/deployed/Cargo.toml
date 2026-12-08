@@ -1,6 +1,6 @@
 [package]
 name = "deployed"
-description = "The routes of a project's environments: each one, its variables, secrets, rules and members, what it is loaded with and run under it, the factory's own secrets, and feature flags; merged by api into its router, every path as it was."
+description = "The routes of a project's environments: each one, its variables, secrets, rules and members, what it is loaded with and run under it, the factory's own secrets, feature flags and comparisons; merged by api into its router, every path as it was."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -31,5 +31,7 @@ resources = { workspace = true }
 runner = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# What was measured under a comparison, given its units (`compared`).
+served = { workspace = true }
 setup = { workspace = true }
 studio = { workspace = true }

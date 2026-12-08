@@ -12,8 +12,8 @@
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
-//! other factories on this device), `compared` (one behaviour started
-//! several ways, side by side). This file holds what is common
+//! other factories on this device); comparisons (one behaviour started
+//! several ways, side by side) are `deployed`'s. This file holds what is common
 //! to all of them: signing in, and the event stream.
 
 mod about;
@@ -33,7 +33,6 @@ mod byhand;
 mod clocked;
 mod coded;
 mod collab;
-mod compared;
 mod conductors;
 mod connected;
 mod designed;
@@ -184,7 +183,6 @@ pub fn router(app: App) -> Router {
         .merge(outside::routes())
         .merge(otlp::routes())
         .merge(machine::routes())
-        .merge(compared::routes())
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())

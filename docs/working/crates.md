@@ -641,7 +641,10 @@ ceilings, one test binary per crate) are at the end.
   deletes asks it, `api`'s own included. The API suite plays its routes.
 - **`deployed`** (card 954): the routes of a project's environments, their
   variables, secrets, rules, members, builders and deploys, the factory's
-  own secrets and feature flags, out of `api` likewise (`routes::environs`).
+  own secrets and feature flags, out of `api` likewise (`routes::environs`);
+  and comparisons (`compared`, with the usual counts of a board's cards),
+  out of `api` when it was at its ceiling again (train 132), beside the
+  flags that are raced through them.
   A run is handed in by `api` as every run is (`App::hand`, `handed::run`);
   `vouch_as` is here, which `api`'s blueprint routes ask too. The API
   suite plays its routes.
