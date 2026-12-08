@@ -1,7 +1,7 @@
-# External agents: told as it happens, connected or away (round 2, card mythwright-1069)
+# External agents: told as it happens, connected or away (approved, round 2; card mythwright-1069)
 
-A design for the @conductors council, round 2. Round 1 was at `47ff37f4a`; *Round 1, answered* (below) takes each
-seat's point. **This round asks for E0 to E5; E6 is split off into a design of its own.** Every `file:line` is at
+A design for the @conductors council, approved in round 2 (8 of 10, at `c9e43e6df`) for E0 to E5. *Round 1, answered*
+and *Round 2, answered* (below) take each seat's point. E6 is split off into a design of its own. Every `file:line` is at
 `4a19f0153` (branch `review/external-agents-r1`). Card 1134 moved slots and turns into `slotted`, half of the command
 line into `commanded` and the page routes into `paging`; the old paths are re-exported, and this document cites where
 the code is now.
@@ -95,6 +95,19 @@ E6's design is to say:
 | sonnet-2: E1's words must not promise more than the silent window | E1's help and `agent list` say connected means a stream is open, and that a machine gone silent reads connected until the system gives the connection up |
 | sonnet-1: the killed-program test waits on the event | It does: a bounded wait on `agent.slot.away`, no sleep (E1) |
 | sonnet-2, sonnet-3, sonnet-4, sonnet-5: E6's conductor failure, removal, reapply, v3 left running | E6 |
+
+## Round 2, answered
+
+Round 2 (`c9e43e6df`) was 8 of 10. opus-1 and opus-3 held it back on one gap, and the approvals added three points
+for the build; each is now in its piece.
+
+| Seat: point | What changed |
+|---|---|
+| opus-1, opus-3: the conductor answering the factory's own post | The away note is said only where the message's author is a person or another agent: never the channel's speaker, the factory's bot or a blueprint's step. The listener already has that test beside the call (`from_person`, `crates/agents/src/heard.rs:245`), and the note joins agents to it. Otherwise an ask decided while its agent is away (`crates/told/src/asks.rs:726-734`), handed to `tell_named` whoever wrote it (`heard.rs:265-268`), would be followed by the same speaker's note (§1.6, §2, E4 and its test) |
+| opus-3, fable-2: the stop's away write and `serving.abort()` | The write goes right after serving stops (`crates/api/src/lib.rs:736-739`) and before anything else of the stop. It first drains the queue, so a guard dropped as serving stopped has its away written; it then writes the rest under the lock and moves the generation on, so a guard dropped later writes nothing. Each agent is said away once (§1.3, E1's test counts them) |
+| opus-1, fable-2: after E0, an agent with `inbox` alone sees no rule's giving | So it is, and rightly: today's line carries the card's title, which should not reach a box that cannot read the board. A `given` line is listed once the agent may read the board, and is printed by a connected watcher at its next connect. It says no `inbox.told` as the agent's scopes change (§1.2, `fleet.md`'s change in E0) |
+| opus-1: the follower reads `slots` for each event | Whether an assignee is an external slot is answered from memory, the agents' keeper's own set (`crates/slotted/src/kept.rs:36`, filled at `crates/agents/src/lib.rs:243-254`, kept as slots are written and removed, `crates/agents/src/ensured.rs:476`, `crates/agents/src/removed.rs:217`). Only an assignee that set names is read, to see that it is active (§1.2) |
+| fable-2: a rule giving an agent a card it already holds | Nothing is told. No assignee changes, so no `board.item.updated` names `assignee`, and it was told when the card was given. E0's rule test covers it |
 
 ## What stays different, and why
 
@@ -224,7 +237,7 @@ an invited one).
 | Program, wall, model, mode, home | its package's and its slot's | none, each refused by name (`crates/agents/src/external.rs:243-268`) | **stays**: there is no program here |
 
 This is the decision entry `docs/decisions/0023-an-external-agent-is-told-through-its-box-and-connected-while-it-follows-it.md`,
-status proposed.
+status accepted.
 
 ### 1.2 A card given to it is told (`given`)
 
@@ -234,6 +247,14 @@ history words, which the event carries as `worded.assignee`: "shop-12: assigned 
 Ready" (`crates/deciding/src/rules.rs:350-352`). It is told when a card's assignee becomes `agent:<name>` of an
 external, active slot, by anybody but that agent itself.
 
+- **From memory.** The follower hears every `board.item.updated`. Whether its assignee is an external slot is asked of
+  the agents' keeper's set in memory (`crates/slotted/src/kept.rs:36`, filled at `crates/agents/src/lib.rs:243-254` and
+  kept as slots are written and removed, `crates/agents/src/ensured.rs:476`, `crates/agents/src/removed.rs:217`). Only
+  an assignee that set names is read, to see it is active; any other event reads nothing.
+- **What an agent with `inbox` alone sees.** The `given` line is passed over until it may read the board, where today's
+  rule line was not, so an agent invited with defaults sees no rule's giving until it is given `board:read`. This is
+  meant: today's line carries the card's title to a box that cannot read the board. Gaining the scope says no
+  `inbox.told`, so a connected watcher prints the line at its next connect.
 - **The one telling of it.** A board's rule gives a card through `agent.assign`, which today also puts a `told` line in
   an external agent's box (`crates/agents/src/assign.rs:234-259`, called at `:171`). That line carries the card's
   title, and it is not passed over. Its write says `board.item.updated` with `assignee` like any other
@@ -298,9 +319,15 @@ external, active slot, by anybody but that agent itself.
   `agent.slot.connected`; the last to close writes `{ since, left }` and says `agent.slot.away`. Each `kv` value and its
   event are one `Journal::write` (`Writing::keep` and `Writing::say`). The write that says it left first asks, inside the
   write, that the slot is still there and external; if not, it writes nothing.
-- **Stopping in order** (`Node::stop_saying`, `crates/api/src/lib.rs:723-756`): before `system.stopped` is said (`:756`),
-  one write says every agent still connected away (`left` = now, `stopping: true`) and empties the memory under the same
-  lock, so a guard dropped afterwards writes nothing (each guard holds the generation it was counted in).
+- **Stopping in order** (`Node::stop_saying`, `crates/api/src/lib.rs:723-756`): right after serving stops
+  (`:736-739`), before the agents settle (`:743`) and so before `system.stopped` (`:756`):
+  1. The presence queue is drained: a mark is sent through it and waited for, so a guard dropped as serving stopped has
+     its away written.
+  2. Under the presence lock, one write says every agent still counted away (`left` = now, `stopping: true`). The
+     generation moves on, so a guard dropped afterwards (a connection's task can outlive the serving task) writes
+     nothing; each guard holds the generation it was counted in.
+
+  Each agent is said away once.
 - **A stop that said nothing** (a crash; a journal that shut) leaves `{ since }` with no `left`. A daemon that starts
   holds nobody connected, so the agent reads as away, last connected `since`, "until the factory stopped". The moment it
   stopped is not kept: keeping it would mean writing on a timer.
@@ -394,6 +421,11 @@ has; "is stopped" where its slot is).
   listed at its head, and with E1 an away agent is said to be away there (`ui/src/views/participants.tsx:58-63`).
 - **Said only where the agent was told**, so only where it may read the channel; it names the agent without `@`, so it
   tells nobody and starts nothing. It says nothing of where the agent is or what it holds.
+- **Said only to a person or another agent.** Where the message's author is the channel's speaker (the conductor or
+  the factory's bot) or a blueprint's step, no note is said, since nobody waits on an answer there. Such a post is the
+  factory telling the agent something, as when an ask is decided (`crates/told/src/asks.rs:726-734`). The author is
+  read where the listener already reads it (`from_person`, `crates/agents/src/heard.rs:245`), widened to agents for the
+  note.
 - **Client**: the list offered on typing `@` says `away` under an external agent that is not connected
   (`under`, `ui/src/mentions.ts:28-33`), from the agents it already has.
 
@@ -460,7 +492,7 @@ the client and `mw` use now.
 | See connected or away | whoever may see agents | `agents:read` on the route and the events |
 | Set `hears` | a person or agent with `agents:write`, never the agent itself | `not_its_own` (`crates/slotted/src/own.rs:18-27`) |
 | Be told a card given | the agent; shown only while it may read the card | `passed_over` (`crates/talk/src/inbox.rs:376-389`) |
-| Say it is away | the channel's speaker (conductor or bot), only where the agent is told | `tell_named`'s own check (`crates/agents/src/external.rs:322-327`) |
+| Say it is away | the channel's speaker (conductor or bot), only where the agent is told and the message's author is a person or another agent | `tell_named`'s own check (`crates/agents/src/external.rs:322-327`); the author as `crates/agents/src/heard.rs:245` reads it |
 
 Nothing is done on a person's behalf: the agent connects as itself; a `given` line says who gave the card; the note is
 the factory's. Inviting, joining and stopping are as they are today. The conductor's process gains no scope and no
@@ -543,7 +575,8 @@ sleep), and read times from the rig's `ManualClock`.
 
 `Kind::Given` (`talk`), `crates/agents/src/given.rs` and its start, `given` in `passed_over`. `agent.assign`'s own
 telling taken out (`crates/agents/src/assign.rs:66-68`, `:171`, `:234-259`). Docs: `inbox.md`, `agents.md`
-(*External agents*: a card given to it is told), `fleet.md` (a rule's giving tells it by its `given` line).
+(*External agents*: a card given to it is told, once it may read the board), `fleet.md` (a rule's giving tells it by
+its `given` line, which an agent that may not read the board is not shown).
 
 - API `toldgiven.rs` (new; `given.rs` is the stages' choosing): `a_card_given_to_an_external_agent_puts_one_line_in_its_box_saying_who_gave_it`;
   `a_card_an_external_agent_gives_itself_tells_it_nothing`;
@@ -555,7 +588,8 @@ telling taken out (`crates/agents/src/assign.rs:66-68`, `:171`, `:234-259`). Doc
   `crates/api/tests/suite/sentback.rs:177-185` stops after the move that gives a card and
   `crates/api/tests/suite/projectsaid.rs:18-35` after a project's row).
   `a_card_a_rule_gives_to_an_external_agent_tells_it_one_line_in_the_cards_history_words` (a board's rule through
-  `agent.assign`: one `given` line, no `told` line).
+  `agent.assign`: one `given` line, no `told` line; and a rule giving it a card it already holds tells nothing);
+  `an_agent_with_its_inbox_alone_is_shown_a_card_given_once_it_may_read_the_board`.
 - CLI `followed.rs`: `an_inbox_followed_by_an_external_agent_prints_a_card_given_to_it_once`.
 
 ### E1: connected and away, kept and shown
@@ -570,7 +604,8 @@ system gives the connection up (§1.3).
   (two streams; the first closed says nothing; `last_connected` is the clock's time at the second);
   `a_person_a_key_and_an_agent_the_factory_starts_opening_the_stream_are_nobody_connected`;
   `an_external_agent_whose_credential_is_withdrawn_while_it_follows_is_away`;
-  `a_stop_in_order_says_every_connected_agent_away_before_the_daemon_stopped`;
+  `a_stop_in_order_says_every_connected_agent_away_once_before_the_daemon_stopped` (one `agent.slot.away` an agent,
+  with streams still open as serving stops);
   `an_agent_connected_when_the_daemon_stopped_without_a_word_is_away_and_connected_until_then`;
   `an_external_agent_removed_while_connected_leaves_no_row_and_its_stream_closing_writes_nothing`;
   `a_copy_of_a_factory_has_nobody_connected` (beside `a_copy_of_a_factory_keeps_an_external_agent_…`,
@@ -621,6 +656,7 @@ In `tell_named`; the `@` list in the client.
   `naming_an_agent_that_never_connected_twice_in_one_thread_says_so_once`;
   `after_a_stop_with_no_word_the_note_is_keyed_by_when_it_connected_and_is_said_in_a_thread_that_had_the_never_note`;
   `naming_it_in_a_conversation_it_is_in_posts_no_note`;
+  `an_ask_decided_for_an_away_agent_is_said_in_its_thread_with_no_away_note`;
   `the_note_names_it_without_an_at_and_puts_nothing_in_any_box`;
   `nothing_is_said_where_the_agent_may_not_read_the_channel`.
 - Client: `ui/src/mentions.test.ts` (`under` says `away`); `tagged.mjs` sees it in the list; `conversed.mjs` sees

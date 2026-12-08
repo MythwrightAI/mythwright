@@ -89,4 +89,4 @@ index lists every entry with its status and date.
 | [0020](0020-a-nightly-is-held-to-fewer-gates-than-a-version.md) | A nightly is held to fewer gates than a version | accepted | 2026-12-07 |
 | [0021](0021-what-telemetry-receives-is-redacted-before-it-is-kept.md) | What telemetry receives is redacted before it is kept | proposed | 2026-12-07 |
 | [0022](0022-a-rows-page-is-a-field-of-the-row.md) | A row's page is a field of the row, kept in the journal beside its other fields | proposed | 2026-12-08 |
-| [0023](0023-an-external-agent-is-told-through-its-box-and-connected-while-it-follows-it.md) | An external agent is told through its own box, and is connected while it follows it | proposed | 2026-12-08 |
+| [0023](0023-an-external-agent-is-told-through-its-box-and-connected-while-it-follows-it.md) | An external agent is told through its own box, and is connected while it follows it | accepted | 2026-12-08 |

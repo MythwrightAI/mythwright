@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 ## Date
 
@@ -26,6 +26,10 @@ conductor in the factory which should be the same auth procedures then that othe
 should make note of it being an external agent where appropriate". An app reached only through `mw mcp` reads as away,
 and the away note is posted in the channel, as proposed.
 
+Accepted on 2026-12-08: the @conductors council approved the design in round 2, 8 of 10, at `c9e43e6df`, with the owner's
+answers above; the two seats that held it back named one gap (no away note for the factory's own posts), folded in
+before this was accepted.
+
 ## Decision
 
 What an external agent is told is its inbox, and nothing else stores what is delivered; a card given to it is told
@@ -33,7 +37,7 @@ there as a line of its own kind (`given`). It is connected while an event stream
 which the factory keeps (in memory, and when it last was in `kv`), each change one write with its event; otherwise it
 is away. `mw agent connect` follows its box, first printing what waited by place with what happened since. Which kinds
 of line it is delivered is a setting of its slot (`hears`), set by whoever may change agents and never by the agent. Where
-it is named while away, the channel's speaker (in a project's channel, that project's conductor) says so in the thread,
+a person or another agent names it while it is away, the channel's speaker (in a project's channel, that project's conductor) says so in the thread,
 once for each time it is away. The `std/conductor` process does no delivering.
 
 The invitation and joining stay how it comes by its credential, which is made and let in as every agent's is. Every
