@@ -118,6 +118,11 @@ pub struct Arrived {
     /// Whether this has been said in the factory's own journal yet.
     #[serde(default)]
     pub(crate) announced: bool,
+    /// How many bytes putting it in place wrote, up to its database being
+    /// put away, where the system says ([`written`]): about what the
+    /// snapshot holds, for a snapshot as it was made.
+    #[serde(default)]
+    pub wrote: Option<u64>,
 }
 
 /// A snapshot that may arrive in a data folder.
@@ -221,6 +226,7 @@ impl Plan {
             let path = path.to_path_buf();
             move |err: std::io::Error| Error::from(err).context(path.display())
         };
+        let began = written();
         // The database is worked on beside where it will go. Until it is
         // moved there the folder holds no factory.
         let working = data.join(arriving_file());
@@ -350,6 +356,7 @@ impl Plan {
             projects: placed.len(),
             files: tally.files,
             announced: false,
+            wrote: began.zip(written()).map(|(began, now)| now.saturating_sub(began)),
         };
         journal::copy::note(&connection, REMEMBERED.0, REMEMBERED.1, &json!(arrived))
             .map_err(journal::db_error)?;
@@ -360,6 +367,15 @@ impl Plan {
         let _ = std::fs::remove_file(data.join(MARKER));
         Ok(())
     }
+}
+
+/// How many bytes this thread has written so far, where the system says
+/// (Linux's `/proc`): what is put in place is all written on the one thread
+/// that puts it there, so what that thread wrote is what it cost, the
+/// database's own work on it included.
+fn written() -> Option<u64> {
+    let io = std::fs::read_to_string("/proc/thread-self/io").ok()?;
+    io.lines().find_map(|line| line.strip_prefix("wchar:")).and_then(|count| count.trim().parse().ok())
 }
 
 /// Says, once, in a factory's own journal, that it was started from a copy
