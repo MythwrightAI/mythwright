@@ -63,7 +63,7 @@ once for each time it is away. The `std/conductor` process takes no part in any 
   stays.
 - An app reached only through `mw mcp` reads as away and is answered what waited when its model asks.
 - New events `agent.slot.connected` and `agent.slot.away`; a new kind of line, `given`; a new column `slots.hears`; a
-  new route `GET /api/inbox/waiting`.
+  new route `GET /api/agent/waiting`.
 
 ## Where it lives
 

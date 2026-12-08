@@ -47,9 +47,21 @@ Read at `4a19f0153`; each is what the design stands on.
   which follows `channel.message,record.commented` from a place kept in `kv` (`agents`/`cursor`) after each event, and
   is the same done twice (`crates/agents/src/turns.rs:755-782`).
 - **A comment that names it** puts a `commented` line in its box (`docs/working/inbox.md:1463-1481`). **A conversation
-  it is in** raises its `message` line (`docs/working/inbox.md:1413`). **An ask it made, decided**, is told back in the
-  channel naming it, on the card, or in its box (`crates/told/src/asks.rs:694-760`); each of the first two reaches its
-  box through the same naming.
+  it is in** raises its `message` line (`docs/working/inbox.md:1413`). **An ask it made, decided**, is told back one of
+  three ways (`crates/told/src/asks.rs:694-760`), and each ends in its box:
+  - in the channel it asked from, where it may still write there: the speaker posts `@<name> <sentence>` (`:719-735`).
+    The asker's `name` is kept as it asked (`:371`), and an external agent's credential is issued with its slot's name
+    as its name (`crates/agents/src/external.rs:179`; read back at `crates/people/src/identity.rs:851-873`). The post
+    says `channel.message` with `mentions` (`crates/talk/src/said.rs:205-206`, `crates/talk/src/channels.rs:309-323`).
+    The agents' listener hears it (`crates/agents/src/turns.rs:776`), and `dispatch` hands it to `tell_named` whoever
+    the author is (`crates/agents/src/heard.rs:213-268`), which puts a `named` line in the box where the agent may read
+    the channel (`crates/agents/src/external.rs:318-333`);
+  - on the card, where it asked while answering on one: the factory comments `@<name> <sentence>` as the system
+    (`crates/told/src/asks.rs:765-773`, `crates/studio/src/records.rs:491-499`). The history keeper tells whoever a
+    comment names before it keeps its place (`crates/studio/src/history.rs:654-666`), and `tell_commented` takes an
+    external agent by its name (`crates/talk/src/commented.rs:203-209`; `outside` is installed by the agents' keeper,
+    `crates/agents/src/lib.rs:254`) and tells it a `commented` line where it may read the card (`:215-222`);
+  - otherwise a `told` line straight into its box (`crates/told/src/asks.rs:743-757`).
 - **A card given to it is told nothing.** The round leaves it in hand, says `card.left` with `as: external` and names no
   agent (`crates/behaviours/src/working.rs:664-673`). The client shows the cards given to it as what it is doing
   (`ui/src/external.ts:55-71`), and `docs/working/agents.md:861` says: "Not built: messages naming it waiting unread."
@@ -141,9 +153,26 @@ active slot, by anybody but that agent itself.
   bot and an agent the factory starts are never connected.
 - **Kept in memory and in `kv`** (`agents`, new module `crates/agents/src/connected.rs`). In memory: each name's count of
   open streams and since when. The events route asks `Agents::connected(&who)` as it opens the stream and holds what it
-  answers (a guard) in the stream's state (`crates/api/src/routes/mod.rs:590`), so the guard goes when the stream does:
-  a close, a lost connection (found when a write to it fails; the stream writes at least every 20 s, `:640`), or a
-  withdrawn credential (`:602-608`).
+  answers (a guard) in the stream's state (`crates/api/src/routes/mod.rs:590`), so the guard goes when the stream does.
+- **When the stream goes**, as read in the vendored sources (`~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f`):
+  - **The agent's side closes it** (its program ends, is stopped or is killed; the system closes its socket): at once.
+    The daemon serves with `axum::serve` (`crates/api/src/lib.rs:531`), which serves each connection with hyper-util's
+    builder as it comes (`axum-0.8.9/src/serve/mod.rs:391`, `hyper-util-0.1.21/src/server/conn/auto/mod.rs:92-95`),
+    whose HTTP/1 half-close is off (`hyper-1.12.0/src/server/conn/http1.rs:243-247`). Each turn of a connection's loop
+    reads (`hyper-1.12.0/src/proto/h1/dispatch.rs:166-172`), and while a response is being written that read is
+    `poll_read_keep_alive` (`:296`), which mid-message looks for the end of the connection
+    (`hyper-1.12.0/src/proto/h1/conn.rs:437-445`, `:493-509`): an end ends the connection with an error, and the
+    response's body, the stream with its guard, is dropped.
+  - **A credential withdrawn**: the stream ends itself (`crates/api/src/routes/mod.rs:602-608`).
+  - **The agent's machine goes silent without closing** (asleep, off the network): nothing arrives to read, and the
+    keep-alive every 20 s (`:640`) is taken into the system's send buffer, so the stream stays until the system gives the
+    connection up. That limit is the system's (here `/proc/sys/net/ipv4/tcp_retries2` is 15, about a quarter of an hour
+    on Linux), not this program's: tokio's `TcpStream` sets no user timeout and the workspace has no socket library to
+    set one. **What rests on it is only how long such an agent is shown connected**, and so how long no away note is
+    said (§1.6). Nothing is delivered by presence: every line is in its box either way, and the agent's watcher, back,
+    takes the stream for lost after 60 s of silence (`crates/commanded/src/followed.rs:33`) and opens a new one, which
+    counts at once. The pieces' tests close the stream from the agent's side and withdraw its credential; none waits on
+    the system's limit.
 - **Each change is one write**, through one ordered queue (a guard goes where nothing may wait, as a device's link does,
   `crates/gateway/src/hub.rs:193-210`): the first stream writes `kv` `agent.connected`/`<name>` = `{ since }` and says
   `agent.slot.connected`; the last to close writes `{ since, left }` and says `agent.slot.away`. Each `kv` value and its
@@ -168,8 +197,12 @@ active slot, by anybody but that agent itself.
 
 ### 1.4 What waited, on connecting
 
-`GET /api/inbox/waiting` (`channelled`, new `crates/channelled/src/waiting.rs`, merged with the inbox's routes,
-`crates/channelled/src/inbox.rs:30-41`): the lines of whoever asks not read and not put away, as `Channels::inbox_of` reads them for them
+`GET /api/agent/waiting`: the route beside `/agent/invite`, `/agent/join` and `/agent/leave`
+(`crates/api/src/routes/external.rs:19-24`), thin, asking `channelled::waiting` (new `crates/channelled/src/waiting.rs`,
+which already has the studio and the agents, `crates/channelled/src/lib.rs:45-51`). Under `/agent/` every route is
+static, so the path can meet no `{id}`; under `/inbox/` it would sit beside `/inbox/{id}` (`crates/channelled/src/inbox.rs:31-36`),
+where matchit 0.8.4 would choose the static segment first (`matchit-0.8.4/README.md:68-70`), but nothing rests on that
+here. It answers the lines of whoever asks not read and not put away, as `Channels::inbox_of` reads them for them
 (`crates/talk/src/inboxed.rs:209`; 500 at most, `crates/talk/src/inbox.rs:94`, with `more` where there were more), the
 kinds its slot hears (§1.5), grouped by `place` (a channel, a card), groups and lines oldest first by `raised`. Beside
 each line, read now and as whoever asks may read it, never kept:
@@ -209,14 +242,20 @@ to a program that died before it acted is printed again at the next connect.
 Where the agents' listener tells an external agent a message names it (`tell_named`,
 `crates/agents/src/external.rs:308-335`), and the agent is not connected, the channel's speaker says in the message's
 thread (or under the message, starting one): "claude-code is away (last connected 3 hours ago); it sees this when it
-connects again" ("has not connected yet" where it never has; "is stopped" where its slot is). It is `post_speaker`, so
-in a project's channel it is
-said as that project's conductor and in one of no project as the factory's bot
-(`crates/talk/src/channels.rs:706-738`), whether or not the conductor's process runs.
+connects again" ("has not connected yet" where it never has; "is stopped" where its slot is).
 
-- **Once a thread for each time it is away**: `said_by` = `{ blueprint: "away", instance: <agent>, run: <left, or
-  "never">, step: <thread root> }`, asked with `said_already` first (`crates/talk/src/reading.rs:78`), as an ask's
-  answer is (`crates/told/src/asks.rs:731-735`).
+- **Said by `post_speaker`** with the listener's own reader, as its "was not asked" note is
+  (`crates/agents/src/heard.rs:220-222`, `:453-458`). Its body (`crates/talk/src/channels.rs:713-729`) refuses an
+  archived channel, takes who speaks from the channel's project (`speaking_in`, `:733-738`: that project's conductor, or
+  the factory's bot in a channel of no project), brings the speaker in, and posts through `insert`
+  (`crates/talk/src/said.rs:43-92`). The daemon's reader may write (`crates/talk/src/kept.rs:731-734`). `insert` takes
+  any message of a thread to its root (`crates/talk/src/said.rs:57-60`), and the message and `channel.message` are one
+  write (`:116-213`). Nothing of the conductor's process is asked.
+- **Once a thread for each time it is away**, asked with `said_already` first, as an ask's answer is
+  (`crates/told/src/asks.rs:727-735`). `said_already` (`crates/talk/src/reading.rs:77-106`) finds a message by its
+  `said_by`'s `run`, then compares `step` and `doing` or `at`, never `blueprint` or `instance`. So `run` carries
+  everything that tells one away note from another: `said_by` = `{ blueprint: "away", instance: <agent>, run:
+  "away:<agent>:<left, or never>", step: <thread root> }`. A new time away has a new `left`, and so a new `run`.
 - **Said only where the agent was told**, so only where it may read the channel; it names the agent without `@`, so it
   tells nobody and starts nothing. It says nothing of where the agent is or what it holds.
 - **Client**: the list offered on typing `@` says `away` under an external agent that is not connected
@@ -228,6 +267,23 @@ An MCP app reads only when its model asks, and a command there is held to two mi
 `agent connect --waiting` prints what waits (§1.4) and ends; `agent connect` without it, and `inbox --follow`, are
 refused with that sentence, as `events --follow` is (`crates/manual/src/offered.rs:183-188`). The door's own process is
 not a stream, so an agent reached only through MCP reads as away; question 2 asks whether that is wanted.
+
+How the door's check (`refused`, `crates/manual/src/offered.rs:123-189`, the one the door is handed,
+`crates/cli/src/main.rs:321`) takes `["agent", "connect", "--waiting"]`:
+
+1. The words are parsed (`:125`); `--waiting` is not among the flags that take a value, so it is a flag alone
+   (`crates/manual/src/args.rs:263-273`).
+2. `agent` is not among the commands refused with a reason (`:94-113`, `:136`), and it is offered (`:67`, `:139`).
+3. `waiting` is neither a flag that says who or where (`:116`, `:145`) nor one that names a file of the machine
+   (`:119`, `:150`).
+4. Of `agent`, only `invite`, `join` and `leave` are refused (`:158-161`).
+5. The one follow refused is `events --follow` (`:183`), so it is run (`:189`).
+
+The same steps let `agent connect` without `--waiting` through, and `inbox --follow` too, and both would then be cut off
+at two minutes. E5 adds both to the check at `:183`, with the sentence that names `agent connect --waiting`. A command
+reads every flag it takes before it sends anything, or a flag it was given is refused as never asked for
+(`crates/manual/src/args.rs:340-370`, checked before each request, `crates/commanded/src/client.rs:321`). So
+`agent connect` reads `--waiting` first.
 
 ## 2. Who may do what
 
@@ -266,6 +322,7 @@ the factory's. The conductor's process gains no scope and no action.
 | While an agent is connected, without a word | `{ since }` with no `left`: read as away, connected until the factory stopped. Its watcher loses the stream, waits (`crates/commanded/src/followed.rs:35-38`, `:105-123`) and connects again; what was told meanwhile is printed once. |
 | Between a guard going and its away write | The queue's write is lost with the daemon; as the row above. |
 | The agent's program dies mid-delivery | The line stays unread and is printed again at its next connect: delivered until read. |
+| The agent's machine goes silent without closing | Shown connected until the system gives the connection up (§1.3); every line is still in its box, and its watcher, back, connects again. |
 | Between `tell_named` and the away note | The listener's place was not moved (`crates/agents/src/turns.rs:782`); heard again, told once, `said_already` finds the note or says it. |
 | The conductor's process failed or stopped | Nothing here waits on it; the note is the bot's, said as the conductor. |
 | Between `hears` set and the watcher reading it | One write; the watcher reads it again on `agent.slot.updated`, or at its next connect. |
@@ -287,15 +344,24 @@ the factory's. The conductor's process gains no scope and no action.
 
 ## 6. Room
 
-| Crate | Now (lines) | Adds, about |
-|---|---|---|
-| `agents` | 13,480 | `given.rs` 130, `connected.rs` 150, the note 30, `hears` 40: ~13,830 |
-| `talk` | 14,536 | `Kind::Given` in four places and one word: ~7. `crates/talk/src/inbox.rs` is 961 lines, ~966 after |
-| `channelled` | 1,998 | `waiting.rs` ~160 |
-| `api` | 13,413 | the guard in the stream, `hears` on the route, the stop's write: ~35 |
-| `commanded` | 5,759 | the connect mode and `hears`: ~130 |
-| `slotted`, `work`, `manual` | 1,625, 3,054, 7,158 | fields, one step, help: ~70 together |
-| `ui` | | `external.ts`, `mentions.ts`, `participants.tsx`: ~40 |
+Each figure is counted from the nearest code that does the same, at `4a19f0153` (`wc -l`; lines of comments left out
+where said).
+
+| Crate | Now | Adds | Counted from |
+|---|---|---|---|
+| `agents` | 13,480 | `given.rs` ~120 | the bell's follower and its telling write: 117 lines without comments (`crates/talk/src/noticing.rs:160-285`) |
+| | | `connected.rs` ~150 | a device's presence: 72 lines without comments (`crates/gateway/src/hub.rs:128-212`), plus the stop's write, `standing`'s reading and the removal's line |
+| | | the note ~25 | the "was not asked" note, 6 lines (`crates/agents/src/heard.rs:453-458`), and an ask's `said_already` before posting, 9 (`crates/told/src/asks.rs:727-735`) |
+| | | `hears` ~25 | `unjoin`, 22 lines (`crates/agents/src/external.rs:186-207`) |
+| | | **~13,800 after** | |
+| `talk` | 14,536 | ~5 | `Kind` gains a variant, an `as_str` arm, a `parse` arm (`crates/talk/src/inbox.rs:138-182`) and an arm of `message_of` (`crates/talk/src/inboxed.rs:193`); `:379` gains a word on its line. `inbox.rs` 961 → ~965 |
+| `channelled` | 1,998 | `waiting.rs` ~150 | the inbox's routes, 220 lines for eleven (`crates/channelled/src/inbox.rs`); this is one reading, grouped, with two kinds of `since` |
+| `api` | 13,413 | ~40 | a route like `join`, 9 lines (`crates/api/src/routes/external.rs`); `hears` read as `scopes` is, 10 (`crates/api/src/routes/agented.rs:268-277`); the guard in the stream's state, ~6 (`crates/api/src/routes/mod.rs:590`); the stop's call, ~4 |
+| `commanded` | 5,759 | ~120 | `inbox --follow`, 235 lines (`crates/commanded/src/followed.rs`), whose stream, place and reconnecting the second mode keeps, ~90 new; `agent hears` like `agent move`, 18 (`crates/cli/src/collab.rs:392-409`); the standing line, ~5 (`crates/commanded/src/external.rs:40-50`) |
+| `slotted` | 1,625 | ~15 | `Standing`'s fields (`crates/slotted/src/external.rs:63-68`), `Slot::hears`, `SlotSpec::hears`, the copy's namespace (`crates/slotted/src/copy.rs:84`) |
+| `work` | 3,054 | 6 | the last step, 6 lines (`crates/work/src/slots.rs:285-290`) |
+| `manual` | 7,158 | ~70 | the help of `invite`, `join`, `leave`, 31 lines (`crates/manual/src/help_first.rs:119-149`), for two more commands; the door's check, ~10 |
+| `ui` | | ~45 | `standingOf`, 9 lines (`ui/src/external.ts:81-89`), and its 8 cases (`ui/src/external.test.ts`); `under` (`ui/src/mentions.ts:28-33`); `kindOf` (`ui/src/views/participants.tsx:58-63`); a step of `external.mjs` |
 
 ## 7. The pieces
 
@@ -313,8 +379,11 @@ sleep), and read times from the rig's `ManualClock`.
   `a_card_an_external_agent_gives_itself_tells_it_nothing`;
   `a_card_given_to_it_again_raises_its_line_and_one_given_to_an_agent_the_factory_starts_tells_nobody`;
   `a_given_line_is_passed_over_while_its_agent_may_not_read_the_board_and_listed_once_it_may`;
-  `a_stop_between_giving_a_card_and_telling_it_tells_it_once_after_the_start` (the project's journal shut after the
-  `board.item.updated`, `crates/journal/src/shut.rs:106`, then the node started again on the same data).
+  `a_stop_between_giving_a_card_and_telling_it_tells_it_once_after_the_start` (the journal shut after the
+  `board.item.updated` that gives it, `crates/journal/src/shut.rs:99-106`, then `rig.shut` and `rig.restart`, the node
+  stopped and another started on the same data, `crates/api/tests/suite/rig.rs:201-205`, `:421`; as
+  `crates/api/tests/suite/sentback.rs:177-185` stops after the move that gives a card and
+  `crates/api/tests/suite/projectsaid.rs:18-35` after a project's row).
 - CLI `followed.rs`: `an_inbox_followed_by_an_external_agent_prints_a_card_given_to_it_once`.
 
 ### E1: connected and away, kept and shown
@@ -332,7 +401,11 @@ removal and the copy, `mw agent list`, the client's line and members. Glossary r
   `an_external_agent_removed_while_connected_leaves_no_row_and_its_stream_closing_writes_nothing`;
   `a_copy_of_a_factory_has_nobody_connected` (beside `a_copy_of_a_factory_keeps_an_external_agent_…`,
   `crates/api/tests/suite/external.rs:429`).
-- CLI: `agent_list_says_whether_an_external_agent_is_connected_and_when_it_last_was`.
+- CLI: `agent_list_says_whether_an_external_agent_is_connected_and_when_it_last_was`;
+  `an_external_agent_whose_following_program_is_killed_is_away_without_waiting_for_a_keep_alive` (the program run as
+  `crates/cli/tests/suite/followed.rs:22-53` runs it, then killed. `agent.slot.away` is waited for within a named bound
+  of 10 s, half the keep-alive's 20, where `soon` would allow 40 (`crates/cli/tests/suite/main.rs:306-313`). So the close
+  is shown found by reading, not by the next write).
 - Client: `ui/src/external.test.ts` cases for `standingOf`; `ui/scripts/external.mjs` sees the line go from away to
   connected and back as a stream is opened and closed.
 
