@@ -347,7 +347,7 @@ fn created(collection: &Collection, record: &Record, actor: &str, with: Option<&
 /// to have been taken away with it (`with`, and what it is in the Trash,
 /// `trash`, where it was moved there): those records, as they were, and
 /// how many rows went.
-fn taken_out(
+pub(crate) fn taken_out(
     writing: &mut journal::Writing<'_>,
     keeper: &dyn crate::factory::Written,
     collection: &Collection,

@@ -11,6 +11,7 @@ pub mod apart;
 pub mod assigned;
 pub mod attaching;
 pub mod automated;
+pub mod batch;
 mod became;
 pub mod board;
 mod byhand;

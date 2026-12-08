@@ -140,7 +140,7 @@ pub struct Records {
     pub(crate) journal: Journal,
     pub(crate) collections: Collections,
     /// How what it writes stands to what keeps a table ([`Records::mending`]).
-    writing: ::typed::kept::Writing,
+    pub(crate) writing: ::typed::kept::Writing,
 }
 
 // What is told of a record, and by whom: as of a card, with what it is
@@ -149,7 +149,7 @@ pub struct Records {
 pub(crate) use ::typed::through::said_of;
 
 /// Says that a collection is not a board, whose cards are the board's to write.
-fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
+pub(crate) fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
     if collection.name != BOARD {
         return Ok(());
     }

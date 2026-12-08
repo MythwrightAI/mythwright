@@ -74,6 +74,7 @@ mod authority;
 mod automations;
 mod awaited;
 mod away;
+mod batched;
 mod became;
 mod behaved;
 mod beyond;

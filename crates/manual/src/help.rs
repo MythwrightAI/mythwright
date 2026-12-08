@@ -224,6 +224,12 @@ described in docs/extensions.md."
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
+Several rows of one table are put in the Trash together, given back by one
+restore, or given the same values together, by `POST
+/api/collections/<project>/<table>/records/batch` with `ids` and
+`remove: true` or `fields`, which the client's chosen rows use: nothing is
+done to any row unless every one may be.
+
 `record list --follow` goes on as the rows change: each row the view shows
 (`--view`, as it is saved; every row where none is said) is written with a
 `+`, then each row that changes as the view shows it now, `+` where it shows

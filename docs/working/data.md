@@ -737,6 +737,19 @@ table, pinned as `name@version`.
   `trash_path`: where it came from, then the move, then the row, each found
   and finished by a start); a project's row in the write that forgets it
   (`put_project`).
+- **Several rows of one table deleted together** (card 1091, `studio::batch`,
+  `POST …/records/batch`) are one thing in the Trash: the first row kept as
+  its entry, the rest beside it under `with` as the pages under a page are
+  (`Collections::trash_many`), called `<first> and N more`, given back
+  together by one restore. Every row is checked as one deleted alone is,
+  with every row's turn held from the first check to the write (the turn
+  its model's keeper arranges under first, as `trash_saying` takes them), and
+  none is taken unless every one may be; each row's `record.removed` says the
+  entry (`trash`) and how many went together (`batch`). Setting a column of
+  several rows is the same: `Records::checked` for each, then one write
+  (`put_many_saying`), each `record.updated` saying `batch`. A relation of a
+  table to itself with a reverse is refused there, being written in step one
+  row at a time (`depended`).
 - Reading the Trash, restoring, deleting for good and emptying is the
   `trash` crate (`trash::Trash`, called by `api::trash` and `mw trash`).
   Whoever could read a thing now sees it; whoever could have deleted it
