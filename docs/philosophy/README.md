@@ -31,3 +31,4 @@ and what it said before is kept under *Earlier*.
 |---|---|---|
 | [0001](0001-anything-can-be-changed.md) | Anything can be changed: the factory is the person's to hack | 2026-12-08 |
 | [0002](0002-everything-can-be-observed.md) | Everything can be observed: past, present and future | 2026-12-08 |
+| [0003](0003-the-factorys-behaviour-is-flexible.md) | The factory's behaviour is flexible, and a change to it holds near instantly | 2026-12-08 |

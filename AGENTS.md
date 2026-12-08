@@ -224,7 +224,8 @@ names it, and argues for a new decision that supersedes it; it never
 reverses one quietly. Read [docs/philosophy/](docs/philosophy/README.md)
 first of all: the ideas every design is held to (anything can be changed
 by the person who runs it; everything can be observed, past, present and
-future). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
+future; the factory's behaviour is flexible, a change holding near
+instantly). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
 
 ## What it is made of
 
