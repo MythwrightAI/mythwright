@@ -88,6 +88,8 @@ async fn was_of(
             let own = app.studio.workspaces.of_channel(&entry.thing).await?;
             Ok(own.is_none_or(|own| own == space.id))
         }
+        // The factory's own place (a page of a wiki, kept as of `@`) is of no project, and so every workspace's (decision 0019).
+        _ if entry.project.is_empty() || entry.project == kernel::place::FACTORY => Ok(true),
         _ => Ok(space.holds(Some(&entry.project))),
     }
 }

@@ -160,7 +160,7 @@ try {
   expect(`the shop to list its board and none of the tables that sit beside it, got ${listed.join(', ')}`, listed.includes('Board') && !listed.some((line) => ['Agents', 'Stages', 'Segments', 'Tells'].includes(line)));
   // One declared as a program from before declared them lists them as it always did, and a board alone lists a board.
   const old = await lines('old');
-  expect(`tables that say nothing of what they sit beside to be listed as they were, got ${old.join(', ')}`, old.includes('Board') && old.includes('Agents') && old.includes('Stages'));
+  expect(`tables that say nothing of what they sit beside to be listed as they were, got ${old.join(', ')}`, old.includes('Board') && old.includes('Team') && old.includes('Stages'));
   const plain = await lines('plain');
   expect(`a project with a board and no fleet to list its board, got ${plain.join(', ')}`, plain.includes('Board') && !plain.includes('Agents'));
   await page.screenshot({ path: `${out}/beside-0-side.png` });
@@ -171,7 +171,7 @@ try {
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
   expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Tables|More for this page)/.test(one)));
   const offered = await detailTables(page);
-  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Team 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
   // as wide as the window allows, and under the one before it.
   const all = (await detailGroups(page)).map((group) => group.heading);
@@ -344,12 +344,12 @@ try {
   // One is opened in the drawer, as the table it is, beside the board.
   const drawer = drawerAtRest(page);
   const aside = drawer.locator('.sits-table');
-  const open = async (name) => {
+  const open = async (name, heading = new RegExp(`^Shop ${name}$`, 'i')) => {
     await detailLine(page, new RegExp(`^${name}`));
     await aside.waitFor();
-    await drawer.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, exact: true }).waitFor();
+    await drawer.getByRole('heading', { name: heading, exact: typeof heading === 'string' }).waitFor();
   };
-  await open('Agents');
+  await open('Team', 'Shop Team');
   const table = aside.locator('table.grid');
   await table.locator('tr[data-row="shop-agents-3"]').waitFor();
   expect('the board to be showing still, beside it', await page.locator('.board .column').first().isVisible());
@@ -475,7 +475,7 @@ try {
   }
   const withLimits = await detailTables(page);
   await closeTools(page);
-  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Team 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
   // Something that holds ready's cards until it is pressed is a dot on its button, and its row is under its table's
   // heading in the menu, after the rules and before what else is about ready, saying that it holds them.
@@ -610,7 +610,7 @@ try {
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
   await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();
-  await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
+  await drawer.getByRole('heading', { name: /^Shop steps$/i }).waitFor();
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   // In the drawer there is no panel: a table shown there has the button it always had for what sits beside it.
@@ -625,7 +625,7 @@ try {
   expect(`what Tables opens in the drawer to be inside the drawer, at ${JSON.stringify(listAt)} in ${JSON.stringify(drawerAt)}`, listAt.x >= drawerAt.x - 0.5 && listAt.x + listAt.width <= drawerAt.x + drawerAt.width + 0.5);
   await page.screenshot({ path: `${out}/beside-6-drawer-button.png` });
   await inDrawer.getByRole('menuitem', { name: /^Steps/ }).click();
-  await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
+  await drawer.getByRole('heading', { name: /^Shop steps$/i }).waitFor();
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
 
@@ -633,12 +633,12 @@ try {
   // The agents' table says its columns in groups: a band of headings over the heads, each as wide as the columns
   // under it, in the order the table says them and the columns of each in the order it says those.
   await line('shop', 'Board').click();
-  await open('Agents');
+  await open('Team', 'Shop Team');
   // The drawer goes out as a still copy of itself, which held this very table: it is held there, half way out,
   // while the table's own page is read, as a busy machine would leave it, and nothing of it is found.
   await watchLeaving(page);
   await aside.getByRole('button', { name: 'Open as a tab', exact: true }).click();
-  await page.getByRole('heading', { name: 'Shop agents', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Shop Team', level: 1 }).waitFor();
   await page.locator('.drawer-leaving').waitFor();
   const grid = page.locator('table.grid');
   await grid.locator('tr[data-row="shop-agents-3"]').waitFor();
@@ -813,7 +813,7 @@ try {
   await other.locator('.nav').getByText('Shop', { exact: true }).waitFor();
   if (await unfolds.count()) await unfolds.click();
   await other.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
-  await detailLine(other, /^Agents/);
+  await detailLine(other, /^Team/);
   const beside = drawerAtRest(other).locator('.sits-table');
   await beside.locator('tr[data-row="shop-agents-2"]').waitFor();
   await beside.getByRole('button', { name: 'Holds of worker', exact: true }).click();
@@ -915,12 +915,12 @@ try {
   await small.screenshot({ path: `${out}/beside-8-phone.png` });
   expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Tables/.test(one)));
   const listedSmall = await openDetails(small, 'tap');
-  await listedSmall.getByRole('button', { name: /^Agents/ }).waitFor();
+  await listedSmall.getByRole('button', { name: /^Team/ }).waitFor();
   // The panel has the screen, and the Details scroll in it where they are taller than it.
   const reach = await toolsOf(small).boundingBox();
   expect(`the panel, with the board's tables in its Details, to be on a phone's screen, at ${JSON.stringify(reach)}`, reach && reach.x >= -0.5 && reach.x + reach.width <= 390.5 && reach.y >= -0.5 && reach.y + reach.height <= 844.5);
   await small.screenshot({ path: `${out}/beside-9-phone-listed.png` });
-  await listedSmall.getByRole('button', { name: /^Agents/ }).tap();
+  await listedSmall.getByRole('button', { name: /^Team/ }).tap();
   const whole = drawerAtRest(small);
   await whole.locator('.sits-table table.grid tr[data-row="shop-agents-3"]').waitFor();
   const screen = await whole.boundingBox();

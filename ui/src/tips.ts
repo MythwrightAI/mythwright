@@ -134,17 +134,21 @@ export function sayTitles(): void {
     if (!held) return;
     held.watch.disconnect();
     if (!held.on.hasAttribute('title')) held.on.setAttribute('title', held.says);
+    held.on.removeAttribute('data-title');
     held = null;
   };
   const take = (on: Element) => {
     const says = on.getAttribute('title') ?? '';
     on.removeAttribute('title');
+    // What it says stays readable on it while the tip says it (a reader, a check), where no system draws a tooltip from it.
+    on.setAttribute('data-title', says);
     // The view may say something else while the pointer is still here (a
     // button that changes what it does when pressed): that is taken too.
     const watch = new MutationObserver(() => {
       const now = on.getAttribute('title');
       if (now === null || !held) return;
       on.removeAttribute('title');
+      on.setAttribute('data-title', now);
       held.says = now;
       fill(on, now);
     });

@@ -113,7 +113,7 @@ function pluralOf(word: string): string {
 }
 
 /** As much of a table as what its rows are called goes by: its name, and what it is called for people. */
-export type Called = string | { name: string; title?: string | null; title_chosen?: string | null };
+export type Called = string | { name: string; title?: string | null; title_chosen?: string | null; setting?: string | null };
 
 /**
  * What one of a table's rows is called and what several are: by the last
@@ -123,7 +123,9 @@ export type Called = string | { name: string; title?: string | null; title_chose
  */
 export function rowWords(table: Called): { one: string; many: string } {
   const name = typeof table === 'string' ? table : table.name;
-  const called = typeof table === 'string' ? null : table.title_chosen || table.title || null;
+  // The team is called Team for people (card 1050), a word for all of it and none of its rows: its rows keep their own name's words.
+  const team = typeof table !== 'string' && table.setting === 'team' && !table.title_chosen;
+  const called = typeof table === 'string' || team ? null : table.title_chosen || table.title || null;
   const word = called?.trim().split(/\s+/).at(-1)?.toLowerCase() ?? '';
   if (/^[a-z]+$/.test(word)) {
     const one = oneOf(word);

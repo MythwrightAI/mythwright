@@ -729,7 +729,7 @@ try {
 
   // ---- the agents' table, which says its columns in groups: in the drawer beside the board, and as a tab
   const pressedSince = Date.now();
-  await detailLine(page, /^Agents/).catch(async (err) => {
+  await detailLine(page, /^Team/).catch(async (err) => {
     throw new Error(`${err.message}\nthe page and what it asked since the line of the Details was pressed: ${await seen(page, counted, pressedSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
   });
   const DRAWER = '.drawer[data-rest] .sits-table';
@@ -746,7 +746,7 @@ try {
   await choose(page, 'Sum');
   await page.locator(`${DRAWER} tr.grid-figures td[data-figure="count"]`).getByText('Sum').waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();
-  await page.getByRole('heading', { name: 'Shop agents', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Shop Team', level: 1 }).waitFor();
   await page.keyboard.press('Escape');
   await drawerAtRest(page).waitFor({ state: 'detached' });
   // The still copy of the drawer that was put away goes out the way it came, a moment longer on a busy machine, and holds

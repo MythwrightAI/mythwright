@@ -117,6 +117,10 @@ test('how many rows a table has is said in its own words', () => {
   assert.equal(counted('segments', []), 'no segments yet');
   assert.equal(counted('staff', [row('staff', 1, {})]), '1 row');
   assert.equal(counted('agents', null), '');
+  // The team, called Team for people (card 1050), counts its rows by its own name, not as "teams".
+  const team = { name: 'agents', title: 'Team', setting: 'team' };
+  assert.equal(counted(team, [row('agents', 1, {}), row('agents', 2, {}), row('agents', 3, {})]), '3 agents');
+  assert.equal(counted({ ...team, title_chosen: 'Crew' }, [row('agents', 1, {})]), '1 crew');
 });
 
 test('what a table called something for people counts its rows by is the last word of that, made plural as English makes it', () => {

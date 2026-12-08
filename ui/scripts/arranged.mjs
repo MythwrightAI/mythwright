@@ -117,13 +117,13 @@ try {
       await page.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, level: 1 }).waitFor();
     },
   });
-  const agents = shown('Agents');
+  const agents = shown('Team');
   const stages = shown('Stages');
   await agents.click();
   const table = page.locator('table.grid');
   await table.locator('tr[data-row="shop-agents-3"]').waitFor();
   const head = (await page.locator('.view-head h1').innerText()).trim();
-  expect(`the page to be the project's agents, got ${head}`, head === 'Shop agents');
+  expect(`the page to be the project's team, got ${head}`, head === 'Shop Team');
   const cell = (label) => table.getByRole('button', { name: label, exact: true });
   const words = async (label) => (await cell(label).innerText()).trim();
   expect(`the fleet to start with one who works and nobody who reviews, got ${await words('Count of worker')} and ${await words('Count of reviewer')}`, (await words('Count of worker')) === '1' && (await words('Count of reviewer')) === '0');
