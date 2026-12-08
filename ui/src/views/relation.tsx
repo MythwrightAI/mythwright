@@ -28,8 +28,10 @@ import { PAGES, iconOfRow, namesPages, pageOffers } from '../pagerelation.ts';
 import { SOURCES, TABLES } from '../pipelinerows.ts';
 import { PROCESSES_LIST } from '../processrows.ts';
 import type { Tab } from '../tab.ts';
+import { tabKey } from '../tab.ts';
+import { drawerScope, remember } from '../returned.ts';
 import { tabOfPage } from '../shelf.ts';
-import { collections, openTab, showCard } from '../store.ts';
+import { active, collections, openTab, showCard } from '../store.ts';
 import { topics, wantTopics } from '../topicsread.ts';
 import { HIDDEN_PAGE, idsOf, knownBy, namedAll } from '../table.ts';
 import type { Field, Named, Row } from '../table.ts';
@@ -39,6 +41,9 @@ import { NamedWords, hiddenSaid } from './pagenamed.tsx';
 import { HIDDEN_CARD, WITHHELD_WHY, acrossSaid, cardsElsewhere, readAcross } from '../crossboard.ts';
 import type { Across } from '../crossboard.ts';
 import { offer } from './rowmenu.tsx';
+import { DETAILS } from './recordtabs.tsx';
+import { placeFrom } from './sametab.tsx';
+import { signs } from './signs.tsx';
 
 /**
  * Opens the record `id` of the table `name`: a document as its file, a
@@ -57,19 +62,28 @@ export function openNamed(project: string, name: string, id: string, rows?: Name
     if (line) openTab(tabOfPage(line));
     return;
   }
-  // A card opens on its board, where cards are opened.
+  // A card opens on its board at its Details, and a row over its table at its Details, in the place of what was
+  // showing where that is a table (`sametab.tsx`, card 1096); a card from a channel in the panel beside it, as ever.
   if (name === 'board') {
-    showCard(id, project);
+    if (active.value.startsWith('channel:')) return showCard(id, project);
+    atDetails({ kind: 'board', project }, `card-tab:${id}`);
+    placeFrom({ kind: 'board', project }, active.value, { item: id });
     return;
   }
   const table = (collections.value[project] ?? []).find((one) => one.name === name);
   if (table?.store !== 'documents') {
-    showRow(project, name, id);
+    atDetails({ kind: 'table', project, name }, `row-tab:${id}`);
+    showRow(project, name, id, (tab) => placeFrom(tab, active.value));
     return;
   }
   const row = rows?.find((one) => one.id === id);
   if (row) openTab({ kind: 'file', project, path: fileOf(table, row) });
   else void api.record(id).then((read) => openTab({ kind: 'file', project, path: fileOf(table, read) }), () => showRow(project, name, id));
+}
+
+/** What the drawer of `tab` shows of the record it opens next (`kept`, its tabs' key): its Details, whatever was shown before. */
+function atDetails(tab: Tab, kept: string): void {
+  remember(drawerScope(tabKey(tab)), kept, { is: DETAILS });
 }
 
 /** A table of `project` by its name, as its tab: the board, a library, mockups, else a table. */
@@ -109,8 +123,12 @@ export function RelationLinks({ project, field, value, others }: { project: stri
             <NamedWords one={one} pages />
           </span>
         ) : (
-          <button key={one.id} type="button" class="relation-link" title={`Open ${one.words}${pages ? '' : `, of ${of}`}`} aria-label={`Open ${one.words}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
+          <button key={one.id} type="button" class="relation-link" data-id={one.id} title={`Open ${one.words}${pages ? '' : `, of ${of}`}`} aria-label={`Open ${one.words}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
             <NamedWords one={one} pages={pages} />
+            {/* The arrow every link that opens a page has, as a relation's cell has it (card 1096). */}
+            <span class="relation-link-arrow" aria-hidden="true">
+              {signs.openOut(12)}
+            </span>
           </button>
         ),
       )}

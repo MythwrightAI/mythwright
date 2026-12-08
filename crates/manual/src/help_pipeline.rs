@@ -80,7 +80,9 @@ shown wherever the option is read while the row keeps its word. A table keeps ea
 by dashes, and so is a value that came: `daemon with a page` is kept as
 `daemon-with-a-page`, said however it is written; two options a table would
 keep as one, or one with no letter or digit, are refused. A record or records
-says the table it names (`of = \"board\"`). A field that the event does not say is
+says the table it names (`of = \"board\"`). A date is a day (`2026-11-30`) or
+a day with its time and zone (`2026-12-07T18:17:00+01:00`), which the table
+sorts and charts by. A field that the event does not say is
 not written, so a later event keeps what an earlier one said. A value that does
 not fit its field, or that the table refuses (a choice it does not offer, a
 record that is not there), is left out and said with why; the rest of the row
@@ -88,6 +90,12 @@ is written, and a round fails only where the row cannot be. A source of another
 kind than an event or a file, and a time other than each (for an event) or
 once, asked, every, at and watch (for a file), are refused for now (\"not
 yet\"), so a contract written today is read the same later.
+
+Set again over a table only its pipelines write, a contract that writes a
+field the table lacks has it added, and one of words it now says is a date
+makes it a date once every row's words are dates; until then the words stay,
+dates are written as words, and setting it says so. Say those rows again, as
+dates, and set it again.
 
 An event that says `items` carries many rows at once, as the OpenTelemetry
 routes say a project's spans, points and log records ({cli} help otlp): each

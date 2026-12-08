@@ -10,6 +10,7 @@ import type { Field, Named } from '../table.ts';
 import { opensFile } from '../machinefile.ts';
 import { readAs } from '../readfield.ts';
 import { OpenFile } from './machinefile.tsx';
+import { RelationLinks } from './relation.tsx';
 import { Shown } from './table.tsx';
 import type { Person } from './table.tsx';
 
@@ -29,6 +30,9 @@ export function ReadField({ project, field, value, people, others }: { project?:
       </a>
     ) : as === 'long' ? (
       <span class="field-read-long">{words}</span>
+    ) : (field.kind === 'record' || field.kind === 'records') && project && others ? (
+      // What it names, each opened at its Details by a press, the arrow beside each (card 1096).
+      <RelationLinks project={project} field={field} value={value} others={others} />
     ) : opensFile(field) ? (
       <span class="field-read-file">
         {words}

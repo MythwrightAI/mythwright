@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { UNGROUPED, bandCalled, bands, columnName, groupable, holding, holds, ordered, shown, standing } from './ordered.ts';
+import { MOST_BANDS, UNGROUPED, bandCalled, bands, columnName, drawnBands, groupable, holding, holds, noneCalled, ordered, shown, standing } from './ordered.ts';
 import type { Waits } from './ordered.ts';
 import { goes, layouts, offered } from './table.ts';
 import type { Field, Named, Row, View } from './table.ts';
@@ -103,7 +103,8 @@ test('a text that is the id of a record somebody looked up is called what that o
     ],
   );
   assert.deepEqual(bands([], part, {}), [], 'nothing to gather is no band at all');
-  assert.deepEqual(bands([row(1, {})], part, {}).map((band) => band.name), [UNGROUPED]);
+  // Those that say nothing in words are No and the column, as Notion says it (card 1094).
+  assert.deepEqual(bands([row(1, {})], part, {}).map((band) => band.name), ['No Part of']);
 });
 
 test('a choice comes in the order of what can be chosen, and who by their name', () => {
@@ -120,11 +121,12 @@ test('a view is offered to be gathered by what names a record of another table, 
   assert.deepEqual(groupable(card, 'board', 'status').map((one) => one.name), ['assignee', 'part_of', 'size']);
   assert.deepEqual(groupable([field('title', 'text'), field('parent', 'record', ['notes'])], 'notes', null), [], 'a table that names itself has nothing to be gathered by');
   assert.deepEqual(groupable(card, 'board', 'status', 'title').map((one) => one.name), ['assignee', 'part_of', 'title', 'size'], 'and what it is gathered by now, whatever kind that is');
-  // A text is offered where two records share a word of it: then it names something.
+  // Any text but the title is offered, each of its words a band (card 1094); the title where two records share it.
   const kept = [...card, field('piece', 'text'), { ...field('note', 'text'), hidden: true }];
   const shared = [row(1, { title: 'One', piece: 'f-1', note: 'x' }), row(2, { title: 'Two', piece: 'f-1', note: 'x' }), row(3, { title: 'Two', piece: '' }), row(4, { piece: '' })];
   assert.deepEqual(groupable(kept, 'board', 'status', null, shared).map((one) => one.name), ['assignee', 'part_of', 'title', 'size', 'piece'], 'two called alike share their title; what is left out of a view is not offered');
-  assert.deepEqual(groupable(kept, 'board', 'status', null, shared.slice(0, 1)).map((one) => one.name), ['assignee', 'part_of', 'size']);
+  assert.deepEqual(groupable(kept, 'board', 'status', null, shared.slice(0, 1)).map((one) => one.name), ['assignee', 'part_of', 'size', 'piece']);
+  assert.deepEqual(groupable(kept, 'board', 'status').map((one) => one.name), ['assignee', 'part_of', 'size', 'piece'], 'with no rows in hand, as a table read a window at a time has none');
 });
 
 test("a board is gathered by the card its cards are part of, where two cards share one", () => {
@@ -280,4 +282,18 @@ test('what a band the daemon counted is called: a record by what it is known by,
   assert.deepEqual(bandCalled('ab-3', { name: 'note', kind: 'text', of: [], required: false }, {}, { 'ab-3': 'Looked up' }), { name: 'Looked up', gone: false });
   assert.deepEqual(bandCalled('ready', { name: 'status', kind: 'choice', of: ['ready'], required: false }, {}), { name: 'ready', gone: false });
   assert.deepEqual(bandCalled('', { name: 'status', kind: 'choice', of: ['ready'], required: false }, {}), { name: UNGROUPED, gone: false });
+  assert.deepEqual(bandCalled('', { name: 'branch', kind: 'text', of: [], required: false }, {}), { name: 'No Branch', gone: false });
+});
+
+test('the band of rows that say nothing is No and the column for words, and Ungrouped for anything else', () => {
+  assert.equal(noneCalled({ name: 'branch', kind: 'text', of: [], required: false }), 'No Branch');
+  assert.equal(noneCalled({ name: 'kind', kind: 'choice', of: ['build'], required: false }), UNGROUPED);
+});
+
+test('a table draws its first bands up to a hundred and the band of none, and counts the rest', () => {
+  const many = (n: number) => [...Array.from({ length: n }, (_, at) => ({ key: `r-${at}` })), { key: '' }];
+  assert.deepEqual(drawnBands(many(3)), { drawn: many(3), more: 0 });
+  const drawn = drawnBands(many(MOST_BANDS + 5));
+  assert.deepEqual([drawn.drawn.length, drawn.drawn.at(-2)?.key, drawn.drawn.at(-1)?.key, drawn.more], [MOST_BANDS + 1, `r-${MOST_BANDS - 1}`, '', 5]);
+  assert.deepEqual(drawnBands(many(MOST_BANDS).slice(0, -1)).more, 0, 'a hundred exactly are all drawn');
 });

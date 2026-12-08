@@ -148,6 +148,30 @@ async fn unfit(studio: &Studio, project: &str, contract: &Contract, set: bool) -
     Ok((!wrong.is_empty()).then(|| wrong.join("; ")))
 }
 
+/// A table kept by its pipelines alone (`by_hand: false`) given, as a
+/// contract that fills it is set, each column the contract writes and it
+/// lacks, and each column of words the contract now says is a date made one
+/// where every row's words are a date (card 1093): a sentence for each, and
+/// for each that stays words. One people write is left as it is, and the
+/// contract is held to it as before; so is any table where `by` may not
+/// change its columns.
+async fn grown(studio: &Studio, project: &str, contract: &Contract, by: &Principal) -> Result<Vec<String>> {
+    let name = kernel::text::slug(&contract.fills);
+    let Some(table) = studio.collections.find(project, &name).await? else { return Ok(Vec::new()) };
+    if table.shown.written_by_hand() || !by.can(kernel::added::SCOPE) {
+        return Ok(Vec::new());
+    }
+    let grown =
+        studio.collections.grow_told(project, &name, &declared(contract)["fields"], &by.actor()).await?;
+    let mut told: Vec<String> =
+        grown.given.iter().map(|field| format!("`{name}` was given `{field}`.")).collect();
+    told.extend(
+        grown.retyped.iter().map(|field| format!("`{field}` of `{name}`, once words, is now a date.")),
+    );
+    told.extend(grown.kept.iter().map(|(field, why)| format!("`{field}` of `{name}`: {why}.")));
+    Ok(told)
+}
+
 /// Leaves out of `shaped` each value the table it fills would refuse, as
 /// its write would ask of that one field (what it holds, and a record it
 /// names being there and readable by `by`), said with why: so the rest of
@@ -305,6 +329,12 @@ impl Fills {
     /// Sets a pipeline's contract (`text`, as TOML): added where the project
     /// has none of its name, its next version where it has.
     pub async fn set(&self, project: &str, text: &str, by: &Principal) -> Result<Record> {
+        Ok(self.set_told(project, text, by).await?.0)
+    }
+
+    /// The same, with a sentence for each column its table was given or
+    /// made a date as it was set, and each it could not make one ([`grown`]).
+    pub async fn set_told(&self, project: &str, text: &str, by: &Principal) -> Result<(Record, Vec<String>)> {
         by.require("blueprints:run")?;
         by.require("records:write")?;
         self.studio.projects.get(project).await?;
@@ -344,6 +374,7 @@ impl Fills {
                 ),
             }));
         }
+        let told = grown(&self.studio, project, &contract, by).await?;
         if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
@@ -360,7 +391,7 @@ impl Fills {
             }
         };
         self.taken(project, before).await;
-        Ok(written)
+        Ok((written, told))
     }
 
     fn mark(&self, project: &str) -> u64 {

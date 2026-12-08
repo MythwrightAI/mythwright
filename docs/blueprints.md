@@ -627,7 +627,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.type.list` | word | several words |
 | `collection.ensure` | `fields.*.type.number` | word | a number |
 | `collection.ensure` | `fields.*.type.flag` | word | true or false |
-| `collection.ensure` | `fields.*.type.date` | word | a day, written `2026-11-30` |
+| `collection.ensure` | `fields.*.type.date` | word | a day, written `2026-11-30`, or with its time, `2026-11-30T18:17+01:00` |
 | `collection.ensure` | `fields.*.type.record` | word | a record of the collection `of` names, by its id |
 | `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
@@ -723,7 +723,7 @@ How to read the table:
 | `record.add` | `declaring.*.type.list` | word | several words |
 | `record.add` | `declaring.*.type.number` | word | a number |
 | `record.add` | `declaring.*.type.flag` | word | true or false |
-| `record.add` | `declaring.*.type.date` | word | a day, written `2026-11-30` |
+| `record.add` | `declaring.*.type.date` | word | a day, written `2026-11-30`, or with its time, `2026-11-30T18:17+01:00` |
 | `record.add` | `declaring.*.type.record` | word | a record of the collection `of` names, by its id |
 | `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |

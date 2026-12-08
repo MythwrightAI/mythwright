@@ -1,5 +1,7 @@
 # A row for each move of the release branch, one a release commit (`train.landed`):
 # said again, the train's row is changed, what a later event leaves out kept.
+# Its times are dates with their time (Landed, First commit, Installed), so
+# the table sorts and charts by them; how long it waited is in hours too.
 name = "Merge trains"
 fills = "merge-trains"
 
@@ -31,12 +33,12 @@ kind = "text"
 [[fields]]
 from = "landed"
 to = "landed"
-kind = "text"
+kind = "date"
 
 [[fields]]
 from = "first_commit"
 to = "first_commit"
-kind = "text"
+kind = "date"
 
 [[fields]]
 from = "commits"
@@ -81,10 +83,16 @@ change = "hours"
 [[fields]]
 from = "installed"
 to = "installed"
-kind = "text"
+kind = "date"
 
 [[fields]]
 from = "subjects"
 to = "subjects"
 kind = "text"
 change = "lines"
+
+# The newest train first, by when it landed.
+[[views]]
+name = "all"
+sort = "landed"
+down = true

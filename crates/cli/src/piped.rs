@@ -21,7 +21,7 @@ use settings::printed;
 
 use crate::args::Args;
 use crate::client::{Client, ago, encode, now_ms};
-use crate::work::{list, show, text};
+use crate::work::{list, show};
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let what = args.need(1, "what to do: list, show, set, on, pause, sync, keep, remove or round")?;
@@ -75,7 +75,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                     Some(json!({ "contract": contract })),
                 )
                 .await?;
-            show(client, &set, || format!("{} is set.", text(&set["pipeline"]["data"], "title")));
+            show(client, &set, || printed::set(&set));
         }
         "on" | "pause" => {
             let name = args.need(3, "the pipeline, by its name")?;

@@ -77,7 +77,7 @@ try {
   await cli('pipeline', 'set', 'shop', 'examples/insights/merge-trains.toml');
   key = JSON.parse((await cli('key', 'ci', '--scope', 'emit:build.ran', '--scope', 'emit:train.landed', '--json')).stdout).token;
   await said('build.ran', { kind: 'check', built: 'gate', worktree: 'w1', seconds: 201, result: 'passed' });
-  await said('train.landed', { release: 'abcdef0123', landed: 'Dec 1, 5:00 PM', on_main: 'no', commits: 3 });
+  await said('train.landed', { release: 'abcdef0123', landed: '2026-12-01T17:00:00+01:00', on_main: 'no', commits: 3 });
   await said('train.landed', { release: 'abcdef01', on_main: 'yes', to_main_seconds: 90000 });
 
   const cache = `${homedir()}/.cache/ms-playwright`;

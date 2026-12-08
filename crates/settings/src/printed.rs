@@ -305,3 +305,10 @@ pub fn runs(rows: &[Value]) -> Vec<String> {
         })
         .collect()
 }
+
+/// A pipeline set (`PUT /api/fills/<project>`): that it is, and each
+/// sentence of what its table was given as it was set.
+pub fn set(answer: &Value) -> String {
+    let said = answer["said"].as_array().into_iter().flatten().filter_map(Value::as_str);
+    said.fold(format!("{} is set.", text(&answer["pipeline"]["data"], "title")), |all, one| all + "\n" + one)
+}

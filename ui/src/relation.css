@@ -73,3 +73,6 @@
 .doc-prop.named-charted > dd.named-chart-room { display: block; min-height: 0; margin-top: 2px; }
 .named-chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .named-chart .chart-panels { grid-template-columns: minmax(0, 1fr); }
+/* The arrow every link that opens a page has (card 1096). */
+.relation-link-arrow { display: inline-block; margin-left: 4px; color: var(--dim); vertical-align: -2px; }
+.relation-link:hover .relation-link-arrow { color: var(--text); }

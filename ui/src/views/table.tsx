@@ -104,7 +104,7 @@ export function Shown({ field, value, people, others, withheld = 0 }: { field: F
         <s>{one.words}</s> no longer there
       </span>
     ) : (
-      <span class="cell-names" title={one.hidden ? hiddenSaid : one.id}>
+      <span class="cell-names" data-id={one.hidden ? undefined : one.id} title={one.hidden ? hiddenSaid : one.id}>
         <NamedWords one={one} pages={pages} />
       </span>
     );
@@ -118,7 +118,7 @@ export function Shown({ field, value, people, others, withheld = 0 }: { field: F
               <s>{one.words}</s>
             </span>
           ) : (
-            <span key={one.id} class="tag cell-names" title={one.hidden ? hiddenSaid : one.id}>
+            <span key={one.id} class="tag cell-names" data-id={one.hidden ? undefined : one.id} title={one.hidden ? hiddenSaid : one.id}>
               <NamedWords one={one} pages={pages} />
             </span>
           ),
