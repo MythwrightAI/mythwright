@@ -34,8 +34,9 @@ async fn a_secret_sent_as_telemetry_is_in_nothing_the_daemon_prints_or_keeps() {
     let on: Value = serde_json::from_str(&on).unwrap_or_else(|_| panic!("{on}"));
     let token = on["token"].as_str().unwrap_or_else(|| panic!("{on}")).to_string();
 
+    // The row is what is waited on: the items' event comes before the fill has written them.
     let mut laid =
-        Following::start(&daemon.dir, &daemon.url, &["events", "--follow", "--topics", "project.fill.items"]);
+        Following::start(&daemon.dir, &daemon.url, &["record", "list", "shop", "logs", "--follow"]);
     let record = serde_json::json!({
         "timeUnixNano": "1700000000000000000", "severityNumber": 17,
         "body": { "stringValue": format!("charge of {CARD} failed with {SECRET}") },
@@ -50,7 +51,8 @@ async fn a_secret_sent_as_telemetry_is_in_nothing_the_daemon_prints_or_keeps() {
         .await
         .unwrap();
     assert!(answer.status().is_success(), "{}", answer.text().await.unwrap_or_default());
-    laid.next().await;
+    let row = laid.next().await;
+    assert!(row.starts_with('+'), "{row}");
 
     let rows = daemon.run(&["api", "GET", "/api/collections/shop/logs/records"]).await.ok();
     assert!(rows.contains("charge of ‹card› failed with ‹secret›"), "{rows}");
