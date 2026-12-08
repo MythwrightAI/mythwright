@@ -416,6 +416,7 @@ pub fn events() -> Vec<EventSpec> {
             ("channel", "channels:read"),
             ("board", "board:read"),
             ("card", "board:read"),
+            ("after", "board:read"),
             ("record", "records:read"),
             ("automation", "records:read"),
             ("collection", "records:read"),

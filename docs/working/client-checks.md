@@ -633,7 +633,8 @@ part of itself; that one is not run alone.
   card's Waits on offers Office's card as part of its title is typed, with its project beside it; chosen and saved, the
   card waits on it as the terminal reads it, and opened again lists it by its title with its project beside it, within
   the screen; Office's card says it blocks a card of other boards, Shop's, by its title and project, within the screen;
-  Office's card done, Shop's, whose board moves a card freed to Ready, is in Ready, and its rules say so.
+  Office's card done by the terminal, Shop's, whose board moves a card freed to Ready, comes to Ready on Shop's board as
+  it is looked at, and its rules say so.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: its Filter opening the view's Filter on a
   condition of the column, gather, figures, freeze, hide, move, sort (the reader's draft of the

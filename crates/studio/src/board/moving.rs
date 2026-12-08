@@ -90,10 +90,13 @@ impl Board {
         asked: (Option<&str>, Option<&Approval<'_>>),
     ) -> Result<Item> {
         let (moved, from) = self.moved_here(id, status, moving, by, through, asked).await?;
-        // What waits on it is looked at once its turn is let go of (`freed`): a card it frees takes its own.
-        // The move is kept whatever that comes to; a card of another board that waits on it is looked at
-        // again as its board comes up, too.
-        let _ = self.came_to(&moved, &from).await;
+        // What waits on it is looked at once the move is kept and its turn let go of (`freed`), by itself: a
+        // card it frees takes its own turn, and whoever moved it is answered whatever that comes to. A daemon
+        // stopped before it is done looks again as it starts (`Board::settle`).
+        let (board, card) = (self.clone(), moved.clone());
+        tokio::spawn(async move {
+            let _ = board.came_to(&card, &from).await;
+        });
         Ok(moved)
     }
 

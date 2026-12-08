@@ -192,7 +192,9 @@ async fn a_card_freed_by_a_card_of_another_board_is_moved_to_ready_where_its_boa
     move_card(&rig, &contract, "done", None).await;
     assert_eq!(card(&rig, &release).await["status"], "draft");
     // The last: the bot moves it, as whoever chose it, and says so; `c` says nothing, and its card stays.
+    let mark = rig.mark();
     move_card(&rig, &review, "done", None).await;
+    crate::lanes::moved(&rig, &release, "ready", mark).await;
     assert_eq!(card(&rig, &release).await["status"], "ready");
     let line = format!(
         "A conductor moved it from draft to ready, saying: what it waited on is done, {review} the last of it"

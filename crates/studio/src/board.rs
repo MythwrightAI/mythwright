@@ -273,8 +273,12 @@ impl Board {
         let trash = self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash;
         self.collections.across.kept(&record.id, &record.project, Vec::new());
         drop(across);
-        let waiting = self.collections.waiting_on(&record.id).await?;
-        self.tell_elsewhere(&item(record), &waiting).await;
+        let board = self.clone();
+        tokio::spawn(async move {
+            if let Ok(waiting) = board.collections.waiting_on(&record.id).await {
+                board.tell_elsewhere(&item(record), &waiting).await;
+            }
+        });
         Ok(trash)
     }
 }

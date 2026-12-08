@@ -5,9 +5,9 @@
 // Two projects, Shop and Office, a card on each. Shop's card is opened from its board: its Waits on offers, as part
 // of a title is typed, the card of Office's board with the project beside it; chosen and saved, the card waits on it,
 // as the terminal reads it, and opened again it lists it by its title with its project beside it. Office's card,
-// opened, says it blocks a card of another board, Shop's, by its title and project. The Office board's card done, the
-// Shop card, whose board moves a card freed to Ready (`mw table column … --freed ready`), is in Ready, and the rules
-// say so. Every part said is within the screen at both widths. The environment variables are those of
+// opened, says it blocks a card of another board, Shop's, by its title and project. Office's card done by the
+// terminal, the Shop card, whose board moves a card freed to Ready (`mw table column … --freed ready`), comes to Ready
+// on Shop's board as it is looked at, and the rules say so. Every part said is within the screen at both widths. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -129,10 +129,20 @@ try {
     await page.close();
   }
 
-  // Office's card done, Shop's moves to Ready, and its rules say why.
+  // Office's card done, Shop's moves to Ready on Shop's board as it is looked at, and its rules say why.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await page.locator('.rail').waitFor({ state: 'attached' });
+  await page.evaluate(() => (location.hash = '#/board/shop'));
+  await page.locator('.board [data-card="shop-1"]').waitFor();
   await cli('board', 'move', 'office-1', 'done');
-  const { stdout: shop } = await cli('board', 'shop');
-  expect(`Shop's card to be in Ready, got\n${shop}`, /ready[\s\S]*Ship the release/i.test(shop));
+  await page.locator('.board > .column[data-column="ready"] [data-card="shop-1"]').waitFor();
+  await page.screenshot({ path: `${out}/waitsacross-desk-3-freed.png`, animations: 'disabled' });
+  await page.close();
   const { stdout: rules } = await cli('board', 'rules', 'shop');
   expect(`the rules to say a card freed is brought to Ready, got\n${rules}`, rules.includes('once the last card it waits on is done'));
 
