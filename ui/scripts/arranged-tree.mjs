@@ -303,7 +303,7 @@ try {
   await named(second, '');
   await second.locator('.modal').waitFor({ state: 'detached' });
   await drawn(page, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called by its name again from its page');
-  await second.locator('.view-head h1', { hasText: /notes$/ }).waitFor();
+  await second.locator('.view-head h1', { hasText: /^Notes$/ }).waitFor();
 
   // ── The board shown as something else for everybody, kept, and as it was again ──
   const arranged = ['Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'];
