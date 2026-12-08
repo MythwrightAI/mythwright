@@ -300,13 +300,11 @@
   .format-menu { left: 8px; min-width: 190px; }
   .format-menu button { height: calc(42px * var(--tall)); }
   .mentions { max-width: 100%; }
-  .messages:not(.thread > .messages):has(~ .composer .composer-over > .attaching) { padding-bottom: calc(10px * var(--density) + var(--waiting, 74px)); }
-  /* Under the box is the screen's edge: what a paste could not attach is said over it, over what waits to go. Under the
-     channel who is writing is inside the box; over a thread's box it is a line of its own, which this stands over too. */
+  /* Under the box is the screen's edge: what a paste could not attach is said over it (what waits to go is in the box,
+     card 1128). Under the channel who is writing is inside the box; over a thread's box it is a line of its own, which
+     this stands over too. */
   .composer-note { top: auto; bottom: calc(100% + 4px); background: var(--bg0); }
-  .composer-box:has(.composer-over > .attaching) > .composer-note { bottom: calc(100% + 4px + var(--waiting, 74px)); }
   .typing-edge + .composer .composer-note { bottom: calc(100% + 16px * var(--tall) + 8px); }
-  .typing-edge + .composer .composer-box:has(.composer-over > .attaching) > .composer-note { bottom: calc(100% + 16px * var(--tall) + 8px + var(--waiting, 74px)); }
 
   /* The tools panel, and a thread read in it, have the screen; the way back is at their head. */
   .context, .table-tools {
