@@ -221,8 +221,10 @@ Read [docs/decisions/](docs/decisions/README.md) too: the ledger of the
 architectural decisions made, each with its reasons and the alternatives
 that lost. A proposal that goes against an accepted decision says so,
 names it, and argues for a new decision that supersedes it; it never
-reverses one quietly. [CONTRIBUTING.md](CONTRIBUTING.md) says how a
-change is proposed.
+reverses one quietly. Read [docs/philosophy/](docs/philosophy/README.md)
+first of all: the ideas every design is held to (anything can be changed
+by the person who runs it; everything can be observed, past, present and
+future). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
 
 ## What it is made of
 
@@ -524,6 +526,7 @@ The `ui` gate type-checks, tests and builds the client.
 Each file under [docs/working/](docs/working/) is readable on its own.
 Read the one for the area you change.
 
+- [philosophy/](docs/philosophy/README.md): the application's philosophy, the ideas every design is held to, in the owner's words.
 - [decisions/](docs/decisions/README.md): the ledger of architectural decisions, with their reasons, what each lost to and what supersedes it (`decisions` gate).
 - [glossary.md](docs/glossary.md): each word people read beside the code's, where each lives and what it means; the pairs split on purpose (`glossary` gate).
 
