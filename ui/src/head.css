@@ -37,3 +37,12 @@ h1 > .thing-was { margin-left: 10px; }
 @media (max-width: 480px) { .head-edited { display: none; } }
 /* A CSV file read into a table (views/csvdialog.tsx): the lines that could not be read, each with why. */
 .csv-lines { margin: 0; padding-left: 18px; max-height: 180px; overflow: auto; color: var(--dim); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+/* A table's name in its head, renamed in place (views/tabletitle.tsx, card 1111): read as the head's words, a grey
+   ground under the pointer as a page's title has, and pressed a field as wide as what is written, the field and its
+   words sharing one cell. */
+h1.table-title { display: inline-flex; min-width: 0; max-width: 100%; }
+button.table-title-name { display: block; min-width: 0; max-width: 100%; height: auto; margin: 0 0 0 -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); background: transparent; font: inherit; color: inherit; line-height: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+button.table-title-name:hover { background: var(--bg2); }
+.table-title-sized { display: inline-grid; min-width: 0; max-width: 100%; margin-left: -4px; padding: 0 4px; border-radius: calc(5px * var(--round)); background: var(--bg2); }
+.table-title-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 3px; }
+.table-title-field, .table-title-field:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; letter-spacing: inherit; word-spacing: inherit; line-height: inherit; color: inherit; outline: none; box-shadow: none; }

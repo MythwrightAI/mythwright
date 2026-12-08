@@ -87,13 +87,13 @@ try {
   await rail.waitFor();
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await unfold(page, 'Nephilim');
-  const head = page.locator('.split .view-head').first();
+  const head = page.locator('.view:not([data-away]) .split .view-head').first();
   const title = head.locator('h1');
   const said = (locator) => locator.evaluate((one) => one.textContent.replace(/\s+/g, ' ').trim());
   // Each table by its address, as a link to it opens it.
   const opened = async (name) => {
     await page.goto(`${url}/nephilim/${name}`);
-    await page.locator('.split table.grid tbody tr[data-row]').first().waitFor();
+    await page.locator('.view:not([data-away]) .split table.grid tbody tr[data-row]').first().waitFor();
     await head.locator('h1 + .muted').waitFor();
   };
   const shot = async (name) => {
@@ -111,18 +111,18 @@ try {
     expect(`the head of ${line} to say its name alone (${name}), got "${heading}"`, heading === name);
     const counting = await said(head.locator('h1 + .muted'));
     expect(`${line} to count "${count}", got "${counting}"`, counting === count);
-    const foot = page.locator('.split table.grid').getByRole('button', { name: adds, exact: true });
+    const foot = page.locator('.view:not([data-away]) .split table.grid').getByRole('button', { name: adds, exact: true });
     expect(`${line}'s foot to say "${adds}"`, (await foot.count()) === 1);
     // Its project is the path above it, pressed to open the project.
-    const path = page.locator('.sametab-trail').first();
-    const crumbs = await path.evaluate((nav) => ({ project: nav.querySelector('.sametab-project')?.textContent.trim(), here: nav.querySelector('[aria-current="page"]')?.textContent.trim(), above: nav.getBoundingClientRect().bottom <= document.querySelector('.split .view-head h1').getBoundingClientRect().top + 1 }));
+    const path = page.locator('.view:not([data-away]) .sametab-trail').first();
+    const crumbs = await path.evaluate((nav) => ({ project: nav.querySelector('.sametab-project')?.textContent.trim(), here: nav.querySelector('[aria-current="page"]')?.textContent.trim(), above: nav.getBoundingClientRect().bottom <= document.querySelector('.view:not([data-away]) .split .view-head h1').getBoundingClientRect().top + 1 }));
     expect(`the path above ${line}'s head to say Nephilim › ${name}, got ${JSON.stringify(crumbs)}`, crumbs.project === 'Nephilim' && crumbs.here === name && crumbs.above);
   }
   // Called only what its project is called (the owner's table): its rows are rows.
   await opened('cast');
   const cast = await said(head.locator('h1 + .muted'));
   expect(`a table called only what its project is to count "1 row", got "${cast}"`, cast === '1 row');
-  expect('its foot to say "+ New row"', (await page.locator('.split table.grid').getByRole('button', { name: '+ New row', exact: true }).count()) === 1);
+  expect('its foot to say "+ New row"', (await page.locator('.view:not([data-away]) .split table.grid').getByRole('button', { name: '+ New row', exact: true }).count()) === 1);
   await shot('named');
   const tab = await said(page.locator('.tab[aria-selected="true"], .tab.active').first());
   expect(`the tab of a table named as its project to say the name once, got "${tab}"`, (tab.match(/nephilim/gi) ?? []).length === 1);
@@ -133,7 +133,7 @@ try {
   await named.waitFor();
   const field = head.getByRole('textbox', { name: 'Table name', exact: true });
   const line = (words) => resourcesOf(page).locator('[data-project="nephilim"]').getByRole('button', { name: words, exact: true }).first();
-  const headed = (words) => page.waitForFunction((words) => document.querySelector('.split .view-head h1')?.textContent.trim() === words, words, { timeout: 15_000 }).catch(async () => expect(`the head to say "${words}", got "${await said(title)}"`, false));
+  const headed = (words) => page.waitForFunction((words) => document.querySelector('.view:not([data-away]) .split .view-head h1')?.textContent.trim() === words, words, { timeout: 15_000 }).catch(async () => expect(`the head to say "${words}", got "${await said(title)}"`, false));
   // Pressed, it is a field holding the name, chosen, as wide as what is written in it; Enter keeps what is typed.
   await named.click();
   await field.waitFor();
@@ -166,7 +166,7 @@ try {
   await page.keyboard.press('Enter');
   await field.waitFor();
   await field.fill('Nightly');
-  await page.locator('.split table.grid').click({ position: { x: 600, y: 200 } });
+  await page.mouse.click(700, 600);
   await headed('Nightly');
   await line('Nightly').waitFor();
   // Emptied, it is called its name again, as Rename… has it.
@@ -180,22 +180,22 @@ try {
   await reader.route('**/api/me', async (route) => {
     const answer = await route.fetch();
     const me = await answer.json();
-    if (me.principal) me.principal.scopes = me.principal.scopes.filter((one) => one !== 'projects:write' && one !== '*');
+    if (me.principal) me.principal.scopes = ['projects:read', 'records', 'columns', 'channels', 'inbox', 'themes', 'arranged', 'clock', 'board', 'blueprints:read'];
     await route.fulfill({ response: answer, json: me });
   });
   await reader.goto(`${url}/nephilim/builds`);
-  await reader.locator('.split .view-head h1', { hasText: 'Builds' }).waitFor();
-  expect('no name to press for whoever may not rename the table', (await reader.locator('.split .view-head h1 button, .split .view-head h1 input').count()) === 0);
+  await reader.locator('.view:not([data-away]) .split .view-head h1', { hasText: 'Builds' }).waitFor();
+  expect('no name to press for whoever may not rename the table', (await reader.locator('.view:not([data-away]) .split .view-head h1 button, .split .view-head h1 input').count()) === 0);
   await reader.context().close();
 
   // At a phone's width (a page of its own, by touch) the path and the head are inside the screen, the name whole.
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
   small.on('pageerror', (err) => problems.push(err.message));
   await small.goto(`${url}/nephilim/cast`);
-  await small.locator('.split table.grid tbody tr[data-row], .split .card-row, .split [data-row]').first().waitFor();
+  await small.locator('.view:not([data-away]) .split table.grid tbody tr[data-row], .split .card-row, .split [data-row]').first().waitFor();
   const narrow = await small.evaluate(() => {
     const box = (el) => el.getBoundingClientRect();
-    const [path, title] = [box(document.querySelector('.sametab-trail')), document.querySelector('.split .view-head h1')];
+    const [path, title] = [box(document.querySelector('.view:not([data-away]) .sametab-trail')), document.querySelector('.view:not([data-away]) .split .view-head h1')];
     return { path: { left: path.left, right: path.right }, title: { left: box(title).left, right: box(title).right, said: title.textContent.trim(), whole: title.scrollWidth <= title.clientWidth + 1 }, room: innerWidth };
   });
   expect(`the path and the head inside the screen at 390px, the head Nephilim, got ${JSON.stringify(narrow)}`, narrow.path.left >= 0 && narrow.path.right <= narrow.room && narrow.title.left >= 0 && narrow.title.right <= narrow.room && narrow.title.whole && narrow.title.said === 'Nephilim');

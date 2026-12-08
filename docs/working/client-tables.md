@@ -24,6 +24,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/sametab.tsx`, drawn over every table's tab, `Nephilim › Nephilim`). Its tab keeps `project table`, but where
   the two are one word. Its rows are counted and added in its own words (`rowWords` in `sits.ts`), but a word that would
   only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New).
+- **Its name is renamed in place in its head** (`views/tabletitle.tsx`, card 1111), as a page's title is (card 848,
+  `Title` in `pagewhere.tsx`): pressed, or Enter on it, it is a field holding the name chosen, as wide as what is
+  written in it; Enter, or leaving it (a press anywhere else, which need not take the keyboard), keeps what is
+  written, Escape leaves it as it was. It goes by Rename…'s route (`PUT`/`DELETE …/title`), emptied it is called its
+  name again, and the side panel, the tab and the drawer follow as they do a rename there. Whoever may not rename it
+  (`mayArrange`) reads it with nothing to press.
 - What a table is for, as its blueprint says (its description), is the tip of its name, and takes
   no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a

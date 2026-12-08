@@ -30,6 +30,7 @@ import { banded } from '../groups.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
 import { tableCalled } from '../called.ts';
+import { TableTitle } from './tabletitle.tsx';
 import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { TypeBehind } from './typeused.tsx';
@@ -453,7 +454,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           {/* What it is for, as its blueprint says, is said where its name is pointed at, and takes no line of the head. */}
           {!aside && (
             // Its name alone, as Notion's database title is: the project is the path above it (card 1112).
-            <h1 title={table.description || undefined}>{tableCalled(table)}</h1>
+            // Renamed in place, as a page's title is (card 1111, `tabletitle.tsx`).
+            <TableTitle project={project} table={table} />
           )}
           {(counted || rows) && (
             <span class="muted">
