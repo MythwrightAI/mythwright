@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Instance } from './api.ts';
 import type { Done } from './botdone.ts';
-import { againCommand, conductedLine, conductorActor, conductorsOf, decidedSaid, doneBy, isConductor, placeOfActor, rooted, underOf } from './conductors.ts';
+import { againCommand, conductedLine, conductorActor, conductorsOf, decidedSaid, doneBy, everyProjectRuns, isConductor, placeOfActor, rooted, underOf } from './conductors.ts';
 
 const process = (id: string, more: Partial<Instance> = {}): Instance => ({
   id,
@@ -110,4 +110,11 @@ test('what a conductor did is a line of the Log in words, each process by its id
   assert.deepEqual(conductedLine({ topic: 'instance.labelled', data: { labels: ['pipeline', 'nightly'], added: ['nightly'], removed: [] }, source: { instance: 'in_1', actor: 'user:ada' } }, called, () => 'Ada'), { what: 'Labelled', more: 'in_1: added nightly, by Ada.' });
   assert.deepEqual(conductedLine({ topic: 'instance.labelled', data: { added: [], removed: ['pipeline'] }, source: { instance: 'in_1' } }, called)?.more, 'in_1: removed pipeline.');
   assert.equal(conductedLine({ topic: 'system.started', data: {} }, called), null);
+});
+
+test('what every project runs of its own is its conductor and what keeps its runs, and nothing a person applied', () => {
+  assert.equal(everyProjectRuns('std/conductor'), true);
+  assert.equal(everyProjectRuns('std/runs-kept'), true);
+  assert.equal(everyProjectRuns('std/bot'), false);
+  assert.equal(everyProjectRuns('greeter'), false);
 });
