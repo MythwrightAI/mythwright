@@ -78,8 +78,8 @@ async fn a_card_waits_on_a_card_of_another_board_whoever_names_it_may_read_and_o
     assert_eq!(status, StatusCode::OK, "{changed}");
     assert_eq!(changed["more"]["after"], json!([theirs]));
     assert!(card(&rig, &theirs).await["more"]["blocking"].as_array().is_none_or(Vec::is_empty));
-    // Its history names the card of the other board by its id, never its title, which some who read it may not read.
-    history(&rig, &ours, &format!("Ada now waits on {theirs}")).await;
+    // Its history says nothing of the card of the other board, which some who read it may not read (card 1119).
+    history(&rig, &ours, "Ada now waits on a card of another board").await;
 
     // Added waiting on it, the same.
     let more = add(&rig, "a", "Announce the release", &[theirs.as_str()]).await;
@@ -108,14 +108,16 @@ async fn what_waits_on_a_card_from_another_board_is_read_as_it_is_asked_for_and_
     let blocked = across(&rig, &rig.token, &contract).await;
     assert_eq!(blocked["blocking"][0]["id"], json!(release), "{blocked}");
 
-    // Grace reads the release and neither other board: each is a card she may not read, and what waits on it not even
-    // by its id.
+    // Grace reads the release and neither other board: each is a card she may not read, not even by its id.
     let hers = across(&rig, &grace, &release).await;
-    assert_eq!(hers["waits_on"], json!([{ "id": contract, "hidden": true }]));
+    assert_eq!(hers["waits_on"], json!([{ "hidden": true }]));
     assert_eq!(hers["blocking"], json!([{ "hidden": true }]));
     let said = hers.to_string();
     assert!(
-        !said.contains("Sign the contract") && !said.contains("Plan the party") && !said.contains(&party),
+        !said.contains("Sign the contract")
+            && !said.contains("Plan the party")
+            && !said.contains(&party)
+            && !said.contains(&contract),
         "{said}"
     );
 
@@ -170,8 +172,8 @@ async fn a_ring_across_boards_is_refused_and_a_card_given_back_from_the_trash_le
     assert_eq!(status, StatusCode::OK, "{back}");
     assert_eq!(after(&rig, &ours).await, json!([]));
     let line = format!(
-        "Ada gave it back no longer waiting on {theirs}, which would wait on it in a ring by now ({ours} → {theirs} → \
-         {docs} → {ours})"
+        "Ada gave it back no longer waiting on a card of another board, which would wait on it in a ring by now \
+         ({ours} → a card of another board → {docs} → {ours})"
     );
     history(&rig, &ours, &line).await;
 }
@@ -247,9 +249,9 @@ async fn the_fleets_waiting_reads_a_card_of_another_board_as_one_of_its_own_and_
     // Asked whether it may begin, it waits; told the contract is done, from its own board's journal, it is free.
     let data = json!({ "card": release, "project": "a" });
     rig.node().app.journal.emit("after.asked", kernel::Source::default(), data).await.unwrap();
-    let (id, waits) = (release.clone(), format!("after {contract}, not done yet"));
+    let (id, waits) = (release.clone(), "after a card of another board, not done yet");
     let told = rig.event("card.waiting", move |event| event.data["card"] == id.as_str()).await;
-    assert_eq!(told.data["what"], waits.as_str());
+    assert_eq!(told.data["what"], waits);
     move_card(&rig, &contract, "done", None).await;
     let id = release.clone();
     rig.event("card.freed", move |event| event.data["card"] == id.as_str()).await;
@@ -270,6 +272,9 @@ async fn the_fleets_waiting_reads_a_card_of_another_board_as_one_of_its_own_and_
         )
         .await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
-    assert!(refusal(&refused).contains(&format!("{other} (a card of b's board)")), "{refused}");
-    assert!(!refusal(&refused).contains("Count the money"), "{refused}");
+    assert!(refusal(&refused).contains("waits on a card of another board, not done yet"), "{refused}");
+    assert!(
+        !refusal(&refused).contains("Count the money") && !refusal(&refused).contains(&other),
+        "{refused}"
+    );
 }

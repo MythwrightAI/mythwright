@@ -23,15 +23,18 @@ use crate::identity::Identity;
 impl Collections {
     /// What a record of `collection` named by `id` is called in a line of
     /// that collection's history: by its id where it is gone, or is of a
-    /// table kept from some who may read this one's history, or is a card
-    /// of another project's board, which some who read this one may not
-    /// read (card 1079).
-    async fn called(&self, collection: &Collection, id: &str) -> String {
-        let elsewhere = |of: &Collection| of.name == crate::board::BOARD && of.project != collection.project;
+    /// table kept from some who may read this one's history; a card of
+    /// another project's board, which some who read this one may not read,
+    /// only as that, not even by its id, which names its project (cards
+    /// 1079, 1119).
+    async fn called(&self, collection: &Collection, field: &Field, id: &str) -> String {
+        let board = collection.name == crate::board::BOARD && field.points_at() == Some(crate::board::BOARD);
+        if board && (typed::depends::carried_elsewhere(id) || !typed::depends::ours(&collection.project, id))
+        {
+            return typed::depends::ELSEWHERE.to_string();
+        }
         match self.record(id).await {
-            Ok((of, record)) if (of.reads.is_none() || of.reads == collection.reads) && !elsewhere(&of) => {
-                known_by(&of, &record)
-            }
+            Ok((of, record)) if of.reads.is_none() || of.reads == collection.reads => known_by(&of, &record),
             _ => id.to_string(),
         }
     }
@@ -47,7 +50,7 @@ impl Collections {
         let unsaid = field.unsaid.first().map(String::as_str);
         match (field.kind.as_str(), value.as_str().filter(|text| !text.is_empty())) {
             ("actor", Some(actor)) => crate::history::who(identity, &Source::actor(actor.to_string())).await,
-            ("record" | "records", Some(id)) => self.called(collection, id).await,
+            ("record" | "records", Some(id)) => self.called(collection, field, id).await,
             (kind, _) => became::word(kind, value, unsaid),
         }
     }

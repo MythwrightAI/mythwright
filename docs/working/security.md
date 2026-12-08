@@ -955,6 +955,11 @@ session. So whoever could have a command run could be the owner.
   door, a miss the one sentence, and only the asker's own sends, so the
   owner and whoever may change the table read nobody else's there, as
   they are told nobody else's `form.sent` on the stream.
+- A card's Waits on may name a card of another board (card 1079), whose
+  id names its project: something new that hands out a board's rows hands
+  them through `Collections::withheld` (`withheld_rows`, `Board::seen_by`,
+  `list_for`, `get_for`), which takes out what the reader may not read and
+  counts it (card 1119, *What a card waits on* in board.md).
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event

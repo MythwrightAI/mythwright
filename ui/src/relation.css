@@ -13,6 +13,8 @@
 .link-pick-one.gone { color: var(--faint); }
 .link-pick-name { flex: 1; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; line-height: inherit; text-align: left; }
 .link-pick-name:hover { background: none; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+/* A card of another board the person may not read: said faint, and nothing to press (card 1119). */
+.link-pick-withheld .link-pick-name, .link-pick-withheld .link-pick-name:hover { color: var(--faint); text-decoration: none; }
 .link-pick-x { flex: none; width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; color: var(--faint); }
 .link-pick-x:hover { color: var(--text); }
 .link-pick-add { width: 100%; min-width: 0; height: calc(30px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); }

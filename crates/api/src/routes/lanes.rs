@@ -153,7 +153,8 @@ async fn cards(
     who.require("board:read")?;
     let shown = Lane::of(next.sort.as_deref().unwrap_or_default())?;
     let limit = next.limit.unwrap_or(FIRST).clamp(1, MOST);
-    let cards = app.studio.board.column(&project, &column).await?;
+    let mut cards = app.studio.board.column(&project, &column).await?;
+    app.studio.board.seen_by(&project, &mut cards, &who).await?;
     let priorities = priorities(&app, &project).await;
     let rows: Vec<Laid<'_>> = cards.iter().map(laid).collect();
     let read: Window = match (next.after.as_deref(), next.at) {

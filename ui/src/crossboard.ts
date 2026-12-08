@@ -1,8 +1,8 @@
 // What a card waits on of other boards, and what of other boards waits on it (card 1079). A card's Waits on may name
 // a card of another project's board whoever names it may read; only the waiting card holds that, and what waits on a
 // card from another board is read as it is asked for (`GET /api/board/items/{id}/across`), as a page's Linked entries
-// are. A card the person may not read is said only as that: of what it waits on by its id, of what waits on it not
-// even by that. What the picker offers of other boards is read a few at a time as somebody types
+// are. A card the person may not read is said only as that, not even by its id (card 1119): what it waits on of them is
+// not in what the daemon hands them of the card, which says only how many it kept (`withheld`). What the picker offers of other boards is read a few at a time as somebody types
 // (`GET /api/board/{project}/elsewhere`). What becomes of a card freed is its board's (`freed`, `FREEDS`).
 
 import { call } from './api.ts';
@@ -19,6 +19,14 @@ export interface Across {
 
 /** What a card that is kept from whoever reads is called. */
 export const HIDDEN_CARD = 'A card you cannot read';
+
+/** What so many cards of other boards a field names and whoever reads may not read are said as: no id, no project. */
+export function withheldSaid(count: number): string {
+  return count === 1 ? 'a card you cannot read' : `${count} cards you cannot read`;
+}
+
+/** Why such a card is said so, on pointing at it. */
+export const WITHHELD_WHY = 'It is a card of another board, which you may not read';
 
 /** What a card waits on of other boards, and the cards of other boards that wait on it. */
 export interface CardAcross {

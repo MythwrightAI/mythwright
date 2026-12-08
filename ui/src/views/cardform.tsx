@@ -345,6 +345,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         stands={item.status}
         has={item.assignee}
         kept={(name) => item.more?.[name] ?? ownCell(item, name)}
+        withheld={item.withheld}
         self={item.id}
         review={review}
         omit={PROCESS}

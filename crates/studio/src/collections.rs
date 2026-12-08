@@ -904,6 +904,7 @@ impl Collections {
             updated: now,
             edited: now,
             edited_by: Some(by.actor()),
+            withheld: Default::default(),
         };
         let said = say(&record);
         crate::whole::made(&mut record, &said);

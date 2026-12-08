@@ -88,5 +88,6 @@ pub fn read(project: &str, collection: &str, fields: &[String], number: i64, tex
         updated: number_of("updated"),
         edited: kept.get("edited").and_then(Value::as_i64).unwrap_or_else(|| number_of("updated")),
         edited_by: kept.get("edited_by").and_then(Value::as_str).map(str::to_string),
+        withheld: Default::default(),
     }
 }

@@ -50,7 +50,8 @@ impl Board {
     /// `card`'s, in that card's project's journal.
     pub(crate) async fn tell_elsewhere(&self, card: &Item, waiting: &[(String, String)]) {
         for (project, id) in waiting.iter().filter(|(project, _)| *project != card.project) {
-            let data = json!({ "card": id, "project": project, "by": card.id });
+            // Not which card it was: whoever hears this may not read that board (card 1119).
+            let data = json!({ "card": id, "project": project });
             let _ = self.journal.emit("after.again", Source::actor("system"), data).await;
         }
     }
@@ -159,7 +160,8 @@ impl Board {
         for other in named(card.more.get(&pair.by)) {
             if self.collections.record_of(&board, &other).await?.is_none() {
                 waits_on.push(
-                    self.seen(&other, by).await?.unwrap_or_else(|| json!({ "id": other, "hidden": true })),
+                    // Nothing of one they may not read, not even its id (card 1119).
+                    self.seen(&other, by).await?.unwrap_or_else(|| json!({ "hidden": true })),
                 );
             }
         }

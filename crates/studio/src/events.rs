@@ -213,8 +213,7 @@ pub fn events() -> Vec<EventSpec> {
              said again, or the board came up, said by `std/cards`.",
         )
         .field("card", String, "the card to be looked at")
-        .field("project", String, "its project")
-        .maybe("by", String, "the card of another board whose move or going it is, where it is one"),
+        .field("project", String, "its project"),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
             .field("status", String, "the column it waits in")

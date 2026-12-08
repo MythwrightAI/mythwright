@@ -160,6 +160,7 @@ mod filledlarge;
 mod filledraced;
 mod forms;
 mod framed;
+mod hiddenacross;
 mod iconed;
 mod leaks;
 mod opening;

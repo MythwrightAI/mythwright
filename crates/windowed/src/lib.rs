@@ -51,6 +51,11 @@ pub struct Record {
     pub edited: i64,
     #[serde(default)]
     pub edited_by: Option<String>,
+    /// How many of the ids it names are kept from whoever it was read for,
+    /// by field: cards of another board they may not read (card 1119).
+    /// Nothing of a row read whole.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub withheld: BTreeMap<String, u64>,
 }
 
 /// A record's id. A board's cards keep the short ids they always had.
@@ -94,6 +99,7 @@ pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
         updated: row.get(8)?,
         edited: row.get::<_, Option<i64>>(9)?.unwrap_or_else(|| row.get(8).unwrap_or_default()),
         edited_by: row.get(10)?,
+        withheld: BTreeMap::new(),
     })
 }
 

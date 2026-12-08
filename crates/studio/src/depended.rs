@@ -248,14 +248,20 @@ pub(crate) fn unringed(
     }
     record.data.insert(pair.by.clone(), json!(kept));
     let ids: Vec<String> = dropped.iter().map(|(id, _)| id.clone()).collect();
-    let rings: Vec<String> = dropped.iter().map(|(_, ring)| ring.join(" → ")).collect();
+    // A card of another board is said only as that: whoever reads this one's history may not read it (card 1119).
+    let ours = |id: &String| typed::depends::ours(&record.project, id);
+    let said = |id: &String| if ours(id) { id.clone() } else { typed::depends::ELSEWHERE.to_string() };
+    let rings: Vec<String> =
+        dropped.iter().map(|(_, ring)| ring.iter().map(said).collect::<Vec<_>>().join(" → ")).collect();
+    let named: Vec<String> = ids.iter().map(said).collect();
     let changes = format!(
         "gave it back no longer waiting on {}, which would wait on it in a ring by now ({})",
-        ids.join(", "),
+        named.join(", "),
         rings.join("; ")
     );
     let data = json!({
-        "id": record.id, "project": record.project, "title": record.data.get("title"), "dropped": ids,
+        "id": record.id, "project": record.project, "title": record.data.get("title"),
+        "dropped": ids.iter().filter(|id| ours(id)).collect::<Vec<_>>(),
         kernel::became::CHANGES: changes,
     });
     Some((ids, Say::new("board.item.unringed", (Source::actor(actor), data))))

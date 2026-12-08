@@ -119,11 +119,34 @@ reviews, segments and its tables) is in `fleet.md`.
     a card from other boards is read as it is asked for
     (`Collections::waiting_elsewhere`, `Board::across`,
     `GET /api/board/items/{id}/across`), as Linked entries are; a card the
-    reader may not read is `{ "id", "hidden": true }` of what it waits on
-    and `{ "hidden": true }` of what waits on it, never a title or column.
-    The waiting card's own `after` still holds the other card's id, which
-    whoever reads the waiting card reads; the history of a move begun while
-    blocked names it as `a card of <project>'s board`, not by its title.
+    reader may not read is `{ "hidden": true }`, never its id, title or
+    column.
+  - **Nothing of a card the reader may not read** (card 1119; an id names
+    its project). Every door that hands a board's rows to somebody takes
+    out of `after` and `blocking` each card of another board they may not
+    read (as its row is read; one taken away, as its board is) and says how
+    many by field in the row's `withheld` (`studio::withheld`,
+    `Collections::withhold`, one answer asking each card once): a record
+    read, a table's records, the rows a window at a time (and `around`,
+    `ids`), the board, its lanes and a column of them, a card read, added
+    or changed, and what is counted of a view gathered by Waits on, whose
+    band of such a card is left out and counted (`withheld`). The client
+    draws each as *A card you cannot read*, with nothing to press or
+    remove (`RelationPick`'s `withheld`, `Shown`'s). A write of `after` by
+    somebody who may not read one keeps it, named once
+    (`Collections::kept_unseen`, in `Board::change`): taking one out is only
+    for whoever may read it. A history is one text for every reader, so
+    every line says a card of another board only as `a card of another
+    board` (`typed::depends::ELSEWHERE`): a change of what a card waits on
+    (`became::called`), a move begun while blocked and a move refused, a
+    ring dropped on a restore (whose `dropped` names only this board's),
+    and what a card waits for (`board.after`'s `says`, `card.waiting`;
+    its `left` names only this board's). The `was` and `now` of an event of
+    such a change carry each as `elsewhere:<n>` (`depends::unnamed`, in
+    `typed::changed::carry`), and `after.again` names only the card to be
+    looked at. Search hands no field's value; a filter by such an id
+    answers only whether a card the reader may read names it. API suite
+    `hiddenacross.rs`; client `hiddenacross.mjs`.
   - **What every card waits on** is held in memory (`studio::across`),
     read from every board the first time it is asked for, and kept by each
     write that may change it (`across::may_change`, `across::keep` in the

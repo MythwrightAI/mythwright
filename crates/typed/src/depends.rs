@@ -323,7 +323,7 @@ pub fn ring_said(ring: &[String], called: impl Fn(&str) -> String) -> String {
 /// Why a card that waits on `blockers` (each its id and what it is called)
 /// is not begun, where the board refuses it.
 pub fn refused(card: &str, blockers: &[(String, String)]) -> String {
-    let named: Vec<String> = blockers.iter().map(|(id, title)| format!("{id} ({title})")).collect();
+    let named: Vec<String> = blockers.iter().map(said).collect();
     format!(
         "{card} waits on {}, not done yet, and this board does not begin a card that is blocked: finish {} first, \
          or take {} out of what {card} waits on",
@@ -333,7 +333,57 @@ pub fn refused(card: &str, blockers: &[(String, String)]) -> String {
     )
 }
 
+/// A blocker as it is said: `id (title)`, or its words alone where it has no id to say (a card of another
+/// board, which whoever reads this may not read: card 1119).
+fn said((id, title): &(String, String)) -> String {
+    if id.is_empty() { title.clone() } else { format!("{id} ({title})") }
+}
+
 /// What an allowed move of a blocked card says it waits on, in its history.
 pub fn waits_said(blockers: &[(String, String)]) -> String {
-    blockers.iter().map(|(id, title)| format!("{id} ({title})")).collect::<Vec<_>>().join(", ")
+    blockers.iter().map(said).collect::<Vec<_>>().join(", ")
+}
+
+/// What a card of another board is said as where whoever reads it may not
+/// read that board: nothing of it, not its id, its project or its title
+/// (card 1119). A history is one text for every reader, so it says every
+/// card of another board so.
+pub const ELSEWHERE: &str = "a card of another board";
+
+/// What an event of a change carries a card of another board as, in its
+/// `was` and `now`, followed by a number: the same card the same in both,
+/// so that what came and went is still told apart.
+const CARRIED: &str = "elsewhere:";
+
+/// Whether `id` is a card of the board of `project`: its own id, which
+/// names its project, and never one of another board's.
+pub fn ours(project: &str, id: &str) -> bool {
+    windowed::is_record_id(project, crate::BOARD, id)
+}
+
+/// Whether `id` is what an event carries a card of another board as.
+pub fn carried_elsewhere(id: &str) -> bool {
+    id.starts_with(CARRIED)
+}
+
+/// `was` and `now` of an event of a change of a card of `project`'s board,
+/// with every card of another board that `fields` name said only as
+/// `elsewhere:<n>`: whoever hears it may not read that board (card 1119).
+pub fn unnamed(project: &str, fields: &[&str], was: &mut Map<String, Value>, now: &mut Map<String, Value>) {
+    let mut numbered: Vec<String> = Vec::new();
+    for held in [was, now] {
+        for field in fields {
+            let Some(Value::Array(ids)) = held.get_mut(*field) else { continue };
+            for id in ids.iter_mut() {
+                let Some(theirs) = id.as_str().filter(|one| !ours(project, one)).map(str::to_string) else {
+                    continue;
+                };
+                let at = numbered.iter().position(|one| *one == theirs).unwrap_or_else(|| {
+                    numbered.push(theirs);
+                    numbered.len() - 1
+                });
+                *id = Value::String(format!("{CARRIED}{}", at + 1));
+            }
+        }
+    }
 }

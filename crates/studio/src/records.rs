@@ -701,8 +701,9 @@ impl Records {
             by.require("records:read")?;
         }
         // A card is the board's to show, as it is the board's to change.
-        let (collection, record) = self.collections.record(id).await?;
+        let (collection, mut record) = self.collections.record(id).await?;
         collection.may_read_row(&record.id, &record.data, by)?;
+        self.collections.withheld(&collection, std::slice::from_mut(&mut record), by).await?;
         Ok(record)
     }
 
@@ -721,7 +722,9 @@ impl Records {
         }
         let collection = self.collections.get(project, table).await?;
         collection.may_read(by)?;
-        self.collections.naming(&collection, field, id).await
+        let mut records = self.collections.naming(&collection, field, id).await?;
+        self.collections.withheld(&collection, &mut records, by).await?;
+        Ok(records)
     }
 
     /// At most `most` rows of a project's table, for whoever may read it, one of whose texts is `value` word for word
@@ -743,6 +746,7 @@ impl Records {
             collection.may_read_row(&record.id, &record.data, by).is_ok()
                 && by.opens.row_opened(&collection.project, &collection.name, &record.data)
         });
+        self.collections.withheld(&collection, &mut records, by).await?;
         Ok(records)
     }
 
@@ -756,6 +760,7 @@ impl Records {
         let mut records = self.collections.records(&collection).await?;
         // A page by its place (decision 0012, D5).
         records.retain(|record| by.opens.row_opened(&collection.project, &collection.name, &record.data));
+        self.collections.withheld(&collection, &mut records, by).await?;
         Ok(records)
     }
 

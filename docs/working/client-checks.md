@@ -629,6 +629,11 @@ part of itself; that one is not run alone.
   form, by its title listed in the picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on
   that opening the card with a way back, and the press doing the same; the empty review
   fields, in its Stages tab, saying what applies, the column's or by default.
+- `hiddenacross.mjs`: a card waiting on a card of another board that whoever reads it may not read (card 1119), at 1280
+  and 390 wide: Grace, given Shop alone, opens Shop's card waiting on Office's card and Shop's other; its Waits on lists
+  Shop's by its title and the other as "A card you cannot read", with nothing to press or remove and nothing of it in
+  the drawer, within the screen; she takes Shop's card out and saves, and Office's card is still waited on as the
+  terminal reads it.
 - `waitsacross.mjs`: a card waiting on a card of another project's board (card 1079), at 1280 and 390 wide: Shop's
   card's Waits on offers Office's card as part of its title is typed, with its project beside it; chosen and saved, the
   card waits on it as the terminal reads it, and opened again lists it by its title with its project beside it, within

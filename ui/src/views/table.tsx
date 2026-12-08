@@ -37,6 +37,7 @@ import { optionLabel, optionTitle } from '../described.ts';
 import type { Hue } from '../hues.ts';
 import { dayWritten } from '../days.ts';
 import { DayPick } from './daypick.tsx';
+import { WITHHELD_WHY, withheldSaid } from '../crossboard.ts';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -89,8 +90,8 @@ export interface Rows {
 }
 
 /** What is in a cell, as it is read. */
-export function Shown({ field, value, people, others }: { field: Field; value: unknown; people: Person[]; others?: Named }) {
-  if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+export function Shown({ field, value, people, others, withheld = 0 }: { field: Field; value: unknown; people: Person[]; others?: Named; withheld?: number }) {
+  if (withheld === 0 && (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0))) return null;
   // A moment every row has: how long ago, in the reader's words, and exactly when on pointing at it, in their zone.
   if (field.kind === 'time') return <When at={Number(value)} />;
   const pages = namesPages(field);
@@ -121,6 +122,12 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
               <NamedWords one={one} pages={pages} />
             </span>
           ),
+        )}
+        {/* Cards of other boards kept from whoever reads, only counted (card 1119). */}
+        {withheld > 0 && (
+          <span class="tag cell-names faint" title={WITHHELD_WHY}>
+            {withheldSaid(withheld)}
+          </span>
         )}
       </span>
     );
@@ -160,7 +167,7 @@ function ownZone(field: Field, written: string): string {
 
 
 /** A cell being changed: by what its field is. It says what it was changed to, or that it was left. */
-export function Editing({ project, field, value, people, others, self, onHue, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onHue?: (option: string, hue: Hue | null) => void; onDone: (next?: unknown) => void }) {
+export function Editing({ project, field, value, people, others, self, withheld, onHue, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; withheld?: number; onHue?: (option: string, hue: Hue | null) => void; onDone: (next?: unknown) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // Whichever comes first, Enter or the caret leaving, is the answer.
   const answered = useRef(false);
@@ -262,6 +269,7 @@ export function Editing({ project, field, value, people, others, self, onHue, on
           value={value}
           others={others ?? {}}
           self={self}
+          withheld={withheld}
           label={heading(field)}
           focused
           onChange={(next) => {
@@ -306,7 +314,7 @@ export function Editing({ project, field, value, people, others, self, onHue, on
  * is pressed and then left, this stays open among the others until the
  * form is saved, and says each change as it is made.
  */
-export function FieldInput({ project, field, value, people, others, self, placeholder, says, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; placeholder?: string; says?: string; onChange: (next: unknown) => void }) {
+export function FieldInput({ project, field, value, people, others, self, withheld, placeholder, says, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; withheld?: number; placeholder?: string; says?: string; onChange: (next: unknown) => void }) {
   const name = heading(field);
   // A line under it saying what it does, where whoever draws it says one.
   const note = says ? <span class="field-says faint">{says}</span> : null;
@@ -335,7 +343,7 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     return (
       <div class="field-many field-relation">
         <span>{name}</span>
-        <RelationPick project={project ?? ''} field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
+        <RelationPick project={project ?? ''} field={field} value={value} others={others ?? {}} self={self} withheld={withheld} label={name} placeholder={placeholder} onChange={onChange} />
         {note}
       </div>
     );
@@ -447,7 +455,7 @@ function Aside({ fields, row, people, others, tinted }: { fields: Field[]; row: 
     <>
       {asideOf(fields)
         .map((field) => {
-          const shown = <Shown key={field.name} field={field} value={row.data[field.name]} people={people} others={others} />;
+          const shown = <Shown key={field.name} field={field} value={row.data[field.name]} people={people} others={others} withheld={row.withheld?.[field.name]} />;
           // A cell a rule colours is coloured where the line or card shows it (`tinting.ts`).
           const cell = tinted?.cells[field.name];
           return cell ? (

@@ -52,7 +52,13 @@ pub fn carry(
         let before = was.get(name).unwrap_or(&Value::Null);
         Some((name.as_str(), field.kind.as_str(), before, holds.get(name).unwrap_or(&Value::Null)))
     });
-    if let Some((was, now)) = became::carried(cells) {
+    if let Some((mut was, mut now)) = became::carried(cells) {
+        // A card of another board is carried as nothing of it: whoever hears this may not read it (card 1119).
+        if let Some(pair) =
+            crate::depends::pair(&collection.fields).filter(|_| collection.name == crate::BOARD)
+        {
+            crate::depends::unnamed(&collection.project, &[&pair.by, &pair.blocking], &mut was, &mut now);
+        }
         said[WAS] = Value::Object(was);
         said[NOW] = Value::Object(now);
     }

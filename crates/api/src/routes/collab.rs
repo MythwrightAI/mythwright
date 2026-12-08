@@ -481,7 +481,7 @@ async fn board(
     app.analytics.viewed(&who, &project, studio::board::BOARD, None).await;
     let columns = app.studio.board.columns(&project).await?;
     let colours = super::kinds::coloured(app.studio.board.colours(&project).await?);
-    let items = app.studio.board.list(&project).await?;
+    let items = app.studio.board.list_for(&project, &who).await?;
     if firsts.asked() {
         let mut answer = super::lanes::firsts(&app, &project, &columns, items, &firsts).await?;
         (answer["project"], answer["columns"], answer["colours"]) = (json!(project), json!(columns), colours);
@@ -494,7 +494,7 @@ async fn board(
 /// hand reads of a card it heard was changed, in place of the board.
 async fn item_get(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("board:read")?;
-    Ok(Json(json!(app.studio.board.get(&id).await?)))
+    Ok(Json(json!(app.studio.board.get_for(&id, &who).await?)))
 }
 
 async fn item_add(
@@ -515,7 +515,8 @@ async fn item_add(
     // Added with a key somebody made, it is the key that added it, as it
     // is the key that moves one: what follows may rest on what whoever
     // did it holds.
-    Ok(Json(json!(app.studio.board.add_said(&project, card, &who, &actor).await?)))
+    let made = app.studio.board.add_said(&project, card, &who, &actor).await?;
+    Ok(Json(json!(app.studio.board.seen_one(made, &who).await?)))
 }
 
 /// Changes a card: its content, its column (with a `note`, what is said as
@@ -619,7 +620,7 @@ async fn item_change(
         // what follows a move may rest on what the mover holds.
         item = app.studio.board.move_said(&id, status, (before, note, give), &who, &actor).await?;
     }
-    Ok(Json(json!(item)))
+    Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)))
 }
 
 /// Presses something a card's column offers on it, or takes a press back

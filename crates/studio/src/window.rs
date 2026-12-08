@@ -537,7 +537,11 @@ impl Records {
     /// A window of a table, for whoever may read its records.
     pub async fn window(&self, project: &str, table: &str, asked: &Asked, by: &Principal) -> Result<Answer> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window(&table, asked, by).await
+        let mut answer = self.collections.window(&table, asked, by).await?;
+        // Each row as whoever asks is handed it (card 1119).
+        let around = answer.around.as_mut().and_then(|around| around.get_mut("row"));
+        self.collections.withheld_rows(&table, answer.rows.iter_mut().chain(around), by).await?;
+        Ok(answer)
     }
 
     /// Each of `ids` as a view of a table shows it.
@@ -550,7 +554,10 @@ impl Records {
         by: &Principal,
     ) -> Result<Vec<Value>> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window_ids(&table, asked, ids, by).await
+        let mut found = self.collections.window_ids(&table, asked, ids, by).await?;
+        let rows = found.iter_mut().filter_map(|one| one.get_mut("row")).filter(|row| row.is_object());
+        self.collections.withheld_rows(&table, rows, by).await?;
+        Ok(found)
     }
 
     /// What is counted of a view of a table.
@@ -563,7 +570,9 @@ impl Records {
         by: &Principal,
     ) -> Result<Value> {
         let table = self.readable(project, table, by).await?;
-        self.collections.counted_rows(&table, asked, figures, by).await
+        let mut counted = self.collections.counted_rows(&table, asked, figures, by).await?;
+        self.collections.withheld_bands(&table, &mut counted, by).await?;
+        Ok(counted)
     }
 
     /// The table `table` of `project`, where `by` may read it: as every read of its rows asks, and as a live view of

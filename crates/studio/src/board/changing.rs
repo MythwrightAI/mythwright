@@ -189,6 +189,8 @@ impl Board {
                 return Err(Error::invalid(own_among(&name, "changed", how)));
             }
             let kept = if policy { had.get(&name) } else { card.more.get(&name) }.unwrap_or(&Value::Null);
+            // What waits on cards of other boards keeps those its writer never saw (card 1119).
+            let value = self.collections.kept_unseen(&board, &name, (kept, value), by).await?;
             if !same(kept, &value) {
                 held.insert(name.clone(), kept.clone());
                 card.more.insert(name.clone(), value);
