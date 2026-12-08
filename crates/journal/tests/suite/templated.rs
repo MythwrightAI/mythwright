@@ -184,6 +184,11 @@ async fn a_database_that_is_not_made_for_a_test_is_made_by_its_steps_whatever_wa
 
 #[tokio::test]
 async fn a_projects_journal_made_for_a_test_is_a_copy_once_one_was_made_for_a_project_before() {
+    if journal::apart() == Some(false) {
+        // Played with every project kept in the factory's own journal, a
+        // project has no journal of its own to make.
+        return;
+    }
     let clock: Arc<dyn Clock> = Arc::new(ManualClock::new());
     let dir = scratch("templated-projects");
     let mut copied = Vec::new();
@@ -201,11 +206,6 @@ async fn a_projects_journal_made_for_a_test_is_a_copy_once_one_was_made_for_a_pr
         for db in factory.dbs() {
             db.close();
         }
-    }
-    if journal::apart() == Some(false) {
-        // Played with every project kept in the factory's own journal, a
-        // project has no journal of its own to make.
-        return;
     }
     assert!(!copied[0].0 && copied[1].0, "the second project's journal is a copy of the first's");
     // What it is called is written in it after it was made, as in the first.
