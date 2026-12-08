@@ -45,6 +45,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { between, mark, renderers } from './machine.mjs';
 import { sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
@@ -263,9 +264,13 @@ try {
   await page.waitForFunction(() => window.__changes >= 5);
   const readsBefore = await wholeReadsNow();
   const changesBefore = await page.evaluate(() => window.__changes);
+  // The page's renderers, whose waiting for a processor says whether a stretch was the machine's (`machine.mjs`).
+  const pages = await renderers();
+  const machineAtRest = await mark(pages);
   await watch();
   await page.waitForFunction((from) => window.__changes >= from + 30, changesBefore, { timeout: 20_000 });
   const rest = await watched();
+  rest.machine = between(machineAtRest, await mark(pages));
   const changed = (await page.evaluate(() => window.__changes)) - changesBefore;
   const reads = (await wholeReadsNow()) - readsBefore;
   console.log(`at rest, ${changed} changes of cards: ${framesSaid(rest)}; the whole board read ${reads} times`);
@@ -302,8 +307,10 @@ try {
   // Cards of the first column and of Done that are in sight, each pressed once, after one pressed first: the first
   // card opened on a page reads the form's code, which is said apart.
   const inSight = async (name, many) => (await column(name).locator('[data-card]').evaluateAll((all) => all.map((one) => one.dataset.card))).slice(0, many);
+  const machinePressing = await mark(pages);
   const firstPress = await clickToDrawer((await inSight(first, 6))[5]);
   for (const id of [...(await inSight(first, 4)), ...(await inSight(last, 4))]) pressed.push(await clickToDrawer(id));
+  const pressing = between(machinePressing, await mark(pages));
   await page.locator('.drawer .drawer-fold').click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
   const sorted = [...pressed].sort((a, b) => a - b);
@@ -319,6 +326,7 @@ try {
     await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
     await cdp.send('Profiler.start');
   }
+  const machineCarrying = await mark(pages);
   await watch();
   await page.mouse.down();
   await page.mouse.move(onto.x + onto.width / 2, onto.y + 60, { steps: 40 });
@@ -330,21 +338,31 @@ try {
   await page.mouse.up();
   await column(last).locator(`[data-card="${carried}"]`).waitFor({ state: 'attached' });
   const letGo = await watched();
+  drag.machine = letGo.machine = between(machineCarrying, await mark(pages));
   if (process.env.PROFILE) await writeFile(process.env.PROFILE, JSON.stringify((await cdp.send('Profiler.stop')).profile));
   console.log(`a card carried onto Done: ${framesSaid(drag)}; let go there: ${framesSaid(letGo)}`);
   await heap('after a card was carried');
   await stop();
 
   if (!MEASURE) {
+    // Each of these is time as the machine gives it, and is held where its stretch was quiet (`machine.mjs`); on a busy
+    // machine (a walk beside a train's builds had a press take 119 ms) it is said with why (card 986). What the page did
+    // is held by what it is: the board never read whole for a change of one card, and every card in sight drawn at every
+    // frame (below).
     const problemsOf = [];
+    const timed = (said, ok, machine) => {
+      if (ok) return;
+      if (machine.quiet) problemsOf.push(said);
+      else console.log(`over: expected ${said}; ${machine.said}`);
+    };
     const middle = sorted[Math.floor(sorted.length / 2)];
-    if (middle > CLICK) problemsOf.push(`a press on a card to its drawer within ${CLICK} ms in the middle, it took ${middle} ms`);
-    if (sorted.at(-1) > 2 * CLICK) problemsOf.push(`every press on a card to its drawer within ${2 * CLICK} ms, the slowest took ${sorted.at(-1)} ms`);
-    if (firstPress > 3 * CLICK) problemsOf.push(`the first press on a card, which reads the form's code, within ${3 * CLICK} ms, it took ${firstPress} ms`);
-    if (letGo.slowest > 2 * FRAME) problemsOf.push(`a card let go on Done taken in within a frame of ${2 * FRAME} ms, the slowest took ${letGo.slowest} ms`);
+    timed(`a press on a card to its drawer within ${CLICK} ms in the middle, it took ${middle} ms`, middle <= CLICK, pressing);
+    timed(`every press on a card to its drawer within ${2 * CLICK} ms, the slowest took ${sorted.at(-1)} ms`, sorted.at(-1) <= 2 * CLICK, pressing);
+    timed(`the first press on a card, which reads the form's code, within ${3 * CLICK} ms, it took ${firstPress} ms`, firstPress <= 3 * CLICK, pressing);
+    timed(`a card let go on Done taken in within a frame of ${2 * FRAME} ms, the slowest took ${letGo.slowest} ms`, letGo.slowest <= 2 * FRAME, letGo.machine);
     for (const [what, cost] of [['at rest', rest], ['while a card is carried', drag]]) {
-      if (cost.slowest > FRAME) problemsOf.push(`no frame over ${FRAME} ms ${what}, the slowest took ${cost.slowest} ms`);
-      if (cost.over50 > 2) problemsOf.push(`at most two frames over 50 ms ${what}, ${cost.over50} were`);
+      timed(`no frame over ${FRAME} ms ${what}, the slowest took ${cost.slowest} ms`, cost.slowest <= FRAME, cost.machine);
+      timed(`at most two frames over 50 ms ${what}, ${cost.over50} were`, cost.over50 <= 2, cost.machine);
     }
     if (reads > 0) problemsOf.push(`the board not read whole for a change of one card, it was read ${reads} times`);
     expect(problemsOf.join('; '), problemsOf.length === 0);

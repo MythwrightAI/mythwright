@@ -759,6 +759,8 @@ part of itself; that one is not run alone.
   as the pointer moves, the row under it lit the next frame; at rest anywhere, at the end, after
   End and Home from a cell, sorted, in bands (folded and opened), a cell changed in place and a
   card opened by its row's Open; and the same cards as a list and as a gallery, to the same budget.
+  Its frames, longest tasks and times laid out are held where the machine was quiet (`machine.mjs`) and on a busy
+  machine said with why; bare bands, the table drawn again, layouts and the row lit the frame after are held always (card 986).
 - `hovering.mjs`: the board's table of three hundred cards crossed by the pointer one row a frame,
   with the factory quiet and with ten things a second happening in it (cards moved, messages
   posted), the browser four times slower: every row lit at the frame after the pointer got there;
@@ -858,6 +860,9 @@ part of itself; that one is not run alone.
   title laid out, no stretch of the list in sight without its card). What it keeps is bounded
   (frame times in a buffer that does not grow, at most twenty changes on their way, its process
   and the page's script under 2 GB), and it says the peak memory of each process under it.
+  Its times (a press to the drawer, frames at rest, carried and let go) are held where the machine was quiet
+  (`machine.mjs`) and on a busy machine said with why; the board not read whole and every card in sight drawn are held
+  always (card 986).
 - `beside.mjs`: tables that sit beside a board, opened from its Details, column marks and their
   menus; a stage's row changed in place from a column's menu (card 1131), an action's switches kept as they are
   turned and laid in the properties' value column, and the agents' row with a heading over each group of its
@@ -1275,6 +1280,8 @@ part of itself; that one is not run alone.
   (the frame it is taken hold in, where the page puts itself in its held state, said and not held:
   it measures the machine's load), and dragged slowed eight times (`SLOWED=<n>`), the panel's edge
   at the pointer at every frame; runs `toolsslid.mjs`, `toolscard.mjs`.
+  The drag's pace is held where the machine was quiet (`machine.mjs`) and on a busy machine said with why; the channel
+  not drawn again and the panel following the edge are held always (card 986).
 - `toolsback.mjs`: the back line of the Tools panel and of the drawer: a card's Comments scrolled,
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
   waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
