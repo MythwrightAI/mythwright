@@ -14,7 +14,9 @@
 //! site published and served live ([`sites`]); what a search finds by
 //! what it is called, as its asker may read it ([`named`]); where a
 //! node listens, and waiting for its address to be let go of
-//! ([`listening`]); what may change anything held while the daemon takes
+//! ([`listening`]); what a start answers while a copy of another factory
+//! is put in place for it ([`arriving`]), and being asked to stop
+//! ([`asked`]); what may change anything held while the daemon takes
 //! up what it was doing ([`resuming`]), a board's rules as the column
 //! menu shows them ([`rules`]), and a daemon asked to stop once what it
 //! has in hand is done ([`drain`]); and the
@@ -35,6 +37,8 @@
 //! what is here, and adds what is registered here where it always was
 //! ([`register`]).
 
+pub mod arriving;
+pub mod asked;
 pub mod attachments;
 pub mod carried;
 mod cleared;

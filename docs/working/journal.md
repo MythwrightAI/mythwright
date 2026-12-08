@@ -467,6 +467,24 @@ each point and restarted, then compared with a run never stopped.
   copy, and each read is released when its file is done.
 - In a copy, turns in hand are ended, and nothing is in hand in a factory
   started from it.
+- A copy is put away by `journal::copy::seal`: written out once more beside
+  itself without the pages nobody uses (`VACUUM INTO`) and moved into place,
+  one write of the file. Never a `VACUUM` in place: with a copy's rollback
+  journal that wrote the file three times over, and a start from a copy whose
+  project journal had grown to 15 GB of kept runs wrote 40 GB in ten minutes
+  without answering (2026-12-07). On arrival a journal is sealed only where
+  something was taken out of it on the way or it has an unused page
+  (`journal::copy::put_away`); one put away as the snapshot was made is left
+  as it came. What a copy's connection takes out is written over as it goes
+  (`secure_delete`). The API suite's `arriving.rs` holds a start from a copy
+  with a large project journal to writing about what the copy holds
+  (`Arrived::wrote`, what the thread putting it in place wrote, on Linux).
+- While a copy is put in place there is no database to answer from: the
+  node listens first and answers every request at once, 503 with how far it
+  has come (`served::arriving`, `arrival::Plan::how_far`), and a start asked
+  to stop meanwhile (`Config::asked_to_stop`, set by `serve` on a signal)
+  stops between pieces of what it copies; starting from the same copy again
+  finishes it.
 
 ## The database thread
 

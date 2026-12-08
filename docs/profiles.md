@@ -272,6 +272,18 @@ with a sentence saying what to do instead:
 - from a folder that is not a snapshot, or from one made by a newer version
   than the one starting.
 
+The copy is put in place before the new factory is one: its database and
+journals are copied, what does not travel is taken out of them again, and a
+journal nothing had to be taken out of is left as it came, so each file is
+written about once (a copy of a factory whose journals have grown to fifteen
+gigabytes is fifteen gigabytes written, and minutes of copying). Where its
+databases are a gigabyte or more, `up` says so in a line of its own before
+it begins. Meanwhile it listens at its address and answers every request at
+once, refused as unavailable with how far it has come (`mw --profile dev2
+status` prints it); asked to stop (Ctrl-C, or the signal a system sends) it
+stops where it is, and the folder holds no factory until it is started from
+the same copy again, which finishes it.
+
 Once it has started, the new factory is a factory like any other, and is
 started from then on with `mw up --profile dev2`. It says what it was started
 from to whoever started it, and once in its own journal (`system.copied`);

@@ -24,8 +24,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::client::{Client, Unanswered, encode};
-use crate::serve::Asked;
 use crate::work::{plain, text};
+use served::asked::Asked;
 
 /// How long the stream may say nothing before it is taken for lost: the
 /// daemon says it is still there every twenty seconds, and a connection

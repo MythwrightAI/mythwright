@@ -635,6 +635,7 @@ dependencies = [
  "rustix",
  "search",
  "serde_json",
+ "served",
  "settings",
  "sha2 0.11.1",
  "tokio",
