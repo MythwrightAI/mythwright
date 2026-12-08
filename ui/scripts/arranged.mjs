@@ -114,7 +114,7 @@ try {
       await page.locator('.view-head h1', { hasText: 'Shop board' }).waitFor();
       await detailLine(page, new RegExp(`^${name}`));
       await drawerAtRest(page).getByRole('button', { name: 'Open as a tab', exact: true }).click();
-      await page.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, level: 1 }).waitFor();
+      await page.getByRole('heading', { name, exact: true, level: 1 }).waitFor();
     },
   });
   const agents = shown('Team');
@@ -123,7 +123,7 @@ try {
   const table = page.locator('table.grid');
   await table.locator('tr[data-row="shop-agents-3"]').waitFor();
   const head = (await page.locator('.view-head h1').innerText()).trim();
-  expect(`the page to be the project's team, got ${head}`, head === 'Shop Team');
+  expect(`the page to be the project's team, got ${head}`, head === 'Team');
   const cell = (label) => table.getByRole('button', { name: label, exact: true });
   const words = async (label) => (await cell(label).innerText()).trim();
   expect(`the fleet to start with one who works and nobody who reviews, got ${await words('Count of worker')} and ${await words('Count of reviewer')}`, (await words('Count of worker')) === '1' && (await words('Count of reviewer')) === '0');
@@ -256,16 +256,20 @@ try {
   expect(`the new agent to be one of those who review, got ${await becomes('reviewer')}`, (await becomes('reviewer')) === 'reviewer');
   await page.screenshot({ path: `${out}/arranged-3-added.png` });
 
-  // A row is read whole in the drawer and changed there, written when it
-  // is saved and not a letter at a time: the fleet follows what was saved.
+  // A row is read whole in the drawer and changed there in place (card
+  // 1131), kept as it is left and not a letter at a time: the fleet
+  // follows what was kept.
   await table.locator('tr[data-row="shop-agents-4"]').hover();
   await table.getByRole('button', { name: 'Open second', exact: true }).click();
   const whole = drawerAtRest(page);
+  await whole.getByRole('button', { name: /^Count: / }).click();
   await whole.getByLabel('Count', { exact: true }).fill('2');
   await page.waitForTimeout(300);
-  expect(`nothing to be written before it is saved, got ${(await active()).join(', ')}`, !(await active()).includes('shop-second-2'));
-  await whole.getByRole('button', { name: 'Save', exact: true }).click();
-  await until('the row to be two agents once it is saved', (names) => names.includes('shop-second-2'));
+  expect(`nothing to be written while it is typed, got ${(await active()).join(', ')}`, !(await active()).includes('shop-second-2'));
+  await whole.getByLabel('Count', { exact: true }).press('Enter');
+  await until('the row to be two agents once it is kept', (names) => names.includes('shop-second-2'));
+  await page.keyboard.press('Escape');
+  await whole.waitFor({ state: 'detached' });
 
   // And taken away there: its agents leave. What opens a row is shown
   // when the pointer is on the row.

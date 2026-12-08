@@ -162,7 +162,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Builds', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   };
   const chart = (page) => page.locator('.table-main .chart-layout');
   const plot = (page) => chart(page).locator('.chart-plot');
@@ -359,7 +359,7 @@ try {
   expect(`the draft to hold both axes, got ${JSON.stringify(draft)}`, typeof draft.y_from === 'number' && typeof draft.y_to === 'number' && /^2026-11-2\dT\d\d:\d\d$|^2026-11-2\d$/.test(draft.x_from) && typeof draft.x_to === 'string');
   expect(`the kept axis ruled as the zoom was, got ${(await yTicks(page)).join(', ')} (zoomed ${kept.join(', ')})`, (await yTicks(page)).length >= 2);
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await plot(page).locator('xpath=self::*[@data-held]').waitFor();
   expect(`still held after the page is read again, got ${await head(page).innerText()}`, (await head(page).innerText()).startsWith('Held:'));
   await page.screenshot({ path: `${out}/chartzoom-3-held-${scheme}.png` });

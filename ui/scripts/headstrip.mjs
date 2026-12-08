@@ -141,7 +141,7 @@ try {
     if (await twist.count()) await twist.click();
     for (const [table, heads] of [['Test-runs', 1], ['Grouped', 2]]) {
       await nav.locator('[data-project="shop"]').getByRole('button', { name: table, exact: true }).first().click();
-      await page.getByRole('heading', { name: `Shop ${table.toLowerCase()}`, level: 1 }).waitFor();
+      await page.getByRole('heading', { name: table, exact: true, level: 1 }).waitFor();
       await page.locator('table.grid tbody tr[data-row]').first().waitFor();
       for (const density of ['0.8', '1', '1.25']) {
         /** The table scrolled to `top` once it is drawn there: its boxes, and what of its rows is at a point above its heads' foot. */

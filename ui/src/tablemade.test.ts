@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { applied, LAYOUTS, slugOf, tableNamed } from './tablemade.ts';
+import { applied, slugOf, tableNamed } from './tablemade.ts';
 
 test('a name comes to what the daemon makes of it', () => {
   assert.equal(slugOf('Reading list'), 'reading-list');
@@ -22,29 +22,22 @@ test('a name the project has a table of, or one with nothing to call it by, is r
   assert.ok('wrong' in tableNamed('x'.repeat(200), [], 'Shop'));
 });
 
-test('it is applied as std/table under its key, with the layout and only an environment that was chosen', () => {
+test('it is applied as std/table under its key, as a table, with only an environment that was chosen (card 1087)', () => {
   const named = { name: 'reading', title: 'Reading', key: 'table-reading' };
-  assert.deepEqual(applied('shop', named, 'list', null), {
+  assert.deepEqual(applied('shop', named, null), {
     blueprint: 'std/table',
     project: 'shop',
     key: 'table-reading',
-    params: { name: 'reading', title: 'Reading', layout: 'list' },
+    params: { name: 'reading', title: 'Reading', layout: 'table' },
     force: true,
     wait: true,
   });
-  assert.equal(applied('shop', named, 'table', 'prod').environment, 'prod');
-  assert.deepEqual(
-    LAYOUTS.map((one) => one.kind),
-    ['table', 'list', 'gallery'],
-  );
+  assert.equal(applied('shop', named, 'prod').environment, 'prod');
 });
 
-test('what may be chosen is what std/table says it takes, in its order', () => {
+test('a table is made as one of the layouts std/table takes', () => {
   const text = readFileSync(new URL('../../behaviours/std/table.js', import.meta.url), 'utf8');
   const said = /name: "layout"[^\n]*first laid out: ([^.]*)\./.exec(text)?.[1];
   const taken = said?.split(/, | or /).map((one) => one.trim());
-  assert.deepEqual(
-    LAYOUTS.map((one) => one.kind),
-    taken,
-  );
+  assert.ok(taken?.includes(applied('shop', { name: 'a', title: '', key: 'table-a' }, null).params.layout));
 });

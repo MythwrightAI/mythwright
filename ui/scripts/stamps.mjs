@@ -130,7 +130,7 @@ try {
 
   // ---- the notes: offered the four, and shown them
   await show('notes');
-  await page.getByRole('heading', { name: 'Shop notes', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Notes', level: 1 }).waitFor();
   await page.locator('tr[data-row="shop-notes-3"]').waitFor();
   expect(`no column of the four before the view says so, got ${(await heads()).join(' ')}`, !(await heads()).some((one) => /Created|Last edited/.test(one)));
   // Which columns the view shows is Property visibility in its Tools panel: the head has no button for its layout.

@@ -241,7 +241,7 @@ function Details({ now }: { now: TopicLive }) {
           {now.document?.of && propsOf(now.document.of.library.fields).length > 0 && (
             <>
               <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />
-              <NamedLines project={now.document.project} record={now.document.of.record} inList />
+              <NamedLines project={now.document.project} record={now.document.of.record} />
             </>
           )}
         </dl>

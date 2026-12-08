@@ -19,6 +19,21 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   opened there from that one's page, and one row of any table is opened into its form from
   wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
   buttons for what a tab's page has in its panel (Tables, Layout).
+- **Its head says its name alone** (`tableCalled`), as Notion's database title does, never its project's before it
+  (card 1112, the owner: "nephilim nephilim · 1 nephilim"); the project is the path above it (`Trail` in
+  `views/sametab.tsx`, `Nephilim › Nephilim`), a short line at the top of the table's page, the Tools panel standing
+  beside both from the top (`trail` of `RecordsView`; a table shown in another's place keeps the path the frame draws). Its tab keeps `project table`, but where
+  the two are one word. Its rows are counted and added in its own words (`rowWords` in `sits.ts`), but a word that would
+  only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New).
+- **Its name is renamed in place in its head** (`views/tabletitle.tsx`, card 1111), as a page's title is (card 848,
+  `Title` in `pagewhere.tsx`): pressed, or Enter on it, it is a field holding the name chosen, as wide as what is
+  written in it; Enter, or leaving it (a press anywhere else, which need not take the keyboard), keeps what is
+  written, Escape leaves it as it was. It goes by Rename…'s route (`PUT`/`DELETE …/title`), emptied it is called its
+  name again, and the side panel, the tab and the drawer follow as they do a rename there. Whoever may not rename it
+  (`mayArrange`) reads it with nothing to press.
+- **On a card** (`.panel`, as Activity's Processes is) the line drawn over a table's head where what scrolls begins and
+  the room at its right edge are the card's ground (`--grid-ground`, card 1102), never the page's darker one: that
+  ground once showed as a stray dark line at the card's left edge where its table began.
 - What a table is for, as its blueprint says (its description), is the tip of its name, and takes
   no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
@@ -71,11 +86,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   for everyone** for whoever may change the table (`mayChoose`), which writes the view as any save
   does. Somebody who only reads the table keeps their own changes from the layout panel and the view
   row, with no Save; the column menu's view lines stay with whoever may save a view.
-  It stands at the right end of the view's row of tools (`end` of `TuneRow`), its words over its
-  buttons, drawn over the row's own room so that the chips and the table under it never move as it
-  comes and goes; where the row has no room for it beside its own (the Tools panel open, a phone) it
-  measures so and is a line of its own under the row (`view-drafted-under`). A filter's chips coming
-  under the row move the table, which is what the reader asked for.
+  It stands at the right end of the view's row of tools (`end` of `TuneRow`), just before New and the Layout gear,
+  one quiet line (card 1113, the owner: "right side buttons look weird and jumbled"): the lock, its words, Reset and
+  Save for everyone as quiet buttons, the row's one orange button being New. It is drawn over the row's own room so
+  that the chips and the table under it never move as it comes and goes; where the row has no room for that line
+  beside its own (the Tools panel open on a narrow window, a phone) it measures so and folds into a … with the lock
+  just before New (`view-drafted-folded`), whose menu says the same and offers Reset and Save for everyone: nothing of
+  the row wraps. A filter's chips coming under the row move the table, which is what the reader asked for.
 - The view menu says once, at its foot, who sees the view (`whoSees`), and that private is private
   from the factory's other people, not from whoever runs the machine.
 - One model: the board's filter and sort are a draft like any other (`board.chosen`, kept by the tab,
@@ -439,7 +456,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Client: one function (`banded` in `ui/src/groups.ts`, with cases): the field a record is known
   by first, ungrouped fields as before, then each group in order; a group with nothing visible
   is no band. `TableLayout` draws a band of headings over the heads (two sticky rows, a divider
-  where a group begins), and a row's form has a section per heading (`Whole` in
+  where a group begins), and a row's properties have a heading per group (`PropLines` in
   `views/records.tsx`). A table without groups is drawn as before.
 - **Nothing of a row shows over the heads** (`headstrip.mjs`). The heads stick at the top of what
   scrolls (`.grid-scroll`), which has no room of its own above them. That top is often a part of a
@@ -663,7 +680,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **It is one list, Settings, with no tabs** (card 724, after Notion's view settings; called Details until card
   1106, the owner: "when hovering the gear icon it says settings but the panel says details", so its head, the
   region its list is and the palette's command say Settings, and the panel itself is Page settings, as the gear is): the view's
-  name written in place at the top, then a group per heading, each heading over its lines, each line
+  name written in place at the top, read as its name and not as a search box (card 1089, `.tools-name`: no edge or
+  ground of a field at rest, its weight and size, the pointer's grey over it, a quiet ring while written in), then a group per heading, each heading over its lines, each line
   quiet with its mark, its name and at its end how it is or what it opens (`TableDetails` in
   `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
   Layout, Property visibility where the layout shows some columns or a board's cards some of what
@@ -1154,8 +1172,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 ## A row's page
 
 - Every row of a table people write has a page under its properties (card 1114, decision 0022, `views/rowpage.tsx`,
-  `rowpage.ts` with its cases), as Notion's database rows are pages: in its Details, under its fields and their
-  Save, the client's page editor (blocks, `/`, pictures pasted in), saving itself and written by several at once as a
+  `rowpage.ts` with its cases), as Notion's database rows are pages: in its Details, under its properties, the client's
+  page editor (blocks, `/`, pictures pasted in), saving itself and written by several at once as a
   wiki's page is (`useHolding`, `useLive`, `DocField` named `page`), over what names it, its stamps and Remove. Its
   words are read with the row alone (a window says only `paged`), and again as the row is written elsewhere.
 - It is drawn wherever the row opens: in the drawer beside its table as a side peek (its line, its Open), and as a page
@@ -1165,6 +1183,48 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Whoever may not write the row reads its page; a table whose rows only what keeps it writes (a pipeline's) shows its
   form read and its page read under it. A board's card, a wiki's page, a library's document and mockups have their own
   pages; a table kept as files or by a store service has none. Client check `rowpage.mjs`.
+- **A table's line says where its row's page says something** (card 1131): a quiet page mark at the end of its title
+  cell (`.grid-paged`, its tip *Its page has something written in it*, `PAGED_SAID`), from the window's `paged`, put
+  away as the line is pointed at and its Open shows there. Client check `rowprops.mjs`.
+- A row whose drawer says its own page (`{ kind: 'row' }`) is still the row its table marks while the drawer is open
+  (`openedRow` in `rowfound.ts`, with cases; `rowfound.mjs`, `rowshade.mjs`).
+
+## A row's properties, changed in place
+
+- **No Save on a row** (card 1131), as Notion's database pages and a library document's peek (card 872): a row
+  opened in the drawer or its tab (`Whole` in `views/records.tsx`) shows its fields as properties (`PeekProps` with
+  `row`, `DocProps` and `PropLines` in `views/docprops.tsx`), a line each of its name and its value, in its table's
+  column order, every group a heading across both columns (`banded`), what names it after them (`NamedLines`), then
+  its page, its stamps, its id and Remove. Each value is pressed and changed where it is with its table cell's own
+  editor (`Editing`): words and numbers on a line kept on Enter or as the caret leaves; a choice one press; a list
+  chosen from or typed into; somebody chosen from the factory's agents as a cell chooses them (`peopleHere`); a day
+  from the client's calendar; a yes or no a switch; a relation picked as everywhere, one at a press, several as the
+  picker is left; a list of scopes in the cell's panel (`ScopesEdit`), each line written as it changes; words over a
+  line, and a document field, in the box a document is written in (`WriteBox`), kept as the box is left, never a letter
+  at a time (something may be following the table); a button pressed as in its cell (`ButtonCell`); a file's path
+  with its Open beside it. Pressed anywhere else, a value is left and what was chosen kept. **Escape** leaves it as it
+  was and is the editor's alone: the drawer stays open (`stopPropagation` before the keymap's `drawer.close` hears it).
+- A change is one `PATCH /api/records/<id>` of the one field (the daemon holds the record's turn, `Collections::changing`,
+  as for a cell); the table draws it as the reader's own (`reading.mine`, `onWriting`), and a table read whole reads
+  again. **Refused**, it is said as a cell's is (`attempt`'s toast, the daemon's sentence) and the value put back as the
+  row holds it (a switch turned back too). What is written elsewhere meanwhile is read again (`record.updated`).
+- Closed fields stay as they were: a reader without `records:write` or the table's `takes`, a field whose `takes` they
+  lack (`closedFor`, an agent's setup), or an agent's own setup row (`closed`) see each value with why on hover; a table
+  only what keeps it writes reads each as words (`ReadValue` in `views/readfield.tsx`, `readAs`), with no Remove.
+- **A required field that says nothing** says so under its value, *Every <row> has to say something here*
+  (`unsaidOf`), in the bad tone, as the daemon would refuse the row without it; emptying one is refused as above.
+- **A new row is made without Save** (`rowmaking.ts` with its cases, `views/rowmaking.tsx`). As Notion makes a database
+  row once it has a title, `+ New` (and the toolbar's New) writes the title in the line and the row is made at Enter.
+  Where its table asks more of every row (a required field besides its title, `asksMore`), a row made by its title
+  alone would be refused, so it is held in the drawer as *New <row>* with the title typed and its properties changed
+  in place as any row's (no button, which acts on a row that is there), each required one that says nothing said so,
+  and made the moment the last is given (`stillNeeded`, `given`: what says nothing is left out). Refused then, why is
+  said and what was given stays; closed before, nothing is made. Made, the drawer becomes the row, with its page. Why
+  not a row made at once with what it needs unset: the daemon holds a required field to every write
+  (`typed::fields::check`), and a row it could not have kept would be a row nobody may change until it is mended; the
+  client asks for what the table asks before the row exists, as a cell's refusal would have said after.
+- A board's card keeps its own form and its Save for now (`cardform.tsx`, `cardinputs.tsx`): its fields changed in place
+  as a row's are is a piece of its own, after this one.
 
 ## A view read a page at a time
 
@@ -1403,6 +1463,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   never `required`, `quiet` or `hidden`, and one of `kernel::added::KINDS` (which excludes
   `actor`); a `record` or `records` column names a table the adder may read. A test checks that
   the field `add_column` makes declares none of these.
+- **The `+` that adds one** (`AddHead` in `views/shaping.tsx`), the narrow column after the last, is held to the
+  table's right edge while it is scrolled across (`position: sticky`, before the buttons by `--right`, card 1088), as
+  Notion keeps it in reach: in sight at the start, the middle and the end of a wide table, on a desk and a phone.
 - Changing which columns exist (add, retype, remove, a choice's options) takes its own scope,
   `columns`, beside what saving a view takes. Members hold it; agents do not unless their row
   says so. A label and option order take what saving a view takes. A hidden table answers as

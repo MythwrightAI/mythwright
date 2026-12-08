@@ -129,7 +129,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Maths', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="maths"]').getByRole('button', { name: 'Flashcards', exact: true }).first());
-    await page.getByRole('heading', { name: 'Maths flashcards', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Flashcards', level: 1 }).waitFor();
   };
   const count = (page) => page.locator('.study-count');
   const counts = async (page, said) => {

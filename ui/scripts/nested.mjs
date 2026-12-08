@@ -103,7 +103,7 @@ try {
 
   // The years, as a table: a row a year, and each can be opened.
   await table('Years');
-  await page.getByRole('heading', { name: 'Life years', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Years', level: 1 }).waitFor();
   const grid = page.locator('table.grid');
   await grid.locator('tbody tr[data-row]').nth(1).waitFor();
   const turn = (called) => page.getByRole('button', { name: `Open what is in ${called}`, exact: true });
@@ -167,7 +167,7 @@ try {
   // In its own table it says each it names, by what that is called, and one is removed in its picker.
   // A goal names the years, so its table is of their tree.
   await table('Goals (linked)');
-  await page.getByRole('heading', { name: 'Life goals', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Goals', level: 1 }).waitFor();
   const spans = page.locator('tr[data-row="life-goals-1"] td').nth(1);
   await spans.locator('.cell-names').nth(1).waitFor();
   // What the records it names are called is read beside its rows, and comes a moment after them: waited for, and said where it never comes.
@@ -176,7 +176,7 @@ try {
   await page.getByRole('button', { name: 'Spans of Learn to sail' }).click();
   await page.locator('.link-pick').getByRole('button', { name: 'Remove 2025', exact: true }).click();
   await page.locator('.link-pick-one', { hasText: '2025' }).waitFor({ state: 'detached' });
-  await page.getByRole('heading', { name: 'Life goals', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Goals', level: 1 }).click();
   await page.waitForFunction(() => document.querySelectorAll('tr[data-row="life-goals-1"] .cell-names').length === 1);
   const now = JSON.parse((await cli('record', 'show', 'life-goals-1', '--json')).stdout).data.spans;
   expect(`the goal to name the one year left, got ${JSON.stringify(now)}`, JSON.stringify(now) === '["life-years:2026"]');

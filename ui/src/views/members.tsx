@@ -72,6 +72,13 @@ export function MembersView({ at }: { at?: string }) {
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
+        {/* Whose agents are shown, on the title's line at its right while the agents show; the tabs under it (card 1101). */}
+        {tab === 'agents' && (
+          <>
+            <span class="grow" />
+            <AgentsNarrow />
+          </>
+        )}
         <div class="view-tabs super-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (
@@ -81,8 +88,6 @@ export function MembersView({ at }: { at?: string }) {
             ))}
             <SlideMark />
           </div>
-          {/* Whose agents are shown, at the end of the tabs' row while the agents show: the head stays as it is from one tab to the other. */}
-          {tab === 'agents' && <AgentsNarrow />}
         </div>
       </div>
       <div role="tabpanel" id={`members-panel-${tab}`} aria-label={MEMBERS_CALLED[tab]} class="members-panel" data-members-tab={tab}>

@@ -19,7 +19,7 @@
 //   - by the pointer: Group gathers the rows in bands, Layout lays the view
 //     out as a list and as a table again, and Edit properties calls a column
 //     something else and adds one, which the table's heads say at once;
-//   - Reset in the bar under the view takes the draft away, and the panel's
+//   - Reset in the draft (its …'s menu with the panel open) takes the draft away, and the panel's
 //     lines say None again;
 //   - every line and part in the panel, inside it, in dark and in light;
 //   - and at a phone's width, the panel over the page: a line tapped, a part
@@ -124,7 +124,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Stock', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop stock', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Stock', level: 1 }).waitFor();
   };
   const panel = (page) => page.locator('.table-with > .table-tools');
   const atRest = (page) => page.locator('.table-with > .table-tools[data-rest]');
@@ -182,7 +182,7 @@ try {
   await rowsAre(page, ['1', '2', '3', '4', '5'], 'the stock as it was added');
 
   // ── By keys: the palette opens the list, the keyboard on the view's name ──
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).click();
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
   await page.keyboard.type('Settings of this page');
@@ -225,7 +225,9 @@ try {
   expect(`the condition made in the panel to be the chip under the view, got ${await chip.innerText()}`, /Status:\s*doing/.test(await chip.innerText()));
   const draft = page.locator('.view-drafted');
   await draft.waitFor();
-  expect(`the change to be the reader's own until saved, got ${await draft.innerText()}`, (await draft.innerText()).includes('Only you see these changes'));
+  // Said in words where the row has room for its line, and else by its … (card 1113), whose menu says it.
+  const whose = async () => `${await draft.innerText()} ${(await draft.locator('.view-draft-more').getAttribute('title').catch(() => null)) ?? ''}`;
+  expect(`the change to be the reader's own until saved, got ${await whose()}`, (await whose()).includes('Only you see these changes'));
   await page.screenshot({ path: `${out}/toolslist-2-filter.png` });
   await inside(page, 'a condition of the filter');
   await page.keyboard.press('Escape');
@@ -304,7 +306,11 @@ try {
   await shows(page, 'Settings');
 
   // ── The draft taken away: the panel's lines say so, as the chips do ──
-  await draft.getByRole('button', { name: 'Reset', exact: true }).click();
+  // From the …'s menu where the draft is folded into one (card 1113).
+  if (await draft.locator('.view-draft-more').count()) {
+    await draft.locator('.view-draft-more').click();
+    await page.locator('.row-menu').getByRole('menuitem', { name: 'Reset', exact: true }).click();
+  } else await draft.getByRole('button', { name: 'Reset', exact: true }).click();
   await draft.waitFor({ state: 'detached' });
   await rowsAre(page, ['1', '2', '3', '4', '5'], 'the view as it is saved, once the draft is reset');
   await page.waitForFunction(() => document.querySelector('.table-details .table-detail[data-line="filter"] .hint')?.textContent === 'None');

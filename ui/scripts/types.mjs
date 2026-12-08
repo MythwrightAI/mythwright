@@ -98,7 +98,7 @@ try {
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await page.locator('.view-head h1', { hasText: 'Research trials' }).waitFor();
+  await page.locator('.sametab-trail', { hasText: /Research\s*›\s*Trials/ }).waitFor();
   const dialog = page.locator('.modal');
 
   // ── Save as type, from the table's Details ───────────────────────────────
@@ -146,7 +146,7 @@ try {
   await page.screenshot({ path: `${out}/types-c-use.png` });
   await dialog.getByRole('button', { name: 'Use it', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
-  await page.locator('.view-head h1', { hasText: 'Lab trials' }).waitFor();
+  await page.locator('.sametab-trail', { hasText: /Lab\s*›\s*Trials/ }).waitFor();
 
   // ── Its Details say the type, and open it ───────────────────────────────
   await openDetails(page);
@@ -167,7 +167,7 @@ try {
   await cli('type', 'save', file);
   await typePage.getByText('version 2').first().waitFor();
   await typePage.locator('.type-tables button', { hasText: 'Lab' }).click();
-  await page.locator('.view-head h1', { hasText: 'Lab trials' }).waitFor();
+  await page.locator('.sametab-trail', { hasText: /Lab\s*›\s*Trials/ }).waitFor();
   const late = page.locator('.view-head .type-behind');
   await late.waitFor();
   expect(`the head to say it is behind, got ${await late.textContent()}`, (await late.textContent()).includes('at version 1: the type is at 2.'));

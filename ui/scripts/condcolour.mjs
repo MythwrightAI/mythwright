@@ -43,6 +43,7 @@ import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { draftDo } from './drafted.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -145,7 +146,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Builds', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   };
   const panel = (page) => page.locator('.table-with > .table-tools');
   const line = (page, at) => panel(page).locator(`.table-detail[data-line="${at}"]`);
@@ -291,13 +292,13 @@ try {
   await page.waitForFunction(() => document.activeElement?.getAttribute('data-line') === 'colours/0', null, { timeout: 5_000 }).catch(() => expect('the keyboard back on the rule it opened', false));
 
   // ---- Save for everyone: kept in order, coloured after the page is read again
-  await page.getByRole('button', { name: 'Save for everyone' }).click();
+  await draftDo(page, 'Save for everyone');
   await page.locator('.view-drafted').waitFor({ state: 'detached' });
   const all = (await views()).find((one) => one.name === 'all');
   const rules = (all?.colours ?? []).map((one) => `${one.field} ${one.is} ${JSON.stringify(one.value)} ${one.colour} ${one.cell ?? 'row'}`);
   expect(`the two rules kept with the view in order, got ${JSON.stringify(all?.colours)}`, rules.join(' | ') === 'result any ["failed"] red row | seconds gt 300 amber seconds');
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await coloured(page, FIRST, 'after the page is read again');
   expect('no draft after the page is read again', (await page.locator('.view-drafted').count()) === 0);
   await page.screenshot({ path: `${out}/condcolour-3-kept.png` });
@@ -307,7 +308,7 @@ try {
     await send(`/collections/shop/builds/views`, { name: view, kind: view === 'lines' ? 'list' : 'board', ...(view === 'results' ? { by: 'result' } : {}), colours: all.colours });
   }
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await page.getByRole('tab', { name: /Lines/ }).click();
   const redLine = page.locator('.table-main .rows-line.tinted.tint-red').filter({ hasText: 'quick fail' });
   await redLine.waitFor();
