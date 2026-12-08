@@ -179,6 +179,7 @@ pub async fn status(client: &Client) -> Result<(), String> {
         lines.extend(runs_from(&meta).map(str::to_string));
         // A daemon that has just started, still taking up what it was doing.
         lines.extend(taking_up(&meta));
+        lines.extend(meta["started"]["says"].as_str().map(str::to_string));
         lines.extend(draining.clone());
         // What another installation sees this one prove, when the two link.
         if let Some(id) = fleet["device"]["id"].as_str() {

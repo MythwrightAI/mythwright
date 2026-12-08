@@ -21,7 +21,9 @@
 //!
 //! So each start reads, for every agent an instance of `std/agent` holds,
 //! what that instance's params would make of its slot ([`Agents::would_be`],
-//! held as `agent.ensure` holds it), and where that differs from the slot
+//! held as `agent.ensure` holds it, but for the turn at choosing: nothing is
+//! written, and that turn is had by every card given out meanwhile, behind
+//! each of which a start waited, 447 s of one, card 862), and where that differs from the slot
 //! in any of these, applies the instance again as it is, as whoever applied
 //! it: its steps run, the slot is what they say, and that it was is said
 //! (`agent.slot.set_again`). One that cannot be applied again is left as it
@@ -41,6 +43,9 @@ use crate::byhand::TEXT;
 pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
     let live = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
     let Ok(instances) = engine.processes(live).await else { return };
+    // Each applied again before any is waited for: their runs go on side by side, and a start waits for
+    // the longest of them, not for them one after another (card 862).
+    let mut applied = Vec::new();
     for (name, instance) in bringing(&instances) {
         let Ok(Some(slot)) = agents.find(&name).await else { continue };
         if slot.external() || !slot.active || slot.leaving {
@@ -52,9 +57,12 @@ pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
         if differs.is_empty() {
             continue;
         }
-        let applied = engine.apply_again(&instance.id, instance.principal.clone(), true, false).await;
-        let run = match applied {
-            Ok(applied) => match applied.run {
+        let again = engine.apply_again(&instance.id, instance.principal.clone(), true, false).await;
+        applied.push((name, instance, slot, differs, again));
+    }
+    for (name, instance, slot, differs, again) in applied {
+        let run = match again {
+            Ok(again) => match again.run {
                 Some(run) => engine.wait_run(&run).await.map(|run| run.status.as_str().to_string()),
                 None => Ok("unchanged".to_string()),
             },

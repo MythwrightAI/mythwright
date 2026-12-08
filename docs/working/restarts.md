@@ -360,6 +360,22 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
   holds a start there (`Config::held`).
+- A start says where its time went (`served::started`, card 862): each
+  phase is marked as it ends (`Phases::mark`, `Resuming::mark` once the
+  node is made), those before it answers apart from those after. The
+  daemon prints it under the line that says it is running (`started`),
+  `/api/meta` keeps it as `started` (which `status` prints),
+  `system.started` carries it as `phases`, and the two times are measured
+  (`system.start.answered`, `system.start.taken_up`; a phase is no label,
+  labels being what blueprints say). Something new and slow done as a node starts
+  is a phase of its own. Checked by `rising.rs`.
+- What a start does once its agents are up waits for nothing their work
+  holds. The agents' workers and every card given out hold the turn at
+  choosing (`Agents::choosing`) one after another; a start that asked for
+  it once for each agent (`setup::followed`, through `would_be`) waited
+  behind all of them, 447 s of a start with nine thousand cards ready
+  (card 862). What only asks what would be takes no such turn, and what
+  is applied again at a start is applied for all before any is waited for.
 
 ## Stops
 
