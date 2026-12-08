@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACTS, ADDED, CHANGED, FEW, FROM, KEPT, NOTHING, OWN, REMOVED, ROUND, WHEN, WROTE, actOf, beforeOf, folded, ownFields, quietWords, roundOf, runFields, runRows, runWidths, titleOf, underRound } from './fillruns.ts';
+import { ACTS, ADDED, CHANGED, FEW, FROM, heldIn, KEPT, NOTHING, OWN, REMOVED, ROUND, WHEN, WROTE, actOf, beforeOf, folded, ownFields, quietWords, roundOf, runFields, runRows, runWidths, titleOf, underRound } from './fillruns.ts';
 import type { RoundRead, Written } from './fillruns.ts';
 import type { Field } from './table.ts';
 
@@ -26,6 +26,9 @@ test('the filled table’s own columns stand first, the one its rows are called 
   assert.deepEqual(fields.map((one) => one.name), ['name', 'seconds', 'result', WHEN, WROTE, FROM, ACTS]);
   assert.equal(ownFields(BUILDS).length, OWN);
   assert.equal(titleOf(BUILDS), 'name');
+  // The columns the rounds wrote values in stand first among the rest, in the table's order.
+  assert.deepEqual(ownFields(BUILDS, new Set(['branch', 'result'])).map((one) => one.name), ['name', 'result', 'branch']);
+  assert.deepEqual([...heldIn([round('r1', [{ id: 'x', was: 'added', values: { name: 'a', branch: 'main', result: '' } }])])], ['name', 'branch']);
   // A table not read yet is still a table of something: a title.
   assert.deepEqual(ownFields(null).map((one) => one.name), ['title']);
   const acts = fields.at(-1)!.button;

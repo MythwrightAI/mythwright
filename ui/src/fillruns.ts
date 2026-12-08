@@ -83,29 +83,44 @@ const field = (name: string, kind: string, more: Partial<Field> = {}): Field => 
  * How wide each column begins, narrower than a table's own: a drawer is narrow, and as much of a round as fits is seen
  * at once, its rows' own values first. A reader's own widths stand over these.
  */
-export function runWidths(table: readonly Field[] | null): Record<string, number> {
-  const [title, ...rest] = ownFields(table);
+export function runWidths(table: readonly Field[] | null, held?: ReadonlySet<string>): Record<string, number> {
+  const [title, ...rest] = ownFields(table, held);
   return { [title!.name]: 120, ...Object.fromEntries(rest.map((one) => [one.name, 84])), [WHEN]: 84, [WROTE]: 96, [FROM]: 150 };
 }
 
 /** What the table's list is called among a project's lists, as its views are kept: one for each pipeline. */
 export const runsList = (pipeline: string): string => `pipeline-runs:${pipeline}`;
 
-/** The filled table's own columns that stand first: what its rows are called by, then the next, as many as `OWN`. */
-export function ownFields(table: readonly Field[] | null): Field[] {
+/**
+ * The filled table's own columns that stand first: what its rows are called by, then, as many as `OWN`, the next that
+ * the rounds read wrote a value in (`held`, where it is said), in the table's order: a column nothing wrote says nothing.
+ */
+export function ownFields(table: readonly Field[] | null, held?: ReadonlySet<string>): Field[] {
   const kept = (table ?? []).filter((one) => one.kind !== 'button' && !one.hidden && ![WHEN, WROTE, FROM, ACTS, UNDER].includes(one.name));
   const title = titleField(kept);
   const rest = kept.filter((one) => one !== title);
-  return [title ?? field('title', 'text', { label_chosen: 'Title' }), ...rest].slice(0, OWN);
+  const said = held ? [...rest.filter((one) => held.has(one.name)), ...rest.filter((one) => !held.has(one.name))] : rest;
+  return [title ?? field('title', 'text', { label_chosen: 'Title' }), ...said].slice(0, OWN);
+}
+
+/** The fields the rounds' rows wrote a value in. */
+export function heldIn(rounds: readonly RoundRead[]): Set<string> {
+  const held = new Set<string>();
+  for (const round of rounds) {
+    for (const one of round.wrote ?? []) {
+      for (const [name, value] of Object.entries(one.values ?? {})) if (value !== null && value !== undefined && value !== '') held.add(name);
+    }
+  }
+  return held;
 }
 
 /** The column a round's own line says what it wrote in: the one its rows are called by. */
 export const titleOf = (table: readonly Field[] | null): string => ownFields(table)[0]!.name;
 
 /** The table's columns: the filled table's own first, then the round's. */
-export function runFields(table: readonly Field[] | null): Field[] {
+export function runFields(table: readonly Field[] | null, held?: ReadonlySet<string>): Field[] {
   return [
-    ...ownFields(table),
+    ...ownFields(table, held),
     field(WHEN, 'time', { label_chosen: 'When' }),
     field(WROTE, 'choice', { label_chosen: 'Wrote', of: [ADDED, CHANGED, REMOVED, ROUND, NOTHING, FAILED, KEPT] }),
     field(FROM, 'text', { label_chosen: 'Source' }),

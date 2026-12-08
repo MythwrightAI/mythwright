@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import { shown } from '../fills.ts';
 import type { Fill } from '../fills.ts';
-import { actOf, beforeOf, FAILED, folded, KEPT, NOTHING, ownFields, roundOf, runFields, runRows, runsList, runWidths, titleOf, underRound, WINDOW_READ, WROTE } from '../fillruns.ts';
+import { actOf, beforeOf, FAILED, heldIn, folded, KEPT, NOTHING, ownFields, roundOf, runFields, runRows, runsList, runWidths, titleOf, underRound, WINDOW_READ, WROTE } from '../fillruns.ts';
 import type { RoundRead, Window } from '../fillruns.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import { collections } from '../store.ts';
@@ -54,17 +54,20 @@ function RunsTable({ project, fill, within }: { project: string; fill: Fill; wit
     })().catch((error: unknown) => mine === asked.current && setFailed(error instanceof Error ? error.message : String(error)));
   }, [project, fill.name, moved]);
   const table = (collections.value[project] ?? []).find((one) => one.name === (read?.fills ?? fill.contract?.fills));
-  const fields = useMemo(() => runFields(table?.fields ?? null), [table]);
   const rounds: readonly RoundRead[] = read?.rounds ?? [];
+  // The columns that stand first are those the rounds wrote values in, as they are read.
+  const held = useMemo(() => heldIn(rounds), [rounds]);
+  const heldSaid = [...held].sort().join('\n');
+  const fields = useMemo(() => runFields(table?.fields ?? null, held), [table, heldSaid]);
   const called = titleOf(table?.fields ?? null);
   const rows = useMemo(() => runRows(rounds, opened, called), [rounds, opened, called]);
   const list = runsList(fill.name);
-  const of = useMemo(() => listTable(project, list, fields, { name: 'Runs', kind: 'table', widths: runWidths(table?.fields ?? null) }), [project, list, fields]);
+  const of = useMemo(() => listTable(project, list, fields, { name: 'Runs', kind: 'table', widths: runWidths(table?.fields ?? null, held) }), [project, list, fields]);
   const views = useViews(project, of, list, 'table', KEPT_HERE);
   // A changed row's cell says what it was before to whoever points at it.
   const drawnBy = useMemo(() => {
     const drawn: Record<string, (row: Row) => preact.ComponentChildren> = {};
-    for (const one of ownFields(table?.fields ?? null)) {
+    for (const one of ownFields(table?.fields ?? null, held)) {
       drawn[one.name] = (row) => {
         const value = row.data[one.name];
         const before = beforeOf(rounds, row);
@@ -82,7 +85,7 @@ function RunsTable({ project, fill, within }: { project: string; fill: Fill; wit
       };
     }
     return drawn;
-  }, [table, rounds, called]);
+  }, [table, rounds, called, heldSaid]);
   // Diff and Run, of the round a row is of.
   useEffect(() => {
     const at = `${project}/${list}`;
