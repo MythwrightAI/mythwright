@@ -24,7 +24,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { call, api } from '../api.ts';
 import type { Board, FleetEvent, Slot } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { EXTERNAL, LASTS, didOf, givenTo, inHand, isExternal, joinCommand, nameOf, offeredScopes, standingOf, within } from '../external.ts';
+import { EXTERNAL, LASTS, didOf, givenTo, inHand, isExternal, joinCommand, nameOf, offeredScopes, presenceSaid, standingOf, within } from '../external.ts';
 import type { Standing } from '../external.ts';
 import { scopesAfter } from '../holds.ts';
 import { offeredOf, readTemplates } from '../templates.ts';
@@ -311,6 +311,11 @@ export function ExternalSeen({ slot }: { slot: External }) {
         <span class="faint">agent · {EXTERNAL}</span>
       </div>
       <div class="context-doing faint">{standingOf(slot, Date.now())}</div>
+      {presenceSaid(slot, Date.now()) && (
+        <p class="faint external-presence" data-connected={slot.external?.connected ? '' : undefined}>
+          {presenceSaid(slot, Date.now())}
+        </p>
+      )}
       <dl class="context-facts">
         <dt>Runs</dt>
         <dd>

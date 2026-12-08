@@ -737,6 +737,10 @@ impl Node {
             serving.abort();
             let _ = serving.await;
         }
+        // Every external agent still connected is said away, once, before
+        // anything else of the stop: what serving dropped as it stopped is
+        // written first, and a stream that ends after writes nothing.
+        self.app.agents.away_as_it_stops().await;
         // What git is in the middle of is let come to its end first, and
         // nothing more is asked of it: stopped half way it leaves a
         // worktree half made or a lock that the next daemon meets.

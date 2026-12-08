@@ -168,7 +168,19 @@ again, and joining replaces the credential it had, which is how a lost one
 is replaced. `agent leave`, asked as the agent, gives its credential up and
 forgets it here. `{cli} agent remove <name>` takes it away for good.
 
-A message that names it waits unread: nothing here hands it messages yet.
+It is connected while an event stream is open under its own credential
+(`{cli} --as <name> inbox --follow`, or any `--follow` asked as it), and
+away when the last one closes: `{cli} agent list` says which, and when it
+was last connected. Connected says that a stream is open and no more: a
+program that ends, or is killed, is away at once, but a machine that goes
+silent without closing its stream (asleep, off the network) reads as
+connected until its system gives the connection up, a quarter of an hour
+or so. A factory that stops says every connected agent away first; one
+that stopped without a word says it was connected until it stopped.
+Nothing is delivered by being connected: what names it is in its inbox
+either way. A person, a key and an agent this factory starts are never
+said to be connected.
+
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a
 person to register.)",

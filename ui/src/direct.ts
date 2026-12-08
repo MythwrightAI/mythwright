@@ -44,6 +44,8 @@ export interface Agented {
   adapter: string;
   project: string | null;
   active: boolean;
+  /** How one the factory does not start stands, as the daemon says it: whether it joined, and whether it is connected. */
+  external?: { joined: boolean; connected?: number | null } | null;
 }
 
 /** What runs an agent the factory does not start (`agents::EXTERNAL`). */
@@ -52,7 +54,9 @@ const EXTERNAL = 'external';
 /** What an agent is, in the faint words beside it, as the list of who is in a channel says it. */
 export function agentSaid(agent: Agented): string {
   if (!agent.active) return 'stopped';
-  return agent.adapter === EXTERNAL ? 'agent (external)' : 'agent';
+  if (agent.adapter !== EXTERNAL) return 'agent';
+  // Joined and following nothing: nothing answers what is said to it until it connects again.
+  return agent.external?.joined && !agent.external.connected ? 'agent (external) · away' : 'agent (external)';
 }
 
 const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });

@@ -18,7 +18,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
-import { isExternal } from '../external.ts';
+import { isAway, isExternal } from '../external.ts';
 import type { Listed } from '../given.ts';
 import { covers } from '../holds.ts';
 import { hashed, mayAdd } from '../kept.ts';
@@ -59,7 +59,9 @@ function kindOf(member: Member): string {
   const kind = actorKind(member.actor);
   if (kind === 'agent') {
     const name = member.actor.slice('agent:'.length);
-    if (isExternal(agents.value.find((slot) => slot.name === name))) return 'agent (external)';
+    const slot = agents.value.find((one) => one.name === name);
+    // Away while it has joined and follows nothing: nothing answers what is said to it here until it connects.
+    if (isExternal(slot)) return slot && isAway(slot) ? 'agent (external) · away' : 'agent (external)';
     return ['agent', runsOn(name)].filter(Boolean).join(' · ');
   }
   if (isBot(kind) || kind === 'council') return kind;

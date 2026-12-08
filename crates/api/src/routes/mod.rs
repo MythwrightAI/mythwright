@@ -550,6 +550,9 @@ async fn events(
     let withdrawn = app.studio.identity.withdrawn();
     let bearing = crate::state::Bearing::of(&parts, &app);
     let who = crate::state::who(&parts, &app).await?;
+    // An external agent asking with its own credential is connected while this is open (`agents::connected`): what
+    // says so goes with the stream, however it ends.
+    let present = app.agents.connected(&who).await;
     // What a browser sends by itself is taken where it reads and passed
     // over where it does not, as it always was; what somebody wrote in the
     // address is theirs to be told of.
@@ -639,6 +642,10 @@ async fn events(
             }
         },
     );
+    let stream = futures_util::StreamExt::map(stream, move |frame| {
+        let _held = &present;
+        frame
+    });
     Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(20)).text("still here")))
 }
 

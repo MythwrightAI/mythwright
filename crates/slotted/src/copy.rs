@@ -81,7 +81,15 @@ pub fn leave_out(connection: &Connection, at: i64) -> rusqlite::Result<Stood> {
     // One that was leaving had only that work to finish: it is gone.
     connection.execute("UPDATE slots SET active = 0, leaving = 0 WHERE leaving = 1", [])?;
     let signins = connection.execute("DELETE FROM signins", [])?;
-    for namespace in ["agents", crate::removed::SESSIONS, crate::MODELS_KEPT, crate::MODEL_REPORTED] {
+    // Nobody is connected to a copy, and when they last were was the other factory's.
+    let forgotten = [
+        "agents",
+        crate::removed::SESSIONS,
+        crate::MODELS_KEPT,
+        crate::MODEL_REPORTED,
+        crate::external::CONNECTED,
+    ];
+    for namespace in forgotten {
         forget(connection, namespace)?;
     }
     let mut statement = connection.prepare("SELECT name FROM slots ORDER BY created, name")?;

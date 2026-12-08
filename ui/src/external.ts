@@ -11,6 +11,7 @@
 // page, so that its tests can read it.
 
 import { covers } from './holds.ts';
+import { ago } from './util.ts';
 
 /** What the slot of one says runs it: a word no package and no program may be called. */
 export const EXTERNAL = 'external';
@@ -19,6 +20,12 @@ export const EXTERNAL = 'external';
 export interface Standing {
   joined: boolean;
   invited_until: number | null;
+  /** Since when it is connected: an event stream is open under its own credential. */
+  connected?: number | null;
+  /** When it was last connected, where it is away and ever was. */
+  last_connected?: number | null;
+  /** Whether that was until the factory stopped without a word, which is all that is known of when it left. */
+  until_stopped?: boolean;
 }
 
 /** As much of an agent as this reads. */
@@ -78,12 +85,35 @@ export function within(until: number, now: number): string {
   return `the next ${Math.round(hours / 24)} days`;
 }
 
-/** How one stands, in a few words: whether it has joined, and whether an invitation waits. */
+/**
+ * Whether one is connected, or when it last was, in a few words: connected says an event stream is open under its
+ * own credential and no more (`agents::connected` in the daemon).
+ */
+export function presenceOf(external: Standing | null | undefined, now: number): string {
+  if (external?.connected) return 'connected';
+  const last = external?.last_connected ?? null;
+  if (last === null) return 'away, never connected';
+  return `away, last connected ${ago(last, now)}${external?.until_stopped ? ' until the factory stopped' : ''}`;
+}
+
+/** What its card says of whether it is connected, where it has joined and is in: what it means for whoever reads it. */
+export function presenceSaid(slot: Outside, now: number): string | null {
+  if (!slot.active || !slot.external?.joined) return null;
+  if (slot.external.connected) return 'Connected: it is following what the factory tells it';
+  return `${presenceOf(slot.external, now).replace(/^away/, 'Away')}: nothing answers what is said to it until it connects again`;
+}
+
+/** Whether it is away: joined, in, and with no stream open. */
+export function isAway(slot: Outside): boolean {
+  return slot.active && !!slot.external?.joined && !slot.external.connected;
+}
+
+/** How one stands, in a few words: whether it has joined, whether an invitation waits, and whether it is connected. */
 export function standingOf(slot: Outside, now: number): string {
   if (!slot.active) return 'stopped';
   const until = slot.external?.invited_until ?? null;
   const waits = until !== null && until > now;
-  if (slot.external?.joined) return waits ? 'joined · invited again' : 'joined';
+  if (slot.external?.joined) return ['joined', waits ? 'invited again' : '', presenceOf(slot.external, now)].filter(Boolean).join(' · ');
   return waits ? 'invited · has yet to join' : 'not joined';
 }
 

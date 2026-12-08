@@ -153,6 +153,9 @@ impl Agents {
         if look {
             return Ok(removed);
         }
+        // Nothing is said of whether it is connected from here: a stream
+        // of it that the withdrawal below ends writes nothing.
+        self.inner.presence.forget(&slot.name);
         // Its credential is nobody's before anything of it goes: stopped
         // here, it is an agent with none, which is given one when it
         // next works.
@@ -184,6 +187,11 @@ impl Agents {
             )?;
             within
                 .execute("DELETE FROM kv WHERE namespace = ?1 AND key = ?2", params![MODEL_REPORTED, gone])?;
+            // And when it was last connected, which a later agent of the name never was.
+            within.execute(
+                "DELETE FROM kv WHERE namespace = ?1 AND key = ?2",
+                params![crate::connected::CONNECTED, gone],
+            )?;
             let left = studio::Channels::leave_all(writing, &left)?;
             // And the box of what was addressed to it: a later agent of
             // the name is no heir to it.

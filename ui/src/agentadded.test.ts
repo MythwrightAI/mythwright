@@ -121,7 +121,7 @@ test('one that is there is said as what it is, one from outside with how it stan
   const NOW = 1_000_000;
   assert.equal(
     thereSaid({ name: 'walls', adapter: 'external', active: true, external: { joined: true, invited_until: null } }, NOW),
-    'walls is an agent from outside (joined). Adding it brings it into this channel, and nothing else of it changes.',
+    'walls is an agent from outside (joined · away, never connected). Adding it brings it into this channel, and nothing else of it changes.',
   );
   assert.equal(
     thereSaid({ name: 'gate', adapter: 'external', active: true, external: { joined: false, invited_until: NOW + 3_600_000 } }, NOW),

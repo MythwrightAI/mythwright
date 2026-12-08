@@ -37,11 +37,39 @@ pub fn standing(agent: &Value, now: i64) -> String {
     format!("{}; holds {holds}", stands(agent, now))
 }
 
+/// How long ago `then` was, from `now`, in a few words.
+fn ago(then: i64, now: i64) -> String {
+    match (now - then).max(0) / 60_000 {
+        0 => "just now".to_string(),
+        1 => "a minute ago".to_string(),
+        minutes if minutes < 90 => format!("{minutes} minutes ago"),
+        minutes if minutes < 36 * 60 => format!("{} hours ago", (minutes as f64 / 60.0).round()),
+        minutes => format!("{} days ago", (minutes as f64 / 1440.0).round()),
+    }
+}
+
+/// Whether a joined external agent is connected, or when it last was: connected says an event stream is open under
+/// its credential, and no more (`help invite`).
+fn present(external: &Value, now: i64) -> String {
+    match (external["connected"].as_i64(), external["last_connected"].as_i64()) {
+        (Some(_), _) => "connected".to_string(),
+        (None, Some(last)) if external["until_stopped"] == true => {
+            format!("away, last connected {} until the factory stopped", ago(last, now))
+        }
+        (None, Some(last)) => format!("away, last connected {}", ago(last, now)),
+        (None, None) => "away, never connected".to_string(),
+    }
+}
+
 fn stands(agent: &Value, now: i64) -> String {
     let external = &agent["external"];
     match (external["joined"] == true, external["invited_until"].as_i64()) {
-        (true, Some(until)) => format!("joined; invited again, good for the next {}", within(until, now)),
-        (true, None) => "joined".to_string(),
+        (true, Some(until)) => format!(
+            "joined, {}; invited again, good for the next {}",
+            present(external, now),
+            within(until, now)
+        ),
+        (true, None) => format!("joined, {}", present(external, now)),
         (false, Some(until)) => format!("invited, has yet to join: good for the next {}", within(until, now)),
         (false, None) => {
             format!("not joined: `{} agent invite {}` lets it in", brand::CLI, text(agent, "name"))

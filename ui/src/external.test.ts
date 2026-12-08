@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { didOf, externalDoing, givenTo, inHand, isExternal, joinCommand, nameOf, offeredScopes, standingOf, within } from './external.ts';
+import { didOf, externalDoing, givenTo, inHand, isAway, isExternal, joinCommand, nameOf, offeredScopes, presenceOf, presenceSaid, standingOf, within } from './external.ts';
 import type { Outside, Said } from './external.ts';
 
 const NOW = Date.UTC(2026, 10, 20, 12, 0, 0);
 const HOUR = 3_600_000;
 const columns = ['backlog', 'ready', 'doing', 'review', 'done'];
 const card = (id: string, status: string, assignee: string | null = 'agent:walls') => ({ id, status, assignee });
-const walls = (more: Partial<Outside> = {}): Outside => ({ name: 'walls', adapter: 'external', active: true, external: { joined: true, invited_until: null }, ...more });
+const walls = (more: Partial<Outside> = {}): Outside => ({ name: 'walls', adapter: 'external', active: true, external: { joined: true, invited_until: null, connected: NOW - HOUR }, ...more });
 
 test('an agent is external by what its slot says runs it', () => {
   assert.equal(isExternal({ adapter: 'external' }), true);
@@ -38,9 +38,9 @@ test('a card is in hand where it is given to the agent and in a column past the 
 });
 
 test('how it stands is whether it has joined and whether an invitation still waits', () => {
-  assert.equal(standingOf(walls(), NOW), 'joined');
+  assert.equal(standingOf(walls(), NOW), 'joined · connected');
   assert.equal(standingOf(walls({ external: { joined: false, invited_until: NOW + HOUR } }), NOW), 'invited · has yet to join');
-  assert.equal(standingOf(walls({ external: { joined: true, invited_until: NOW + HOUR } }), NOW), 'joined · invited again');
+  assert.equal(standingOf(walls({ external: { joined: true, invited_until: NOW + HOUR, connected: NOW - HOUR } }), NOW), 'joined · invited again · connected');
   // An invitation that has stopped working waits for nobody.
   assert.equal(standingOf(walls({ external: { joined: false, invited_until: NOW - 1 } }), NOW), 'not joined');
   assert.equal(standingOf(walls({ external: { joined: false, invited_until: null } }), NOW), 'not joined');
@@ -52,7 +52,7 @@ test('how it stands is whether it has joined and whether an invitation still wai
 test('what it is doing is the card it has in hand, and otherwise how it stands', () => {
   assert.deepEqual(externalDoing(walls(), [card('shop-3', 'doing')], NOW), { state: 'working', words: 'working on shop-3' });
   assert.deepEqual(externalDoing(walls(), [card('shop-3', 'doing'), card('shop-4', 'review'), card('shop-9', 'doing')], NOW).words, 'working on shop-3 and 2 more');
-  assert.deepEqual(externalDoing(walls(), [], NOW), { state: 'idle', words: 'joined' });
+  assert.deepEqual(externalDoing(walls(), [], NOW), { state: 'idle', words: 'joined · connected' });
   assert.deepEqual(externalDoing(walls({ external: { joined: false, invited_until: null } }), [], NOW), { state: 'idle', words: 'not joined' });
   // Stopped, whatever card says it.
   assert.deepEqual(externalDoing(walls({ active: false }), [card('shop-3', 'doing')], NOW), { state: 'stopped', words: 'stopped' });
@@ -104,3 +104,34 @@ test('what it did is what says it did it: its moves, what it took and said, and 
   assert.deepEqual(didOf(events, 'helper', named), []);
 });
 
+
+test('one that has joined is connected while a stream is open under its credential, and otherwise away, with when it last was', () => {
+  const away = (external: Partial<NonNullable<Outside['external']>>) => walls({ external: { joined: true, invited_until: null, ...external } });
+  assert.equal(standingOf(away({ connected: null, last_connected: NOW - 3 * HOUR }), NOW), 'joined · away, last connected 3h ago');
+  assert.equal(standingOf(away({ connected: null, last_connected: NOW - 20 * 60_000 }), NOW), 'joined · away, last connected 20m ago');
+  // Connected when the factory stopped without a word: when it left is not known, only that it was until then.
+  assert.equal(standingOf(away({ last_connected: NOW - 2 * HOUR, until_stopped: true }), NOW), 'joined · away, last connected 2h ago until the factory stopped');
+  // Joined and never connected; and a daemon that says nothing of it, which is the same.
+  assert.equal(standingOf(away({ connected: null, last_connected: null }), NOW), 'joined · away, never connected');
+  assert.equal(standingOf(away({}), NOW), 'joined · away, never connected');
+  assert.equal(presenceOf(null, NOW), 'away, never connected');
+  // Not joined, or stopped: nothing is said of being connected, which it cannot be.
+  assert.equal(standingOf(walls({ external: { joined: false, invited_until: null, last_connected: NOW - HOUR } }), NOW), 'not joined');
+  assert.equal(standingOf(walls({ active: false }), NOW), 'stopped');
+  // Away is what a channel's members mark, and only of one joined and in.
+  assert.equal(isAway(away({ connected: null })), true);
+  assert.equal(isAway(walls()), false);
+  assert.equal(isAway(walls({ active: false })), false);
+  assert.equal(isAway(walls({ external: { joined: false, invited_until: null } })), false);
+});
+
+test('its card says what being connected or away means for whoever reads it', () => {
+  assert.equal(presenceSaid(walls(), NOW), 'Connected: it is following what the factory tells it');
+  assert.equal(
+    presenceSaid(walls({ external: { joined: true, invited_until: null, last_connected: NOW - 3 * HOUR } }), NOW),
+    'Away, last connected 3h ago: nothing answers what is said to it until it connects again',
+  );
+  assert.equal(presenceSaid(walls({ external: { joined: true, invited_until: null } }), NOW), 'Away, never connected: nothing answers what is said to it until it connects again');
+  assert.equal(presenceSaid(walls({ external: { joined: false, invited_until: null } }), NOW), null);
+  assert.equal(presenceSaid(walls({ active: false }), NOW), null);
+});
