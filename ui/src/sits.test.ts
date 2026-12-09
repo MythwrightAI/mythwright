@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutOf, aboutThis, besideOf, counted, newSaid, oneOf, rowWords, sitsBeside } from './sits.ts';
+import { aboutOf, aboutThis, besideOf, counted, newSaid, oneOf, rowWords, sitsApart, sitsBeside } from './sits.ts';
 import type { Sat, Sitting } from './sits.ts';
 import type { Field, Row } from './table.ts';
 
@@ -57,6 +57,17 @@ test('a project\'s setting kept as a table beside its board is no table of the b
   assert.equal(sitsBeside(visuals, [stages, visuals, board, agents]), 'board', 'beside the board, so no line under the project');
   const plain = table('page-visuals', { beside: 'board' });
   assert.deepEqual(besideOf('board', [plain, board]).map((one) => one.name), ['page-visuals'], 'a table of that name that is no setting is listed');
+});
+
+test('a project\'s pipelines that fill are no line of its own, board or no board, and no table of the board\'s (card 1190)', () => {
+  const fills = table('fills', { beside: 'board', model: 'fill' });
+  // Made with no fleet, the project has no board for it to sit beside: held by its model all the same.
+  assert.equal(sitsApart(fills, [fills, notes]), true);
+  assert.equal(sitsApart(fills, [board, stages, fills]), true);
+  assert.deepEqual(besideOf('board', [board, stages, fills]).map((one) => one.name), ['stages']);
+  // Any other table that names one that is not there is a line of its own, as before: reached, never lost.
+  assert.equal(sitsApart(stages, [stages, fills]), false);
+  assert.equal(sitsApart(table('fills', { beside: 'board' }), [notes]), false, 'a table of that name that keeps no pipelines is listed');
 });
 
 test('a row is about what its table\'s field says, and about what it is called where that says nothing', () => {

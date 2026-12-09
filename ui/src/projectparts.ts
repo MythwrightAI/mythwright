@@ -21,7 +21,7 @@ export type Part = [kind: string, key: string];
 export const FIXED: readonly string[] = ['design', 'environments', 'pipelines', 'insights', 'blueprints', 'git', 'repo', 'root'];
 
 /** The models of a project's settings that are tables. */
-const SETTINGS: readonly string[] = ['page-visuals', 'command-wall', 'automation'];
+const SETTINGS: readonly string[] = ['page-visuals', 'command-wall', 'automation', 'fill'];
 
 /** The table `one` sits beside, of `all`: none where it names none that is there, or the chain comes round. */
 function sitsBeside(one: PartTable, all: readonly PartTable[]): string | null {
