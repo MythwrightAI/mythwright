@@ -13,6 +13,7 @@
 
 use serde_json::{Map, Value};
 
+pub mod address;
 pub mod cover;
 pub mod held;
 pub mod linked;

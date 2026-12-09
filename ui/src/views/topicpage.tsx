@@ -99,6 +99,7 @@ import { Appearance } from './appearance.tsx';
 import { CONTENTS_FROM } from '../contents.ts';
 import { Contents, headingMarks, useSections } from './topiccontents.tsx';
 import { FollowButton } from './followbutton.tsx';
+import { LinkButton } from './pagehead.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { forgetLive, openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
@@ -527,6 +528,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
             {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
             <Appearance />
             {filed && <DocumentPlace file={filed.file} />}
+            {/* A page of a wiki copies its address as a document's does (its tools hold its own): by its title's words and its number. */}
+            {!filed && <LinkButton tab={{ kind: 'topic', id: topic.id, title: topic.title }} />}
             <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
             </>
           )}
