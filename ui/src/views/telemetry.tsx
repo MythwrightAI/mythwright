@@ -14,7 +14,7 @@
 // withdrawn, its setting set, its pipelines' rows, a window of its rows past their keep), never by asking on a timer.
 
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { attempt, openTab } from '../store.ts';
+import { attempt, openTab, projectName } from '../store.ts';
 import { tabKey } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
@@ -25,7 +25,8 @@ import { Field, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { Broken, BrokenLines } from './broken.tsx';
 import { onClipboard } from './codeblock.tsx';
-import { tableTab } from './relation.tsx';
+import { telemetryHint } from './tabletelemetry.tsx';
+import { NewTelemetryTable, openTelemetered } from './telemetrynew.tsx';
 import { CapturedPart } from './telemetrycaptured.tsx';
 import { RedactionPart } from './telemetryredaction.tsx';
 import { KeepKeyIn } from './telemetrykept.tsx';
@@ -174,7 +175,8 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
           </button>
         </section>
       )}
-      {said.on && !token && <KeyPart project={project} said={said} />}
+      {said.on && !token && <KeyPart said={said} />}
+      {said.on && <TablesPart project={project} said={said} />}
       {said.on && <ServiceKeysPart project={project} said={said} onSaid={onSaid} />}
       {said.on && <SettingPart project={project} />}
       {said.on && <RedactionPart project={project} />}
@@ -199,8 +201,8 @@ export function TelemetryLink({ project }: { project: string }) {
   );
 }
 
-/** That the key is out and since when, and the tables; it is withdrawn by switching Telemetry off. */
-function KeyPart({ project, said }: { project: string; said: Telemetry }) {
+/** That the key is out and since when; it is withdrawn by switching Telemetry off. */
+function KeyPart({ said }: { said: Telemetry }) {
   return (
     <section class="telemetry-part" aria-label="On">
       <p class="telemetry-key">
@@ -213,13 +215,38 @@ function KeyPart({ project, said }: { project: string; said: Telemetry }) {
           <>No key is out: switch Telemetry off and on again here for one.</>
         )}
       </p>
-      <p class="telemetry-tables">
-        {said.tables.map((one) => (
-          <button key={one.table} type="button" class="ghost link" onClick={() => openTab(tableTab(project, one.table))}>
-            {one.pipeline}
-          </button>
+    </section>
+  );
+}
+
+/**
+ * The tables that fill from the project's telemetry (card 1206, T7): each with its signal, what it keeps and for how
+ * long, opening the table with its gear at Telemetry, where that is set; and New table from telemetry (T3).
+ */
+function TablesPart({ project, said }: { project: string; said: Telemetry }) {
+  const [making, setMaking] = useState(false);
+  const set = said.tables.filter((one) => one.set);
+  return (
+    <section class="telemetry-part telemetry-tables-part" aria-label="Tables that fill from it">
+      <h3>Tables that fill from it</h3>
+      <p class="faint">Each keeps what it is set to keep, in its own gear, at Telemetry: which services, a filter, its columns and for how long.</p>
+      <ul class="telemetry-tables">
+        {set.map((one) => (
+          <li key={one.pipeline}>
+            <span class="grow">
+              <strong>{one.pipeline}</strong> <span class="faint">{telemetryHint(one)}</span>
+              {!one.on && <span class="faint"> · paused</span>}
+            </span>
+            <button type="button" class="ghost link telemetry-table-open" aria-label={`Open ${one.pipeline}`} onClick={() => openTelemetered(project, one.table)}>
+              Open
+            </button>
+          </li>
         ))}
-      </p>
+      </ul>
+      <button type="button" class="telemetry-table-new" onClick={() => setMaking(true)}>
+        New table from telemetry
+      </button>
+      {making && <NewTelemetryTable project={project} called={projectName(project)} said={said} onClose={() => setMaking(false)} />}
     </section>
   );
 }

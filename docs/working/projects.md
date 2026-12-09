@@ -655,6 +655,38 @@ environment holds.
   chart draws as a view's `chart` says it, card 1097); its views are listed
   by their names, as every declared table's are (`serde_json` keeps a map
   by its keys), so the one a table opens at is the first of them by name.
+- **Telemetry set where it is kept** (card 1206; `docs/design/telemetry-tables.md`; the owner,
+  2026-12-09, "I imagined it being a table setting"). The project keeps who may send: the
+  switch, its key and service keys, the address, what each signal may send, captures and
+  redaction (decision 0021: before anything is kept). Each table keeps what it keeps: any table
+  may fill from a signal, each its own pipeline (a contract on `otel.<signal>.<project>`) and a
+  round of every event the signal says. `settings::fills::telemetried` lists them
+  (`Fills::telemetry_tables`) and holds them as a contract is set: at most
+  `tables_per_signal` a signal (`received::setting`, 5 unless said, 1 to 50, changed by
+  `PUT /api/otlp/<project>` as the rates are), refused past it in a sentence naming each; a
+  set again of one already on the signal is no table more; and a table people write by hand is
+  not filled from telemetry (§9 of the design: rows an application sends beside rows people
+  write want a design of their own). `GET /api/projects/<id>/telemetry` lists every table that
+  fills from it (`tables`: the three it is switched on with, set or not, `shipped`, then any
+  other), each with `keeps` (each condition of its `where` in words) and `days`, and
+  `tables_per_signal`. `PUT /api/fills/<project>` takes the contract as its pipeline is shown
+  (an object) as well as its TOML, and writes it as TOML (`typed::contract::render`), which
+  is what a table's gear sends. The API suite's `telemetried/tabled.rs`.
+- **A table's Telemetry and New table from telemetry in the client** (card 1206, T2, T3, T7):
+  a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
+  (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
+  (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
+  signal), Services, Keeps only (each condition with its ×, + Filter of a field, a word and a
+  value), Log levels for a logs table, Columns (each with what it is read from, kept As it
+  comes, Masked or Hashed, a column no longer written by its ×, + Attribute adding
+  `attributes.<key>`), Keep rows in days, and Costs (a round each batch, at most
+  `events_per_minute` × 1,440 a day, and its rounds, rows added and changed today, read from its
+  pipeline). Save sends the contract whole, which holds from the next batch. The project's
+  Telemetry lists Tables that fill from it, each opening its table at that part, and New table
+  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, one filter, the log
+  level of a logs table, its columns and days, made by setting its pipeline, then opened at its
+  Telemetry; at the most a signal may have it says so and makes none. New table in the side
+  panel offers it too where the project's telemetry is on. The client's `tabletelemetry.mjs`.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived

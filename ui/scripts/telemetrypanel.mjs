@@ -256,7 +256,7 @@ try {
 
   // ── A span sent where it says, with the key, is a row of Spans ────────
   expect('a span sent with the key taken', (await send(traces, token, 'GET /items')) === 200);
-  await part.locator('.telemetry-tables').getByRole('button', { name: 'Spans', exact: true }).click();
+  await part.locator('.telemetry-tables').getByRole('button', { name: 'Open Spans', exact: true }).click();
   await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().waitFor();
   // A span is called by its name, the first column, never by its Error (card 1183).
   const heads = (await desk.locator('.view:not([hidden]) table.grid thead th').allInnerTexts()).map((head) => head.trim()).filter(Boolean);

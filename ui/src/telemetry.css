@@ -57,3 +57,11 @@
 .table-telemetry-attribute input { flex: 1 1 160px; min-width: 0; }
 .table-telemetry-filter, .table-telemetry-save, .table-telemetry-project { align-self: flex-start; }
 .table-telemetry-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+/* The tables that fill from a project's telemetry (card 1206, T7): a line each, opened at its gear's Telemetry. */
+.telemetry-tables-part .telemetry-tables { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-tables-part .telemetry-tables li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.telemetry-tables-part .telemetry-tables li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.telemetry-table-new { align-self: flex-start; }
+.telemetry-new fieldset { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
+.telemetry-new fieldset legend { padding: 0 4px; color: var(--faint); }
+.telemetry-new-filter :is(input, select) { flex: 1 1 110px; min-width: 0; }

@@ -19,6 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { resourcesOf, unfoldAll } from './folded.mjs';
 import { openDetails, openPart } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
@@ -30,6 +31,8 @@ const repo = resolve('..');
 const own = `tabletelemetry-${process.pid}`;
 const data = join(out, `${own}-data`);
 const home = join(out, `${own}-home`);
+/** The part of the panel beside the page that shows in its list's place. */
+const toolsOfPart = (page) => page.locator('.view:not([hidden]) .table-with > .table-tools .table-tools-body.tools-at-part').first();
 const named = (what) => `${out}/tabletelemetry-${before ? 'before' : 'after'}-${what}.png`;
 
 await mkdir(out, { recursive: true });
@@ -104,8 +107,8 @@ try {
     await page.locator('.panes').waitFor();
     return page;
   };
-  const laid = async (page, what) => {
-    const wrong = await pageCrowded(page, '.table-tools');
+  const laid = async (page, what, within = '.table-tools') => {
+    const wrong = await pageCrowded(page, within);
     expect(`nothing over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);
@@ -171,6 +174,73 @@ try {
     await part.locator('.table-telemetry .table-telemetry-costs').waitFor();
     await laid(phone, "Spans' Telemetry at 390 wide, dark");
     await phone.screenshot({ path: named('2-part-390-dark'), fullPage: true });
+
+    // ── New table from telemetry, from New table in the side panel ─────
+    await unfoldAll(desk);
+    const resources = desk.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+    if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
+    await resourcesOf(desk).getByRole('button', { name: 'More for Shop', exact: true }).click();
+    await desk.locator('.row-menu:not(.row-beside)').getByRole('menuitem', { name: 'New…', exact: true }).click();
+    await desk.locator('.row-menu.row-beside').getByRole('menuitem', { name: 'Table…', exact: true }).click();
+    const modal = desk.locator('.modal');
+    await modal.locator('.table-made-from-telemetry').click();
+    const asked = modal.locator('.telemetry-new');
+    await asked.waitFor();
+    await asked.locator('input[name="table-name"]').fill('Checkout errors');
+    await asked.locator('input[name="services"]').fill('storefront');
+    await asked.locator('input[name="filter-field"]').fill('route');
+    await asked.locator('select[name="filter-word"]').selectOption('starts');
+    await asked.locator('input[name="filter-value"]').fill('/checkout');
+    await asked.locator('input[name="keep"]').fill('30');
+    await laid(desk, 'New table from telemetry at 1280 wide', '.modal');
+    await desk.screenshot({ path: named('4-new-1280-light') });
+    await asked.getByRole('button', { name: 'Make it', exact: true }).click();
+    await modal.waitFor({ state: 'detached' });
+    // Opened with its gear at Telemetry, where a second filter is added.
+    const made = toolsOfPart(desk);
+    await made.locator('.table-telemetry .table-telemetry-costs').waitFor();
+    const madeSaid = (await made.innerText()).replace(/\s+/g, ' ');
+    expect(`Checkout errors keeping the storefront's spans whose route starts /checkout, 30 days, got ${madeSaid}`, madeSaid.includes('route starts with /checkout') && (await made.locator('.table-telemetry-keep').inputValue()) === '30' && (await made.locator('.table-telemetry-services').inputValue()) === 'storefront');
+    await made.locator('.table-telemetry-filter').click();
+    await made.locator('input[name="filter-field"]').fill('status');
+    await made.locator('input[name="filter-value"]').fill('error');
+    await made.locator('.table-telemetry-filter-add').click();
+    await made.locator('.table-telemetry-save').click();
+    await made.locator('.table-telemetry-saved').waitFor();
+    await send([
+      ['0e', 'POST /checkout', '/checkout', true],
+      ['0f', 'POST /checkout/ok', '/checkout', false],
+      ['1a', 'GET /cart', '/cart', true],
+    ]);
+    await desk.locator('.view:not([hidden]) .grid-count', { hasText: '1' }).first().waitFor();
+    const errors = JSON.parse((await cli('api', 'GET', '/api/collections/shop/checkout-errors/records')).stdout).records.map((row) => row.data.name);
+    expect(`only the failed checkout a row of Checkout errors, got ${errors}`, errors.join() === 'POST /checkout');
+    await laid(desk, 'Checkout errors made, at 1280 wide');
+    await desk.screenshot({ path: named('5-made-1280-light') });
+
+    // ── At the most tables a signal may have, at a phone's width ───────
+    await cli('api', 'PUT', '/api/otlp/shop', '--body', JSON.stringify({ tables_per_signal: 2 }));
+    await phone.evaluate(() => (location.hash = '/pipelines/shop'));
+    await phone.locator('.view:not([hidden]) .pipelines-page h1', { hasText: 'Shop pipelines' }).waitFor();
+    const project = await openPart(phone, /^Telemetry$/);
+    const listed = project.locator('.telemetry-tables-part');
+    await listed.locator('li', { hasText: 'Checkout errors' }).waitFor();
+    const lines = (await listed.locator('li').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
+    expect(`the tables that fill from it, each with what it keeps, got ${lines.join(' | ')}`, lines.some((one) => one.startsWith('Checkout errors Spans · 3 filters · 30 days')) && lines.some((one) => one.startsWith('Spans Spans · 1 filter · 7 days')));
+    await laid(phone, "the project's Telemetry at 390 wide, dark");
+    await phone.screenshot({ path: named('6-project-390-dark'), fullPage: true });
+    await listed.locator('.telemetry-table-new').tap();
+    const full = phone.locator('.modal .telemetry-new');
+    await full.waitFor();
+    await full.locator('input[name="table-name"]').fill('More errors');
+    const told = (await full.innerText()).replace(/\s+/g, ' ');
+    expect(`New table from telemetry saying Spans has its most, got ${told}`, told.includes('2 tables fill from Spans already'));
+    expect('Make it closed', await full.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+    await laid(phone, 'New table from telemetry at its most, at 390 wide', '.modal');
+    await phone.screenshot({ path: named('7-full-390-dark') });
+    // Logs has room: chosen, it may be made.
+    await full.locator('select[name="signal"]').selectOption('logs');
+    expect('Make it open for Logs', !(await full.getByRole('button', { name: 'Make it', exact: true }).isDisabled()));
     expect(`no error on the page, and there were: ${problems.join('; ')}`, problems.length === 0);
   }
   console.log(`tabletelemetry: ${before ? 'before' : 'after'}, pictures are in ${out}`);
