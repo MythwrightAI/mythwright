@@ -108,6 +108,9 @@ struct Room {
     version: u64,
     based: u64,
     base: String,
+    /// The document `base` is, where the page that saved it said it was not what its text is read as: what a page that
+    /// joins goes from.
+    doc: Option<Value>,
     /// The steps after `from`: those after `based` are unsaved, and those before it are kept for a page still behind.
     steps: Vec<Stepped>,
     from: u64,
@@ -120,6 +123,8 @@ pub struct Joined {
     pub room: String,
     pub base: String,
     pub based: u64,
+    /// The document the base is, where its text is read as another (the client's JSON): what the page goes from.
+    pub doc: Option<Value>,
     pub steps: Vec<Stepped>,
     pub version: u64,
 }
@@ -170,6 +175,7 @@ impl Rooms {
             room: room.name.clone(),
             base: room.base.clone(),
             based: room.based,
+            doc: room.doc.clone(),
             steps: room.steps.iter().filter(|one| one.version > room.based).cloned().collect(),
             version: room.version,
         }
@@ -215,8 +221,15 @@ impl Rooms {
 
     /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, which a page that
     /// joins goes from; the steps up to it are kept for a page still behind it, at most [`KEPT_BEHIND`] of them.
-    /// A save at a version the room has gone past, or does not know, changes nothing of it.
-    pub fn saved(&self, topic: &str, field: &str, (name, version): (&str, u64), text: &str) {
+    /// A save at a version the room has gone past, or does not know, changes nothing of it. `doc`: the document the
+    /// text is, where the page said its text is read as another.
+    pub fn saved(
+        &self,
+        topic: &str,
+        field: &str,
+        (name, version): (&str, u64),
+        (text, doc): (&str, Option<&Value>),
+    ) {
         let mut rooms = locked(&self.rooms);
         let Some(room) = rooms.get_mut(&(topic.to_string(), field.to_string())) else { return };
         // A save at a version of a room let go of (the daemon started again since) says nothing of this one's.
@@ -224,6 +237,7 @@ impl Rooms {
             return;
         }
         room.base = text.to_string();
+        room.doc = doc.cloned();
         room.based = version;
         // Those before it are kept a while for a page behind, which is handed them as any page behind is.
         room.from = room.from.max(version.saturating_sub(KEPT_BEHIND));
@@ -296,6 +310,9 @@ pub struct SavedAt {
     /// What the document says at `version`, where the text saved holds steps of the page's own the room had not yet
     /// taken (card 1063): a page that joined from the text saved would do those steps again.
     pub text: Option<String>,
+    /// The document itself at `version`, where its text is read as another document (card 1209): what a page that
+    /// joins goes from.
+    pub doc: Option<Value>,
 }
 
 /// What a save says of the room it saves from (`live`), where it says it.
@@ -310,8 +327,17 @@ pub fn asked(body: &Value) -> Result<Option<SavedAt>, kernel::Error> {
             ));
         }
     };
+    let doc = match said.get("doc") {
+        None | Some(Value::Null) => None,
+        Some(doc @ Value::Object(_)) => Some(doc.clone()),
+        Some(_) => {
+            return Err(kernel::Error::invalid(
+                "`live.doc` is the document at the version named, as the page's editor writes one (an object)",
+            ));
+        }
+    };
     match (said.get("room").and_then(Value::as_str), number(said, "version")?) {
-        (Some(room), Some(version)) => Ok(Some(SavedAt { room: room.to_string(), version, text })),
+        (Some(room), Some(version)) => Ok(Some(SavedAt { room: room.to_string(), version, text, doc })),
         _ => Err(kernel::Error::invalid(
             "`live` says the room a page writing with others saves from and its version there: \
              `{\"room\": \"…\", \"version\": 3}`",
@@ -328,9 +354,10 @@ pub fn documents(
         .into_iter()
         .filter(|field| fields.contains_key(*field))
         .collect();
-    if at.is_some_and(|at| at.text.is_some()) && documents.len() > 1 {
+    if at.is_some_and(|at| at.text.is_some() || at.doc.is_some()) && documents.len() > 1 {
         return Err(kernel::Error::invalid(
-            "`live.text` is what one document says at the version named: save one document at a time with it",
+            "`live.text` and `live.doc` are what one document says at the version named: save one document at a time \
+             with them",
         ));
     }
     Ok(documents)
@@ -350,9 +377,11 @@ impl Rooms {
         for field in documents {
             let kept = record.data.get(*field).and_then(Value::as_str);
             match (&at.text, kept) {
-                (Some(text), _) => self.saved(&record.id, field, (&at.room, at.version), text),
+                (Some(text), _) => {
+                    self.saved(&record.id, field, (&at.room, at.version), (text, at.doc.as_ref()))
+                }
                 (None, Some(kept)) if sent.get(*field).and_then(Value::as_str) == Some(kept) => {
-                    self.saved(&record.id, field, (&at.room, at.version), kept);
+                    self.saved(&record.id, field, (&at.room, at.version), (kept, at.doc.as_ref()));
                 }
                 _ => {}
             }

@@ -332,3 +332,74 @@ async fn a_save_with_its_own_steps_still_on_their_way_names_the_rooms_text_and_a
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
 }
+
+#[tokio::test]
+async fn a_save_that_says_the_document_its_text_is_hands_that_document_to_a_page_that_joins() {
+    // Card 1209: three lists one after another are written as a text read back as one list. A page that joined from
+    // the text held another document than the page that saved it, and every step after landed so many places off; a
+    // save that says the document itself hands that to whoever joins, and a save of a text alone hands none.
+    let rig = Rig::new().await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Lists", "body": "- a\n- b\n" })).await);
+    let live = format!("/api/pages/{page}/live");
+    let joined = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await;
+    assert_eq!(
+        joined["doc"],
+        Value::Null,
+        "a room made from the text saved has no document but what it reads as"
+    );
+    let room = joined["room"].as_str().unwrap().to_string();
+    let sent =
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 0, "steps": [step("c", 1)] });
+    assert_eq!(posted(&rig, &format!("{live}/steps"), sent).await, json!({ "taken": true, "version": 1 }));
+    let two_lists = json!({ "type": "doc", "content": [
+        { "type": "bullet_list", "content": [{ "type": "list_item", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "ca" }] }] }] },
+        { "type": "bullet_list", "content": [{ "type": "list_item", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "b" }] }] }] },
+    ] });
+    let save = |live_said: Value| json!({ "fields": { "body": "- ca\n\n\n- b\n" }, "base": { "body": "- a\n- b\n" }, "sitting": "s-1", "live": live_said });
+    let (status, saved) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(save(json!({ "room": room, "version": 1, "doc": two_lists }))),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let late = posted(&rig, &live, json!({ "client": "c-nell", "field": "body" })).await;
+    assert_eq!((late["base"].as_str(), late["based"].as_u64()), (Some("- ca\n\n\n- b\n"), Some(1)), "{late}");
+    assert_eq!(late["doc"], two_lists, "the document the text is, as the page that saved it said");
+    // Saved next as a text that is read as itself: no document beside it.
+    let sent =
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 1, "steps": [step("d", 2)] });
+    assert_eq!(posted(&rig, &format!("{live}/steps"), sent).await, json!({ "taken": true, "version": 2 }));
+    let (status, again) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(save(json!({ "room": room, "version": 2 }))),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    let later = posted(&rig, &live, json!({ "client": "c-grace", "field": "body" })).await;
+    assert_eq!((later["based"].as_u64(), &later["doc"]), (Some(2), &Value::Null), "{later}");
+    // A document said of a save of two documents, or one that is no document, is refused.
+    for live_said in [json!({ "room": room, "version": 2, "doc": "- ca" })] {
+        let (status, refused) = rig
+            .call(Method::PATCH, &format!("/api/pages/{page}"), Some(&rig.token), Some(save(live_said)))
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    }
+    let (status, refused) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(json!({
+                "fields": { "body": "x", "summary": "S." }, "base": { "body": "x" }, "sitting": "s-1",
+                "live": { "room": room, "version": 2, "doc": two_lists },
+            })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}
