@@ -624,6 +624,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   topic's article waits for the room's editor, as a person's keys meanwhile go nowhere; a library
   document's properties are kept by the tab (`docprops.tsx`). `ui/scripts/tabscroll.mjs` fails on any
   frame of a topic, document, board or table drawn anywhere but where it was left.
+- **An address pasted on a line of its own is offered four ways** (`write/pasteas.ts`, card 1217), as
+  Notion has it: a menu at the caret headed Paste as, Mention, Bookmark, Embed and URL; the arrows and
+  Enter or the pointer choose (done as the press ends, so its end never lands on what was put there),
+  Escape or any other key leaves the URL. Each but the URL asks the factory for the page once
+  (`askFor` in `bookmarkskept.ts`, `POST /api/bookmarks`), and what is drawn follows what it kept:
+  a bookmark's card, a mention's chip (`views/mention.tsx`, the node `link_mention`, written
+  `@[words](url)`), an embed's frame (`views/embedblock.tsx`, a block of code of the language `embed`)
+  where the page lets itself be framed. A line that is only a link in any form offers the four under
+  Turn link into in its block's menu, and `/bookmark` asks for an address. A plain card or chip says
+  why where it is pointed at (`why` of `GET /api/bookmarks`). Offered only where the editor knows the
+  page it writes (`linking.page`).
 - **Where a press puts the cursor is where it stays** (`write/pressed.ts`): an editor given the
   keyboard puts back, 20 ms on, the selection it had where the browser's has not moved since, and its
   keys (Enter, Backspace) act on its own selection, which a busy page hears of late. So as the

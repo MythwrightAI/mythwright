@@ -18,7 +18,7 @@ export interface Bookmark {
 /** The bookmark a paragraph's spans are, where they are nothing but one link outside, over `http` or `https`. */
 export function bookmarkOfSpans(all: Span[]): Bookmark | null {
   const [only, ...rest] = all;
-  if (!only || rest.length > 0 || only.is !== 'link' || !siteOf(only.to) || !/^https?:\/\//i.test(only.to)) return null;
+  if (!only || rest.length > 0 || only.is !== 'link' || only.mention || !siteOf(only.to) || !/^https?:\/\//i.test(only.to)) return null;
   const words = saidOf(only.inside);
   return words.trim() ? { url: only.to, words, summary: only.title ?? null } : null;
 }

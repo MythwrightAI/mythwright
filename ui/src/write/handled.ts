@@ -6,6 +6,8 @@
 
 import { BLOCKS, isBox } from './blocks.ts';
 import type { Block } from './blocks.ts';
+import { WAYS } from './linkways.ts';
+import type { LinkAs } from './linkways.ts';
 
 export type Kind = Block['id'];
 
@@ -104,13 +106,14 @@ export function turning(to: Kind, lines: number): { kind: Kind; lines: number[] 
 /** What a block may be turned into: every block the `/` menu offers that holds words. A divider holds none, and is turned into nothing. */
 export function turnable(kind: Kind | null): Block[] {
   // A divider holds no words; a picture is put in, not turned into, and so is a box, with what it says begun.
-  return kind === 'divider' ? [] : BLOCKS.filter((block) => block.id !== 'divider' && block.id !== 'picture' && !isBox(block.id));
+  return kind === 'divider' ? [] : BLOCKS.filter((block) => block.id !== 'divider' && block.id !== 'picture' && block.id !== 'bookmark' && !isBox(block.id));
 }
 
 /** One line of the menu a block's handle opens, before it is drawn. */
 export type Line =
   | { said: string }
   | { turn: Kind; label: string; chosen: boolean }
+  | { link: LinkAs; label: string; chosen: boolean }
   | { act: 'duplicate' | 'up' | 'down' | 'comment' | 'delete' | 'see' | 'simulate'; label: string; apart?: boolean };
 
 /**
@@ -119,11 +122,14 @@ export type Line =
  * something: no Move up for the first block, no Comment where the
  * document takes none. A heading or a diagram of a document whose page asks
  * agents for visuals (`visuals`) has Ask for a simulation, and See it in
- * action where one is known for it.
+ * action where one is known for it. A line that is only a link (`link`, what
+ * it is shown as) may be turned into the other ways a link is shown.
  */
-export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean } }): Line[] {
+export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean }; link?: LinkAs | null }): Line[] {
   const turns = turnable(block.kind);
-  const lines: Line[] = turns.length ? [{ said: 'Turn into' }, ...turns.map((one) => ({ turn: one.id, label: one.label, chosen: one.id === block.kind }))] : [];
+  // A line that is only a link is turned into the other ways a link is shown first (card 1217), marked with its own.
+  const links: Line[] = block.link ? [{ said: 'Turn link into' }, ...WAYS.map((way) => ({ link: way.as, label: way.label, chosen: way.as === block.link }))] : [];
+  const lines: Line[] = [...links, ...(turns.length ? [{ said: 'Turn into' }, ...turns.map((one) => ({ turn: one.id, label: one.label, chosen: one.id === block.kind }))] : [])];
   const acts: Line[] = [{ act: 'duplicate', label: 'Duplicate' }];
   if (block.at > 0) acts.push({ act: 'up', label: 'Move up' });
   if (block.at < block.of - 1) acts.push({ act: 'down', label: 'Move down' });

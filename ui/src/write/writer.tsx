@@ -26,6 +26,8 @@ import type { Drawing } from './drawn.ts';
 import { bookmarkOfNode, isBookmark } from './bookmarknodes.ts';
 import type { Bookmark } from '../bookmarks.ts';
 import { drawBookmark } from '../views/bookmark.tsx';
+import { drawMention } from '../views/mention.tsx';
+import { askFor } from '../bookmarkskept.ts';
 import { pageNotesOf, tableNotesSign } from './noted.ts';
 import type { Node as Doc } from 'prosemirror-model';
 import { read } from '../prose.ts';
@@ -59,7 +61,7 @@ function menu(grip: HTMLElement, lines: Line[], chose: (line: Line) => void): vo
   const items: (Offered | Said)[] = lines.map((line) =>
     'said' in line
       ? { said: line.said }
-      : 'turn' in line
+      : 'turn' in line || 'link' in line
         ? { label: line.label, chosen: line.chosen, act: () => chose(line) }
         : { label: line.label, apart: line.apart, look: line.act === 'delete' ? 'grave' : undefined, act: () => chose(line) },
   );
@@ -207,6 +209,10 @@ export function Writer(props: {
         running: latest.current.running ? runningOn(latest.current.running) : undefined,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
         readOnly: latest.current.readOnly,
+        // An address pasted on a line of its own is offered as a mention, a bookmark or an embed where the page is
+        // known to ask the factory for it by, as whoever writes it (card 1217).
+        asking: latest.current.linking?.page ? (url) => askFor(url, latest.current.linking!.page!) : undefined,
+        mentioning: (host, url, words) => drawMention(host, url, words, latest.current.linking?.page ?? null),
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);

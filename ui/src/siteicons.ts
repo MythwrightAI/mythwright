@@ -39,6 +39,14 @@ export async function turnIcons(on: boolean): Promise<void> {
 /** Sites whose icon the factory has none of, as this page found: asked once a page and not again. */
 export const without = new Set<string>();
 
+/** How many times a site was taken out of `without` again: drawn as a new picture each time, the one that failed gone. */
+export const iconsAgain = signal(0);
+
+/** A site whose icon the factory may have now, as a page chose a bookmark of it (card 1217): asked again once. */
+export function iconAgain(site: string | null): void {
+  if (site && without.delete(site)) iconsAgain.value += 1;
+}
+
 /** Opens an outside address in a new tab, which the desktop window hands to the system's browser. */
 export function openOutside(href: string): boolean {
   if (!siteOf(href) && !/^mailto:/i.test(href)) return false;

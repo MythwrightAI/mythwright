@@ -17,6 +17,42 @@ fn which_paragraph_is_a_bookmark_is_read_as_the_client_reads_it() {
     }
 }
 
+/// The cases the client reads too.
+fn cases() -> Value {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/bookmarkcases.json");
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn a_mention_of_a_page_outside_is_read_among_words_as_the_client_reads_it() {
+    for case in cases()["mentions"].as_array().unwrap() {
+        let found: Vec<Value> = bookmarks::mentions(case["body"].as_str().unwrap())
+            .into_iter()
+            .map(|one| serde_json::json!([one.url, one.words]))
+            .collect();
+        assert_eq!(Value::Array(found), case["marks"], "{}", case["says"]);
+    }
+}
+
+#[test]
+fn an_embed_is_a_block_of_the_language_embed_holding_only_an_address() {
+    for case in cases()["embeds"].as_array().unwrap() {
+        let found: Vec<Value> =
+            bookmarks::embeds(case["body"].as_str().unwrap()).into_iter().map(Value::from).collect();
+        assert_eq!(Value::Array(found), case["urls"], "{}", case["says"]);
+    }
+}
+
+#[test]
+fn what_is_fetched_of_a_page_is_each_bookmark_mention_and_embed_once_in_the_order_they_first_stand() {
+    let body = "[Queues](https://example.com/q)\n\nAlso @[Pools](https://example.com/p) and @[Queues](https://example.com/q).\n\n\
+                ```embed\nhttps://example.com/f\n```\n\nA [link](https://example.com/l) in words.\n";
+    assert_eq!(
+        bookmarks::fetched(body),
+        ["https://example.com/q", "https://example.com/p", "https://example.com/f"]
+    );
+}
+
 #[test]
 fn a_page_says_its_headline_summary_site_and_picture_by_its_metas_and_its_title() {
     let page = r#"<!doctype html><html><head>

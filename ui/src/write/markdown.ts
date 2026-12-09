@@ -18,7 +18,11 @@
 // blocks of a document (card 927) is an empty paragraph, which Markdown
 // has none of: it is kept as a line holding only `&nbsp;` (`BLANK`), which
 // other readers show as an empty line, and read back as an empty paragraph
-// (`blanks`); in a list or a quote it is nothing, as before.
+// (`blanks`); in a list or a quote it is nothing, as before. A mention of a
+// page outside (card 1217) is a node of its own among the words
+// (`link_mention`), written `@[words](https://…)` as the daemon and the page
+// read one (`kernel::bookmarks`, `bookmarkcases.json`), and drawn as a chip
+// of the site's icon and the page's headline (`mentioned.ts`).
 //
 // Nothing of the page is in it, so that what goes in and comes out can be
 // tried as plain text (`markdown.test.ts`).
@@ -40,7 +44,7 @@ const SOURCE = new RegExp(String.raw`^\[\^(${LABEL})\]:[ \t]*`);
 
 type Named<T> = T extends Schema<infer N, infer M> ? [N, M] : never;
 /** The kinds of node and of mark there are: Markdown's, the two of a footnote, and a table kept as its text. */
-type Nodes = Named<typeof plain>[0] | 'footnote_ref' | 'footnote_def' | 'pipe_table';
+type Nodes = Named<typeof plain>[0] | 'footnote_ref' | 'footnote_def' | 'pipe_table' | 'link_mention';
 type Marks = Named<typeof plain>[1] | 'strike' | 'underline' | 'color' | 'bg';
 
 /** A colour of the palette, read from what was pasted or copied: anything else is no colour. */
@@ -75,6 +79,14 @@ export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
       toDOM: (node) => ['div', { class: 'writer-note', 'data-note-label': node.attrs.label }, 0],
       parseDOM: [{ tag: 'div[data-note-label]', getAttrs: (dom) => ({ label: (dom as HTMLElement).getAttribute('data-note-label') ?? '1' }) }],
     },
+    link_mention: {
+      inline: true,
+      group: 'inline',
+      atom: true,
+      attrs: { href: {}, words: {} },
+      toDOM: (node) => ['a', { class: 'link-mention', href: node.attrs.href, 'data-mention': node.attrs.href }, String(node.attrs.words)],
+      parseDOM: [{ tag: 'a[data-mention]', getAttrs: (dom) => ({ href: (dom as HTMLElement).getAttribute('data-mention'), words: mentionWords((dom as HTMLElement).textContent ?? '') }) }],
+    },
     pipe_table: {
       content: 'text*',
       marks: '',
@@ -106,6 +118,27 @@ export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
       toDOM: () => ['u', 0],
     }),
 });
+
+/** A mention of a page outside as it is written (`kernel::bookmarks::mentions`): its words, and its address. */
+export const MENTION = /^@\[([^[\]\n]+)\]\((https?:\/\/[^\s()"<>]+)\)/;
+
+/** What a mention may be called: no bracket and no line's end, which would end it. */
+export const mentionWords = (words: string): string => words.replace(/[[\]\n]+/g, ' ').trim() || 'link';
+
+/** A mention, read where its `@` is, before a link could take its bracket. */
+function mentionAt(state: StateInline, silent: boolean): boolean {
+  if (state.src.charCodeAt(state.pos) !== 0x40) return false;
+  const found = MENTION.exec(state.src.slice(state.pos));
+  if (!found) return false;
+  if (!silent) state.push('link_mention', '', 0).meta = { href: found[2], words: found[1] };
+  state.pos += found[0].length;
+  return true;
+}
+
+/** Mentions of pages outside, as they are written (card 1217). */
+export function mentioned(md: MarkdownIt): void {
+  md.inline.ruler.before('link', 'link_mention', mentionAt);
+}
 
 /** A footnote's marker, read before a link could take its bracket. */
 function marker(state: StateInline, silent: boolean): boolean {
@@ -255,7 +288,7 @@ export function footnotes(md: MarkdownIt): void {
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
 export const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
 
-export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks).use(blanks), {
+export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks).use(blanks).use(mentioned), {
   ...defaultMarkdownParser.tokens,
   s: { mark: 'strike' },
   underline: { mark: 'underline' },
@@ -264,6 +297,7 @@ export const parser = new MarkdownParser(schema, new Reader('commonmark', { html
   footnote_ref: { node: 'footnote_ref', getAttrs: (token) => ({ label: token.meta?.label ?? '1' }) },
   footnote_def: { block: 'footnote_def', getAttrs: (token) => ({ label: token.meta?.label ?? '1' }) },
   pipe_table: { block: 'pipe_table', noCloseToken: true },
+  link_mention: { node: 'link_mention', noCloseToken: true, getAttrs: (token) => ({ href: token.meta?.href, words: token.meta?.words }) },
   list_item: { block: 'list_item', getAttrs: (token) => ({ checked: (token.meta?.checked as boolean | undefined) ?? null }) },
 });
 
@@ -386,6 +420,9 @@ export const serializer = new Sparing(
     pipe_table(state, node) {
       state.text(node.textContent, false);
       state.closeBlock(node);
+    },
+    link_mention(state, node) {
+      state.write(`@[${mentionWords(String(node.attrs.words))}](${String(node.attrs.href)})`);
     },
   },
   {

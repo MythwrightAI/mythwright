@@ -84,6 +84,7 @@ mod behaved;
 mod beyond;
 mod boardactivity;
 mod boardwindows;
+mod bookmarkchosen;
 mod bookmarked;
 mod booting;
 mod botasked;
