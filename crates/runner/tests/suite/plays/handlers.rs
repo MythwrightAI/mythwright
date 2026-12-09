@@ -1,15 +1,14 @@
 //! What a behaviour that stands hears, stopped anywhere and started again:
 //! anything from outside, what is addressed to it, what its own runs say,
 //! what takes turns by a key and in which order, what is attached to it,
-//! one that cannot be attached, and what goes by the clock.
+//! and one that cannot be attached. What goes by the clock is played in
+//! `meta.rs`, beside more of it.
 
-use std::collections::BTreeMap;
-
-use behaviour::{Hears, Poll, Shipped, Use, View};
+use behaviour::{Hears, Shipped, Use, View};
 use serde_json::{Map, Value, json};
 
 use super::{asked, said};
-use crate::anywhere::{Does, Place, Scenario, anywhere, differs, once, then};
+use crate::anywhere::{Does, Scenario, anywhere, once, then};
 use crate::behaved::{add, meta, setting, staged};
 
 fn one(key: &str, does: &str, with: Value) -> Value {
@@ -139,12 +138,6 @@ fn marks_heard(view: &View) -> Value {
     standing(view, &[vec![one("run", "test.mark", json!({ "key": view.by }))]])
 }
 
-/// Goes by the clock: at a time of day, and on what an action answers.
-fn timed(view: &View) -> Value {
-    let key = view.by.clone();
-    standing(view, &[vec![one(&key, "test.mark", json!({ "key": key }))]])
-}
-
 pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut hearing = meta("test/hearing", &["test.mark", "test.sleep"], &["done"]);
     hearing.one_at_a_time = true;
@@ -208,13 +201,6 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut beside = meta("test/beside-it", &["test.mark"], &["done"]);
     beside.hears = vec![heard("beside", "beside.go")];
     add(shipped, beside, marks_heard);
-    let mut timing = meta("test/timed", &["test.mark", "test.echo"], &["done"]);
-    let poll = Poll { every: "1m".into(), does: "test.echo".into(), with: object(json!({ "v": 1 })) };
-    timing.hears = vec![
-        Hears { at: Some("00:02 UTC".into()), ..heard("struck", "") },
-        Hears { poll: Some(poll), ..heard("moved", "") },
-    ];
-    add(shipped, timing, timed);
 }
 
 #[tokio::test]
@@ -303,40 +289,5 @@ async fn an_instance_that_cannot_be_begun_fails_once_and_the_conductor_starts_wh
     let found = anywhere(unbegun).await;
     assert_eq!(said(&found, "instance.failed"), 1, "what it attaches cannot be brought up, and it says so");
     assert_eq!(asked(&found, "run:test.mark"), 1, "and what stays beside it goes on");
-    found.held();
-}
-
-/// What goes by the clock begins counting again when the conductor does:
-/// what a handler asks every so often to see whether its answer changed
-/// (asked of no step) may be asked once more or once fewer for each start,
-/// and nothing else differs.
-fn by_the_clock(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    let mut found = Vec::new();
-    let starts = came["stops"].as_i64().unwrap_or(1).max(1);
-    let key = ":test.echo";
-    let (was, is) = (usual["asked"][key].as_i64().unwrap_or(0), came["asked"][key].as_i64().unwrap_or(0));
-    if (was - is).abs() > starts || is == 0 {
-        found.push(format!("`{key}` was asked {is} times, and {was} with nothing in its way"));
-    }
-    let rest = |of: &Value| {
-        let mut of = of.clone();
-        if let Some(asked) = of["asked"].as_object_mut() {
-            asked.remove(key);
-        }
-        if let Some(of) = of.as_object_mut() {
-            of.remove("stops");
-        }
-        of
-    };
-    found.extend(differs(&rest(usual), &rest(came), again));
-    found
-}
-
-#[tokio::test]
-async fn handlers_that_go_by_the_clock_go_on_firing_wherever_the_conductor_is_stopped() {
-    let timing = Scenario::of("timed", "behaviour:test/timed@1").over("4m", "30s").judged(by_the_clock);
-    let found = anywhere(timing).await;
-    assert_eq!(asked(&found, "struck:test.mark"), 1, "a time of day is fired for once: {}", found.usual);
-    assert!(asked(&found, ":test.echo") >= 3, "{}", found.usual);
     found.held();
 }
