@@ -6,6 +6,7 @@
 //! it where a command asked as that agent finds it (`crate::joined`),
 //! and prints where, not what.
 
+use agents::external::ago;
 use serde_json::{Value, json};
 
 use crate::args::Args;
@@ -74,17 +75,6 @@ pub async fn hears(client: &Client, args: &Args) -> Result<(), String> {
         format!("{} from the next line told; its inbox keeps every line", delivered(&changed))
     });
     Ok(())
-}
-
-/// How long ago `then` was, from `now`, in a few words.
-fn ago(then: i64, now: i64) -> String {
-    match (now - then).max(0) / 60_000 {
-        0 => "just now".to_string(),
-        1 => "a minute ago".to_string(),
-        minutes if minutes < 90 => format!("{minutes} minutes ago"),
-        minutes if minutes < 36 * 60 => format!("{} hours ago", (minutes as f64 / 60.0).round()),
-        minutes => format!("{} days ago", (minutes as f64 / 1440.0).round()),
-    }
 }
 
 /// Whether a joined external agent is connected, or when it last was: connected says an event stream is open under

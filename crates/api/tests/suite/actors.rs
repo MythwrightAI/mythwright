@@ -86,6 +86,13 @@ const READERS: &[(&str, usize, &str)] = &[
         "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
     ),
     (
+        "crates/agents/src/away.rs",
+        1,
+        "the away note is said only to a person or another agent who named it; a conductor (the channel's \
+         speaker answering an ask, or a blueprint's step said as it) waits on no answer, and says nothing that \
+         is noted",
+    ),
+    (
         "crates/agents/src/carded.rs",
         2,
         "an agent's word is its asking; anybody else is read by `talked::Speaker::of` (a conductor: \

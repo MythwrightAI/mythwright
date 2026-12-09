@@ -53,7 +53,7 @@ use crate::{Agents, Slot, SlotSpec};
 /// (`extensions::EXTERNAL`, which a package is read against).
 pub use extensions::EXTERNAL;
 
-pub use slotted::external::{Invitation, Invite, Joined, Standing, not_given, usual};
+pub use slotted::external::{Invitation, Invite, Joined, Standing, ago, away_note, not_given, usual};
 pub(crate) use slotted::external::{may_give, started};
 
 impl Agents {
@@ -346,16 +346,18 @@ impl Agents {
     /// and not one that is in the conversation it was said in, whose
     /// line of that conversation the message raised as it was written.
     /// It is the same done twice: a message heard again after a stop
-    /// tells nobody a second time.
+    /// tells nobody a second time. Where it was told and is away, whoever
+    /// named it is told so in the thread (`crate::away`).
     pub(crate) async fn tell_named(
         &self,
         outside: &[Slot],
         mentioned: &[String],
         within: &studio::Channel,
-        message: &str,
-        author: &str,
+        heard: &kernel::Event,
     ) {
         let (studio, channel) = (&self.inner.studio, within.id.as_str());
+        let message = heard.data["id"].as_str().unwrap_or_default();
+        let author = heard.data["author"].as_str().unwrap_or_default();
         for slot in outside.iter().filter(|slot| mentioned.contains(&slot.name)) {
             let actor = format!("agent:{}", slot.name);
             let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
@@ -367,11 +369,14 @@ impl Agents {
             {
                 continue;
             }
-            let _ = studio
+            let told = studio
                 .channels
                 .inbox
                 .tell(studio::inbox::Tell::named(&actor, message, channel, author))
                 .await;
+            if told.is_ok() {
+                self.note_away(slot, within, heard).await;
+            }
         }
     }
 }

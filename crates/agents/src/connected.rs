@@ -35,6 +35,8 @@ pub use slotted::external::CONNECTED;
 /// Who is connected, as this daemon has counted since it began.
 pub(crate) struct Presence {
     journal: Journal,
+    /// When this daemon began counting: of anything said before it, whether an agent was connected is not known here.
+    pub(crate) began: i64,
     state: Mutex<State>,
     queue: OnceLock<mpsc::UnboundedSender<Said>>,
 }
@@ -91,7 +93,8 @@ impl Drop for Connected {
 
 impl Presence {
     pub(crate) fn new(journal: Journal) -> Presence {
-        Presence { journal, state: Mutex::default(), queue: OnceLock::new() }
+        let began = journal.now_ms();
+        Presence { journal, began, state: Mutex::default(), queue: OnceLock::new() }
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
@@ -271,6 +274,11 @@ impl Agents {
         if let Some(written) = self.inner.presence.stopping() {
             let _ = self.inner.journal.unless_shut(written).await;
         }
+    }
+
+    /// Whether a stream is open under the credential of the external agent `name` now.
+    pub fn is_connected(&self, name: &str) -> bool {
+        self.inner.presence.of(name).0.is_some()
     }
 
     /// Whether an external agent is connected, and when it last was, into how it stands.

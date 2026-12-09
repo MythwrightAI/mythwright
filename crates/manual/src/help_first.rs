@@ -183,7 +183,11 @@ or so. A factory that stops says every connected agent away first; one
 that stopped without a word says it was connected until it stopped.
 Nothing is delivered by being connected: what names it is in its inbox
 either way. A person, a key and an agent this factory starts are never
-said to be connected.
+said to be connected. Whoever names it while it is away, where it may read
+the channel and in no conversation it is in, is told so in their message's
+thread by the channel's conductor (the factory's bot in a channel of no
+project), once a thread each time it is away: nothing answers for it until
+it connects again, and it sees what was said then.
 
 `agent connect`, asked as the agent and kept running, is how it is told as
 it happens. It first prints what waited: every line of its inbox it has
