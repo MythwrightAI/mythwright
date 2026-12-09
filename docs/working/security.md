@@ -672,7 +672,8 @@ session. So whoever could have a command run could be the owner.
   says so in its log, and why (`Fence::walled`). A record changed to what
   it says already is no change and stamps nobody: the owner says `on`,
   then `off`.
-- **What still runs with no wall**: the factory's own upkeep (`system`),
+- **What still runs with no wall** (from a clean environment all the same,
+  below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
   daemon's git (`kernel::git`, no hooks, no `fsmonitor`); a package's own
   program for its declared actions (`extensions::performed`); an agent
@@ -682,6 +683,31 @@ session. So whoever could have a command run could be the owner.
   wall, the step's log says so.
 - **A service** keeps its wall in its spec (`ServiceSpec::walled`), and is
   started behind it every time, its health check too.
+- **What a command is handed** (card 1182): never the daemon's own
+  environment, walled or not, whoever it is for (the factory's own
+  included). Whoever started the daemon may have kept a session's token in
+  their shell, and it reached every service, step and build run with no
+  wall. A program started for a project (`proc::Launch`: every `shell`
+  step, so a pipeline's, a fleet's, a deploy's build and a builder's; every
+  service; a hub's step on this device) and a service's health check start
+  from a clean environment: behind a wall `Held::dress`, with none
+  `proc::clean` (`hosting::clean_env`: what any program needs to run at
+  all, `SystemRoot` and the rest on Windows, `wall::INHERITED`, the `XDG_`
+  folders and the toolchains' variables, places and never a credential).
+  Then what the application tells it (`proc::dress`: `FACTORY_CLI`,
+  `FACTORY_URL`, `FACTORY_PROFILE`), and then exactly what its step and
+  its environment hand it: the variables its blueprint says, `FACTORY_ENVIRONMENT`
+  and the secrets it names. A step's `clear_env` is still the almost empty
+  one (`cleared_env`). A page's block of code clears its own (`ran`).
+  What a program needs beyond that its environment hands it, as a
+  variable or a secret. Agents' programs keep their own rule (`agents.md`),
+  and so does a package's own program for its declared actions, which is
+  the person's sign-in to its service (`extensions::performed`). Every
+  place the program starts another is listed, with whom it is for, by the
+  hosting suite's `spawned.rs`: a new one fails there until it is said;
+  the API suite's `cleanstart.rs` plants a variable in the daemon's
+  environment and finds it in nothing a project's step, pipeline,
+  service, health check or builder is handed.
 - **Where no wall can be held** (no `bwrap`, a system that refuses one;
   Windows and macOS always): the owner's command runs with none, as the
   owner chose to run the factory there, and its log says so; a command for

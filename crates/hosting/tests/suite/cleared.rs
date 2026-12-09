@@ -1,4 +1,4 @@
-//! What a program started from an almost empty environment keeps of the
+//! What a program started from an almost empty environment, or a clean one, keeps of the
 //! daemon's: a function of which system it is and what is set, played
 //! for both. Nothing of it has been run on Windows.
 
@@ -70,4 +70,45 @@ fn and_anywhere_else_a_variable_called_as_one_of_windows_is_somebodys_own_and_is
     // almost empty environment there goes on getting one.
     let kept = kept(false, ON_WINDOWS);
     assert_eq!(names(&kept), ["PATH", "SystemRoot", "TEMP"]);
+}
+
+/// What a program started for somebody with no wall keeps (card 1182).
+fn clean(windows: bool, set: &[(&str, &str)]) -> BTreeMap<String, String> {
+    let set: BTreeMap<&str, &str> = set.iter().copied().collect();
+    hosting::clean_env(windows, |name| set.get(name).map(|value| value.to_string()))
+        .into_iter()
+        .map(|(name, value)| (name.to_string(), value))
+        .collect()
+}
+
+#[test]
+fn a_program_started_clean_keeps_where_things_are_and_how_text_is_written_and_no_token_of_anybodys() {
+    let set = [
+        ("PATH", "/usr/bin"),
+        ("HOME", "/home/somebody"),
+        ("LANG", "en_GB.UTF-8"),
+        ("HTTPS_PROXY", "http://proxy:3128"),
+        ("XDG_CONFIG_HOME", "/home/somebody/.settings"),
+        ("RUSTUP_HOME", "/opt/rustup"),
+        ("A_SERVICES_TOKEN", "never"),
+        ("SOMEBODYS_SESSION_TOKEN", "never"),
+        ("SSH_AUTH_SOCK", "/run/user/1000/ssh"),
+        ("AWS_SECRET_ACCESS_KEY", "never"),
+    ];
+    let kept = clean(false, &set);
+    assert_eq!(
+        names(&kept),
+        ["HOME", "HTTPS_PROXY", "LANG", "PATH", "RUSTUP_HOME", "XDG_CONFIG_HOME"],
+        "nothing that proves who somebody is"
+    );
+    assert_eq!(kept["RUSTUP_HOME"], "/opt/rustup");
+}
+
+#[test]
+fn a_program_started_clean_on_windows_keeps_what_every_program_there_needs() {
+    let kept = clean(true, ON_WINDOWS);
+    let mut all: Vec<&str> = ON_WINDOWS.iter().map(|(name, _)| *name).collect();
+    all.retain(|name| !["SOMEBODYS_KEY", "OneDrive"].contains(name));
+    all.sort_unstable();
+    assert_eq!(names(&kept), all);
 }

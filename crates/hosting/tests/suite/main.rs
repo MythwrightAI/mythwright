@@ -20,6 +20,7 @@ mod secrets;
 mod services;
 mod shares;
 mod shell;
+mod spawned;
 mod standin;
 mod tested;
 mod volumes;

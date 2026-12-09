@@ -894,7 +894,10 @@ not take) is refused when the package is checked, with where.
   daemon's `PATH`, or by its path.
 - **With the same environment a `shell` step's command gets**:
   `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, and the `env` of
-  the blueprint (its meta's `env`). Its standard input is empty. It runs in the
+  the blueprint (its meta's `env`). Unlike a step's command, which starts
+  from a clean environment, it keeps the daemon's beside those: it acts
+  as whoever is signed in to it on the device, which its program may read
+  from there. Its standard input is empty. It runs in the
   folder of the project its instance was applied to, which is how a
   program that finds a repository from where it runs finds the
   project's.
