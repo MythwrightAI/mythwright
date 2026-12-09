@@ -744,6 +744,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   no CSS forbids it, so a table's cell holds each word with one in it, alone or as all a link says, in a
   `.prose-word` that does not wrap (`cellParts` in `prosedrawn.ts`, for the client and a published site alike): the
   column is as wide as its widest such word and the long columns wrap instead. Code in a cell already kept to a line.
+- **Nor an address inside a word** (card 1194; the owner, of a project's Telemetry, whose addresses stood
+  `.../v1/trace` over a lone `s`, their code set to break anywhere). An address and an exporter's lines are drawn in
+  parts that break only between them (`breakParts` in `telemetry.ts`, `views/broken.tsx`): after a slash, an `=` or a
+  `%20`, each part whole, one wider than its box scrolling within it. A key is no word: it alone may break anywhere,
+  so that it is seen whole beside its Copy.
 - `squeezed.mjs` checks the bar and the tables at 390 and 320 wide, and a desk's at 1280 and in a thread;
   `unbroken.mjs` a page's table of ids beside long sentences at 1280 and 390.
 - `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.

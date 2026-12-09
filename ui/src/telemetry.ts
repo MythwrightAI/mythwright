@@ -63,6 +63,15 @@ export function addresses(origin: string, endpoint: string): string[] {
   return SIGNALS.map((one) => `${origin}${endpoint}/v1/${one.path}`);
 }
 
+/**
+ * An address or an exporter's line in the parts a line of it may break between (card 1194: `.../v1/trace` stood over a
+ * lone `s`, its box breaking anywhere): after each run of slashes, after each `=` and after a space written `%20`, never
+ * inside a word. Each part is drawn whole, but a key, which is no word (`views/broken.tsx`).
+ */
+export function breakParts(text: string): string[] {
+  return text.split(/(?<=\/+)(?!\/)|(?<==)|(?<=%20)/).filter((part) => part !== '');
+}
+
 /** The lines an exporter is given, its key put where `token` is: the endpoint, the header, the protocol. */
 export function exporterLines(origin: string, endpoint: string, token: string): string[] {
   return [

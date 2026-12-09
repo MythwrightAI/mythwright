@@ -21,6 +21,7 @@ import type { Setting, Telemetry } from '../telemetry.ts';
 import { keepSetting, readSetting, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
 import { Field, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { Broken, BrokenLines } from './broken.tsx';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
 import { CapturedPart } from './telemetrycaptured.tsx';
@@ -112,14 +113,19 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
             <ul class="telemetry-addresses">
               {addresses(origin, said.endpoint).map((address, at) => (
                 <li key={address}>
-                  <span class="faint">{SIGNALS[at]?.called}</span> <code>{address}</code>
+                  <span class="faint">{SIGNALS[at]?.called}</span>{' '}
+                  <code class="telemetry-broken">
+                    <Broken text={address} />
+                  </code>
                 </li>
               ))}
             </ul>
           </Field>
           <Field label="Or give an exporter these">
             <p class="telemetry-row">
-              <code class="telemetry-lines">{lines.join('\n')}</code>
+              <code class="telemetry-lines telemetry-broken">
+                <BrokenLines lines={lines} loose={token ?? undefined} />
+              </code>
               <button type="button" class="ghost telemetry-copy-lines" onClick={() => copy(lines.join('\n'), 'lines')}>
                 {copied === 'lines' ? 'Copied' : 'Copy'}
               </button>

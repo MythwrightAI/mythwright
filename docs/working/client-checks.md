@@ -1467,7 +1467,7 @@ part of itself; that one is not run alone.
   under a small Factory heading; of Nephilim, Mill's and not Shop's, and the Factory one; a key made from Settings in
   Nephilim listed there and not in Ada's; at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
   (`spacedsettings-*-<width>-<scheme>.png`).
-- `telemetrypanel.mjs` (card 951 O5, card 1100, card 1191): no Telemetry in Shop's Pipelines page's head, and the
+- `telemetrypanel.mjs` (card 951 O5, card 1100, card 1191, card 1194): no Telemetry in Shop's Pipelines page's head, and the
   table's New never offering it (off, on, off again); its gear's Settings listing Telemetry, Off, under Project
   settings, which opens saying what switching on makes; Switch on showing the key once with Copy, the three addresses
   at the factory as the page reached it and the lines an exporter is given, while Spans, Metrics and Logs come as rows
@@ -1476,8 +1476,9 @@ part of itself; that one is not run alone.
   gives way; a span sent with the key to the address shown a row of Spans, which Telemetry's Spans opens; the gear of
   Shop's own page, Telemetry, opening the Pipelines page's Settings there; Withdraw asking first, saying the key stops
   working at once; switched off, the next span refused, the rows Paused and Switch on offered again; on, its key
-  shown and off again at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
-  (`telemetrypanel-*-<width>-<scheme>.png`).
+  shown and off again at 1280 and 390 wide, dark and light, nothing over anything else nor sideways; each address
+  and the exporter's lines broken over lines only after a slash, an `=` or a `%20`, or inside the key, never inside a
+  word, and none spilling out of its box (card 1194) (`telemetrypanel-*-<width>-<scheme>.png`).
 - `servicekeys.mjs` (card 1121, O7): Shop's telemetry on; Telemetry in its Settings saying under Service keys that the
   project's key sends as any service, and listing none; New service key… refusing `unknown_service:java` as it is
   typed, then Make for checkout showing its key once with Copy and its exporter's lines with `OTEL_SERVICE_NAME`;

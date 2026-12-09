@@ -124,6 +124,43 @@ try {
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'detached' });
   };
+  /**
+   * Where each address and the exporter's lines break over lines (card 1194: '.../v1/trace' stood over a lone 's'):
+   * every break after a slash, or after the `=` or the `%20` of a line, never inside a word; a part wider than its box
+   * scrolls within it. The key is no word, and may break anywhere, in its box and in its line.
+   */
+  const unbroken = async (page, what) => {
+    const wrong = await page.locator('.telemetry-shown').evaluate((shown) => {
+      const found = [];
+      for (const box of shown.querySelectorAll('.telemetry-addresses code, .telemetry-lines')) {
+        let top = null;
+        let before = '';
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (let at = 0; at < node.data.length; at += 1) {
+            const letter = node.data[at];
+            if (letter === '\n') {
+              top = null;
+              continue;
+            }
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + 1);
+            const rect = range.getClientRects()[0];
+            if (!rect) continue;
+            const between = '/='.includes(before.at(-1)) || before.endsWith('%20') || node.parentElement.closest('.telemetry-loose');
+            if (top !== null && rect.top > top + 2 && !between) found.push(`${box.className || 'an address'}: '${before}' then '${letter}' on the next line`);
+            top = rect.top;
+            before = (before + letter).slice(-3);
+          }
+        }
+        const style = getComputedStyle(box);
+        if (box.scrollWidth > box.clientWidth + 1 && !['auto', 'scroll'].includes(style.overflowX)) found.push(`${box.className || 'an address'} spills out of its box`);
+      }
+      return found;
+    });
+    expect(`the key, the addresses and the lines broken only after a slash ${what}: ${wrong.join('; ')}`, wrong.length === 0);
+  };
   const laid = async (page, what, within) => {
     const wrong = await pageCrowded(page, within);
     expect(`nothing over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
@@ -152,6 +189,7 @@ try {
   expect('the lines an exporter is given, saying the key', (await part.locator('.telemetry-lines').innerText()).includes(`Bearer%20${token}`));
   for (const name of ['Spans', 'Metrics', 'Logs']) await list.locator(`tr[data-row="fill:${name}"]`).waitFor();
   await laid(desk, 'with its key shown', '.table-tools');
+  await unbroken(desk, 'at 1280 wide');
   await desk.screenshot({ path: `${out}/telemetrypanel-1-key-1280-dark.png` });
   await part.getByRole('button', { name: 'Done', exact: true }).click();
   await part.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
@@ -210,6 +248,7 @@ try {
     await pipelines(page);
     const mine = await switchOn(page);
     await laid(page, `at ${width} wide, ${scheme}`, '.table-tools');
+    await unbroken(page, `at ${width} wide, ${scheme}`);
     await page.screenshot({ path: `${out}/telemetrypanel-1-key-${width}-${scheme}.png`, fullPage: true });
     await mine.getByRole('button', { name: 'Done', exact: true }).click();
     await mine.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
