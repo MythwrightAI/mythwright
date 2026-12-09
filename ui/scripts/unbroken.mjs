@@ -10,7 +10,8 @@
 // instead, and the page never scrolls across (`unbroken-1-table-<width>-<scheme>.png`).
 // Shop's products have Tags, a list: a row with fifteen tags of several words each and one longer than any column. Its
 // tab at 1280 and 390, the row opened in the drawer from its table at 1280, and the table's own line: every chip's words
-// on one line inside its chip's box; one longer than its room cut with an ellipsis, its whole words its title; in the
+// on one line inside its chip's box; one longer than its room cut with an ellipsis, its whole words its title, and at
+// least one so cut; one whole with no title (card 1199: a word nothing describes says nothing more than itself); in the
 // row's properties the chips wrapping as wholes onto lines of their own, none past its column and none over another
 // (`unbroken-2-tags-<where>-<width>-<scheme>.png`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -99,6 +100,8 @@ try {
   const problems = [];
   // What is not as it should be, said together once every place is seen and its picture taken.
   const missed = [];
+  // How many chips were found cut, over every place looked at: the long tag is, somewhere, or its title was never held.
+  let cutSeen = 0;
   const miss = (what, ok) => ok || missed.push(what);
   const opened = async (width, at) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
@@ -147,6 +150,7 @@ try {
       ([scope, column]) => {
         const chips = [...document.querySelectorAll(`${scope} .tag`)];
         const wrong = [];
+        let cut = 0;
         const boxes = chips.map((chip) => chip.getBoundingClientRect());
         chips.forEach((chip, at) => {
           const box = boxes[at];
@@ -164,7 +168,11 @@ try {
           if (rects.some((one) => one.top < box.top - 1 || one.bottom > box.bottom + 1)) wrong.push(`"${words}" spilling above or below its chip`);
           // Wider than the chip, its words are cut with an ellipsis where they are held, and whole in its title.
           const holder = chip.querySelector('.tag-words') ?? chip;
-          if (holder.scrollWidth > holder.clientWidth + 1 && (getComputedStyle(holder).textOverflow !== 'ellipsis' || !(chip.getAttribute('title') ?? '').includes(words))) wrong.push(`"${words}" cut with no ellipsis or no title`);
+          const isCut = holder.scrollWidth > holder.clientWidth + 1;
+          if (isCut) cut += 1;
+          if (isCut && (getComputedStyle(holder).textOverflow !== 'ellipsis' || !(chip.getAttribute('title') ?? '').includes(words))) wrong.push(`"${words}" cut with no ellipsis or no title`);
+          // Whole, a tag nothing describes says nothing more than itself (card 1199): its words are its title only where cut.
+          if (holder.scrollWidth <= holder.clientWidth && chip.hasAttribute('title')) wrong.push(`"${words}" whole and titled "${chip.getAttribute('title')}"`);
           if (column) {
             const room = chip.closest('dd').getBoundingClientRect();
             if (box.right > room.right + 0.5 || box.left < room.left - 0.5) wrong.push(`"${words}" past its column`);
@@ -177,7 +185,7 @@ try {
               if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) wrong.push(`"${chips[one].textContent}" over "${chips[other].textContent}"`);
             }
         }
-        return { count: chips.length, lines: new Set(boxes.map((box) => Math.round(box.top))).size, wrong };
+        return { count: chips.length, lines: new Set(boxes.map((box) => Math.round(box.top))).size, wrong, cut };
       },
       [scope, column],
     );
@@ -210,6 +218,7 @@ try {
     miss(`the tab's fifteen chips at ${width}, got ${tab.count}`, tab.count === TAGS.length);
     miss(`the tab's chips wrapping as wholes onto lines of their own at ${width}, got ${tab.lines} lines`, tab.lines > 1);
     miss(`every chip of the tab whole inside its box at ${width}, got ${tab.wrong.join('; ')}`, tab.wrong.length === 0);
+    cutSeen += tab.cut;
 
     if (width === 1280) {
       // ── In the drawer over its table, and the table's own line ─────────
@@ -218,6 +227,7 @@ try {
       await line.locator('.tag').first().waitFor();
       const cells = await chipsOf(page, 'table.grid tr[data-row]', false);
       miss(`every chip of the table's line on one line inside its box, got ${cells.wrong.join('; ')}`, cells.count > 0 && cells.wrong.length === 0);
+      cutSeen += cells.cut;
       await line.hover();
       await line.locator('.grid-open').click();
       const drawer = drawerAtRest(page);
@@ -226,9 +236,11 @@ try {
       const beside = await chipsOf(page, '.drawer .row-props [data-prop="tags"]', true);
       miss(`the drawer's chips wrapping as wholes, got ${beside.lines} lines`, beside.count === TAGS.length && beside.lines > 1);
       miss(`every chip of the drawer whole inside its box, got ${beside.wrong.join('; ')}`, beside.wrong.length === 0);
+      cutSeen += beside.cut;
     }
     await page.context().close();
   }
+  miss(`the long tag cut with an ellipsis somewhere, so that its title is held, got ${cutSeen} chips cut`, cutSeen > 0);
   if (missed.length) throw new Error(`expected ${missed.join('\n  and ')}`);
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
   console.log("unbroken: no word of a page's table broken and its links, cards and code each on one line, and a row's fifteen tags each whole on one line in its chip, wrapping as wholes, in its tab, its drawer and its table, at 1280 and 390");
