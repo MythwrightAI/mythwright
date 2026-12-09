@@ -8,7 +8,7 @@
 
 import { useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { collections, openTab } from '../store.ts';
+import { collections, openTab, toast } from '../store.ts';
 import { tabKey } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
@@ -78,7 +78,9 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
       named.name,
     );
     try {
-      await call('PUT', `/fills/${encodeURIComponent(project)}`, { contract });
+      const made = await call<{ said?: string[] }>('PUT', `/fills/${encodeURIComponent(project)}`, { contract });
+      // What making it did beside: another logs table that keeps more from now.
+      for (const one of made.said ?? []) toast(one.replaceAll('`', ''));
       // Made from a folder's New, it is put in that folder.
       await placed?.(named.name);
       onClose();

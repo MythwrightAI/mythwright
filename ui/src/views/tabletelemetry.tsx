@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import type { Fill } from '../fills.ts';
 import { covers } from '../holds.ts';
-import { attempt, me } from '../store.ts';
+import { attempt, me, toast } from '../store.ts';
 import type { Telemetry, TelemetryTable } from '../telemetry.ts';
 import { readTelemetry } from '../telemetrycalls.ts';
 import {
@@ -67,6 +67,9 @@ export function telemetryHint(table: TelemetryTable): string {
   const keeps = table.keeps?.length ? `${table.keeps.length} ${table.keeps.length === 1 ? 'filter' : 'filters'}` : 'all';
   return [signal, keeps, table.days ? `${table.days} days` : null].filter(Boolean).join(' · ');
 }
+
+/** A count and its thing, one or many: `1 round`, `2 rows`. */
+const counted = (count: number, thing: string) => `${count.toLocaleString('en')} ${thing}${count === 1 ? '' : 's'}`;
 
 /** Whether whoever reads the page may change what a table keeps: set its pipeline, as the daemon asks. */
 const mayChange = () => {
@@ -127,6 +130,8 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
     setBusy(true);
     const done = await attempt(() => call<{ said: string[] }>('PUT', `/fills/${encodeURIComponent(project)}`, { contract: now }));
     setBusy(false);
+    // What setting it did beside: a column given, another logs table that keeps more from now.
+    for (const one of done?.said ?? []) toast(one.replaceAll('`', ''));
     if (done) {
       setSaved(true);
       read();
@@ -156,7 +161,7 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
       <Field label="Costs">
         <p class="table-telemetry-costs">
           A round of each batch {called.toLowerCase()} send, whatever it keeps: {roundsADay(events).toLocaleString('en')} a day at most at {events} a minute.{' '}
-          {fill.steps.source.today.toLocaleString('en')} today, {fill.steps.writes.added.toLocaleString('en')} rows added and {fill.steps.writes.changed.toLocaleString('en')} changed.
+          Today: {counted(fill.steps.source.today, 'round')}, {counted(fill.steps.writes.added, 'row')} added and {fill.steps.writes.changed.toLocaleString('en')} changed.
         </p>
       </Field>
       {wrong && (

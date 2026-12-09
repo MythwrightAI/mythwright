@@ -117,7 +117,9 @@ fn the_keys_that_came_are_said_once_each_in_the_order_first_seen_and_never_a_val
 fn the_floor_logs_are_received_at_is_the_lowest_any_logs_table_asks_and_never_under_the_projects_own() {
     use received::setting::floor;
     let (info, warn, error) = (Some(9), Some(13), Some(17));
-    let cases: &[(Option<i64>, &[Option<i64>], i64, &str)] = &[
+    // What the project says, what each logs table asks, the floor, and why.
+    type Case<'a> = (Option<i64>, &'a [Option<i64>], i64, &'a str);
+    let cases: &[Case<'_>] = &[
         (None, &[], WARN, "no table and nothing said: warn, as before"),
         (None, &[None], WARN, "a table that asks no level asks what the project keeps: warn"),
         (info, &[None], 9, "the project's own level lowered, a table that asks none follows it, as before"),
