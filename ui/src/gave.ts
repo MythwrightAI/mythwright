@@ -104,7 +104,8 @@ export interface Result {
 
 /** What a step's line says of how it came out; nothing for one that went well and gave nothing. */
 export function resultOf(step: Pick<Step, 'error' | 'tolerated' | 'output'>): Result | null {
-  if (step.error) return { says: step.error.split('\n')[0] ?? step.error, failed: true, whole: 'error' };
+  // Its first line, and no more of that than a line's worth: as cards the line wraps whole, and the rest is a press away.
+  if (step.error) return { says: cut(step.error.split('\n')[0] ?? step.error), failed: true, whole: 'error' };
   const gave = brief(step.output);
   if (gave) return { says: step.tolerated ? `failed, tolerated · ${gave}` : gave, failed: false, whole: 'output' };
   return step.tolerated ? { says: 'failed, tolerated', failed: false, whole: null } : null;
