@@ -2,7 +2,7 @@
 //! account, so that it follows them to every window and browser they
 //! sign in to.
 //!
-//! **A setting** is ten words: how big the text of what is read is
+//! **A setting** is eleven words: how big the text of what is read is
 //! (`text`, the sizes a theme's look has: [`TEXT`]), how wide it is laid
 //! out (`width`: the usual measure, `standard`, or `wide`, the page's
 //! width up to a bound), whether the client is light, dark or as the
@@ -21,7 +21,9 @@
 //! `fades`, as Notion's do, or `stays`), and where a link to somewhere
 //! outside opens as it is pressed (`links`: `drawer`, its article read in
 //! the drawer, or `browser`; Ctrl or Cmd with a press opens it the other
-//! way). Whether a
+//! way), and how many files attached at once are attached before the reader
+//! is asked first (`attaching`: `5`, `10`, `25`, `50`, or `off`, never
+//! asked; card 1184). Whether a
 //! document's properties stood in a panel at its right (`properties`) went
 //! with the panel (card 840): kept before, it is read as nothing. Each not said is
 //! as it usually is, the first of [`SETTINGS`]' usual words. It is one row
@@ -81,11 +83,14 @@ pub const WRITING: &[&str] = &["fades", "stays"];
 /// Where a link to somewhere outside opens as it is pressed: both offered at the pointer, the page beside (in the
 /// drawer), or a browser tab.
 pub const LINKS: &[&str] = &["ask", "beside", "browser"];
+/// How many files attached at once (pasted, dropped or chosen) are attached before the reader is asked first, or
+/// `off`: never asked.
+pub const ATTACHING: &[&str] = &["5", "10", "25", "50", "off"];
 /// What a setting whose words are none until one is chosen is where nothing is said (`page`).
 pub const UNCHOSEN: &str = "";
 /// Each thing a setting says, its words, and the one it is where nothing is said: [`UNCHOSEN`] for one that is none
 /// of its words until it is chosen.
-pub const SETTINGS: [(&str, &[&str], &str); 10] = [
+pub const SETTINGS: [(&str, &[&str], &str); 11] = [
     ("text", TEXT, crate::themes::USUAL),
     ("width", WIDTH, "standard"),
     ("colour", COLOUR, "automatic"),
@@ -96,6 +101,7 @@ pub const SETTINGS: [(&str, &[&str], &str); 10] = [
     ("rows", ROWS, "50"),
     ("writing", WRITING, "fades"),
     ("links", LINKS, "ask"),
+    ("attaching", ATTACHING, "10"),
 ];
 
 pub(crate) const SCHEMA: &[&str] = &["
@@ -135,6 +141,9 @@ pub struct Setting {
     /// Kept before it was a word of a setting, a setting says nothing of it: as usual.
     #[serde(default = "links_usually")]
     pub links: String,
+    /// Kept before it was a word of a setting, a setting says nothing of it: as usual.
+    #[serde(default = "attaching_usually")]
+    pub attaching: String,
 }
 
 impl Setting {
@@ -172,6 +181,10 @@ fn links_usually() -> String {
     "ask".to_string()
 }
 
+fn attaching_usually() -> String {
+    "10".to_string()
+}
+
 /// What somebody is handed of their setting.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Kept {
@@ -189,14 +202,14 @@ pub fn checked(said: &Value) -> std::result::Result<Setting, String> {
     let Some(said) = said.as_object() else {
         return Err(
             "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, \
-             `rows`, `writing` and `links`."
+             `rows`, `writing`, `links` and `attaching`."
                 .to_string(),
         );
     };
     if let Some(other) = said.keys().find(|key| !SETTINGS.iter().any(|(name, ..)| name == key)) {
         return Err(format!(
             "`{other}` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, \
-             `typeface`, `folds`, `page`, `rows`, `writing` and `links`."
+             `typeface`, `folds`, `page`, `rows`, `writing`, `links` and `attaching`."
         ));
     }
     let mut chosen = Vec::with_capacity(SETTINGS.len());
@@ -215,10 +228,10 @@ pub fn checked(said: &Value) -> std::result::Result<Setting, String> {
         };
         chosen.push(word.to_string());
     }
-    let [text, width, colour, contents, typeface, folds, page, rows, writing, links]: [String; 10] =
-        chosen.try_into().unwrap_or_default();
+    let [text, width, colour, contents, typeface, folds, page, rows, writing, links, attaching]: [String;
+        11] = chosen.try_into().unwrap_or_default();
     let page = (page != UNCHOSEN).then_some(page);
-    Ok(Setting { text, width, colour, contents, typeface, folds, page, rows, writing, links })
+    Ok(Setting { text, width, colour, contents, typeface, folds, page, rows, writing, links, attaching })
 }
 
 /// The account whose setting `by`'s is: a person's, or a key's maker's.

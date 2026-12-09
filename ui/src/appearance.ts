@@ -12,7 +12,9 @@
 // rail fade away while somebody writes, as Notion's do (`writing`,
 // `quietwriting.ts`), and where a link to somewhere outside opens as it is
 // pressed: both offered at the pointer, the page beside it in the drawer, or
-// a browser tab (`links`, `linksopen.ts`).
+// a browser tab (`links`, `linksopen.ts`), and how many files attached at
+// once are attached before the reader is asked first (`attaching`,
+// `attachmany.ts`, card 1184).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -40,6 +42,7 @@ export interface Appearance {
   rows: string;
   writing: string;
   links: string;
+  attaching: string;
 }
 
 export type AppearanceSetting = keyof Appearance;
@@ -159,10 +162,24 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
       { word: 'browser', label: 'A browser tab' },
     ],
   },
+  {
+    // Every place that attaches files: offered in Settings, and not from a reading page's head (`views/attachmany.tsx`).
+    setting: 'attaching',
+    label: 'Ask before attaching',
+    usual: '10',
+    settingsOnly: true,
+    words: [
+      { word: '5', label: 'Over 5 files' },
+      { word: '10', label: 'Over 10 files' },
+      { word: '25', label: 'Over 25 files' },
+      { word: '50', label: 'Over 50 files' },
+      { word: 'off', label: 'Never' },
+    ],
+  },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', writing: 'fades', links: 'ask' };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', writing: 'fades', links: 'ask', attaching: '10' };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

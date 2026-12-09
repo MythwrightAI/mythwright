@@ -56,6 +56,9 @@ export interface Meta {
   name: string;
   /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */
   most_file_bytes?: number;
+  /** The largest file attached to a message or a record, and how many one message carries; a daemon from before says neither. */
+  most_attachment_bytes?: number;
+  most_per_message?: number;
   id: string;
   cli: string;
   /** What a script says a key in before the command line's name (`MW_TOKEN`), as the daemon names it (card 864). */
@@ -410,6 +413,45 @@ export async function upload<T>(path: string, file: File): Promise<T> {
   return parsed as T;
 }
 
+/** How a file being sent is told on: how much of it has gone, and what stops it. */
+export interface Sending {
+  progress?: (sent: number, total: number) => void;
+  stop?: AbortSignal;
+}
+
+/**
+ * Sends a file as `upload` does, telling `progress` how much of it has gone
+ * and stopped by `stop` (card 1184): what a queue of files to attach sends
+ * by. Stopped, it fails with the kind `stopped`, which nobody is told.
+ */
+export function uploading<T>(path: string, file: File, { progress, stop }: Sending = {}): Promise<T> {
+  return new Promise((done, failed) => {
+    const sending = new XMLHttpRequest();
+    const stopped = () => failed(new ApiError(0, 'stopped', `Sending ${file.name || 'that file'} was stopped.`));
+    if (stop?.aborted) return stopped();
+    sending.open('POST', `/api${path}${query({ name: file.name || 'pasted' })}`);
+    for (const [name, value] of Object.entries(pageKey())) sending.setRequestHeader(name, value);
+    if (file.type) sending.setRequestHeader('content-type', file.type);
+    sending.withCredentials = true;
+    if (progress) sending.upload.onprogress = (event) => progress(event.loaded, event.lengthComputable ? event.total : file.size);
+    stop?.addEventListener('abort', () => sending.abort(), { once: true });
+    sending.onabort = stopped;
+    sending.onerror = () => failed(new ApiError(0, 'unavailable', 'The daemon is not answering.'));
+    sending.onload = () => {
+      let parsed: { error?: { kind?: string; message?: string } } | null = null;
+      try {
+        parsed = JSON.parse(sending.responseText);
+      } catch {
+        /* said below */
+      }
+      if (sending.status >= 200 && sending.status < 300) return done(parsed as unknown as T);
+      const large = sending.status === 413 ? `${file.name} is too large to attach.` : null;
+      failed(new ApiError(sending.status, parsed?.error?.kind ?? 'error', large ?? String(parsed?.error?.message ?? `It could not be attached (${sending.status}).`)));
+    };
+    sending.send(file);
+  });
+}
+
 /**
  * Sends a file to be put in `folder` of a project as it is
  * (`POST /api/projects/{id}/files`), telling `progress` how much of it has
@@ -576,7 +618,9 @@ export const api = {
   post: (channel: string, body: string, thread?: string, attachments: string[] = [], mark?: string) =>
     call<Message>('POST', `/channels/${id(channel)}/messages`, { body, thread, attachments, mark }),
   /** Puts a file where the next message in a channel can take it with it. The file is sent as it is. */
-  attach: (channel: string, file: File) => upload<Attachment>(`/channels/${id(channel)}/attachments`, file),
+  attach: (channel: string, file: File, sending?: Sending) => uploading<Attachment>(`/channels/${id(channel)}/attachments`, file, sending),
+  /** Lets go of what was attached for a message never sent: taken out of the draft, it is nobody's to send (card 1184). */
+  letGo: (channel: string, attachment: string) => call<{ let_go: string }>('DELETE', `/channels/${id(channel)}/attachments/${id(attachment)}`),
   /** Where the file of an attachment is fetched from. */
   attachmentUrl: (attachment: string) => shown(`/api/attachments/${id(attachment)}`),
   /** The people with an account on this installation. */

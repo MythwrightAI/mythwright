@@ -41,6 +41,7 @@ import { useKept, useKeptRef } from './returned.tsx';
 import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { Attaching, Clip, pasted } from './attaching.tsx';
+import { asMessages, toAttach, useAttachQueue } from './attachmany.tsx';
 import { Receipts } from './receipt.tsx';
 import { DiscussionHead, DiscussSend, MarkTag, useAsksToDiscuss } from './discussing.tsx';
 import { Attached } from './attached.tsx';
@@ -621,18 +622,18 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
     else written.delete(kept);
     keepWritten();
   }, [kept, text, attached]);
-  const [arriving, setArriving] = useState(0);
+  // What is on its way, a file at a time, each taken out at will; past the reader's setting asked first (card 1184).
+  const queue = useAttachQueue(kept, channel, (one) => setAttached((now) => [...now, one]));
+  const arriving = queue.waiting.length;
   const [over, setOver] = useState(false);
   // What a paste brought that could not be attached, said in a line under the box until the next key.
   const [note, setNote] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const attach = async (files: File[]) => {
-    for (const file of files) {
-      setArriving((now) => now + 1);
-      const kept = await attempt(() => api.attach(channel, file));
-      setArriving((now) => now - 1);
-      if (kept) setAttached((now) => [...now, kept]);
-    }
+  const attach = async (files: File[]) => queue.add(await toAttach(files));
+  // Taken out of the draft, what arrived is let go on the daemon, which would otherwise keep it a day.
+  const takeOff = (gone: Attachment[]) => {
+    setAttached((now) => now.filter((one) => !gone.includes(one)));
+    for (const one of gone) void api.letGo(channel, one.id).catch(() => undefined);
   };
 
   // Everyone in the channel but whoever is typing; and the factory's bot, which can be written to in any channel
@@ -720,12 +721,16 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
     setMarked(0);
     recalls.delete(kept);
     if (box.current) box.current.style.height = 'auto';
-    const sent = await attempt(() => api.post(channel, body, thread, with_.map((one) => one.id), mark));
+    // More than a message carries go as several, the words with the first.
+    const [first = [], ...more] = asMessages(with_);
+    const sent = await attempt(() => api.post(channel, body, thread, first.map((one) => one.id), mark));
     if (!sent) {
       setText(body);
       setAttached(with_);
       return;
     }
+    for (const [nth, next] of more.entries())
+      if (!(await attempt(() => api.post(channel, '', thread, next.map((one) => one.id))))) return setAttached(more.slice(nth).flat());
     // A long message that has been sent is done with: the next is written under the channel again.
     if (wide) onWide?.();
   };
@@ -940,7 +945,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
         />
         {/* What waits to go with the message is in the box, under what is written (card 1128): it takes room of its own,
             so it never lies over what was said. */}
-        <Attaching attached={attached} arriving={arriving} onRemove={(one) => setAttached(attached.filter((other) => other.id !== one.id))} />
+        <Attaching attached={attached} waiting={queue.waiting} arrived={queue.arrived} onRemove={(one) => takeOff([one])} onRemoveWaiting={queue.remove} onRemoveAll={() => (queue.empty(), takeOff(attached))} />
         <div ref={bar} class="composer-foot" data-dropped={folded.length}>
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
