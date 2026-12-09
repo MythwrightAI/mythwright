@@ -44,7 +44,7 @@ import { useKept } from './returned.tsx';
 import { offer } from './rowmenu.tsx';
 import { onWordsOnly } from '../replies.ts';
 import { History } from './topichistory.tsx';
-import { Talk } from './topictalk.tsx';
+import { DiscussionSwitch, Talk } from './topictalk.tsx';
 import { ThreadCard } from './anchored.tsx';
 import type { WordsAside } from './topicwords.tsx';
 import { VisualPane } from './topicvisual.tsx';
@@ -166,7 +166,18 @@ function TopicDrawer({ id }: { id: string }) {
           <ThreadCard key={JSON.stringify(now.words.thread.anchor)} record={topic.id} thread={now.words.thread} asked={now.words.asked} onClose={now.words.close} aside />
         </div>
       )}
-      {shown === 'comments' && <Talk topic={topic} replies={now.replies} mayChange={now.mayChange} asked={now.asked} onChanged={now.changed} paned boxAsked={now.boxAsked} />}
+      {shown === 'comments' && (
+        <Talk
+          topic={topic}
+          replies={now.replies}
+          mayChange={now.mayChange}
+          asked={now.asked}
+          onChanged={now.changed}
+          paned
+          boxAsked={now.boxAsked}
+          onDiscussion={(on) => void now.set({ discussion: on })}
+        />
+      )}
       {shown === 'visual' && now.visuals && <VisualPane topic={topic} of={now.visuals} />}
       {shown === 'history' && (
         <History topic={topic} mayChange={now.mayChange} of={article ? 'article' : 'thread'} revisions={revisions} failed={failed} shown={now.revision} onShow={now.onRevision} onRestore={now.set} />
@@ -253,18 +264,7 @@ function Details({ now }: { now: TopicLive }) {
       <dl class="topic-details-list">
         <dt title="Discussion">Discussion</dt>
         <dd class="topic-details-discussion">
-          <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>
-            <input
-              type="checkbox"
-              role="switch"
-              class="switch"
-              aria-label="Discussion"
-              checked={on}
-              disabled={!mayChange}
-              onChange={(event) => void now.set({ discussion: event.currentTarget.checked })}
-            />
-            <span>{on ? 'On' : 'Off'}</span>
-          </label>
+          <DiscussionSwitch on={on} mayChange={mayChange} onSwitch={(discussion) => void now.set({ discussion })} />
         </dd>
         {on && (
           <>

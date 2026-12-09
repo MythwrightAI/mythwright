@@ -67,7 +67,13 @@ told who can.
 
 A page's discussion is switched on or off in its **Details** (the gear at
 the end of its top row, or `mw page discussion <page> on|off`, or
-`record set <page> discussion=false`). Switched off, nothing is said,
+`record set <page> discussion=false`). While it is off, the same switch is
+in its **Comments** too, beside the sentence that says so, for whoever may
+change the page: switched on there, Comments are the discussion at once,
+with the box to reply to the page, and the switch stays where it was
+until the tab is left. Somebody who may only read is told it is off, and
+offered no switch. The two switches show the same, a change in one shown
+in the other as it is made. Switched off, nothing is said,
 answered or followed there: replies to the page as a whole, an answer and
 following it are refused, each in a sentence that says how to switch it on;
 what was said is kept, and comes back as it was once it is switched on
@@ -282,8 +288,10 @@ each:
   when; who follows it.
 - **Comments**, with how many replies it has (`Comments (3)`): the reply
   that answered it first while it stands answered, then a box that begins
-  a new chain, then the replies as a tree. Only an article's drawer has
-  Comments: a thread's replies are the page itself.
+  a new chain, then the replies as a tree; with its discussion off, the
+  sentence that says so and, for whoever may change the page, the switch
+  to turn it on. Only an article's drawer has Comments: a thread's replies
+  are the page itself.
 - **History**, with how many revisions it has (`History (12)`): each
   revision of what it says.
 - **Visual**, where it has any: the moving pictures agents made of it.
