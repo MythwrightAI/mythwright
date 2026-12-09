@@ -17,6 +17,9 @@
 // In a topic's reply boxes, `[[` typed offers the pages by title in the
 // same list, and the page chosen is written as a link to it
 // (`pagelinks.ts`), its title the words.
+//
+// An emoji is put in from the box's own button, at its lower right, or by its
+// shortcode after `:`, offered in the same list (card 1168, `reactions.ts`).
 
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -30,6 +33,8 @@ import { treeOfLines } from '../wikipage.ts';
 import { agents, me, working } from '../store.ts';
 import { agentState, classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
+import { chosenEmoji, colonTyping, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../reactions.ts';
+import { EmojiButton } from './reactions.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import { whoSign } from './signs.tsx';
 import { awayNow, reads, runsOn } from './who.tsx';
@@ -75,6 +80,7 @@ export function TagBox({
   const box = boxRef ?? own;
   const [at, setAt] = useState<{ from: number; typed: string } | null>(null);
   const [linking, setLinking] = useState<{ from: number; typed: string } | null>(null);
+  const [colon, setColon] = useState<{ from: number; typed: string } | null>(null);
   const [marked, setMarked] = useState(0);
   const writer = me.value?.actor ?? null;
   const pages = among === 'topic';
@@ -83,14 +89,17 @@ export function TagBox({
   }, [pages]);
   const offered: Mentionable[] = at ? matching(among === 'record' ? taggable(people, agents.value, writer) : topical(people, agents.value, writer), at.typed).slice(0, 8) : [];
   const pagesShown: Offered[] = linking ? pagesOffered(topics.value, treeOfLines(topics.value), linking.typed, page) : [];
+  const emojiShown: string[] = colon && !at && !linking ? shortcodeFound(colon.typed) : [];
   const look = (area: HTMLTextAreaElement) => {
     const caret = area.selectionStart;
     const one = area.selectionStart === area.selectionEnd;
     const now = one ? typing(area.value, caret) : null;
     const link = one && pages ? pageTyping(area.value, caret) : null;
-    if (now?.typed !== at?.typed || now?.from !== at?.from || link?.typed !== linking?.typed) setMarked(0);
+    const code = one && !now && !link ? colonTyping(area.value, caret) : null;
+    if (now?.typed !== at?.typed || now?.from !== at?.from || link?.typed !== linking?.typed || code?.typed !== colon?.typed) setMarked(0);
     setAt(now);
     setLinking(link);
+    setColon(code);
   };
   const put = (done: { text: string; caret: number }) => {
     const area = box.current;
@@ -108,7 +117,20 @@ export function TagBox({
     setLinking(null);
     put(completePage(area.value, area.selectionStart, linking.from, one.page));
   };
-  const count = offered.length + pagesShown.length;
+  const chooseEmoji = (emoji: string) => {
+    const area = box.current;
+    if (!area || !colon) return;
+    chosenEmoji(emoji);
+    setColon(null);
+    put(putEmoji(area.value, area.selectionStart, colon.from, emoji));
+  };
+  const putIn = (emoji: string) => {
+    const area = box.current;
+    if (!area) return;
+    const [from, to] = [area.selectionStart, area.selectionEnd];
+    put({ text: area.value.slice(0, from) + emoji + area.value.slice(to), caret: from + emoji.length });
+  };
+  const count = offered.length + pagesShown.length + emojiShown.length;
   const choose = (one: Mentionable) => {
     const area = box.current;
     if (!area || !at) return;
@@ -126,13 +148,21 @@ export function TagBox({
         aria-autocomplete="list"
         aria-expanded={count > 0}
         onInput={(event) => {
-          onInput(event.currentTarget.value);
-          look(event.currentTarget);
+          const area = event.currentTarget;
+          // A shortcode closed with its colon (`:tada:`) is its emoji at once.
+          const whole = area.selectionStart === area.selectionEnd ? shortcodeWhole(area.value, area.selectionStart) : null;
+          if (whole) {
+            chosenEmoji(whole.emoji);
+            return put({ text: area.value.slice(0, whole.from) + whole.emoji + area.value.slice(area.selectionStart), caret: whole.from + whole.emoji.length });
+          }
+          onInput(area.value);
+          look(area);
         }}
         onClick={(event) => look(event.currentTarget)}
         onFocusOut={() => {
           setAt(null);
           setLinking(null);
+          setColon(null);
         }}
         onKeyDown={(event) => {
           if (count === 0) return onKeyDown?.(event);
@@ -144,20 +174,23 @@ export function TagBox({
             event.preventDefault();
             const nth = Math.min(marked, count - 1);
             if (nth < offered.length) choose(offered[nth]!);
-            else choosePage(pagesShown[nth - offered.length]!);
+            else if (nth < offered.length + pagesShown.length) choosePage(pagesShown[nth - offered.length]!);
+            else chooseEmoji(emojiShown[nth - offered.length - pagesShown.length]!);
           } else if (event.key === 'Escape') {
             // The list's alone: the drawer is not put away with it.
             event.preventDefault();
             event.stopPropagation();
             setAt(null);
             setLinking(null);
+            setColon(null);
           }
         }}
       />
+      <EmojiButton label="Emoji" class="tagbox-emoji" act="emoji" tip="Put an emoji in: or type : and its name" onChoose={putIn} />
       {count > 0 && (
         // On the page's body, under the box or over it where the window has no room under it (`offered.tsx`): drawn in the
         // tools panel's card form it was cut off by what scrolls there.
-        <Floating beside={() => (box.current ? besideBox(box.current.getBoundingClientRect(), 'under') : null)} class="mentions tag-offered" role="listbox" label={offered.length > 0 ? 'Name somebody' : 'Link a page'}>
+        <Floating beside={() => (box.current ? besideBox(box.current.getBoundingClientRect(), 'under') : null)} class="mentions tag-offered" role="listbox" label={offered.length > 0 ? 'Name somebody' : pagesShown.length > 0 ? 'Link a page' : 'Emoji'}>
           {offered.map((one, index) => (
             <button
               key={one.handle}
@@ -201,6 +234,28 @@ export function TagBox({
               </span>
             </button>
           ))}
+          {emojiShown.map((emoji, index) => {
+            const nth = offered.length + pagesShown.length + index;
+            return (
+              <button
+                key={emoji}
+                type="button"
+                role="option"
+                aria-selected={nth === marked}
+                class={classes(nth === marked && 'marked')}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  chooseEmoji(emoji);
+                }}
+                onMouseEnter={() => setMarked(nth)}
+              >
+                <span class="emoji-offered">{emoji}</span>
+                <span class="asked-words">
+                  <strong class="asked-name">:{shortcodeOf(emoji)}:</strong>
+                </span>
+              </button>
+            );
+          })}
         </Floating>
       )}
     </div>

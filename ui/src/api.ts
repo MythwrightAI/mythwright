@@ -192,6 +192,8 @@ export interface Message {
   /** What is attached to it; and what was taken off it since, by whom (`unattached.ts`). */
   attachments?: Attachment[];
   removed?: { id: string; name: string; by: string; by_name: string; at: number }[];
+  /** The emoji put on it, each with who put it there (`reactions.ts`). */
+  reactions?: Reaction[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
   said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */
@@ -199,6 +201,11 @@ export interface Message {
   /** The project it is about, where whoever said it works for one: a fleet's bot or agents, in a channel several share (`fleetchannel.ts`). */
   about?: string | null;
   created: number;
+}
+/** An emoji put on a message or a comment, with who put it there, in the order they did (`talk::reacted`). */
+export interface Reaction {
+  emoji: string;
+  by: { actor: string; name: string }[];
 }
 export interface Item {
   id: string;

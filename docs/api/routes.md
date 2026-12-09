@@ -245,6 +245,8 @@ routes.
 | `POST /api/records/{id}/comments` | `records:write` (`board:write` for a card), the table's own | Comments on a record: `body`, `public`, `anchor`, `parent` (what it answers), and `resolved` (on words: `true` marks what was said on them resolved, `false` opens it again; `body` may then be left out). |
 | `PATCH /api/records/{id}/comments/{seq}` | its author: as commenting; anybody's, or `redact`: `admin` and `elevated:erase`, by a person | Edits what was said at `seq`: `body`. Its author's edit is marked edited; with `redact` (or by somebody else) its words are removed wherever the factory holds them, with an optional `note`, and the answer says what may still show them (`stays`). No agent changes a comment. |
 | `DELETE /api/records/{id}/comments/{seq}` | `admin` and `elevated:erase`, by a person | Deletes what was said at `seq`: its place stays, saying who deleted it, when and why (`note`), and its words are removed wherever the factory holds them. |
+| `PUT /api/records/{id}/comments/{seq}/reactions/{emoji}` | reading the record, and what commenting takes or `react` | Puts the emoji on what was said at `seq` as whoever asks, kept on its line (`data.reactions`): whether it `changed`, and its `reactions` now. Said as `comment.reacted`. A deleted comment takes none. |
+| `DELETE /api/records/{id}/comments/{seq}/reactions/{emoji}` | reading the record, and what commenting takes or `react` | Takes back whoever asks's emoji on what was said at `seq`: whether it `changed`, and its `reactions` now. |
 | `GET /api/records/{id}/attachments` | `records:read` (`board:read` for a card), the table's own | A record's attachments. |
 | `POST /api/records/{id}/attachments` | `records:write` (`board:write` for a card), the table's own | Attaches the request's bytes as a file: `name`, its type from `Content-Type`. |
 | `DELETE /api/records/{id}/attachments/{attachment}` | as attaching | Puts an attachment in the Trash. |
@@ -511,6 +513,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/attachments/{id}/seen` | `channels:read`, members | What an attachment is, and whether the project file it names is still there. |
 | `POST /api/attachments/{id}/project` | `channels:write`, members, `projects:write` | Keeps an attachment as a project's file: `project`, `path`. |
 | `DELETE /api/messages/{message}/attachments/{id}` | `channels:write`, whoever said the message or manages the channel | Takes an attachment off a message, which keeps saying so: a project's file stays, a copy goes to the Trash. |
+| `GET /api/messages/{message}/reactions` | `channels:read`, and reading its channel | The message's reactions (`reactions`: each `emoji` with `by`, who put it there, as `actor` and `name`, in the order they did), as it is read with the message. |
+| `PUT /api/messages/{message}/reactions/{emoji}` | reading it, and `channels:write` or `react` | Puts the emoji (one, written as itself) on the message as whoever asks: whether it `changed`, and its `reactions` now. Said as `channel.reaction`. A message holds 20 emoji at most; one of an archived channel takes none. |
+| `DELETE /api/messages/{message}/reactions/{emoji}` | reading it, and `channels:write` or `react` | Takes back whoever asks's emoji: whether it `changed`, and its `reactions` now. |
 | `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. |
 | `POST /api/channels/{id}/managers` | `channels:write`, a manager of it or `admin` | Makes a member a manager of it, or not: `member`, `manages`. |
 | `POST /api/channels/{id}/leave` | `channels:write`, members; `agents:write` with `agent` | Takes whoever asks, or the `agent` named, out of the channel. |

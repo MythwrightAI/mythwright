@@ -106,6 +106,11 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     ("search", "search the knowledge base"),
     (
+        "react",
+        "add and take back one's own reactions (an emoji) on messages and comments one may read, and nothing else; \
+         whoever may write in a channel, or say something on a record, reacts there without it",
+    ),
+    (
         "environments:secrets",
         "set, replace, take away and mark for agents the secrets of a project's environments, without ever being \
          shown one; the factory's owner holds it without being given it",

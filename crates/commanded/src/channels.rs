@@ -351,7 +351,17 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
                     about if about == its => String::new(),
                     about => format!(" · {about}"),
                 };
-                format!("[{}{of}] {}{attached}{under}", text(message, "author_name"), text(message, "body"))
+                // What was reacted, each emoji with how many: `react <message> <emoji>` adds one.
+                let reacted = crate::reacted::counted(&message["reactions"]);
+                let reacted = match reacted.is_empty() {
+                    true => String::new(),
+                    false => format!(" [{}]", reacted.join("  ")),
+                };
+                format!(
+                    "[{}{of}] {}{attached}{reacted}{under}",
+                    text(message, "author_name"),
+                    text(message, "body")
+                )
             })
             .collect::<Vec<_>>();
         // Said once, where anything is attached: how a file is read by its id.

@@ -100,6 +100,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("channel_pins", Told::Factory),
     // What somebody saved of what was said: theirs, kept with the channel.
     ("saved_messages", Told::Factory),
+    // Reactions on what was said: the message's, kept with the channel (card 1168).
+    ("message_reactions", Told::Factory),
     // What a channel offers of discussions, and each one: the channel's.
     ("discussing", Told::Factory),
     ("discussions", Told::Factory),

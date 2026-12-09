@@ -31,6 +31,8 @@ import { TagBox } from './tagbox.tsx';
 import { classes, when } from '../util.ts';
 import { Lines, useJourney } from './journey.tsx';
 import { useKept } from './returned.tsx';
+import { CommentReactions } from './reactions.tsx';
+import { reactionsOf } from '../reactions.ts';
 
 /** A speech bubble: what stands for comments wherever they are counted or opened. */
 export function CommentIcon() {
@@ -62,7 +64,7 @@ export function useCommented(project: string, name: string): Record<string, numb
     was.current = `${project}/${name}`;
     reload();
   }, [reload]);
-  useEvents([WRITTEN, 'comment.deleted'], (event) => commentedOn(event, project, name) && reload(), [project, name]);
+  useEvents([WRITTEN, 'comment.deleted', 'comment.reacted'], (event) => commentedOn(event, project, name) && reload(), [project, name]);
   return counts;
 }
 
@@ -197,6 +199,7 @@ export function CommentLine({ comment, onWords, record, words }: { comment: Comm
       <ChangedWords record={record} of={of}>
         {words ? words(drawn) : <div class="comment-words">{drawn}</div>}
       </ChangedWords>
+      {record && <CommentReactions record={record} seq={line.seq} reactions={reactionsOf(line.data)} adds={!of.deleted} />}
     </li>
   );
 }

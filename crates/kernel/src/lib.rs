@@ -27,6 +27,7 @@ pub mod contents;
 pub mod cookie;
 pub mod deepest;
 pub mod duration;
+pub mod emoji;
 pub mod error;
 pub mod event;
 pub mod experiments;

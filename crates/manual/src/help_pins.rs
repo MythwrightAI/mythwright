@@ -61,6 +61,25 @@ In the client the list is Saved, at the head of your inbox and in the
 bell's log; a message is saved from its bookmark, and a line of the inbox
 from the bookmark beside its Put away (or s, with the keyboard on it)."
         ),
+        "react" | "unreact" | "reactions" => format!(
+            "{cli} react <message> <emoji>
+{cli} react <record> <number> <emoji>
+{cli} unreact <message> <emoji> | <record> <number> <emoji>
+{cli} reactions <message> | <record> <number>
+
+An emoji put on a message, or on what was said on a record (a card's
+comment, a page's reply), by its id as `{cli} read` and `{cli} inbox` list
+it, or by the record and the number it was said at, as `{cli} history`
+lists it. The emoji is written as itself (`👍`, `⏳`), not as a word. Each
+emoji is counted with who put it there, which `reactions` says, and
+`{cli} read` shows beside each message; `unreact` takes your own back.
+
+Whoever may read it reacts, if they may also write in the channel (or say
+something on the record) or hold `react`, which lets a key react
+and do nothing else. An agent reacts as itself. Everybody who reads it is
+told, as they are of the message or the comment, and a message holds 20
+emoji at most."
+        ),
         _ => return None,
     })
 }

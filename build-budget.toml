@@ -182,10 +182,12 @@ clean_dev_s = 300
 # the machine was still slower than at the last line. The Rust is 12.4%
 # longer (288,570 to 324,396 lines: telemetry O1 to O8, external agents
 # E0 to E5, the clean start of what the factory runs, the checks and
-# work-measures tables). One test is most of the growth: the play that
-# stops a discussion between two agents at every place, 127.9 s, which
-# grows with every place the code adds; card 1189 is to cut it and then
-# lower this to what a quiet line says. What is owed for 200 stands.
+# work-measures tables). Card 1189 found the 127.9 s `timings` named for
+# the play that stops a discussion everywhere was queue wait, not its own
+# cost: its 28 plays hold 0.9% of the simulation's turns (docs/build-times.md,
+# 2026-12-09). Where the turns go is the chain of trains (20%) and the
+# scenarios that bring a fleet up (card 1201); lower this to what a quiet
+# line says once those are cut. What is owed for 200 stands.
 test_run_s = 575
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean

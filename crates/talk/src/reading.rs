@@ -41,6 +41,7 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
         // Read separately, for all the messages asked for at once.
         attachments: Vec::new(),
         removed: Vec::new(),
+        reactions: Vec::new(),
     })
 }
 
@@ -54,9 +55,11 @@ impl Channels {
         let ids: Vec<String> = messages.iter().map(|message| message.id.clone()).collect();
         let mut found = self.attachments.of(&ids).await?;
         let mut taken_off = self.removed_of(&ids).await?;
+        let mut reacted = self.reactions_of(&ids).await?;
         for message in &mut messages {
             message.attachments = found.remove(&message.id).unwrap_or_default();
             message.removed = taken_off.remove(&message.id).unwrap_or_default();
+            message.reactions = reacted.remove(&message.id).unwrap_or_default();
         }
         Ok(messages)
     }

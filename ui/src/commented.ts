@@ -24,7 +24,7 @@ export const WRITTEN = 'collection.history';
  */
 export function commentedOn(event: { topic: string; data?: Record<string, unknown> }, project: string, name: string): boolean {
   const data = event.data ?? {};
-  if (event.topic === 'comment.deleted') return data.project === project && data.collection === name;
+  if (event.topic === 'comment.deleted' || event.topic === 'comment.reacted') return data.project === project && data.collection === name;
   return event.topic === WRITTEN && data.project === project && data.name === name && typeof data.topic === 'string' && SAID.includes(data.topic);
 }
 

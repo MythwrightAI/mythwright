@@ -164,6 +164,7 @@ impl Channels {
             replies: 0,
             attachments: Vec::new(),
             removed: Vec::new(),
+            reactions: Vec::new(),
             said_by: None,
             mark: None,
             about: None,

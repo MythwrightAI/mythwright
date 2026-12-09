@@ -473,7 +473,10 @@ const READERS: &[(&str, usize, &str)] = &[
         "a card's bot or conductor (`isBot`) is offered no role or Settings; the other line splits a \
          thread's `kind:card`",
     ),
-    ("ui/src/views/channel.tsx", 10, CLIENT_AS_A_BOT),
+    ("ui/src/views/channel.tsx", 8, CLIENT_AS_A_BOT),
+    // The composer that came out of the channel's view (card 1168): who is offered after `@`, and who the agents pill
+    // lists, a project's conductor among the bots, as the channel's view did before.
+    ("ui/src/views/composer.tsx", 2, CLIENT_AS_A_BOT),
     ("ui/src/views/context.tsx", 6, CLIENT_AS_A_BOT),
     ("ui/src/views/conversed.tsx", 1, CLIENT_NO_BOT_COUNTED),
     (
