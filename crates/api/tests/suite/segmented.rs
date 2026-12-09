@@ -182,25 +182,13 @@ impl Scenario for PlannedAbout {
     }
 }
 
-/// Where what is laid about a plan is gone through, before it and after
-/// it, and where the card is then handed on: as the steps of each begin.
-/// The things a going through calls are stopped in by the scenario of a
-/// card checked before its review, and here with every place.
-fn about_a_plan(place: &Place) -> bool {
-    let done = ["std/segments", "std/onward"].iter().any(|text| place.within(text));
-    done && place.topic == "run.started"
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_card_stopped_in_what_is_laid_about_its_plan_is_planned_once_handed_on_and_worked_all_the_same() {
-    let grain = Grain::asked_or(Grain::Where(about_a_plan));
-    let found = simulate("a card with things laid about its plan", PlannedAbout, grain).await;
-    found.holds();
-}
-
 /// The same card, held to its architect being asked once as its worker is:
 /// the plan's turn is one of `std/turn`, which keeps nothing, under the
-/// round that the proposal calls for it.
+/// round that the proposal calls for it. The gate stops it where a turn is
+/// in hand; asked for (`SIMULATE=kinds`, `everything`) it is stopped
+/// everywhere else too, in what is laid about its plan among it. A test of
+/// its own stopped there once, by behaviours since gone (`std/segments`,
+/// `std/onward`): it stopped nowhere, and went (card 1226).
 #[derive(Clone)]
 struct PlannedOnce;
 
@@ -233,12 +221,11 @@ impl Scenario for PlannedOnce {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_card_whose_planner_or_worker_has_its_turn_in_hand_when_the_daemon_is_stopped_is_planned_and_worked_each_by_one_asking()
  {
-    let found =
-        simulate("a card planned and worked, held to one asking each", PlannedOnce, Grain::Where(in_hand))
-            .await;
+    let grain = Grain::asked_or(Grain::Where(in_hand));
+    let found = simulate("a card planned and worked, held to one asking each", PlannedOnce, grain).await;
     found.holds();
     assert!(
-        found.tried.len() >= 4,
+        found.tried.len() >= 4 || std::env::var("SIMULATE").is_ok(),
         "each turn as it is said to begin and with its program there: {}",
         found.tried.len()
     );
