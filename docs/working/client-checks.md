@@ -315,6 +315,9 @@ part of itself; that one is not run alone.
   its notes, the way to support only where one is written; the workspace menu, System, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
+- `gearstill.mjs`: a page's gear and Aa hold still as its Details drawer opens and closes (card 1166): a short page and
+  a long one whose scrollbar is drawn (the browser told not to hide it), each box within 0.5 px drawer closed, open by
+  the gear and closed again where the pointer is. At 1280, and at 390 where the drawer lies over the page.
 - `panelkey.mjs`: Search this panel (card 1165): the Channels box says `Alt /`; Alt and / from a page's text, and from a
   board with the panel folded away, put the keyboard in the Channels box, showing the panel; with Pages shown, in its
   box; Ctrl K still opens the search of everything. At 1280, and at 390 where the panel starts put away.
