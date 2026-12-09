@@ -13,6 +13,8 @@ pub enum Change {
     Waited,
     Hours,
     SecondsFromMs,
+    /// Milliseconds since 1970 as the time a date field keeps, in UTC (card 1183).
+    MomentFromMs,
     First(usize),
     Lines,
     Split(String),
@@ -28,6 +30,7 @@ impl Change {
             ("waited", None) => Change::Waited,
             ("hours", None) => Change::Hours,
             ("seconds-from-ms", None) => Change::SecondsFromMs,
+            ("moment-from-ms", None) => Change::MomentFromMs,
             ("lines", None) => Change::Lines,
             ("first", Some(n)) => match n.trim().parse::<usize>() {
                 Ok(n) if n > 0 => Change::First(n),
@@ -66,6 +69,12 @@ impl Change {
                 let ms = number(&value)
                     .ok_or_else(|| format!("`{}` is no number of milliseconds", plain(&value)))?;
                 serde_json::Number::from_f64(ms / 1000.0).map_or(Value::Null, Value::Number)
+            }
+            Change::MomentFromMs => {
+                let ms = number(&value)
+                    .filter(|ms| ms.abs() < 1.0e15)
+                    .ok_or_else(|| format!("`{}` is no time in milliseconds since 1970", plain(&value)))?;
+                Value::String(kernel::clock::rfc3339(ms.round() as i64))
             }
             Change::First(n) => Value::String(plain(&value).chars().take(*n).collect()),
             Change::Lines => match value {

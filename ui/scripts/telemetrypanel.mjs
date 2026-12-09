@@ -250,6 +250,9 @@ try {
   // A span is called by its name, the first column, never by its Error (card 1183).
   const heads = (await desk.locator('.view:not([hidden]) table.grid thead th').allInnerTexts()).map((head) => head.trim()).filter(Boolean);
   expect(`Spans called by its Name first, got ${heads}`, heads[0] === 'Name');
+  // When it began is a date with its time, not milliseconds since 1970 (card 1183).
+  const began = await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().innerText();
+  expect(`its start a date, got ${began}`, began.includes('2023') && !began.includes('1700000000000'));
   await desk.screenshot({ path: `${out}/telemetrypanel-3-spans-1280-dark.png` });
 
   // ── From the project's own gear, then withdrawn: asked first, then the next span refused ──

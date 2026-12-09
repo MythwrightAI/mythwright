@@ -63,10 +63,12 @@ from = "ms"
 to = "ms"
 kind = "number"
 
+# When, as a date with its time (card 1183): what came is milliseconds since 1970, which a chart cannot run along.
 [[fields]]
 from = "start"
 to = "start"
-kind = "number"
+kind = "date"
+change = "moment-from-ms"
 
 [[fields]]
 from = "error"

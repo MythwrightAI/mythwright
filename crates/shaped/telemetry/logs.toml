@@ -48,10 +48,12 @@ from = "instance"
 to = "instance"
 kind = "text"
 
+# When, as a date with its time (card 1183): what came is milliseconds since 1970, which a chart cannot run along.
 [[fields]]
 from = "time"
 to = "time"
-kind = "number"
+kind = "date"
+change = "moment-from-ms"
 
 [[fields]]
 from = "trace"
