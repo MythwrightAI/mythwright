@@ -36,6 +36,14 @@ async fn text_of(rig: &Rig, name: &str) -> Value {
 fn settings(agent: &Value) -> serde_json::Map<String, Value> {
     let mut agent = agent.as_object().unwrap().clone();
     agent.retain(|name, _| !["updated", "instance"].contains(&name.as_str()));
+    // What it activates, by name: each is an instance of what brings it up, which is its own.
+    if let Some(activates) = agent.get_mut("activates") {
+        activates["running"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .for_each(|one| one["instance"] = Value::Null);
+    }
     agent
 }
 

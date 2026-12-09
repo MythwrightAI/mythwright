@@ -65,6 +65,8 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     // What is running that brings each up and counts it, where something
     // does: its project is that one's, and it is not moved from here.
     let brought = app.agents.bringing(&app.engine).await?;
+    // What each activates beyond the hard rules, as its slot says and as runs now (decision 0026, card 1204).
+    let activating = app.agents.activating(&app.engine).await?;
     // Of the projects whoever asks opens: one of no project is the factory's (decision 0012, D8).
     for slot in app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)) {
         let mut described = json!(slot);
@@ -82,6 +84,9 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
                 described["template"] = own.params.get("template").cloned().unwrap_or(Value::Null);
             }
             _ => {}
+        }
+        if let Some(activates) = activating.get(&slot.name) {
+            described["activates"] = activates.clone();
         }
         // Of one this factory does not start: whether it has joined, and
         // whether an invitation waits for it.
@@ -105,6 +110,8 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         // The same, with what a person choosing between them needs to know.
         "providers": app.agents.providers(),
         "permissions": agents::PERMISSIONS.iter().map(|(name, means)| json!({ "name": name, "means": means })).collect::<Vec<_>>(),
+        // What `usual` in an agent's `activates` is, each with what it is for.
+        "activates_usual": usual_activated(&app),
     })))
 }
 
@@ -240,7 +247,20 @@ async fn agent_add(
     let groups = super::grouped::at_the_door(&app, &body, &spec.name, project.as_deref(), &who).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     super::grouped::joined_at_the_door(&app, &groups, &slot.name, &who).await?;
-    Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
+    let mut answer = seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot);
+    if let Some(activates) = app.agents.activating(&app.engine).await?.remove(&slot.name) {
+        answer["activates"] = activates;
+    }
+    Ok(Json(answer))
+}
+
+/// The blueprints `usual` stands for in what an agent activates, each its name and what it is for.
+fn usual_activated(app: &App) -> Value {
+    let each = agents::reacting::BASE.iter().map(|name| {
+        let about = app.engine.behaviour_meta(name).map(|meta| meta.description).unwrap_or_default();
+        json!({ "name": name, "description": about })
+    });
+    Value::Array(each.collect())
 }
 
 /// Changes what an agent holds, whole, the project it works in, or both,

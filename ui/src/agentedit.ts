@@ -46,6 +46,8 @@ export interface SetupSlot {
   order?: string;
   /** Where it works being of no project; a daemon from before says nothing. */
   works?: string;
+  /** The blueprints it activates (card 1204); a daemon from before says nothing. */
+  activates?: { said: string[] };
   signins?: string[];
   secrets?: Record<string, string>;
   environment?: string;
@@ -106,6 +108,8 @@ export interface Written {
   environment: string;
   /** Where it works being of no project: `asked` or `own`. */
   works: string;
+  /** The blueprints it activates beyond the hard rules, a line each: `usual`, `none`, or a blueprint's name; empty, the usual. */
+  activates: string;
   /** What a project's own fork of `std/agent` takes beside these, by its param, as written. */
   more: Record<string, string>;
 }
@@ -135,6 +139,7 @@ export function writtenOf(slot: SetupSlot, more: Record<string, string> = {}): W
     project: slot.project ?? '',
     environment: slot.environment ?? '',
     works: slot.works ?? 'own',
+    activates: (slot.activates?.said ?? []).join('\n'),
     more,
   };
 }
@@ -148,7 +153,7 @@ export function linesOf(text: string): string[] {
 }
 
 /** The params of `std/agent` its form says by name: what a fork takes beside these is `more`. */
-export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'commands', 'steps', 'on_stop', 'order', 'works', 'joins', 'leave', 'usual', 'template'];
+export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'commands', 'steps', 'on_stop', 'order', 'works', 'joins', 'leave', 'usual', 'template', 'activates'];
 
 /** What a save sends to `POST /api/agents`: the name, where it works, and everything else as the text's params. */
 export function bodyOf(name: string, written: Written, more: Fields = {}): { name: string; project?: string; environment?: string; params: Fields } {
@@ -172,6 +177,7 @@ export function bodyOf(name: string, written: Written, more: Fields = {}): { nam
     order: written.order,
     signins: linesOf(written.signins),
     secrets: linesOf(written.secrets),
+    activates: linesOf(written.activates),
   };
   // Where it works is said of one of no project alone: one of a project works in it.
   if (!written.project) params.works = written.works;
@@ -188,6 +194,7 @@ export function sameWritten(one: Written, other: Written): boolean {
       commands: linesOf(written.commands),
       signins: linesOf(written.signins),
       secrets: linesOf(written.secrets),
+      activates: linesOf(written.activates),
       holds: [...written.holds].sort(),
     });
   return said(one) === said(other);

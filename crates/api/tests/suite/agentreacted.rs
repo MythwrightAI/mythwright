@@ -215,3 +215,108 @@ async fn an_agent_without_what_its_slot_activates_is_given_it_as_the_daemon_star
     assert_eq!(rig.node().app.agents.wait(&turn).await.unwrap().status, "done");
     reacted(&rig, "channel.reaction", ("id", &message), WORKING, "removed").await;
 }
+
+/// `second`, another of `maker`'s role (`worker`) in the shop, whose program waits at the same hold.
+async fn second(rig: &Rig, activates: Value) {
+    let asked = json!({
+        "name": "second", "adapter": "waiter", "project": "shop", "channel": "shop",
+        "params": { "role": "worker", "activates": activates },
+    });
+    let (status, made) = rig.call(Method::POST, "/api/agents", Some(&rig.token), Some(asked)).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+}
+
+/// Waits for `emoji` on `message` to have been put on or taken off (`did`) by `who`.
+async fn reacted_by(rig: &Rig, message: &str, emoji: &str, (did, who): (&str, &str)) {
+    let wanted = |event: &kernel::Event| {
+        event.data["id"] == message
+            && event.data["emoji"] == emoji
+            && event.data["did"] == did
+            && event.data["by_name"] == who
+    };
+    soon(&format!("{emoji} {did} by {who} on {message}"), rig.event("channel.reaction", wanted)).await;
+}
+
+/// `maker` at work on one message, with a second waiting behind it that it
+/// took: stopped, it hands the second on to `second` (card 1204).
+async fn handed(rig: &Rig) -> (String, String, String) {
+    let (first, at_work) = ask(rig, "one").await;
+    reacted(rig, "channel.reaction", ("id", &first), WORKING, "added").await;
+    let (waiting, turn) = ask(rig, "two").await;
+    reacted_by(rig, &waiting, TAKEN, ("added", "maker")).await;
+    assert_eq!(on_message(rig, &waiting).await, [format!("{TAKEN} maker")]);
+    let (status, stopped) = rig.call(Method::DELETE, "/api/agents/maker", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{stopped}");
+    assert_eq!(stopped["handed"][0]["to"], "second", "{stopped}");
+    (waiting, turn, at_work)
+}
+
+#[tokio::test]
+async fn a_turn_handed_to_another_of_its_role_as_its_agent_is_stopped_carries_the_thumb_of_whoever_takes_it()
+{
+    let (rig, gate) = rig("api-agentreacted-handed", json!({ "role": "worker", "on_stop": "hand_on" })).await;
+    second(&rig, json!([])).await;
+    let (waiting, turn, _) = handed(&rig).await;
+    // The first's 👍 is taken off and the one's that takes it is put on, each its own.
+    reacted_by(&rig, &waiting, TAKEN, ("removed", "maker")).await;
+    reacted_by(&rig, &waiting, TAKEN, ("added", "second")).await;
+    assert_eq!(on_message(&rig, &waiting).await, [format!("{TAKEN} second")]);
+    crate::pass(&gate, 1);
+    let ended = soon("the handed turn to end", rig.node().app.agents.wait(&turn)).await.unwrap();
+    assert_eq!((ended.slot.as_str(), ended.status.as_str()), ("second", "done"), "{ended:?}");
+    reacted_by(&rig, &waiting, WORKING, ("removed", "second")).await;
+    assert_eq!(on_message(&rig, &waiting).await, [format!("{TAKEN} second")]);
+}
+
+#[tokio::test]
+async fn an_agent_on_the_first_version_of_its_reactions_moves_a_handed_turns_thumb_as_the_one_that_ships_does()
+ {
+    // As an agent from before: what it activates runs as version 1, answered by what ships now.
+    let (rig, gate) =
+        rig("api-agentreacted-handed-was", json!({ "role": "worker", "on_stop": "hand_on" })).await;
+    second(&rig, json!(["std/agent-reactions@1"])).await;
+    let filter = runner::ProcessFilter { live_only: true, limit: 500, ..runner::ProcessFilter::default() };
+    let live = rig.node().app.engine.processes(filter).await.unwrap();
+    let was = live.iter().find(|one| one.key == "activates:second:std/agent-reactions@1");
+    assert_eq!(was.map(|one| one.source.as_str()), Some("behaviour:std/agent-reactions@1"), "{live:?}");
+    let (waiting, turn, _) = handed(&rig).await;
+    reacted_by(&rig, &waiting, TAKEN, ("removed", "maker")).await;
+    reacted_by(&rig, &waiting, TAKEN, ("added", "second")).await;
+    crate::pass(&gate, 1);
+    assert_eq!(
+        soon("the handed turn to end", rig.node().app.agents.wait(&turn)).await.unwrap().status,
+        "done"
+    );
+}
+
+#[tokio::test]
+async fn an_agents_emoji_is_taken_off_for_another_only_where_a_turn_was_handed_from_it() {
+    let (rig, gate) = rig("api-agentreacted-not-handed", json!({ "role": "worker" })).await;
+    second(&rig, json!(["none"])).await;
+    let (message, turn) = ask(&rig, "one").await;
+    reacted_by(&rig, &message, TAKEN, ("added", "maker")).await;
+    // A blueprint of the owner's asks to take maker's 👍 off as though the turn had been handed from it to second.
+    let source = r#"
+var meta = { name: "unmark", takes: [{ name: "turn", kind: "text" }, { name: "from", kind: "text" }], does: ["agent.react"], ends: ["done"] };
+function next(view) {
+  var done = (view.done || [])[0];
+  if (!done || done.status === "in hand") {
+    return { do: [{ key: "off", do: "agent.react", with: { turn: view.about.turn, emoji: "👍", off: true, from: view.about.from } }] };
+  }
+  return { end: "done", said: { why: done.status === "ok" ? "" : done.why } };
+}
+"#;
+    let script = json!({ "source": source, "file": "unmark.js" });
+    let (status, loaded) = rig.call(Method::POST, "/api/blueprints", Some(&rig.token), Some(script)).await;
+    assert_eq!(status, StatusCode::OK, "{loaded}");
+    let apply = json!({
+        "blueprint": "unmark", "project": "shop", "wait": true,
+        "params": { "turn": turn, "from": "maker" },
+    });
+    let applied = rig.send("/api/apply", apply).await;
+    let said = applied.to_string();
+    assert!(said.contains(&format!("the turn `{turn}` was not handed from `maker`")), "{said}");
+    assert!(on_message(&rig, &message).await.contains(&format!("{TAKEN} maker")));
+    crate::pass(&gate, 1);
+    assert_eq!(rig.node().app.agents.wait(&turn).await.unwrap().status, "done");
+}

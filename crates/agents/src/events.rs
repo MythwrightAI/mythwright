@@ -72,6 +72,7 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("from", String, "the agent that was stopped, whose turn it was")
         .field("kind", String, "what kind of turn it is")
+        .maybe("reply_to", String, "what it answers: a message, or a comment as `<record>#<number>`, where something asked for it")
         .maybe("project", String, "the project its agents are in, where they are in one"),
         turn(
             "agent.turn.called_off",

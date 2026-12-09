@@ -24,6 +24,8 @@
 //! react to it, though its own credential may hold neither (an agent
 //! added by hand holds nothing unless given it), and nothing more.
 
+use std::collections::BTreeMap;
+
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use kernel::{Error, Principal, Result};
@@ -45,15 +47,7 @@ const KEYED: &str = "activates:";
 /// The blueprints `activates` names, in order and each once: [`BASE`] where
 /// it says nothing, and nothing where it says [`NONE`] alone.
 pub fn activated(said: Option<&Value>) -> Result<Vec<String>> {
-    let said: Vec<String> = match said {
-        None | Some(Value::Null) => Vec::new(),
-        Some(Value::Array(items)) => items.iter().map(kernel::text::display).collect(),
-        Some(Value::String(one)) => one.split(',').map(|one| one.trim().to_string()).collect(),
-        Some(other) => {
-            return Err(Error::invalid(format!("`activates` is a list of blueprints, not `{other}`")));
-        }
-    };
-    let said: Vec<String> = said.into_iter().filter(|one| !one.is_empty()).collect();
+    let said = named(said)?;
     if said.iter().any(|one| one == NONE) {
         return match said.len() {
             1 => Ok(Vec::new()),
@@ -79,7 +73,70 @@ pub fn activated(said: Option<&Value>) -> Result<Vec<String>> {
     Ok(all)
 }
 
+/// What `activates` names as it is said, each once it is trimmed, with
+/// nothing for the usual.
+pub fn named(said: Option<&Value>) -> Result<Vec<String>> {
+    let said: Vec<String> = match said {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => items.iter().map(kernel::text::display).collect(),
+        Some(Value::String(one)) => one.split(',').map(|one| one.trim().to_string()).collect(),
+        Some(other) => {
+            return Err(Error::invalid(format!("`activates` is a list of blueprints, not `{other}`")));
+        }
+    };
+    Ok(said.into_iter().map(|one| one.trim().to_string()).filter(|one| !one.is_empty()).collect())
+}
+
+/// Refuses what `activates` says where it could not be activated for an
+/// agent of `project`: `none` beside others, or a blueprint found by no
+/// name here. Asked before the agent is set up, so that nothing of it is
+/// changed for a list that would fail (card 1204).
+pub async fn may_activate(engine: &Engine, project: Option<&str>, said: Option<&Value>) -> Result<()> {
+    for name in activated(said)? {
+        if engine.source_named(&name, project).await.is_none() {
+            return Err(Error::invalid(format!(
+                "`activates` names `{name}`, which is no blueprint here: `{cli} blueprint list` says which there are, \
+                 `{USUAL}` is those that ship for every agent, and `{NONE}` alone is nothing",
+                cli = brand::CLI
+            )));
+        }
+    }
+    Ok(())
+}
+
 impl Agents {
+    /// What each agent something here brings up activates, by its name:
+    /// what its slot says (`said`, nothing for the usual), what that comes
+    /// to (`blueprints`) and what runs for it now (`running`, each
+    /// `blueprint` and its `instance`). Read from what runs and nothing else,
+    /// as whose an agent is is (`bringing`).
+    pub async fn activating(&self, engine: &Engine) -> Result<BTreeMap<String, Value>> {
+        let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
+        let live = engine.processes(filter).await?;
+        let mut found = BTreeMap::new();
+        for one in &live {
+            let held = one.holds.iter().filter_map(|hold| hold.strip_prefix("agent:"));
+            for name in held.filter(|name| one.key == *name) {
+                let said = one.params.get("activates");
+                let keyed = format!("{KEYED}{name}:");
+                let running: Vec<Value> = (live.iter())
+                    .filter(|child| child.parent.as_deref() == Some(one.id.as_str()))
+                    .filter_map(|child| {
+                        let blueprint = child.key.strip_prefix(&keyed)?;
+                        Some(json!({ "blueprint": blueprint, "instance": child.id }))
+                    })
+                    .collect();
+                let (listed, blueprints) =
+                    (named(said).unwrap_or_default(), activated(said).unwrap_or_default());
+                found.insert(
+                    name.to_string(),
+                    json!({ "said": listed, "blueprints": blueprints, "running": running }),
+                );
+            }
+        }
+        Ok(found)
+    }
+
     /// Gives the agent `slot`, brought up by the instance `under` (applied
     /// for `project` by `by`), what `said` says it activates: each applied
     /// under it, and those it no longer names stopped.
@@ -153,10 +210,33 @@ impl Agents {
 
     /// Puts the agent's own `emoji` on what its turn `id` answers (`on`), or
     /// takes it off, as `by` asks: whether that changed anything, and what
-    /// it is on, where the turn answers anything.
-    pub async fn react_for(&self, id: &str, emoji: &str, on: bool, by: &Principal) -> Result<Value> {
+    /// it is on, where the turn answers anything. Said `from`, it is the
+    /// emoji of the agent the turn was handed from that is taken off, and
+    /// only where it was handed from that agent (card 1204).
+    pub async fn react_for(
+        &self,
+        id: &str,
+        (emoji, on): (&str, bool),
+        from: Option<&str>,
+        by: &Principal,
+    ) -> Result<Value> {
         let turn = self.turn(id).await?;
-        let slot = self.slot(&turn.slot).await?;
+        let slot = match from {
+            None => self.slot(&turn.slot).await?,
+            Some(_) if on => {
+                return Err(Error::invalid(
+                    "`from` names the agent a turn was handed from, whose emoji is taken off: it puts nothing on \
+                     (say `off`), and what the agent that has the turn now puts on is its own",
+                ));
+            }
+            Some(from) if self.handed_from(id, from).await? => self.slot(from).await?,
+            Some(from) => {
+                return Err(Error::invalid(format!(
+                    "the turn `{id}` was not handed from `{from}`, so what `{from}` put there is not this turn's to \
+                     take off"
+                )));
+            }
+        };
         if let Some(lacks) = by.lacks_for(&slot.scopes, false) {
             return Err(Error::denied(format!(
                 "{} may not have `{}` react: it holds `{lacks}`, which they do not",
@@ -191,6 +271,22 @@ impl Agents {
 }
 
 impl Agents {
+    /// Whether the turn `id` was handed from the agent `from` as that agent
+    /// was stopped: said in the write that handed it, in the journal that
+    /// keeps the turn.
+    async fn handed_from(&self, id: &str, from: &str) -> Result<bool> {
+        let (turn, from) = (id.to_string(), from.to_string());
+        let asked = move |connection: &mut rusqlite::Connection| {
+            connection.query_row(
+                "SELECT count(*) FROM events WHERE topic = 'agent.turn.handed' \
+                 AND json_extract(data, '$.turn') = ?1 AND json_extract(data, '$.from') = ?2",
+                rusqlite::params![turn, from],
+                |row| row.get::<_, i64>(0),
+            )
+        };
+        Ok(self.of_each(self.may_keep(id), asked).await?.into_iter().any(|found| found > 0))
+    }
+
     /// What `actor` put `emoji` on, of what `reader` may read: messages
     /// across channels and comments across cards and pages, each the oldest
     /// first. An agent asks it of its own ⏳ after a restart or in a loop, to
@@ -242,6 +338,12 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .required("turn", T::String, "the turn, by its id")
         .required("emoji", T::String, "the emoji, as itself: ⏳")
         .arg("off", T::Bool, "take it off, where it was put on")
+        .arg(
+            "from",
+            T::String,
+            "with `off`: the agent the turn was handed from as it was stopped, whose emoji is taken off in place of \
+             the agent's that has it now",
+        )
         .capability("agents:write")
         .output("changed", "whether it was not there and is now, or was there and is no longer")
         .output("on", "what it is on: a message by its id, or a comment as `<record>#<number>`; absent where the turn answers nothing")
@@ -250,7 +352,9 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         |agents, cx, args| async move {
             let (turn, emoji) = (text(&args, "turn").unwrap_or_default(), text(&args, "emoji").unwrap_or_default());
             let off = args.get("off").and_then(Value::as_bool).unwrap_or(false);
-            agents.react_for(&turn, &emoji, !off, cx.principal()).await.map_err(ActionError::from)
+            let from = text(&args, "from").filter(|from| !from.is_empty());
+            let said = (emoji.as_str(), !off);
+            agents.react_for(&turn, said, from.as_deref(), cx.principal()).await.map_err(ActionError::from)
         },
     );
 }

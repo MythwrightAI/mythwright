@@ -153,7 +153,11 @@ impl Agents {
                 .transaction()
                 .execute("UPDATE turns SET slot = ?2 WHERE id = ?1 AND status = 'queued'", params![id, to])?;
             if moved == 1 {
-                let data = json!({ "slot": to, "turn": id, "from": from, "kind": kind });
+                let mut data = json!({ "slot": to, "turn": id, "from": from, "kind": kind });
+                // What it answers, for whatever marked it as taken by the agent it was handed from (card 1204).
+                if let Some(asked) = &reply_to {
+                    data["reply_to"] = json!(asked);
+                }
                 say(writing, (&id, &to, kept.as_deref()), "agent.turn.handed", data)?;
             }
             Ok(moved == 1)

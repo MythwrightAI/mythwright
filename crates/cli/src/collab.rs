@@ -326,6 +326,8 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                                         .join(", then ")
                                 ),
                             },
+                            // The blueprints it activates beyond the hard rules (card 1204).
+                            crate::activated::said(agent),
                         ]
                     })
                     .collect();
@@ -349,6 +351,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("add") => return crate::templated::add(client, args).await,
+        Some("set") => return crate::templated::set(client, args).await,
         Some("templates") => return crate::templated::templates(client, args).await,
         Some("template") => return crate::templated::template(client, args).await,
         Some("narrow") => {
@@ -457,7 +460,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`agent {other}` is not a command; try list, adapters, add, invite, join, leave, connect, try, \
+                "`agent {other}` is not a command; try list, adapters, add, set, invite, join, leave, connect, try, \
                  stop, remove, turns or turn stop"
             ));
         }

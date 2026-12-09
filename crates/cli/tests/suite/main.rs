@@ -2,6 +2,7 @@
 //!
 //! These run the real binary, the way a person or an agent does.
 
+mod activated;
 mod agentconnect;
 mod allowed;
 mod allowedrun;

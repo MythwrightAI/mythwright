@@ -738,6 +738,7 @@ page guides/settings.md
 page guides/stores.md
 page guides/views.md
 page help/actions.md
+page help/activates.md
 page help/agent.md
 page help/analytics.md
 page help/apart.md

@@ -1382,6 +1382,12 @@ part of itself; that one is not run alone.
 - `agentreactions.mjs`: an agent's own reactions (card 1177): a stand-in held by the check, asked in a channel
   with it open, shows its 👍 and ⏳ under the message, named as its, with no line saying it is on it; let go, its
   answer comes and the ⏳ goes, the 👍 staying.
+- `agentactivates.mjs`: which blueprints an agent's slot activates (card 1204): an agent added by hand's setup
+  says, under What it activates, its box empty for the usual, what `usual` stands for with what each is for
+  (`std/agent-reactions` and its sentence), `none`, and that it activates std/agent-reactions now; `none` saved,
+  the daemon holds it and the setup says it activates nothing now; a fleet's agent's setup shows its row's
+  `activates` with the same words over it; its details beside a channel say Activates nothing, read once the
+  panel has stopped moving. Nothing of the drawer or the panel over anything else. No agent's program is started.
 - `savedlines.mjs`: a line of the inbox saved (card 992): Ada saves a told line from the bookmark
   beside its Put away (filled, its tip, as large and on the same line as the ×) and a conversation's
   line by s (saved as its message, whose own bookmark is then filled); Saved counts two items; the

@@ -48,6 +48,31 @@ may stop the agent (`agents:write`), or by whoever asked it in a channel, who
 needs nothing more; nobody else. A daemon stopped as it is called off does
 not begin it again. The client's Stop on an agent at work does the same."
         ),
+        "activates" | "activate" => format!(
+            "{cli} agent add|set <name> --activates <blueprint>... | --activates usual | --activates none
+{cli} agent list
+{cli} record set <project>-agents-<n> activates=none
+
+What an agent does beyond the hard rules (who may do what, its wall, whose
+its acts are) is blueprints its slot activates, each started for it as it
+is brought up and stopped with it, and handed `slot`, its name. Its slot
+says which, changed while the daemon runs:
+
+  usual     those that ship for every agent: `std/agent-reactions`, which
+            puts the agent's own 👍 on what it is asked as it takes it and
+            its ⏳ while it is at work on it, taken off when it is done
+  none      nothing: said alone, the agent shows nothing of its own
+  <name>    a blueprint by its name, the factory's or the project's own
+            (`{cli} blueprint load`), beside `usual` or in its place
+
+Said as nothing, it is the usual. `--activates` is said once for each, or
+with commas; `{cli} agent list` says what each agent activates, and what
+of it runs now where that differs. Naming a blueprint is applying it, as
+adding the agent is (`blueprints:run`). In a fleet it is the `activates`
+cell of the agent's row in the project's `agents` table, and giving it a
+value takes the same. An agent this factory does not start activates
+nothing: it reacts itself (`{cli} react`)."
+        ),
         _ => return None,
     })
 }
