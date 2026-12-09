@@ -787,7 +787,18 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     for one in applied {
         rig.send(&format!("/api/processes/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
     }
-    assert!(running_at_all(&rig, "shop").await.is_empty());
+    // But its conductor and what keeps its runs, which the answer leaves out: the factory's conductor
+    // stops those once it hears the project is gone, after the answer. Each is waited for to be over,
+    // by the event that says so; nothing else may be left.
+    let left = running_at_all(&rig, "shop").await;
+    let others = crate::but_conductors(&json!(left));
+    assert_eq!(others, json!([]), "still running for a project forgotten, all of it stopped");
+    for one in &left {
+        let id = one["id"].as_str().unwrap();
+        rig.event("instance.finished", |event| event.source.instance.as_deref() == Some(id)).await;
+    }
+    let left = running_at_all(&rig, "shop").await;
+    assert!(left.is_empty(), "still running: {left:?}");
     let agents = rig.read("/api/agents").await;
     let up = |name: &str| {
         agents["agents"].as_array().unwrap().iter().any(|one| one["name"] == name && one["active"] == true)
@@ -795,10 +806,10 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     assert!(!up("shop-architect-1") && !up("shop-worker-1"), "{agents}");
 }
 
-/// The id of everything alive for a project.
-async fn running_at_all(rig: &Rig, project: &str) -> Vec<String> {
+/// Everything alive for a project, as the list of processes says it.
+async fn running_at_all(rig: &Rig, project: &str) -> Vec<serde_json::Value> {
     let live = rig.read(&format!("/api/processes?live=true&project={project}")).await;
-    live["instances"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
+    live["instances"].as_array().unwrap().clone()
 }
 
 #[tokio::test]
