@@ -56,7 +56,9 @@ use tokio::task::AbortHandle;
 pub use actions::HEALTH;
 pub use fenced::{Apart, Fenced, Ruled, Rules, Shows};
 pub use here::end_under;
-pub use proc::{ADDRESS_ENV, ENVIRONMENT_ENV, PROFILE_ENV, PROGRAM_ENV, clean_env, cleared_env, program};
+pub use proc::{
+    ADDRESS_ENV, ENVIRONMENT_ENV, PROFILE_ENV, PROGRAM_ENV, clean_env, clean_keeping, cleared_env, program,
+};
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};
 pub use service::{Health, Probe, Restart, ServiceInfo, ServiceSpec, Status};
 pub use system::{Resources, resources, unplaced, volume};

@@ -19,6 +19,8 @@ impl Extension {
             "models": self.models_kind(),
             // What the package has to say to someone who does not have its program.
             "install": self.install,
+            // What its program may take of the environment of whoever runs the daemon (card 1188).
+            "variables": self.variables,
             // What it brings: an agent, actions, behaviours, or several of them.
             // An action is described as every action is (`/api/actions`).
             "agent": self.agent,

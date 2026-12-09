@@ -22,6 +22,15 @@ fn retired(extension: &Value) -> Vec<&str> {
     extension["retired"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
+/// What a package's program may take of the environment of whoever runs
+/// the daemon, as its manifest declares: said wherever the package is
+/// added and listed, since nothing else of it reaches the program.
+fn variables(extension: &Value) -> Option<String> {
+    let names: Vec<&str> =
+        extension["variables"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    (!names.is_empty()).then(|| format!("reads from your environment: {}", names.join(", ")))
+}
+
 /// The actions a package brings, each as it is described everywhere.
 fn actions(extension: &Value) -> impl Iterator<Item = &Value> {
     extension["actions"].as_array().into_iter().flatten()
@@ -142,6 +151,11 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                         table(&done)
                     ));
                 }
+                for extension in list(&found["packages"]) {
+                    if let Some(reads) = variables(extension) {
+                        said.push_str(&format!("\n`{}` {reads}", text(extension, "name")));
+                    }
+                }
                 let behind = behind(&found);
                 if !behind.is_empty() {
                     said.push_str(&format!(
@@ -219,6 +233,9 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                         done.join(", "),
                         brand::CLI
                     ));
+                }
+                if let Some(reads) = variables(&added) {
+                    said.push_str(&format!("\nits program {reads}, and of it nothing else"));
                 }
                 for behaviour in behaviours(&added) {
                     said.push_str(&format!("\nit brings `{behaviour}`: `{} apply {behaviour}`", brand::CLI));

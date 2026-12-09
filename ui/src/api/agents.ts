@@ -80,6 +80,8 @@ export interface Extension {
   available: boolean;
   /** What the package says to someone who does not have its program. */
   install: string;
+  /** What its program may take of the environment of whoever runs the daemon, as its manifest declares; none from a daemon from before. */
+  variables?: string[];
   /** Whether agents can run on it. */
   agent: boolean;
   /** The actions it brings, each a way its program is run, described as every action is. */
