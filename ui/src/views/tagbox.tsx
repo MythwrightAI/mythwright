@@ -32,16 +32,18 @@ import { agentState, classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import { whoSign } from './signs.tsx';
-import { reads, runsOn } from './who.tsx';
+import { awayNow, reads, runsOn } from './who.tsx';
 
 /** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
 function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {
-  if (among === 'record') return one.kind === 'agent' ? 'agent (external)' : one.name;
+  // An external agent with nothing connected is said to be away wherever it is offered: nothing answers for it yet.
+  const away = one.kind === 'agent' && awayNow(one.handle);
+  if (among === 'record') return one.kind === 'agent' ? `agent (external)${away ? ' · away' : ''}` : one.name;
   if (one.kind !== 'agent') return offeredUnder(one);
   const outside = reads(one.handle);
   const slot = agents.value.find((agent) => agent.name === one.handle);
   const state = outside ? null : agentState(one.handle in working.value, slot);
-  return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), answers: !outside && state !== 'stopped' });
+  return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), away, answers: !outside && state !== 'stopped' });
 }
 
 export function TagBox({

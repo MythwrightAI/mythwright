@@ -31,7 +31,7 @@ import { calledOf, hashed } from '../kept.ts';
 import { signs, whoSign } from './signs.tsx';
 import { FollowButton } from './followbutton.tsx';
 import { Subject } from './conversed.tsx';
-import { learnModels, modelOf, reads, runsOn, Standing, Who } from './who.tsx';
+import { awayNow, learnModels, modelOf, reads, runsOn, Standing, Who } from './who.tsx';
 import { FailedRun } from './failedrun.tsx';
 import { isExternal } from '../external.ts';
 import { ArchivedHead, ArchivedLine } from './archivedpart.tsx';
@@ -777,6 +777,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
                       {under(one, {
                         state: one.kind === 'agent' && !reads(one.handle) ? agentState(one.handle in working.value, agents.value.find((slot) => slot.name === one.handle)) : null,
                         on: one.kind === 'agent' ? (reads(one.handle) ?? runsOn(one.handle)) : null,
+                        away: one.kind === 'agent' && awayNow(one.handle),
                         takes: speaker.value?.name === one.handle,
                       })}
                     </span>

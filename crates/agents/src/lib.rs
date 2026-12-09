@@ -28,6 +28,7 @@ mod asked;
 mod askedby;
 mod assign;
 mod athand;
+mod away;
 mod calledoff;
 pub mod carded;
 mod chosen;

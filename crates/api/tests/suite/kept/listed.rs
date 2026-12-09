@@ -89,6 +89,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          what its asker reads as it is answered (the messages' `Source::readable`, row 18). Not held: the index is a file",
     ),
     (
+        "crates/agents/src/away.rs",
+        "studio::Channels::daemon(\"whether the factory said in a thread",
+        1,
+        "the away note (card 1156): whether one was said in a thread already, and the note said there by the \
+         channel's speaker, only where the agent it is about was just told it was named, so may read the channel. \
+         It reads nothing said and hands nothing of the channel to anybody: its words are how the agent stands",
+    ),
+    (
         "crates/agents/src/heard.rs",
         "let own = &studio::Channels::daemon(",
         1,

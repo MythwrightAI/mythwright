@@ -1,6 +1,7 @@
 //! An agent this factory does not start, as plain values: what one holds unless said (`usual`), why nothing is given
 //! to one (`not_given`), who to bring in and the invitation made (`Invite`, `Invitation`), what joining answers
-//! (`Joined`), how one stands (`Standing`), and whether whoever asks may give what it is to hold (`may_give`).
+//! (`Joined`), how one stands (`Standing`), what is said to whoever names one while it is away (`away_note`), and
+//! whether whoever asks may give what it is to hold (`may_give`).
 
 use std::time::Duration;
 
@@ -77,6 +78,43 @@ pub struct Standing {
     pub last_connected: Option<i64>,
     /// Whether it was connected until the factory stopped without a word, which is all that is known of when it left.
     pub until_stopped: bool,
+}
+
+/// How long ago `then` was, from `now`, in a few words.
+pub fn ago(then: i64, now: i64) -> String {
+    match (now - then).max(0) / 60_000 {
+        0 => "just now".to_string(),
+        1 => "a minute ago".to_string(),
+        minutes if minutes < 90 => format!("{minutes} minutes ago"),
+        minutes if minutes < 36 * 60 => format!("{} hours ago", (minutes as f64 / 60.0).round()),
+        minutes => format!("{} days ago", (minutes as f64 / 1440.0).round()),
+    }
+}
+
+/// What the channel's speaker says, once a thread for each time it is away, to whoever names the external agent
+/// `name` while nothing is connected under its credential (decision 0023; `docs/design/external-agents.md`, §1.6):
+/// the words, and what tells one time away from another, which the note is said once a thread by (`away:<name>:`
+/// and when it last left, or when it connected where the factory stopped without a word, or `never`). It names the
+/// agent without an `@`, so it tells nobody and asks nobody anything.
+pub fn away_note(name: &str, standing: &Standing, active: bool, now: i64) -> (String, String) {
+    let when = standing.last_connected.map_or_else(|| "never".to_string(), |at| at.to_string());
+    let stands = match standing.last_connected {
+        _ if !active => "is stopped".to_string(),
+        Some(at) if standing.until_stopped => {
+            format!("is away (last connected {}, until the factory stopped)", ago(at, now))
+        }
+        Some(at) => format!("is away (last connected {})", ago(at, now)),
+        None => "has not connected yet".to_string(),
+    };
+    let until = match (active, standing.last_connected) {
+        (false, _) => "until it is let in again",
+        (true, Some(_)) => "until it connects again",
+        (true, None) => "until it connects",
+    };
+    let said = format!(
+        "{name} is an external agent and {stands}: nothing answers for it {until}, and it sees this then"
+    );
+    (said, format!("away:{name}:{when}"))
 }
 
 /// Why an agent this factory starts is not invited from outside.
