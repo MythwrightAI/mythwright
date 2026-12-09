@@ -861,7 +861,10 @@ part of itself; that one is not run alone.
   said where it is pointed at; a rating chosen and why written there, the row holding both and each change said once;
   nothing over a page that is no row's; the private row to the owner and nothing of it to a member who may not read its
   table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
-  nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`).
+  nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
+  name and of the drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves
+  nothing; dragged below Notes it is put after it, saved once, each grip then beside its own line
+  (`linkrow-4-moved-1280-*.png`).
 - `linkfit.mjs` (card 1187): a link's side view as wide as the drawer, its row's properties on lines of their own: a
   day's note bookmarking a news article that refuses frames, which is a row of a table of articles whose Subjects is a
   chip, whose Why is three lines of words and whose Picked on is a day; opened beside with the drawer 420, 700 and 940
@@ -1030,7 +1033,10 @@ part of itself; that one is not run alone.
   drawn last once let go; read again (a reload), still last; the table's grid (a view that says no order of its own)
   with Rating after Url too; `mw table column … --after` saying the order it then stands in; Url one line up from the
   keyboard (Alt and an arrow on its grip); at 390 wide the same order, a grip on each property but the title within
-  the screen (`propsorder-*-<width>-<scheme>.png`).
+  the screen (`propsorder-*-<width>-<scheme>.png`). Each grip 4px or more clear of its name and within the panel,
+  beside its own line before and after Rating moved, at 1280 and 390 (card 1210); a press on Rating's grip, and one
+  that wanders a pixel or two, moves and saves nothing, Escape while it is carried puts it back unsaved, and the drop
+  saves once (card 1211). Grips read by `grips.mjs`.
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the

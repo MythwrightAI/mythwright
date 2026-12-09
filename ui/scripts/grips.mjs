@@ -47,10 +47,15 @@ export const gripsOf = (list) =>
       });
   });
 
-/** What is wrong with where the grips of `list` are drawn: each beside its own line, a little room between it and its name, nothing of it past the panel's edge. */
-export async function gripsAstray(list, width) {
+/**
+ * What is wrong with where the grips of `list` are drawn: each beside its own line, a little room between it and its
+ * name, nothing of it past the panel's edge, nor past the edge of the box `within` it is drawn in where there is one.
+ */
+export async function gripsAstray(list, width, within = null) {
   const wrong = [];
+  const box = within ? await within.boundingBox() : null;
   for (const one of await gripsOf(list)) {
+    if (box && one.grip.left < box.x + 2) wrong.push(`${one.name}'s grip on or past the edge of the box it is in (${JSON.stringify({ grip: one.grip, box })})`);
     const middle = (one.grip.top + one.grip.bottom) / 2;
     if (middle < one.line.top || middle > one.line.bottom) wrong.push(`${one.name}'s grip not beside its own line (${JSON.stringify({ grip: one.grip, line: one.line })})`);
     if (one.label && one.label.left - one.grip.right < 4) wrong.push(`${one.name}'s grip ${Math.round(one.label.left - one.grip.right)} px from its name, less than a little room of its own`);

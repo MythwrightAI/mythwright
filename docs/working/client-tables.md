@@ -1316,7 +1316,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   row's, Edit properties, a library's and a board's cards and every view that says no order of its own (a new one)
   stand in it; a view that says its own keeps it. The table comes back in the new order as `collection.fields` says
   it changed; nothing is polled. `mw table column <project> <table> <field> --after <column> | --first | --last` does
-  the same. Client check `propsorder.mjs`.
+  the same. A press is no carrying (card 1211): the line is carried once the pointer has gone `CARRIED_PAST` (4px)
+  from where the grip was pressed, and a press let go before that moves and saves nothing; Escape while it is carried
+  puts it back; the order is saved once, as it is let go, and drawn so until the table comes back in it. Where each
+  line is is read from its name and its value (`spanOf`, `placeAt` in `placed.ts`): a property's line (`.doc-prop`)
+  draws no box of its own, and read by its own box every line was above the pointer, so a line pressed went to the
+  bottom before it was carried. The grip is placed in its own list (`position: relative` on the `dl`), which scrolls
+  with the drawer: placed outside it, a grip stood where its line had been before the drawer scrolled. It has a gutter
+  of its own (card 1210): its box 12px wide and 6px clear of the name, in the 20px every list of properties has at its
+  left; a page's Details in the drawer, which has 14px, and a link's row in the side view, which has 10px inside its
+  box, move over to 24px where their properties have grips. Client
+  checks `propsorder.mjs`, `docprops.mjs`, `linkrow.mjs` (the side view), reading grips by `scripts/grips.mjs`.
 
 ## A view read a page at a time
 

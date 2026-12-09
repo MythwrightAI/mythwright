@@ -2,7 +2,10 @@
 // `articles` opened in its tab, its Rating carried by the grip at the left of its line below its last property, and
 // there for everybody: read again (a reload) it is still last, the table's grid has the column last too (a view that
 // says no order of its own follows the table's), and `mw table column` says it stands last. Then Url moved one line up
-// from the keyboard (Alt and an arrow on its grip). At 1280 and at a phone's 390 across.
+// from the keyboard (Alt and an arrow on its grip). At 1280 and at a phone's 390 across. Each grip has a little room
+// of its own between it and its name, and nothing of it past the panel's edge (card 1210); a press on a grip moves
+// nothing and saves nothing, a hand's wander of a pixel or two included, and Escape while a line is carried puts it
+// back; each grip is beside its own line after a line was put elsewhere (card 1211). `grips.mjs` reads them.
 //
 //   DAEMON=../target/debug/factory node scripts/propsorder.mjs [out-dir]
 //
@@ -15,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
+import { gripsAstray, middleOf, placings } from './grips.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -103,6 +107,40 @@ try {
     throw new Error('expected a grip at the left of a property, to carry it to another line');
   });
   await page.screenshot({ path: `${out}/propsorder-1-grip-1280-${scheme}.png` });
+  const props = page.locator('.row-tab .row-props');
+  const placed = placings(page);
+  const drawn = () => props.locator('[data-prop]').evaluateAll((all) => all.map((one) => one.getAttribute('data-prop')));
+  // A frame drawn: whatever a press or a key changed is on the page by then.
+  const framed = () => page.evaluate(() => new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then))));
+  // Each grip in the gutter at the left of its own name, with a little room between them, nothing of it past the
+  // panel's edge (card 1210).
+  let astray = await gripsAstray(props, 1280);
+  expect(`each grip beside its own line, with room of its own: ${astray.join('; ')}`, astray.length === 0);
+
+  // ── A press is no move; Escape puts a line carried back (card 1211) ───────────────────────────────────────────────
+  const held = await middleOf(grip);
+  await page.mouse.move(held.x, held.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  // As a hand presses: the pointer wanders a pixel or two before it is let go.
+  await page.mouse.down();
+  await page.mouse.move(held.x + 1, held.y + 2);
+  await page.mouse.move(held.x, held.y + 1);
+  await framed();
+  expect(`nothing moved while the grip is only pressed, got ${JSON.stringify(await drawn())}`, JSON.stringify(await drawn()) === JSON.stringify(before));
+  await page.mouse.up();
+  await framed();
+  expect(`a press alone moving nothing and saving nothing, got ${JSON.stringify(await drawn())} and ${placed.count} saved`, JSON.stringify(await drawn()) === JSON.stringify(before) && placed.count === 0);
+  const toUrl = await line('url').locator('dt').boundingBox();
+  await page.mouse.move(held.x, held.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 6; step += 1) await page.mouse.move(held.x, held.y + ((toUrl.y + toUrl.height + 6 - held.y) * step) / 6);
+  await page.waitForFunction(() => [...document.querySelectorAll('.row-tab .row-props [data-prop]')].at(-1)?.getAttribute('data-prop') === 'rating');
+  await page.keyboard.press('Escape');
+  await framed();
+  await page.mouse.up();
+  await framed();
+  expect(`Escape putting Rating back where it was, nothing saved, got ${JSON.stringify(await drawn())} and ${placed.count} saved`, JSON.stringify(await drawn()) === JSON.stringify(before) && placed.count === 0);
   const from = await grip.boundingBox();
   const to = await line('url').locator('dt').boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -110,7 +148,11 @@ try {
   for (let step = 1; step <= 8; step += 1) await page.mouse.move(from.x + from.width / 2, from.y + ((to.y + to.height + 6 - from.y) * step) / 8);
   await page.mouse.up();
   expect('Rating drawn last once it is let go', JSON.stringify(await order(page, 'rating')) === '["title","read","notes","url","rating"]');
+  expect(`the order saved once, as it was let go, got ${placed.count}`, placed.count === 1);
+  await line('rating').hover();
   await page.screenshot({ path: `${out}/propsorder-2-moved-1280-${scheme}.png` });
+  astray = await gripsAstray(props, 1280);
+  expect(`each grip beside its own line once Rating was put last: ${astray.join('; ')}`, astray.length === 0);
 
   // ── Read again, and everywhere the table is read ─────────────────────────────────────────────────────────────────
   await page.reload();
@@ -136,6 +178,8 @@ try {
   expect('the same order at 390', JSON.stringify(await order(narrow, 'rating')) === '["title","read","url","notes","rating"]');
   const grips = await narrow.locator('.row-tab .row-props .carry-grip').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()));
   expect(`a grip on each property but the title, within the screen, got ${JSON.stringify(grips)}`, grips.length === 4 && grips.every((one) => one.left >= 0 && one.right <= 390));
+  astray = await gripsAstray(narrow.locator('.row-tab .row-props'), 390);
+  expect(`each grip beside its own line at 390, with room of its own: ${astray.join('; ')}`, astray.length === 0);
   await narrow.screenshot({ path: `${out}/propsorder-3-moved-390-${scheme}.png`, fullPage: true });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

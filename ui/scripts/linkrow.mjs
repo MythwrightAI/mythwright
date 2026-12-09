@@ -4,7 +4,9 @@
 // address of a row of a private table, and one that is no row's. Ada opens the first beside the note: over the page
 // framed, the row's table and name and both of its fields, each Empty; she chooses a rating of 4 and writes why, and
 // the row has both, each change said once. The frame fills the drawer, scrolled to its end, its foot within a few
-// pixels of the drawer's. The one that is no row's shows nothing over the page. Theo, a member who may not read the private
+// pixels of the drawer's. Its properties' grips stand clear of their names and of the drawer's edge; a press on Rating's
+// grip moves nothing, a drag puts it after Notes, saved once, each grip then beside its own line (cards 1210, 1211).
+// The one that is no row's shows nothing over the page. Theo, a member who may not read the private
 // table, opens its link beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across.
 //
 //   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
@@ -19,6 +21,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
+import { gripsAstray, middleOf, placings } from './grips.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -225,10 +228,44 @@ try {
       expect(`each change said once, got ${JSON.stringify(said)}`, said.length === 2 && said.flat().sort().join(' ') === 'notes rating');
       await fills(ada, width);
       await shot(ada, '2-set', width);
+      // ---- its properties put in another order there (cards 1210, 1211, `grips.mjs`) ----------------------------------
+      const list = linked.locator('dl');
+      const order = () => linked.locator('[data-prop]').evaluateAll((all) => all.map((one) => one.getAttribute('data-prop')).join(' '));
+      const framed = () => ada.evaluate(() => new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then))));
+      const placed = placings(ada);
+      let astray = await gripsAstray(list, width, linked);
+      expect(`each grip in the side view beside its own line, with room of its own: ${astray.join('; ')}`, astray.length === 0);
+      expect(`rating, then notes, got ${await order()}`, (await order()) === 'rating notes');
+      const grip = prop('rating').getByRole('button', { name: 'Move Rating' });
+      // The drawer was scrolled to its end: its row's properties brought back into sight, as a reader scrolls up to them.
+      await prop('rating').locator('dt').scrollIntoViewIfNeeded();
+      const held = await middleOf(grip);
+      await ada.mouse.move(held.x, held.y);
+      await ada.mouse.down();
+      await ada.mouse.move(held.x + 1, held.y + 2);
+      await ada.mouse.move(held.x, held.y + 1);
+      await framed();
+      expect(`nothing moved in the side view while the grip is only pressed, got ${await order()}`, (await order()) === 'rating notes');
+      await ada.mouse.up();
+      await framed();
+      expect(`a press alone moving and saving nothing, got ${await order()} and ${placed.count} saved`, (await order()) === 'rating notes' && placed.count === 0);
+      const notes = await prop('notes').locator('dt').boundingBox();
+      await ada.mouse.move(held.x, held.y);
+      await ada.mouse.down();
+      for (let step = 1; step <= 6; step += 1) await ada.mouse.move(held.x, held.y + ((notes.y + notes.height + 6 - held.y) * step) / 6);
+      await ada.mouse.up();
+      await ada.waitForFunction(() => [...document.querySelectorAll('.linked-row [data-prop]')].map((one) => one.getAttribute('data-prop')).join(' ') === 'notes rating');
+      expect(`the order saved once, as it was let go, got ${placed.count}`, placed.count === 1);
+      await prop('rating').hover();
+      await shot(ada, '4-moved', width);
+      astray = await gripsAstray(list, width, linked);
+      expect(`each grip in the side view beside its own line once Rating was put last: ${astray.join('; ')}`, astray.length === 0);
     } else {
       await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
       await fills(ada, width);
       await shot(ada, '2-set', width);
+      const astray = await gripsAstray(linked.locator('dl'), width, linked);
+      expect(`each grip in the side view at 390 beside its own line, with room of its own: ${astray.join('; ')}`, astray.length === 0);
     }
     await close(ada);
     // ---- a link that is no row's: nothing over the page; the private table's row to Ada --------------------------------

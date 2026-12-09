@@ -46,6 +46,10 @@
    every list of properties has at its left, so that its mark touches neither the name nor the panel's edge. */
 .carry-grip { position: absolute; width: 12px; height: calc(20px * var(--tall)); margin-left: -18px; padding: 0; border: 0; background: transparent; opacity: 0; }
 .carry-grip::before { content: '⠿'; }
+/* Placed in its own list, which scrolls with what it is in: placed in something round the drawer's scrolling body
+   instead, a grip stood where its line had been before the drawer was scrolled, by the article's heading, far from its
+   line (card 1211). */
+dl:has(> .doc-prop > dt > .carry-grip) { position: relative; }
 /* A page's Details in the drawer has 14px at its left, less than a grip's gutter: where its properties have grips, all
    it shows moves over to 24px, its headings and other lists with it, so that they still stand in one line (card 1210). */
 .drawer-body:has(.topic-drawer[data-pane="details"] .carry-grip) { padding-left: 24px; }
