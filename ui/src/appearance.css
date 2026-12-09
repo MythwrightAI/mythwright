@@ -65,3 +65,8 @@
    wrapping where the panel is narrow. */
 .own-style .own-style-path { padding: 0 2px; min-width: 0; overflow-wrap: anywhere; }
 .own-style > .faint { flex: 1 1 16rem; min-width: 0; }
+
+/* What is read in the drawer beside another page at the size its own Aa chose there (card 1218, `drawerread.ts`): the
+   theme's own for the usual, whatever the page under it wears. */
+.main > .drawer[data-read-text="usual"] .reading-column { --size: inherit; --tall: calc(var(--size) * var(--density)); }
+.main > .drawer[data-read-text]:not([data-read-text="usual"]) .reading-column { --size: var(--drawer-read-size); --tall: calc(var(--size) * var(--density)); }

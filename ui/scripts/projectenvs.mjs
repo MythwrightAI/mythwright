@@ -146,9 +146,9 @@ try {
   const naming = panel.locator('.envs-add input');
   await naming.fill('Staging Two');
   await panel.getByText('A name is lowercase letters').waitFor();
-  expect('Make it closed for a name that is no name', await panel.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+  expect('Create closed for a name that is no name', await panel.getByRole('button', { name: 'Create', exact: true }).isDisabled());
   await naming.fill('staging');
-  await panel.getByRole('button', { name: 'Make it', exact: true }).click();
+  await panel.getByRole('button', { name: 'Create', exact: true }).click();
   const drawer = drawerAtRest(page);
   const opened = drawer.locator('[data-opened="staging"]');
   await opened.waitFor();

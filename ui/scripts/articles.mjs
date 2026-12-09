@@ -1,8 +1,9 @@
 // A link to somewhere outside read in the drawer (card 966): a click on a page's link opens the drawer on its article,
 // as the factory read it out of the page it fetched once, with nothing of the page round it (its menus, its footer),
-// its headline and site at its head and Open in browser there; a page kept for subscribers, or drawn by its own
-// scripts, says so; set to the browser, a click opens a tab and Ctrl with a click the drawer, and the article is read
-// again from what the factory kept. The site is on the machine's own loopback, which the `offline` gate lets be asked.
+// its site and Open in browser in the drawer's head, its one line (card 1214), and its headline; a page kept for
+// subscribers, or drawn by its own scripts, says so; set to the browser, a click opens a tab and Ctrl with a click the
+// drawer, and the article is read again from what the factory kept. The site is on the machine's own loopback, which
+// the `offline` gate lets be asked.
 //
 //   DAEMON=../target/debug/factory node scripts/articles.mjs [out-dir]
 //
@@ -107,7 +108,9 @@ try {
   // ---- a click reads the article in the drawer: its headline, its site, its words, nothing of the page round it ------
   await beside(writer.locator(`a[href="${where}/story"]`));
   await drawn.locator('.article-title', { hasText: 'How queues back up' }).waitFor();
-  expect('the site named at its head', (await drawn.locator('.article-site').textContent()).includes('Example Journal'));
+  // The drawer's head its one line (card 1214): the site, then Open in browser and the », nothing of a line of its own between it and the article.
+  expect('the site named at its head', (await page.locator('.drawer .drawer-head .panel-top-title').textContent()).includes(new URL(where).host));
+  expect('no line of the site under the head', (await drawn.locator('.article-head, .article-site').count()) === 0);
   const words = await drawn.locator('.article-words').textContent();
   expect(`its words read (${words})`, words.includes('A queue backs up when work comes faster') && words.includes('What to watch') && words.includes('The longest wait') && words.includes('a promise to wait'));
   expect(`nothing of the page round it (${words})`, !words.includes('footer of the site') && !words.includes('World news'));
@@ -119,7 +122,7 @@ try {
 
   // ---- Open in browser, at its head --------------------------------------------------------------------------------
   const tab = context.waitForEvent('page');
-  await drawn.getByRole('button', { name: 'Open in browser' }).click();
+  await page.locator('.drawer .drawer-head').getByRole('button', { name: 'Open in browser' }).click();
   const story = await tab;
   await story.waitForLoadState();
   expect(`the story opened in a new tab (${story.url()})`, story.url() === `${where}/story`);

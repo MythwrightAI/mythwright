@@ -6,7 +6,10 @@
 // lines; a label cut where it is long, its whole name its tip (a property's
 // saying after it where it is kept); Public said once; and the links
 // there (the page it is under, Its history) text links in the theme's
-// colours, never the accent.
+// colours, never the accent. What can be done with it under them (Preview
+// as published … Delete this file…) has each icon at the labels' left and
+// its words at one gap after it, the rule over them and Its history on that
+// edge too, at 1280 and at 390 (card 1220, `docdetails-doings-*.png`).
 //
 //   DAEMON=../target/debug/factory node scripts/docdetails.mjs [out-dir]
 //
@@ -127,6 +130,54 @@ try {
     const { left, top, width } = one.getBoundingClientRect();
     return { x: left, y: top, width, height: Math.min(560, window.innerHeight - top) };
   }) });
+
+  // ---- what can be done with it, on the labels' edge (card 1220) ---------------------------------------------------
+  /**
+   * Each action's icon at the labels' left (card 1220; the owner, 2026-12-09: "the icons have a weird alignment with the
+   * rest of the page"), its words after it at one gap; the rule over them and Its history on that edge too.
+   */
+  const lined = async (width) => {
+    const doings = drawer.locator('.doc-doings');
+    await doings.scrollIntoViewIfNeeded();
+    const laid = await drawer.evaluate((one) => {
+      const left = (el) => el.getBoundingClientRect().left;
+      const label = one.querySelector('.topic-details dt');
+      const words = (button) => {
+        const range = document.createRange();
+        const text = [...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        range.selectNodeContents(text);
+        return range.getBoundingClientRect().left;
+      };
+      return {
+        label: left(label),
+        rule: left(one.querySelector('.doc-doings')),
+        history: left(one.querySelector('.doc-history')),
+        doings: [...one.querySelectorAll('.doc-doing')].map((button) => {
+          const mark = button.querySelector('.doc-doing-mark');
+          const drawn = mark.querySelector('svg, img, span') ?? mark;
+          return { said: button.textContent.trim(), icon: left(drawn), mark: mark.getBoundingClientRect().right, words: words(button) };
+        }),
+      };
+    });
+    const said = `at ${width}: ${JSON.stringify(laid)}`;
+    expect(`each action's icon at the labels' left, ${said}`, laid.doings.length >= 5 && laid.doings.every((one) => Math.abs(one.icon - laid.label) <= 1));
+    const gap = laid.doings[0].words - laid.doings[0].icon;
+    expect(`each action's words at one gap after its icon, ${said}`, laid.doings.every((one) => Math.abs(one.words - one.icon - gap) <= 1));
+    expect(`the rule over them and Its history on the labels' edge, ${said}`, Math.abs(laid.rule - laid.label) <= 1 && Math.abs(laid.history - laid.label) <= 1);
+    await page.screenshot({ path: `${out}/docdetails-doings-${width}-${scheme}.png`, clip: await drawer.evaluate((one) => {
+      const box = one.querySelector('.doc-doings').getBoundingClientRect();
+      const { left, width } = one.getBoundingClientRect();
+      return { x: left, y: Math.max(0, box.top - 140), width, height: Math.min(box.height + 160, window.innerHeight - Math.max(0, box.top - 140)) };
+    }) });
+  };
+  await lined(1280);
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto(`${url}/shop/repo/docs/days/thursday.md`);
+  await page.locator('.topic-post p', { hasText: 'What happened.' }).waitFor();
+  await page.locator('.topic-top .topic-drawer-open').click();
+  await drawer.getByRole('tab', { name: 'Details', exact: true }).click();
+  await drawer.locator('.doc-details dt', { hasText: 'Path' }).waitFor();
+  await lined(390);
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

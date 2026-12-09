@@ -155,21 +155,21 @@ try {
   expect(`one label column and one value column, each label alike, ${JSON.stringify(lines)}`, lines.every((one) => Math.abs(one.left - first.left) <= 0.5 && Math.abs(one.valueLeft - first.valueLeft) <= 0.5 && one.size === first.size && one.colour === first.colour));
   expect(`each label's tip its whole name first, ${JSON.stringify(lines.map((one) => one.tip))}`, lines.every((one) => (one.tip ?? '').startsWith(one.label)));
   expect('each property a label and its value', (await prop(desk, 'public').getByRole('switch', { name: 'Public' }).count()) === 1 && (await prop(desk, 'tags').locator('.doc-prop-empty').innerText()) === 'Empty');
-  // The tool window attached (the owner): flush with the window's right edge from just under the page's top row, which
-  // stays in sight beside it with the row of tabs across the top over both (card 995), to the foot, square, no shadow,
-  // one rule at its left, and the page beside it, never under it.
+  // The tool window attached (the owner): flush with the window's right edge from the page's top, over its top row on
+  // that side, with the row of tabs across the top over both (card 1218), to the foot, square, no shadow, one rule at
+  // its left, and the page beside it, never under it.
   const attached = await desk.evaluate(() => {
     const drawer = document.querySelector('.drawer');
     const style = getComputedStyle(drawer);
     const [box, row, view] = [drawer.getBoundingClientRect(), document.querySelector('.tabs').getBoundingClientRect(), document.querySelector('.view[data-focused="true"]') ?? document.querySelector('.view')];
     const top = view.querySelector('.page-top').getBoundingClientRect();
     return {
-      right: window.innerWidth - box.right, bottom: window.innerHeight - box.bottom, under: box.top - top.bottom, rowOver: row.right - box.left,
+      right: window.innerWidth - box.right, bottom: window.innerHeight - box.bottom, level: box.top - top.top, rowOver: row.right - box.left,
       corners: style.borderTopLeftRadius, shadow: style.boxShadow, left: style.borderLeftStyle, others: [style.borderTopStyle, style.borderRightStyle, style.borderBottomStyle],
       page: view.getBoundingClientRect().right - box.left,
     };
   });
-  expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && attached.under >= -0.5 && attached.under <= 12 && attached.rowOver > 0 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
+  expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && Math.abs(attached.level) <= 0.5 && attached.rowOver > 0 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
   await desk.screenshot({ path: `${out}/propsdetails-2-details-${scheme}.png` });
 
   // No name of its own in the drawer's head beside the page that says it (the owner): the Title in Details, changed there

@@ -202,7 +202,7 @@ try {
       };
       const top = '.topic-page[data-file] > .topic-top';
       // Its action row is in its top row, or over the drawer while the drawer is open beside it (card 1013).
-      const row = `:is(${top}, .main > .drawer-band) .topic-head-acts`;
+      const row = `:is(${top}, .main > .drawer .drawer-band) .topic-head-acts`;
       const acts = [...(document.querySelector(row)?.children ?? [])].filter((one) => one.getClientRects().length > 0).map((one) => ({ is: one.getAttribute('aria-label') ?? one.className, ...box(one) }));
       const panel = document.querySelector('.drawer');
       const phone = window.innerWidth <= 760;
@@ -471,7 +471,7 @@ try {
   await page.getByRole('button', { name: 'New document', exact: true }).click();
   await page.getByLabel('Title').fill('Release notes');
   await page.getByLabel('Folder', { exact: true }).fill('guides');
-  await page.getByRole('button', { name: 'Make it', exact: true }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   const made = page.locator('.topic-page[data-file="docs/guides/release-notes.md"]');
   await made.locator('.topic-top .topic-page-title', { hasText: 'Release notes' }).waitFor();
   expect('the new document to be a file with its title as its heading', (await readFile(join(docs, 'guides', 'release-notes.md'), 'utf8')) === '# Release notes\n');

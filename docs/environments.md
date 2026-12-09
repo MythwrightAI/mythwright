@@ -178,7 +178,7 @@ mw project environment shop dev builder --none
 ### New: a builder from a shape
 
 Beside the drawer's **Builder** picker, **New…** opens a small builder:
-choose what it does, fill in its few fields, name it, and **Make it**.
+choose what it does, fill in its few fields, name it, and **Create**.
 It is written as a JavaScript blueprint of the project's own, loaded as
 any of yours is (checked, its case run, kept as a version), and chosen as
 the environment's builder. It is yours to read and change afterwards

@@ -19,14 +19,18 @@ import { typedLine, typesName } from './menukeys.ts';
 import { APPEARANCE, changed } from '../appearance.ts';
 import type { AppearanceSetting } from '../appearance.ts';
 import { appearance, keepAppearance, writesAppearance } from '../appearancekept.ts';
+import { chooseDrawerText, drawerText } from '../drawerread.ts';
 import { classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
 import { OwnStyleLine } from './ownstyle.tsx';
 
 const choose = (setting: AppearanceSetting, word: string) => void keepAppearance(changed(appearance.peek(), setting, word));
 
-/** The button in a reading page's head, and the menu it opens. */
-export function Appearance() {
+/**
+ * The button in a reading page's head, and the menu it opens. Peeked at in the drawer (`peeked`, card 1218), it offers
+ * the Text of what is read there alone (`drawerread.ts`); the rest is the page's under it.
+ */
+export function Appearance({ peeked = false }: { peeked?: boolean }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -72,6 +76,9 @@ export function Appearance() {
     lines[(to + lines.length) % lines.length]?.focus();
   };
   const worn = appearance.value;
+  const kept = drawerText.value;
+  const offered = APPEARANCE.filter((one) => (peeked ? one.setting === 'text' : !one.settingsOnly));
+  const chosen = (setting: AppearanceSetting, word: string) => (peeked && setting === 'text' ? (kept ?? worn.text) === word : worn[setting] === word);
   return (
     <>
       <button
@@ -79,7 +86,7 @@ export function Appearance() {
         type="button"
         class={classes('ghost appearance-button', open && 'on')}
         aria-label="Appearance"
-        data-tip="Appearance: text, width, page, colour and typeface"
+        data-tip={peeked ? 'Appearance: the size of its text, here alone' : 'Appearance: text, width, page, colour and typeface'}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -100,20 +107,20 @@ export function Appearance() {
         >
           <div onKeyDown={step}>
             {/* How the side panel's trees fold and how tables are paged are the whole client's, chosen in Settings, and nothing of what is read. */}
-            {APPEARANCE.filter((one) => !one.settingsOnly).map(({ setting, label, words }) => (
+            {offered.map(({ setting, label, words }) => (
               <div key={setting} class="appearance-group" role="group" aria-label={label}>
                 <div class="appearance-label" aria-hidden="true">
                   {label}
                 </div>
                 {words.map((one) => (
-                  <button key={one.word} type="button" role="menuitemradio" aria-checked={worn[setting] === one.word} data-appearance={`${setting}=${one.word}`} onClick={() => choose(setting, one.word)}>
+                  <button key={one.word} type="button" role="menuitemradio" aria-checked={chosen(setting, one.word)} data-appearance={`${setting}=${one.word}`} onClick={() => (peeked ? chooseDrawerText(one.word) : choose(setting, one.word))}>
                     <span class="appearance-tick" aria-hidden="true" />
                     {one.label}
                   </button>
                 ))}
               </div>
             ))}
-            {!writesAppearance() && <p class="faint appearance-here">Kept in this browser only: keeping it with your account needs `themes:write`.</p>}
+            {!peeked && !writesAppearance() && <p class="faint appearance-here">Kept in this browser only: keeping it with your account needs `themes:write`.</p>}
           </div>
         </Floating>
       )}

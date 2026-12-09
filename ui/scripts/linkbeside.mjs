@@ -3,7 +3,7 @@
 // fetched once as it is written, each card with its picture, its site's icon and, at the right of the site's line, the
 // day the article was written where its page says one. Pressed, a card offers both ways at the pointer, Open in a browser
 // tab and Open beside, each with its keys; Open beside shows the page itself in a frame where the site lets itself be
-// framed, and otherwise the article as the factory read it, its picture over it, with Open in browser at its head, and
+// framed, and otherwise the article as the factory read it, its picture over it, with Open in browser in the drawer's head, and
 // nothing said of the page it was opened from. Ctrl with a press opens a browser tab; Alt+Enter on a card opens it
 // beside, Alt+Shift+Enter in a tab. Viewing the note asks the site nothing. At 1280 and at a phone's 390 across. The
 // site is on the machine's own loopback, which the `offline` gate lets be asked.
@@ -176,7 +176,7 @@ try {
     await page.waitForFunction(() => document.querySelector('.drawer .article-picture')?.naturalWidth > 0);
     const read = await drawer.locator('.article-words').textContent();
     expect(`its words read (${read})`, read.includes('The first paragraph of queues that refuse'));
-    expect('Open in browser at its head', (await drawer.locator('.article-head').getByRole('button', { name: 'Open in browser' }).count()) === 1);
+    expect('Open in browser at its head', (await drawer.locator('.drawer-head').getByRole('button', { name: 'Open in browser' }).count()) === 1);
     const said = await drawer.textContent();
     expect(`nothing said of the page it was opened from (${said})`, !said.includes('is a document') && !said.includes('a page of a wiki') && (await drawer.locator('.article-said').count()) === 0);
     expect('no frame where the page refuses frames', (await drawer.locator('iframe').count()) === 0);
