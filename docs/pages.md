@@ -291,7 +291,11 @@ each:
   a new chain, then the replies as a tree; with its discussion off, the
   sentence that says so and, for whoever may change the page, the switch
   to turn it on. Only an article's drawer has Comments: a thread's replies
-  are the page itself.
+  are the page itself. A reply posted is drawn at once where it will
+  land, faint and saying *Sending…* in place of its time, the box emptied
+  and its button saying *Posting…*, until the daemon has kept it; one it
+  refuses is taken back out, its words back in the box with what the daemon
+  said under it.
 - **History**, with how many revisions it has (`History (12)`): each
   revision of what it says.
 - **Visual**, where it has any: the moving pictures agents made of it.
