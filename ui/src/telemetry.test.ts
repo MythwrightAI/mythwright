@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addresses, breakParts, captureRefused, dayStart, exporterLines, levelOf, logsLeftOut, refused, serviceLines, serviceRefused } from './telemetry.ts';
+import { addresses, breakParts, captureRefused, dayStart, exporterLines, keptInEnvironment, levelOf, logsLeftOut, refused, serviceLines, serviceRefused } from './telemetry.ts';
 
 test('an application sends each signal to its own address under the project, at the factory as the page reached it', () => {
   assert.deepEqual(addresses('http://127.0.0.1:7700', '/api/otlp/shop'), [
@@ -83,4 +83,16 @@ test('what is said of the logs a level leaves out: each less severe one by name,
   assert.equal(logsLeftOut('debug'), 'Logs are kept from debug up: trace logs are left out as they come and never kept. To keep them, set the least severe log kept lower.');
   assert.equal(logsLeftOut('trace'), null);
   assert.equal(logsLeftOut('loud'), logsLeftOut('warn'), 'a level it does not know is warn, as the daemon reads it');
+});
+
+test('a key kept in an environment is a secret its builder hands as the exporter reads it, beside the address as variables (card 1183)', () => {
+  assert.deepEqual(keptInEnvironment('http://127.0.0.1:7700', '/api/otlp/shop', 'mwk_abc'), {
+    secret: { name: 'otel-exporter-headers', value: 'Authorization=Bearer%20mwk_abc', builder: 'OTEL_EXPORTER_OTLP_HEADERS' },
+    vars: { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:7700/api/otlp/shop', OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf' },
+  });
+  // A service's key is kept under a name of its own, and says the service its key sends as.
+  assert.deepEqual(keptInEnvironment('http://127.0.0.1:7700', '/api/otlp/shop', 'mwk_def', 'checkout'), {
+    secret: { name: 'otel-exporter-headers-checkout', value: 'Authorization=Bearer%20mwk_def', builder: 'OTEL_EXPORTER_OTLP_HEADERS' },
+    vars: { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:7700/api/otlp/shop', OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf', OTEL_SERVICE_NAME: 'checkout' },
+  });
 });

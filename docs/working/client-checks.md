@@ -1497,7 +1497,10 @@ part of itself; that one is not run alone.
   the key stops working at once, and staying on until answered (Cancel leaves it on); switched off, the next span
   refused, the rows Paused and the switch off; on, its key shown, asked and off again at 1280 and 390 wide, dark and light, nothing over anything else nor sideways; each address
   and the exporter's lines broken over lines only after a slash, an `=` or a `%20`, or inside the key, never inside a
-  word, and none spilling out of its box (card 1194) (`telemetrypanel-*-<width>-<scheme>.png`).
+  word, and none spilling out of its box (card 1194) (`telemetrypanel-*-<width>-<scheme>.png`). Card 1183: what the
+  log level leaves out said off and on; the key kept in the environment `prod` with Keep it there (its secret
+  `otel-exporter-headers` handed by its builder as `OTEL_EXPORTER_OTLP_HEADERS`, the address and protocol its
+  variables, as `mw` lists them, the key nowhere in them); Spans called by its Name first, its Start a date.
 - `servicekeys.mjs` (card 1121, O7): Shop's telemetry on; Telemetry in its Settings saying under Service keys that the
   project's key sends as any service, and listing none; New service key… refusing `unknown_service:java` as it is
   typed, then Make for checkout showing its key once with Copy and its exporter's lines with `OTEL_SERVICE_NAME`;

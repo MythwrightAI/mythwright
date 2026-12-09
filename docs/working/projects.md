@@ -618,7 +618,15 @@ environment holds.
   Done; on, that the key is out and since when, its tables, its service keys,
   what each signal may send, redaction and captured exports. Off and on, what
   the log level leaves out is said by name (`logsLeftOut`, card 1183: info
-  logs were dropped at the default `warn` with nothing said). New offers no
+  logs were dropped at the default `warn` with nothing said). Beside a key
+  shown once (the project's and a service's), Keep it there keeps it in one
+  of the project's environments (`views/telemetrykept.tsx`,
+  `keptInEnvironment`): a secret `otel-exporter-headers` (a service's with
+  its name after) marked for the environment's builder as
+  `OTEL_EXPORTER_OTLP_HEADERS`, then `OTEL_EXPORTER_OTLP_ENDPOINT`,
+  `OTEL_EXPORTER_OTLP_PROTOCOL` (and `OTEL_SERVICE_NAME`) as its variables,
+  through the environment's own routes and so held to what they take
+  (card 1183). New offers no
   Telemetry, and nothing in its place: the gear beside it holds it. Once on,
   its pipelines are rows like any other. A row's gear opens its details
   (`views/pipelinedetails.tsx`): for one of Builds, Test runs and Deploys,

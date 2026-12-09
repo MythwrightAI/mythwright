@@ -201,6 +201,8 @@ try {
   await openDetails(desk);
   const said = (await detailGroups(desk)).find((group) => group.heading === 'Project settings')?.lines ?? [];
   expect(`Telemetry, Off, under Project settings, got ${said}`, said.includes('Telemetry Off'));
+  // An environment to keep the key in, made before telemetry is on (card 1183).
+  await cli('project', 'environment', 'shop', 'prod', 'add');
   let part = await telemetry(desk);
   expect('what switching on makes said', (await part.innerText()).includes('Switching it on sets the three pipelines'));
   // That info logs are left out unless the level is lowered, said before it is on and once it is (card 1183).
@@ -220,6 +222,15 @@ try {
   await laid(desk, 'with its key shown', '.table-tools');
   await unbroken(desk, 'at 1280 wide');
   await desk.screenshot({ path: `${out}/telemetrypanel-1-key-1280-dark.png` });
+  // The key kept in an environment, beside it, for the service its builder starts (card 1183): a secret its builder
+  // hands as the exporter reads it, with the address and protocol as its variables; never shown again there either.
+  await part.getByRole('button', { name: 'Keep it there', exact: true }).click();
+  await part.locator('.telemetry-kept', { hasText: 'Kept in prod.' }).waitFor();
+  await desk.screenshot({ path: `${out}/telemetrypanel-1-kept-1280-dark.png` });
+  const secrets = (await cli('secret', 'list', '--project', 'shop', '--environment', 'prod')).stdout;
+  expect(`the key kept as a secret its builder hands, got ${secrets}`, secrets.includes('otel-exporter-headers') && secrets.includes('by its builder as OTEL_EXPORTER_OTLP_HEADERS') && !secrets.includes(token));
+  const prod = (await cli('project', 'environment', 'shop', 'prod')).stdout;
+  expect(`the address beside it as a variable, got ${prod}`, prod.includes(`${url}/api/otlp/shop`) && prod.includes('http/protobuf'));
   await part.getByRole('button', { name: 'Done', exact: true }).click();
   await part.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
   expect('no key shown once Done was pressed', (await desk.locator('.telemetry-token').count()) === 0);
