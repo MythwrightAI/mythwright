@@ -565,8 +565,10 @@ environment holds.
 - **Which items a table keeps** (card 1206, T1;
   `docs/design/telemetry-tables.md` §2.3): a contract of items may say
   `[source] where`, conditions each a field (named as `from` names one)
-  and one word, `is`, `in`, `not`, `starts` or `at_least` (a number, or a
-  log level by `received::severity_of_text`), every one to hold
+  and one word, `is`, `in`, `not`, `starts`, `at_least` or `at_most` (a
+  number, or a log level by `received::severity_of_text`; card 1219: a
+  field the contract reads into a number column is refused anything but a
+  number, in a sentence), every one to hold
   (`typed::contract::picked`, its cases the studio suite's `picked.rs`).
   `fill.items` passes over an item that does not pass before shaping it,
   counting it in `filtered`, which is worked out again from the event
@@ -721,7 +723,9 @@ environment holds.
   (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
   (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
   signal), Services, Keeps only (each condition with its ×, + Filter of a field, a word and a
-  value), Log levels for a logs table, Columns (each with what it is read from, kept As it
+  value; the words is, is not, starts with, is one of, is at least and is at most, the last two
+  given a number, or a log level, a number field of the signal such as `ms` only a number and
+  `severity` only a level, refused in a sentence otherwise, card 1219), Log levels for a logs table, Columns (each with what it is read from, kept As it
   comes, Masked or Hashed, a column no longer written by its ×, + Attribute adding
   `attributes.<key>`), Keep rows in days, and Costs (a round each batch, at most
   `events_per_minute` × 1,440 a day, and its rounds, rows added and changed today, read from its

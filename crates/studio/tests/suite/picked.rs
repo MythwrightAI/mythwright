@@ -1,5 +1,6 @@
 //! A contract's `[source] where` (card 1206, T1; `docs/design/telemetry-tables.md` §2.3): which of an event's items
-//! become rows, each condition a field and one word (`is`, `in`, `not`, `starts`, `at_least`), every one to hold.
+//! become rows, each condition a field and one word (`is`, `in`, `not`, `starts`, `at_least`, `at_most`), every one to
+//! hold.
 //! Read, written back, refused a sentence each, and each word's cases. Plain values, with no database.
 
 use serde_json::{Value, json};
@@ -111,10 +112,32 @@ fn each_word_of_a_where_takes_the_items_it_says_and_every_condition_must_hold() 
         (r#"{ field = "severity", at_least = "info" }"#, json!(span("a", "ok", "/")), true),
         (r#"{ field = "severity", at_least = "WARN" }"#, json!(span("a", "ok", "/")), true),
         (r#"{ field = "severity", at_least = "error" }"#, json!(span("a", "ok", "/")), false),
+        // at_most: a number, or a log level by how severe it is, the value itself among them (card 1219).
+        (r#"{ field = "ms", at_most = 250 }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "ms", at_most = 300 }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "ms", at_most = 249.5 }"#, json!(span("a", "ok", "/")), false),
+        (r#"{ field = "ms", at_least = 250 }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "severity", at_most = "warn" }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "severity", at_most = "ERROR" }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "severity", at_most = "info" }"#, json!(span("a", "ok", "/")), false),
+        // Between: at least one and at most another.
+        (
+            r#"{ field = "ms", at_least = 100 }, { field = "ms", at_most = 200 }"#,
+            json!(span("a", "ok", "/")),
+            false,
+        ),
+        (
+            r#"{ field = "ms", at_least = 200 }, { field = "ms", at_most = 300 }"#,
+            json!(span("a", "ok", "/")),
+            true,
+        ),
+        // A value that is no number is at most nothing.
+        (r#"{ field = "status", at_most = 5 }"#, json!(span("a", "ok", "/")), false),
         // A field the item does not say holds for no word but `not`.
         (r#"{ field = "nothing", is = "a" }"#, json!(span("a", "ok", "/")), false),
         (r#"{ field = "nothing", starts = "" }"#, json!(span("a", "ok", "/")), false),
         (r#"{ field = "nothing", at_least = 1 }"#, json!(span("a", "ok", "/")), false),
+        (r#"{ field = "nothing", at_most = 1 }"#, json!(span("a", "ok", "/")), false),
         // Every condition must hold.
         (
             r#"{ field = "service", in = ["storefront"] }, { field = "status", is = "error" }"#,
@@ -151,6 +174,9 @@ fn a_where_that_cannot_be_is_refused_a_sentence_each() {
         (r#"{ field = "status", in = [] }"#, "`in` is a list of at least one value"),
         (r#"{ field = "status", in = "error" }"#, "`in` is a list of at least one value"),
         (r#"{ field = "severity", at_least = "loud" }"#, "`at_least` is a number, or a log level"),
+        (r#"{ field = "severity", at_most = "loud" }"#, "`at_most` is a number, or a log level"),
+        (r#"{ field = "ms", at_most = [1, 2] }"#, "`at_most` is a number, or a log level"),
+        (r#"{ field = "ms", at_least = 1, at_most = 2 }"#, "says one word"),
         (r#"{ field = "status", starts = 3 }"#, "`starts` is words"),
         (r#""status""#, "condition 1 of `[source] where` is written"),
     ];
@@ -178,6 +204,43 @@ fn a_where_that_cannot_be_is_refused_a_sentence_each() {
         wrong.iter().any(|one| one.contains(&format!("at most {}", contract::MOST_CONDITIONS))),
         "{wrong:?}"
     );
+}
+
+#[test]
+fn at_least_and_at_most_are_written_back_and_a_number_column_is_held_to_a_number() {
+    let contract =
+        with_where(r#"{ field = "ms", at_least = 20 }, { field = "severity", at_most = "warn" }"#).unwrap();
+    let written = render(&contract);
+    assert!(
+        written.contains(
+            "  { field = \"ms\", at_least = 20 },\n  { field = \"severity\", at_most = \"warn\" },\n"
+        ),
+        "{written}"
+    );
+    assert_eq!(read(&written).unwrap(), contract);
+    assert_eq!(contract.source.r#where[1].said(), "severity at most warn");
+    assert_eq!(contract.source.r#where[0].said(), "ms at least 20");
+    // A field the contract reads into a number column is compared as a number: a log level for it is refused.
+    let timed = |conditions: &str| {
+        read(
+            &CHECKOUT
+                .replace(
+                    "where = [\n  { field = \"service\", in = [\"storefront\"] },\n  { field = \"status\", is = \"error\" },\n  { field = \"route\", starts = \"/checkout\" },\n]",
+                    &format!("where = [{conditions}]"),
+                )
+                .replace("[[fields]]\nfrom = \"id\"", "[[fields]]\nfrom = \"ms\"\nto = \"ms\"\nkind = \"number\"\n\n[[fields]]\nfrom = \"id\""),
+        )
+    };
+    assert!(timed(r#"{ field = "ms", at_least = 20 }"#).is_ok());
+    for word in ["at_least", "at_most"] {
+        let wrong = timed(&format!(r#"{{ field = "ms", {word} = "warn" }}"#)).expect_err(word);
+        assert!(
+            wrong.iter().any(|one| one.contains(&format!(
+                "condition 1 of `[source] where`: `ms` is a number column, so `{word}` is a number, as `{word} = 20`"
+            ))),
+            "{word}: {wrong:?}"
+        );
+    }
 }
 
 #[test]

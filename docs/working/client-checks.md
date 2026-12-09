@@ -1553,6 +1553,8 @@ part of itself; that one is not run alone.
   with /checkout, 30 days), opened at its gear's Telemetry, a second filter saved there, and of three spans only the
   failed checkout a row of it; the attribute keys of the next batch offered, customer.tier and customer.email added as
   columns, the email kept Hashed, and the next span's tier a column and its email a hash, no email anywhere in the rows;
+  Slow batches made the same way with ms is at least 20 (card 1219: the filter offering is at least and is at most, a
+  word for ms refused in a sentence with Make it closed), of spans of 5, 19, 20 and 300 ms only the last two rows;
   the project's Telemetry at 390 wide listing each table that fills from it with what it keeps (`Checkout errors Spans ·
   3 filters · 30 days`), saying that what each table keeps is set in its gear, Tables a signal and that the least severe
   any logs table asks is what comes in; at the most tables a signal may have (2), New table from

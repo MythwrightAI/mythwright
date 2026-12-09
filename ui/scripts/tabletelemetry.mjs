@@ -9,7 +9,9 @@
 // then, only the failed one is a row. At a phone's width, dark, the part laid out with nothing over anything else nor
 // sideways. New table from telemetry in the project's Telemetry makes Checkout errors (Spans; storefront; route starts
 // with /checkout; status is error; 30 days), which opens with its gear at Telemetry and is filled by the next span
-// that fails at checkout; at the most tables a signal may have, New table from telemetry says so and makes none.
+// that fails at checkout; Slow batches (Spans; ms is at least 20), made the same way, receives only spans of 20 ms or
+// more, and refuses a word for ms before it is made (card 1219); at the most tables a signal may have, New table from
+// telemetry says so and makes none.
 // With BEFORE=1 it pictures only Spans' gear as it is, for a picture of before (`tabletelemetry-*-<width>-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -52,13 +54,13 @@ const spans = (all) => ({
       scopeSpans: [
         {
           scope: { name: 'web' },
-          spans: all.map(([nth, name, route, failed, attrs = {}]) => ({
+          spans: all.map(([nth, name, route, failed, attrs = {}, ms = 250]) => ({
             traceId: nth.repeat(16),
             spanId: nth.repeat(8),
             name,
             kind: 2,
             startTimeUnixNano: '1700000000000000000',
-            endTimeUnixNano: '1700000000250000000',
+            endTimeUnixNano: String(1700000000000000000n + BigInt(ms) * 1000000n),
             attributes: [{ key: 'http.route', value: { stringValue: route } }, ...Object.entries(attrs).map(([key, value]) => ({ key, value: { stringValue: value } }))],
             ...(failed ? { status: { code: 2, message: 'card declined' } } : {}),
           })),
@@ -239,6 +241,41 @@ try {
     const rowsNow = JSON.parse((await cli('api', 'GET', '/api/collections/shop/checkout-errors/records')).stdout).records.map((row) => row.data);
     const card = rowsNow.find((one) => one.name === 'POST /checkout/card');
     expect(`its tier a column and its email kept hashed, after the project's masking, got ${JSON.stringify(card)}`, card?.customer_tier === 'silver' && String(card?.customer_email).startsWith('hash:') && !JSON.stringify(rowsNow).includes('example.com'));
+
+    // ── Slow batches: spans of 20 ms or more (card 1219) ─────────────
+    await resourcesOf(desk).getByRole('button', { name: 'More for Shop', exact: true }).click();
+    await desk.locator('.row-menu:not(.row-beside)').getByRole('menuitem', { name: 'New…', exact: true }).click();
+    await desk.locator('.row-menu.row-beside').getByRole('menuitem', { name: 'Table…', exact: true }).click();
+    await modal.locator('.table-made-from-telemetry').click();
+    await asked.waitFor();
+    await asked.locator('input[name="table-name"]').fill('Slow batches');
+    const how = asked.locator('select[name="filter-word"]');
+    const words = (await how.locator('option').allInnerTexts()).map((one) => one.trim());
+    expect(`the filter offering is at least and is at most, got ${words.join(' | ')}`, words.includes('is at least') && words.includes('is at most'));
+    await asked.locator('input[name="filter-field"]').fill('ms');
+    await how.selectOption({ label: 'is at least' });
+    await asked.locator('input[name="filter-value"]').fill('warn');
+    const refused = (await asked.innerText()).replace(/\s+/g, ' ');
+    expect(`a word for ms refused in a sentence, got ${refused}`, refused.includes('ms is a number: say one, as 20.'));
+    expect('Make it closed while ms is given a word', await asked.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+    await asked.locator('input[name="filter-value"]').fill('20');
+    await laid(desk, 'Slow batches asked for at 1280 wide', '.modal');
+    await desk.screenshot({ path: named('5c-slow-new-1280-light') });
+    await asked.getByRole('button', { name: 'Make it', exact: true }).click();
+    await modal.waitFor({ state: 'detached' });
+    const slow = toolsOfPart(desk);
+    await slow.locator('.table-telemetry-filters li', { hasText: 'ms is at least 20' }).waitFor();
+    await send([
+      ['2a', 'batch of 5 ms', '/batch', false, {}, 5],
+      ['2b', 'batch of 19 ms', '/batch', false, {}, 19],
+      ['2c', 'batch of 20 ms', '/batch', false, {}, 20],
+      ['2d', 'batch of 300 ms', '/batch', false, {}, 300],
+    ]);
+    await desk.locator('.view:not([hidden]) .grid-count', { hasText: '2' }).first().waitFor();
+    const slowRows = JSON.parse((await cli('api', 'GET', '/api/collections/shop/slow-batches/records')).stdout).records.map((row) => row.data);
+    expect(`only the spans of 20 ms or more rows of Slow batches, got ${JSON.stringify(slowRows)}`, slowRows.map((one) => one.name).sort().join(' | ') === 'batch of 20 ms | batch of 300 ms' && slowRows.every((one) => one.ms >= 20));
+    await laid(desk, 'Slow batches made, at 1280 wide');
+    await desk.screenshot({ path: named('5d-slow-made-1280-light') });
 
     // ── At the most tables a signal may have, at a phone's width ───────
     await cli('api', 'PUT', '/api/otlp/shop', '--body', JSON.stringify({ tables_per_signal: 2 }));

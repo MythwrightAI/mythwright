@@ -28,6 +28,7 @@ import {
   signalOf,
   TELEMETRY_SIGNALS,
   levelOfTable,
+  valueHint,
   withColumn,
   withCondition,
   withKeep,
@@ -228,7 +229,7 @@ function FiltersLine({ contract, may, onChange }: LineProps) {
   const [value, setValue] = useState('');
   const [wrong, setWrong] = useState<string | null>(null);
   const add = () => {
-    const made = conditionOf(field, word, value);
+    const made = conditionOf(field, word, value, signalOf(contract));
     if ('wrong' in made) return setWrong(made.wrong);
     onChange(withCondition(contract, made));
     setAdding(false);
@@ -266,7 +267,7 @@ function FiltersLine({ contract, may, onChange }: LineProps) {
               </option>
             ))}
           </select>
-          <input name="filter-value" aria-label="Value" placeholder={word === 'in' ? 'a, b' : 'error'} value={value} onInput={(event) => setValue(event.currentTarget.value)} />
+          <input name="filter-value" aria-label="Value" placeholder={valueHint(word)} value={value} onInput={(event) => setValue(event.currentTarget.value)} />
           {wrong && <p class="error">{wrong}</p>}
           <div class="row">
             <button type="button" class="table-telemetry-filter-add" onClick={add}>
