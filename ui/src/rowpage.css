@@ -53,3 +53,27 @@
 .tools-carry > .table-detail { flex: 1; min-width: 0; }
 .tools-carry > .carry-grip { position: absolute; left: 0; margin-left: 0; }
 @media (hover: none) { .carry-grip { opacity: 1; } }
+
+/* A row opened in place under the row it names (card 1185, `views/linkedopen.tsx`): its properties set in under its
+   line, by a rule at their left as what is under it is, no wider than they read well, and held at the left of a table
+   scrolled sideways so that they stay in sight on a phone. */
+.within-props { position: sticky; left: 0; box-sizing: border-box; width: min(720px, calc(var(--room, 100vw + 28px) - 100px)); margin: 2px 0 8px 32px; padding: 6px 12px 4px; border-left: 1px solid var(--line); }
+.within-head { display: flex; align-items: center; gap: 6px; }
+.within-view { height: calc(22px * var(--tall)); padding: 0 6px; border: 0; color: var(--dim); font-size: calc(11px * var(--size)); letter-spacing: normal; text-transform: none; }
+.within-view:hover { color: var(--text); }
+.within-view-said { margin: 2px 8px 6px; font-size: calc(12px * var(--size)); }
+/* Long words folded to their first three lines: cut where a line ends, never inside a word, with no mark over the last;
+   Show more under them (`Words` of `docprops.tsx`). */
+.doc-prop-words.doc-prop-folded, .doc-prop-words.doc-prop-whole { display: block; -webkit-line-clamp: none; line-height: 1.45; }
+.doc-prop-words.doc-prop-folded { max-height: calc(3 * 1.45em); overflow: hidden; }
+.doc-prop-words.doc-prop-whole { overflow: visible; }
+.doc-prop-more { height: auto; padding: 0 2px; border: 0; color: var(--dim); font-size: calc(12px * var(--size)); }
+.doc-prop-more:hover { color: var(--text); }
+/* Among a row's properties, what names it (`NamedLines`): a link each, each with what opens it in place, and what is
+   open drawn under the property, across both columns. */
+.named-openers { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.named-opener { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.named-opener .within-turn { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); }
+.named-opened { grid-column: 1 / -1; min-width: 0; }
+.named-opened .within-props { position: static; width: auto; margin: 0 0 6px 8px; }
+.within-props-name { margin: 0 0 4px; color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 600; }

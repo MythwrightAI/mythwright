@@ -21,6 +21,7 @@ import { mayChoose } from '../icons.ts';
 import { me } from '../store.ts';
 import { TopicIcon } from './pageicon.tsx';
 import { showRow } from './records.tsx';
+import { opensInto, Within } from './within.tsx';
 import type { ComponentChildren } from 'preact';
 
 /** The title of the page `id` as it is now, where it is read. */
@@ -225,7 +226,10 @@ function TableLaid({ project, table, rows, shown, note, full }: { project: strin
         {note && <span class="faint table-block-note">{note}</span>}
       </div>
       <div class="table-body">
-        <Laid views={views} fields={table.fields} rows={rows} people={[]} what="record" byHand={false} onOpen={(row) => showRow(project, table.name, row.id)} />
+        <Laid views={views} fields={table.fields} rows={rows} people={[]} what="record" byHand={false} onOpen={(row) => showRow(project, table.name, row.id)}
+          // Each row opened into the rows that name it, each of those opened in place as in its own table (card 1185).
+          within={opensInto(project, table.name) ? (row) => <Within project={project} name={table.name} id={row.id} /> : undefined}
+        />
       </div>
     </section>
   );
