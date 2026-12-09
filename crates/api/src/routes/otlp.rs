@@ -89,9 +89,12 @@ async fn setting(
         None => received::archived::Held::default(),
     };
     let captured = held.said(&setting.capture);
-    Ok(Json(
-        json!({ "project": project, "setting": setting.said(), "redacted": redacted, "captured": captured }),
-    ))
+    // The least severe log kept as it comes, as its logs tables ask (card 1206, T5).
+    let floor = settings::Fills::new(&app.studio, &app.engine).logs_floor(&project, setting.level).await?;
+    Ok(Json(json!({
+        "project": project, "setting": setting.said(), "redacted": redacted, "captured": captured,
+        "floor": received::severity_name(floor),
+    })))
 }
 
 /// Says what a project's signals are held to, each where it is said, by whoever may change the project; said as
@@ -327,7 +330,18 @@ async fn written(
     };
     // Decoding is work for a processor, not for the runtime's threads; and so is reading the project's secrets, which
     // everything decoded is redacted of before an item is made of it (O8): nothing unredacted is said or kept.
-    let (limits, level, rules) = (Limits::default(), setting.level, setting.redaction);
+    // A log is kept from the least severe any of the project's logs tables asks (card 1206, T5).
+    let level = match signal {
+        Signal::Logs => match settings::Fills::new(&app.studio, &app.engine)
+            .logs_floor(project, setting.level)
+            .await
+        {
+            Ok(level) => level,
+            Err(error) => return (refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message), (0, 0)),
+        },
+        _ => received::WARN,
+    };
+    let (limits, rules) = (Limits::default(), setting.redaction);
     let (secrets, owner) = (app.hosting.secrets().ok(), project.to_string());
     // What it came as is captured where the project says (O6): what was decoded and redacted, never what came.
     let capture = captures(app).filter(|_| setting.capture.on);

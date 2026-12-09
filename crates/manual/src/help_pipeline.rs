@@ -76,7 +76,7 @@ pipeline makes it a row. Its contract is one TOML text:
   kind = \"text\"                  # text, number, flag, date, list, choice, record, records
   change = \"duration\"            # optional, one of: trim, duration, waited, hours,
                                  # seconds-from-ms, moment-from-ms, first:<n>, lines,
-                                 # split:<sep>, date:<format>
+                                 # split:<sep>, date:<format>, mask, hash
 
 A choice says what it may be (`of = [\"passed\", \"failed\"]`), and may say the
 colour each is drawn in where the pipeline declares its table (`colours = {{
@@ -125,6 +125,12 @@ Each says a field of the item (named as `from` names one) and one word: `is`,
 number, or a log level as trace, debug, info, warn, error or fatal). An item
 that does not pass is counted (`filtered`) and no row is made of it, so two
 tables may hear one signal and each keep what it wants of it.
+
+A text field may be kept masked in its table (`change = \"mask\"`, every value
+`‹masked›`) or, in a contract of items, hashed with the project's telemetry key
+(`change = \"hash\"`), as the project's redaction hashes: the same value the
+same hash, never the value. An item's attributes are an object, `attributes`,
+whose keys may have dots of their own: `from = \"attributes.http.method\"`.
 
 A contract that says `[keep]` keeps its table's rows for so many days after
 each was last written (1 to 3,650). Each project's night, once its runs are

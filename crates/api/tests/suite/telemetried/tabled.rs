@@ -302,3 +302,139 @@ async fn an_attribute_is_a_column_by_its_key_and_what_the_redaction_masked_is_ne
     );
     assert!(!last.to_string().contains("ada@example.com"));
 }
+
+/// A logs table called `name`, keeping logs at `level` and above, or what the project keeps where it says none.
+fn logs_table(name: &str, level: Option<&str>) -> String {
+    let fills = name.to_lowercase().replace(' ', "-");
+    let level = level.map_or(String::new(), |level| {
+        format!("where = [{{ field = \"severity\", at_least = \"{level}\" }}]\n")
+    });
+    format!(
+        "name = \"{name}\"\nfills = \"{fills}\"\n\n[source]\nkind = \"event\"\ntopic = \"otel.logs.shop\"\nitems = \
+         \"items\"\n{level}\n[sync]\nwhen = \"each\"\nkey = \"id\"\nhistory = false\n\n[[fields]]\nfrom = \
+         \"body\"\nto = \"body\"\nkind = \"text\"\n\n[[fields]]\nfrom = \"id\"\nto = \"id\"\nkind = \"text\"\n\n\
+         [[fields]]\nfrom = \"severity\"\nto = \"severity\"\nkind = \"text\"\n"
+    )
+}
+
+/// Records of each severity number, their bodies saying which.
+fn logged(severities: &[(i64, &str)]) -> Value {
+    let records: Vec<Value> = severities
+        .iter()
+        .enumerate()
+        .map(|(nth, (severity, body))| {
+            json!({ "timeUnixNano": format!("{}", 1_700_000_000_000_000_000u64 + nth as u64), "severityNumber": severity,
+                    "body": { "stringValue": body } })
+        })
+        .collect();
+    json!({ "resourceLogs": [{ "resource": { "attributes": [] }, "scopeLogs": [{ "scope": { "name": "app" }, "logRecords": records }] }] })
+}
+
+fn bodies(rows: &[Value]) -> Vec<String> {
+    let mut said: Vec<String> =
+        rows.iter().filter_map(|row| row["body"].as_str().map(str::to_string)).collect();
+    said.sort();
+    said
+}
+
+#[tokio::test]
+async fn a_logs_table_at_info_lowers_the_floor_and_one_at_warn_keeps_no_info() {
+    let (rig, token) = shop(Rig::new().await).await;
+    for (name, level) in [("Warnings", Some("warn")), ("Everything", None)] {
+        let (status, made) = set(&rig, &logs_table(name, level)).await;
+        assert_eq!(status, StatusCode::OK, "{made}");
+    }
+    // Nothing asks lower than warn: info is left out as it comes, as before.
+    let floor = |said: Value| said["floor"].clone();
+    assert_eq!(floor(rig.read("/api/otlp/shop").await), json!("WARN"));
+    let body = logged(&[(9, "info one"), (13, "warn one"), (17, "error one")]);
+    let mark = rig.mark();
+    assert_eq!(sent(&rig, &token, "logs", &body).await, StatusCode::OK);
+    for table in ["warnings", "everything"] {
+        rig.event("project.fill.items", |event| event.seq > mark && event.data["table"] == table).await;
+    }
+    assert_eq!(bodies(&rows(&rig, "warnings").await), ["error one", "warn one"]);
+    assert_eq!(bodies(&rows(&rig, "everything").await), ["error one", "warn one"]);
+    // A table at info lowers the floor; Warnings keeps no info, Everything (no level of its own) and Info do; and it is
+    // said that Everything keeps info from now.
+    let (status, made) = set(&rig, &logs_table("Info", Some("info"))).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    assert!(made["said"].to_string().contains("Everything"), "{made}");
+    assert_eq!(floor(rig.read("/api/otlp/shop").await), json!("INFO"));
+    let body = logged(&[(9, "info two"), (5, "debug two"), (13, "warn two")]);
+    let mark = rig.mark();
+    assert_eq!(sent(&rig, &token, "logs", &body).await, StatusCode::OK);
+    for table in ["warnings", "everything", "info"] {
+        rig.event("project.fill.items", |event| event.seq > mark && event.data["table"] == table).await;
+    }
+    assert_eq!(bodies(&rows(&rig, "warnings").await), ["error one", "warn one", "warn two"]);
+    assert_eq!(bodies(&rows(&rig, "everything").await), ["error one", "info two", "warn one", "warn two"]);
+    assert_eq!(bodies(&rows(&rig, "info").await), ["info two", "warn two"]);
+    // The project's own level is a floor no table goes under, and may be let go of again.
+    let (status, set_level) = rig
+        .call(reqwest::Method::PUT, "/api/otlp/shop", Some(&rig.token), Some(json!({ "level": "warn" })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{set_level}");
+    assert_eq!(floor(rig.read("/api/otlp/shop").await), json!("WARN"));
+    let (status, _) = rig
+        .call(reqwest::Method::PUT, "/api/otlp/shop", Some(&rig.token), Some(json!({ "level": null })))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let said = rig.read("/api/otlp/shop").await;
+    assert_eq!((&said["setting"]["level"], &floor(said.clone())), (&Value::Null, &json!("INFO")), "{said}");
+}
+
+#[tokio::test]
+async fn a_column_kept_masked_or_hashed_holds_the_mask_or_the_keyed_hash_after_the_projects_own_masking() {
+    let (rig, token) = shop(Rig::new().await).await;
+    let contract = CHECKOUT.replace(
+        "[[fields]]\nfrom = \"error\"",
+        "[[fields]]\nfrom = \"attributes.customer.email\"\nto = \"customer\"\nkind = \"text\"\nchange = \"hash\"\n\n\
+         [[fields]]\nfrom = \"attributes.customer.tier\"\nto = \"tier\"\nkind = \"text\"\nchange = \"mask\"\n\n\
+         [[fields]]\nfrom = \"error\"",
+    );
+    let (status, made) = set(&rig, &contract).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let sent_as = |nth: u8, email: &'static str| {
+        span(
+            nth,
+            "POST /checkout",
+            "/checkout",
+            true,
+            &[("customer.email", email), ("customer.tier", "gold")],
+        )
+    };
+    round(
+        &rig,
+        &token,
+        "traces",
+        &traces("storefront", vec![sent_as(1, "ada@example.com"), sent_as(2, "bo@example.com")]),
+    )
+    .await;
+    let kept = rows(&rig, "checkout-errors").await;
+    let said = serde_json::to_string(&kept).unwrap();
+    assert!(!said.contains("example.com") && !said.contains("gold"), "{said}");
+    assert!(kept.iter().all(|row| row["tier"] == "‹masked›"), "{kept:?}");
+    let hash = |row: &Value| row["customer"].as_str().unwrap_or_default().to_string();
+    assert!(hash(&kept[0]).starts_with("hash:"), "{kept:?}");
+    // The project's masking came first: both emails were `‹email›` before the table hashed them.
+    assert_eq!(hash(&kept[0]), hash(&kept[1]), "{kept:?}");
+    // With the project's emails let through, each is a hash of its own, and still never the email.
+    let redaction = json!({ "redaction": { "patterns": { "emails": false } } });
+    let (status, answer) =
+        rig.call(reqwest::Method::PUT, "/api/otlp/shop", Some(&rig.token), Some(redaction)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    round(
+        &rig,
+        &token,
+        "traces",
+        &traces("storefront", vec![sent_as(3, "ada@example.com"), sent_as(4, "bo@example.com")]),
+    )
+    .await;
+    let kept = rows(&rig, "checkout-errors").await;
+    let said = serde_json::to_string(&kept).unwrap();
+    assert!(!said.contains("example.com"), "{said}");
+    assert_eq!(kept.len(), 4);
+    assert_ne!(hash(&kept[2]), hash(&kept[3]), "{kept:?}");
+    assert_ne!(hash(&kept[2]), hash(&kept[0]), "{kept:?}");
+}

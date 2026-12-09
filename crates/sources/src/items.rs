@@ -77,8 +77,9 @@ impl Shaped {
 }
 
 /// Each of `items`, up to [`MOST_ITEMS`], made into a row of `table` as `contract` says: a value that does not fit
-/// left out and said, an item that says no key, or a key an item before it said, left out whole.
-fn shaped(contract: &Contract, table: &Collection, items: &[Value]) -> Shaped {
+/// left out and said, an item that says no key, or a key an item before it said, left out whole. A field kept hashed is
+/// hashed with `key`, the project's (card 1206, T6).
+fn shaped(contract: &Contract, table: &Collection, items: &[Value], hashing: Option<&[u8]>) -> Shaped {
     let key = contract.sync.key.as_str();
     let mut out = Shaped::default();
     let mut seen: HashSet<String> = HashSet::new();
@@ -92,7 +93,7 @@ fn shaped(contract: &Contract, table: &Collection, items: &[Value]) -> Shaped {
             out.filtered += 1;
             continue;
         }
-        let made = contract::shape(contract, item);
+        let made = contract::shape_keyed(contract, item, hashing);
         for one in &made.refused {
             out.leave(n, &one.field, one.why.clone());
         }
@@ -179,7 +180,25 @@ fn counted(data: &Value) -> (u64, u64, u64) {
     (count("added"), count("changed"), count("refused"))
 }
 
-async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
+/// The key `project`'s telemetry hashes with, where `contract` keeps a field hashed: none where it keeps none, or where
+/// the factory keeps no secrets (each such value then left out, and said).
+async fn key_of(
+    hosting: &hosting::Hosting,
+    project: &str,
+    contract: &Contract,
+) -> Result<Option<Vec<u8>>, ActionError> {
+    if !contract.fields.iter().any(|field| field.change == "hash") {
+        return Ok(None);
+    }
+    let Ok(secrets) = hosting.secrets() else { return Ok(None) };
+    let project = project.to_string();
+    let key = tokio::task::spawn_blocking(move || secrets.telemetry_key(&project))
+        .await
+        .map_err(|_| ActionError::new("the project's key could not be read"))??;
+    Ok(Some(key.into_bytes()))
+}
+
+async fn items(studio: &Studio, hosting: &hosting::Hosting, cx: &ActionCx, args: &Fields) -> ActionResult {
     let project = project_of(cx, args)?;
     let contract: Contract = serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
         .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
@@ -211,7 +230,8 @@ async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
             "left": data["left"].as_array().cloned().unwrap_or_default(), "diff": data["diff"],
         }));
     }
-    let mut made = shaped(&contract, &table, &items);
+    let key = key_of(hosting, &project, &contract).await?;
+    let mut made = shaped(&contract, &table, &items, key.as_deref());
     let key = contract.sync.key.clone();
     let keys: Vec<String> = made.rows.iter().filter_map(|row| row.key.clone()).collect();
     let had = match key.as_str() {
@@ -322,8 +342,9 @@ async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
     }))
 }
 
-pub fn register(registry: &mut Registry, studio: &Studio) {
+pub fn register(registry: &mut Registry, studio: &Studio, hosting: &hosting::Hosting) {
     let held = studio.clone();
+    let hosted = hosting.clone();
     let spec = ActionSpec::new(
         "fill.items",
         "Write the rows an event's list of items comes to, as a pipeline's contract says: each item shaped, those \
@@ -343,7 +364,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .output("left", "what was left out, each its item (from 1), field and why (the first hundred)")
     .output("diff", "where the contract keeps history, the rows added with their fields and changed with what each was and is now (the first fifty of each)");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
-        let studio = held.clone();
-        Box::pin(async move { items(&studio, &cx, &args).await })
+        let (studio, hosting) = (held.clone(), hosted.clone());
+        Box::pin(async move { items(&studio, &hosting, &cx, &args).await })
     });
 }

@@ -47,7 +47,9 @@ pub const MOST_TABLES_PER_SIGNAL: u32 = 50;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Setting {
     pub rates: Rates,
-    pub level: i64,
+    /// The least severe log the project itself keeps, where it says one (card 1206, T5): a floor no table goes under.
+    /// Where it says none, its logs tables say it, each its own ([`floor`]).
+    pub level: Option<i64>,
     pub redaction: Rules,
     pub capture: Capture,
     /// How many tables may fill from each of its signals.
@@ -58,7 +60,7 @@ impl Default for Setting {
     fn default() -> Setting {
         Setting {
             rates: Rates::default(),
-            level: crate::WARN,
+            level: None,
             redaction: Rules::default(),
             capture: Capture::default(),
             tables: TABLES_PER_SIGNAL,
@@ -71,7 +73,7 @@ impl Setting {
     pub fn said(&self) -> Value {
         json!({
             "written_per_minute": self.rates.written.0, "received_per_minute": self.rates.received.0,
-            "events_per_minute": self.rates.events.0, "level": crate::severity_name(self.level),
+            "events_per_minute": self.rates.events.0, "level": self.level.map(crate::severity_name),
             "redaction": self.redaction.said(),
             "capture": { "on": self.capture.on, "days": self.capture.days, "bytes_per_day": self.capture.per_day },
             "tables_per_signal": self.tables,
@@ -90,9 +92,7 @@ impl Setting {
         if let Some(rate) = kept["events_per_minute"].as_u64() {
             setting.rates.events = Rates::events(rate);
         }
-        if let Some(level) = kept["level"].as_str().and_then(crate::severity_of_text) {
-            setting.level = level;
-        }
+        setting.level = kept["level"].as_str().and_then(crate::severity_of_text);
         setting.redaction = Rules::read(&kept["redaction"]);
         setting.capture = setting.capture.changed(&kept["capture"]).unwrap_or_default();
         if let Some(tables) = kept["tables_per_signal"].as_u64() {
@@ -129,10 +129,16 @@ impl Setting {
                 .ok_or("`events_per_minute` is a number of events a minute, at least 1")?;
             now.rates.events = Rates::events(rate);
         }
-        if let Some(level) = asked.get("level") {
-            now.level = level.as_str().and_then(crate::severity_of_text).ok_or(
-                "`level` is the least severity a log is kept at: trace, debug, info, warn, error or fatal",
-            )?;
+        match asked.get("level") {
+            None => {}
+            // Let go of: each logs table says its own.
+            Some(Value::Null) => now.level = None,
+            Some(Value::String(text)) if text.trim().is_empty() => now.level = None,
+            Some(level) => {
+                now.level = Some(level.as_str().and_then(crate::severity_of_text).ok_or(
+                    "`level` is the least severity a log is kept at: trace, debug, info, warn, error or fatal, or                      null for each logs table to say its own",
+                )?);
+            }
         }
         if let Some(asked) = asked.get("redaction") {
             now.redaction = self.redaction.changed(asked)?;
@@ -150,6 +156,19 @@ impl Setting {
                 ))?;
         }
         Ok(now)
+    }
+}
+
+/// The least severe log a project's route keeps as it receives (card 1206, T5; `docs/design/telemetry-tables.md`
+/// §2.4): the lowest any of its logs tables asks, each asking its `where severity at_least`, or where it says none what
+/// the project keeps (its own `said` level, else `WARN`); and never under the project's own where it says one. With no
+/// logs table, what the project keeps. So a table at INFO lowers it, and the others still keep only what they ask.
+pub fn floor(said: Option<i64>, asked: &[Option<i64>]) -> i64 {
+    let kept = said.unwrap_or(crate::WARN);
+    let lowest = asked.iter().map(|asks| asks.unwrap_or(kept)).min().unwrap_or(kept);
+    match said {
+        Some(said) => lowest.max(said),
+        None => lowest,
     }
 }
 

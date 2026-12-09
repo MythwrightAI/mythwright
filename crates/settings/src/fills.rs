@@ -395,6 +395,7 @@ impl Fills {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
         told.extend(shown::shown(&self.studio, project, &contract, by).await?);
+        told.extend(telemetried::told(self, project, &contract).await?);
         self.ready(project, by).await?;
         let mut fields = Map::new();
         fields.insert(CONTRACT.into(), json!(text));

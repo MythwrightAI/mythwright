@@ -1491,7 +1491,7 @@ part of itself; that one is not run alone.
 - `telemetrypanel.mjs` (card 951 O5, card 1100, card 1191, card 1194, card 1196): no Telemetry in Shop's Pipelines page's head, and the
   table's New never offering it (off, on, off again); its gear's Settings listing Telemetry, Off, under Project
   settings, which opens with its switch labelled Telemetry, off, and no Switch on nor Withdraw button, saying what
-  switching on makes; the switch turned on showing the key once with Copy, the three addresses
+  switching on makes (the tables Spans, Metrics and Logs, each filled by a pipeline of its own, card 1206); the switch turned on showing the key once with Copy, the three addresses
   at the factory as the page reached it and the lines an exporter is given, while Spans, Metrics and Logs come as rows
   of the table beside; Done leaving only that a key is out; loaded again, no key in the page, the gear of Spans' row
   opening its details with its contract and Telemetry in Settings, which brings the panel at Telemetry as the drawer
@@ -1523,8 +1523,11 @@ part of itself; that one is not run alone.
   from the next batch (of two spans only the failed one a row) and the line then saying 1 filter; the part at 390 wide,
   dark; New table from telemetry, from New table in the side panel, making Checkout errors (storefront, route starts
   with /checkout, 30 days), opened at its gear's Telemetry, a second filter saved there, and of three spans only the
-  failed checkout a row of it; the project's Telemetry at 390 wide listing each table that fills from it with what it
-  keeps (`Checkout errors Spans · 3 filters · 30 days`); at the most tables a signal may have (2), New table from
+  failed checkout a row of it; the attribute keys of the next batch offered, customer.tier and customer.email added as
+  columns, the email kept Hashed, and the next span's tier a column and its email a hash, no email anywhere in the rows;
+  the project's Telemetry at 390 wide listing each table that fills from it with what it keeps (`Checkout errors Spans ·
+  3 filters · 30 days`), saying that what each table keeps is set in its gear, Tables a signal and that the least severe
+  any logs table asks is what comes in; at the most tables a signal may have (2), New table from
   telemetry saying so with Make it closed, and open again for Logs; each laid out with nothing over anything else nor
   sideways. With `BEFORE=1` it pictures Spans' gear alone, with no Telemetry in it
   (`tabletelemetry-<before|after>-*-<width>-<scheme>.png`).

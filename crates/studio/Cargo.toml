@@ -40,6 +40,7 @@ rusqlite = { workspace = true }
 reqwest = { workspace = true }
 
 [dev-dependencies]
+received = { workspace = true }
 runs = { workspace = true }
 
 [[test]]

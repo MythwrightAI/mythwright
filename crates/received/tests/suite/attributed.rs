@@ -112,3 +112,43 @@ fn the_keys_that_came_are_said_once_each_in_the_order_first_seen_and_never_a_val
         (0..MOST_ATTRIBUTES + 5).map(|nth| json!({ "attributes": { format!("k{nth:03}"): 1 } })).collect();
     assert_eq!(received::keys_of(&many).len(), MOST_ATTRIBUTES);
 }
+
+#[test]
+fn the_floor_logs_are_received_at_is_the_lowest_any_logs_table_asks_and_never_under_the_projects_own() {
+    use received::setting::floor;
+    let (info, warn, error) = (Some(9), Some(13), Some(17));
+    let cases: &[(Option<i64>, &[Option<i64>], i64, &str)] = &[
+        (None, &[], WARN, "no table and nothing said: warn, as before"),
+        (None, &[None], WARN, "a table that asks no level asks what the project keeps: warn"),
+        (info, &[None], 9, "the project's own level lowered, a table that asks none follows it, as before"),
+        (None, &[info, warn], 9, "a table at info lowers the floor"),
+        (None, &[info, None], 9, "and one that asks none then has info too"),
+        (None, &[error], 17, "a table that asks only errors raises it"),
+        (warn, &[info, warn], 13, "the project's own is a floor no table goes under"),
+        (Some(5), &[error, None], 5, "a table that asks none asks the project's own"),
+    ];
+    for (said, asked, wanted, why) in cases {
+        assert_eq!(floor(*said, asked), *wanted, "{why}");
+    }
+}
+
+#[test]
+fn a_text_hashed_with_a_key_is_the_hash_the_projects_redaction_keeps_an_attribute_as() {
+    let rules = Rules { hashed: vec!["user.id".into()], ..Rules::default() };
+    let mut redaction = Redaction::new(rules, Vec::new(), b"project-one");
+    let text = |key: &str, value: &str| json!({ "key": key, "value": { "stringValue": value } });
+    let record = json!({ "timeUnixNano": "1", "severityNumber": 17, "attributes": [text("user.id", "u-7")] });
+    let body = json!({ "resourceLogs": [{ "scopeLogs": [{ "logRecords": [record] }] }] });
+    let logs = received::redacted(
+        &serde_json::to_vec(&body).unwrap(),
+        Encoding::Json,
+        Signal::Logs,
+        (&Limits::default(), WARN),
+        &mut redaction,
+    )
+    .unwrap();
+    assert_eq!(
+        logs.items[0]["attributes"]["user.id"],
+        json!(received::redact::hashed(b"project-one", "u-7"))
+    );
+}

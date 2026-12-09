@@ -27,6 +27,17 @@ pub async fn setting_of(engine: &runner::Engine, project: &str) -> Result<Settin
     Ok(Setting::read(&kept.unwrap_or(Value::Null)))
 }
 
+/// The least severe log a logs table asks for (`where = [{ field = "severity", at_least = "info" }]`), where it asks
+/// one (card 1206, T5).
+pub fn level_of(contract: &Contract) -> Option<i64> {
+    contract
+        .source
+        .r#where
+        .iter()
+        .filter(|condition| condition.field == "severity")
+        .find_map(|condition| condition.at_least.as_ref()?.as_str().and_then(received::severity_of_text))
+}
+
 /// One table that fills from a signal of the project: its pipeline's contract, and whether it is on.
 pub struct Tabled {
     pub signal: Signal,
@@ -47,6 +58,53 @@ impl Fills {
         }
         Ok(tabled)
     }
+
+    /// What each logs table of `project` that is on asks of the least severe log it keeps.
+    async fn logs_asked(&self, project: &str) -> Result<Vec<(String, Option<i64>)>> {
+        let tables = self.telemetry_tables(project, &Principal::system()).await?;
+        Ok(tables
+            .into_iter()
+            .filter(|one| one.on && one.signal == Signal::Logs)
+            .map(|one| (one.contract.name.clone(), level_of(&one.contract)))
+            .collect())
+    }
+
+    /// The least severe log `project`'s route keeps as it receives (`received::setting::floor`): worked out from its
+    /// logs tables' contracts as they are when a request comes, so nothing kept beside them can be stale, and nothing
+    /// is on a timer.
+    pub async fn logs_floor(&self, project: &str, said: Option<i64>) -> Result<i64> {
+        let asked: Vec<Option<i64>> = self.logs_asked(project).await?.into_iter().map(|one| one.1).collect();
+        Ok(received::setting::floor(said, &asked))
+    }
+}
+
+/// What setting `contract` does to `project`'s other logs tables, a sentence each: one that asks no level of its own
+/// keeps what the floor lets in, so a table that lowers it has them keep more from now.
+pub(super) async fn told(fills: &Fills, project: &str, contract: &Contract) -> Result<Vec<String>> {
+    if signal_of(contract, project) != Some(Signal::Logs) {
+        return Ok(Vec::new());
+    }
+    let said = setting_of(&fills.engine, project).await?.level;
+    let others: Vec<(String, Option<i64>)> =
+        fills.logs_asked(project).await?.into_iter().filter(|one| one.0 != contract.name).collect();
+    let before = received::setting::floor(said, &others.iter().map(|one| one.1).collect::<Vec<_>>());
+    let mut asked: Vec<Option<i64>> = others.iter().map(|one| one.1).collect();
+    asked.push(level_of(contract));
+    let after = received::setting::floor(said, &asked);
+    if after >= before {
+        return Ok(Vec::new());
+    }
+    Ok(others
+        .iter()
+        .filter(|one| one.1.is_none())
+        .map(|one| {
+            format!(
+                "{} says no log level of its own, so it keeps {} logs from now too: give it one in its Telemetry",
+                one.0,
+                received::severity_name(after)
+            )
+        })
+        .collect())
 }
 
 /// Refuses `contract` where it would fill from telemetry what it may not: a table people write by hand, or one

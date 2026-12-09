@@ -684,6 +684,26 @@ environment holds.
   Each signal's last request keeps the keys that came (`received::keys_of`, keys only), which
   `GET /api/otlp/<project>` says as `redacted.<signal>.keys` and a table's Telemetry offers as
   columns. Items are larger by their attributes, so fewer fit an event of 64 KiB.
+- **Log levels per table** (card 1206, T5): a logs table keeps what its `where` of
+  `severity` `at_least` says; the route keeps as it receives the lowest any logs table that is
+  on asks (`received::setting::floor`, its cases in `received`'s `attributed.rs`), one that
+  asks none asking what the project keeps, and never under the project's own `level`, which is
+  now said only where somebody said it (`null` lets it go; a table cannot go under it). The
+  floor is worked out from the logs tables' contracts as a request comes
+  (`Fills::logs_floor`), where the design had it kept as a contract is set: kept apart, a
+  stop between a contract's write and the floor's would leave it stale, and the read is of a
+  few rows. `GET /api/otlp/<project>` says it as `floor`; reading captures again uses it too.
+  A logs contract set that lowers it says, for each other logs table that asks no level of
+  its own, that it keeps the lower logs from now too. The Logs the switch makes asks none,
+  as before.
+- **Masked and hashed columns** (card 1206, T6): `change = "mask"` keeps a text column as
+  `‹masked›` (`typed::contract::MASKED`), `change = "hash"` as the keyed hash the project's
+  redaction makes (`received::redact::hashed`, HMAC-SHA-256 with the project's telemetry key,
+  `hash:` and 16 hex digits), handed to `fill.items` from the factory's secrets
+  (`Secrets::telemetry_key`, read off the runtime's threads only where a field is hashed). A
+  hash is for a contract of items, and either is of a text field; a factory that keeps no
+  secrets leaves a hashed value out, said. The project's redaction runs first, so a table
+  hashes what it left.
 - **A table's Telemetry and New table from telemetry in the client** (card 1206, T2, T3, T7):
   a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
   (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
@@ -698,7 +718,10 @@ environment holds.
   from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, one filter, the log
   level of a logs table, its columns and days, made by setting its pipeline, then opened at its
   Telemetry; at the most a signal may have it says so and makes none. New table in the side
-  panel offers it too where the project's telemetry is on. The client's `tabletelemetry.mjs`.
+  panel offers it too where the project's telemetry is on. The project's section is who may
+  send (T7): its head says so, its setting part says the floor logs come in at and Tables a
+  signal beside the rates, and the project's own level only where it says one, with Let each
+  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs`.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived

@@ -208,3 +208,47 @@ fn a_from_names_an_attribute_whose_key_has_dots_inside_the_object_it_is_in() {
     let filtered = with_where(r#"{ field = "attributes.http.method", is = "GET" }"#).unwrap();
     assert!(contract::picks(&filtered.source, &span));
 }
+
+#[test]
+fn a_column_kept_masked_or_hashed_holds_the_mask_or_the_keyed_hash_and_never_the_value() {
+    let contract = read(&CHECKOUT.replace(
+        "[[fields]]\nfrom = \"id\"",
+        "[[fields]]\nfrom = \"email\"\nto = \"customer\"\nkind = \"text\"\nchange = \"hash\"\n\n[[fields]]\nfrom = \
+         \"card\"\nto = \"card\"\nkind = \"text\"\nchange = \"mask\"\n\n[[fields]]\nfrom = \"id\"",
+    ))
+    .unwrap();
+    assert!(
+        render(&contract).contains("change = \"hash\"") && render(&contract).contains("change = \"mask\"")
+    );
+    let span = item(json!({ "id": "a", "email": "ada@example.com", "card": "4111" }));
+    let keyed = contract::shape_keyed(&contract, &span, Some(b"project-one"));
+    let hashed = keyed.fields["customer"].as_str().unwrap().to_string();
+    assert!(hashed.starts_with("hash:") && hashed.len() == "hash:".len() + 16, "{hashed}");
+    assert_eq!(keyed.fields["card"], json!(contract::MASKED));
+    assert!(!serde_json::to_string(&keyed).unwrap().contains("ada@example.com"));
+    // The same value is the same hash with the same key, as the project's own hashing makes it; another key another.
+    assert_eq!(
+        contract::shape_keyed(&contract, &span, Some(b"project-one")).fields["customer"],
+        json!(hashed)
+    );
+    assert_ne!(
+        contract::shape_keyed(&contract, &span, Some(b"project-two")).fields["customer"],
+        json!(hashed)
+    );
+    assert_eq!(received::redact::hashed(b"project-one", "ada@example.com"), hashed);
+    // With no key to hash with, the value is left out and said, never written as it came.
+    let unkeyed = contract::shape(&contract, &span);
+    assert!(unkeyed.fields.get("customer").is_none(), "{unkeyed:?}");
+    assert!(
+        unkeyed.refused.iter().any(|one| one.field == "customer" && one.why.contains("key")),
+        "{unkeyed:?}"
+    );
+    assert_eq!(unkeyed.fields["card"], json!(contract::MASKED));
+    // A hash is a text: a column of another kind is refused it.
+    let wrong = read(&CHECKOUT.replace(
+        "[[fields]]\nfrom = \"id\"\nto = \"id\"\nkind = \"text\"",
+        "[[fields]]\nfrom = \"id\"\nto = \"id\"\nkind = \"number\"\nchange = \"hash\"",
+    ))
+    .expect_err("a number hashed");
+    assert!(wrong.iter().any(|one| one.contains("is kept masked or hashed, so it is a text")), "{wrong:?}");
+}
