@@ -349,6 +349,9 @@ async fn handlers_that_go_by_the_clock_go_on_firing_wherever_the_conductor_is_st
         .judged(by_the_clock);
     let found = anywhere(timing).await;
     assert!(asked(&found, "beat:test.mark") >= 3, "{}", found.usual);
+    // Asked every minute over four: the judge holds each stopped play to
+    // the one with nothing in its way, and this holds that one.
+    assert!(asked(&found, ":test.echo") >= 3, "{}", found.usual);
     assert_eq!(asked(&found, "settled:test.mark"), 1, "a burst is one run: {}", found.usual);
     assert_eq!(asked(&found, "struck:test.mark"), 1, "a time of day is fired for once: {}", found.usual);
     found.held();

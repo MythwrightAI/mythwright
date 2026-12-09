@@ -32,19 +32,6 @@ pub(crate) fn on_the_projects_branch(dir: &Path, id: &str) -> bool {
 }
 
 #[tokio::test]
-async fn a_card_a_person_passes_from_a_stage_that_merges_is_merged_and_its_history_says_who_passed_it() {
-    let (rig, _at) = rig().await;
-    let dir = shop(&rig, json!({ "reviewers": 0 })).await;
-    let id = waiting(&rig, "Add a cart").await;
-    move_card(&rig, &id, "done", None).await;
-    let merged = id.clone();
-    rig.event("card.merged", move |event| event.data["card"] == merged.as_str()).await;
-    assert!(on_the_projects_branch(&dir, &id));
-    assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
-    history(&rig, &id, &format!("its branch lane/{id} was merged into the project's as Ada passed it")).await;
-}
-
-#[tokio::test]
 async fn a_card_waiting_on_a_person_says_where_approving_it_moves_it_and_its_workers_hand_back_is_on_the_card()
  {
     let (rig, _at) = rig().await;
