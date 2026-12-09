@@ -92,7 +92,8 @@ export function LinkedRow({ url, page }: { url: string; page: string }) {
       <div class="linked-head">
         <span class="faint">{tableCalled(table)}</span>
         <button type="button" class="ghost linked-open" title="Open the row" onClick={() => openRow(project, one.table, one.row)}>
-          {rowTitle(table, one.row)}
+          {/* Held in a part of its own, as only a part's words are cut with an ellipsis where the button is too narrow. */}
+          <span class="truncate">{rowTitle(table, one.row)}</span>
         </button>
         {keep.size > 0 && (
           <button type="button" class="ghost linked-fold" aria-expanded={!folded.value} title={folded.value ? 'Show its properties over the page' : 'Fold its properties away, for the page to be read as in a tab'} onClick={() => fold(!folded.value)}>

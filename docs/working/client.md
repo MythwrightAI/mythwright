@@ -739,7 +739,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   button stands over the table's top right rather than beside it, leaving the table the message's width. A table of
   two columns stays a table: tried as a block of pairs per row at 320 wide, it lost its headings and changed shape
   with the width, while as a table its words already fit whole at 320.
-- `squeezed.mjs` checks the bar and the tables at 390 and 320 wide, and a desk's at 1280 and in a thread.
+- **Nor at a hyphen** (card 1175; the owner, of a page's table whose card ids stood `bigleagues-` on one line and `41` on
+  the next while the prose columns had room). A hyphen, a dash and a slash are places a browser may break a line, and
+  no CSS forbids it, so a table's cell holds each word with one in it, alone or as all a link says, in a
+  `.prose-word` that does not wrap (`cellParts` in `prosedrawn.ts`, for the client and a published site alike): the
+  column is as wide as its widest such word and the long columns wrap instead. Code in a cell already kept to a line.
+- `squeezed.mjs` checks the bar and the tables at 390 and 320 wide, and a desk's at 1280 and in a thread;
+  `unbroken.mjs` a page's table of ids beside long sentences at 1280 and 390.
 - `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
 
 ## Changes made in turn

@@ -116,7 +116,13 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* A tag: a word on a colour of its own, which is always the same for the same word. The colours are the theme's
    own, so every theme has them, one somebody made too; the word is the theme's text on a tint light enough to
    read it on (a test holds that, in each theme, dark and light), and the edge says the colour more strongly. */
-.tag { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: calc(21px * var(--tall)); padding: 0 7px; border-radius: calc(4px * var(--round)); font-size: calc(12.5px * var(--size)); line-height: calc(21px * var(--tall)); color: var(--text); background: color-mix(in srgb, var(--tag, var(--faint)) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--faint)) 46%, transparent); }
+.tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: calc(21px * var(--tall)); padding: 0 7px; overflow: hidden; white-space: nowrap; border-radius: calc(4px * var(--round)); font-size: calc(12.5px * var(--size)); line-height: calc(21px * var(--tall)); color: var(--text); background: color-mix(in srgb, var(--tag, var(--faint)) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--faint)) 46%, transparent); }
+/* A chip is never broken inside (cards 1181 and 1187): its words stay on its one line, and one longer than the room it
+   is in is cut with an ellipsis, its whole words its title (`views/tag.tsx`). Chips side by side, as a list's are
+   (`.cell-tags`), keep their own width and go to the next line whole where the line wraps, or past a cell's edge where
+   it does not; they never shrink until their words break a letter a line, as they did under `overflow-wrap: anywhere`. */
+.tag-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cell-tags > .tag { flex: none; }
 .tag-x { width: 14px; height: 14px; padding: 0; justify-content: center; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: inherit; opacity: 0.6; font-size: calc(13px * var(--size)); line-height: 1; }
 .tag-x:hover { opacity: 1; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .tag-0 { --tag: var(--faint); }

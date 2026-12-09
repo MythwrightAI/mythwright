@@ -1,7 +1,9 @@
 /* A link opened beside its page, in the drawer (cards 966 and 1019, views/articledrawer.tsx): its site and Open in
    browser at its head; the page framed where it may be, else its headline, picture, a note where the page let little
    be read, and its words in a reading column. */
-.article-read { display: flex; flex-direction: column; gap: 10px; max-width: 70ch; padding: 6px 14px 24px; line-height: 1.6; }
+/* It fills the drawer, however wide it is dragged (card 1187: it kept to 70ch, half a drawer 940 across), as a page set
+   to full width fills its tab; and never wider than the drawer, whatever is in it. */
+.article-read { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 6px 14px 24px; line-height: 1.6; }
 .article-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .article-site { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dim); font-size: calc(13px * var(--size)); }
 .article-site > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -34,6 +36,7 @@
 .linked-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: calc(13px * var(--size)); }
 .linked-head > .faint { flex: none; }
 .linked-open { min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; text-align: left; }
+.linked-open > .truncate { min-width: 0; }
 .linked-row .topic-details-list { margin: 0; }
 /* Its properties folded away, the head alone over the page (card 1137); kept so for whatever link is opened next. */
 .linked-fold { flex: none; margin-left: auto; height: calc(22px * var(--tall)); padding: 0 6px; color: var(--dim); font-size: calc(12px * var(--size)); }
