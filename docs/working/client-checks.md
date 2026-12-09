@@ -1370,6 +1370,15 @@ part of itself; that one is not run alone.
   the channel's head (dropped down, Escape) and in the Tools panel's Pinned tab, and the mark over
   the message; Nell sees both there, has no Pin and no Unpin; Ada unpins one from the list; at a
   phone's width, the actions brought up by a touch. Crowded with `crowd-ui.sh`.
+- `reactions.mjs`: emoji and reactions (card 1168): Nell's 👍 put on Ada's message from a terminal is counted
+  under it and named where pointed at; Ada presses it to add hers (pressed, You and Nell), adds 🎉 from the
+  message's Add reaction (the picker found by "party", wholly in the window) and hears Nell's 🚀 from a terminal
+  with nothing read again; `mw reactions` lists the same; in the composer `:tad` offers 🎉 and Enter puts it in,
+  `:thumbs_up:` closed with its colon is 👍 at once, the bar's picker offers the recent first, and what is sent
+  reads as itself in `mw read`; a card's comment and a page's reply reacted to from their Add reaction, and a
+  card's comment box takes `:rock`; at a phone's width a touch brings Add reaction up, its picker wholly in the
+  screen, the reactions inside it and nothing scrolling sideways. The headless browser here has no colour emoji
+  font: the pictures draw each emoji as a box.
 - `savedlines.mjs`: a line of the inbox saved (card 992): Ada saves a told line from the bookmark
   beside its Put away (filled, its tip, as large and on the same line as the ×) and a conversation's
   line by s (saved as its message, whose own bookmark is then filled); Saved counts two items; the

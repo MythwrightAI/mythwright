@@ -189,6 +189,7 @@ import './tabstrip.css';
 import './receipt.css';
 import './bell.css';
 import './marked.css';
+import './reactions.css';
 import './startsearch.css';
 import './startscreen.css';
 

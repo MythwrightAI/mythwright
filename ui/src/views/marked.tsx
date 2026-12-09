@@ -3,7 +3,7 @@
 //
 // What can be done with a message is in its actions (`MessageActs`), shown
 // while it is pointed at or has the keyboard, and on a phone once it is
-// touched: Reply in thread, Save (a bookmark, filled while it is saved;
+// touched: Reply in thread, Add reaction (an emoji, card 1168), Save (a bookmark, filled while it is saved;
 // `savedmessages.ts`), for whoever manages the channel, Pin to the
 // channel (filled while it is pinned), and for whoever may change a message
 // that carries something, More actions: Remove from this message
@@ -36,6 +36,7 @@ import { classes, when } from '../util.ts';
 import { showThread } from './channel.tsx';
 import { signs } from './signs.tsx';
 import { TakeOffMenu } from './unattached.tsx';
+import { EmojiButton, toggleOnMessage } from './reactions.tsx';
 
 /** Opens a message where it was said: its channel at it, and the thread it was said in, where it was said in one. */
 export function openMessage(message: Pick<Message, 'id' | 'channel' | 'thread'>): void {
@@ -89,6 +90,7 @@ export function MessageActs(props: { message: Message; continued?: boolean; onTh
           {THREAD}
         </button>
       )}
+      <EmojiButton label="Add reaction" act="react" onChoose={(emoji) => void toggleOnMessage(message, emoji, true)} />
       <button
         class={classes('ghost icon', saved && 'on')}
         data-act="save"

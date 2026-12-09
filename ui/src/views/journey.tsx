@@ -42,6 +42,8 @@ import { readAbout } from './seen.tsx';
 import { ReplyBox } from './replybox.tsx';
 import type { Replying } from './replybox.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+import { CommentReactions } from './reactions.tsx';
+import { reactionsOf } from '../reactions.ts';
 
 /**
  * A record's history, oldest first, with one person's saves of it in one sitting folded into the newest of them (card
@@ -180,6 +182,7 @@ function Line({ line, said, bot, at, one }: { line: HistoryLine; said: Spoken | 
           <WithCode text={said.words} words={(words) => <PathsIn text={words} named />} />
         </div>
       </ChangedWords>
+      {record && <CommentReactions record={record} seq={line.seq} reactions={reactionsOf(line.data)} adds={!of!.deleted} />}
       {said.asks && who.record && <TabOfRecord line={line} record={who.record} />}
     </li>
   ) : (

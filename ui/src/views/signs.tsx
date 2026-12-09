@@ -43,6 +43,8 @@ const LINK = 'M6.9 9.1a2.5 2.5 0 0 0 3.5 0l2.3-2.3a2.5 2.5 0 0 0-3.5-3.5l-.9.9M9
 const PIN = 'M9.6 2.4l4 4-1.2.5-2.2 2.2-.3 2.5-5.5-5.5 2.5-.3 2.2-2.2zM7.1 8.9L2.8 13.2';
 // A message saved to come back to (card 707): a bookmark, filled while it is saved.
 const BOOKMARK = 'M4.5 2.5h7v11l-3.5-2.7-3.5 2.7z';
+// A face that smiles: an emoji put in what is written, or put on a message as a reaction (card 1168).
+const SMILE = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM5.6 9.3c1.3 1.5 3.5 1.5 4.8 0M6 6.3v.4M10 6.3v.4';
 const SHARE = 'M8 10V2.6M5.3 5.2L8 2.5l2.7 2.7M3.5 8.6v4.6h9V8.6';
 // A bell: what is followed tells whoever follows it.
 const BELL = 'M4.2 11.2V7.4a3.8 3.8 0 0 1 7.6 0v3.8l1.2 1.2H3zM6.6 13.4a1.5 1.5 0 0 0 2.8 0';
@@ -215,6 +217,7 @@ export const signs = {
   /** Filled once the thing is pinned. */
   pin: (on = false) => <Sign d={PIN} filled={on} />,
   bookmark: (on = false) => <Sign d={BOOKMARK} filled={on} />,
+  smile: () => <Sign d={SMILE} name="emoji" />,
   share: () => <Sign d={SHARE} />,
   clock: () => <Sign d={CLOCK} />,
   bell: (on = false) => <Sign d={BELL} filled={on} />,
