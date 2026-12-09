@@ -562,6 +562,20 @@ environment holds.
   finds the table as it was. A contract with `items` takes no `[shape]`.
   Version 3 stays answered by 4 (`behaviours::WAS`); the race of 4
   against 3 is the API suite's `filledraced.rs`.
+- **Which items a table keeps** (card 1206, T1;
+  `docs/design/telemetry-tables.md` §2.3): a contract of items may say
+  `[source] where`, conditions each a field (named as `from` names one)
+  and one word, `is`, `in`, `not`, `starts` or `at_least` (a number, or a
+  log level by `received::severity_of_text`), every one to hold
+  (`typed::contract::picked`, its cases the studio suite's `picked.rs`).
+  `fill.items` passes over an item that does not pass before shaping it,
+  counting it in `filtered`, which is worked out again from the event
+  wherever the step is asked and so said by no event; an event none of
+  whose items pass writes nothing. `std/fill` 5 says `filtered` in what a
+  round came to; 4 stays answered by 5, and the race of 5 against 4 (the
+  same rows, by the same steps) is in `filledraced.rs`. So any number of
+  tables may hear one signal, each its own pipeline and its own round of
+  each event (the API suite's `telemetried/tabled.rs`).
 - **Telemetry tables** (card 951, O3): `shaped::telemetry::TELEMETRY`, the
   contracts of a project's Spans, Metrics and Logs (`telemetry/<table>.toml`,
   parts of the kind an insight's are), each keyed by `id` with
@@ -653,6 +667,73 @@ environment holds.
   chart draws as a view's `chart` says it, card 1097); its views are listed
   by their names, as every declared table's are (`serde_json` keeps a map
   by its keys), so the one a table opens at is the first of them by name.
+- **Telemetry set where it is kept** (card 1206; `docs/design/telemetry-tables.md`; the owner,
+  2026-12-09, "I imagined it being a table setting"). The project keeps who may send: the
+  switch, its key and service keys, the address, what each signal may send, captures and
+  redaction (decision 0021: before anything is kept). Each table keeps what it keeps: any table
+  may fill from a signal, each its own pipeline (a contract on `otel.<signal>.<project>`) and a
+  round of every event the signal says. `settings::fills::telemetried` lists them
+  (`Fills::telemetry_tables`) and holds them as a contract is set: at most
+  `tables_per_signal` a signal (`received::setting`, 5 unless said, 1 to 50, changed by
+  `PUT /api/otlp/<project>` as the rates are), refused past it in a sentence naming each; a
+  set again of one already on the signal is no table more; and a table people write by hand is
+  not filled from telemetry (§9 of the design: rows an application sends beside rows people
+  write want a design of their own). `GET /api/projects/<id>/telemetry` lists every table that
+  fills from it (`tables`: the three it is switched on with, set or not, `shipped`, then any
+  other), each with `keeps` (each condition of its `where` in words) and `days`, and
+  `tables_per_signal`. `PUT /api/fills/<project>` takes the contract as its pipeline is shown
+  (an object) as well as its TOML, and writes it as TOML (`typed::contract::render`), which
+  is what a table's gear sends. The API suite's `telemetried/tabled.rs`.
+- **Attributes as columns** (card 1206, T4): every item carries its attributes as an object,
+  `attributes` (`received::items`, at most `MOST_ATTRIBUTES` 64 keys, each key and text cut to
+  `most_text`, a value that is no text, number or flag in its written form; past them counted
+  as `cut`), after the redaction as every text is, so a masked value is never a column's. A log
+  record's attributes are read now (`attributes` = 6; redacted and captured as a span's are). A
+  point keeps `attrs`, its attributes written as one text, beside the object, so a contract
+  reading it reads the same. A contract's `from` (and a `where`'s `field`) reads a key with dots
+  inside an object: at each dot from the left what is before it is stepped into and what is
+  after it tried whole first (`typed::contract` `at`), so `attributes.http.method` is found.
+  Each signal's last request keeps the keys that came (`received::keys_of`, keys only), which
+  `GET /api/otlp/<project>` says as `redacted.<signal>.keys` and a table's Telemetry offers as
+  columns. Items are larger by their attributes, so fewer fit an event of 64 KiB.
+- **Log levels per table** (card 1206, T5): a logs table keeps what its `where` of
+  `severity` `at_least` says; the route keeps as it receives the lowest any logs table that is
+  on asks (`received::setting::floor`, its cases in `received`'s `attributed.rs`), one that
+  asks none asking what the project keeps, and never under the project's own `level`, which is
+  now said only where somebody said it (`null` lets it go; a table cannot go under it). The
+  floor is worked out from the logs tables' contracts as a request comes
+  (`Fills::logs_floor`), where the design had it kept as a contract is set: kept apart, a
+  stop between a contract's write and the floor's would leave it stale, and the read is of a
+  few rows. `GET /api/otlp/<project>` says it as `floor`; reading captures again uses it too.
+  A logs contract set that lowers it says, for each other logs table that asks no level of
+  its own, that it keeps the lower logs from now too. The Logs the switch makes asks none,
+  as before.
+- **Masked and hashed columns** (card 1206, T6): `change = "mask"` keeps a text column as
+  `‹masked›` (`typed::contract::MASKED`), `change = "hash"` as the keyed hash the project's
+  redaction makes (`received::redact::hashed`, HMAC-SHA-256 with the project's telemetry key,
+  `hash:` and 16 hex digits), handed to `fill.items` from the factory's secrets
+  (`Secrets::telemetry_key`, read off the runtime's threads only where a field is hashed). A
+  hash is for a contract of items, and either is of a text field; a factory that keeps no
+  secrets leaves a hashed value out, said. The project's redaction runs first, so a table
+  hashes what it left.
+- **A table's Telemetry and New table from telemetry in the client** (card 1206, T2, T3, T7):
+  a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
+  (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
+  (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
+  signal), Services, Keeps only (each condition with its ×, + Filter of a field, a word and a
+  value), Log levels for a logs table, Columns (each with what it is read from, kept As it
+  comes, Masked or Hashed, a column no longer written by its ×, + Attribute adding
+  `attributes.<key>`), Keep rows in days, and Costs (a round each batch, at most
+  `events_per_minute` × 1,440 a day, and its rounds, rows added and changed today, read from its
+  pipeline). Save sends the contract whole, which holds from the next batch. The project's
+  Telemetry lists Tables that fill from it, each opening its table at that part, and New table
+  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, one filter, the log
+  level of a logs table, its columns and days, made by setting its pipeline, then opened at its
+  Telemetry; at the most a signal may have it says so and makes none. New table in the side
+  panel offers it too where the project's telemetry is on. The project's section is who may
+  send (T7): its head says so, its setting part says the floor logs come in at and Tables a
+  signal beside the rates, and the project's own level only where it says one, with Let each
+  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs`.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived

@@ -413,6 +413,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 ## Tables whose rows are not written by hand
 
+- **A table filled from telemetry** says what it keeps in its own gear, at Telemetry (card 1206,
+  `views/tabletelemetry.tsx`; `docs/working/projects.md`, *A table's Telemetry*): its signal,
+  services, filter, columns and their masking, and how long its rows are kept.
+
 - `by_hand: false` of `collection.ensure` (kept like `beside`; `studio::shown`; `true` is stored
   as nothing said) marks a table whose rows are written by what keeps it (a row per command run,
   simulation scenario, deploy). Board, library and mockups are refused it.

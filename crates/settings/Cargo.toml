@@ -19,6 +19,7 @@ behaviour = { workspace = true }
 brand = { workspace = true }
 runner = { workspace = true }
 hosting = { workspace = true }
+received = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 serde = { workspace = true }

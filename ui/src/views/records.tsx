@@ -49,6 +49,8 @@ import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { worn } from '../clock.ts';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
+import { TableTelemetry, telemetryHint, useTelemetryTables } from './tabletelemetry.tsx';
+import { byHand } from '../byhand.ts';
 import { Trail } from './sametab.tsx';
 import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
@@ -440,8 +442,14 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
   };
   // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
   const every = counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined;
+  // A table its pipeline fills from telemetry has a Telemetry part in its gear: what it keeps (card 1206).
+  const telemetry = useTelemetryTables(project, !byHand(table));
+  const telemetered = telemetry?.tables.find((one) => one.set && one.table === name) ?? null;
   // What the table has of its own to be done with it, first among its settings in its Details.
-  const own = () => tableLines(project, name);
+  const own = () => [
+    ...(telemetered ? [{ label: 'Telemetry', mark: signs.pipeline(), hint: telemetryHint(telemetered), opens: 'telemetry', act: () => tools.show('telemetry') }] : []),
+    ...tableLines(project, name),
+  ];
   // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
     <TableWith
@@ -455,6 +463,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
           counted={counted}
           chart={() => <RowsChart views={views} rows={rows} what={what} say={thingCalled(views.heads.fields, named, people)} people={people} />}
           details={{ tab: { kind: 'table', project, name }, table, rows, what, every, own }}
+          parts={telemetered ? { telemetry: () => <TableTelemetry project={project} table={telemetered} /> } : undefined}
         />
       )}
     >

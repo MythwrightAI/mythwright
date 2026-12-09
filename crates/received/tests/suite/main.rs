@@ -2,6 +2,7 @@
 //! against the pinned release under `proto/` (`pinned`): every request is
 //! encoded by the numbers its `.proto` files give.
 
+mod attributed;
 mod captured;
 mod logs;
 mod metrics;

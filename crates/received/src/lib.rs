@@ -44,7 +44,7 @@ mod value;
 pub mod way;
 mod wire;
 
-pub use items::{kind_of, severity_name, severity_of_text, status_of};
+pub use items::{MOST_ATTRIBUTES, keys_of, kind_of, severity_name, severity_of_text, status_of};
 pub use redact::Redaction;
 pub use value::{CUT, DEEPEST, double, hex};
 

@@ -265,6 +265,20 @@ impl Counts {
     }
 }
 
+/// The keyed hash a text is kept as with `key`, as a project's redaction hashes an attribute's text (card 1206, T6: what
+/// a table keeps hashed is the same hash of the same value).
+pub fn hashed(key: &[u8], text: &str) -> String {
+    hashed_any(key, &Any::Str(text.to_string()))
+}
+
+fn hashed_any(key: &[u8], value: &Any) -> String {
+    let mut writer = Writer::new(usize::MAX, usize::MAX);
+    writer.any(value);
+    let mut keyed = Hmac::<Sha256>::new_from_slice(key).expect("HMAC takes a key of any length");
+    keyed.update(writer.out.as_bytes());
+    format!("{HASHED}{}", hex(&keyed.finalize().into_bytes()[..8]))
+}
+
 /// One request's redaction: the project's rules, its secrets and its key, and what was done so far.
 pub struct Redaction {
     rules: Rules,
@@ -314,11 +328,7 @@ impl Redaction {
 
     /// The keyed hash `value` is kept as: [`HASHED`] and 16 hex digits of an HMAC-SHA-256 of its written form.
     pub fn hash(&self, value: &Any) -> String {
-        let mut writer = Writer::new(usize::MAX, usize::MAX);
-        writer.any(value);
-        let mut keyed = Hmac::<Sha256>::new_from_slice(&self.key).expect("HMAC takes a key of any length");
-        keyed.update(writer.out.as_bytes());
-        format!("{HASHED}{}", hex(&keyed.finalize().into_bytes()[..8]))
+        hashed_any(&self.key, value)
     }
 
     /// A value with every text in it masked.
@@ -430,6 +440,7 @@ impl Sink for Redacting<'_> {
         if let Some(body) = log.body.as_mut() {
             self.redaction.any(body);
         }
+        self.redaction.attrs(&mut log.attrs);
         self.inner.log(log);
     }
 }

@@ -103,7 +103,8 @@ impl Handles {
             let (sender, mut said) = tokio::sync::mpsc::channel::<Vec<Value>>(4);
             let (owner, secrets, rules) = (project.to_string(), self.secrets.clone(), rules.clone());
             let captures = captures.clone();
-            let level = setting.level;
+            let level =
+                settings::Fills::new(&self.studio, &self.engine).logs_floor(project, setting.level).await?;
             let reading = tokio::task::spawn_blocking(move || -> Result<(u64, u64)> {
                 let mut redaction = hosting::secrets::redaction(secrets.as_ref(), &owner, &rules)?;
                 let limits = Limits::default();
