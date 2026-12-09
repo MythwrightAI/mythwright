@@ -689,6 +689,7 @@ page events/theme.withdrawn.md
 page events/topic.answered.md
 page events/topic.blocks.kept.md
 page events/topic.closed.md
+page events/topic.decided.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
 page events/topic.followed.md

@@ -81,7 +81,7 @@ export interface Line {
   /** `following`: something else followed changed, said in words of its own, or a digest of what did (`why` `digest`). */
   /** `notice`: news said from an event, in words of its own (`says`), on the bell (`noticed.ts`). */
   /** `given`: a card given to an external agent, in words of its own (`says`); only an agent's box has one. */
-  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given';
+  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided';
   /** What it is about: for somebody named, the message. */
   about: string;
   /** What opens it: a channel's id, or for what a blueprint told the id it said. */

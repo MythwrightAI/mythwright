@@ -7,7 +7,7 @@ import type { BoxLanguage } from '../boxes.ts';
 import type { Offered } from '../layoutoffered.ts';
 
 export interface Block {
-  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'todo' | 'quote' | 'code' | 'divider' | 'picture' | 'bookmark' | 'offered' | BoxLanguage;
+  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'todo' | 'quote' | 'code' | 'divider' | 'picture' | 'bookmark' | 'decide' | 'offered' | BoxLanguage;
   label: string;
   hint: string;
   /** Other words someone might type for it. */
@@ -31,6 +31,8 @@ export const BLOCKS: Block[] = [
   { id: 'quote', label: 'Quote', hint: 'Someone else\'s words', also: 'blockquote cite' },
   { id: 'code', label: 'Code', hint: 'Kept exactly as typed', also: 'pre snippet monospace' },
   { id: 'divider', label: 'Divider', hint: 'A line between parts', also: 'rule hr line separator' },
+  // A question's choices, answered where it is written, under the words above it (`decide.ts`, card 1237).
+  { id: 'decide', label: 'Choices to decide', hint: 'Yes or no, answered on the page', also: 'decide question choice vote poll yes no' },
   // Offered only where the document takes pictures (a topic's): it asks for a file and puts it in.
   { id: 'picture', label: 'Picture or page', hint: 'A picture, a diagram as SVG, or a page', also: 'image figure diagram svg view attach file' },
   // Offered only where the document may ask the factory for a page (card 1217): it asks for an address and makes it a card.

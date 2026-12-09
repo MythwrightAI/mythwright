@@ -18,6 +18,7 @@ import { EditorState, Plugin, PluginKey, Selection, TextSelection } from 'prosem
 import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
+import { DECIDE, STARTER as DECIDE_STARTER } from '../decide.ts';
 import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
 import type { Offered } from '../layoutoffered.ts';
 import { pageLinks } from './linked.ts';
@@ -95,6 +96,15 @@ function turnInto(block: Block['id']): Command {
         const starter = STARTERS[block];
         const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: block }, schema.text(starter)));
         dispatch?.(tr.setSelection(Selection.near(tr.doc.resolve($from.before() + 1 + starter.length))).scrollIntoView());
+        return true;
+      };
+    case 'decide':
+      // The question is the line above it: the block is put in after the line it was asked on, its choices chosen to be written over.
+      return (state, dispatch) => {
+        const { $from } = state.selection;
+        const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: DECIDE }, schema.text(DECIDE_STARTER)));
+        const start = $from.before() + 1;
+        dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + DECIDE_STARTER.length)).scrollIntoView());
         return true;
       };
     case 'divider':

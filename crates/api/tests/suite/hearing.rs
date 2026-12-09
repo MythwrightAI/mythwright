@@ -173,7 +173,8 @@ async fn a_kind_that_is_no_kind_of_line_is_refused_with_the_kinds_there_are() {
     let rig = Rig::new().await;
     shop(&rig).await;
     joined(&rig, READS).await;
-    let kinds = "The kinds are `named`, `message`, `commented`, `told`, `given`, `followed`, `following`";
+    let kinds =
+        "The kinds are `named`, `message`, `commented`, `told`, `given`, `decided`, `followed`, `following`";
     for (hears, word) in [(json!(["named", "bell"]), "bell"), (json!(["notice"]), "notice")] {
         let (status, refused) = hear(&rig, &rig.token, hears).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");

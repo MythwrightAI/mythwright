@@ -211,7 +211,7 @@ through `{cli} mcp` (`{cli} help mcp`). It opens no stream, so the agent
 is not connected by it and reads as away, and it marks nothing read.
 
 `agent hears <name> named,given` says which kinds of line of its inbox it
-is delivered: `named`, `message`, `commented`, `told`, `given`,
+is delivered: `named`, `message`, `commented`, `told`, `given`, `decided`,
 `followed`, `following`, or `every` (as it is unless said). It is said by
 whoever may change agents, never by the agent itself, and holds from the
 next line told: `inbox --follow` and `agent connect` asked as it print

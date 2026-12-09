@@ -995,7 +995,7 @@ external agent is in a kept channel as a person is.
 - **Which kinds of line it is delivered** (`hears`, card 1155, E3 of
   `docs/design/external-agents.md`): a column of its slot (`slots.hears`, the
   `agents` step 28), a JSON list of the inbox's kinds an agent can be told
-  (`slotted::hears::KINDS`: `named`, `message`, `commented`, `told`, `given`,
+  (`slotted::hears::KINDS`: `named`, `message`, `commented`, `told`, `given`, `decided`,
   `followed`, `following`; not `notice`), none being every kind, which is what
   a slot from before reads. It is the row's alone: set by `PATCH
   /api/agents/<name>` with `hears` (`Agents::hear`, `mw agent hears <name>
