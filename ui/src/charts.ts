@@ -391,15 +391,23 @@ function placesOf(x: Column, byValue: boolean): number[] {
   return rows.filter((row) => at[row] !== null && at[row] !== undefined).sort((a, b) => at[a]! - at[b]!);
 }
 
+/** Words in one order wherever they are read: by a collation of no reader's language, numbers by their value (`t2` before `t10`), then by their characters. */
+const WORDS = new Intl.Collator('en', { numeric: true });
+const byWords = (a: string, b: string) => WORDS.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
+
 /**
  * The values of a column a chart's points are coloured by, each a series: in the order its table declares them, then
- * as they come, those no row says left out. Past `MOST_COLOURS` the last of them is Other, for the rest (`other`).
- * `of` is which of `names` a row is. Only the rows drawn (`rows`, every one where not said) have their values named.
+ * the rest in the order of their words, what says nothing last, those no row says left out. A value's place, and so its
+ * colour and its shape, is the same however the rows came (card 1198: a line per service swapped colours from one look
+ * to the next, as the newest row did). Past `MOST_COLOURS` the last of them is Other, for the rest (`other`). `of` is
+ * which of `names` a row is. Only the rows drawn (`rows`, every one where not said) have their values named.
  */
 export function tonesOf(column: Column, rows: number[] = column.texts.map((_, row) => row)): { names: string[]; other: boolean; of: (row: number) => number } {
   const said = (row: number) => (blank(column.texts[row] ?? '') ? '' : column.texts[row]!);
-  const all: string[] = [...(column.order ?? [])].filter((one) => rows.some((row) => said(row) === one));
-  for (const text of rows.map(said)) if (!all.includes(text)) all.push(text);
+  const present = new Set(rows.map(said));
+  const declared = [...new Set(column.order ?? [])].filter((one) => present.has(one));
+  const rest = [...present].filter((one) => one !== '' && !declared.includes(one)).sort(byWords);
+  const all = [...declared, ...rest, ...(present.has('') && !declared.includes('') ? [''] : [])];
   const other = all.length > MOST_COLOURS;
   const named = other ? all.slice(0, MOST_COLOURS - 1) : all;
   const names = [...named.map((one) => one || '(none)'), ...(other ? ['Other'] : [])];
