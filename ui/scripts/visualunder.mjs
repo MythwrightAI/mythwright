@@ -8,7 +8,7 @@
 // Ada makes a project (Shop) with the environments dev and prod, whose
 // tutor is the stand-in, and an article in it. Words chosen and Simulate
 // pressed, the drawer opens at Visual asking for the environment; prod
-// chosen and Make it pressed, the visual is made and plays, and its
+// chosen and Create pressed, the visual is made and plays, and its
 // blueprint ran under prod; WIDTH=390 plays it at a phone's width. With BEFORE=1 it only pictures what a program
 // from before the card showed (the daemon's refusal), and checks nothing.
 // No agent's real program is run.
@@ -153,14 +153,14 @@ try {
     await shown(under, 'the drawer asking which environment it is made under');
     expect('the question naming the project', ((await under.textContent()) ?? '').includes('shop runs everything under one of its environments'));
     expect('nothing asked yet', (await visualsNow()).length === 0);
-    expect('Make it closed until one is chosen', await under.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+    expect('Create closed until one is chosen', await under.getByRole('button', { name: 'Create', exact: true }).isDisabled());
     const wrong = await pageCrowded(page, '.topic-page');
     expect(`nothing of the page over anything else: ${wrong.join('; ')}`, wrong.length === 0);
     await pictured(page, 'asked');
 
     // ── Chosen, made under it ─────────────────────────────────────────────
     await under.getByRole('combobox', { name: 'Environment' }).selectOption('prod');
-    await under.getByRole('button', { name: 'Make it', exact: true }).click();
+    await under.getByRole('button', { name: 'Create', exact: true }).click();
     await shown(page.locator('.visual-pane[data-status="made"] .visual-stage iframe'), 'the visual made and playing', 30000);
     await until('one visual kept, made', async () => {
       const now = await visualsNow();

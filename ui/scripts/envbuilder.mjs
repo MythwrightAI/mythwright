@@ -141,8 +141,8 @@ try {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await form.locator('[data-field="command"]').waitFor();
-  const make = form.getByRole('button', { name: 'Make it', exact: true });
-  expect('Make it closed until its command is said', await make.isDisabled());
+  const make = form.getByRole('button', { name: 'Create', exact: true });
+  expect('Create closed until its command is said', await make.isDisabled());
   await form.getByText('Command is needed.').waitFor();
   await page.keyboard.press('Tab');
   await page.keyboard.type(`"${standin}" has hello.txt say "built %BRANCH%"`);
@@ -193,7 +193,7 @@ try {
   await shape('site').check();
   await form.locator('[data-field="folder"] input').fill('.');
   await form.locator('[data-field="name"] input').fill('site');
-  await form.getByRole('button', { name: 'Make it', exact: true }).click();
+  await form.getByRole('button', { name: 'Create', exact: true }).click();
   await form.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('.envs-builder-pick')?.value === 'site');
   await said.filter({ hasText: /runs site: Serves `\.` as plain files\.$/ }).waitFor();

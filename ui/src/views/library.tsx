@@ -327,7 +327,7 @@ function NewDocument({ project, library, canPlace, onClose }: { project: string;
             Cancel
           </button>
           <button class="primary" disabled={!place || busy}>
-            {busy ? 'Making it' : 'Make it'}
+            {busy ? 'Creating…' : 'Create'}
           </button>
         </div>
       </form>

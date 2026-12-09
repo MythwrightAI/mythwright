@@ -131,7 +131,7 @@ export function FirstEnvironment() {
                 Cancel
               </button>
               <button class="primary" type="submit" disabled={name === '' || !!wrong}>
-                Make it and open its secrets
+                Create and open its secrets
               </button>
             </div>
           </>

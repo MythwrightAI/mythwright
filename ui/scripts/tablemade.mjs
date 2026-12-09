@@ -7,7 +7,7 @@
 // Insights folder made from a terminal. On Ada's page: New… on Shop's row
 // opening Folder… and Table… beside it; Table… a dialog with the caret in
 // the name, a name the project has a table of (the board, the notes)
-// refused before anything is asked with Make it closed, and a table made
+// refused before anything is asked with Create closed, and a table made
 // as a table with nothing asked of how it is laid out (card 1087), opened as a tab called what it was called, listed among
 // what nobody placed in Shop, in the usual order, on a second page of Ada's that is never read
 // again; the same from Insights's line, the table put in Insights on both
@@ -170,7 +170,7 @@ try {
     return (await beside(page).locator(':scope > button .truncate').allTextContents()).map((one) => one.trim());
   };
   const dialog = (page) => page.locator('.modal');
-  const makeIt = (page) => dialog(page).getByRole('button', { name: 'Make it', exact: true });
+  const makeIt = (page) => dialog(page).getByRole('button', { name: 'Create', exact: true });
   /** The dialog Table… opens, from the line whose menu is called `label`. */
   const tableOn = async (page, label, shot) => {
     const offered = await newOn(page, label, shot && `${shot}-menu`);
@@ -193,7 +193,7 @@ try {
   const name = dialog(page).getByLabel('Table name');
   for (const taken of ['Board', 'notes']) {
     await name.fill(taken);
-    expect(`Make it closed for ${taken}`, await makeIt(page).isDisabled());
+    expect(`Create closed for ${taken}`, await makeIt(page).isDisabled());
     const says = await dialog(page).locator('#table-made-says').textContent();
     expect(`${taken} refused before anything is asked, got ${says}`, says.includes('has a table called') && says.includes('already'));
   }
@@ -231,7 +231,7 @@ try {
   await drawn(hers_, ['Insights/', 'Insights/Test runs', 'Board', 'Notes', 'Reading list'], 'Shop on her page, with no diary');
   await tableOn(hers_, 'More for Shop');
   await dialog(hers_).getByLabel('Table name').fill('Diary');
-  expect('Make it open for a name her page does not know', !(await makeIt(hers_).isDisabled()));
+  expect('Create open for a name her page does not know', !(await makeIt(hers_).isDisabled()));
   await makeIt(hers_).click();
   const refused = dialog(hers_).locator('[role="alert"]');
   await refused.waitFor();

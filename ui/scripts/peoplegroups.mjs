@@ -107,9 +107,9 @@ try {
   await part.getByRole('button', { name: 'New group', exact: true }).click();
   const named = part.getByLabel('What the new group is called');
   await named.fill('  ');
-  expect('Make it closed while the group is called nothing', await part.getByRole('button', { name: 'Make it' }).isDisabled());
+  expect('Create closed while the group is called nothing', await part.getByRole('button', { name: 'Create' }).isDisabled());
   await named.fill('Deploys');
-  await part.getByRole('button', { name: 'Make it' }).click();
+  await part.getByRole('button', { name: 'Create' }).click();
   // A group hands power on: the owner confirms it's them first, and is elevated for the rest (`elevated.mjs`).
   await confirmItsYou(page, { password: 'correct horse' });
   const line = part.locator('.group-line[data-group="Deploys"]');
@@ -119,7 +119,7 @@ try {
   await part.getByRole('button', { name: 'New group', exact: true }).click();
   await part.getByLabel('What the new group is called').fill('deploys');
   await part.getByText('There is a group called Deploys already.').waitFor();
-  expect('Make it closed for a name another group has', await part.getByRole('button', { name: 'Make it' }).isDisabled());
+  expect('Create closed for a name another group has', await part.getByRole('button', { name: 'Create' }).isDisabled());
   await part.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   // What its members may ask, by area: the environments' secrets given by the owner, who holds them.

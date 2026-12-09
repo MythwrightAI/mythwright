@@ -175,7 +175,7 @@ function AddEnvironment(props: { project: string; onClose: () => void; onMade: (
           Cancel
         </button>
         <button class="primary" type="submit" disabled={name === '' || !!wrong}>
-          Make it
+          Create
         </button>
       </div>
     </form>

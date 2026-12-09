@@ -2,7 +2,7 @@
 // (`envrun.tsx`): a picker of the project's blueprints that take a branch,
 // each by its name and what it says it does, and New…, which opens a small
 // builder under it: a shape chosen (a command, a service on a port, a
-// static site, a container image), its few fields, a name, and Make it,
+// static site, a container image), its few fields, a name, and Create,
 // which has the daemon write it as a blueprint of the project's own, load
 // it as any is loaded, and say it is this environment's builder. What is
 // worked out is `envbuilders.ts`.
@@ -138,7 +138,7 @@ export function NewBuilder({ project, environment, builders, onMade, onClose }: 
           Cancel
         </button>
         <button type="submit" disabled={wrong !== null || busy}>
-          {busy ? 'Making…' : 'Make it'}
+          {busy ? 'Creating…' : 'Create'}
         </button>
       </div>
     </form>

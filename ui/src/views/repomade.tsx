@@ -115,7 +115,7 @@ function Name({ made, project, folder, fold, onClose }: { made: Made; project: s
             Cancel
           </button>
           <button class="primary" type="submit" disabled={busy || !('path' in came)}>
-            {busy ? 'Making it' : made === 'file' ? 'Make the file' : 'Make the folder'}
+            {busy ? 'Creating…' : made === 'file' ? 'Create file' : 'Create folder'}
           </button>
         </div>
       </form>
