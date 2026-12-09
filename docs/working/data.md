@@ -913,6 +913,12 @@ table, pinned as `name@version`.
   `Collections::commented`), shown to agents, searched or kept in an inbox.
   Both rewrite the line in the write that says so, whatever ids a moved
   document's lines are kept under. No Trash: it cannot be given back.
+- **Reacted to** (`crates/topics/src/reacted.rs`, `mw react <record> <number> <emoji>`, card 1168, decision
+  0028). `Comments::react` puts an emoji on the line by whoever may read the record and may say something on it or
+  holds `react`, agents too, and takes theirs back: `data.reactions`, each emoji with who put it there in their
+  order, read, changed and written again in one write of the journal that keeps the line, under the record's turn,
+  saying `comment.reacted` (heard as a comment's change). A deleted comment takes none. The line a comment said a
+  moment ago is written first, as an edit's is. `reply_of` hands them with a page's replies.
 - `data.as_said` keeps, from the first change on, which agents the comment
   named and whether it told one to stop: what an edit says asks no agent and
   takes back no asking (`agents::carded::Comment`). A person an edit newly

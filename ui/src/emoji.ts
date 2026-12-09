@@ -1,8 +1,10 @@
 // The emoji a page's icon is chosen from beside the icons of the client's
-// set: a few hundred that are much used, each with the words it is found
-// by, in the order they are offered. Any other emoji is still a page's
-// icon where it is written (`mw page icon`, a row's field); these are
-// only what the picker offers.
+// set, and what is written in a message or a comment and reacted with
+// (`reactions.ts`, card 1168): a few hundred that are much used, each with
+// the words it is found by (the first its shortcode after `:`), in the
+// order they are offered. Written here, nothing fetched. Any other emoji
+// is still a page's icon, or a message's, where it is written (`mw page
+// icon`, a row's field, typed or pasted); these are only what is offered.
 //
 // Written here as text, one to a line: the emoji, then its words in
 // lowercase, a comma between them, the first of which is what it is called.
@@ -130,7 +132,7 @@ const WRITTEN = `
 🍵 tea,green tea,cup
 🍺 beer,drink,pub
 🍷 wine,drink,glass
-🎉 party popper,celebrate,party,launch
+🎉 party popper,tada,celebrate,party,launch
 🎊 confetti,celebrate
 🎁 gift,present,birthday
 🎈 balloon,party,birthday
@@ -228,11 +230,11 @@ const WRITTEN = `
 👤 bust,person,user,profile
 👥 busts,people,team,users,group
 👋 waving hand,hello,welcome,hi
-👍 thumbs up,yes,ok,approve,like
-👎 thumbs down,no,dislike
+👍 thumbs up,+1,yes,ok,approve,like,agreed
+👎 thumbs down,-1,no,dislike
 👏 clapping,applause,well done
 🙌 raising hands,celebrate,hooray
-🙏 folded hands,please,thanks
+🙏 folded hands,pray,please,thanks
 🤝 handshake,deal,agreement,partner
 💪 flexed biceps,strong,strength
 ✋ raised hand,stop,wait
@@ -264,6 +266,27 @@ const WRITTEN = `
 😡 pouting face,angry,mad
 😱 screaming face,fear,shock
 🥳 partying face,party,celebrate
+😆 laughing,grinning squinting,funny
+🤣 rolling on the floor laughing,rofl,lol,funny
+😅 grinning sweat,phew,relief,nervous
+🙃 upside down face,silly,irony
+😇 smiling halo,innocent,angel
+🥰 smiling hearts,love,adore
+😘 blowing a kiss,kiss,love
+😮 open mouth,surprised,wow,oh
+😕 confused face,confused,unsure
+🙁 frowning face,sad,unhappy
+😭 loudly crying,sob,sad
+😬 grimacing,awkward,eek
+🤗 hugging face,hug,thanks
+🤷 shrug,dunno,whatever
+🤦 facepalm,doh,oops
+👌 ok hand,ok,perfect,fine
+✌️ victory hand,peace,victory
+🤞 crossed fingers,luck,hope
+👆 pointing up,this,above
+👉 pointing right,next,look
+🙈 see no evil,oops,embarrassed
 🤖 robot,bot,agent,automation,ai
 👾 alien monster,game,space invader
 👻 ghost,spooky

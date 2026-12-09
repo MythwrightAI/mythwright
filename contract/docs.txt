@@ -118,6 +118,7 @@ page actions/keep.md
 page actions/library.export.md
 page actions/log.md
 page actions/measure.md
+page actions/message.react.md
 page actions/noop.md
 page actions/outline.put.md
 page actions/page.make.md
@@ -306,6 +307,8 @@ page commands/processes.md
 page commands/profile.md
 page commands/profiles.md
 page commands/project.md
+page commands/react.md
+page commands/reactions.md
 page commands/read.md
 page commands/record.md
 page commands/register.md
@@ -334,6 +337,7 @@ page commands/trash.md
 page commands/tree.md
 page commands/type.md
 page commands/unfollow.md
+page commands/unreact.md
 page commands/unsave.md
 page commands/up.md
 page commands/version.md
@@ -422,6 +426,7 @@ page events/channel.managers.md
 page events/channel.message.md
 page events/channel.pins.md
 page events/channel.placed.md
+page events/channel.reaction.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md
@@ -449,6 +454,7 @@ page events/collection.viewed.md
 page events/collection.views.md
 page events/comment.deleted.md
 page events/comment.edited.md
+page events/comment.reacted.md
 page events/comment.redacted.md
 page events/comment.settled.md
 page events/design.live.here.md
@@ -795,6 +801,7 @@ page help/profile.md
 page help/project.md
 page help/query.md
 page help/queue.md
+page help/react.md
 page help/record.md
 page help/register.md
 page help/releases.md

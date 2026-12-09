@@ -1,0 +1,31 @@
+/* Emoji in what is written, and reactions on it (card 1168, `views/reactions.tsx`, `views/emojipicker.tsx`). */
+
+/* Under a message or a comment: each emoji with how many, a pill each, the reader's own outlined in the accent's
+   soft colour; Add reaction after them, a face, shown as faintly as the message's own actions until pointed at. */
+.reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 2px; }
+.reactions.none { margin: 0; }
+.reaction { display: inline-flex; align-items: center; gap: 4px; height: calc(24px * var(--tall)); min-width: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: calc(999px * var(--round)); background: var(--bg2); color: var(--dim); font-size: calc(12.5px * var(--size)); line-height: 1; }
+.reaction:hover { border-color: var(--line-strong); color: var(--text); }
+.reaction.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.reaction-emoji { font-size: calc(15px * var(--size)); }
+.reaction-count { font-variant-numeric: tabular-nums; }
+.reactions .reaction-add { width: calc(26px * var(--tall)); height: calc(24px * var(--tall)); padding: 0; border-radius: calc(999px * var(--round)); color: var(--faint); justify-content: center; }
+.reactions .reaction-add:hover, .reactions .reaction-add[aria-expanded="true"] { color: var(--text); background: var(--bg3); }
+/* A message's own Add reaction stays shown while its picker is open, though the pointer has gone to the picker. */
+.message-actions:has(.emoji-open[aria-expanded="true"]) { visibility: visible; }
+
+/* In a box something is said on a record in, the face that puts an emoji in sits at its lower right, over the box's
+   own room for it. */
+.tagbox > textarea { padding-right: 30px; }
+.tagbox > .tagbox-emoji { position: absolute; right: 3px; bottom: 3px; width: 24px; height: 24px; padding: 0; color: var(--faint); justify-content: center; }
+.tagbox > .tagbox-emoji:hover, .tagbox > .tagbox-emoji[aria-expanded="true"] { color: var(--text); }
+
+/* An emoji offered for a shortcode after `:`: the emoji, then its `:name:`. */
+.emoji-offered { flex: none; width: 20px; font-size: calc(17px * var(--size)); line-height: 1.2; text-align: center; }
+
+@media (pointer: coarse) {
+  .reaction { height: 32px; padding: 0 10px; }
+  .reactions .reaction-add { width: 36px; height: 32px; }
+  .tagbox > .tagbox-emoji { width: 36px; height: 36px; }
+  .tagbox > textarea { padding-right: 40px; }
+}

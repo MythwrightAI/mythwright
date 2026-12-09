@@ -38,6 +38,7 @@ pub mod noticed;
 pub mod pinned;
 pub mod profiled;
 pub mod ran;
+pub mod reacted;
 pub mod shown;
 pub mod signins;
 pub mod topics;

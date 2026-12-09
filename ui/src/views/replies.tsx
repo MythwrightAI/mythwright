@@ -31,6 +31,7 @@ import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '.
 import { isFolded, sawOpen, turnFold } from '../threadfoldkept.ts';
 import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+import { CommentReactions } from './reactions.tsx';
 
 /** A box a reply is written in, under what it answers (`parent`), or for a new chain of the topic's own. */
 /** `asked` counts the times it was asked for by name (Comment on the page's tools): each time, it takes the keyboard. */
@@ -225,6 +226,7 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
           </Clamped>
         </ChangedWords>
         <footer class="topic-reply-acts">
+          <CommentReactions record={props.topic} seq={reply.seq} reactions={reply.reactions} adds={!of.deleted} then={props.onChanged} />
           {props.mayReply && (
             <button type="button" class="ghost" aria-expanded={props.open === reply.seq} onClick={() => props.setOpen(props.open === reply.seq ? null : reply.seq)}>
               Reply

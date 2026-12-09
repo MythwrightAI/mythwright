@@ -167,6 +167,9 @@ pub struct Message {
     /// taken off (`crate::unattached`): the message goes on saying so.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub removed: Vec<crate::unattached::Removed>,
+    /// The emoji put on it, each with who put it there (`crate::reacted`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub reactions: Vec<crate::reacted::Reaction>,
     /// For one a behaviour's step said: which, and in which run. The name
     /// on it is the bot's it was said as; this is what was speaking.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -622,6 +625,7 @@ impl Channels {
             transaction.execute("DELETE FROM channel_docs WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_pins WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM saved_messages WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM message_reactions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;
@@ -642,6 +646,7 @@ impl Channels {
         self.discussed.forget(&channel.id);
         let attachments = self.attachments.forget_channel(&channel.id).await?;
         self.journal.forget_in_every("channel.message", "channel", &channel.id).await?;
+        self.journal.forget_in_every("channel.reaction", "channel", &channel.id).await?;
         let data = json!({
             "channel": channel.id,
             "name": channel.name,

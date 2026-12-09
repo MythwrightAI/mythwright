@@ -43,12 +43,13 @@ use kernel::principal::MEMBER;
 /// What a channel is in the Trash: each table that holds something of
 /// one, with the column that says which channel, in the order its rows
 /// are taken out and written again.
-const HELD: [(&str, &str); 10] = [
+const HELD: [(&str, &str); 11] = [
     ("channels", "id"),
     ("channel_members", "channel"),
     ("channel_docs", "channel"),
     ("channel_pins", "channel"),
     ("saved_messages", "channel"),
+    ("message_reactions", "channel"),
     ("discussing", "channel"),
     ("discussions", "channel"),
     ("messages", "channel"),
@@ -240,6 +241,7 @@ impl Channels {
             }
         }
         self.journal.forget_in_every("channel.message", "channel", &channel.id).await?;
+        self.journal.forget_in_every("channel.reaction", "channel", &channel.id).await?;
         Ok((channel, entry))
     }
 
@@ -327,6 +329,7 @@ impl Channels {
             let _ = std::fs::remove_file(self.attachments.path(&id));
         }
         self.journal.forget_in_every("channel.message", "channel", &entry.thing).await?;
+        self.journal.forget_in_every("channel.reaction", "channel", &entry.thing).await?;
         Ok(())
     }
 

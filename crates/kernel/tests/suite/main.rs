@@ -14,6 +14,7 @@ mod columns;
 mod contents;
 mod cookie;
 mod credential;
+mod emoji;
 mod experiments;
 mod flags;
 mod following;

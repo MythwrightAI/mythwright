@@ -335,13 +335,29 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 ## A message's actions, and the keys of messages
 
 - What can be done with a message is one component (`MessageActs` in `views/marked.tsx`): Reply in thread (where
-  nothing is said under it yet), Save (a bookmark, filled while saved; `inbox.md`, *Saved messages*) and, for
+  nothing is said under it yet), Add reaction (card 1168), Save (a bookmark, filled while saved; `inbox.md`, *Saved messages*) and, for
   whoever manages the channel, Pin to the channel (filled while pinned). Shown while the message is pointed at or
   has the keyboard; on a phone once it is touched (`picked`), a finger's size. In a thread they are there too.
 - A channel's and a thread's messages are worked by keys (`ui/src/messagekeys.ts`, the `message` context, kept by
   the daemon in `people::keymap::CONTEXTS`): Tab comes to the newest message (the one row with `tabIndex` 0), j, k
   and the arrows go between them, Home and End (g g, G) to either end, r replies in its thread, s saves, p pins,
   each a command of the registry (`message.*`), rebound in System › Hotkeys.
+
+## Reactions and emoji (card 1168)
+
+- An emoji is written as the characters themselves, from the picker on the composer's bar (`EmojiButton`,
+  `views/emojipicker.tsx`: found by the words of `ui/src/emoji.ts`, the reader's recent first, kept in the browser)
+  or after `:` as a shortcode offered as it is typed, the first of an emoji's words with `_` for its spaces
+  (`:thumbs_up:`), closed with its colon made the emoji at once (`ui/src/reactions.ts`, `views/composer.tsx`, which
+  came out of `views/channel.tsx` at its ceiling). A record's and a page's comment box (`TagBox`) offers the same.
+- A reaction is one emoji put on a message by whoever may read it and holds `channels:write` or `react`, a row of
+  `message_reactions` (`talk::reacted`, decision 0028), read with the message (`Message::reactions`, each emoji
+  with who put it there in their order) and said in its write as `channel.reaction`, heard as the message is.
+  Under the message a pill each emoji with its count, pressed where the reader's is there, naming who reacted where
+  pointed at; a press puts the reader's on or takes it back; Add reaction is among the message's actions and after
+  its pills. A message holds 20 emoji at most; one of an archived channel takes none. It goes into the Trash with
+  its channel, and its events are forgotten with the channel's messages. `mw react <message> <emoji>`, `unreact`,
+  `reactions`, and `mw read` shows them after each message.
 
 ## The Channel tab of the Tools panel
 

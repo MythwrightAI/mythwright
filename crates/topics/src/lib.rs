@@ -49,6 +49,7 @@ mod picked;
 mod placed;
 mod placing;
 pub mod printed;
+pub mod reacted;
 mod revised;
 pub mod rowlinked;
 mod rowpage;
@@ -118,6 +119,7 @@ fn reply_of(line: &studio::history::Line) -> Value {
         "resolved": line.data.get(studio::records::RESOLVED),
         "changes": line.data.get(comments::CHANGES),
         "deleted": line.data.get(comments::GONE),
+        "reactions": line.data.get(reacted::REACTIONS),
     })
 }
 

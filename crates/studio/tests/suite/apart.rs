@@ -29,7 +29,7 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // So is what a channel keeps to hand, and the tabs it pins.
         "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // And what somebody saved of what was said there.
-        "saved_messages" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        "saved_messages" | "message_reactions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // A line of somebody's inbox they saved, by the line.
         "saved_lines" => "kept.line",
         // Which tellings raised a line, by the line.

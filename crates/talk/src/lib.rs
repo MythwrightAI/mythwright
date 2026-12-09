@@ -53,6 +53,7 @@ pub mod noticing;
 pub mod pins;
 mod posted;
 mod raised;
+pub mod reacted;
 mod reading;
 pub mod renamed;
 pub mod said;
