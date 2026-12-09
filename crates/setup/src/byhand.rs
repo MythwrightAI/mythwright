@@ -56,6 +56,13 @@ pub async fn add(
     let name = kernel::text::slug(&spec.name);
     let existing = agents.find(&name).await?;
     if spec.adapter.as_deref() == Some(EXTERNAL) || existing.as_ref().is_some_and(Slot::external) {
+        if more.contains_key("activates") {
+            return Err(Error::invalid(format!(
+                "`{name}` is an external agent, which this factory does not start, so it activates nothing here: \
+                 it shows what it took and is at work on with its own reactions (`{} react`)",
+                brand::CLI
+            )));
+        }
         return agents.ensure(spec, who).await;
     }
     agents.may_ensure(spec.clone(), who, false).await?;
@@ -65,7 +72,14 @@ pub async fn add(
         who.require("elevated:grant")?;
     }
     let brought = agents.brought_by(&name, engine).await?;
-    if let Brought::By(_) = brought {
+    if let Brought::By(by) = &brought {
+        if more.contains_key("activates") {
+            return Err(Error::invalid(format!(
+                "`{name}` is brought up by `{}`, which says what it activates: an agent of a fleet is changed in \
+                 its row, in `activates` of its project's `agents` table",
+                by.key
+            )));
+        }
         return agents.ensure(spec, who).await;
     }
     may_apply(who)?;
@@ -83,6 +97,10 @@ pub async fn add(
             existing.as_ref().filter(|slot| slot.project == project).map(|slot| slot.environment.clone())
         })
         .unwrap_or_default();
+    // What it is to activate, refused before anything is applied (card 1204).
+    if let Some(said) = more.get("activates") {
+        agents::reacting::may_activate(engine, project.as_deref(), Some(said)).await?;
+    }
     let mut params = base(&brought, existing.as_ref());
     params.extend(said(&spec));
     params.extend(more);

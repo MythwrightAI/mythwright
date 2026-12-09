@@ -720,7 +720,7 @@ export const api = {
   removeItem: (item: string) => call<unknown>('DELETE', `/board/items/${id(item)}`),
 
   agents: () =>
-    call<{ agents: Slot[]; adapters: string[]; default_adapter: string; providers: Provider[]; permissions?: PermissionMode[] }>('GET', '/agents'),
+    call<{ agents: Slot[]; adapters: string[]; default_adapter: string; providers: Provider[]; permissions?: PermissionMode[]; activates_usual?: import('./activated.ts').Usual[] }>('GET', '/agents'),
   /** Says what an agent holds, whole, and nothing else of it: one that is stopped stays stopped. */
   giveAgent: (name: string, scopes: string[]) => call<Slot>('PATCH', `/agents/${id(name)}`, { scopes }),
   /** A document as the page it would be published as. Its text is sent, so the preview is of what is in the editor, saved or not. */

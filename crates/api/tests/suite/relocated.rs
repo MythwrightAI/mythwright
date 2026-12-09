@@ -58,6 +58,14 @@ async fn agent(rig: &Rig, name: &str) -> Value {
 fn rest(agent: &Value) -> serde_json::Map<String, Value> {
     let mut agent = agent.as_object().unwrap().clone();
     agent.retain(|name, _| !["project", "updated", "instance"].contains(&name.as_str()));
+    // What it activates, by name: each runs under that text, and is begun again with it where it is applied.
+    if let Some(activates) = agent.get_mut("activates") {
+        activates["running"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .for_each(|one| one["instance"] = Value::Null);
+    }
     agent
 }
 

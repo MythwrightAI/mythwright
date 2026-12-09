@@ -34,6 +34,7 @@ import { workspaces } from '../spaces.ts';
 import { listed } from '../workspaces.ts';
 import { ProgramFields, WhereFields, modeOf } from './addagent.tsx';
 import { ParamField } from './applying.tsx';
+import { ActivatesAbout } from './activates.tsx';
 import { HoldsTable } from './holds.tsx';
 import { One } from './records.tsx';
 import { useKept } from './returned.tsx';
@@ -213,6 +214,9 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
           <option value="hand_on">Hand what waits to another agent of its role</option>
         </select>
       </label>
+      <h3>What it activates</h3>
+      <Lines quiet={!!all} label="The blueprints it activates beyond the hard rules, a line each" value={form.activates} closed={all} onChange={(activates) => write({ ...form, activates })} />
+      <ActivatesAbout activates={slot.activates} />
       <h3>Where it works</h3>
       <WhereFields
         project={form.project}
@@ -332,6 +336,9 @@ function InItsRow({ slot, setup, closed }: { slot: Listed; setup: Extract<Setup,
   };
   return (
     <>
+      {/* What its row's `activates` means, and what runs for it, over the row that says it. */}
+      <h3>What it activates</h3>
+      <ActivatesAbout activates={slot.activates} />
       {row === null ? (
         <p class="faint">Reading its row</p>
       ) : row === 'gone' ? (

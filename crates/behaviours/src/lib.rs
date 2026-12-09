@@ -175,6 +175,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/log-feed", "3"),
     ("std/runs-kept", "1"),
     ("std/runs-kept", "2"),
+    ("std/agent-reactions", "1"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.

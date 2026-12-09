@@ -43,6 +43,7 @@ import type { Heard } from './resaved.ts';
 import { changesUse, usesOf } from './uses.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
+import { activatesUsual } from './activated.ts';
 import { letTokensGo } from './trysent.ts';
 import type { Uses } from './uses.ts';
 import { tasksOf } from './planbar.ts';
@@ -702,6 +703,7 @@ export async function refreshAgents(): Promise<void> {
   adapters.value = { names: answer.adapters, fallback: answer.default_adapter };
   providers.value = answer.providers ?? [];
   permissionModes.value = answer.permissions ?? [];
+  activatesUsual.value = answer.activates_usual ?? [];
 }
 
 // ---- staying current ---------------------------------------------------------

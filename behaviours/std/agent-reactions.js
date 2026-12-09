@@ -18,10 +18,16 @@
 // A turn taken up by a daemon started again is said to begin again, and
 // its ⏳ put again (which changes nothing where it is there); its end is
 // heard whenever it comes, before or after a stop, so the ⏳ goes then.
+//
+// A turn still waiting for an agent that is stopped and hands what waits
+// on (`hand_on`) is handed to another of its role: that one's 👍 is put
+// there in place of the first's, which is taken off (version 2, card
+// 1204). It is heard by the agent that takes the turn: the first was
+// stopped, and may hear nothing more.
 
 var meta = {
   name: "std/agent-reactions",
-  version: 1,
+  version: 2,
   description: "Marks what an agent was asked with its own reactions: 👍 as it takes it, ⏳ while it is at work on it.",
   takes: [
     { name: "slot", kind: "text", sentence: "The agent whose turns these are, by its name." },
@@ -43,6 +49,7 @@ var meta = {
     { name: "taken", on: "agent.turn.queued", scope: "fleet", where: { slot: "${params.slot}" } },
     { name: "working", on: "agent.turn.started", scope: "fleet", where: { slot: "${params.slot}" } },
     { name: "done", on: "agent.turn.finished", scope: "fleet", where: { slot: "${params.slot}" } },
+    { name: "handed", on: "agent.turn.handed", scope: "fleet", where: { slot: "${params.slot}" } },
   ],
   does: ["agent.react"],
   ends: ["on"],
@@ -120,6 +127,41 @@ var meta = {
       answer: { end: "on" },
     },
     {
+      name: "a turn handed to it from an agent that was stopped moves the taken emoji from that agent to it",
+      view: {
+        about: { slot: "second", working: "⏳", taken: "👍" }, by: "handed",
+        heard: { topic: "agent.turn.handed", data: { slot: "second", turn: "turn_1", from: "maker", kind: "message", reply_to: "m_1" } },
+        done: [],
+      },
+      answer: {
+        do: [
+          { key: "unmarked", do: "agent.react", with: { turn: "turn_1", emoji: "👍", off: true, from: "maker" } },
+          { key: "react", do: "agent.react", with: { turn: "turn_1", emoji: "👍" } },
+        ],
+      },
+    },
+    {
+      name: "a handed turn waits while either is in hand, and ends once both are done, however they went",
+      view: {
+        about: { slot: "second", working: "⏳", taken: "👍" }, by: "handed",
+        heard: { topic: "agent.turn.handed", data: { slot: "second", turn: "turn_1", from: "maker", kind: "message", reply_to: "m_1" } },
+        done: [
+          { key: "unmarked", do: "agent.react", status: "failed", why: "maker put nothing there" },
+          { key: "react", do: "agent.react", status: "ok" },
+        ],
+      },
+      answer: { end: "on" },
+    },
+    {
+      name: "a handed turn that answers nothing, a card's round, is passed by",
+      view: {
+        about: { slot: "second", working: "⏳", taken: "👍" }, by: "handed",
+        heard: { topic: "agent.turn.handed", data: { slot: "second", turn: "turn_1", from: "maker", kind: "task" } },
+        done: [],
+      },
+      answer: { end: "on" },
+    },
+    {
       name: "applied, it waits to hear its agent's turns",
       view: { about: { slot: "maker", working: "⏳", taken: "👍" }, done: [] },
       answer: { end: "on" },
@@ -128,10 +170,12 @@ var meta = {
 };
 
 // Which emoji what was heard calls for, and whether it is taken off.
+// A turn handed to it takes the first agent's off (`from`) and puts its own on.
 var CALLS = {
   taken: { setting: "taken", off: false },
   working: { setting: "working", off: false },
   done: { setting: "working", off: true },
+  handed: { setting: "taken", off: false, moved: true },
 };
 
 function next(view) {
@@ -142,11 +186,19 @@ function next(view) {
   var emoji = about[calls.setting] || "";
   // Only what somebody asked it shows it: a turn of a card's round, a task, answers nothing.
   if (emoji === "" || !data.reply_to || !data.turn) return { end: "on" };
-  var done = view.done || [];
-  for (var i = 0; i < done.length; i++) {
-    if (done[i].key === "react" && done[i].status !== "in hand") return { end: "on" };
+  var wanted = [];
+  if (calls.moved && data.from) {
+    wanted.push({ key: "unmarked", do: "agent.react", with: { turn: data.turn, emoji: emoji, off: true, from: data.from } });
   }
   var given = { turn: data.turn, emoji: emoji };
   if (calls.off) given.off = true;
-  return { do: [{ key: "react", do: "agent.react", with: given }] };
+  wanted.push({ key: "react", do: "agent.react", with: given });
+  // Ends once each is done, however it went: one in hand is waited for.
+  var done = view.done || [];
+  var settled = 0;
+  for (var i = 0; i < done.length; i++) {
+    if (done[i].status !== "in hand" && (done[i].key === "react" || done[i].key === "unmarked")) settled++;
+  }
+  if (settled >= wanted.length) return { end: "on" };
+  return { do: wanted };
 }

@@ -34,6 +34,8 @@ export interface Slot {
   on_stop?: string;
   /** Where it works being of no project: `asked`, the project of what it is asked about, or `own`, its own folder. */
   works?: 'own' | 'asked';
+  /** The blueprints it activates beyond the hard rules (card 1204); nothing for one nothing here starts, or a daemon from before. */
+  activates?: import('../activated.ts').Activates;
   active: boolean;
   created: number;
   updated: number;

@@ -93,6 +93,12 @@ pub fn behaviour() -> Stands {
             "A channel each is in to say there what it is asked there; none, if empty.",
         ),
         ("signins", "list", list(), "What each draws its sign-in from, in order."),
+        (
+            "activates",
+            "list",
+            list(),
+            "The blueprints each activates beyond the hard rules: `usual` for those that ship for every agent, `none` alone for nothing. If empty, the usual.",
+        ),
     ]);
     let takes = one_of(takes, "leave", &["finish", "now"]);
     let mut meta =
@@ -144,7 +150,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
             "permission": a("permission"), "holds": a("holds"), "wall": a("wall"), "reads": a("reads"),
             "changes": a("changes"), "git": a("git"), "secrets": a("secrets"), "outlives": a("outlives"),
             "web": a("web"), "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
-            "reports": a("reports"), "signins": a("signins"),
+            "reports": a("reports"), "signins": a("signins"), "activates": a("activates"),
         });
         let called = json!({ "blueprint": crate::agent::NAME, "as": names[nth], "with": with });
         steps.must(&format!("each-{nth}"), "call", called)

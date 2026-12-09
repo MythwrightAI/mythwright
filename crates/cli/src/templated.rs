@@ -14,6 +14,16 @@ use crate::work::{ask, list, show, text};
 
 /// `agent add <name> [...]`.
 pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
+    added(client, args, false).await
+}
+
+/// `agent set <name> [...]`: the same, of an agent that is there, what is
+/// left unsaid of it staying as it was.
+pub async fn set(client: &Client, args: &Args) -> Result<(), String> {
+    added(client, args, true).await
+}
+
+async fn added(client: &Client, args: &Args, there: bool) -> Result<(), String> {
     // What its program signs in with, in order; said once for each,
     // or with commas. Left out, it stays as it was.
     let draws: Vec<&str> = args
@@ -85,7 +95,19 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         "signins": signins,
         "role": args.value("role"),
         "groups": groups,
+        // The blueprints it activates (card 1204), handed its text as they are.
+        "params": crate::activated::asked(args),
     });
+    let activates = args.has("activates");
+    if there {
+        let agents = client.get("/api/agents").await?;
+        if !list(&agents["agents"]).iter().any(|agent| agent["name"] == kernel::text::slug(name).as_str()) {
+            return Err(format!(
+                "there is no agent called `{name}`; `{} agent add {name}` adds one",
+                brand::CLI
+            ));
+        }
+    }
     // Every flag is read before anything is sent: what the template gives is asked of the daemon only now.
     if let Some(template) = template {
         said_before(client, template, name, sure).await?;
@@ -125,8 +147,13 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
             (true, _) => String::new(),
             (false, _) => format!("\nIt holds: {}", holds.join(", ")),
         };
+        // What it activates, where that was said.
+        let activated = match crate::activated::said(&agent) {
+            words if activates && !words.is_empty() => format!("\nIt {words}"),
+            _ => String::new(),
+        };
         format!(
-            "{} is in, run by `{}`, {sees}{alone}{web}{holds}{came}",
+            "{} is in, run by `{}`, {sees}{alone}{web}{holds}{activated}{came}",
             text(&agent, "name"),
             text(&agent, "adapter")
         )
