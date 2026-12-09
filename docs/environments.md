@@ -81,7 +81,11 @@ one.
 
 When you start something for a project that has environments, it is
 started under one of them, said as it is started (`mw apply <name>
---project P --environment E`), or it is refused naming them. Starting it
+--project P --environment E`), or it is refused naming them. A page's
+visual is made under the one named (`mw page visualise <page>
+--environment E`), else under the project's only one without asking;
+where it has several, Simulate asks which in the page's drawer, and is
+made under it from then on (Made under, beside the visual). Starting it
 again over something that already runs keeps the environment it runs
 under, and asks nothing. Activity and an
 instance's page show which environment something runs under, or

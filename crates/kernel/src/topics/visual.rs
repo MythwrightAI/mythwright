@@ -276,6 +276,50 @@ pub fn again(
     Some(now)
 }
 
+/// The kind of what a page keeps among its visuals to say, once, why none were picked as it was written ([`unpicked`]):
+/// no visual, never made again, and taken away as one is.
+pub const PICK: &str = "pick";
+
+/// Why no visuals were picked as a page was written, where its project has the environments `names`, several, and
+/// nothing named one: what is applied for it runs under one of them, which only whoever asks can choose.
+pub fn unpicked_why(project: &str, names: &[String], page: &str, cli: &str) -> String {
+    let first = names.first().map(String::as_str).unwrap_or("dev");
+    format!(
+        "No visuals were picked as this page was written: {project} runs everything under one of its environments \
+         ({}), and none could be chosen by itself. Ask for them under one with `{cli} page visualise {page} --pick \
+         --environment {first}`, or turn picking off with `{cli} page visuals {project} off`",
+        names.join(", ")
+    )
+}
+
+/// The visuals of a page with [`unpicked_why`]'s `why` said among them, failed, as of `at` by `by` (the writer `agent`
+/// had been asked): `None` where the page says it already, so that a page written again and again says it once.
+pub fn unpicked(
+    visuals: &[Visual],
+    why: &str,
+    (by, agent): (&str, &str),
+    project: &str,
+    at: i64,
+) -> Option<Vec<Visual>> {
+    if visuals.iter().any(|one| one.kind == PICK && one.status == FAILED && one.why == why) {
+        return None;
+    }
+    let mut now = visuals.to_vec();
+    now.push(Visual {
+        id: next_id(visuals),
+        kind: PICK.to_string(),
+        heading: ROW.to_string(),
+        project: project.to_string(),
+        agent: agent.to_string(),
+        by: by.to_string(),
+        at,
+        status: FAILED.to_string(),
+        why: why.to_string(),
+        ..Visual::default()
+    });
+    Some(now)
+}
+
 /// Where whether a project's pages are given visuals as they are written was kept before it was a row of the project's
 /// settings ([`TABLE`]): the factory's journal, by project. Read once, as the row is first given, and never written.
 pub const WRITTEN: &str = "visuals.written";

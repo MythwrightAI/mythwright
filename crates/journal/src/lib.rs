@@ -33,6 +33,7 @@ pub mod rewrite;
 mod set;
 mod shut;
 pub mod steps;
+pub mod template;
 mod together;
 mod told;
 
@@ -53,6 +54,7 @@ pub use metrics::{MetricQuery, MetricSeries, MetricStats};
 pub use order::{Following, Order};
 pub use prepared::Prepared;
 pub use set::{Held, Listed, apart, keeps, listed};
+pub use template::Made;
 pub use together::Writing;
 pub use told::{Members, Opened, Whose};
 

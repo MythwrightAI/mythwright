@@ -65,6 +65,21 @@ the test program in `crates/hosting/standin`.
   (the journal suite), and only a waiting database counts a commit as on
   the disk (`Db::kept_to_the_disk`). A new rig that opens a journal's
   file, or makes a node, says the same.
+- A node the API suite's rig makes is made as a copy (`Config::made`,
+  `journal::Made::Copied`, `journal::template`): each database it makes
+  anew (its own, its search index, a project's journal) is a copy of the
+  first of its kind this test program made, which was made by its steps
+  and is kept in memory; making the same tables again was 20 to 25 ms of
+  every node and every project's journal (card 1148). A copy is held, as
+  it is made whole (`Db::made`: at the end of a node's start, and as a
+  project's conductor has made its tables), to having been asked for the
+  same lists of steps as the first; and the first, to each list's steps
+  having written as many rows where the node wrote between them as where
+  nothing else was. Either miss fails the test's start with a sentence.
+  The API suite's `madecopies` compares a copy row by row with a database
+  made by the same lists, and its `steps` and the journal's suite still
+  make theirs from nothing (`Made::Migrated`). A daemon that is run, and
+  every other rig, makes them by their steps.
 - A node a test makes hashes the passwords registered with it with the
   least the hash takes (`Config::hashing`, `people::Hashing::Least`, in
   the API suite's rig): its owner is registered as each test begins,

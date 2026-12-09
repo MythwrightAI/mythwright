@@ -2329,6 +2329,69 @@ fleets and eight pipelines each, and 33 agents, and the start after the
 install (277 instances, three turns in hand behind walls) answered in
 0.21 s, took up everything in 1.0 s and held 241 MB, in a `dev` build.
 
+## A test's new factory made as a copy, 2026-12-08
+
+Card 1148, the fourth fix of card 761's report (*Where the tests' time is
+on 2026-12-02*). A new node ran every list of steps of its own database
+(24 lists, some 150 steps) and of its search index, and each project's
+journal ran its own (journal, collections, files, agents and conductor:
+90 steps): 36 ms of a node's database thread, 15 ms of each journal's,
+traced on one test (`MIGRATE_TRACE`, not kept), the agents' and the
+conductor's lists most of it. The API suite starts some 2,500 nodes.
+
+Now a node the API suite's rig makes says `Config::made =
+journal::Made::Copied` (`journal::template`): each database it makes anew
+is put into its file, through SQLite's backup and before anything opens
+it, as a copy of the first of its kind the test program made, kept in
+memory. The first is made by its steps, as before; once it is said to be
+made whole (`Db::made`: at the end of a node's start, and as a project's
+conductor has made its tables) one is made from the lists it was asked
+for, by the code `Db::migrate` runs (`steps::run`). A copy then finds
+every list run, and runs nothing. Held as it goes: a copy asked for other
+lists than the first, or the first writing more rows by a list's steps
+where the node wrote between lists than where nothing was, fails its
+node's start with a sentence. The suite's `madecopies` compares a copy of
+each kind row by row with a database made by the same lists, and a node
+of copies with one made by its steps; its `steps`, the journal's suite
+and every other rig still make databases from nothing, and a daemon
+always does.
+
+Measured with the API suite's program as cargo builds it, before
+(149f3e056) and after (d57dc7c12), one after the other in one lane of
+eight processors from the crate's folder (`/usr/bin/time -v`; the
+scripts and what each run printed are under the card's slot,
+`target/measure1148/`), the machine busy with other work at the load
+said:
+
+| run | load | tests | wall | user + system |
+|---|---|---|---|---|
+| without the simulation, before | 17-26 | 1,872 | 519.1 s | 1,936.6 + 442.8 = 2,379.4 s |
+| without the simulation, after | 26-30 | 1,874 | 403.0 s | 1,700.8 + 419.8 = 2,120.6 s |
+| without the simulation, before | 28-30 | 1,872 | 520.6 s | 2,014.8 + 458.8 = 2,473.6 s |
+| without the simulation, after | 27-28 | 1,874 | 422.7 s | 1,837.2 + 445.8 = 2,283.0 s |
+| without the simulation, after | 9-14 | 1,874 | 283.2 s | 1,337.0 + 341.6 = 1,678.6 s |
+| without the simulation, before | 13-14 | 1,872 | 334.8 s | 1,499.3 + 345.1 = 1,844.3 s |
+| the simulation, before | 11-12 | 32 | 124.0 s | 632.6 + 160.1 = 792.7 s |
+| the simulation, after | 12-14 | 32 | 127.9 s | 628.5 + 166.5 = 794.9 s |
+| whole, before | 28-30 | 1,904 | 788.0 s | 2,913.3 + 676.5 = 3,589.8 s |
+| whole, after | 30-31 | 1,906 | 744.6 s | 3,057.5 + 760.0 = 3,817.5 s |
+
+Without the simulation the suite takes 8 to 11% less of the processor
+in each pair (165 to 259 s of it) and 15 to 22% less time: a node's
+start waited for its tables to be made on its database's one thread,
+and the first request with it. The simulation takes what it took (two
+more pairs at a load of 11 to 28, run the other way round, said the same
+within their noise): a play's first start is a copy now, and what that
+saves is lost beside its runner's work and its restarts, which start on
+files that are there and copy nothing. The
+whole suite, once each at a load of 28 to 31, took 6% less time and,
+with the simulation's turns waiting on a busier machine, 6% more of the
+processor; the pairs above, alternated, are the figure. The tests added
+are among the after's counts (1,874 and 1,906). No test was taken out or
+holds less, and `build-budget.toml`'s `test_run_s` is a ceiling over a
+line `cargo xtask build-times` measures, which was not taken here: it
+comes down with the next one.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.
