@@ -183,3 +183,17 @@ test('the words &nbsp; typed in a paragraph stay words', () => {
   assert.equal(text, '\\&nbsp;\n');
   assert.equal(parsed(text).firstChild!.textContent, '&nbsp;');
 });
+
+test('a mention of a page outside is a node among the words, read as the daemon reads one and written back as it was', async () => {
+  const { readFileSync } = await import('node:fs');
+  const cases = JSON.parse(readFileSync(new URL('../bookmarkcases.json', import.meta.url), 'utf8')) as { mentions: { says: string; body: string; marks: [string, string][] }[] };
+  for (const one of cases.mentions) {
+    const found: [string, string][] = [];
+    parsed(one.body).descendants((node) => {
+      if (node.type === schema.nodes.link_mention) found.push([String(node.attrs.href), String(node.attrs.words)]);
+    });
+    assert.deepEqual(found, one.marks, one.says);
+  }
+  const text = 'Read @[Queues](https://example.com/q?w=1) and more.\n\n```embed\nhttps://example.com/f\n```\n';
+  assert.equal(again(text), text);
+});

@@ -95,20 +95,34 @@ async fn icon(State(app): State<App>, Auth(_who): Auth, Path(site): Path<String>
 pub async fn follow(app: App) {
     let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);
     let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
-    let Ok(fetcher) = crate::fetched::Fetcher::new(&app.journal, &app.place.data, KIND) else { return };
+    let Ok(fetcher) = fetcher(&app) else { return };
     while let Ok(event) = heard.next().await {
         if !fetching(&app).await.unwrap_or(false) {
             continue;
         }
         let Some((body, summary, _)) = crate::fetched::written(&app, &pages, &event).await else { continue };
         for linked in kernel::sites::linked(&format!("{body}\n{summary}")) {
-            let Some(file) = kernel::sites::file_of(&linked.site) else { continue };
-            let url =
-                format!("{}://{}/favicon.ico", if linked.secure { "https" } else { "http" }, linked.site);
-            let site = linked.site.clone();
-            let said = move |kept: bool| (if kept { KEPT } else { MISSING }, json!({ "site": site }));
-            let fits: fn(&[u8]) -> bool = |bytes| kernel::sites::kind_of(bytes) != "application/octet-stream";
-            let _ = fetcher.once((&linked.site, &file), &url, (MOST, fits), said).await;
+            let _ = icon_of(&fetcher, &linked).await;
         }
     }
+}
+
+/// The fetcher of sites' icons.
+pub fn fetcher(app: &App) -> kernel::Result<crate::fetched::Fetcher> {
+    crate::fetched::Fetcher::new(&app.journal, &app.place.data, KIND)
+}
+
+/// Fetches the icon of the site `linked` names where it was never asked: as a link to it is written, or as a bookmark
+/// of it is chosen (`bookmarked`).
+pub async fn icon_of(
+    fetcher: &crate::fetched::Fetcher,
+    linked: &kernel::sites::Linked,
+) -> kernel::Result<()> {
+    let Some(file) = kernel::sites::file_of(&linked.site) else { return Ok(()) };
+    let url = format!("{}://{}/favicon.ico", if linked.secure { "https" } else { "http" }, linked.site);
+    let site = linked.site.clone();
+    let said = move |kept: bool| (if kept { KEPT } else { MISSING }, json!({ "site": site }));
+    let fits: fn(&[u8]) -> bool = |bytes| kernel::sites::kind_of(bytes) != "application/octet-stream";
+    fetcher.once((&linked.site, &file), &url, (MOST, fits), said).await?;
+    Ok(())
 }

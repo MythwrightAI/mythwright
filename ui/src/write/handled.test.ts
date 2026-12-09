@@ -133,3 +133,11 @@ test('a comment on a block begins by naming it by its first words, after what wa
   assert.equal(commentOn('   ', 'Kept'), 'Kept\n');
   assert.equal(commentOn('', ''), '');
 });
+
+test('a line that is only a link is turned first into the other ways a link is shown, its own marked (card 1217)', () => {
+  const lines = linesOf({ kind: 'text', at: 0, of: 2, comments: false, link: 'url' });
+  const said = lines.map((line) => ('said' in line ? `[${line.said}]` : `${line.label}${'chosen' in line && line.chosen ? ' ✓' : ''}`));
+  assert.deepEqual(said.slice(0, 6), ['[Turn link into]', 'Mention', 'Bookmark', 'Embed', 'URL ✓', '[Turn into]']);
+  assert.ok(!said.slice(5).includes('Bookmark'), 'Bookmark is no block a line is turned into');
+  assert.ok(!linesOf({ kind: 'text', at: 0, of: 2, comments: false }).some((line) => 'link' in line), 'a line of words offered the ways a link is shown');
+});

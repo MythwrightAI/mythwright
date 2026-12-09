@@ -37,6 +37,8 @@ import { keptDoc } from './kept.ts';
 import { pressedStays } from './pressed.ts';
 import { linksClicked } from './clicked.ts';
 import { bookmarkFeeds } from './bookmarked.ts';
+import { askAddress, asksAddresses, pasteAs } from './pasteas.ts';
+import type { Asking as AskingFor } from './pasteas.ts';
 import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
@@ -142,6 +144,7 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     // The `/…` goes, and the line becomes what was asked for.
     view.dispatch(view.state.tr.delete(now.from, view.state.selection.from));
     if (block.id === 'picture') return picturing && choosePicture(view, picturing);
+    if (block.id === 'bookmark') return askAddress(view);
     if (block.text !== undefined) {
       // What a design library offers is Markdown, put in as the blocks it reads as, where the line was, drawn as it is
       // read; the caret goes on in a line after it, so that writing goes on (Edit as text changes it).
@@ -169,7 +172,7 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
 
   const draw = (view: EditorView) => {
     const now = asking(view.state);
-    shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
+    shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id)) && (block.id !== 'bookmark' || asksAddresses(view))) : [];
     if (!now || now.from !== putAway) putAway = now ? putAway : -1;
     box.hidden = shown.length === 0;
     if (box.hidden) return;
@@ -233,6 +236,20 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
       },
     },
   });
+}
+
+/** A mention's chip, as `draw` draws it, or its words as a link where nothing draws it. */
+function mentionView(draw: ((host: HTMLElement, url: string, words: string) => () => void) | undefined) {
+  return (node: Doc) => {
+    const dom = document.createElement('a');
+    const url = String(node.attrs.href);
+    dom.className = 'link-mention';
+    dom.href = url;
+    dom.dataset.mention = url;
+    dom.contentEditable = 'false';
+    const gone = draw ? draw(dom, url, String(node.attrs.words)) : ((dom.textContent = String(node.attrs.words)), () => undefined);
+    return { dom, ignoreMutation: () => true, destroy: gone };
+  };
 }
 
 /** A hint on the empty line the cursor is on, so that the menu is found. */
@@ -352,6 +369,10 @@ export function createWriter(options: {
   running?: Running;
   /** Shown and not written in: what it says cannot be changed here, and it takes no keyboard. */
   readOnly?: boolean;
+  /** Where an address pasted on a line of its own is offered as a mention, a bookmark or an embed (card 1217): what asks the factory for its page. */
+  asking?: AskingFor;
+  /** What draws a mention of a page outside among the words (`views/mention.tsx`); what takes it away. */
+  mentioning?: (host: HTMLElement, url: string, words: string) => () => void;
   /** Told where the cursor and the other end of the selection are as they move. */
   onSelect?: (anchor: number, head: number) => void;
 }): Writer {
@@ -370,6 +391,8 @@ export function createWriter(options: {
         // Given the keyboard, the reader's place on a long page is kept (`placed.ts`).
         keptPlace(),
         blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
+        // Before the keys of everything after it: the arrows, Enter and Escape are its own while it is open.
+        ...(options.asking ? [pasteAs(options.parent, options.asking)] : []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         // A link opens as it is clicked, with its site's icon before it; Ctrl or Cmd and a click never choose a block whole.
@@ -424,7 +447,8 @@ export function createWriter(options: {
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
     // An item of a list that is a thing to do is drawn with its box (`todo.ts`).
-    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView },
+    // A mention of a page outside is a chip of its site and headline (card 1217), drawn by the page.
+    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView, link_mention: mentionView(options.mentioning) },
     // The cursor is kept clear of what stays in sight over the page as it scrolls (a page's top row, and its tools while it is written).
     scrollMargin: {
       get top() {

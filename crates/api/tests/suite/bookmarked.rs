@@ -17,7 +17,7 @@ use crate::Rig;
 const PICTURE: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 1];
 
 /// What a site was asked, by path, and how many times.
-type Asked = Arc<Mutex<HashMap<String, usize>>>;
+pub(crate) type Asked = Arc<Mutex<HashMap<String, usize>>>;
 
 /// An article's page, saying what it is as Open Graph has it, and then more than is ever read of it.
 fn article() -> Vec<u8> {
@@ -38,7 +38,7 @@ fn article() -> Vec<u8> {
 /// A site on the loopback: `/article` an article that may not be framed, `/framed` the same that may, `/picture.png`
 /// its picture, `/bare` a page that says nothing of
 /// itself, anything else not found; and what it was asked.
-async fn site() -> (String, Asked) {
+pub(crate) async fn site() -> (String, Asked) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap().to_string();
     let asked: Asked = Arc::default();
@@ -73,7 +73,7 @@ async fn site() -> (String, Asked) {
     (address, asked)
 }
 
-fn count(asked: &Asked, path: &str) -> usize {
+pub(crate) fn count(asked: &Asked, path: &str) -> usize {
     asked.lock().unwrap().get(path).copied().unwrap_or(0)
 }
 
@@ -82,18 +82,18 @@ fn bookmarked(asked: &Asked) -> usize {
     asked.lock().unwrap().iter().filter(|(path, _)| *path != "/favicon.ico").map(|(_, times)| times).sum()
 }
 
-async fn page(rig: &Rig, title: &str, body: &str) -> String {
+pub(crate) async fn page(rig: &Rig, title: &str, body: &str) -> String {
     let made = rig.send("/api/pages", json!({ "title": title, "body": body })).await;
     made["id"].as_str().expect("the page was made").to_string()
 }
 
-async fn turn(rig: &Rig, on: bool) {
+pub(crate) async fn turn(rig: &Rig, on: bool) {
     let (status, body) =
         rig.call(Method::PUT, "/api/icons/fetching", Some(&rig.token), Some(json!({ "on": on }))).await;
     assert_eq!(status, StatusCode::OK, "{body}");
 }
 
-fn asked_of(url: &str) -> String {
+pub(crate) fn asked_of(url: &str) -> String {
     format!("/api/bookmarks?url={}", urlencoding(url))
 }
 
@@ -162,7 +162,12 @@ async fn a_bookmark_is_fetched_once_as_it_is_written_and_read_from_the_factory_w
 
     // Turned off: nothing is handed out.
     turn(&rig, false).await;
-    assert_eq!(rig.read(&asked_of(&url)).await, json!({ "url": url, "kept": false }));
+    let off = rig.read(&asked_of(&url)).await;
+    assert_eq!((&off["url"], &off["kept"]), (&json!(url), &json!(false)), "{off}");
+    assert!(
+        off["why"].as_str().unwrap().contains("fetches no pages"),
+        "a plain card says nothing of why: {off}"
+    );
     let (status, _) = rig
         .call(
             Method::GET,

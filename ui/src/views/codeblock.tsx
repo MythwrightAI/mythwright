@@ -30,6 +30,7 @@ import { Diagram } from './diagram.tsx';
 import { LinkedEntries } from './namedhere.tsx';
 import { TableBlock } from './pageblock.tsx';
 import { ModelBlock } from './modelblock.tsx';
+import { EmbedBlock } from './embedblock.tsx';
 import { PathsIn, useAskedPaths } from './pathlink.tsx';
 
 // How long the button says what it did before it says Copy again. Nothing
@@ -73,6 +74,8 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   table: (text, code, record) => <TableBlock text={text} code={code} record={record} />,
   // A 3D model of the page's project, drawn by card 559's viewer (card 910, C8, `modelblock.tsx`).
   model: (text, code, record) => <ModelBlock text={text} code={code} record={record} />,
+  // A page outside in a frame, where it lets itself be framed (card 1217, `embedblock.tsx`).
+  embed: (text) => <EmbedBlock text={text} />,
   // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
   linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).

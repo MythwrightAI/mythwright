@@ -9,6 +9,10 @@
 //! what it says with whether it lets itself be framed; then its picture, where it names one, at most
 //! [`kernel::bookmarks::PICTURE_MOST`], kept as it came. Each is said once (`bookmark.kept`, `bookmark.picture.kept`,
 //! or `.missing`), to whoever may read the page it was first written in. Pages read them from here.
+//!
+//! An address a person pastes into a page and chooses as a bookmark, a mention or an embed (card 1217) is fetched the
+//! same way, once, as they choose it (`POST /api/bookmarks`, by whoever may write the page): a page written in a
+//! sitting that already has its revision is said once a sitting, and the card is wanted as it is chosen.
 
 use axum::extract::{Query, State};
 use axum::http::{StatusCode, header};
@@ -36,7 +40,7 @@ pub const UNPICTURED: &str = "bookmark.picture.missing";
 
 pub fn routes() -> Router<App> {
     Router::new()
-        .route("/bookmarks", get(bookmark))
+        .route("/bookmarks", get(bookmark).post(chosen))
         .route("/bookmarks/picture", get(picture))
         .route("/bookmarks/framed", get(framed))
 }
@@ -68,20 +72,26 @@ async fn kept(app: &App, url: &str) -> ApiResult<Option<(Value, Fetcher)>> {
 
 /// `GET /api/bookmarks?url=`: what the page at `url` said of itself, as the factory kept it (`kept`, `title`,
 /// `summary`, `site`, the day it was `published`, whether it has a `picture` and whether it let itself be `framed`),
-/// to anybody signed in; `kept` false where nothing is, or the setting is off. Nothing is fetched here.
+/// to anybody signed in; `kept` false where nothing is, or the setting is off, with `why` it is a plain card. Nothing
+/// is fetched here.
 async fn bookmark(
     State(app): State<App>,
     Auth(_who): Auth,
     Query(asked): Query<Asked>,
 ) -> ApiResult<Response> {
-    let Some((read, pictures)) = kept(&app, &asked.url).await? else {
-        let answer = json!({ "url": asked.url, "kept": false });
-        return Ok(([(header::CACHE_CONTROL, "private, no-cache")], Json(answer)).into_response());
+    let answer = answered(&app, &asked.url).await?;
+    Ok(([(header::CACHE_CONTROL, "private, no-cache")], Json(answer)).into_response())
+}
+
+/// What the factory kept of the page at `url`, as both routes of a bookmark answer it.
+async fn answered(app: &App, url: &str) -> ApiResult<Value> {
+    let Some((read, pictures)) = kept(app, url).await? else {
+        return Ok(json!({ "url": url, "kept": false, "why": why(app, url).await? }));
     };
-    let pictured = pictures.kept(&bookmarks::key_of(&asked.url)).is_some();
+    let pictured = pictures.kept(&bookmarks::key_of(url)).is_some();
     let said = |field: &str| read.get(field).cloned().unwrap_or(Value::Null);
-    let answer = json!({
-        "url": asked.url,
+    Ok(json!({
+        "url": url,
         "kept": true,
         "title": said("title"),
         "summary": said("summary"),
@@ -89,7 +99,70 @@ async fn bookmark(
         "picture": pictured,
         "published": said("published"),
         "framed": said("framed") == true,
-    });
+    }))
+}
+
+/// What the factory says when fetching is off and somebody asks it to fetch.
+const OFF: &str =
+    "the factory fetches no pages from the web: whoever manages it turns that on in Settings, Links";
+
+/// Why a bookmark of `url` is a plain card, said where it is pointed at: fetching off, the page never asked, or asked
+/// once and nothing to draw a card of.
+async fn why(app: &App, url: &str) -> kernel::Result<String> {
+    if !fetching(app).await? {
+        return Ok(format!("Nothing is shown of this page because {OFF}."));
+    }
+    let (pages, _) = fetchers(app)?;
+    Ok(match pages.tried(&bookmarks::key_of(url)).await? {
+        None => {
+            "The factory has not fetched this page: it fetches a bookmark's page once, as the bookmark is \
+                 written or chosen."
+                .to_string()
+        }
+        Some(_) => {
+            "The factory asked this page once, and it gave nothing to draw a card of: it did not answer, \
+                    or it says nothing of itself. Open it to see it."
+                .to_string()
+        }
+    })
+}
+
+#[derive(Deserialize)]
+struct Chosen {
+    url: String,
+    /// The page the bookmark is chosen in, which whoever asks may write.
+    page: String,
+}
+
+/// `POST /api/bookmarks`: `{ "url", "page" }`, an address pasted into `page` and chosen as a bookmark, a mention or an
+/// embed (card 1217), by whoever may write the page: the page at `url`, its picture and its site's icon fetched once
+/// each, as they are when a bookmark is written (the same fetch, the same rules, the same setting), said to whoever
+/// may read the page; then answered as `GET` answers. Asked again, nothing more is fetched.
+async fn chosen(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Chosen>) -> ApiResult<Response> {
+    who.require("records:write")?;
+    let url = asked.url.trim().to_string();
+    let outside = url.starts_with("https://") || url.starts_with("http://");
+    if !outside || kernel::sites::linked(&url).is_empty() || url.contains(char::is_whitespace) {
+        return Err(Error::invalid(format!(
+            "`{url}` is no address of a page on the web: http:// or https://"
+        ))
+        .into());
+    }
+    let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+    let page = pages.page(&asked.page, &who).await?;
+    let (table, _) = app.studio.collections.record(&page.id).await?;
+    table.may_change(&who)?;
+    if !fetching(&app).await? {
+        return Err(Error::conflict(OFF).into());
+    }
+    // Heard by whoever may read the page it was chosen in, as what is fetched as a page is written is.
+    let source = Source::actor(who.actor()).taking(table.reads.as_deref());
+    let (fetched, pictures) = fetchers(&app)?;
+    fetch(&fetched, &pictures, &url, &source).await?;
+    if let Some(site) = kernel::sites::linked(&url).first() {
+        crate::iconed::icon_of(&crate::iconed::fetcher(&app)?, site).await?;
+    }
+    let answer = answered(&app, &url).await?;
     Ok(([(header::CACHE_CONTROL, "private, no-cache")], Json(answer)).into_response())
 }
 
@@ -195,8 +268,9 @@ pub async fn follow(app: App) {
         let Some((body, _, takes)) = crate::fetched::written(&app, &pages, &event).await else { continue };
         // Heard by whoever may read what it was first written in, as what was written was.
         let source = Source::actor("system").taking(takes.as_deref());
-        for held in bookmarks::held(&body) {
-            let _ = fetch(&fetched, &pictures, &held.url, &source).await;
+        // A mention and an embed are fetched as a bookmark is (card 1217).
+        for url in bookmarks::fetched(&body) {
+            let _ = fetch(&fetched, &pictures, &url, &source).await;
         }
     }
 }
