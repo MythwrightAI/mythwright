@@ -550,6 +550,20 @@ environment holds.
   finds the table as it was. A contract with `items` takes no `[shape]`.
   Version 3 stays answered by 4 (`behaviours::WAS`); the race of 4
   against 3 is the API suite's `filledraced.rs`.
+- **Which items a table keeps** (card 1206, T1;
+  `docs/design/telemetry-tables.md` §2.3): a contract of items may say
+  `[source] where`, conditions each a field (named as `from` names one)
+  and one word, `is`, `in`, `not`, `starts` or `at_least` (a number, or a
+  log level by `received::severity_of_text`), every one to hold
+  (`typed::contract::picked`, its cases the studio suite's `picked.rs`).
+  `fill.items` passes over an item that does not pass before shaping it,
+  counting it in `filtered`, which is worked out again from the event
+  wherever the step is asked and so said by no event; an event none of
+  whose items pass writes nothing. `std/fill` 5 says `filtered` in what a
+  round came to; 4 stays answered by 5, and the race of 5 against 4 (the
+  same rows, by the same steps) is in `filledraced.rs`. So any number of
+  tables may hear one signal, each its own pipeline and its own round of
+  each event (the API suite's `telemetried/tabled.rs`).
 - **Telemetry tables** (card 951, O3): `shaped::telemetry::TELEMETRY`, the
   contracts of a project's Spans, Metrics and Logs (`telemetry/<table>.toml`,
   parts of the kind an insight's are), each keyed by `id` with

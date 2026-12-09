@@ -1,0 +1,181 @@
+//! A contract's `[source] where` (card 1206, T1; `docs/design/telemetry-tables.md` §2.3): which of an event's items
+//! become rows, each condition a field and one word (`is`, `in`, `not`, `starts`, `at_least`), every one to hold.
+//! Read, written back, refused a sentence each, and each word's cases. Plain values, with no database.
+
+use serde_json::{Value, json};
+use typed::contract::{self, read, render};
+
+const CHECKOUT: &str = r#"
+name = "Checkout errors"
+fills = "checkout-errors"
+
+[source]
+kind = "event"
+topic = "otel.spans.shop"
+items = "items"
+where = [
+  { field = "service", in = ["storefront"] },
+  { field = "status", is = "error" },
+  { field = "route", starts = "/checkout" },
+]
+
+[sync]
+when = "each"
+key = "id"
+history = false
+
+[[fields]]
+from = "id"
+to = "id"
+kind = "text"
+"#;
+
+fn with_where(conditions: &str) -> Result<contract::Contract, Vec<String>> {
+    read(&CHECKOUT.replace(
+        "where = [\n  { field = \"service\", in = [\"storefront\"] },\n  { field = \"status\", is = \"error\" },\n  { field = \"route\", starts = \"/checkout\" },\n]",
+        &format!("where = [{conditions}]"),
+    ))
+}
+
+fn item(value: Value) -> serde_json::Map<String, Value> {
+    value.as_object().unwrap().clone()
+}
+
+#[test]
+fn a_where_is_read_written_back_in_one_order_and_read_the_same() {
+    let contract = read(CHECKOUT).unwrap();
+    let conditions = &contract.source.r#where;
+    assert_eq!(conditions.len(), 3);
+    assert_eq!(
+        serde_json::to_value(&conditions[0]).unwrap(),
+        json!({ "field": "service", "in": ["storefront"] })
+    );
+    assert_eq!(serde_json::to_value(&conditions[1]).unwrap(), json!({ "field": "status", "is": "error" }));
+    let written = render(&contract);
+    assert!(
+        written.contains(
+            "items = \"items\"\nwhere = [\n  { field = \"service\", in = [\"storefront\"] },\n  { field = \"status\", is = \
+             \"error\" },\n  { field = \"route\", starts = \"/checkout\" },\n]\n"
+        ),
+        "{written}"
+    );
+    let again = read(&written).unwrap();
+    assert_eq!(again, contract);
+    assert_eq!(render(&again), written);
+    // Handed to the step that writes as JSON, and read back the same.
+    let handed: contract::Contract =
+        serde_json::from_value(serde_json::to_value(&contract).unwrap()).unwrap();
+    assert_eq!(handed, contract);
+    // A contract that says none writes none, and takes every item.
+    let none = read(&CHECKOUT.replace("where = [\n  { field = \"service\", in = [\"storefront\"] },\n  { field = \"status\", is = \"error\" },\n  { field = \"route\", starts = \"/checkout\" },\n]\n", "")).unwrap();
+    assert!(!render(&none).contains("where"), "{}", render(&none));
+    assert!(contract::picks(&none.source, &item(json!({ "id": "a" }))));
+}
+
+#[test]
+fn each_word_of_a_where_takes_the_items_it_says_and_every_condition_must_hold() {
+    let span = |service: &str, status: &str, route: &str| {
+        item(
+            json!({ "id": "a", "service": service, "status": status, "route": route, "ms": 250, "severity": "WARN" }),
+        )
+    };
+    let cases: &[(&str, Value, bool)] = &[
+        // is: the value as text, whole.
+        (r#"{ field = "status", is = "error" }"#, json!(span("storefront", "error", "/checkout")), true),
+        (r#"{ field = "status", is = "error" }"#, json!(span("storefront", "ok", "/checkout")), false),
+        (r#"{ field = "status", is = "error" }"#, json!(span("storefront", "errors", "/checkout")), false),
+        // A number is said as its text.
+        (r#"{ field = "ms", is = 250 }"#, json!(span("a", "ok", "/")), true),
+        // in: any of a list.
+        (
+            r#"{ field = "service", in = ["storefront", "payments"] }"#,
+            json!(span("payments", "ok", "/")),
+            true,
+        ),
+        (
+            r#"{ field = "service", in = ["storefront", "payments"] }"#,
+            json!(span("search", "ok", "/")),
+            false,
+        ),
+        // not: none of what it says; an item that says nothing of it is not it.
+        (r#"{ field = "service", not = "search" }"#, json!(span("storefront", "ok", "/")), true),
+        (r#"{ field = "service", not = "search" }"#, json!(span("search", "ok", "/")), false),
+        (r#"{ field = "service", not = ["search", "health"] }"#, json!(span("health", "ok", "/")), false),
+        (r#"{ field = "nothing", not = "search" }"#, json!(span("search", "ok", "/")), true),
+        // starts: the text begins with it.
+        (r#"{ field = "route", starts = "/checkout" }"#, json!(span("a", "ok", "/checkout/pay")), true),
+        (r#"{ field = "route", starts = "/checkout" }"#, json!(span("a", "ok", "/cart")), false),
+        // at_least: a number, or a log level by how severe it is.
+        (r#"{ field = "ms", at_least = 100 }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "ms", at_least = 250.5 }"#, json!(span("a", "ok", "/")), false),
+        (r#"{ field = "severity", at_least = "info" }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "severity", at_least = "WARN" }"#, json!(span("a", "ok", "/")), true),
+        (r#"{ field = "severity", at_least = "error" }"#, json!(span("a", "ok", "/")), false),
+        // A field the item does not say holds for no word but `not`.
+        (r#"{ field = "nothing", is = "a" }"#, json!(span("a", "ok", "/")), false),
+        (r#"{ field = "nothing", starts = "" }"#, json!(span("a", "ok", "/")), false),
+        (r#"{ field = "nothing", at_least = 1 }"#, json!(span("a", "ok", "/")), false),
+        // Every condition must hold.
+        (
+            r#"{ field = "service", in = ["storefront"] }, { field = "status", is = "error" }"#,
+            json!(span("storefront", "ok", "/")),
+            false,
+        ),
+        (
+            r#"{ field = "service", in = ["storefront"] }, { field = "status", is = "error" }"#,
+            json!(span("storefront", "error", "/")),
+            true,
+        ),
+    ];
+    for (conditions, one, holds) in cases {
+        let contract = with_where(conditions).unwrap_or_else(|wrong| panic!("{conditions}: {wrong:?}"));
+        assert_eq!(
+            contract::picks(&contract.source, one.as_object().unwrap()),
+            *holds,
+            "{conditions} of {one}"
+        );
+    }
+    // A field inside another, as `from` names it.
+    let contract = with_where(r#"{ field = "attrs.tier", is = "gold" }"#).unwrap();
+    assert!(contract::picks(&contract.source, &item(json!({ "attrs": { "tier": "gold" } }))));
+    assert!(!contract::picks(&contract.source, &item(json!({ "attrs": { "tier": "free" } }))));
+}
+
+#[test]
+fn a_where_that_cannot_be_is_refused_a_sentence_each() {
+    let cases: &[(&str, &str)] = &[
+        (r#"{ field = "status" }"#, "says no word"),
+        (r#"{ field = "status", is = "a", in = ["b"] }"#, "says one word"),
+        (r#"{ is = "error" }"#, "names no field"),
+        (r#"{ field = "status", like = "err" }"#, "`like` is no word of a condition"),
+        (r#"{ field = "status", in = [] }"#, "`in` is a list of at least one value"),
+        (r#"{ field = "status", in = "error" }"#, "`in` is a list of at least one value"),
+        (r#"{ field = "severity", at_least = "loud" }"#, "`at_least` is a number, or a log level"),
+        (r#"{ field = "status", starts = 3 }"#, "`starts` is words"),
+        (r#""status""#, "condition 1 of `[source] where` is written"),
+    ];
+    for (conditions, says) in cases {
+        let wrong = with_where(conditions).expect_err(conditions);
+        assert!(wrong.iter().any(|one| one.contains(says)), "{conditions}: {wrong:?}");
+    }
+    // A where picks among an event's items: a contract whose event is the one row says none.
+    let one_row = CHECKOUT.replace("items = \"items\"\n", "");
+    let wrong = read(&one_row).expect_err("no items");
+    assert!(
+        wrong.iter().any(|one| one.contains("`[source] where` picks among an event's items")),
+        "{wrong:?}"
+    );
+    // Not as words.
+    let wrong = read(&CHECKOUT.replace("where = [", "where = \"status\"\nwas = [")).expect_err("words");
+    assert!(wrong.iter().any(|one| one.contains("`[source] where` is a list of conditions")), "{wrong:?}");
+    // At most so many.
+    let many = (0..=contract::MOST_CONDITIONS)
+        .map(|_| r#"{ field = "status", is = "error" }"#)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let wrong = with_where(&many).expect_err("too many");
+    assert!(
+        wrong.iter().any(|one| one.contains(&format!("at most {}", contract::MOST_CONDITIONS))),
+        "{wrong:?}"
+    );
+}

@@ -14,6 +14,7 @@ use crate::kept::key;
 mod captured;
 mod kept;
 mod services;
+pub(crate) mod tabled;
 
 const JSON: &str = "application/json";
 

@@ -112,6 +112,20 @@ read, and the round writes what it adds and changes together, as one. An event
 carries at most 1,000 items; those past them are refused and counted
 (`over`). Such a contract takes no `[shape]`.
 
+Its `[source] where` keeps only the items it picks, every condition to hold:
+
+  where = [
+    {{ field = \"service\", in = [\"storefront\"] }},
+    {{ field = \"status\", is = \"error\" }},
+    {{ field = \"route\", starts = \"/checkout\" }},
+  ]
+
+Each says a field of the item (named as `from` names one) and one word: `is`,
+`in` (any of a list), `not` (one value or a list), `starts`, or `at_least` (a
+number, or a log level as trace, debug, info, warn, error or fatal). An item
+that does not pass is counted (`filtered`) and no row is made of it, so two
+tables may hear one signal and each keep what it wants of it.
+
 A contract that says `[keep]` keeps its table's rows for so many days after
 each was last written (1 to 3,650). Each project's night, once its runs are
 packed ({cli} help logs), sends the rows past them to the Trash, a thousand at

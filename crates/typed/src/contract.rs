@@ -24,10 +24,12 @@ use serde_json::{Map, Value};
 
 mod changing;
 pub mod looked;
+pub mod picked;
 mod reading;
 
 pub use changing::{Change, shape, took, waited};
 pub use looked::Looked;
+pub use picked::{Condition, MOST_CONDITIONS, picks};
 pub use reading::{read, read_held};
 
 /// The model, and the table its rows are kept in.
@@ -116,6 +118,10 @@ pub struct Source {
     /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub items: String,
+    /// For an event of items: which of them are rows (`[source] where`, card 1206), every condition to hold; all of
+    /// them where it says none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub r#where: Vec<Condition>,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
@@ -343,6 +349,7 @@ pub fn check(contract: &Contract) -> Vec<String> {
     if !["trash", "keep"].contains(&sync.deletes.as_str()) {
         wrong.push(format!("`[sync] deletes` is `trash` or `keep`, and it is `{}`", sync.deletes));
     }
+    wrong.extend(picked::check(contract));
     wrong.extend(looked::check(contract));
     if let Some(keep) = &contract.keep {
         if !(1..=Keep::MOST_DAYS).contains(&keep.days) {
@@ -457,6 +464,7 @@ pub fn render(contract: &Contract) -> String {
     if !contract.source.items.is_empty() {
         out.push_str(&format!("items = {}\n", quoted(&contract.source.items)));
     }
+    picked::render(&contract.source, &mut out);
     if !contract.source.path.is_empty() {
         out.push_str(&format!("path = {}\n", quoted(&contract.source.path)));
     }

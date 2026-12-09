@@ -208,7 +208,7 @@ pub fn shape(contract: &Contract, data: &Map<String, Value>) -> Shaped {
 }
 
 /// What `from` names in `data`: a name, or `a.b` for one inside another.
-fn at<'a>(data: &'a Map<String, Value>, from: &str) -> Option<&'a Value> {
+pub(super) fn at<'a>(data: &'a Map<String, Value>, from: &str) -> Option<&'a Value> {
     if let Some(value) = data.get(from) {
         return Some(value);
     }
