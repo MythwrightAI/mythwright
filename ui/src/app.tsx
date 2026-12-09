@@ -226,8 +226,8 @@ export function App() {
             {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
                 Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881).
                 Beside a page it is the first row of the workbench's right, as a side peek is (card 1218): the » and Open in new
-                tab at its left, then where what it holds is or its name, and at its right what it offers and the action row
-                of the page it shows, or of the page under it where it is that page's own (`drawerband.ts`). */}
+                tab at its left, then where what it holds is or its name, and at its right what it offers, with the action row
+                of a document it shows. The page beside it keeps its own row, never drawn here (card 1241, `drawerband.ts`). */}
             {phone.value ? (
               <PanelHead
                 class="drawer-head"

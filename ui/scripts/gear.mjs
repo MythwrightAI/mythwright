@@ -16,8 +16,6 @@
 // closed" was once a page that answered nothing for twenty seconds once the
 // line was pressed (a column's width rounded up into itself, `windowed.tsx`).
 
-import { BAND } from './drawer.mjs';
-
 /** The gear of the page's head. A table in the drawer has none. */
 export const gearOf = (page) => page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).first();
 
@@ -146,7 +144,7 @@ export const partOf = (page) => toolsOf(page).locator('.table-tools-body.tools-a
 async function toList(page, how) {
   const panel = toolsOf(page);
   // The head's gear, or over the drawer while a drawer is open beside the page (card 1013).
-  if ((await panel.count()) === 0) await page.locator(`.view .view-head .head-acts, ${BAND} > .head-acts`).getByRole('button', { name: 'Page settings', exact: true }).first()[how]();
+  if ((await panel.count()) === 0) await page.locator('.view .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).first()[how]();
   await page.locator('.view .table-with > .table-tools[data-rest]').first().waitFor();
   for (let tries = 0; (await panel.locator('.tools-back').count()) > 0; tries += 1) {
     if (tries > 8) throw new Error('expected the way back to bring the Tools panel to its list');

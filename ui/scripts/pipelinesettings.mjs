@@ -22,7 +22,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { DRAWER_AT_REST, actsOf } from './drawer.mjs';
+import { DRAWER_AT_REST } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { closeTools, detailGroups, detailLine, headButtons, openDetails, openLayout, toolsOf } from './gear.mjs';
@@ -87,7 +87,7 @@ try {
   const news = await page.locator('.view:not([hidden]) .pipelines-page .view-new').evaluateAll((all) => all.map((one) => one.closest('.view-head') !== null && one.closest('.head-acts') === null));
   expect(`one New, the table's, beside its filter, sort and search, got ${JSON.stringify(news)}`, news.length === 1 && news[0]);
   // In the page's head, or over the drawer while the drawer is open beside it (card 1013).
-  const gear = actsOf(page, page.locator('.view:not([hidden]) .view-head .head-acts')).getByRole('button', { name: 'Page settings', exact: true });
+  const gear = page.locator('.view:not([hidden]) .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true });
   expect(`the gear called Settings to whoever points at it, got ${await gear.getAttribute('title')}`, (await gear.getAttribute('title')) === 'Settings');
   await page.locator('.view:not([hidden]) .view-head').first().screenshot({ path: `${out}/pipelinesettings-1-head-${scheme}.png` });
 

@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
-import { BAND, DRAWER_AT_REST, TOOLS_AT_REST, actsOf, sideSettled } from './drawer.mjs';
+import { DRAWER_AT_REST, TOOLS_AT_REST, pageRowKept, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -87,7 +87,7 @@ try {
   const drawer = page.locator('.main > .drawer');
   // The button at the end of the head that opens the panel beside the page.
   // In the page's head, or over the drawer while the drawer is open beside it (card 1013).
-  const gear = actsOf(page, page.locator('.view:not([hidden]) .view-head .head-acts')).locator('.head-tool');
+  const gear = page.locator('.view:not([hidden]) .view-head .head-acts').locator('.head-tool');
   const openRow = async (id) => {
     await rowOf(id).hover();
     await rowOf(id).locator('.grid-open').click();
@@ -127,8 +127,10 @@ try {
   expect('the gear no longer pressed', (await gear.getAttribute('aria-pressed')) === 'false');
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/oneside-1-row-${scheme}.png` });
+  // The table keeps its own head's buttons beside the row's drawer, none of them in the drawer (card 1241).
+  await pageRowKept(page, "with a row's drawer open beside the table");
   const drawerHead = await headOf('.main > .drawer .panel-top');
-  const acts = await page.locator(`.view:not([data-away]) .view-head .head-acts, ${BAND} > .head-acts`).first().evaluate((one) => {
+  const acts = await page.locator('.view:not([data-away]) .view-head .head-acts').first().evaluate((one) => {
     const box = one.getBoundingClientRect();
     return { top: box.top, bottom: box.bottom };
   });

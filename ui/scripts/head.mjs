@@ -51,7 +51,6 @@ import { pageErrors } from './networked.mjs';
 import { boardDetails, boardDetailsAt, boardDetailsOnPhone } from './boarddetails.mjs';
 import { closeTools, detailGroups, detailLine, detailLines, openDetails, openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
-import { actsOf } from './drawer.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -573,7 +572,7 @@ try {
   expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
   // Its action row, in its top or over the drawer while the drawer is open beside it (card 1013).
-  const docRow = actsOf(page, docTop);
+  const docRow = docTop;
   const docGear = docRow.locator('.topic-drawer-open');
   const docDrawer = page.locator('.drawer[data-rest] .topic-drawer');
   const changed = () => docDrawer.locator('.doc-detail', { hasText: /^Changed/ }).locator('dd').textContent();

@@ -75,7 +75,6 @@ import { ProgramMark } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
-import { drawerTop } from './drawertop.ts';
 import { useUnderPlus } from './tabunder.ts';
 import { titleShowing } from './profiles.ts';
 import { StartScreen } from './views/startscreen.tsx';
@@ -157,6 +156,11 @@ const percent = (share: number) => `${share * 100}%`;
  * beside the page, which narrows, and does not lie over it.
  */
 const besideDrawer = (box: { x: number; w: number }) => (box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - var(--drawer-room, 0px))` : percent(box.w));
+/**
+ * How much of what a group shows an open drawer lies over, where it does (`--drawer-over`, `cramped.ts`): only what
+ * reaches the workbench's right edge, whose top row keeps that much free so that its buttons stay in sight (card 1241).
+ */
+const underDrawer = (box: { x: number; w: number }) => (box.x + box.w > 1 - EDGE ? 'var(--drawer-over, 0px)' : '0px');
 
 /** Where a held tab's left edge is over a row, as wide as that row's tabs are: the pointer as far along it as where it was taken. */
 const leftIn = (row: Row, x: number, held: Carried) => x - held.dx * (row.width / held.w);
@@ -314,8 +318,6 @@ export function Workbench() {
   // workbench is too narrow for both (`drawer.css`). So no row ends so near its start that its tail covers its tabs.
   const share = Math.min(...placed.groups.filter((box) => box.x + box.w > 1 - EDGE).map((box) => box.w));
   useLayoutEffect(() => cramped(area, share), [share]);
-  // And where an open drawer's top is: under the action row of the page beside it (card 995).
-  useLayoutEffect(() => drawerTop(area), []);
   // A window with no tab open (Start closed too) shows the start screen in the one group there is then, as an editor's
   // empty window does. In a browser something always shows: the start page at `/`.
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
@@ -351,6 +353,7 @@ export function Workbench() {
           style={{
             left: percent(box.x),
             width: besideDrawer(box),
+            '--over': underDrawer(box),
             top: `calc(${percent(box.y)} + var(--strip))`,
             height: `calc(${percent(box.h)} - var(--strip))`,
           }}
@@ -447,8 +450,8 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // That row ends where the window's buttons begin, or at the window's edge. While the side panel's edge is held the panel
   // is drawn over the page, which stays where it is (`views/sideedge.tsx`, card 1055), so the row's end does not move.
   const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
-  // A row lower down at the right edge stands beside an open drawer, which is attached under the page's action row (card
-  // 995, `drawertop.ts`); the first row runs across the top over both, as the window's buttons do.
+  // A row lower down at the right edge stands beside an open drawer, which rises to the workbench's top beside the
+  // page (card 1218); the first row runs across the top over both, as the window's buttons do.
   const width = topRight ? `calc(${across})` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
