@@ -72,7 +72,8 @@ const DEPLOY = blueprint({
     { key: 'checked', do: 'wait', with: { for: '2s' } },
     { key: 'built', do: 'wait', with: { for: '2s' } },
     // What it gave is longer than a line of the drawer: a whole commit id and an address, which break where they must.
-    { key: 'linked', do: 'shell', with: ({ about }) => ({ cmd: ['echo', `linked ${about.commit} into http://127.0.0.1:7801/shop/releases/current`] }) },
+    // Said with its code and how long it took, it stays under the 140 characters a line is cut to (`gave.ts`) however long that is.
+    { key: 'linked', do: 'shell', with: ({ about }) => ({ cmd: ['echo', `linked ${about.commit} into http://127.0.0.1:7801/shop/current`] }) },
     { key: 'broke', when: ({ about }) => about.branch === 'broken', do: 'fail', with: { message: 'the branch broken does not build: src/main.rs is not there' } },
     { key: 'served', when: ({ about }) => about.branch !== 'broken', do: 'wait', with: { for: '1s' } },
   ],
@@ -283,7 +284,7 @@ try {
   await row.locator('[data-last-run]', { hasText: /^origin\/feature at [0-9a-f]{7}, went well/ }).waitFor();
   // What a step gave is read whole on its line, its commit id and address broken where they must be, and no more of it.
   const linked = stage('linked').locator('.run-result');
-  await linked.filter({ hasText: /linked [0-9a-f]{40} into http:\/\/127\.0\.0\.1:7801\/shop\/releases\/current/ }).waitFor();
+  await linked.filter({ hasText: /linked [0-9a-f]{40} into http:\/\/127\.0\.0\.1:7801\/shop\/current/ }).waitFor();
   resultsRead('what each step gave read whole', await resultsCut(ran));
   await page.screenshot({ path: `${out}/deployed-4-done.png` });
 
