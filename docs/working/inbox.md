@@ -1232,6 +1232,9 @@ environment deployment)". Nothing is in both.
   their bell, with what reading what it opens takes (`noticing::Noticed`), passed over once they may
   not read it; an agent is told in its inbox. A table's automation that rings a bell tells so.
 - **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is the inbox alone;
+  with `heard=true` (what `inbox --follow` asks) only the lines delivered to whoever asks, which
+  of an external agent are the kinds its slot hears (`hears`, `docs/working/agents.md`), `unread`
+  still the whole inbox's;
   `GET /api/notices` (`Inbox::notices`, `Channels::notices_of`, `mw notices`) is the bell, a window
   at a time (`limit`, at most `bell::WINDOW`, 100; `before` a line; `all` with what was put away),
   each line shown as the inbox's are (`shown_to`), with how many wait unread there and whether

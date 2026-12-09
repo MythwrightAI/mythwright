@@ -288,4 +288,11 @@ pub const SCHEMA: &[&str] = &[
     -- which runs only what its mode lets it.
     ALTER TABLE slots ADD COLUMN commands TEXT NOT NULL DEFAULT '[]';
 ",
+    "
+    -- Which kinds of line of its inbox an external agent is delivered
+    -- (card 1155), as a JSON list of kinds: none for a slot from before,
+    -- as for a new one, which is every kind. Its box keeps every line
+    -- whatever it hears.
+    ALTER TABLE slots ADD COLUMN hears TEXT NOT NULL DEFAULT '[]';
+",
 ];

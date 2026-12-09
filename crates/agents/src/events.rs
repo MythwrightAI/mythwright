@@ -21,7 +21,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
-            .maybe("model", String, "the model its program says it runs on"),
+            .maybe("model", String, "the model its program says it runs on")
+            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind"),
         slot("agent.slot.stopped", "An agent was stopped taking work.").maybe("project", String, "the project its agent is in, where it is in one"),
         slot("agent.slot.removed", "An agent was taken away for good, by a person: its slot, its credential and its place in every channel. What it said and did stays.")
             .field("turns", Int, "how many pieces of work it was asked, which stay as they are")

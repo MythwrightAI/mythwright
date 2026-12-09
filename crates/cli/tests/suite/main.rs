@@ -43,6 +43,7 @@ mod folders;
 mod followed;
 mod formed;
 mod guarded;
+mod hearing;
 mod histories;
 mod inbox;
 mod inhand;

@@ -2,9 +2,9 @@
 //! a turn asked and as it is kept (`turns`), how a turn came out (`together`), where turns are kept and what is known
 //! of them (`filed`), the turns in hand of a channel kept to its members (`kept`), what an agent has in hand
 //! (`athand`), whose each row of the agents' tables is (`apart`), what a project's move carries of them (`moved`),
-//! what a copy of the factory knows of them (`copy`), an external agent (`external`), where an agent of no project
-//! works (`placed`), what taking one away came to (`removed`), a package that came beside the installed one
-//! (`installed`), and the rows an agent is brought up by (`own`).
+//! what a copy of the factory knows of them (`copy`), an external agent (`external`) and which kinds of line it is
+//! delivered (`hears`), where an agent of no project works (`placed`), what taking one away came to (`removed`), a
+//! package that came beside the installed one (`installed`), and the rows an agent is brought up by (`own`).
 //!
 //! They came out of `agents` when that crate was at its ceiling (card 1134), which offers each under the name it
 //! always had (`agents::Slot`, `agents::apart`, …), so nothing that uses them changed. The `Agents` that keeps,
@@ -15,6 +15,7 @@ pub mod athand;
 pub mod copy;
 pub mod external;
 pub mod filed;
+pub mod hears;
 pub mod installed;
 pub mod kept;
 pub mod moved;

@@ -169,7 +169,8 @@ impl Followed {
     /// unread (and `told`, which was just told whether or not it has been
     /// read since) that was not printed as told so many times.
     async fn read(&mut self, client: &Client, told: Option<&str>) -> Result<(), Ended> {
-        let found = client.get_or_gone("/api/inbox").await?;
+        // What is delivered to whoever asks: of an external agent, the kinds its slot hears, as it hears them now.
+        let found = client.get_or_gone("/api/inbox?heard=true").await?;
         let lines = found["lines"].as_array().map_or(&[][..], Vec::as_slice);
         for line in lines.iter().rev() {
             let (id, count) = (text(line, "id"), line["count"].as_u64().unwrap_or(1));
