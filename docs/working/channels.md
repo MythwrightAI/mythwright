@@ -820,6 +820,33 @@ value said as `null` (`usual`) is said no more.
   bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
   `ui/scripts/posted.mjs`.
 
+### Many files at once, and what a draft never sent leaves (card 1184)
+
+- Every place that attaches files (a channel's box, a record's Attachments tab, a page's text and its replies, a
+  card's details and a table's cells, a document's pictures put beside it) passes what is pasted, dropped or chosen
+  through `toAttach` (`ui/src/views/attachmany.tsx` over `ui/src/attachmany.ts`): any file larger than the daemon
+  takes (`most_attachment_bytes` of `/api/meta`, `studio::attachments::MAX_ATTACHMENT_BYTES`; a document's
+  `most_file_bytes`) is named in one toast with its size and never sent, and more files than the reader's setting
+  *Ask before attaching* (`attaching` of the appearance, `people::appearance`: 5, 10, 25, 50 or never; 10 as usual)
+  are asked about first, Attach by Enter and Cancel by Escape (`AttachAsked`, mounted once by `app.tsx`).
+- A channel's box sends through a queue (`useAttachQueue`): every file waiting is a tile at once, greyed, with how much
+  of it has gone (`uploading` in `api.ts`, an `XMLHttpRequest` stopped by an `AbortSignal`), one sent at a time, and
+  the line over them says "Attaching 4 of 23". A tile's x takes it out and stops its send; Remove all empties the
+  queue and takes off what arrived. The queue is kept by the draft (channel or thread), not by the box drawn, so the
+  box moved beside the channel goes on with it; nobody showing it (the channel left) or the page going stops it. Send
+  waits while anything is on its way, and what is more than a message carries
+  (`most_per_message`, `MAX_PER_MESSAGE`, ten) is sent as several messages, the words with the first.
+- What was sent for a message never sent waits for it (`message IS NULL`). Taken out of the draft (its x, Remove all,
+  or a file that arrived after it was taken out of the queue), it is let go at once by whoever sent it
+  (`Attachments::let_go`, `DELETE /api/channels/{id}/attachments/{attachment}`): its row and its file go, with no
+  Trash, as nobody but its sender saw it, and with no event, as its sending had none. What is left (a tab closed with
+  a draft holding files, which stay in the draft the browser keeps) is taken away by the sweep a day after it was
+  sent, at the next start (`UNCLAIMED_FOR_MS`).
+- What is attached to a record (a page's pictures, a card's) is attached at once, not drafted: taken out of the text,
+  it stays the record's, in its Attachments tab, until it is removed there (into the Trash).
+- Tests: `unattached.rs` (API, letting go), `dropped.rs` (the limits in `/api/meta`), `appearance.rs` (people and API),
+  `ui/src/attachmany.test.ts`, `ui/scripts/attachmany.mjs`.
+
 ### A file that went, and something taken off a message (card 1067)
 
 - A file of a project a message names that is gone says where it went, never a link that hands

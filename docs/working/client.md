@@ -1293,7 +1293,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`)
   and `links` (`drawer`, `browser`: where a link to somewhere outside opens as it is pressed, *Links
   open in*, in Settings alone; Ctrl or Cmd with a press opens it the other way; `views/articledrawer.tsx`;
-  a setting kept before it was a word reads as `drawer`).
+  a setting kept before it was a word reads as `drawer`) and `attaching` (`5`, `10`, `25`, `50`, `off`: how many
+  files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
+  Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

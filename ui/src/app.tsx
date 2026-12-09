@@ -111,6 +111,7 @@ import { SearchSide } from './views/searchside.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
 import { VimLine } from './views/vimline.tsx';
 import { BlockedAsk } from './views/blockedask.tsx';
+import { AttachAsked } from './views/attachmany.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
@@ -263,6 +264,7 @@ export function App() {
       {commandsOpen.value && <Commands />}
       <VimLine />
       <BlockedAsk />
+      <AttachAsked />
       <div class="toasts" role="status">
         <Notices />
         <Arriving />

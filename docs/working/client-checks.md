@@ -1311,6 +1311,15 @@ part of itself; that one is not run alone.
   the list kept at its newest message (card 1128), a file by its kind and its name said
   where it is pointed at; Send on the accent's ground; no edge or ground to the box on a phone: card
   896), `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
+- `attachmany.mjs` (card 1184): 23 small pictures (tall, wide and square) and two over the most pasted into #general's
+  box with every send held: the two named in one toast with their sizes and never sent; "Attach 23 files?" asked
+  first, Escape attaching and sending nothing; Enter showing 23 tiles at once, greyed with their progress, "Attaching 1
+  of 23" and Send not to be pressed; a waiting one's x never sent, the one going taken out stopped and the next sent;
+  "Attaching 4 of 21" as three are let through; every tile one size with its picture inside it; Remove all emptying
+  the strip and stopping the send in flight; the channel left with one on its way stopping it, what arrived still in
+  the draft and nothing more sent; twelve sent as two messages of ten and two; with *Ask before attaching* at Never,
+  twelve attached with nothing asked; at 390 the question and the queue inside the window
+  (`attachmany-{pasted,dialog,queue,removed}-{1280,390}.png`, `attachmany-arriving-1280.png`).
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
