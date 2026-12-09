@@ -59,7 +59,10 @@ integration's secret is handed to curl in the environment (`NOTION_KEY`,
 from the secret `key` names), and curl writes it into the request's
 header itself (`--variable`, `--expand-header`, which came with 8.3): it
 is in no argument, and what curl prints is written down with the secret's
-name in its place.
+name in its place. Beside it, curl is handed nothing of the
+environment of whoever runs the daemon but what any program needs: the
+manifest declares no variable of it (`variables`), so a token kept there
+for something else never reaches it.
 
 ## What it needs
 

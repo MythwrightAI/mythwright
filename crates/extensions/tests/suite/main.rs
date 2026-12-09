@@ -10,4 +10,5 @@ mod manifests;
 mod retried;
 mod runners;
 mod syntax;
+mod variables;
 mod walled;

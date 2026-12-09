@@ -174,8 +174,13 @@ mw package remove codex
 
 `mw package list` says what each package brings (`agents`, the names of
 its blueprints, or both), and under that, the actions the installed
-packages bring, each with what it takes and gives. `mw actions` lists
-those among all other actions, and `mw actions <name>` shows one.
+packages bring, each with what it takes and gives, and what the program
+of each reads from your environment, as its manifest declares
+([`variables`](#variables-what-its-program-takes-of-your-environment)):
+`` `github` reads from your environment: GH_TOKEN, ... ``. `mw package add`
+says the same of the one it installs, and so does its page in the client.
+`mw actions` lists the actions among all other actions, and
+`mw actions <name>` shows one.
 
 The program must be installed on the daemon's device. It signs in to its
 model's provider as the user who runs the daemon, unless its agent is
@@ -276,6 +281,8 @@ description: One line about it.
 
 install: Get it from example.com, and sign in with `example login`.   # optional: shown to someone who does not have the program
 
+variables: [EXAMPLE_TOKEN, EXAMPLE_HOST]   # optional: what the program its actions run may take of your environment
+
 agent:                      # optional: a package brings an agent, actions, blueprints, or several
   program: example          # found on the PATH, or a path
 
@@ -333,6 +340,41 @@ is what is looked for on the daemon's device to tell whether the package
 can be used there, and what [the rule](#the-rule) at the end of this page
 keeps out of the application. A package whose blueprints run no program
 need not name one.
+
+### `variables`: what its program takes of your environment
+
+The program a package's actions run starts from a clean environment, as
+everything the factory starts for a project does (decision 0027): what any
+program needs to run at all (the `PATH`, the home and the user's folders,
+the locale, temporary folders, the proxies, where the toolchains are), what
+the application tells it (`FACTORY_URL`, `FACTORY_CLI`, `FACTORY_PROFILE`,
+`FACTORY_ENVIRONMENT`), and what the blueprint that does the action hands
+it (its `env`, and a key the factory keeps). Of everything else in the
+environment of whoever started the daemon, it is handed only the variables
+its manifest lists under `variables`:
+
+```yaml
+program: example
+variables: [EXAMPLE_TOKEN, EXAMPLE_HOST]
+```
+
+A package somebody else wrote so cannot quietly read every secret kept in
+the shell that started the factory: what it may read is written in its
+manifest, and said where it is added and listed
+(`` `example` reads from your environment: EXAMPLE_TOKEN, EXAMPLE_HOST ``).
+A variable it lists that is not set is not handed. One the blueprint
+hands under the same name (a key the factory keeps) stands over the
+person's own. Each name is letters, digits and `_`, not starting with a
+digit, and said once; one the application sets itself (`FACTORY_URL` and
+the rest above, or one of its own that starts with its prefix) is refused,
+with where. Left out, the program takes nothing of the person's
+environment beyond what any program needs. A sign-in a program keeps in
+its own folder under the home is found all the same, since the home is
+kept.
+
+It is for the program its actions run. An agent's program keeps the
+agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
+[`signin`](#signin-a-sign-in-the-factory-holds)).
 
 ### `args` and `input`: one turn
 
@@ -892,12 +934,14 @@ not take) is refused when the package is checked, with where.
   system, so there is nothing to quote and nothing that works on one
   system only. The program is found the same way as an agent's: on the
   daemon's `PATH`, or by its path.
-- **With the same environment a `shell` step's command gets**:
-  `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, and the `env` of
-  the blueprint (its meta's `env`). Unlike a step's command, which starts
-  from a clean environment, it keeps the daemon's beside those: it acts
-  as whoever is signed in to it on the device, which its program may read
-  from there. Its standard input is empty. It runs in the
+- **From a clean environment, as a `shell` step's command is**: what any
+  program needs, `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, the
+  `env` of the blueprint (its meta's `env`, and the secrets it names), and
+  of the rest of the daemon's environment only the variables the manifest
+  declares ([`variables`](#variables-what-its-program-takes-of-your-environment)).
+  It acts as whoever is signed in to it on the device, with what its
+  program keeps in its folder under the home, which is kept, or as the
+  key it is handed. Its standard input is empty. It runs in the
   folder of the project its instance was applied to, which is how a
   program that finds a repository from where it runs finds the
   project's.

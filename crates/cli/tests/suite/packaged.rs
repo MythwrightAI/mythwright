@@ -1,6 +1,7 @@
 //! A package written by hand, for a product there is not, added from the
 //! command line: what it brings is listed, applied and done, a behaviour
-//! it brings found by its name, what a package from before still says of
+//! it brings found by its name, what its program reads from the person's
+//! environment said, what a package from before still says of
 //! behaviours passed over, and what it brought gone once it is removed.
 #![cfg(unix)]
 
@@ -89,6 +90,7 @@ async fn a_package_that_brings_actions_says_which_and_its_behaviour_does_them_fr
 extension: reach
 title: Reach
 program: {}
+variables: [REACH_TOKEN, REACH_HOST]
 actions:
   knock:
     description: Knock on a door.
@@ -120,7 +122,8 @@ function next(view) {
         added,
         format!(
             "`reach` is installed\nit brings actions for a blueprint to decide: reach.knock (`{cli} actions \
-             reach.knock`)\nit brings `reach/open`: `{cli} apply reach/open`\n"
+             reach.knock`)\nits program reads from your environment: REACH_TOKEN, REACH_HOST, and of it nothing \
+             else\nit brings `reach/open`: `{cli} apply reach/open`\n"
         )
     );
     let listed = rig.run(&["package", "list"]).await.ok();
@@ -128,7 +131,8 @@ function next(view) {
         listed,
         format!(
             "reach  Reach  ready  reach/open\nactions they bring, for a blueprint to decide (`{cli} actions \
-             <name>` says more):\n  reach.knock  door, [times] -> heard  Knock on a door.\n"
+             <name>` says more):\n  reach.knock  door, [times] -> heard  Knock on a door.\n`reach` reads from your \
+             environment: REACH_TOKEN, REACH_HOST\n"
         ),
         "each with what it takes, what may be left out in brackets, and what it gives"
     );

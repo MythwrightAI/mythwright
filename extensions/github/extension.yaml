@@ -27,6 +27,14 @@ description: Open a pull request on GitHub for each branch a project's lanes sen
 program: gh
 install: "Get it from https://cli.github.com, and sign in with `gh auth login`, as whoever runs the daemon; or hand it a key the factory keeps (`key`)."
 
+# What the program may take of the environment of whoever runs the daemon:
+# it starts from a clean one (where it is, where its user's folders are,
+# so that its own sign-in, kept in its folder under the home, is found),
+# and of the rest only these, which is how a token or a host of GitHub's
+# own server exported for it reaches it. A key the factory keeps (`key`)
+# is handed after these, and stands over them.
+variables: [GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTERPRISE_TOKEN, GH_HOST, GH_CONFIG_DIR]
+
 # Each way the program is run. The application runs it itself, with these
 # arguments and no shell, in the project's folder: the program finds the
 # repository, and the service it is hosted on, from where it is run. What
