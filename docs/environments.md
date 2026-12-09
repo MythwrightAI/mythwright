@@ -43,6 +43,7 @@ mw project environment shop staging unset replicas
 mw project environment shop staging remove           # removed, with its variables and secrets
 mw secret set stripe --project shop --environment staging < key.txt
 mw secret agents stripe STRIPE_KEY --project shop --environment staging
+mw secret builder stripe STRIPE_KEY --project shop --environment staging   # handed by its builder (`--not` for none)
 mw secret list --project shop --environment staging
 mw secret remove stripe --project shop --environment staging
 ```
@@ -195,7 +196,17 @@ git worktree of the project's repository in `.builds/<environment>`,
 which git is told to leave out (`.builds/.gitignore`), and works there,
 so your own checkout is never switched. What you typed is written as the
 defaults of the blueprint's settings, never as code, so a run may be
-handed others. The same from a terminal:
+handed others.
+
+What it runs (its command, its build, the service it starts) is handed the
+environment's variables by their own names, each secret the environment
+marks for its builder as the variable it is marked with, and `BRANCH` and
+`COMMIT`, and nothing else of the factory's (card 1183; decision 0027). A
+secret is marked so beside its mark for agents: **Hand by its builder** on
+its line in the drawer, or `mw secret builder <name> VAR`; one not marked is
+handed to nothing. A variable's name and a marked secret's are one thing:
+neither is taken twice. A builder made before this hands only `BRANCH` and
+`COMMIT` until it is made again. The same from a terminal:
 
 ```
 mw project environment shop dev builder new command tests 'command=npm test'

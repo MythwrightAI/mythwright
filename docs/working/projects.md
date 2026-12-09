@@ -1027,7 +1027,15 @@ environment holds.
   (`places::checkout`: detached, in place of what was there, under the
   repository's turn as a card's place is made; card 914), not by `git
   worktree` in a `shell` step of its own, which could meet a card's place
-  being made. One made before keeps its own text until it is made again. A static site is served by the program's
+  being made. One made before keeps its own text until it is made again.
+  What it runs is handed, as each decision's `env`, the environment's
+  variables by their names, each secret marked for its builder
+  (`Secret::builder`, `mark_builder`, `PUT …/secrets/{name}/builder`,
+  `mw secret builder`) as `{ secret: name }` under its variable, and
+  `BRANCH` and `COMMIT` (card 1183): what an instance under the environment
+  reads as `environment.secrets` (`Held::view`, names and variables, never
+  a value; for what an agent applied, those marked for agents too). So it
+  holds `secrets:use`. A static site is served by the program's
   own `site serve` (`served::plain`), as the store program is hosted.
   Played with the stand-in in the API suite's `builders.rs`; a container
   image is asked what it would run (`/try`), with nothing run.

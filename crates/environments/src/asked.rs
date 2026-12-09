@@ -78,6 +78,20 @@ pub fn handed_as(body: &Value) -> Result<Option<Option<String>>> {
     }
 }
 
+/// What `builder` of a body says: not said, said as nothing (handed to
+/// nothing), or the variable the environment's builder hands the secret as.
+pub fn built_as(body: &Value) -> Result<Option<Option<String>>> {
+    match body.get("builder") {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(Value::String(variable)) => Ok(Some(Some(variable.clone()))),
+        Some(_) => Err(Error::invalid(
+            "`builder` is the variable the environment's builder hands the secret to what it runs as, such as \
+             `OTEL_EXPORTER_OTLP_HEADERS`, or null for none",
+        )),
+    }
+}
+
 /// That `project` has no environment called `name`, and what lists those it has.
 pub fn missing(project: &str, name: &str) -> Error {
     Error::not_found(format!(

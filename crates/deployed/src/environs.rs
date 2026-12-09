@@ -25,7 +25,9 @@
 use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use environments::asked::{SECRETS, flags_own, handed_as, marked, may_change, missing, removing, rules_said};
+use environments::asked::{
+    SECRETS, built_as, flags_own, handed_as, marked, may_change, missing, removing, rules_said,
+};
 use environments::members::Looking;
 use kernel::body::required;
 use kernel::{Error, Fields, Principal, PrincipalKind, Source};
@@ -49,6 +51,10 @@ pub fn routes() -> Router<App> {
         .route(
             "/projects/{id}/environments/{environment}/secrets/{name}/agents",
             axum::routing::put(mark_secret),
+        )
+        .route(
+            "/projects/{id}/environments/{environment}/secrets/{name}/builder",
+            axum::routing::put(mark_builder),
         )
         .route("/projects/{id}/environments/{environment}/rules", axum::routing::put(say_rules))
         .route("/projects/{id}/environments/members", axum::routing::put(say_page))
@@ -306,6 +312,7 @@ async fn secrets_named(
                 "set": listed.set,
                 "by_name": listed.by_name,
                 "agents": listed.agents,
+                "builder": listed.builder,
                 "kept": kept.as_ref().is_some_and(|kept| kept.has_of(&id, &name, secret)),
                 "named": { "instances": processes, "services": services, "agents": handed },
             })
@@ -354,13 +361,18 @@ async fn set_secret(
     }
     let value = required(&body, "value")?;
     let agents = handed_as(&body)?;
+    let builder = built_as(&body)?;
     // The value first: a stop before it is listed leaves a file nothing reads.
     app.hosting.secrets()?.set_of(&id, &environment, &name, value)?;
     let at = app.journal.now_ms();
     let change = |listed: &mut Environment| {
         let mut changed = listed.keep_secret(&name, &who, at)?;
-        if let Some(agents) = agents {
+        if let Some(agents) = &agents {
             changed.secrets_marked = listed.mark_secret(&name, agents.as_deref())?.secrets_marked;
+        }
+        if let Some(builder) = &builder {
+            changed.secrets_marked.extend(listed.mark_builder(&name, builder.as_deref())?.secrets_marked);
+            changed.secrets_marked.dedup();
         }
         Ok(changed)
     };
@@ -396,6 +408,23 @@ async fn mark_secret(
     project(&app, &id).await?;
     let agents = handed_as(&body)?.unwrap_or(None);
     let change = |listed: &mut Environment| listed.mark_secret(&name, agents.as_deref());
+    let source = Source::actor(who.actor());
+    let (listed, changed) = app.engine.change_environment(&id, &environment, change, &who, source).await?;
+    Ok(Json(json!({ "environment": shown(&app, &id, &listed, &who), "changed": changed })))
+}
+
+/// Says what the environment's builder hands its secret to what it runs as
+/// (card 1183): `builder`, a variable, or nothing for not at all.
+async fn mark_builder(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, environment, name)): Path<(String, String, String)>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require(SECRETS)?;
+    project(&app, &id).await?;
+    let builder = built_as(&body)?.unwrap_or(None);
+    let change = |listed: &mut Environment| listed.mark_builder(&name, builder.as_deref());
     let source = Source::actor(who.actor());
     let (listed, changed) = app.engine.change_environment(&id, &environment, change, &who, source).await?;
     Ok(Json(json!({ "environment": shown(&app, &id, &listed, &who), "changed": changed })))

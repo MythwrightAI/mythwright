@@ -204,6 +204,13 @@ try {
   await stripe.getByRole('button', { name: 'Hand to agents', exact: true }).click();
   await stripe.getByText('Handed to agents as STRIPE_KEY', { exact: true }).waitFor();
   await stripe.getByText('Handed to the agent crawler as STRIPE_API', { exact: true }).waitFor();
+  // Marked for the environment's builder too, which hands it to its commands and service as its own variable (card 1183).
+  await stripe.getByText('Not handed by its builder', { exact: true }).waitFor();
+  await stripe.getByLabel('What its builder hands stripe to what it runs as').fill('STRIPE_SECRET');
+  await stripe.getByRole('button', { name: 'Hand by its builder', exact: true }).click();
+  await stripe.getByText('Handed by its builder as STRIPE_SECRET', { exact: true }).waitFor();
+  await stripe.getByText('Handed to agents as STRIPE_KEY', { exact: true }).waitFor();
+  await page.screenshot({ path: `${out}/projectenvs-builder-mark.png` });
   // It runs under the environment, which is counted below as what runs there: it goes once it has been said.
   await cli('agent', 'remove', 'crawler');
   await row.getByText('2 entries', { exact: true }).waitFor();

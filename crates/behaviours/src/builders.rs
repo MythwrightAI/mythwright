@@ -10,7 +10,10 @@
 //! branch, or its commit where Run hands one, as a worktree of the
 //! project's repository in `.builds/<environment>`, which git is told to
 //! leave out), then what the shape does there, one decision after the one
-//! before has ended. The checkout is the daemon's action `place.checkout`,
+//! before has ended. What it runs is handed the environment's variables and
+//! the secrets the environment marks for its builder, as the decision's
+//! `env` (card 1183; decision 0027: what the factory starts gets what it was
+//! granted, and nothing of the daemon's own). The checkout is the daemon's action `place.checkout`,
 //! made under the repository's turn as a card's place is (card 914): a
 //! builder written before said it with `git worktree` in `shell` steps of
 //! its own, which could meet a card's place being made; it is the person's
@@ -83,7 +86,7 @@ pub const SHAPES: &[Shape] = &[
         does: &[],
         holds: &[],
         build: r#"
-  var ran = then({ key: "ran", do: "shell", with: { run: about.command, cwd: where, env: handed } });
+  var ran = then({ key: "ran", do: "shell", with: { run: about.command, cwd: where }, env: handed });
   return { code: ran.code };"#,
     },
     Shape {
@@ -101,11 +104,11 @@ pub const SHAPES: &[Shape] = &[
         does: &["service.stop", "service.start"],
         holds: &["fleet"],
         build: r#"
-  if (about.build) then({ key: "built", do: "shell", with: { run: about.build, cwd: where, env: handed } });
+  if (about.build) then({ key: "built", do: "shell", with: { run: about.build, cwd: where }, env: handed });
   then({ key: "stopped", do: "service.stop", with: { service: service } });
-  var started = { name: service, run: about.start, cwd: where, env: handed, restart: "on-failure" };
+  var started = { name: service, run: about.start, cwd: where, restart: "on-failure" };
   if (about.port) started.port = about.port;
-  var up = then({ key: "started", do: "service.start", with: started });
+  var up = then({ key: "started", do: "service.start", with: started, env: handed });
   return { address: "http://" + up.address + "/", port: up.port };"#,
     },
     Shape {
@@ -128,11 +131,11 @@ pub const SHAPES: &[Shape] = &[
         does: &["service.stop", "service.start"],
         holds: &["fleet"],
         build: r#"
-  if (about.build) then({ key: "built", do: "shell", with: { run: about.build, cwd: where, env: handed } });
+  if (about.build) then({ key: "built", do: "shell", with: { run: about.build, cwd: where }, env: handed });
   then({ key: "stopped", do: "service.stop", with: { service: service } });
   var served = { name: service, cli: ["site", "serve", about.folder], cwd: where, restart: "on-failure" };
   if (about.port) served.port = about.port;
-  var up = then({ key: "started", do: "service.start", with: served });
+  var up = then({ key: "started", do: "service.start", with: served, env: handed });
   return { address: "http://" + up.address + "/", port: up.port };"#,
     },
     Shape {
@@ -156,7 +159,7 @@ pub const SHAPES: &[Shape] = &[
         holds: &[],
         build: r#"
   var tag = about.image + ":" + (about.commit ? about.commit.slice(0, 12) : "latest");
-  then({ key: "built", do: "shell", with: { cmd: [about.program, "build", "-f", about.dockerfile, "-t", tag, "."], cwd: where, env: handed } });
+  then({ key: "built", do: "shell", with: { cmd: [about.program, "build", "-f", about.dockerfile, "-t", tag, "."], cwd: where }, env: handed });
   return { image: tag };"#,
     },
 ];
@@ -258,7 +261,7 @@ pub fn written(project: &str, shape: &str, name: &str, said: &Map<String, Value>
     }
     let mut does = vec!["fs.write", "place.checkout", "shell"];
     does.extend(shape.does);
-    let mut holds = vec!["shell", "projects:write"];
+    let mut holds = vec!["shell", "projects:write", "secrets:use"];
     holds.extend(shape.holds);
     let mut about = settings.clone();
     about.insert("branch".into(), json!("main"));
@@ -325,6 +328,9 @@ const TEMPLATE: &str = r#"// {{NAME}}: a builder of {{PROJECT}}'s environments (
 // Run hands it the branch (and its commit). It checks that out as a worktree of the project's
 // repository in `.builds/<environment>`, which git is told to leave out, and works there: the
 // checkout is the daemon's (`place.checkout`), made in its turn among the project's worktrees.
+// What it runs is handed the environment's variables by their names, each secret the environment
+// marks for its builder as the variable it is marked with (`secret builder`), BRANCH and COMMIT,
+// and nothing else of the factory's.
 
 var meta = {
   name: {{META_NAME}},
@@ -341,7 +347,7 @@ function next(view) {
   var environment = (view.environment || {}).name || "none";
   var where = ".builds/" + environment;
   var service = {{SERVICE}} + environment;
-  var handed = { BRANCH: about.branch, COMMIT: about.commit || "" };
+  var handed = handing(view.environment || {}, about);
   var decided = [];
   // Each in turn, the next once the one before has ended; one that failed ends the run with why.
   function then(decision) {
@@ -363,5 +369,19 @@ function next(view) {
 }
 
 function build(about, where, service, handed, then) {{{BUILD}}
+}
+
+// What its commands and service are handed: the environment's variables, the secrets it marks for
+// the builder (by name, never a value: the daemon hands each as it starts the program), then the
+// branch and its commit.
+function handing(environment, about) {
+  var handed = {};
+  var vars = environment.vars || {};
+  Object.keys(vars).forEach(function (name) { handed[name] = String(vars[name]); });
+  var secrets = environment.secrets || {};
+  Object.keys(secrets).forEach(function (name) { handed[secrets[name]] = { secret: name }; });
+  handed.BRANCH = about.branch;
+  handed.COMMIT = about.commit || "";
+  return handed;
 }
 "#;

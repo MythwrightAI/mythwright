@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { type Environment, applyClosed, asked, counted, handedAs, handedTo, mayOf, nameRefused, rowsOf, secretNameFor, secretSaid, underSaid, valueOf, written } from './projectenvs.ts';
+import { type Environment, applyClosed, asked, builtAs, counted, handedAs, handedTo, mayOf, nameRefused, rowsOf, secretNameFor, secretSaid, underSaid, valueOf, written } from './projectenvs.ts';
 
 const prod: Environment = {
   name: 'prod',
@@ -37,6 +37,8 @@ test('a secret says whether a value is kept, who set it and what an agent is han
   assert.equal(secretSaid(prod.secrets!.hook!, ago), 'Not set: no value is kept for it here');
   assert.equal(handedAs(prod.secrets!.stripe!), 'Handed to agents as STRIPE_KEY');
   assert.equal(handedAs(prod.secrets!.hook!), 'Not handed to agents');
+  assert.equal(builtAs({ ...prod.secrets!.stripe!, builder: 'STRIPE_SECRET' }), 'Handed by its builder as STRIPE_SECRET');
+  assert.equal(builtAs(prod.secrets!.hook!), 'Not handed by its builder');
   assert.equal(written(3), '3');
   assert.equal(written(true), 'true');
 });

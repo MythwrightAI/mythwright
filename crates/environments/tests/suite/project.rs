@@ -90,6 +90,46 @@ fn an_agent_is_shown_the_variables_marked_for_agents_and_nothing_of_the_rest() {
 }
 
 #[test]
+fn a_secret_is_marked_for_its_builder_as_one_variable_that_nothing_else_of_the_environment_is_handed_as() {
+    let mut environment = made();
+    let by = Principal::system();
+    environment.keep_secret("otel", &by, 9).unwrap();
+    environment.keep_secret("stripe", &by, 9).unwrap();
+    environment.set(&vars(json!({ "API": "https://shop.example" })), None).unwrap();
+    assert_eq!(environment.secrets["otel"].builder, None, "handed by its builder to nothing unless said");
+    let marked = environment.mark_builder("otel", Some("OTEL_EXPORTER_OTLP_HEADERS")).unwrap();
+    assert_eq!(marked.secrets_marked, ["otel"]);
+    assert!(
+        environment.mark_builder("otel", Some("OTEL_EXPORTER_OTLP_HEADERS")).unwrap().is_empty(),
+        "the same again"
+    );
+    environment.keep_secret("otel", &by, 10).unwrap();
+    assert_eq!(
+        environment.secrets["otel"].builder.as_deref(),
+        Some("OTEL_EXPORTER_OTLP_HEADERS"),
+        "kept when set again"
+    );
+    assert_eq!(environment.shown(false, true)["secrets"]["otel"]["builder"], "OTEL_EXPORTER_OTLP_HEADERS");
+
+    let before = environment.clone();
+    for (variable, says) in [
+        ("OTEL_EXPORTER_OTLP_HEADERS", "hands the secret `otel` as `OTEL_EXPORTER_OTLP_HEADERS` already"),
+        ("API", "hands the variable `API` as `API` already"),
+        ("FACTORY_URL", "is a variable the application sets itself"),
+        ("2x", "cannot be the variable its builder hands `stripe` as"),
+    ] {
+        let refused = environment.mark_builder("stripe", Some(variable)).unwrap_err();
+        assert!(refused.message.contains(says), "{variable}: {}", refused.message);
+    }
+    let refused = environment.set(&vars(json!({ "OTEL_EXPORTER_OTLP_HEADERS": "x" })), None).unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Conflict, "{}", refused.message);
+    assert!(environment.mark_builder("nowhere", None).is_err());
+    assert_eq!(environment, before, "nothing refused changed anything");
+    assert_eq!(environment.mark_builder("otel", None).unwrap().secrets_marked, ["otel"]);
+    assert_eq!(environment.handed_by_builder(false), Fields::new());
+}
+
+#[test]
 fn an_environment_is_read_back_as_it_was_kept() {
     let mut environment = made();
     environment.set(&vars(json!({ "api": "one" })), Some(true)).unwrap();
