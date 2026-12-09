@@ -899,7 +899,9 @@ external agent is in a kept channel as a person is.
   while it is away is said in its thread with no note after it; and only for
   a message said while this daemon has been counting who is connected (its
   `ts` not before `Presence::began`): a message heard again after a stop gets
-  none. The note names it without `@`, so it tells nobody and asks nobody.
+  none. Nor where it is connected, or left after the message was said (the
+  listener may come to a message a moment after it was said): it was there
+  to be told. The note names it without `@`, so it tells nobody and asks nobody.
   The client says `away` under it in each `@` list (`under`'s `away`,
   `awayNow` in `views/who.tsx`), as at a conversation's head.
 - **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0

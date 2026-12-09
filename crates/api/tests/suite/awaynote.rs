@@ -181,14 +181,16 @@ async fn naming_it_again_in_the_same_thread_says_nothing_more_and_in_another_thr
 
 #[tokio::test]
 async fn naming_a_connected_agent_says_nothing() {
-    let (rig, _, shop) = clocked("api-awaynote-connected").await;
+    let (rig, clock, shop) = clocked("api-awaynote-connected").await;
     let walls = joined(&rig, "walls", READS).await;
     let stream = connect(&rig, &walls, "walls").await;
 
     let mark = rig.mark();
     let asked = id(&say(&rig, &rig.token, &shop, "@walls is the gate hung?", None).await);
     told(&rig, mark, "agent:walls", &asked).await;
-    // Away now: what names it from here is answered so, and what named it while it was there had nothing.
+    // Away now, a minute on: what names it from here is answered so, and what named it while it was there had
+    // nothing, whenever the listener came to it.
+    on(&clock, 60_000);
     leave(&rig, stream, "walls").await;
     let mark = rig.mark();
     let after = id(&say(&rig, &rig.token, &shop, "@walls and the latch?", None).await);

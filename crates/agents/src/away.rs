@@ -7,7 +7,8 @@
 //! conversation it is in; and only for what a person or another agent said, never what the factory said itself (the
 //! speaker answering an ask, its bot, a blueprint's step), where nobody waits on an answer. Not for a message said
 //! before this daemon began counting who is connected: whether the agent was then is not known here, and such a
-//! message is heard again after a stop that came before its note. Once a thread is asked of what was said there
+//! message is heard again after a stop that came before its note. Nor where it has been connected since the message
+//! was said, which the listener may hear a moment after: it left after it, so it was there to be told. Once a thread is asked of what was said there
 //! already, as an ask's answer is (`talk::Channels::said_already`): the note says, as its run, which agent and which
 //! time away it is about, and, as its step, which thread.
 
@@ -28,6 +29,12 @@ impl Agents {
         }
         let mut standing = Standing::default();
         if self.presence_of(&slot.name, &mut standing).await.is_err() {
+            return;
+        }
+        // Connected after the message was said, and so when it was or since: it has been told, and nothing is said.
+        // A stop with no word says only when it connected, which was before a message said under this daemon.
+        let left = standing.last_connected.filter(|_| !standing.until_stopped);
+        if standing.connected.is_some() || left.is_some_and(|left| left > heard.ts) {
             return;
         }
         let (note, run) = away_note(&slot.name, &standing, slot.active, self.inner.journal.now_ms());
