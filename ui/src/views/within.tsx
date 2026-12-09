@@ -9,18 +9,28 @@
 //
 // The rows of a table that names are read the first time something is
 // opened into them, and again when one is added, changed or taken away.
+//
+// Each of them is opened in place (card 1185): its properties under it, as
+// its drawer draws them and changed there, and under them what names it in
+// turn, so the tree goes on (`linkedopen.tsx`). Its name opens it in its
+// drawer.
 
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
+import { openKey } from '../linkedopen.ts';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { fileOf, placeFor } from '../library.ts';
-import { attempt, collections, openTab } from '../store.ts';
+import { attempt, collections, me, openTab } from '../store.ts';
+import { offered } from '../byhand.ts';
+import { closedWhy } from '../docprops.ts';
 import { RENAMING, knownBy, namedBy, naming, renames, said, titleField } from '../table.ts';
 import type { Row } from '../table.ts';
 import { Twist, useEvents } from '../ui.tsx';
+import { isOpenHere, OpenedHere, SectionView, toggleHere } from './linkedopen.tsx';
+import { openNamed } from './relation.tsx';
 
 /** The rows of a table, kept for every place that is opened into them. `null` until they are read. */
 interface Kept {
@@ -46,6 +56,12 @@ export function open(project: string, table: Collection, row: Row): void {
   if (table.store === 'documents') openTab({ kind: 'file', project, path: fileOf(table, row) });
   else if (table.store === 'mockups') openTab({ kind: 'mockups', project, name: table.name });
   else openTab({ kind: 'table', project, name: table.name });
+}
+
+/** Opens a row listed here: a document as its file, mockups as theirs, any other row in its drawer over its table. */
+function opens(project: string, table: Collection, row: Row, listed: Row[]): void {
+  if (table.store === 'documents' || table.store === 'mockups') open(project, table, row);
+  else openNamed(project, table.name, row.id, listed);
 }
 
 /** What one record of a table is called: `quarter`, of `quarters`. */
@@ -91,52 +107,50 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
   const held = rowsOf(project, table.name);
   useEffect(() => held.read(), [held]);
   useEvents(RENAMING, (event) => renames(event, project, [table.name]) && held.read(), [project, table.name, held]);
-  const [opened, setOpened] = useState<string[]>([]);
   // What a new one is to be called, while one is being written; `null` otherwise.
   const [writing, setWriting] = useState<string | null>(null);
   const rows = held.rows.value;
   if (rows === null) return <div class="within-none faint">Reading {table.name}</div>;
   const mine = naming(rows, field, id);
   const deeper = opensInto(project, table.name);
+  // A new one is written here only by whoever may add one to its table, as in the table itself.
+  const adds = offered(table).adds && closedWhy(me.value?.principal.scopes ?? [], table, false, 'row') === null;
+  const anyOpen = mine.some((row) => isOpenHere(openKey(id, table.name, field, row.id)));
   // What is said of each beside what it is called: the day it is of, where it has one and is not called by it.
   const day = table.fields.find((each) => each.kind === 'date');
   return (
     <section class="within-table" aria-label={table.name}>
-      {/* Named when it is one of several, or when there is nothing in it to say what it is. */}
-      {(!alone || mine.length === 0) && (
-        <div class="within-head faint">
-          {mine.length === 0 ? `no ${table.name}` : table.name}
+      {/* Named when it is one of several, or when there is nothing in it to say what it is; and where one of its rows is
+          open in place, with the menu that says which of its views those show (card 1185). */}
+      {(!alone || mine.length === 0 || anyOpen) && (
+        <div class="within-head">
+          <span class="faint">{mine.length === 0 ? `no ${table.name}` : table.name}</span>
+          {anyOpen && <SectionView project={project} table={table} by={field} />}
         </div>
       )}
       {mine.map((row) => {
         const words = knownBy(row, table.fields);
-        const isOpen = opened.includes(row.id);
+        const key = openKey(id, table.name, field, row.id);
+        const isOpen = isOpenHere(key);
         return (
           <div key={row.id} class="within-row" data-row={row.id}>
             <div class="within-line">
-              {deeper ? (
-                <button
-                  class="within-turn"
-                  aria-expanded={isOpen}
-                  aria-label={`${isOpen ? 'Close' : 'Open'} what is in ${words}`}
-                  onClick={() => setOpened(isOpen ? opened.filter((one) => one !== row.id) : [...opened, row.id])}
-                >
-                  <Twist open={isOpen} />
-                </button>
-              ) : (
-                <span class="within-turn" aria-hidden="true" />
-              )}
-              <button class="within-name truncate" title={`Open this one of ${table.name}`} onClick={() => open(project, table, row)}>
+              {/* Every one opens in place, its properties and what names it in turn (card 1185). */}
+              <button class="within-turn" aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} what is in ${words}`} title={isOpen ? 'Close it here' : `Open it here: its properties${deeper ? ', and what names it' : ''}`} onClick={() => toggleHere(key)}>
+                <Twist open={isOpen} />
+              </button>
+              <button class="within-name truncate" title={`Open this one of ${table.name}`} onClick={() => opens(project, table, row, mine)}>
                 {words}
               </button>
               {day && said(row.data[day.name]) && !words.includes(said(row.data[day.name])) && <span class="faint">{said(row.data[day.name])}</span>}
               <span class="within-of faint">{table.name}</span>
             </div>
-            {isOpen && <Within project={project} name={table.name} id={row.id} />}
+            {isOpen && <OpenedHere project={project} table={table} row={row} by={field} />}
+            {isOpen && deeper && <Within project={project} name={table.name} id={row.id} />}
           </div>
         );
       })}
-      {writing === null ? (
+      {!adds ? null : writing === null ? (
         <button class="within-new" onClick={() => setWriting('')}>
           + New {one(table.name)}
         </button>

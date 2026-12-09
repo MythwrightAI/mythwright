@@ -304,6 +304,26 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
+- **A linked row opens in place** (card 1185; the owner, of a shop's products, whose listings were each a
+  name alone, wanting Product › Etsy › its title, description and tags without leaving the table). Every row listed
+  under the row it names has its own expand (`within-turn`, Enter on it as on any button); its name opens it in its
+  drawer over its table, as a relation's link does (`openNamed`), a document as its file. Opened, it shows its
+  properties as its drawer does, by the same component (`OpenedHere` in `views/linkedopen.tsx` over `DocProps` and
+  `PropLines`, under the table's groups), each changed there under the same rules (who may, `closedWhy`; a table only
+  what keeps it writes is read, `byhand.ts`; a refused change put back), and under them what names it in turn, so the
+  tree goes on. A long text shows its first three lines, cut where a line ends and never inside a word, with **Show
+  more** where there is more (`Words` of `docprops.tsx`, `fold`, measured as drawn and as its room changes). Which
+  fields show, and in what order, is what a view of its table shows (`ui/src/linkedopen.ts`, with cases): the table's
+  first view as the reader has it, their own changes to it among it, or the view the section's menu was set to
+  (`SectionView`, the section's name over its rows while one is open, *Fields of listings shown*); the field by which
+  it names the row it is under is left out, a document's text and place too. No other list of fields is kept: a person
+  says which by changing that view. What is open (`client.within.opened`, by the row it is under, the section and
+  itself, the newest 400) and the view each section shows (`client.within.view.<project>.<table>.<field>`) are the
+  reader's, kept in the browser. The same is open in a table, a table on a page (`pageblock.tsx`), the library's
+  list, and among a row's properties where its table shows the relation on it (`NamedLines`, an expand beside each
+  link, what is open drawn under the property with its name); under a table's line it is as wide as the table shows,
+  not as it is (`--room`, the width of `.grid-scroll`), held at its left as the table is scrolled sideways. **+ New**
+  under a row is offered only to whoever may add a row to that table. `nested.mjs` checks it.
 - **A linked series as a small chart** (card 886; the owner, 2026-12-03, wanting a build's resource usage as a graph in its
   Build times row). A relation shown on the rows it names may be shown there as a chart rather than chips: its column's
   menu has **Shown as** once Show on is on, a list of lines as the menu's others are (`ShownAs` in

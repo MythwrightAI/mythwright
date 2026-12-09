@@ -27,7 +27,7 @@
 // writes its rows (`byhand.ts`), each is read as words. A required field that says nothing says so beside it.
 
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { closedWhy, isEmpty, keptWhere, offeredFor, propsOf } from '../docprops.ts';
@@ -76,6 +76,10 @@ export interface RowOf {
   /** Told as the reader's own change is about to be written, and as it was. */
   onWriting?: () => void;
   onWritten?: (row: Row) => void;
+  /** Drawn in place under a row it names (card 1185, `linkedopen.tsx`): its view says the order, so none is carried. */
+  still?: boolean;
+  /** A long text shows its first lines, with Show more (card 1185). */
+  fold?: boolean;
 }
 
 /** Who an `actor` field can be given to: the factory's agents, as a table's cells offer them. */
@@ -121,7 +125,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
       library={library}
       // Every column as the reader sees them stand, which where a property is put is said of: a row's in its table's
       // order (`columns`), a document's and a link's row as its table keeps them.
-      standing={mayChoose(me.value?.principal.scopes ?? [], library) ? (of ? columns(library.fields, library.order_chosen) : library.fields).map((field) => field.name) : undefined}
+      standing={!of?.still && mayChoose(me.value?.principal.scopes ?? [], library) ? (of ? columns(library.fields, library.order_chosen) : library.fields).map((field) => field.name) : undefined}
       fields={shown}
       groups={of?.groups}
       row={row}
@@ -132,6 +136,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
       what={of ? (of.what ?? 'row') : null}
       noun={noun}
       offered={(field) => offeredFor(field, all?.rows.value ?? [])}
+      fold={of?.fold}
       onChange={(field, next) => void change(field, next)}
     />
   );
@@ -141,7 +146,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
  * The lines themselves, of a row that is or of one being made (`row` null, `rowmaking.tsx`): each field's name, and its
  * value changed in place. `what` is said of a required field that says nothing, where whoever draws them says it.
  */
-export function PropLines(props: { project: string; library: Collection; standing?: string[]; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; onChange: (field: Field, next: unknown) => void }) {
+export function PropLines(props: { project: string; library: Collection; standing?: string[]; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; fold?: boolean; onChange: (field: Field, next: unknown) => void }) {
   const { project, library, fields, row, data, closed, kept, noun } = props;
   const people = peopleHere();
   // Carried to another line by its grip, a property is put there among its table's columns for everybody (card 1138):
@@ -173,7 +178,7 @@ export function PropLines(props: { project: string; library: Collection; standin
               <ReadValue project={project} field={field} value={value} people={people} />
             </span>
           ) : (
-            <Value field={{ ...field, of: props.offered(field) }} value={value} people={people} called={row ? knownBy(row, fields) : ''} picturing={row?.id} project={project} closed={why} onChange={(next) => props.onChange(field, next)} />
+            <Value field={{ ...field, of: props.offered(field) }} value={value} people={people} called={row ? knownBy(row, fields) : ''} picturing={row?.id} project={project} closed={why} fold={props.fold} onChange={(next) => props.onChange(field, next)} />
           )}
           {unsaid && (
             <span class="doc-prop-unsaid" role="note">
@@ -214,7 +219,7 @@ function writtenLong(field: Field, value: unknown): boolean {
  * One property's value, and what it is changed with, there: a switch for a yes or no, a day from the calendar, a list
  * of scopes in its cell's panel, words over a line in a box, and the cell's editor for anything else.
  */
-function Value({ field, value, people, called, picturing, project, closed, onChange }: { field: Field; value: unknown; people: Person[]; called: string; picturing?: string; project: string; closed: string | null; onChange: (next: unknown) => void }) {
+function Value({ field, value, people, called, picturing, project, closed, fold, onChange }: { field: Field; value: unknown; people: Person[]; called: string; picturing?: string; project: string; closed: string | null; fold?: boolean; onChange: (next: unknown) => void }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // Words written in a box are kept as the box is left, not a letter at a time: something may be following the table.
@@ -238,6 +243,7 @@ function Value({ field, value, people, called, picturing, project, closed, onCha
     window.addEventListener('pointerdown', away, true);
     return () => window.removeEventListener('pointerdown', away, true);
   }, [editing]);
+  const folding = useFolding();
   const name = heading(field);
   if (field.kind === 'flag') {
     const on = value === true;
@@ -294,11 +300,54 @@ function Value({ field, value, people, called, picturing, project, closed, onCha
       <button type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
         {/* A list of scopes that says nothing stands for the usual, and says so, as its cell does. */}
         {/* A choice whose options have words of their own says them, as its row's form did (`Runs: Every…`, card 1092). */}
-        {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <span class="doc-prop-words">{said(value)}</span> : field.kind === 'choice' ? <Tag of={value} field={field} said={optionLabel(field, value)} /> : <Shown field={field} value={value} people={people} />}
+        {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <Words words={said(value)} fold={fold ? folding : undefined} /> : field.kind === 'choice' ? <Tag of={value} field={field} said={optionLabel(field, value)} /> : <Shown field={field} value={value} people={people} />}
       </button>
+      {fold && long && folding.more && (
+        <button type="button" class="ghost link doc-prop-more" aria-expanded={folding.whole} onClick={() => folding.setWhole(!folding.whole)}>
+          {folding.whole ? 'Show less' : 'Show more'}
+        </button>
+      )}
       {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
       {typeof value === 'string' && value && opensFile(field) && <OpenFile class="doc-prop-open-file" link path={value} project={project} label={name} />}
     </>
+  );
+}
+
+/** Whether long words are shown whole, and whether there is more of them than their first lines. */
+interface Folding {
+  whole: boolean;
+  setWhole: (whole: boolean) => void;
+  more: boolean;
+  setMore: (more: boolean) => void;
+}
+
+function useFolding(): Folding {
+  const [whole, setWhole] = useState(false);
+  const [more, setMore] = useState(false);
+  return { whole, setWhole, more, setMore };
+}
+
+/**
+ * Long words, as a value shows them. Folded (card 1185), they show their first lines whole and nothing after: cut where
+ * a line ends, never inside a word and with no mark put over the last of them; whether anything is past them is
+ * measured as they are drawn and as their room changes, and only then is Show more offered.
+ */
+function Words({ words, fold }: { words: string; fold?: Folding }) {
+  const shown = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const at = shown.current;
+    if (!fold || !at) return;
+    const measure = () => fold.setMore(fold.whole || at.scrollHeight > at.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(at);
+    return () => observer.disconnect();
+  }, [words, fold?.whole]);
+  return (
+    <span ref={shown} class={fold ? (fold.whole ? 'doc-prop-words doc-prop-whole' : 'doc-prop-words doc-prop-folded') : 'doc-prop-words'}>
+      {words}
+    </span>
   );
 }
 
