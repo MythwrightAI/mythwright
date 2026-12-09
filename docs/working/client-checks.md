@@ -864,7 +864,7 @@ part of itself; that one is not run alone.
   nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
   name and of the drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves
   nothing; dragged below Notes it is put after it, saved once, each grip then beside its own line
-  (`linkrow-4-moved-1280-*.png`).
+  (`linkrow-1b-moved-1280-*.png`).
 - `linkfit.mjs` (card 1187): a link's side view as wide as the drawer, its row's properties on lines of their own: a
   day's note bookmarking a news article that refuses frames, which is a row of a table of articles whose Subjects is a
   chip, whose Why is three lines of words and whose Picked on is a day; opened beside with the drawer 420, 700 and 940

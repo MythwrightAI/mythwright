@@ -104,7 +104,10 @@ export function LinkedRow({ url, page }: { url: string; page: string }) {
       {!folded.value && (
         <div class="topic-details">
           <dl class="topic-details-list">
-            <DocProps key={`${one.row.id}:${one.row.updated}`} project={project} library={table} record={one.row.id} dirty={false} only={(field) => keep.has(field.name)} row="row" />
+            {/* By the row alone: drawn anew each time the row was written (its time in the key), what was being written in
+                one of its properties went with it, the reader's own last change coming back as they typed the next. The
+                properties read the row again as it is written (`DocProps`). */}
+            <DocProps key={one.row.id} project={project} library={table} record={one.row.id} dirty={false} only={(field) => keep.has(field.name)} row="row" />
           </dl>
         </div>
       )}

@@ -210,24 +210,6 @@ try {
       expect('both Empty', (await linked.locator('.doc-prop-empty').count()) === 2);
       await fills(ada, width);
       await shot(ada, '1-row', width);
-      // ---- set there: the rating chosen, why written, each said once --------------------------------------------------
-      const before = (await (await asking('/events/recent?topics=record.updated&limit=1')).json()).last_seq ?? 0;
-      await prop('rating').getByRole('button', { name: 'Rating: Empty' }).click();
-      await prop('rating').getByRole('option', { name: '4', exact: true }).click();
-      await prop('rating').locator('dt').click();
-      await prop('rating').locator('.doc-prop-value', { hasText: '4' }).waitFor();
-      await prop('notes').getByRole('button', { name: 'Notes: Empty' }).click();
-      const typing = prop('notes').locator('.doc-prop-pick :is(input, textarea)');
-      await typing.fill('Clear on why the tail sets the pace.');
-      await typing.press('Enter');
-      await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
-      const now = await (await asking(`/records/${row.id}`)).json();
-      expect(`the row to hold both, got ${JSON.stringify(now.data)}`, now.data.rating === '4' && now.data.notes === 'Clear on why the tail sets the pace.');
-      for (let tries = 0; (await changes(before)).length < 2 && tries < 50; tries += 1) await new Promise((then) => setTimeout(then, 100));
-      const said = await changes(before);
-      expect(`each change said once, got ${JSON.stringify(said)}`, said.length === 2 && said.flat().sort().join(' ') === 'notes rating');
-      await fills(ada, width);
-      await shot(ada, '2-set', width);
       // ---- its properties put in another order there (cards 1210, 1211, `grips.mjs`) ----------------------------------
       const list = linked.locator('dl');
       const order = () => linked.locator('[data-prop]').evaluateAll((all) => all.map((one) => one.getAttribute('data-prop')).join(' '));
@@ -257,9 +239,27 @@ try {
       await ada.waitForFunction(() => [...document.querySelectorAll('.linked-row [data-prop]')].map((one) => one.getAttribute('data-prop')).join(' ') === 'notes rating');
       expect(`the order saved once, as it was let go, got ${placed.count}`, placed.count === 1);
       await prop('rating').hover();
-      await shot(ada, '4-moved', width);
+      await shot(ada, '1b-moved', width);
       astray = await gripsAstray(list, width, linked);
       expect(`each grip in the side view beside its own line once Rating was put last: ${astray.join('; ')}`, astray.length === 0);
+      // ---- set there: the rating chosen, why written, each said once --------------------------------------------------
+      const before = (await (await asking('/events/recent?topics=record.updated&limit=1')).json()).last_seq ?? 0;
+      await prop('rating').getByRole('button', { name: 'Rating: Empty' }).click();
+      await prop('rating').getByRole('option', { name: '4', exact: true }).click();
+      await prop('rating').locator('dt').click();
+      await prop('rating').locator('.doc-prop-value', { hasText: '4' }).waitFor();
+      await prop('notes').getByRole('button', { name: 'Notes: Empty' }).click();
+      const typing = prop('notes').locator('.doc-prop-pick :is(input, textarea)');
+      await typing.fill('Clear on why the tail sets the pace.');
+      await typing.press('Enter');
+      await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
+      const now = await (await asking(`/records/${row.id}`)).json();
+      expect(`the row to hold both, got ${JSON.stringify(now.data)}`, now.data.rating === '4' && now.data.notes === 'Clear on why the tail sets the pace.');
+      for (let tries = 0; (await changes(before)).length < 2 && tries < 50; tries += 1) await new Promise((then) => setTimeout(then, 100));
+      const said = await changes(before);
+      expect(`each change said once, got ${JSON.stringify(said)}`, said.length === 2 && said.flat().sort().join(' ') === 'notes rating');
+      await fills(ada, width);
+      await shot(ada, '2-set', width);
     } else {
       await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
       await fills(ada, width);
