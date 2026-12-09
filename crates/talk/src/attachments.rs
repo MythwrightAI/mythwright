@@ -8,7 +8,9 @@
 //! Something is attached in two steps, because it arrives before the
 //! message it belongs to: it is put here by whoever is writing, and claimed
 //! by the message when that is posted. What was put here and never claimed
-//! is taken away the next time the daemon starts.
+//! is let go by whoever put it as it is taken out of what they write
+//! ([`Attachments::let_go`], card 1184), and what is left of it is taken
+//! away the next time the daemon starts, a day after it was put here.
 //!
 //! **A file of a project is posted as that file.** Where what somebody
 //! attaches is a file of a project they may read, the row names it by the
@@ -333,6 +335,34 @@ impl Attachments {
             })
             .await?;
         Ok(attachment)
+    }
+
+    /// Lets go of what `actor` put here for a message in `channel` that is
+    /// not sent, and its file with it: taken out of what they write, it is
+    /// nobody's to send. Nothing goes to the Trash, as nobody but its
+    /// sender ever saw it; one that is part of a message, or not theirs, is
+    /// no attachment of theirs to let go, and is left as it is.
+    pub async fn let_go(&self, reader: &Reader, channel: &str, actor: &str, id: &str) -> Result<()> {
+        reader.writing()?;
+        if !reader.holds(channel) {
+            return Err(crate::kept::missing(channel));
+        }
+        let (row, channel, actor) = (id.to_string(), channel.to_string(), actor.to_string());
+        let gone = self
+            .journal
+            .db()
+            .call(move |connection| {
+                connection.execute(
+                    "DELETE FROM attachments WHERE id = ?1 AND channel = ?2 AND actor = ?3 AND message IS NULL",
+                    params![row, channel, actor],
+                )
+            })
+            .await?;
+        if gone == 0 {
+            return Err(crate::kept::no_attachment(id));
+        }
+        let _ = std::fs::remove_file(self.path(id));
+        Ok(())
     }
 
     /// Whether a message may carry these: no more than a message can.

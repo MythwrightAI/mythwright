@@ -197,3 +197,49 @@ async fn whoever_said_a_message_or_manages_its_channel_takes_an_attachment_off_i
         rig.client.get(format!("{}/api/attachments/{copy}", rig.url)).bearer_auth(&rig.token).send().await;
     assert_eq!(bytes.unwrap().text().await.unwrap(), "a copy");
 }
+
+/// Lets go of `id` in `shop-talk` as `token`, as a draft's x does: how it went, and what was answered.
+async fn let_go(rig: &Rig, token: &str, id: &str) -> (StatusCode, Value) {
+    rig.call(Method::DELETE, &format!("/api/channels/shop-talk/attachments/{id}"), Some(token), None).await
+}
+
+#[tokio::test]
+async fn what_was_put_for_a_message_never_sent_is_let_go_by_whoever_put_it_and_by_nobody_else() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let mira = person(&rig, "Mira").await;
+    let otto = person(&rig, "Otto").await;
+    let put = |token: String, name: &'static str| {
+        let to = format!("{}/api/channels/shop-talk/attachments?name={name}", rig.url);
+        let client = rig.client.clone();
+        async move {
+            let sent = client.post(to).bearer_auth(token).body("a draft").send().await.unwrap();
+            assert_eq!(sent.status(), StatusCode::OK);
+            sent.json::<Value>().await.unwrap()["id"].as_str().unwrap().to_string()
+        }
+    };
+    let draft = put(mira.token.clone(), "draft.png").await;
+    let file = rig.dir.join("data/attachments").join(&draft);
+    assert!(file.exists(), "kept beside the database while it waits for its message");
+
+    // Somebody else may not let go of it, the channel's manager included: it is nobody's but Mira's.
+    for token in [&otto.token, &rig.token] {
+        let (status, answer) = let_go(&rig, token, &draft).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{answer}");
+    }
+    assert!(file.exists());
+
+    // Taken out of what she writes, it is let go with its file, and cannot be sent.
+    let (status, answer) = let_go(&rig, &mira.token, &draft).await;
+    assert_eq!((status, answer["let_go"].as_str()), (StatusCode::OK, Some(draft.as_str())), "{answer}");
+    assert!(!file.exists(), "its file goes with it");
+    let body = json!({ "body": "Look.", "attachments": [draft] });
+    let (status, _) =
+        rig.call(Method::POST, "/api/channels/shop-talk/messages", Some(&mira.token), Some(body)).await;
+    assert_ne!(status, StatusCode::OK, "what was let go is not sent");
+
+    // What is part of a message is not let go this way: it is taken off the message (`unattach`).
+    let (_, sent) = post(&rig, &mira.token, "sent.png", None, "sent").await;
+    assert_eq!(let_go(&rig, &mira.token, &sent).await.0, StatusCode::NOT_FOUND);
+    assert!(rig.dir.join("data/attachments").join(&sent).exists());
+}

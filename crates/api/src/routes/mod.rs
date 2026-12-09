@@ -327,6 +327,10 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // The largest file that is put in a project as it is (pasted, dropped), for whoever
         // sends one to say so before it is sent.
         "most_file_bytes": studio::projects::MAX_RAW_BYTES,
+        // The largest file attached to a message or a record, and how many one message carries: for
+        // whoever attaches many at once to turn away what would be refused before it is sent (card 1184).
+        "most_attachment_bytes": studio::attachments::MAX_ATTACHMENT_BYTES,
+        "most_per_message": studio::attachments::MAX_PER_MESSAGE,
         // And what one this factory does not start is invited with,
         // where nothing is said: that and its own inbox.
         "external_scopes": agents::external::usual(),
