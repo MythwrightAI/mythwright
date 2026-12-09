@@ -14,7 +14,7 @@ import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
 import { tableNamed } from '../tablemade.ts';
 import type { Telemetry } from '../telemetry.ts';
-import { conditionOf, ITEM_FIELDS, keepRefused, LOG_LEVELS, madeContract, roomFor, TELEMETRY_SIGNALS, WORDS } from '../telemetrytables.ts';
+import { conditionOf, ITEM_FIELDS, keepRefused, LOG_LEVELS, madeContract, roomFor, TELEMETRY_SIGNALS, valueHint, WORDS } from '../telemetrytables.ts';
 import type { Condition, Signal } from '../telemetrytables.ts';
 import { Modal, useFocus } from '../ui.tsx';
 
@@ -56,7 +56,7 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
   const full = fullSaid(telemetry, signal);
   const offered = ITEM_FIELDS[signal];
   const chosen = columns.length ? columns : offered.map((one) => one.from);
-  const filter: Condition | { wrong: string } | null = field.trim() === '' && value.trim() === '' ? null : conditionOf(field, word, value);
+  const filter: Condition | { wrong: string } | null = field.trim() === '' && value.trim() === '' ? null : conditionOf(field, word, value, signal);
   const why = typed.trim() === '' ? null : 'wrong' in named ? named.wrong : full ?? keepRefused(days) ?? (filter && 'wrong' in filter ? filter.wrong : null);
   const closed = typed.trim() === '' || why !== null || busy;
   const make = async (event: Event) => {
@@ -123,7 +123,7 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
               </option>
             ))}
           </select>
-          <input name="filter-value" aria-label="Value" placeholder="error" value={value} onInput={(event) => setValue(event.currentTarget.value)} />
+          <input name="filter-value" aria-label="Value" placeholder={valueHint(word)} value={value} onInput={(event) => setValue(event.currentTarget.value)} />
         </fieldset>
         {signal === 'logs' && (
           <label>

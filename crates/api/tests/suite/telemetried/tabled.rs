@@ -490,3 +490,66 @@ async fn what_the_release_kept_of_a_projects_telemetry_is_read_as_it_was_and_its
         );
     }
 }
+
+/// A server's span of `ms` milliseconds, its ids made of `nth`.
+fn timed(nth: u8, name: &str, ms: u64) -> Value {
+    let mut one = span(nth, name, "/batch", false, &[]);
+    one["endTimeUnixNano"] = json!(format!("{}", 1_700_000_000_000_000_000u64 + ms * 1_000_000));
+    one
+}
+
+/// A spans table called `name`, its name and how long each took as columns, keeping what `conditions` pick.
+fn spans_table(name: &str, conditions: &str) -> String {
+    let fills = name.to_lowercase().replace(' ', "-");
+    format!(
+        "name = \"{name}\"\nfills = \"{fills}\"\n\n[source]\nkind = \"event\"\ntopic = \"otel.spans.shop\"\nitems = \
+         \"items\"\nwhere = [{conditions}]\n\n[sync]\nwhen = \"each\"\nkey = \"id\"\nhistory = false\n\n[[fields]]\n\
+         from = \"name\"\nto = \"name\"\nkind = \"text\"\n\n[[fields]]\nfrom = \"id\"\nto = \"id\"\nkind = \
+         \"text\"\n\n[[fields]]\nfrom = \"ms\"\nto = \"ms\"\nkind = \"number\"\n"
+    )
+}
+
+#[tokio::test]
+async fn a_table_of_spans_at_least_so_long_receives_only_those_and_one_at_most_so_long_only_the_rest() {
+    let (rig, token) = shop(Rig::new().await).await;
+    for (name, conditions) in [
+        ("Slow batches", r#"{ field = "ms", at_least = 20 }"#),
+        ("Quick batches", r#"{ field = "ms", at_most = 20 }"#),
+    ] {
+        let (status, made) = set(&rig, &spans_table(name, conditions)).await;
+        assert_eq!(status, StatusCode::OK, "{made}");
+    }
+    let mark = rig.mark();
+    let body = traces(
+        "worker",
+        vec![
+            timed(1, "batch 5", 5),
+            timed(2, "batch 19", 19),
+            timed(3, "batch 20", 20),
+            timed(4, "batch 300", 300),
+        ],
+    );
+    assert_eq!(sent(&rig, &token, "traces", &body).await, StatusCode::OK);
+    for table in ["slow-batches", "quick-batches"] {
+        rig.event("project.fill.items", |event| event.seq > mark && event.data["table"] == table).await;
+    }
+    let names = |rows: Vec<Value>| {
+        let mut said: Vec<String> =
+            rows.iter().map(|row| row["name"].as_str().unwrap().to_string()).collect();
+        said.sort();
+        said
+    };
+    assert_eq!(names(rows(&rig, "slow-batches").await), ["batch 20", "batch 300"]);
+    assert_eq!(names(rows(&rig, "quick-batches").await), ["batch 19", "batch 20", "batch 5"]);
+    // Each row of Slow batches says how long it took, 20 ms or more.
+    assert!(rows(&rig, "slow-batches").await.iter().all(|row| row["ms"].as_f64().unwrap() >= 20.0));
+
+    // A number column held to a log level is refused, a sentence that says what it takes.
+    let (status, said) =
+        set(&rig, &spans_table("Loud batches", r#"{ field = "ms", at_least = "warn" }"#)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(
+        said.to_string().contains("`ms` is a number column, so `at_least` is a number, as `at_least = 20`"),
+        "{said}"
+    );
+}
