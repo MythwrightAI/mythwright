@@ -392,6 +392,8 @@ async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
 /// line's command reads as a word of its own (`device invite`), and not
 /// as that other command written after it.
 const ITS_OWN_WORD: &[(&str, &str)] = &[
+    // An external agent connected (`agent connect`, card 1154), beside smart connect (`connect`), whose name it is.
+    ("agent", "connect"),
     ("agent", "invite"),
     ("agent", "stop"),
     ("api", "run"),
