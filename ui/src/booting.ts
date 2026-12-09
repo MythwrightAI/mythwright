@@ -18,6 +18,12 @@
 // animation under it, so nothing moves in the mark while it goes, and it must be `none` where less motion is asked for.
 // `scripts/booting.mjs` sets the attribute itself to hold both, and holds that, unset, nothing in the screen moves.
 
+// **A factory's own loading screen** (card 1205, `shaped::booted`): `start/booting.svg` of the application project is put
+// in the page by the daemon in place of the mark (`#booting` then says `data-own`, and the mark's size and colour here
+// are not worn by it), and `start/booting.css` as a `<style id="booting-own">` in the head, so both are there from the
+// first frame. Its animations are its own, and go as the screen goes; its sheet is taken away with the screen.
+// `scripts/ownbooting.mjs` holds it.
+
 import { still as lessMotion } from './tabheld.ts';
 
 /** How long loading goes on before the screen begins to come, in milliseconds: the style sheet's delay too. */
@@ -63,11 +69,20 @@ export function goes(screen: HTMLElement | null, gone?: () => void, remove = tru
   });
 }
 
+/**
+ * The sheet of the factory's own loading screen (`start/booting.css`), which the daemon puts in the page's head with its
+ * picture (`shaped::booted`): worn while the screen shows, and taken away with it, so that it is worn by nothing else.
+ */
+const ownSheet = (): void => document.getElementById('booting-own')?.remove();
+
 /** The first view is drawn whole, or the client could not start (`failed`): the start's screen goes. */
 export function booted(failed = false): void {
   if (typeof document === 'undefined') return;
   const screen = document.getElementById('booting');
-  if (failed) return void screen?.remove();
+  if (failed) {
+    screen?.remove();
+    return ownSheet();
+  }
   // Drawn, and then a frame painted with it: what was rendered is on the screen before the screen over it goes.
-  requestAnimationFrame(() => requestAnimationFrame(() => goes(screen)));
+  requestAnimationFrame(() => requestAnimationFrame(() => goes(screen, ownSheet)));
 }

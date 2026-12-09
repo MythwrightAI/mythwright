@@ -972,6 +972,15 @@ part of itself; that one is not run alone.
   same data, something said in a channel that shows and one kept in a tab each time: both have it, the page never read
   whole again, and each channel read once as it was opened and once a return, never more (`streamback-*.png`, at
   1280 and 390).
+- `ownbooting.mjs` (card 1205): a factory's own loading screen, with the client's own script held on its way for
+  each look so that what is seen is what the page has before anything of the client has run: with none, the usual
+  mark (`ownbooting-1-usual.png`); `start/booting.svg` and `start/booting.css` written from the command line, each
+  with a `<script>`, an `onload`, an `onclick`, a `<foreignObject>` with an `onerror` and a picture and a cursor
+  elsewhere, the page then shows the factory's own from its first frame (`ownbooting-2-own.png`): its picture in the
+  screen sized and centred by its sheet, its ground and its glow (a picture beside it, a `data:` address) drawn, the
+  ring turning by the sheet and the dots growing by the picture's own animations, nothing in it run and nothing asked
+  of elsewhere; let go, the client starts and the screen goes with its sheet; `?nocss` and `part css off` show the
+  usual mark (`ownbooting-3-nocss.png`); `part booting` says each thing left out.
 - `reloadflash.mjs` (card 1174): a page, a board and a channel hard-reloaded as Ctrl+Shift+R does (the cache
   bypassed), at 1280 and 390, dark and light as the system asks and each chosen against it, in the three themes that
   ship, with the style sheet held as a slow network holds it: the page as it stands then, drawn with no style sheet,

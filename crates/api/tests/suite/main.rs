@@ -84,6 +84,7 @@ mod beyond;
 mod boardactivity;
 mod boardwindows;
 mod bookmarked;
+mod booting;
 mod botasked;
 mod botdone;
 mod bots;

@@ -1338,6 +1338,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing refuses it. A sheet that breaks the client is left out of every page by `mw part css off`
   (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
   switch: `views/ownstyle.tsx`), and out of one window by `?nocss` in its address.
+  The factory's own loading screen (`start/booting.svg`, *Starting, and the daemon away*) goes with it.
 - What it names beside it by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`) is made
   an address of the daemon's as it is served (`shaped::sheet`): `GET /api/parts/style/file`, a
   picture or a font of the application project and nothing else, inert by itself, carrying the
@@ -1395,6 +1396,35 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
   `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
   as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.
+- **A factory's own loading screen** (card 1205, `shaped::booted`; the owner: "if somebody wanted to hook in and
+  create their own full screen loader would it be possible?"): `start/booting.svg` of the application project, and
+  beside it, if there is one, `start/booting.css`. The daemon writes them into `index.html` as it serves it
+  (`served::client::worn`, asked by `api`'s `client` route, the same for a program run from its checkout and an
+  installed copy, which both serve the client's folder from disk): the picture in place of the mark in `#booting`,
+  which then says `data-own` so that the mark's size and colour in `booting.css` are not worn by it (as it is, so the
+  sheet reaches inside it and it may wear the theme's colours; but one that moves by its own animations, `<animate>`
+  and the like, as an `<img>` of a `data:` address, since a browser begins those in a picture in the page only at the
+  page's `load`, once the client's script is in, and in an image from its first frame: the sheet then places and
+  sizes `#booting > img` and reaches nothing inside; `GET /api/parts/booting` says `drawn`), and the sheet as a
+  `<style id="booting-own">` at the end of the head, after the client's own sheet. So it is there from the page's
+  first frame, with no request of its own and before anything of the client has run; the theme's ground and scheme
+  are still set before anything is drawn (card 1174), and the screen still comes after 400 ms unless its sheet says
+  otherwise (`#booting { animation: none; opacity: 1 }`). It goes as the usual one does, and `booted` takes its sheet
+  away with it, so the sheet is worn by nothing else. The page's policy names no `script-src`, so nothing that could
+  run is let into the page: both are read and written again (`shaped::cleaned`) with only elements that draw, group,
+  paint, filter or animate and their attributes, no `on...`, a link only to a place in the picture or, on an
+  `<image>`, to a picture; a `<script>`, a `<foreignObject>`, an `<a>` and an animation of a link or a handler are
+  left out with all they hold, each said in a sentence by `GET /api/parts/booting` (`mw part booting`); a file that is
+  no SVG that can be read, or a sheet that escapes a letter outside a string (`\75 rl(` is a `url(`), is not used,
+  with why. What either names by a path from where it is, a picture or a font of the application project, is put in
+  the page as a `data:` address (a megabyte in all), since the page is served before anybody is known and a file of
+  the daemon's would ask who reads it; any other `url()` is taken out (`none` in its place), and the policy
+  (`CLIENT_POLICY`, unchanged) still refuses anything elsewhere a string names. Nothing of it ships, so an upgrade
+  never writes or merges it; missing or unreadable, the usual mark; off with the factory's own stylesheet (`mw part
+  css off`, Settings › Appearance), and out of one window by `?nocss`, which the daemon reads in the page's own
+  address (`served::client::left_out`). The screen over an open page while the daemon is away
+  (`views/restarting.tsx`) is the usual one. Whoever opens the page sees it, signed in or not.
+  `ownbooting.mjs` holds it, the client's script held on its way.
 - **Before the style sheet is in** (card 1174): a hard reload fetches it again, and until it comes
   the browser draws the page without it, filling the window by the colour scheme the page says.
   So `index.html` says the scheme chosen (its `color-scheme` meta, kept in step by `wearing.ts`)
