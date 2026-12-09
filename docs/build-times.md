@@ -1252,7 +1252,9 @@ less.
   rewritten, or the product's own move or arrival, which give the copy
   another identity; and a copy is a factory stopped at rest and started
   again, so the play "with nothing in its way" that every other play is
-  held to would itself have been stopped once. Worth a card of its own,
+  held to would itself have been stopped once. For the discussion's
+  scenario it is a fifth of a play's processor (*The play that stops a
+  discussion everywhere, 2026-12-09*). Worth a card of its own,
   with the scenarios that bring a fleet up (which hold what setting up
   does) kept as they are.
 - *More turns on eight processors*: as above, nothing.
@@ -2391,6 +2393,78 @@ are among the after's counts (1,874 and 1,906). No test was taken out or
 holds less, and `build-budget.toml`'s `test_run_s` is a ceiling over a
 line `cargo xtask build-times` measures, which was not taken here: it
 comes down with the next one.
+
+## The play that stops a discussion everywhere, 2026-12-09
+
+Card 1189. `cargo xtask build-times` on 2026-12-09 named one test at
+127.9 s of a run of every test of 526.2 s: the API suite's
+`discussing::a_discussion_between_two_agents_is_agreed_and_told_once_…`,
+which stops the daemon at every place of a discussion. The budget's note
+took it for most of what the run had grown by. It is not: what it said
+is how long the test waited for its plays' turns behind the other
+scenarios'. Measured at c7aa42c8f, each run in a lane of eight
+processors through `capped.sh`, under the lock the landing checks take;
+the figures were printed by timing written into `simulation.rs` for the
+measuring and taken out again.
+
+**The test alone.** 44 places passed, 27 of them in the discussion (its
+grain) and each stopped at once: 28 plays. 5.4 s with sixteen at a time
+(10.3 s the first time, from cold files), 20.6 s one at a time
+(`SIMULATE_TURNS=1`), at a load of 1 to 3. One play, one at a time: 0.51 s
+setting its factory up, 0.41 s of that waiting for it to be at rest
+(`rested`, which waits `REST`), 0.065 s the node's start, 0.003 s its
+owner, 0.025 s the channel, the two agents and the offer; 0.15 s playing,
+its stop and start included; 0.01 s judging. Of the processor, from
+`/proc/self/stat` around each part: 0.32 s a play, 0.08 s the node's
+start, 0.06 s the owner, the channel, the agents and the offer, 0.17 s
+playing.
+
+**The test among the others.** The API suite as a gate's lane runs it
+(`--test-threads=8`, so sixteen turns), at a load of 1 rising to 15 from
+work beside it: 476.6 s, 2,702 s of processor. The test took 44.8 s
+there, 38.4 s of it before its first play had a turn, and its 27 plays
+held their turns 45.2 s in all. The 80 scenarios' 1,116 stopped plays held
+turns 5,224.7 s in all, so this test is 0.9% of the simulation, and
+taking it out whole would shorten a run by about that share of the
+simulation's part. Where a scenario's test ends is where the turns'
+queue reaches its last play: in this run the scenarios held a thread
+of the program for 2,207.8 s, 815.8 s of it waiting for a first turn. What holds turns longest:
+
+| Scenario | Plays | Turns held |
+|---|---|---|
+| the chain of trains (`trained::a_chain_of_trains_…`) | 63 | 1,046.8 s |
+| a card that climbs its chain (`climbed`) | 84 | 349.9 s |
+| a round written once (`synced`) | 36 | 261.1 s |
+| a council of a card's own (`simulated::a_card_given_a_council_…`) | 45 | 222.6 s |
+| a file connected (`connected`) | 42 | 186.6 s |
+| the discussion (`discussing`) | 27 | 45.2 s |
+
+**What was not done, and why.**
+
+- *Its factory set up once and copied for each play* (owed above). Here
+  it would save what the stage asks after the node's start, 0.06 s of a
+  play's 0.32 s of processor: the copy still starts a node and waits for
+  it to be at rest, and copying its files costs some of the rest. A fifth
+  of 0.9%, for the change of meaning said under *Measured and not
+  adopted* above. Where it would pay is a scenario that brings a fleet up
+  (0.6 s of processor, 2026-12-03), most of all the chain of trains.
+- *Places that come to the same state, played once.* Each place is cut
+  just after its event (`Journal::shut_after`), and every event of the
+  27 is written with a row of its own (a step's row as it begins and
+  ends, an instance's, the discussion's, the inbox line's: a row and what
+  says it are one write), so a daemon stopped at two neighbouring places
+  finds different rows, and is taken up differently: a step begun and
+  not ended is done again, one ended is not. Showing two to be the same
+  would take each one's files at its stop, which costs the play up to
+  there.
+- *Split so parts run side by side.* Its plays already go sixteen at a
+  time; alone the test is two rounds of them.
+
+Every place is played as before. What would bring the run down is the
+chain of trains (a fifth of all the turns, 16.6 s a play) and the
+scenarios that bring a fleet up, and `cargo xtask timings` naming a
+scenario by how long its plays held their turns, beside how long its test
+waited: the figure it names now is mostly the wait.
 
 ## Tried on the old codebase, and not adopted
 
