@@ -1,5 +1,5 @@
-// What a project captures of what its telemetry receives (card 1120, O6; `docs/design/otel.md` §11), in the details of
-// its Spans, Metrics and Logs rows (`TelemetryPart`), below its redaction: whether it captures, for how many days and how
+// What a project captures of what its telemetry receives (card 1120, O6; `docs/design/otel.md` §11), in its Telemetry in
+// the project's Settings (`TelemetrySettings`, card 1191), below its redaction: whether it captures, for how many days and how
 // much a day, what is kept and from when, a window downloaded a signal at a time, and a window read again into the
 // tables. Switching it on says first that what is kept carries what an application sent. A download is the browser's
 // own (a link it saves as a file, streamed), never held by the page. Read once and again as the stream says the

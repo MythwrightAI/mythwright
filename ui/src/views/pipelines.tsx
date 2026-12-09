@@ -15,9 +15,11 @@
 // Activity's Processes opens it. Its Actions are Sync now, Pause or Resume,
 // and a gear that opens its details (`pipelinedetails.tsx`: its settings and
 // contract). The table's New makes a pipeline, and switches the ready-made
-// ones on where they are not (Builds, tests and deploys; Telemetry), which
-// are then rows like any other: no switch stands in the page's head (card
-// 1100, `pipelinenew.tsx`).
+// Builds, tests and deploys on where they are not, which are then rows like
+// any other: no switch stands in the page's head (card 1100,
+// `pipelinenew.tsx`). Telemetry is set up in the panel its gear opens, at
+// Telemetry (card 1191, `telemetry.tsx`), and its Spans, Metrics and Logs
+// are rows here too.
 //
 // It reads once and again as a run of the project ends or begins (`run.*`,
 // read again too where the stream says it fell behind), as a process is
@@ -55,7 +57,7 @@ import { useMeasuring } from './measuring.tsx';
 import { openDetails } from './pipelinedetails.tsx';
 import { newMenu } from './pipelinenew.tsx';
 import type { Ready } from './pipelinenew.tsx';
-import { TelemetryDialog, useTelemetry } from './telemetry.tsx';
+import { TelemetrySettings, useTelemetry } from './telemetry.tsx';
 import { PageActs } from './pagehead.tsx';
 import { showDetails } from './instance.tsx';
 import { openPipeline, pipelinesNow } from './pipelinedrawer.tsx';
@@ -93,11 +95,10 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   // A connect, or a round of a file kept in sync, begins to wait for whoever asked: its row and drawer say so.
   useEvents(['step.started'], (event) => WAITING_AT.includes(event.source?.step ?? '') && readConnects(), [readConnects], readConnects);
   const fills = useFills(project);
-  // The ready-made ones: what is on, which of the project's pipelines they are, and Telemetry's dialog, opened from New.
+  // The ready-made ones: what is on, and which of the project's pipelines they are; Telemetry is set up in the panel.
   const measuring = useMeasuring(project);
   const [telemetry, setTelemetry] = useTelemetry(project);
-  const [telemetryAsked, setTelemetryAsked] = useState(false);
-  const ready: Ready = { measuring, telemetry, openTelemetry: () => setTelemetryAsked(true) };
+  const ready: Ready = { measuring, telemetry };
   const readyOf = (fill: string): 'measuring' | 'telemetry' | null =>
     measuring?.insights.some((one) => one.name === fill) ? 'measuring' : telemetry?.tables.some((one) => one.pipeline === fill) ? 'telemetry' : null;
   const names = pipelinesOf(ran, own).map((one) => one.name);
@@ -195,7 +196,8 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const what = held ? 'pipeline' : 'process';
   const tools = useTableTools();
 
-  // Its settings, in the panel its gear opens beside it (card 883): the view's, and what the page makes, as a table's are.
+  // Its settings, in the panel its gear opens beside it (card 883): the view's, and what the page makes, as a table's are;
+  // and the project's Telemetry, opened in the list's place (card 1191).
   const panel = () => (
     <ViewsTools
       tools={tools}
@@ -203,6 +205,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
       rows={reading ? null : shown}
       what={what}
       list={(view, open) => <PipelinesDetails project={project} view={view} open={open} applies={applies} ready={ready} />}
+      parts={{ telemetry: () => <TelemetrySettings project={project} said={telemetry} onSaid={setTelemetry} /> }}
     />
   );
   return (
@@ -216,7 +219,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
           {name} {headWord(project, 'pipelines', 'pipelines')}
           <ThingWas project={project} thing="pipelines" />
         </h1>
-        {/* The link, the pin and the gear, which opens its settings beside it: a new pipeline, Smart connect and how it is laid out. */}
+        {/* The link, the pin and the gear, which opens its settings beside it: a new pipeline, Smart connect, how it is laid out and Telemetry. */}
         <PageActs tab={{ kind: 'pipelines', project }} last own tool={tools.tool} />
         {/* New: a pipeline, Smart connect, and the ready-made ones where they are not on (card 1100). */}
         <ViewsHead views={views} rows={reading ? null : shown} what={what} onTool={(at) => tools.show(at, true)} onNew={applies ? (from) => newMenu(from, project, ready) : undefined} />
@@ -253,7 +256,6 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
           />
         </div>
       )}
-      {telemetryAsked && telemetry && <TelemetryDialog project={project} said={telemetry} onSaid={setTelemetry} onClose={() => setTelemetryAsked(false)} />}
     </div>
     </TableWith>
   );

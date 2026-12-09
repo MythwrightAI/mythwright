@@ -1,5 +1,5 @@
-// What a project captures of its telemetry (card 1120, O6; `views/telemetrycaptured.tsx`), in the details of its Spans
-// row on the Pipelines page.
+// What a project captures of its telemetry (card 1120, O6; `views/telemetrycaptured.tsx`), in Telemetry in the Settings
+// of its Pipelines page (card 1191).
 //
 //   DAEMON=../target/debug/factory node scripts/capturedpanel.mjs [out-dir]
 //
@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -76,20 +77,19 @@ try {
     await page.locator('.panes').waitFor();
     return page;
   };
-  /** The captured exports part of the details of Spans' row, at rest in the drawer. */
+  /** The captured exports part of Telemetry in the Settings of the Pipelines page. */
   const captured = async (page) => {
     await page.evaluate(() => (location.hash = '/pipelines/shop'));
     const list = page.locator('.view:not([hidden]) .pipelines-page');
-    await list.locator('tr[data-row="fill:Spans"]').getByRole('button', { name: 'Details, for Spans' }).click();
-    const drawer = page.locator('.drawer[data-rest]');
-    await drawer.getByText('Details of Spans').first().waitFor();
-    const part = drawer.locator('.telemetry-captured');
+    await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
+    await openPart(page, /^Telemetry$/);
+    const part = toolsOf(page).locator('.telemetry-captured');
     await part.waitFor();
     await part.scrollIntoViewIfNeeded();
     return part;
   };
   const laid = async (page, what) => {
-    const wrong = await pageCrowded(page, '.drawer');
+    const wrong = await pageCrowded(page, '.table-tools');
     expect(`nothing over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);

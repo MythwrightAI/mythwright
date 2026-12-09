@@ -2,7 +2,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/servicekeys.mjs [out-dir]
 //
-// Shop's telemetry is switched on. Ada opens the details of Spans' row from its gear: Service keys says the project's
+// Shop's telemetry is switched on. Ada opens Telemetry in the Settings of its Pipelines page (card 1191): Service keys says the project's
 // key sends as any service and lists none. New service key… asks the service's name, refuses one a key cannot be made
 // for, and Make shows the key once, in a box with Copy, with the lines its exporter is given saying OTEL_SERVICE_NAME.
 // Done hides it, and the key is nowhere in the page; the service is listed, made just now by Ada, never used. A span sent
@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -86,13 +87,12 @@ try {
     return list;
   };
 
-  /** The details of Spans' row, opened by the gear of its Actions, and their Service keys. */
+  /** Telemetry in the Settings of the Pipelines page, opened by its gear, and its Service keys. */
   const keys = async (page) => {
     const list = await pipelines(page);
-    await list.locator('tr[data-row="fill:Spans"]').getByRole('button', { name: 'Details, for Spans' }).click();
-    const drawer = page.locator('.drawer[data-rest]');
-    await drawer.getByText('Details of Spans').first().waitFor();
-    const part = drawer.locator('.telemetry-services');
+    await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
+    await openPart(page, /^Telemetry$/);
+    const part = toolsOf(page).locator('.telemetry-services');
     await part.waitFor();
     return part;
   };
@@ -129,7 +129,7 @@ try {
   const lines = await part.locator('.telemetry-service-lines').innerText();
   expect(`its lines saying its key and service, got ${lines}`, lines.includes(`Bearer%20${token}`) && lines.includes('OTEL_SERVICE_NAME=checkout'));
   await part.locator('.telemetry-copy-service-key').waitFor();
-  await laid(desk, 'with its key shown', '.drawer');
+  await laid(desk, 'with its key shown', '.table-tools');
   await desk.screenshot({ path: `${out}/servicekeys-1-shown-1280-dark.png` });
   await part.getByRole('button', { name: 'Done', exact: true }).click();
   await part.locator('.telemetry-service-token').waitFor({ state: 'detached' });
@@ -164,12 +164,12 @@ try {
     const mine = await keys(page);
     const service = `web-${width}-${scheme}`;
     await make(mine, service);
-    await laid(page, `its key shown at ${width} wide, ${scheme}`, '.drawer');
+    await laid(page, `its key shown at ${width} wide, ${scheme}`, '.table-tools');
     await page.screenshot({ path: `${out}/servicekeys-1-shown-${width}-${scheme}.png`, fullPage: true });
     await mine.getByRole('button', { name: 'Done', exact: true }).click();
     const listed = mine.locator(`.telemetry-service[data-service="${service}"]`);
     await listed.getByRole('button', { name: 'Withdraw', exact: true }).click();
-    await laid(page, `asked at ${width} wide, ${scheme}`, '.drawer');
+    await laid(page, `asked at ${width} wide, ${scheme}`, '.table-tools');
     await page.screenshot({ path: `${out}/servicekeys-3-sure-${width}-${scheme}.png`, fullPage: true });
     await listed.locator('.telemetry-sure').getByRole('button', { name: 'Withdraw', exact: true }).click();
     await listed.waitFor({ state: 'detached' });

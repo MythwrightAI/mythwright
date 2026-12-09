@@ -1038,7 +1038,7 @@ part of itself; that one is not run alone.
   channel's gear (`oneside-*-<scheme>.png`).
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone, New the table's beside its
   filter, sort and search (card 1100); the gear's panel View settings, Pipelines (New pipeline that fills a table, Smart
-  connect…, and Builds, tests and deploys and Telemetry… while they are off), Pin and Activity; its Layout a graph and a table
+  connect…, and Builds, tests and deploys while it is off), Project settings (Telemetry, Off: card 1191), Pin and Activity; its Layout a graph and a table
   again; what it makes, and a row, opening in the drawer as the panel gives way (`pipelinesettings-*-<scheme>.png`).
 - `buttoncols.mjs` (card 882): a button column of three (an icon, an icon and words, words) set in their cells in every
   row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
@@ -1467,15 +1467,18 @@ part of itself; that one is not run alone.
   under a small Factory heading; of Nephilim, Mill's and not Shop's, and the Factory one; a key made from Settings in
   Nephilim listed there and not in Ada's; at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
   (`spacedsettings-*-<width>-<scheme>.png`).
-- `telemetrypanel.mjs` (card 951 O5, card 1100): no Telemetry in Shop's Pipelines page's head; the table's New offering
-  Telemetry…, whose dialog switches it on and shows the key once with Copy, the three addresses at the factory as the
-  page reached it and the lines an exporter is given; Spans, Metrics and Logs then rows, and New offering it no more;
-  loaded again, the gear of Spans' row opening its details with no key in the page, only that one is out, and its
-  contract; a span sent with the key to the address shown a row of Spans, which the details' Spans opens; Withdraw
-  there asking first, saying the key stops working at once; switched off, the next span refused, the rows Paused and
-  New offering it again; the dialog and the details on and off at 1280 and 390 wide, dark and light, nothing over
-  anything else nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
-- `servicekeys.mjs` (card 1121, O7): Shop's telemetry on; the details of Spans' row saying under Service keys that the
+- `telemetrypanel.mjs` (card 951 O5, card 1100, card 1191): no Telemetry in Shop's Pipelines page's head, and the
+  table's New never offering it (off, on, off again); its gear's Settings listing Telemetry, Off, under Project
+  settings, which opens saying what switching on makes; Switch on showing the key once with Copy, the three addresses
+  at the factory as the page reached it and the lines an exporter is given, while Spans, Metrics and Logs come as rows
+  of the table beside; Done leaving only that a key is out; loaded again, no key in the page, the gear of Spans' row
+  opening its details with its contract and Telemetry in Settings, which brings the panel at Telemetry as the drawer
+  gives way; a span sent with the key to the address shown a row of Spans, which Telemetry's Spans opens; the gear of
+  Shop's own page, Telemetry, opening the Pipelines page's Settings there; Withdraw asking first, saying the key stops
+  working at once; switched off, the next span refused, the rows Paused and Switch on offered again; on, its key
+  shown and off again at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
+  (`telemetrypanel-*-<width>-<scheme>.png`).
+- `servicekeys.mjs` (card 1121, O7): Shop's telemetry on; Telemetry in its Settings saying under Service keys that the
   project's key sends as any service, and listing none; New service key… refusing `unknown_service:java` as it is
   typed, then Make for checkout showing its key once with Copy and its exporter's lines with `OTEL_SERVICE_NAME`;
   Done leaving the key nowhere in the page and checkout listed, by Ada, never used; a span sent as checkout taken and
@@ -1483,13 +1486,13 @@ part of itself; that one is not run alone.
   the row gone and the next span refused; shown and asked at 1280 and 390 wide, dark and light, nothing over anything
   else nor sideways (`servicekeys-*-<width>-<scheme>.png`).
 - `redactionpanel.mjs` (card 1122, O8): Shop's telemetry on and its environment keeping a secret; a log sent with the
-  secret and an email a row with both masked; the details of Spans' row saying Redaction with every pattern on, the
+  secret and an email a row with both masked; Telemetry in its Settings saying Redaction with every pattern on, the
   project's own secrets always masked, and the last request of Logs masked 1 secret and 1 email, nothing of what in the
   page; Emails turned off, only `user.id` kept and hashed, saved and said so by the daemon; the next log keeping its
   email and masking the secret, Logs' line following as its row is laid; loaded again as saved; at 1280 wide light and
   390 dark, nothing over anything else nor sideways (`redactionpanel-*-<width>-<scheme>.png`).
-- `capturedpanel.mjs` (card 1120, O6): Shop's telemetry on; a log sent before capture is on not kept, the details of
-  Spans' row saying under Captured exports Nothing kept, capture off, and that what is kept carries what an application
+- `capturedpanel.mjs` (card 1120, O6): Shop's telemetry on; a log sent before capture is on not kept, Telemetry in its
+  Settings saying under Captured exports Nothing kept, capture off, and that what is kept carries what an application
   sent; switched on for 3 days and saved, said so by the daemon; the next log kept, the part saying how much and since
   when as its row is laid; Download Logs saving `shop-logs.jsonl`, one line, the request with its body; Read again
   saying it read 1 request as 1 event once the daemon says it is done; at 1280 wide light and 390 dark, nothing over

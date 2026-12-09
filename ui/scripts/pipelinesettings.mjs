@@ -9,7 +9,8 @@
 // Layout, no switch; New is the table's, at the right of its row of filter, sort and search (card 1100). The gear opens the Tools panel beside the page, headed Settings as a
 // table's is, the gear pressed while it is open: View settings first (Layout first among them, and nothing that is a
 // table's of the daemon alone: no Dependencies, no Copy link to view), then Pipelines (New pipeline that fills a table,
-// Smart connect…, and the ready-made Builds, tests and deploys and Telemetry… while they are off, as New offers them), Pin, and Activity last. Its Layout laid out as a graph draws the graph, and as a table again the
+// Smart connect…, and the ready-made Builds, tests and deploys while they are off, as New offers them), Project settings
+// (Telemetry, Off: card 1191), Pin, and Activity last. Its Layout laid out as a graph draws the graph, and as a table again the
 // table. New pipeline that fills a table opens its contract in the drawer, and the panel gives way to it (one at a
 // time, card 881); Smart connect… does the same with its form; and a pipeline's row opened while the panel is open
 // does too. And a channel's Tools panel is opened by the same gear, with no word beside it, called Settings to whoever
@@ -94,14 +95,17 @@ try {
   await openDetails(page);
   expect('the gear pressed while its panel is open', (await gear.getAttribute('aria-pressed')) === 'true');
   expect(`the panel headed Settings, got ${await toolsOf(page).locator('.tools-title').innerText()}`, (await toolsOf(page).locator('.tools-title').innerText()).trim() === 'Settings');
+  // Telemetry is listed once the project's is read.
+  await toolsOf(page).locator('.tools-group[data-heading="Project settings"]').waitFor();
   const groups = await detailGroups(page);
   const said = JSON.stringify(groups);
   const headings = groups.map((one) => one.heading);
-  expect(`View settings, then Pipelines, then Pin, and Activity last, got ${headings.join(' | ')}`, headings.join(' | ') === 'View settings | Pipelines | Pin | Activity');
+  expect(`View settings, then Pipelines, then Project settings, then Pin, and Activity last, got ${headings.join(' | ')}`, headings.join(' | ') === 'View settings | Pipelines | Project settings | Pin | Activity');
   const view = groups[0].lines;
   expect(`Layout first among the view's settings, and nothing of a table of the daemon's alone, got ${said}`, view[0].startsWith('Layout') && !view.some((one) => /^(Dependencies|Copy link to view)/.test(one)));
-  expect(`New pipeline that fills a table and Smart connect… under Pipelines, got ${said}`, groups[1].lines.join(' | ') === 'New pipeline that fills a table | Smart connect… | Builds, tests and deploys | Telemetry…');
-  expect(`the project's Activity and Measurements under Activity, got ${said}`, groups[3].lines.join(' | ') === 'Activity of Shop | Measurements of Shop');
+  expect(`New pipeline that fills a table and Smart connect… under Pipelines, got ${said}`, groups[1].lines.join(' | ') === 'New pipeline that fills a table | Smart connect… | Builds, tests and deploys');
+  expect(`Telemetry, Off, under Project settings, got ${said}`, groups[2].lines.join(' | ') === 'Telemetry Off');
+  expect(`the project's Activity and Measurements under Activity, got ${said}`, groups[4].lines.join(' | ') === 'Activity of Shop | Measurements of Shop');
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/pipelinesettings-2-panel-${scheme}.png` });
 
