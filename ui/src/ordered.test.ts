@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOST_BANDS, UNGROUPED, bandCalled, bands, columnName, drawnBands, groupable, holding, holds, noneCalled, ordered, shown, standing } from './ordered.ts';
+import { MOST_BANDS, UNGROUPED, bandCalled, bands, bandsFollow, columnName, drawnBands, groupable, holding, holds, noneCalled, ordered, shown, standing } from './ordered.ts';
 import type { Waits } from './ordered.ts';
 import { goes, layouts, offered } from './table.ts';
 import type { Field, Named, Row, View } from './table.ts';
@@ -296,4 +296,16 @@ test('a table draws its first bands up to a hundred and the band of none, and co
   const drawn = drawnBands(many(MOST_BANDS + 5));
   assert.deepEqual([drawn.drawn.length, drawn.drawn.at(-2)?.key, drawn.drawn.at(-1)?.key, drawn.more], [MOST_BANDS + 1, `r-${MOST_BANDS - 1}`, '', 5]);
   assert.deepEqual(drawnBands(many(MOST_BANDS).slice(0, -1)).more, 0, 'a hundred exactly are all drawn');
+});
+
+test('a text gathered in a sorted view has each band where its first row stands under the sort, and by its words where the view is not sorted', () => {
+  const trace = field('trace', 'text');
+  // Sorted by when, the newest first: the trace whose id comes last has the newest span.
+  const newestFirst = [row(3, { trace: 'c3', start: 30 }), row(1, { trace: 'a1', start: 20 }), row(4, { trace: '', start: 15 }), row(2, { trace: 'c3', start: 10 }), row(5, { trace: 'b2', start: 5 })];
+  assert.deepEqual(bands(newestFirst, trace, {}, {}, true).map((band) => [band.key, band.rows.map((one) => one.number)]), [['c3', [3, 2]], ['a1', [1]], ['b2', [5]], ['', [4]]]);
+  assert.deepEqual(bands(newestFirst, trace, {}).map((band) => band.key), ['a1', 'b2', 'c3', ''], 'not sorted, by the words');
+  const status = field('status', 'choice', ['backlog', 'doing', 'done']);
+  const choices = [row(1, { status: 'done' }), row(2, { status: 'backlog' })];
+  assert.deepEqual(bands(choices, status, {}, {}, true).map((band) => band.key), ['backlog', 'done'], 'a choice keeps its options’ order');
+  assert.deepEqual([bandsFollow(trace, true), bandsFollow(trace, false), bandsFollow(status, true), bandsFollow(field('labels', 'list'), true)], [true, false, false, false]);
 });

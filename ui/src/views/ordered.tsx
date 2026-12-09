@@ -130,9 +130,10 @@ export function BandHead({ band, by, shut, onFold, count }: { band: Band; by: Fi
  * folded, kept in their browser, and what folds one: for whoever draws
  * the bands, a board in sections and a table under lines. No bands
  * (`all` is `null`) where the records are not gathered, or none of them
- * says anything in the field: a band is for telling groups apart.
+ * says anything in the field: a band is for telling groups apart. Where
+ * `rows` come in a view's sort (`sorted`), a text's bands follow it.
  */
-export function useBands(rows: Row[], by: Field | undefined, named: Named, at: string): { all: Band[] | null; folded: string[]; fold: (band: string) => void } {
+export function useBands(rows: Row[], by: Field | undefined, named: Named, at: string, sorted = false): { all: Band[] | null; folded: string[]; fold: (band: string) => void } {
   const key = `client.bands.${at}`;
   const [folded, setFolded] = useState<string[]>(() => {
     try {
@@ -150,10 +151,10 @@ export function useBands(rows: Row[], by: Field | undefined, named: Named, at: s
   };
   // Gathered once for the rows as they are, not at each frame something beside them is drawn again (a table scrolled).
   const all = useMemo(() => {
-    const found = by ? bandsOf(rows, by, named, called) : null;
+    const found = by ? bandsOf(rows, by, named, called, sorted) : null;
     // A band is for telling groups apart: where no record says anything in the field there are none to tell.
     return found && found.some((band) => band.key !== '') ? found : null;
-  }, [rows, by, named, called]);
+  }, [rows, by, named, called, sorted]);
   return { all, folded, fold };
 }
 

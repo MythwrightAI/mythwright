@@ -4,10 +4,12 @@
 // too (`openTelemetrySettings`). Its Spans, Metrics and Logs pipelines stay rows of the Pipelines page as any pipeline
 // is (card 1100), their details linking here (`TelemetryLink`); the table's New does not offer it.
 //
-// Off, it says what switching on makes. Switched on, the answer's key is shown once in a box with Copy, with where to
-// send and the lines an exporter is given; it is held only by this part, so once Done is pressed or the part is left it
-// is never shown again, and the part says only that the key is out and since when, with Withdraw, which switches it off
-// after a confirmation that the key stops working at once. What the project's signals are held to, its service keys,
+// Its head is one switch, labelled Telemetry, the client's own as flags and settings have (card 1196; the owner: "when
+// toggling it don't make it a button, make it a switch toggle with label Telemetry"). Off, it says what switching on
+// makes. Switched on, the answer's key is shown once in a box with Copy, with where to send and the lines an exporter is
+// given; it is held only by this part, so once Done is pressed or the part is left it is never shown again, and the part
+// says only that the key is out and since when. Switched off, it asks first, saying the key stops working at once, and
+// stays on until that is answered. What the project's signals are held to, its service keys,
 // redaction and captured exports are set here too. Read once and again as the stream says something changed (its key
 // withdrawn, its setting set, its pipelines' rows, a window of its rows past their keep), never by asking on a timer.
 
@@ -21,6 +23,7 @@ import type { Setting, Telemetry } from '../telemetry.ts';
 import { keepSetting, readSetting, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
 import { Field, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { Broken, BrokenLines } from './broken.tsx';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
 import { CapturedPart } from './telemetrycaptured.tsx';
@@ -60,29 +63,64 @@ export function openTelemetrySettings(project: string): void {
 }
 
 /**
- * Telemetry in the project's Settings (card 1191: the panel the gear of its Pipelines page opens, at Telemetry): what it
- * keeps; off, what switching on makes; switched on, the key shown once; on, that the key is out with Withdraw, its
- * service keys, what each signal may send, redaction and captured exports.
+ * Telemetry in the project's Settings (card 1191: the panel the gear of its Pipelines page opens, at Telemetry): its
+ * switch (card 1196), off asked first; what it keeps; off, what switching on makes; switched on, the key shown once; on,
+ * that the key is out, its service keys, what each signal may send, redaction and captured exports.
  */
 export function TelemetrySettings({ project, said, onSaid }: { project: string; said: Telemetry | null; onSaid: (now: Telemetry) => void }) {
   // The key, as the answer that made it said it: held here alone, and gone with Done or with the part.
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
+  // Switched off, and not yet said to be sure: the switch stays on until it is.
+  const [sure, setSure] = useState(false);
   const origin = location.origin;
   if (!said) return <p class="faint telemetry-settings">Reading the project's telemetry</p>;
   const press = async (on: boolean) => {
     setBusy(true);
     const now = await pressed(project, on);
     setBusy(false);
+    setSure(false);
     if (!now) return;
     setToken(on && now.token ? now.token : null);
     onSaid({ ...now, token: undefined });
   };
+  const on = said.on || token !== null;
   const copy = (text: string, what: string) => void onClipboard(text).then(() => setCopied(what), () => setCopied(''));
   const lines = token ? exporterLines(origin, said.endpoint, token) : [];
   return (
     <section class="telemetry-settings telemetry-said stack" aria-label="Telemetry">
+      <label class="telemetry-switch">
+        <span class="grow">Telemetry</span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="switch"
+          aria-label="Telemetry"
+          checked={on}
+          disabled={busy || sure}
+          onChange={(event) => {
+            // Off is asked first: the switch stays as it is until that is answered.
+            event.currentTarget.checked = on;
+            if (on) setSure(true);
+            else void press(true);
+          }}
+        />
+      </label>
+      {sure && (
+        <div class="telemetry-sure" role="alertdialog" aria-label="Switch telemetry off">
+          <p>
+            Switch telemetry off? The key stops working at once, every service key with it, and anything sent with them after is refused. The three tables and their rows
+            stay.
+          </p>
+          <button type="button" class="danger telemetry-off" disabled={busy} onClick={() => void press(false)}>
+            Switch off
+          </button>
+          <button type="button" class="ghost" onClick={() => setSure(false)}>
+            Cancel
+          </button>
+        </div>
+      )}
       <p class="faint">
         Keep the spans, metrics and logs an application sends over OpenTelemetry as the tables Spans, Metrics and Logs of this project. A row
         not written for a week goes to the Trash, and from there after a day.
@@ -93,9 +131,6 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
             Switching it on sets the three pipelines that fill them and makes a key that may send this project's telemetry and nothing else. The
             key is shown once.{said.tables.some((one) => one.set) ? ' Their rows from before stay.' : ''}
           </p>
-          <button type="button" class="primary telemetry-on" disabled={busy} onClick={() => void press(true)}>
-            Switch on
-          </button>
         </section>
       )}
       {token && (
@@ -112,14 +147,19 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
             <ul class="telemetry-addresses">
               {addresses(origin, said.endpoint).map((address, at) => (
                 <li key={address}>
-                  <span class="faint">{SIGNALS[at]?.called}</span> <code>{address}</code>
+                  <span class="faint">{SIGNALS[at]?.called}</span>{' '}
+                  <code class="telemetry-broken">
+                    <Broken text={address} />
+                  </code>
                 </li>
               ))}
             </ul>
           </Field>
           <Field label="Or give an exporter these">
             <p class="telemetry-row">
-              <code class="telemetry-lines">{lines.join('\n')}</code>
+              <code class="telemetry-lines telemetry-broken">
+                <BrokenLines lines={lines} loose={token ?? undefined} />
+              </code>
               <button type="button" class="ghost telemetry-copy-lines" onClick={() => copy(lines.join('\n'), 'lines')}>
                 {copied === 'lines' ? 'Copied' : 'Copy'}
               </button>
@@ -131,7 +171,7 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
           </button>
         </section>
       )}
-      {said.on && !token && <KeyPart project={project} said={said} onSaid={onSaid} />}
+      {said.on && !token && <KeyPart project={project} said={said} />}
       {said.on && <ServiceKeysPart project={project} said={said} onSaid={onSaid} />}
       {said.on && <SettingPart project={project} />}
       {said.on && <RedactionPart project={project} />}
@@ -156,27 +196,18 @@ export function TelemetryLink({ project }: { project: string }) {
   );
 }
 
-/** That the key is out and since when, the tables, and Withdraw, asked first. */
-function KeyPart({ project, said, onSaid }: { project: string; said: Telemetry; onSaid: (now: Telemetry) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [sure, setSure] = useState(false);
-  const off = async () => {
-    setBusy(true);
-    const now = await pressed(project, false);
-    setBusy(false);
-    setSure(false);
-    if (now) onSaid({ ...now, token: undefined });
-  };
+/** That the key is out and since when, and the tables; it is withdrawn by switching Telemetry off. */
+function KeyPart({ project, said }: { project: string; said: Telemetry }) {
   return (
     <section class="telemetry-part" aria-label="On">
       <p class="telemetry-key">
         {said.key.out ? (
           <>
             The key <code>{said.key.name}</code> is out{said.key.made ? `, made ${ago(said.key.made)}` : ''}. It is not shown again: to give an
-            application a new one, withdraw it and switch on again here.
+            application a new one, switch Telemetry off and on again here.
           </>
         ) : (
-          <>No key is out: withdraw and switch on again here for one.</>
+          <>No key is out: switch Telemetry off and on again here for one.</>
         )}
       </p>
       <p class="telemetry-tables">
@@ -186,24 +217,6 @@ function KeyPart({ project, said, onSaid }: { project: string; said: Telemetry; 
           </button>
         ))}
       </p>
-      {!sure ? (
-        <button type="button" class="telemetry-withdraw" disabled={busy} onClick={() => setSure(true)}>
-          Withdraw
-        </button>
-      ) : (
-        <div class="telemetry-sure" role="alertdialog" aria-label="Switch telemetry off">
-          <p>
-            Switch telemetry off? The key stops working at once, every service key with it, and anything sent with them after is refused. The three tables and their rows
-            stay.
-          </p>
-          <button type="button" class="danger telemetry-off" disabled={busy} onClick={() => void off()}>
-            Switch off
-          </button>
-          <button type="button" class="ghost" onClick={() => setSure(false)}>
-            Cancel
-          </button>
-        </div>
-      )}
     </section>
   );
 }

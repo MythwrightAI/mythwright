@@ -564,8 +564,10 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
   const bandsSaid = counted?.bands && by && counted.bands.some((band) => band.key !== '') ? counted.bands : null;
   const folds = useFolds(heads?.at ?? '', reads?.large ?? false);
   const called = useCalled(bandsSaid ? by : undefined, (bandsSaid ?? []).map((band) => ({ id: band.key, number: 0, data: { [by?.name ?? '']: band.key }, position: 0, created: 0, updated: 0 })));
-  const gathered = useBands(reads ? NO_ROWS : props.rows, reads ? undefined : by, named, heads?.at ?? '');
   const order = fields.map((field) => field.name).join(' ');
+  // Gathered from the rows in the view's sort, so that a text's bands follow it (card 1195), as the daemon's do.
+  const inSort = useMemo(() => (reads || sort.length === 0 ? null : sorted(props.rows, fields, sort)), [!!reads, props.rows, JSON.stringify(sort), order]);
+  const gathered = useBands(reads ? NO_ROWS : (inSort ?? props.rows), reads ? undefined : by, named, heads?.at ?? '', inSort !== null);
   const inHand = useMemo(() => {
     if (reads) return new Map<string, { band: Band | null; rows: Row[] }>();
     const inOrder = (rows: Row[]) => (sort.length > 0 || !props.ordered ? sorted(rows, fields, sort) : rows);

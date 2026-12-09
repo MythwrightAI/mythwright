@@ -162,13 +162,17 @@ export function holds(row: Row, field: Field): string[] {
  * that name nothing, where there are any. A record that names another
  * table's is called by that record (`others`); a text that is the id of a
  * record somebody looked up is called what that one is (`called`); a
- * choice comes in the order of what can be chosen, and anything else by
- * name, so that a band stays where it was. A record that holds several
+ * choice comes in the order of what can be chosen, a text where the rows
+ * come in a view's sort (`sorted`) where its first row stands under the
+ * sort (card 1195: the newest trace first, sorted by when, never the
+ * trace whose id comes first; as the daemon orders those it counts,
+ * `ordered_bands`), and anything else by name, so that a band stays where
+ * it was. A record that holds several
  * things (its labels) is in the band of each: it is one record, shown
  * once for each thing it holds. Bands of the same name stay apart: two
  * things called alike are still two.
  */
-export function bands(rows: Row[], field: Field, others: Named, called: Record<string, string> = {}): Band[] {
+export function bands(rows: Row[], field: Field, others: Named, called: Record<string, string> = {}, sorted = false): Band[] {
   const found = new Map<string, Row[]>();
   for (const row of rows) {
     const keys = holds(row, field);
@@ -181,12 +185,21 @@ export function bands(rows: Row[], field: Field, others: Named, called: Record<s
     const at = names && of ? of.rows.findIndex((row) => row.id === key) : -1;
     return [at === -1 ? Number.MAX_SAFE_INTEGER : (of!.rows[at]!.number ?? at), key];
   };
-  const some = [...found.keys()]
-    .filter((key) => key !== '')
-    .sort((a, b) => place(a)[0] - place(b)[0] || a.localeCompare(b))
+  // Met in the order the rows come in, which is the sort's: so each band is where its first row is.
+  const met = [...found.keys()].filter((key) => key !== '');
+  const some = (bandsFollow(field, sorted) ? met : met.sort((a, b) => place(a)[0] - place(b)[0] || a.localeCompare(b)))
     .map((key): Band => ({ key, ...bandCalled(key, field, others, called), rows: found.get(key)! }));
   const none = found.get('');
   return none ? [...some, { key: '', name: noneCalled(field), gone: false, rows: none }] : some;
+}
+
+/**
+ * Whether the bands of `field` follow a view's sort, where the view is sorted: those of a text, whose words are no order
+ * of their own (an id, a trace), as the daemon's (`figures::follows`); a choice keeps its options' order and a record
+ * its number, which are.
+ */
+export function bandsFollow(field: Field, sorted: boolean): boolean {
+  return sorted && field.kind === 'text';
 }
 
 /**

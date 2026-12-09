@@ -598,10 +598,13 @@ environment holds.
   Off) opens it in the list's place (`TelemetrySettings`, a part of the
   panel's own, `parts` of `TableTools`); the gear of the project's own page
   has a line Telemetry that opens the same (`openTelemetrySettings`). There:
-  off, what switching on makes and Switch on; switched on, the key shown
-  once, held by that part alone and never read again, with the three
-  addresses and an exporter's lines, until Done; on, that the key is out and
-  since when, its tables, Withdraw after a confirmation, its service keys,
+  at its head one switch labelled Telemetry, the client's own as a flag's
+  (card 1196, never a button), turned off only after a confirmation that the
+  key stops working at once, and on until that is answered; off, what
+  switching on makes; switched on, the key shown once, held by that part
+  alone and never read again, with the three addresses and an exporter's
+  lines (broken only after a slash, an `=` or a `%20`, card 1194), until
+  Done; on, that the key is out and since when, its tables, its service keys,
   what each signal may send, redaction and captured exports. New offers no
   Telemetry, and nothing in its place: the gear beside it holds it. Once on,
   its pipelines are rows like any other. A row's gear opens its details
@@ -611,8 +614,8 @@ environment holds.
   (`TelemetryLink`). It reads `/api/projects/<project>/telemetry` and
   `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
   switch does at the daemon is unchanged. The tables' views are the parts'
-  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
-  Streams or Levels), declared with the table by its pipeline. A contract's
+  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces
+  (the latest trace first, card 1195), Streams or Levels), declared with the table by its pipeline. A contract's
   view may be laid out as a list, a gallery or a chart (`layout`, and what a
   chart draws as a view's `chart` says it, card 1097); its views are listed
   by their names, as every declared table's are (`serde_json` keeps a map
