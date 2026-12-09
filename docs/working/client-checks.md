@@ -1517,7 +1517,9 @@ part of itself; that one is not run alone.
 - `docdetails.mjs`: a library document's drawer at Details as one list (card 842): its properties first (Public
   said once), the page's lines and its file's, each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
   label cut where long with its whole name its tip (a property's saying after it where it is kept), the page it is under and Its history in the text's colour,
-  underlined, never the accent (`docdetails-<scheme>.png`).
+  underlined, never the accent; what can be done with it under them (Preview as published … Delete this file…) each icon
+  at the labels' left within a pixel and its words at one gap after it, the rule over them and Its history on that edge,
+  at 1280 and 390 (card 1220; `docdetails-<scheme>.png`, `docdetails-doings-<width>-<scheme>.png`).
 - `caretmenu.mjs` (card 1216): a menu opened at the caret never cut off by the window's foot: a long page scrolled to
   its foot, `/` on a line after the last opens its menu above the line, all of it within the window, the page not
   scrolled by it, the line Up chooses (the last) whole in it; `[[` there the same; at the page's top `/` opens it below
