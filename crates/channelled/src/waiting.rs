@@ -215,6 +215,10 @@ async fn since(studio: &Studio, who: &Principal, channel: &str, message: &str) -
     let reader = channels.may_read(channel, who).await.ok()?;
     let thread = channels.thread(&reader, message).await.ok()?;
     let after = thread.iter().position(|one| one.id == message).map_or(&[][..], |at| &thread[at + 1..]);
+    // The factory's note that the agent was away (`agents::away`) is said to whoever named it, not to the agent: it
+    // answers nothing, and counted here it would read as an answer the agent missed.
+    let after: Vec<_> =
+        after.iter().filter(|one| one.said_by.as_ref().is_none_or(|by| by.behaviour != "away")).collect();
     let last = after.last().map(|last| Last {
         author: last.author.clone(),
         author_name: last.author_name.clone(),
