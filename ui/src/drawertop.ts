@@ -32,6 +32,15 @@ export function topOf(main: { top: number }, page: { top: number } | null, acts:
   return Math.round(Math.max(acts ? acts.bottom + UNDER : page.top, page.top) - main.top);
 }
 
+/**
+ * How much room the band keeps at its right (card 1166): as much as the action row had at its right in its page, from
+ * the page's right edge to where the row's buttons end, its padding and the page's scrollbar, so that carried over the
+ * drawer they end where they ended in the page and the gear stays under the pointer that pressed it.
+ */
+export function bandEnd(page: { right: number }, row: { right: number }, padding: number): number {
+  return Math.max(0, page.right - (row.right - padding));
+}
+
 /** Keeps `--drawer-top` on the workbench's main area while it is drawn; says how to stop. */
 export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
   const main = panes?.parentElement;
@@ -48,14 +57,21 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
   };
   const sized = new ResizeObserver(soon);
   let slotWatched: HTMLElement | null = null;
-  // The mark of the page whose row is over the drawer, kept as wide as the row reaches left past the drawer's edge.
+  // The mark of the page whose row is over the drawer, kept as wide as the row reaches left past the drawer's edge, and
+  // as tall as the row (card 1166): the page's head keeps the height it had with the row in it, so that the line the
+  // row stood on, which the band is laid on, is where it was, and nothing under the head moves.
   let spaced: HTMLElement | null = null;
-  const space = (mark: HTMLElement | null, width: number) => {
-    if (spaced && spaced !== mark) spaced.style.removeProperty('width');
+  const space = (mark: HTMLElement | null, width: number, height = 0) => {
+    if (spaced && spaced !== mark) {
+      spaced.style.removeProperty('width');
+      spaced.style.removeProperty('height');
+    }
     spaced = mark;
     if (!mark) return;
     if (width <= 0) mark.style.removeProperty('width');
     else if (mark.style.width !== `${width}px`) mark.style.width = `${width}px`;
+    if (height <= 0) mark.style.removeProperty('height');
+    else if (mark.style.height !== `${height}px`) mark.style.height = `${height}px`;
   };
   const measure = () => {
     const drawn = main.querySelector<HTMLElement>(':scope > .drawer');
@@ -96,8 +112,11 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
       const mark = marked?.getBoundingClientRect();
       // A row wider than the drawer reaches left over the page, on one line (`drawer.css`): the page keeps that much of
       // its head free where the row stood, so that nothing of it lies under the row.
-      space(marked, Math.ceil(box.right - slot.getBoundingClientRect().left));
       const tall = slot.offsetHeight;
+      space(marked, Math.ceil(box.right - slot.getBoundingClientRect().left), tall);
+      // Its buttons end where they ended in the page: the row's padding and the page's scrollbar kept at the band's right.
+      const row = marked?.parentElement;
+      if (row) main.style.setProperty('--band-end', `${bandEnd(box, row.getBoundingClientRect(), parseFloat(getComputedStyle(row).paddingRight) || 0)}px`);
       const middle = Math.max(mark ? (mark.top + mark.bottom) / 2 : box.top, box.top + tall / 2);
       const top = Math.round(middle - tall / 2 - main.getBoundingClientRect().top);
       main.style.setProperty('--band-top', `${top}px`);

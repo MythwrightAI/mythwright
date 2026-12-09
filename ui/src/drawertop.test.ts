@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { topOf } from './drawertop.ts';
+import { bandEnd, topOf } from './drawertop.ts';
 
 const main = { top: 0 };
 
@@ -22,4 +22,13 @@ test('a page with no action row, or one scrolled out of sight above it, has the 
 test('with no page beside it, nothing is said and the drawer stays where it was', () => {
   assert.equal(topOf(main, null, null), null);
   assert.equal(topOf(main, null, { bottom: 80 }), null);
+});
+
+test("the band keeps at its right the room the action row had at its right in its page, its padding and the page's scrollbar (card 1166)", () => {
+  // No scrollbar: the row's padding alone.
+  assert.equal(bandEnd({ right: 1280 }, { right: 1280 }, 20), 20);
+  // A scrollbar of 11 px at the page's edge, the row ending before it.
+  assert.equal(bandEnd({ right: 880 }, { right: 869 }, 20), 31);
+  // Never less than nothing, whatever is read mid-way.
+  assert.equal(bandEnd({ right: 800 }, { right: 900 }, 20), 0);
 });

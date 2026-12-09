@@ -109,6 +109,8 @@ impl Agents {
             // Nothing it is told is the factory's: it tells itself.
             steps: false,
             commands: Vec::new(),
+            // Invited again, it hears what it heard: the row's alone, and no invitation says it.
+            hears: existing.as_ref().map(|slot| slot.hears.clone()).unwrap_or_default(),
             on_stop: "fail".into(),
             order: "oldest".into(),
             active: true,
@@ -216,6 +218,42 @@ impl Agents {
         };
         self.presence_of(&slot.name, &mut standing).await?;
         Ok(standing)
+    }
+
+    /// Says which kinds of line of its inbox the external agent `name` is delivered (`crate::hears`; none is every
+    /// kind), by whoever may change agents and never the agent itself. It is the row's alone: no text and no
+    /// invitation says it. The row and what says it changed are one write, and what delivers its box asks it of
+    /// each line as it hands it on, so it holds from the next line told; the box keeps every line.
+    pub async fn hear(&self, name: &str, asked: &[String], by: &Principal) -> Result<Slot> {
+        by.require("agents:write")?;
+        let name = kernel::text::slug(name);
+        crate::own::not_its_own(&name, by)?;
+        let hears = crate::hears::said(asked)?;
+        // Held as every write of a slot is, so that none written whole from what it read before puts it back.
+        let _held = self.inner.choosing.lock().await;
+        let slot = self.slot(&name).await?;
+        if !slot.external() {
+            return Err(Error::conflict(crate::hears::not_external(&name)));
+        }
+        let updated = self.inner.journal.now_ms();
+        let mut said = json!({ "slot": name, "adapter": EXTERNAL, "hears": hears });
+        if let Some(project) = &slot.project {
+            said["project"] = json!(project);
+        }
+        let (source, kinds) = (Source::actor(by.actor()), serde_json::to_string(&hears).unwrap_or_default());
+        self.inner
+            .journal
+            .write(move |writing| {
+                let within = writing.transaction();
+                within.execute(
+                    "UPDATE slots SET hears = ?2, updated = ?3 WHERE name = ?1",
+                    rusqlite::params![name, kinds, updated],
+                )?;
+                writing.say("agent.slot.updated", source, said)?;
+                Ok(())
+            })
+            .await?;
+        Ok(Slot { hears, updated, ..slot })
     }
 
     /// What is said again of an external agent by the way any agent is

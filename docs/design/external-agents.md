@@ -645,6 +645,13 @@ The table step, `Slot::hears`, the route and `mw agent hears`, `waiting` filtere
 - CLI: `an_agent_connected_stops_printing_a_kind_it_no_longer_hears_from_the_next_line_told` (with `inbox` alone: no
   event of its slot is followed).
 
+As built (card 1155): the filter is `slotted::hears::heard` (`Slot::delivered`), asked of each line by
+`channelled::inbox::heard`, which `GET /api/inbox?heard=true` calls and which `inbox --follow` asks, the follower there
+is before E2; `waiting` calls the same. `SlotSpec` gains no `hears` (round 2's first point), and every write of a slot
+carries the row's, an invitation made again among them (its second; tested). A started agent is refused with 409.
+The CLI test's agent holds `inbox` and `channels:read`, not `inbox` alone: a line of something said is shown only to
+whoever may read its channel. It still holds nothing of agents, so follows no event of its slot.
+
 ### E4: the note to whoever names it while it is away
 
 In `tell_named`; the `@` list in the client.

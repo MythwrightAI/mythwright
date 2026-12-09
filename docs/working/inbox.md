@@ -93,17 +93,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   place in the project. Among those beside one another they stand by name;
   the libraries stand after every wiki of pages (`LAST`). A private library,
   and a document in a folder kept from the reader, is no page of theirs.
-- **In the Pages panel the libraries are one fold after the wikis, Project documents, a line a project** (card
-  787, the owner, 2026-12-02: "alot of unspecific doc directories", of eleven wikis called Docs). `topicsListedNow`
-  takes the libraries from the wikis and gathers them (`byProject` in `shelf.ts`, projects by name, each project's
-  libraries in the order the daemon lists them); `WikiTree` draws them in the fold `TOPICS.documents`, folded to begin
-  with and counted, before Closed. A project with one library is that library's line (`PageLine` told what it is
+- **In the Pages panel each project's libraries are a line of the panel's own, beside the wikis, after them** (card
+  1167, the owner, 2026-12-08: "can we remove this Project Documents default section? Instead I would rather they just
+  be added as a root page, sibling of BigLeagues-wiki"). Each line keeps its project's name and mark, which is why
+  they were gathered at first (card 787, the owner, 2026-12-02: "alot of unspecific doc directories", of eleven wikis
+  called Docs): nothing reads as an unnamed Docs. `topicsListedNow` takes the libraries from the wikis and gathers
+  them by project (`byProject` in `shelf.ts`, projects by name, each project's libraries in the order the daemon lists
+  them); `WikiTree` draws a line a project after the wikis and before Closed, each folded to begin with; there is no
+  fold over them (a browser's kept `channels:topics:documents` is dropped as it is read, `turnedNow`). A project with
+  one library is that library's line (`PageLine` told what it is
   `called`, with the project's mark), its fold its page's as before; one with several is a line that folds them
   (`ProjectLine`, `TOPICS.project`, its name opening nothing since no one library is its own), each called by its own
   name (`calledInProject`). Everything else of a line (its id, `data-outline`, menu, carry, keys) is the library's, as it
   was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
-  no line. The panel's box finds a project's documents by the project and by the library and holds the section open
-  (`topicItems`); the section is found by no words of its own, or `doc` would find every project's. Nothing moved.
+  no line. The panel's box finds a project's documents by the project and by the library, holding a project's line of
+  several open (`topicItems`). Nothing moved: a library still cannot be carried into a wiki's tree.
 - **A library is titled by its project wherever it is named** (card 787): the daemon's `title` of one is `Shop Docs`
   (`shelf::Names`: the project's name, or its id for whoever may not read projects), so the crumbs over a document, the
   pages offered for a link (`in Shop Docs`), Linked from, what several pages are told apart by, a new page's dialog and
@@ -485,8 +489,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   status; a wiki's project is said where its line is pointed at (its `title`),
   never in the line, where it read as the title again. A page holding pages is a fold
   (`TOPICS.page(id)`, dropped once the page is gone, `topicFoldsGone`); closed
-  wikis are under a folded Closed (`TOPICS.closed`), the projects' libraries under a folded Project documents
-  (`TOPICS.documents`, card 787). Each panel's Collapse all
+  wikis are under a folded Closed (`TOPICS.closed`); each project's libraries are a line beside the wikis, one of
+  several libraries folding them (`TOPICS.project`, card 1167). Each panel's Collapse all
   keeps the other's folds (`ofTopicsPanel`); `topicsUnfolded` is its Expand
   all. Fold names from the older two-node panel are dropped when read
   (`NODES_BEFORE`, `turnedNow`).
@@ -1232,6 +1236,9 @@ environment deployment)". Nothing is in both.
   their bell, with what reading what it opens takes (`noticing::Noticed`), passed over once they may
   not read it; an agent is told in its inbox. A table's automation that rings a bell tells so.
 - **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is the inbox alone;
+  with `heard=true` (what `inbox --follow` asks) only the lines delivered to whoever asks, which
+  of an external agent are the kinds its slot hears (`hears`, `docs/working/agents.md`), `unread`
+  still the whole inbox's;
   `GET /api/notices` (`Inbox::notices`, `Channels::notices_of`, `mw notices`) is the bell, a window
   at a time (`limit`, at most `bell::WINDOW`, 100; `before` a line; `all` with what was put away),
   each line shown as the inbox's are (`shown_to`), with how many wait unread there and whether

@@ -200,6 +200,7 @@ mod grouped;
 mod guarded;
 mod halfdone;
 mod handed;
+mod hearing;
 mod held;
 mod hiddentests;
 mod histories;

@@ -1,24 +1,27 @@
-// The projects' documents in the Pages panel (card 787): one fold after the
-// wikis, a line a project, called by the project.
+// The projects' documents in the Pages panel (card 787, card 1167): a line a
+// project beside the wikis, at the panel's top level, called by the project.
 //
 //   DAEMON=../target/debug/factory node scripts/projectdocs.mjs [out-dir]
 //
 // Ada owns the factory, with a wiki and four projects: Shop and Till, each
 // with one library; Life, with three, Days, Weeks and Diary, the diary kept
 // private; and Safe, with one, kept private. Nell is a member, who holds
-// nothing private. Ada's panel has the wiki and Project documents, closed,
-// and nothing called Docs; opened, Life, Safe, Shop and Till by name. Shop's
+// nothing private. Ada's panel has the wiki and beside it Life, Safe, Shop
+// and Till by name, each a line of the panel's own, folded; nothing called
+// Docs and no Project documents (card 1167: the owner wanted no such fold,
+// each project's library a line beside the wikis). Shop's
 // line has its documents directly under it and opens its library; Life's
 // folds its libraries, each opening its own. A document's crumbs, a library's
 // line pointed at, its tab and its tip, and the pages offered for a link say
 // the project, so that no two read the same. What was open is open after the
 // page is loaded again; the panel's box finds a project's documents by the
-// project; Expand all and Collapse all have the section; a document is
+// project; Expand all and Collapse all have every line; a document is
 // carried under another by keys and back, unfolded as it was, and a wiki is
 // offered no library to be moved into. Neither a reload while the pages are being
 // read nor a reading that is not answered lets go of what was open, or of a page
 // lately opened. A project called something else is called so there at once.
-// Nell's panel says nothing of Safe or of the diary. The environment
+// Nell's panel says nothing of Safe or of the diary. At 390 wide, Ada's panel
+// has the same lines at its top level. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -114,7 +117,8 @@ try {
     await page.locator('.rail').waitFor();
     await side(page, 'Pages');
     const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
-    await shown(panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }), `${email} shown Project documents, closed`);
+    await shown(panel.locator('.wikis > .topic-line[data-topic="till-docs"]'), `${email} shown Till's documents at the panel's top level`);
+    expect(`${email} shown no Project documents`, (await panel.getByText('Project documents', { exact: true }).count()) === 0);
     return { page, panel };
   };
   /** The lines of the panel as they read, each a dash in for each line it is under. */
@@ -135,18 +139,15 @@ try {
     }
   };
   const unfold = (panel, name) => panel.getByRole('button', { name: `Unfold ${name}`, exact: true }).click();
-  const section = (panel) => panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }).click();
 
   // ── Closed to begin with, after the wiki, and nothing of it called Docs ─
   const { page, panel } = await signedIn('ada@example.com');
-  await reads(panel, ['Handbook', 'Project documents'], 'the wiki, and the documents in one line after it');
-  await section(panel);
-  await reads(panel, ['Handbook', 'Project documents', '-Life', '-Safe', '-Shop', '-Till'], 'a line a project, by name');
+  await reads(panel, ['Handbook', 'Life', 'Safe', 'Shop', 'Till'], 'the wiki, and beside it a line a project, by name, each folded');
   await unfold(panel, 'Shop');
   await unfold(panel, 'Life');
   await reads(
     panel,
-    ['Handbook', 'Project documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '-Till'],
+    ['Handbook', 'Life', '-Days', '-Diary', '-Weeks', 'Safe', 'Shop', '-About it', '-guides', '-Welcome', 'Till'],
     'the documents of a project of one library directly under it, and a line for each library of one of several',
   );
   const crowded = await pageCrowded(page, '.sidebar');
@@ -220,7 +221,7 @@ try {
   await shown(line('shop-docs:welcome:hours'), 'and unfolded there');
 
   // ── What was open is open again, and the panel's buttons have it ────────
-  const open = ['Handbook', 'Project documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '---The hours', '-Till'];
+  const open = ['Handbook', 'Life', '-Days', '-Diary', '-Weeks', 'Safe', 'Shop', '-About it', '-guides', '-Welcome', '--The hours', 'Till'];
   await reads(panel, open, 'the welcome directly under Shop');
   // The page is loaded again while the pages are being read: that reading is given up as the page goes, and says nothing
   // of which pages there are, so what was open is not let go of for it.
@@ -249,11 +250,11 @@ try {
   expect('the handbook still among what was lately opened', (await recents()) > 0);
 
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
-  await reads(panel, ['Handbook', 'Project documents'], 'the section folded by Collapse all');
+  await reads(panel, ['Handbook', 'Life', 'Safe', 'Shop', 'Till'], 'every line folded by Collapse all');
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   await reads(
     panel,
-    ['Handbook', 'Project documents', '-Life', '--Days', '---Monday', '--Diary', '---Told nobody', '--Weeks', '---The first week', '-Safe', '--Sums', '-Shop', '--About it', '--guides', '---Installing it', '--Welcome', '---The hours', '-Till', '--Welcome'],
+    ['Handbook', 'Life', '-Days', '--Monday', '-Diary', '--Told nobody', '-Weeks', '--The first week', 'Safe', '-Sums', 'Shop', '-About it', '-guides', '--Installing it', '-Welcome', '--The hours', 'Till', '-Welcome'],
     'every line of it unfolded by Expand all',
   );
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
@@ -261,26 +262,41 @@ try {
   // ── The panel's box finds a project's documents by the project ─────────
   const box = panel.getByRole('searchbox');
   await box.fill('till welcome');
-  await reads(panel, ['Project documents', '-Till', '--Welcome'], "Till's welcome found by its project, held open");
+  await reads(panel, ['Till', '-Welcome'], "Till's welcome found by its project, held open");
   await box.fill('weeks');
-  await reads(panel, ['Project documents', '-Life', '--Weeks'], 'a library of several found by its name');
+  await reads(panel, ['Life', '-Weeks'], 'a library of several found by its name');
   await box.fill('');
-  await reads(panel, ['Handbook', 'Project documents'], 'folded again once nothing is typed');
+  await reads(panel, ['Handbook', 'Life', 'Safe', 'Shop', 'Till'], 'folded again once nothing is typed');
 
   // ── A project called something else is called so there at once ─────────
-  await section(panel);
   await cli('project', 'rename', 'shop', 'The stall');
-  await reads(panel, ['Handbook', 'Project documents', '-Life', '-Safe', '-The stall', '-Till'], 'the project by its new name, in its place');
+  await reads(panel, ['Handbook', 'Life', 'Safe', 'The stall', 'Till'], 'the project by its new name, in its place');
   await page.waitForFunction(() => document.querySelector('.topic-line[data-topic="shop-docs"] > .nav-row .nav-item')?.title === 'The stall Docs');
 
   // ── Nell is told nothing of what is kept private ───────────────────────
   const other = await signedIn('nell@example.com');
-  await reads(other.panel, ['Handbook', 'Project documents'], "Nell's panel");
-  await section(other.panel);
+  await reads(other.panel, ['Handbook', 'Life', 'The stall', 'Till'], "Nell's panel");
   await unfold(other.panel, 'Life');
-  await reads(other.panel, ['Handbook', 'Project documents', '-Life', '--Days', '--Weeks', '-The stall', '-Till'], 'no line for Safe and none for the diary');
-  expect('three projects counted', (await other.panel.locator('.nav-item', { hasText: 'Project documents' }).locator('.nav-hint').innerText()) === '3');
+  await reads(other.panel, ['Handbook', 'Life', '-Days', '-Weeks', 'The stall', 'Till'], 'no line for Safe and none for the diary');
+  expect('three projects beside the wiki', (await other.panel.locator('.wikis > :is(.topic-line, .documents-project)').count()) === 4);
   await other.page.screenshot({ path: `${out}/projectdocs-02-nell${looked}.png` });
+
+  // ── On a phone, the same lines at the panel's top level ───────────────
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: process.env.SCHEME ?? 'dark', hasTouch: true, isMobile: true });
+  const small = await phone.newPage();
+  shownLast = small;
+  small.on('pageerror', (err) => problems.push(`390: ${err.message}`));
+  await small.goto(url);
+  await small.getByLabel('Email').fill('ada@example.com');
+  await small.getByLabel('Password').fill('correct horse');
+  await small.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  // The panel starts put away on a phone.
+  await small.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
+  await small.locator('.rail').waitFor();
+  await side(small, 'Pages');
+  const narrow = small.getByRole('navigation', { name: 'Pages', exact: true });
+  await reads(narrow, ['Handbook', 'Life', 'Safe', 'The stall', 'Till'], 'the wiki and a line a project at 390');
+  await small.screenshot({ path: `${out}/projectdocs-03-phone${looked}.png` });
 
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);
   await browser.close();

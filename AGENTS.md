@@ -163,6 +163,18 @@ for the person. `mw read shop` shows what the worker said in the
 project's channel. On the built-in assistant the worker says it cannot
 do the work, and what would.
 
+## Use mw before writing a script
+
+Before you write a script to time, record, schedule, check, publish or
+automate anything for a project, see whether `mw` already does it, and use
+it: `mw measure` times a command and says how it went; `mw emit` with a key
+that may say one topic, and a pipeline that fills a table, records what
+happened; a project's own blueprints and its triggers automate; `mw page`
+writes what people read; `mw api` reaches anything else (`mw help`). A
+script only where `mw` has no way, and then say so where your work is
+reviewed: that gap is worth a card for Mythwright itself (the owner,
+2026-12-08).
+
 ## Recording what happens outside it
 
 When the person asks you to track builds, deploys, releases or anything

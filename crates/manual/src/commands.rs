@@ -209,7 +209,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["query"],
     &["closed", "closed-as"],
     &["saved", "save", "unsave"],
-    &["invite", "join", "leave", "external"],
+    &["invite", "join", "leave", "external", "hears"],
     &["mcp"],
     &["resource", "resources"],
     &["tree"],

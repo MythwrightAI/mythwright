@@ -87,9 +87,14 @@ const OPENED_BEFORE = new Set(['section:projects', 'section:factory', 'section:b
  * place of their own on the rail now and the channels' panel
  * holds the channels alone again, so neither folds anything and each is
  * dropped as it is read. What was kept of the closed topics' fold is the
- * Topics panel's, under the name it had (`TOPICS.closed`).
+ * Topics panel's, under the name it had (`TOPICS.closed`). And the Pages
+ * panel's Project documents, which gathered the projects' libraries (card
+ * 787) until each was a line of the panel's own (card 1167): nothing folds
+ * under that name now.
  */
-const NODES_BEFORE = new Set(['channels:node:folded', 'channels:topics']);
+/** What the Pages panel's Project documents was kept as. */
+const DOCUMENTS_BEFORE = 'channels:topics:documents';
+const NODES_BEFORE = new Set(['channels:node:folded', 'channels:topics', DOCUMENTS_BEFORE]);
 
 /**
  * The folds of the Factory part, each a line that unfolds what is under
@@ -232,16 +237,15 @@ export function ofChannels(fold: string): boolean {
 // everything of the panels does, so what is kept is that it was unfolded.
 // Closed is kept under the name it had while it was under the Messaging
 // panel's Topics node, so what a browser kept of it then is the Topics
-// panel's now; a page's fold is the panel's by the same beginning. So do
-// Project documents, the projects' libraries after the wikis, and each
-// project in it that has several (one that has one folds as its library's
+// panel's now; a page's fold is the panel's by the same beginning. So does
+// each project whose libraries are lines of the panel's beside the wikis
+// and that has several (card 1167; one that has one folds as its library's
 // page does).
 
 /** What each fold of the Topics panel is kept as. */
 export const TOPICS = {
   closed: 'channels:topics:closed',
   page: (id: string) => `channels:topics:page:${id}`,
-  documents: 'channels:topics:documents',
   project: (id: string) => `channels:topics:project:${id}`,
 } as const;
 
@@ -250,10 +254,9 @@ export function ofTopicsPanel(fold: string): boolean {
   return fold.startsWith('channels:topics:');
 }
 
-/** Expand all in the Topics panel: what is kept with every page that holds pages unfolded (`pages`), its Closed branch, where any wiki showing is closed, and Project documents, where any project's are listed (`projects`), with each project in it. */
+/** Expand all in the Topics panel: what is kept with every page that holds pages unfolded (`pages`), its Closed branch, where any wiki showing is closed, and each project's line of several libraries (`projects`). */
 export function topicsUnfolded(kept: Iterable<string>, closed: boolean, pages: Iterable<string> = [], projects: Iterable<string> = []): string[] {
-  const listed = [...projects].map(TOPICS.project);
-  return unfoldedAll(kept, [...[...pages].map(TOPICS.page), ...(closed ? [TOPICS.closed] : []), ...(listed.length > 0 ? [TOPICS.documents, ...listed] : [])]);
+  return unfoldedAll(kept, [...[...pages].map(TOPICS.page), ...(closed ? [TOPICS.closed] : []), ...[...projects].map(TOPICS.project)]);
 }
 
 /**

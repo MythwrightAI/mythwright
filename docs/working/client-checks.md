@@ -315,6 +315,15 @@ part of itself; that one is not run alone.
   its notes, the way to support only where one is written; the workspace menu, System, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
+- `gearstill.mjs`: a page's gear and Aa hold still as its Details drawer opens and closes (card 1166): a short page and
+  a long one whose scrollbar is drawn (the browser told not to hide it), each box within 0.5 px drawer closed, open by
+  the gear and closed again where the pointer is. At 1280, and at 390 where the drawer lies over the page.
+- `panelkey.mjs`: Search this panel (card 1165): the Channels box says `Alt /`; Alt and / from a page's text, and from a
+  board with the panel folded away, put the keyboard in the Channels box, showing the panel; with Pages shown, in its
+  box; Ctrl K still opens the search of everything. At 1280, and at 390 where the panel starts put away.
+- `groupcounts.mjs`: a folded branch's count in the Channels panel (card 1164): three projects' branches (long names
+  and a short one), a group of one's own and a channel in no group, each with messages waiting; every count's right
+  edge within 1 px of the channel's and in its colour, at 1280 with the panel dragged to 420 and at 390.
 - `grouprow.mjs` (card 846): a channel group's name begins where the `#` of the channels in no group above it begins, and its fold box where theirs are, by the boxes of the text itself, at every size of text and density a look may say. Run it with `SCHEME=light` too (`grouprow-*.png`).
 - `groupmenu.mjs`: the ⋯ at the right of each group's head in the Channels panel (card 1109): shown when the shop's head is pointed at, at its right; its menu what the project's own does with it (New channel…, Rename…, Move to…, Move to Trash…); New channel… makes the channel the shop's, asking no workspace; Rename… asks the project's name; Move to… offers Studio beside it; Move to Trash… asks first; by the keyboard the head and Tab reach the ⋯, shown, and Enter opens the menu with the keyboard in it; Work, a group of one's own, offers New channel…, Rename… and Remove group saying its channels stay; somebody who may make channels and change no project is offered New channel… alone, and somebody who may do neither has no ⋯ on the shop while Work keeps its; at 390 the ⋯ stands in the head's room and its menu is inside the screen (`groupmenu-*.png`).
 - `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
@@ -1062,21 +1071,22 @@ part of itself; that one is not run alone.
   page's then its file's, its History its file's; a Markdown file of no library with Details alone; a new document's
   Comments taking nothing on it as a whole until its discussion is on; its pages opened at a bare address and sent on
   through the client with `by`, and somebody not signed in brought to sign-in and then to the page.
-- `librarypages.mjs`: a project's library as pages (card 734): Shop's line of Project documents
-  after the wiki of pages in the Pages panel, said to be Shop Docs where it is pointed at, its folders and documents by name, a how-to holding the
+- `librarypages.mjs`: a project's library as pages (card 734): Shop's line beside the wiki of pages, after it,
+  in the Pages panel (card 1167), said to be Shop Docs where it is pointed at, its folders and documents by name, a how-to holding the
   page in the folder called what it is, the library not carried; a document opened as its file, drawn as a page; a
   folder's New page asking the title first and making the file named by it there; a document
   renamed writing its heading and nothing else; the project's Docs line unfolding into the same
   pages; a document's Details saying its discussion is off and its Comments taking nothing on it as
   a whole until it is switched on there; and no file written but those asked for.
-- `projectdocs.mjs`: the projects' documents in the Pages panel (card 787), read by two people: the wiki, then Project
-  documents, closed, and nothing called Docs; a line a project by name, one library's documents directly under its
+- `projectdocs.mjs`: the projects' documents in the Pages panel (card 787, card 1167), read by two people: the wiki,
+  then beside it a line a project by name at the panel's top level, folded, no Project documents and nothing called
+  Docs; one library's documents directly under its
   project and a line for each of several; what a line opens, and several's name only folding; the project said by a
   document's crumbs, a line and a tab pointed at and the pages offered for a link; Move to… of a wiki offering no
   library; a document carried under another by keys and back, unfolded as it was, its file as it was written though its tab
   left it before it was read; what was open open after a reload while the pages are being read and after a reading not
   answered, a page in Recents too; Collapse all and Expand all, the panel's box; a project renamed; nothing of a private library, or of a project with no other, to whoever may
-  not read it.
+  not read it; the same lines at 390.
 - `onepage.mjs`: one page view for every page (card 735): a page of a wiki and a library's document
   each with the top row and its gear, the title written in place, the editor written in at once,
   the same Contents of their three sections and a comment on words chosen in a card in the margin
@@ -1766,6 +1776,9 @@ part of itself; that one is not run alone.
   Saved, the Checks box as saved.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
 - `extensionmade.mjs`: Create extension (card 1123), from the menu of Factory › Extensions and from the Extensions panel's +: a dialog of two ways, From a file and With an agent; With an agent, a name and a running agent (on the built-in assistant) open a channel named `extension-<name>`, where the conductor says how an extension is made with a link to the guide, and then tells the agent what the channel is for; the link pressed reads the guide in place on the About page, at its *Making one, step by step*. At 1280 and 390.
+- `modelshead.mjs`: an extension's Models head (card 1160), with a package of the check's own whose program is there
+  and whose models are written in it: the title and its smaller muted note on one baseline (each first line's within
+  2 px; at 390 the note wraps beside it), Ask again's middle within 1 px of the head's. Pictures at 1280 and 390.
 - `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups;
   a project whose fleet reports in a workspace's channel, made with none of its own, its
   fleet's line there saying its project.

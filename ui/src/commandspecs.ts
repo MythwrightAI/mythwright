@@ -22,6 +22,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'search.everything', name: 'Search everything', context: 'anywhere' },
   { id: 'search.open', name: 'Search everything, as an editor searches its files', context: 'anywhere' },
   { id: 'search.side', name: 'Search in the side panel', context: 'anywhere' },
+  // The box of the side panel shown, the panel shown first where it is folded (card 1165): `views/panelseek.tsx`.
+  { id: 'side.seek', name: 'Search this panel', context: 'anywhere' },
   { id: 'side.fold', name: 'Collapse or expand the side panel', context: 'anywhere' },
   // The factory's secrets for whoever manages them, or the environment's in view (card 939, `projectsecrets.tsx`).
   { id: 'secrets.open', name: 'Open secrets', context: 'anywhere' },
@@ -207,6 +209,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'alt+4', 'side.inbox'),
   bind('anywhere', 'alt+5', 'search.side'),
   bind('anywhere', 'alt+6', 'side.packages'),
+  // With the side panel's views, Alt held: the slash alone is the composer's, and a board's search on a board.
+  bind('anywhere', 'alt+/', 'side.seek'),
   // The keys with `>` and `<` on them, which a browser leaves to the page; and as a browser and GTK turn their own tabs.
   // As a browser opens its own new tab: in the desktop window alone, a browser keeping the keys for its own.
   bind('anywhere', 'mod+t', 'tab.new', { desktop: true }),
