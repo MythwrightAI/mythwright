@@ -112,6 +112,8 @@ export function Writer(props: {
   onReady?: (editor: Handle) => void;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Written with others, the document the room's text is, where the room was handed one (`markdown.ts`, `baseOf`). */
+  liveDoc?: unknown;
   /** Where its blocks of code may be run, the page it is (`topic:<id>`, `file:<project>:<path>`): each has Run under it while running blocks is on. */
   running?: string;
   /** Shown and not written in (a document's room being joined: `topicdoc.tsx`). */
@@ -204,6 +206,7 @@ export function Writer(props: {
         // A page's or a document's paragraph that is only a link outside is a bookmark (`bookmarked.ts`).
         drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true, Boolean(latest.current.linking || latest.current.pages), latest.current.linking?.page ?? null),
         live: latest.current.live,
+        liveDoc: latest.current.liveDoc,
         running: latest.current.running ? runningOn(latest.current.running) : undefined,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
         readOnly: latest.current.readOnly,

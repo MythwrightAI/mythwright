@@ -400,6 +400,30 @@ export const serializer = new Sparing(
 /** A document read from its Markdown. */
 export const parsed = (markdown: string): Node => parser.parse(markdown) ?? schema.node('doc', null, [schema.node('paragraph')]);
 
+/**
+ * The document itself, as JSON, where `text`, what it is written as, is read back as another (card 1209); nothing where
+ * it is read as it. Markdown cannot write every document the editor holds: lists one after another are written as lines
+ * read as one list, an empty line inside an item or at the very end as nothing. Written with others, a page that went
+ * from such a text held another document than the pages it wrote with, and each place one of them said (where a step
+ * puts its words, where a cursor is) was another place in it: words typed at the start of an item went in at the end of
+ * the one before. So the room is handed the document beside the text, and a page that joins goes from that (`baseOf`).
+ */
+export const heldApart = (doc: Node, text: string): Record<string, unknown> | null => (parsed(text).eq(doc) ? null : (doc.toJSON() as Record<string, unknown>));
+
+/** The document a page written with others goes from: the one the room was handed (`heldApart`), where it is one this editor reads, else what `text` is read as. */
+export function baseOf(text: string, doc?: unknown): Node {
+  if (doc && typeof doc === 'object') {
+    try {
+      const node = schema.nodeFromJSON(doc);
+      node.check();
+      return node;
+    } catch {
+      // A document of a kind this editor does not have (written by another version of it): its text, as before.
+    }
+  }
+  return parsed(text);
+}
+
 /** The blocks of a document but the empty lines at its very end, which keep nothing apart and are not kept. */
 export function untrailed(blocks: readonly Node[]): Node[] {
   let end = blocks.length;

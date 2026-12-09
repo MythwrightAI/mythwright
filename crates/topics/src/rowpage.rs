@@ -91,7 +91,7 @@ impl Topics {
         let saved = record.data.get(PAGE).and_then(Value::as_str).unwrap_or_default();
         let joined = rooms.join(&record.id, PAGE, saved);
         Ok(json!({
-            "page": record.id, "field": PAGE, "room": joined.room, "base": joined.base, "based": joined.based,
+            "page": record.id, "field": PAGE, "room": joined.room, "base": joined.base, "based": joined.based, "doc": joined.doc,
             "version": joined.version, "steps": joined.steps.iter().map(crate::stepped).collect::<Vec<_>>(),
             "here": rooms.present(&record.id, self.journal.now_ms()),
         }))

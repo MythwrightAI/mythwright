@@ -861,7 +861,10 @@ part of itself; that one is not run alone.
   said where it is pointed at; a rating chosen and why written there, the row holding both and each change said once;
   nothing over a page that is no row's; the private row to the owner and nothing of it to a member who may not read its
   table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
-  nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`).
+  nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
+  name and of the drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves
+  nothing; dragged below Notes it is put after it, saved once, each grip then beside its own line
+  (`linkrow-1b-moved-1280-*.png`).
 - `linkfit.mjs` (card 1187): a link's side view as wide as the drawer, its row's properties on lines of their own: a
   day's note bookmarking a news article that refuses frames, which is a row of a table of articles whose Subjects is a
   chip, whose Why is three lines of words and whose Picked on is a day; opened beside with the drawer 420, 700 and 940
@@ -1031,7 +1034,10 @@ part of itself; that one is not run alone.
   drawn last once let go; read again (a reload), still last; the table's grid (a view that says no order of its own)
   with Rating after Url too; `mw table column … --after` saying the order it then stands in; Url one line up from the
   keyboard (Alt and an arrow on its grip); at 390 wide the same order, a grip on each property but the title within
-  the screen (`propsorder-*-<width>-<scheme>.png`).
+  the screen (`propsorder-*-<width>-<scheme>.png`). Each grip 4px or more clear of its name and within the panel,
+  beside its own line before and after Rating moved, at 1280 and 390 (card 1210); a press on Rating's grip, and one
+  that wanders a pixel or two, moves and saves nothing, Escape while it is carried puts it back unsaved, and the drop
+  saves once (card 1211). Grips read by `grips.mjs`.
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
@@ -1089,7 +1095,8 @@ part of itself; that one is not run alone.
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
   putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
   by the heading after its mark; the library grouped by tags under its Tools panel's Group line (a
-  document with two in both) and held to one by its Filter's dropdown.
+  document with two in both) and held to one by its Filter's dropdown. Each property's grip clear of its name and of
+  the drawer's edge (card 1210, `docprops-0-grip.png`).
 - `library.mjs`: a project's library, its layouts, and comments on a document, a page as every page is (card 735):
   opened by its mark on the library's line with its drawer on Comments and the box given the keyboard, said there and
   from a terminal, half written kept by the tab, the drawer widened by its edge, the screen on a phone; its Details a
@@ -1482,6 +1489,11 @@ part of itself; that one is not run alone.
   said once), the page's lines and its file's, each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
   label cut where long with its whole name its tip (a property's saying after it where it is kept), the page it is under and Its history in the text's colour,
   underlined, never the accent (`docdetails-<scheme>.png`).
+- `caretmenu.mjs` (card 1216): a menu opened at the caret never cut off by the window's foot: a long page scrolled to
+  its foot, `/` on a line after the last opens its menu above the line, all of it within the window, the page not
+  scrolled by it, the line Up chooses (the last) whole in it; `[[` there the same; at the page's top `/` opens it below
+  the line; `@` in the page's Comments, and `@` and `:` in a channel's composer, each list within the window; at 1280
+  and 390 (`caretmenu-*-<width>-<scheme>.png`).
 - `slashmenu.mjs`: a page's `/` menu by its boxes (card 841): opened with its first line chosen and more lines than
   it shows; down to the last line and up again a press at a time, each chosen line whole in the menu and alone lit;
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
@@ -1647,6 +1659,7 @@ part of itself; that one is not run alone.
 - `fullscreen.mjs`: a view (a page that counts) as a figure in a topic's article, Open larger and Full screen under it beside its caption; opened larger in a dialog, whose Full screen Escape leaves with the dialog staying; Full screen from the article, left by Exit full screen and by Escape: the client's box in full screen (`document.fullscreenElement`), its frame and the page inside the viewport's size, the page's background behind it, Exit full screen small in the corner and given the keyboard, none shown from the moment full screen is left, the frame's sandbox `allow-scripts` and no `allow`, and the page the same one throughout (a number it drew once is unchanged, its count went on), back as tall as it was; a diagram's Full screen filling the screen, pressing it opening nothing, and back at its size; a channel's view and the tools panel's the same. Run it with `LOOK` and `SCHEME=light` too.
 - `history.mjs`: a topic written in place, its typing kept with the drawer opened and put away, saving itself; History's revisions in the drawer (reached by the keyboard from the gear, counted), two compared with the words added marked, one restored, `#history` and `#history/<n>`; a question's thread with its post read and Edit at its head, its summary by its small Edit and its history in its drawer (no Comments there), calling its post Post; a reader with no Edit or Restore. Run it with `SCHEME=light` and a `LOOK` too.
 - `chosentogether.mjs`: a page written with others where both changed one line (card 1063): Ada types in two paragraphs with her saves held, an agent's whole text changes one of them, she chooses Theirs there and keeps her own words in the other; Nell then opens the page and it shows what Ada's shows word for word, nothing twice, and the daemon keeps that; a summary removed on Ada's page goes from both and from the daemon, the article as it was. `SAVES_SAID=1` prints what Ada's page sends (`chosentogether-*-<scheme>.png`).
+- `togetherlines.mjs` (card 1209): a page written in two windows of one person at once, typed in at the edges of its blocks: an empty to-do item made by Enter and words typed at the start of the item after it; at the start and the end of to-do items, items of bulleted and numbered lists, a heading and paragraphs; in an empty item and on the empty line between two paragraphs; after empty lines made one after another; `[] ` typed on the line Enter twice left in the middle of a to-do list (three lists one after another, which the text saved reads as one); the second window typing too; then the second window opened again from what was saved. After each, both editors hold the same document, shape and words (read from each editor's own document), the words in the block they were typed in, and the other's caret drawn in that block (`togetherlines-*.png`).
 - `together.mjs`: a topic's page written by two people at once (Ada and Nell, each in a browser of their own): each head with the other's face in a colour of its own, saying who; Nell's caret in Ada's article flagged with her name, at the end of the line she put it on, and her chosen words marked; what Nell types arriving in Ada's article, Ada's the same element; both typing at once at the same place coming to the same text on both pages with both their words; an agent's whole text from a terminal put together with both, and kept; the daemon stopped and started again in the middle, Ada's typing after arriving in Nell's page and kept. Run it with `SCHEME=light` too.
 - `diagramfit.mjs`: a topic's article with a diagram 1.36 times as wide as the reading column and
   one 4.4 times, read (the page told its reader may not write) and written in place, at 1440 and

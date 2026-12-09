@@ -1320,7 +1320,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   row's, Edit properties, a library's and a board's cards and every view that says no order of its own (a new one)
   stand in it; a view that says its own keeps it. The table comes back in the new order as `collection.fields` says
   it changed; nothing is polled. `mw table column <project> <table> <field> --after <column> | --first | --last` does
-  the same. Client check `propsorder.mjs`.
+  the same. A press is no carrying (card 1211): the line is carried once the pointer has gone `CARRIED_PAST` (4px)
+  from where the grip was pressed, and a press let go before that moves and saves nothing; Escape while it is carried
+  puts it back; the order is saved once, as it is let go, and drawn so until the table comes back in it. Where each
+  line is is read from its name and its value (`spanOf`, `placeAt` in `placed.ts`): a property's line (`.doc-prop`)
+  draws no box of its own, and read by its own box every line was above the pointer, so a line pressed went to the
+  bottom before it was carried. The grip is placed in its own list (`position: relative` on the `dl`), which scrolls
+  with the drawer: placed outside it, a grip stood where its line had been before the drawer scrolled. It has a gutter
+  of its own (card 1210): its box 12px wide and 6px clear of the name, in the 20px every list of properties has at its
+  left; a page's Details in the drawer, which has 14px, and a link's row in the side view, which has 10px inside its
+  box, move over to 24px where their properties have grips. Client
+  checks `propsorder.mjs`, `docprops.mjs`, `linkrow.mjs` (the side view), reading grips by `scripts/grips.mjs`.
 
 ## A view read a page at a time
 
@@ -1791,6 +1801,11 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   pointer moves as it goes over a line (not as the list scrolls under it), as the side panel's menus
   do; the line the keys choose is always shown whole, the menu scrolled only as far as that takes; its
   lines end their words in an ellipsis and it never scrolls sideways (card 841, `slashmenu.mjs`).
+  It, and the pages `[[` offers, are put where the line they open at has room (card 1216, `write/atcaret.ts`): under
+  the line where they fit, over it where they do not, and where they fit on neither side, on the side with more room,
+  held to that room and scrolling inside themselves; the room is what shows of the window (under its fixed bar) and of
+  whatever scrolls the editor, and the page never scrolls to make it. `offeredAt` (`mentions.ts`) decides, as it does
+  for the composer's lists and a comment box's (`Floating`). `caretmenu.mjs`.
   Dragging the grip (pointer events, so
   touch works) moves the block: it fades, a line shows where it lands, Escape cancels.
 - Pressing the grip (or Enter) opens the client's `RowMenu` (through `writer.tsx`): Turn into

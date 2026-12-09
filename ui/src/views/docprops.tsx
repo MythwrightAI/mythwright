@@ -154,7 +154,7 @@ export function PropLines(props: { project: string; library: Collection; standin
   const known = titleField(library.fields)?.name;
   const carried = fields.filter((field) => field.name !== known);
   const carrying = useCarrying(library, carried.map((field) => field.name), props.standing ?? [], props.standing !== undefined && !props.groups?.length);
-  const drawn = carrying.carried ? [...fields.filter((field) => field.name === known), ...carrying.order.map((name) => carried.find((field) => field.name === name)!)] : fields;
+  const drawn = carrying.moved ? [...fields.filter((field) => field.name === known), ...carrying.order.map((name) => carried.find((field) => field.name === name)!)] : fields;
   const line = (field: Field) => {
     const why = closed ?? props.closedFor?.(field) ?? null;
     const value = data[field.name];

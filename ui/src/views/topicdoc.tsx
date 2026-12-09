@@ -169,7 +169,11 @@ export function DocField(props: {
   // that cannot be worked out the save names no version, and the room keeps the text it had.
   const named = useRef<string | null>(null);
   const savedAt = (handle: Handle): Version | undefined => {
-    const at = { room: room.current, version: handle.version() };
+    // And where what it saves would be read as another document than the one it has at that version (lists one after
+    // another, an empty line in an item or at the end), that document beside it, which a page that joins goes from: from
+    // the text alone it held another, and every place said after was another place in it (card 1209).
+    const apart = handle.confirmedApart();
+    const at = { room: room.current, version: handle.version(), ...(apart ? { doc: apart } : {}) };
     named.current = null;
     if (handle.unsent() === 0) return at;
     const there = handle.confirmedText();
@@ -354,9 +358,9 @@ export function DocField(props: {
     // not, the page that saves puts in as its own steps, under those of others it takes in next; any other is brought
     // it by that page's, as the document as kept changed.
     const fromOwn = [snapshot, savedAs, ...(namedAs === null ? [] : [namedAs])].some((one) => now.normal(again.base) === now.normal(one));
-    if (fromOwn) now.carryOn(again.base, again.based);
+    if (fromOwn) now.carryOn(again.base, again.based, again.doc);
     else {
-      now.restart(again.base, again.based);
+      now.restart(again.base, again.based, again.doc);
       base.current = again.base;
       // As it was saved, which holds what was there besides (the daemon put the two together), never what the page
       // shows, which may lack what another saved.
@@ -592,6 +596,7 @@ export function DocField(props: {
           key={made}
           markdown={together ? joined.base : (draft ?? base.current)}
           live={together ? joined.based : undefined}
+          liveDoc={together ? joined.doc : undefined}
           onSelect={(anchor, head) => live?.here(props.name, anchor, head, editor.current?.shownAt() ?? 0)}
           onBegin={onWords?.begin}
           onOpen={onWords?.open}
