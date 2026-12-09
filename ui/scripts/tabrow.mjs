@@ -1,6 +1,7 @@
-// The row of tabs across the window's top, and the drawer under the page's action row (card 995; the owner, 2026-12-05:
-// "make the drawer's top to be aligned below where the right hand action bars are located, then those actions are also
-// in view", in place of card 971's drawer from the window's top beside a row that ended at it).
+// The row of tabs across the window's top, and the drawer under it, over the page's top row on its side with that row
+// carried into its head (card 1218; the owner, 2026-12-09: "I want the drawer to still pop out and cover that top line
+// ... just make it so the setting/formatting buttons apply to the drawer page", in place of card 995's drawer under the
+// page's action row, itself in place of card 971's drawer from the window's top beside a row that ended at it).
 //
 //   DAEMON=../target/debug/factory node scripts/tabrow.mjs [out-dir]
 //
@@ -8,8 +9,9 @@
 // as tabs and one's drawer open. Held by element boxes, in the usual density and in compact and roomy:
 //
 //   - the row of tabs at the right edge reaches the window's buttons over the drawer, Help and the bell above it;
-//   - the drawer runs from just under the page's action row to the window's foot, with a rule at its left all the way;
-//   - that row is whole in sight beside it, each thing in it pressed where it is drawn, nothing of the drawer over it;
+//   - the drawer runs from just under the row of tabs to the window's foot, with a rule at its left all the way;
+//   - the page's action row is carried into the drawer's head, ending at the window's end, each thing in it pressed
+//     where it is drawn;
 //   - the chosen tab joins its page: its ground the page's, and nothing between them;
 //   - split in two, the left row over its own column and the right one reaching the window's buttons;
 //   - put away, the row reaches the window's buttons as it did.
@@ -115,8 +117,8 @@ try {
       // The action row of the page beside the drawer (a page's top row), and whether each thing in it is what is pressed
       // where it is drawn.
       const edge = [...document.querySelectorAll('.view:not([data-away])')].reduce((one, other) => (!one || other.getBoundingClientRect().right > one.getBoundingClientRect().right ? other : one), null);
-      // Its action row is carried over the drawer, at the window's end, while the drawer is beside it (card 1013).
-      const banded = document.querySelector('.main > .drawer-band');
+      // Its action row is carried into the drawer's head while its own drawer is open (card 1218).
+      const banded = document.querySelector('.main > .drawer .drawer-band');
       const acts = banded?.childElementCount ? banded : edge?.querySelector('.page-top');
       const pressed = acts ? [...acts.querySelectorAll('button')].filter((one) => one.getClientRects().length > 0).map((one) => {
         const r = one.getBoundingClientRect();
@@ -148,10 +150,11 @@ try {
     const said = JSON.stringify(at);
     const { drawer } = at;
     expect(`${what}: the page's action row beside the drawer, got ${said}`, Boolean(at.acts) && at.pressed.length > 0);
-    expect(`${what}: the drawer from just under the page's action row to the window's foot, got ${said}`, drawer.top >= at.acts.bottom - 0.5 && drawer.top - at.acts.bottom <= 12 && Math.abs(drawer.bottom - at.height) <= 0.5);
+    const tabsEnd = Math.max(...at.rows.map((one) => one.row.bottom));
+    expect(`${what}: the drawer from just under the row of tabs to the window's foot, got ${said}`, Math.abs(drawer.top - tabsEnd) <= 1 && Math.abs(drawer.bottom - at.height) <= 0.5);
     expect(`${what}: a rule at the drawer's left, got ${at.rule}`, parseFloat(at.rule) >= 1);
-    // The row over the drawer, ending at the window's end as the page's row does with no drawer (the owner, 2026-12-06).
-    expect(`${what}: the page's action row carried over the drawer, got ${said}`, at.banded && at.acts.left >= drawer.left - 0.5);
+    // The row in the drawer's head, ending at the window's end as the page's row does with no drawer (the owner, 2026-12-06).
+    expect(`${what}: the page's action row carried into the drawer's head, got ${said}`, at.banded && at.acts.left >= drawer.left - 0.5 && at.acts.top >= at.head.top - 0.5 && at.acts.bottom <= at.head.bottom + 0.5);
     expect(`${what}: the page's action row ending at the window's end, got ${said}`, at.actsEnd !== null && at.width - at.actsEnd <= 24);
     const hidden = at.pressed.filter((one) => !one.there).map((one) => one.said);
     expect(`${what}: every thing of the action row pressed where it is drawn, nothing of the drawer over it, got ${hidden.join(', ')} under something`, hidden.length === 0);
@@ -184,7 +187,7 @@ try {
   await page.evaluate(() => document.documentElement.style.removeProperty('--density'));
   await page.screenshot({ path: `${out}/tabrow-1-drawer-${scheme}.png` });
 
-  // ── Split in two: narrow, the drawer over the page under the row; wide, the left row over its own column, the drawer under the right page's action row ──
+  // ── Split in two: narrow, the drawer over the page under the row; wide, the left row over its own column, the right page's action row in the drawer's head ──
   // The tab showing put beside the others by its keys (Alt, Shift and S), the drawer put away for it.
   await page.locator('.main > .drawer .drawer-fold').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
@@ -203,18 +206,13 @@ try {
   const tabs = rightmost.tabs.filter((tab) => tab.left < rightmost.row.right - 0.5);
   expect(`a narrow split: a tab of the right row clear of Help and the bell, got ${said}`, tabs.some((tab) => tab.right <= rightmost.tail.left + 0.5 && tab.left >= rightmost.row.left - 0.5));
   await page.screenshot({ path: `${out}/tabrow-2-split-narrow-${scheme}.png` });
-  // Wide enough for both: the left row over its own column, the right one reaching the window's buttons, and the drawer under
-  // the right page's action row.
+  // Wide enough for both: the left row over its own column, the right one reaching the window's buttons, and the right
+  // page's action row in the drawer's head.
   await page.setViewportSize({ width: 1960, height: 900 });
   await page.waitForFunction(() => !document.querySelector('.panes[data-cramped]'));
-  // The row is carried over the drawer a frame after the drawer is beside the page again, and the drawer then begins under
-  // it: what is measured is what is drawn once it has (bounded, so that a row that never comes is said by what follows).
-  await page.waitForFunction(() => {
-    const band = document.querySelector('.main > .drawer-band');
-    const drawer = document.querySelector('.main > .drawer');
-    const under = drawer ? drawer.getBoundingClientRect().top - band?.getBoundingClientRect().bottom : NaN;
-    return band?.childElementCount > 0 && under >= 0 && under <= 12;
-  }, null, { timeout: 5_000 }).catch(() => undefined);
+  // The row is carried into the drawer's head a frame after the drawer is beside the page again: what is measured is what
+  // is drawn once it has (bounded, so that a row that never comes is said by what follows).
+  await page.waitForFunction(() => document.querySelector('.main > .drawer .drawer-band')?.childElementCount > 0, null, { timeout: 5_000 }).catch(() => undefined);
   const split = await boxes();
   held('split in two', split);
   await page.screenshot({ path: `${out}/tabrow-2-split-${scheme}.png` });

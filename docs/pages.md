@@ -595,8 +595,11 @@ the factory). Pressed, a link offers two ways at the pointer: **Open in a
 browser tab**, and **Open beside**, which shows the page in the drawer:
 the page itself, in a frame, where the site lets itself be framed (as the
 factory found when it fetched it), and otherwise its article as the
-factory read it once, its picture over it, with **Open in browser** at
-its head. Ctrl (Cmd on a Mac) with a press opens a browser tab at once,
+factory read it once, its picture over it. The drawer's head is one line:
+the » and the site, then **Open in browser**, with **Properties** before
+it where the link is a row of one of the project's tables, which opens
+that row's properties over the page and closes them again (closed until
+you first open them, then as you left them). Ctrl (Cmd on a Mac) with a press opens a browser tab at once,
 as browsers do; Alt+Enter opens the link that has the keyboard (or that
 the caret is in) beside, and Alt+Shift+Enter in a tab. Appearance's
 *Links open in* chooses one way for every press instead of asking.

@@ -106,7 +106,7 @@ try {
   expect("no name of the drawer's own in its head", (await drawer.locator('.drawer-head h2').count()) === 0);
   expect('Open in new tab in its head', (await drawer.locator('.drawer-head').getByRole('button', { name: 'Open in new tab', exact: true }).count()) === 1);
   expect('no drawer gear of its own in the page peeked at', (await peek.locator('.topic-drawer-open').count()) === 0);
-  // Its path in the drawer's head, across from Open in new tab and the », and its title the first of its properties (card 1077).
+  // Its path in the drawer's head, after the » and Open in new tab (card 1218), and its title the first of its properties (card 1077).
   const head = await page.evaluate(() => {
     const box = (one) => one.getBoundingClientRect().toJSON();
     const where = document.querySelector('.drawer .drawer-head .drawer-where .topic-path');
@@ -115,7 +115,8 @@ try {
   });
   expect(`its path in the drawer's head and not in the page, got ${JSON.stringify(head)}`, head.where && head.inPage === 0);
   const middle = (one) => one.y + one.height / 2;
-  expect(`its path on the line of Open in new tab, got ${JSON.stringify(head)}`, Math.abs(middle(head.where) - middle(head.out)) < 2 && head.where.right <= head.out.left + 0.5);
+  // The » and Open in new tab first, at the head's left, as a side peek's, its path after them (card 1218).
+  expect(`its path on the line of Open in new tab, after it, got ${JSON.stringify(head)}`, Math.abs(middle(head.where) - middle(head.out)) < 2 && head.where.left >= head.out.right - 0.5);
   const firstProp = peek.locator('.doc-peek-props .doc-prop').first();
   expect(`Title the first of its properties, got ${await firstProp.getAttribute('data-prop')}`, (await firstProp.getAttribute('data-prop')) === 'title' && (await firstProp.innerText()).includes('Opening hours'));
   await page.screenshot({ path: `${out}/docpeek-1-peek-${scheme}.png` });

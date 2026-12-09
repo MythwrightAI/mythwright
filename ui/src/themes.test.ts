@@ -185,3 +185,19 @@ test('what is said of themes comes to what the page has of them, for whose they 
   assert.deepEqual(mira, none);
   assert.deepEqual(heardTheme(none, 'user:mira', said('inbox.told', { owner: 'user:mira' })), none);
 });
+
+test("a drawer beside a page is on a ground of its own, lighter than the page's, its words read on it (card 1218)", () => {
+  const style = here('./themes.css');
+  const lists = [...style.matchAll(/\n(:root[^{]*)\{([^}]*)\}/g)]
+    .map(([, said, body]) => ({ said: said!.trim(), list: Object.fromEntries([...body!.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((found) => [found[1]!, found[2]!.trim()])) }))
+    .filter((one) => one.list['--bg0']);
+  const made = [STARTS['grid-iron']!, { ...STARTS['grid-iron']!, ground: '#f4f3ef', text: '#1d1f23' }].map((colours) => ({ said: `made on ${colours.ground}`, list: listOf(colours) }));
+  assert.equal(lists.length, 6, 'each theme that ships, dark and light');
+  for (const { said, list } of [...lists, ...made]) {
+    const [page, beside] = [list['--bg0']!, list['--beside']!];
+    assert.ok(beside && beside !== page, `${said}: a ground of its own`);
+    assert.ok(lightness(beside) > lightness(page), `${said}: ${beside} lighter than the page's ${page}`);
+    assert.ok(contrast(list['--text']!, beside) >= 7, `${said}: its text read on it`);
+    assert.ok(contrast(list['--dim']!, beside) >= Math.min(4.5, contrast(list['--dim']!, page)) - 0.01, `${said}: its quieter words read on it as on the page`);
+  }
+});

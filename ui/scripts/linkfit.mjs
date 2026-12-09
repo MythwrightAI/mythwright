@@ -6,12 +6,13 @@
 //   DAEMON=../target/debug/factory node scripts/linkfit.mjs [out-dir]
 //
 // A day's note in Lifeos bookmarks an article of a site on the machine's own loopback that refuses to be framed, which
-// is the address of a row of the table of articles: its subjects a chip, why it was picked three lines of words, and the
-// day it was picked. Ada opens it beside the note with the drawer 420, 700 and 940 wide, and on a phone 390 across.
-// Each time: every property's text lies inside its own row's box, no two rows' boxes overlap, and each row is as tall as
-// its value; the properties box, the headline and the picture are as wide as the drawer less its padding; and no word
-// of the row or the headline is broken over lines (`linkfit-<width>-<scheme>.png`). The environment variables are those
-// of walkthrough.mjs.
+// is the address of a row of the table of articles: its subjects a chip, why it was picked three lines of words, and
+// the day it was picked. Ada opens it beside the note with the drawer 420, 700 and 940 wide, and on a phone 390 across,
+// and opens its row's properties by Properties in the drawer's head, closed at first (cards 1212, 1214). Each time:
+// every property's text lies inside its own row's box, no two rows' boxes overlap, and each row is as tall as its
+// value; the properties box, the headline and the picture are as wide as the drawer less its padding; and no word of
+// the row or the headline is broken over lines (`linkfit-<width>-<scheme>.png`). The environment variables are those of
+// walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -216,6 +217,8 @@ try {
     await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).click();
     const drawer = page.locator('.drawer');
     await drawer.locator('.article-title', { hasText: 'Markets rally' }).waitFor();
+    // Closed at first in a browser that has said nothing (card 1212): opened by Properties in the head (card 1214), to be measured.
+    await drawer.locator('.drawer-head').getByRole('button', { name: /^Properties · \d+$/ }).click();
     await drawer.locator('.linked-row [data-prop="why"]').waitFor();
     await drawer.locator('.linked-row [data-prop="subjects"] .tag', { hasText: 'markets' }).waitFor();
     await page.waitForFunction(() => document.querySelector('.drawer .article-picture')?.naturalWidth > 0);

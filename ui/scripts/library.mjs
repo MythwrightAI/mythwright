@@ -202,7 +202,7 @@ try {
       };
       const top = '.topic-page[data-file] > .topic-top';
       // Its action row is in its top row, or over the drawer while the drawer is open beside it (card 1013).
-      const row = `:is(${top}, .main > .drawer-band) .topic-head-acts`;
+      const row = `:is(${top}, .main > .drawer .drawer-band) .topic-head-acts`;
       const acts = [...(document.querySelector(row)?.children ?? [])].filter((one) => one.getClientRects().length > 0).map((one) => ({ is: one.getAttribute('aria-label') ?? one.className, ...box(one) }));
       const panel = document.querySelector('.drawer');
       const phone = window.innerWidth <= 760;

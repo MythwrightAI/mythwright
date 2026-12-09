@@ -1,6 +1,8 @@
 // A page's bookmarks (card 967): a paragraph that is only a link outside is drawn as a card of the page it links to
 // (the site's icon and name, its headline, a line of summary and its picture), which the factory fetched once as the
-// bookmark was written; a run of them is a feed, two to a line where the page is wide and one where it is narrow. The
+// bookmark was written; a run of them is a feed, two to a line where the page is wide and one where it is narrow, the
+// two of a line as tall as each other with their footers on one line, a long headline beside a short one (card 1213;
+// `bookmarks-4-even-1280.png`, `bookmarks-5-phone-390.png`). The
 // summary written as the link's title (as LifeOS's daily note writes a pick) stands over the page's own. Pressed, a
 // card's link is read in the drawer, and opens in a new tab with Ctrl; Edit as text, from the keyboard, shows its line. With the factory's setting off it
 // is a plain card of its link's words. The site is on the machine's own loopback, which the `offline` gate lets be
@@ -44,7 +46,7 @@ const meta = (title, summary, picture) =>
   `<!doctype html><html><head><title>${title} | Example</title><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:site_name" content="Example Journal">${picture ? `<meta property="og:image" content="${picture}">` : ''}</head><body><p>${title}</p></body></html>`;
 const pages = {
   '/queues': meta('Queues in practice', 'What the page says of itself, which the reader’s own line stands over.', '/queues.png'),
-  '/pools': meta('Connection pools, sized', 'Why the pool that is too large is slower than the one that is too small.', null),
+  '/pools': meta('Connection pools, sized: why the pool that is too large is slower than the one too small, and how to tell', 'Why the pool that is too large is slower than the one that is too small.', null),
   '/bare': '<!doctype html><html><body><p>Nothing about itself.</p></body></html>',
 };
 let asked = 0;
@@ -164,6 +166,26 @@ try {
     }
   };
 
+  // ---- the two cards of a line as tall as each other, their footers on one line (card 1213) -------------------------
+  /** Each card's box, its footer's (the site and the day) and its picture's, in the order of the page. */
+  const laidCards = () =>
+    writer.evaluate((editor) =>
+      [...editor.querySelectorAll('.writer-drawn[data-drawn="bookmark"] > .bookmark')].map((card) => {
+        const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
+        return { card: box(card), site: box(card.querySelector('.bookmark-site')), picture: box(card.querySelector('.bookmark-picture')) };
+      }),
+    );
+  const evenLine = async (width) => {
+    await frames();
+    const [left, right] = await laidCards();
+    const said = `at ${width}: ${JSON.stringify([left, right])}`;
+    expect(`the two of a line side by side, ${said}`, Math.abs(left.card.top - right.card.top) <= 1 && right.card.left > left.card.right);
+    expect(`the two of a line as tall as each other, ${said}`, Math.abs(left.card.height - right.card.height) <= 1);
+    expect(`their footers on one line at their feet, ${said}`, Math.abs(left.site.bottom - right.site.bottom) <= 1 && left.card.bottom - left.site.bottom <= 14);
+    // A picture keeps its own height over the words, however tall its card is made.
+    expect(`the picture its own height over the words, ${said}`, left.picture && left.picture.height <= 140 && left.picture.bottom <= left.site.top);
+  };
+
   // ---- a feed: two to a line where the page is wide ----------------------------------------------------------------
   const boxes = async () => Promise.all([queues, pools, bare].map((card) => card.boundingBox()));
   let [one, two, three] = await boxes();
@@ -174,6 +196,7 @@ try {
   const writerBox = await writer.boundingBox();
   expect(`the two filling the line (${JSON.stringify([writerBox, one, two])})`, Math.abs(one.x - writerBox.x) < 24 && two.x + two.width <= writerBox.x + writerBox.width + 1);
   await laidByWidth('two to a line');
+  await evenLine(1400);
   await page.screenshot({ path: `${out}/bookmarks-1-feed.png`, clip: { x: one.x - 20, y: one.y - 60, width: Math.min(1100, two.x + two.width - one.x + 40), height: three.y + three.height - one.y + 120 } });
 
   // ---- one to a line where it is narrow ------------------------------------------------------------------------------
@@ -188,6 +211,36 @@ try {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.waitForFunction(() => document.querySelector('.ProseMirror')?.classList.contains('bookmarks-wide'));
   expect(`a card seen both narrow and wide (${[...seen].join(', ')})`, seen.has('narrow') && seen.has('wide'));
+  // At 1280 the two of a line even (card 1213); on a phone, one to a line, each as tall as it is, nothing made taller.
+  const feedShot = async (name) => {
+    await page.waitForFunction(() => document.getAnimations().every((one) => one.effect?.getTiming().iterations === Infinity || one.playState !== 'running'));
+    await frames();
+    const cards = await laidCards();
+    const view = page.viewportSize();
+    const x = Math.max(0, Math.min(...cards.map((one) => one.card.left)) - 12);
+    const y = Math.max(0, cards[0].card.top - 12);
+    await page.screenshot({ path: `${out}/bookmarks-${name}.png`, clip: { x, y, width: Math.min(view.width - x, Math.max(...cards.map((one) => one.card.right)) - x + 12), height: Math.min(view.height - y, Math.max(...cards.map((one) => one.card.bottom)) - y + 12) } });
+  };
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => document.querySelector('.ProseMirror')?.classList.contains('bookmarks-wide'));
+  await evenLine(1280);
+  await feedShot('4-even-1280');
+  const reopened = async () => {
+    await page.reload();
+    await writer.locator('p', { hasText: 'Reading: 3 picked.' }).waitFor();
+    await page.waitForFunction(() => document.querySelector('.topic-doc-joining') === null && document.querySelectorAll('.ProseMirror .bookmark:not(.plain)').length === 2);
+    await frames();
+  };
+  await page.setViewportSize({ width: 390, height: 860 });
+  await reopened();
+  const phone = await laidCards();
+  const heldTo = await writer.evaluate((editor) => [...editor.querySelectorAll('.writer-drawn[data-drawn="bookmark"]')].map((one) => one.style.minHeight));
+  expect(`one to a line on a phone (${JSON.stringify(phone)})`, Math.abs(phone[0].card.left - phone[1].card.left) <= 1 && phone[1].card.top >= phone[0].card.bottom);
+  expect(`nothing made taller on a phone (${JSON.stringify(heldTo)})`, heldTo.every((one) => one === ''));
+  await feedShot('5-phone-390');
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await reopened();
+  await page.waitForFunction(() => document.querySelector('.ProseMirror')?.classList.contains('bookmarks-wide'));
 
   // ---- pressed, a card's link is read beside, chosen at the pointer (cards 966, 1019); with Ctrl, in a new tab -------------------------------
   await queues.locator('.bookmark-title').click();
@@ -227,7 +280,7 @@ try {
   [one] = await boxes();
   await page.screenshot({ path: `${out}/bookmarks-3-off.png`, clip: { x: one.x - 20, y: one.y - 20, width: 1000, height: 260 } });
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log('bookmarks: cards as the factory kept their pages, a feed two to a line where wide, a press reading the link in the drawer and Ctrl opening it, Edit as text, plain cards with the setting off');
+  console.log('bookmarks: cards as the factory kept their pages, a feed two to a line where wide, the two of a line as tall as each other with their footers on one line, a press reading the link in the drawer and Ctrl opening it, Edit as text, plain cards with the setting off');
 } catch (err) {
   failed = err;
 } finally {

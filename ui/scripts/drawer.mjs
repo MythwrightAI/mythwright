@@ -235,12 +235,12 @@ export const propsOf = async (page) => {
   return there.locator('.topic-details-list');
 };
 
-// A page's action row (card 1013): in its head, or, while a drawer is open beside the page at the workbench's right
-// edge, carried into the band over the drawer (`drawerband.ts`), the same buttons at the window's end. A check that
-// presses or reads a button of the row finds it in either, by `actsOf`.
+// A page's action row (card 1013): in its head, or, while the page's own drawer is open beside it, carried into the
+// drawer's head, which covers the page's row (card 1218, `drawerband.ts`). A check that presses or reads a button of the
+// row finds it in either, by `actsOf`.
 
-/** The band over an open drawer, which holds the action row of the page beside it. */
-export const BAND = '.main > .drawer-band';
+/** The place in an open drawer's head that holds the action row of the page beside it. */
+export const BAND = '.main > .drawer .drawer-band';
 
-/** The head `head` (a locator: `.doc-top`, a `.view-head`) or the band over the drawer: wherever its action row is. */
+/** The head `head` (a locator: `.doc-top`, a `.view-head`) or the drawer's head: wherever its action row is. */
 export const actsOf = (page, head) => head.or(page.locator(BAND));
