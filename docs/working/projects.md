@@ -556,7 +556,12 @@ environment holds.
   `history = false`, apart from `insights::SHIPPED`. Nothing sets them by
   itself: a project has them only where its telemetry is turned on, for
   now by setting the three contracts (`telemetried.rs` does so); O4 adds
-  the switch, the key and the rows' retention.
+  the switch, the key and the rows' retention. A row is called by the
+  contract's first field where that is text (`settings::fills::declared`
+  says it `calls`, as a file's table does): a span and a point by `name`, a
+  log by `body`, a build by `name` (card 1183: Spans opened at Error, Builds
+  at its branch, the first words by their letters). A table made before
+  keeps what it was declared with.
 - **The Telemetry switch and rows kept for so many days** (card 951, O4;
   `docs/design/otel.md` §6): `PUT /api/projects/{id}/telemetry`
   (`resources::telemetry`) sets the three pipelines from their parts and

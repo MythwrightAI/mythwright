@@ -22,14 +22,15 @@ history = false
 days = 7
 trash_days = 1
 
-[[fields]]
-from = "id"
-to = "id"
-kind = "text"
-
+# A row is called by its first field, the first column of the table (card 1183): its words.
 [[fields]]
 from = "body"
 to = "body"
+kind = "text"
+
+[[fields]]
+from = "id"
+to = "id"
 kind = "text"
 
 [[fields]]

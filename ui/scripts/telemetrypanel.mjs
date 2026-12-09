@@ -247,6 +247,9 @@ try {
   expect('a span sent with the key taken', (await send(traces, token, 'GET /items')) === 200);
   await part.locator('.telemetry-tables').getByRole('button', { name: 'Spans', exact: true }).click();
   await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().waitFor();
+  // A span is called by its name, the first column, never by its Error (card 1183).
+  const heads = (await desk.locator('.view:not([hidden]) table.grid thead th').allInnerTexts()).map((head) => head.trim()).filter(Boolean);
+  expect(`Spans called by its Name first, got ${heads}`, heads[0] === 'Name');
   await desk.screenshot({ path: `${out}/telemetrypanel-3-spans-1280-dark.png` });
 
   // ── From the project's own gear, then withdrawn: asked first, then the next span refused ──
