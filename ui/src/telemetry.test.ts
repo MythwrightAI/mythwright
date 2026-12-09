@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addresses, breakParts, captureRefused, dayStart, exporterLines, levelOf, refused, serviceLines, serviceRefused } from './telemetry.ts';
+import { addresses, breakParts, captureRefused, dayStart, exporterLines, levelOf, logsLeftOut, refused, serviceLines, serviceRefused } from './telemetry.ts';
 
 test('an application sends each signal to its own address under the project, at the factory as the page reached it', () => {
   assert.deepEqual(addresses('http://127.0.0.1:7700', '/api/otlp/shop'), [
@@ -73,4 +73,14 @@ test('an address breaks only after a run of slashes, and a line of an exporter a
   assert.deepEqual(breakParts('mw_9f8e7d6c5b4a'), ['mw_9f8e7d6c5b4a'], 'a key is one part');
   assert.deepEqual(breakParts('a/'), ['a/']);
   assert.deepEqual(breakParts(''), []);
+});
+
+test('what is said of the logs a level leaves out: each less severe one by name, and nothing where none is (card 1183)', () => {
+  assert.equal(
+    logsLeftOut('warn'),
+    'Logs are kept from warn up: trace, debug and info logs are left out as they come and never kept. To keep them, set the least severe log kept lower.',
+  );
+  assert.equal(logsLeftOut('debug'), 'Logs are kept from debug up: trace logs are left out as they come and never kept. To keep them, set the least severe log kept lower.');
+  assert.equal(logsLeftOut('trace'), null);
+  assert.equal(logsLeftOut('loud'), logsLeftOut('warn'), 'a level it does not know is warn, as the daemon reads it');
 });

@@ -18,7 +18,7 @@ import { attempt, openTab } from '../store.ts';
 import { tabKey } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
-import { addresses, exporterLines, LEVELS, levelOf, RATES, refused, SIGNALS } from '../telemetry.ts';
+import { addresses, exporterLines, LEVELS, levelOf, logsLeftOut, RATES, refused, SIGNALS } from '../telemetry.ts';
 import type { Setting, Telemetry } from '../telemetry.ts';
 import { keepSetting, readSetting, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
 import { Field, useEvents } from '../ui.tsx';
@@ -131,6 +131,7 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
             Switching it on sets the three pipelines that fill them and makes a key that may send this project's telemetry and nothing else. The
             key is shown once.{said.tables.some((one) => one.set) ? ' Their rows from before stay.' : ''}
           </p>
+          <p class="faint telemetry-levels">{logsLeftOut('warn')} It is set here once it is on.</p>
         </section>
       )}
       {token && (
@@ -242,6 +243,7 @@ function SettingPart({ project }: { project: string }) {
   return (
     <section class="telemetry-part telemetry-setting" aria-label="What each signal may send">
       <h3>What each signal may send</h3>
+      {logsLeftOut(kept.level) && <p class="telemetry-levels">{logsLeftOut(kept.level)}</p>}
       {RATES.map((rate) => (
         <Field key={rate.field} label={`${rate.label}, in ${rate.unit} (at least ${rate.least.toLocaleString('en')})`}>
           <input

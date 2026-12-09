@@ -605,7 +605,9 @@ environment holds.
   alone and never read again, with the three addresses and an exporter's
   lines (broken only after a slash, an `=` or a `%20`, card 1194), until
   Done; on, that the key is out and since when, its tables, its service keys,
-  what each signal may send, redaction and captured exports. New offers no
+  what each signal may send, redaction and captured exports. Off and on, what
+  the log level leaves out is said by name (`logsLeftOut`, card 1183: info
+  logs were dropped at the default `warn` with nothing said). New offers no
   Telemetry, and nothing in its place: the gear beside it holds it. Once on,
   its pipelines are rows like any other. A row's gear opens its details
   (`views/pipelinedetails.tsx`): for one of Builds, Test runs and Deploys,

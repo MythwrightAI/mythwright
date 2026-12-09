@@ -125,6 +125,18 @@ export function levelOf(said: string): string {
   return (LEVELS as readonly string[]).includes(level) ? level : 'warn';
 }
 
+/**
+ * What a level leaves out of the logs, in a sentence (card 1183: the film found info logs dropped with nothing said):
+ * each less severe level by name; nothing where none is.
+ */
+export function logsLeftOut(said: string): string | null {
+  const level = levelOf(said);
+  const below = LEVELS.slice(0, LEVELS.indexOf(level as (typeof LEVELS)[number]));
+  if (below.length === 0) return null;
+  const named = below.length === 1 ? below[0]! : `${below.slice(0, -1).join(', ')} and ${below[below.length - 1]}`;
+  return `Logs are kept from ${level} up: ${named} logs are left out as they come and never kept. To keep them, set the least severe log kept lower.`;
+}
+
 /** What a project redacts of what its telemetry sends (card 1122, O8): each pattern on or off, the attribute keys it
  * keeps (`null` for every one) and those it keeps hashed. Its own secrets are always masked. */
 export interface Redaction {

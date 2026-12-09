@@ -203,6 +203,9 @@ try {
   expect(`Telemetry, Off, under Project settings, got ${said}`, said.includes('Telemetry Off'));
   let part = await telemetry(desk);
   expect('what switching on makes said', (await part.innerText()).includes('Switching it on sets the three pipelines'));
+  // That info logs are left out unless the level is lowered, said before it is on and once it is (card 1183).
+  const levels = 'Logs are kept from warn up: trace, debug and info logs are left out as they come and never kept.';
+  expect('the logs the level leaves out said while it is off', (await part.innerText()).includes(levels));
   await laid(desk, 'off', '.table-tools');
   await desk.screenshot({ path: `${out}/telemetrypanel-0-off-1280-dark.png` });
   part = await switchOn(desk);
@@ -213,6 +216,7 @@ try {
   expect(`the three addresses, got ${shown}`, shown.join(' ') === `${traces} ${url}/api/otlp/shop/v1/metrics ${url}/api/otlp/shop/v1/logs`);
   expect('the lines an exporter is given, saying the key', (await part.locator('.telemetry-lines').innerText()).includes(`Bearer%20${token}`));
   for (const name of ['Spans', 'Metrics', 'Logs']) await list.locator(`tr[data-row="fill:${name}"]`).waitFor();
+  await part.locator('.telemetry-setting .telemetry-levels', { hasText: levels }).waitFor();
   await laid(desk, 'with its key shown', '.table-tools');
   await unbroken(desk, 'at 1280 wide');
   await desk.screenshot({ path: `${out}/telemetrypanel-1-key-1280-dark.png` });
