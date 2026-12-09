@@ -360,10 +360,13 @@ its section *What is not held yet* has the full list.
   agent never holds it; but whoever can read the data folder can read
   everything in it, and so can anything that runs as you. Encrypting
   what each person keeps private is for hosted teams, later.
-- **Permissions are set for the whole factory**, not per project.
+- **What each person and agent may do is set for the whole factory.**
+  Which projects each of them opens is said by project and by workspace
+  (`mw help member`), but within the projects they open, a scope holds
+  everywhere.
 - **Nothing is promised yet about carrying data**, or blueprints you
   write, from one version to the next.
-- **Pages (topics until card 733), the newest part, will change the most**, with many updates to come soon.
+- **Pages, the newest part, will change the most**, with many updates to come soon.
 
 **Reporting a problem.** Open an issue at
 <https://github.com/mythwrightai/mythwright/issues> with what you did,
@@ -387,7 +390,7 @@ detailed plans, and what is still being designed, are in
 
 **Paid services, and a product that stays free to run yourself.** Working
 as a team across machines, and publishing to the web (a wiki made from
-topics and kept current by agents, for example), will be offered as paid,
+pages and kept current by agents, for example), will be offered as paid,
 hosted services. They are the cloud parts, and they are a convenience:
 most of what makes Mythwright better for a team can be built and run on
 your own. Everything in this repository stays free to run yourself, and
@@ -490,9 +493,10 @@ unpack and run, with nothing to build and no installer. Its own
 `README.md` says how to start it on that system, what it needs, where the
 data is kept and how to remove it all; `FIRST-RUN.md` beside it is a
 longer walkthrough ([docs/first-run.md](docs/first-run.md)). The packages
-for Windows and macOS are made by a workflow that has not been run yet: if
-a release has no package for your system, `cargo xtask package` on that
-system builds the same folder from source.
+for Windows and macOS are made on those systems by the same workflow, and
+have been tried little or not at all there: if a release has no package
+for your system, `cargo xtask package` on that system builds the same
+folder from source.
 
 For Linux, the system it is tested on, download
 `mythwright-<version>-linux-x86_64.tar.gz`, then:
@@ -579,7 +583,7 @@ for a newer build or fetches one: there is no update check, ever.
   main has changed and the gate passes on that commit, and replaced by the
   next night's build. Its files have the same names every night; its
   version says which night and which commit you have (`mw version`,
-  `mw status`, Help's report in the client:
+  `mw status`, and System's Version in the client:
   `0.1.0-nightly.20261124+abc1234`). It has the newest work and is the
   least tried.
 
@@ -620,8 +624,8 @@ documents, each one a blueprint started by whoever added the project.
 `board` also leaves out the fleet, which works a board), and `--bare` adds
 the project alone. Environments (`dev` and `prod`), feature flags and
 pipelines are off unless you ask for them (`--with environments`).
-A/B testing is turned on with `--with ab`, or from the gear at the
-right of the board's header. How long each card took needs nothing
+A/B testing is turned on with `--with ab`, or in the board's Settings
+(the gear at the end of its head). How long each card took needs nothing
 turned on: it is on every card, in its Stages tab, and every card's is
 on the board's Analytics (`mw board activity <project> --times`). Work
 bigger than a card is a card others are part of: each card has a kind of
@@ -647,8 +651,9 @@ who is in it, and `stages`, what they do with a card. As first created,
 they make close to the smallest fleet there can be: an architect to talk a
 change over with in the project's channel, one worker, and you to review.
 Change a row and the fleet follows, whether or not work is under way,
-either in the client (under **Its tables** in the gear of the board's
-header) or from the terminal:
+either in the client (under **Tables** in the board's Settings, the gear
+at the end of its head, or **Team** under the project in the side panel)
+or from the terminal:
 
 ```sh
 mw record list shop agents                   # a row for each kind of agent, and how many
@@ -658,7 +663,8 @@ mw record set shop-agents-3 count=1          # one who reviews: work is looked o
 
 Any table in the client can be sorted, filtered, grouped and frozen from
 a column's header, can take columns of your own, and can be exported to a
-CSV file and imported back from the gear on its page.
+CSV file and imported back from its Settings (the gear at the end of its
+head).
 
 ### Example fleet configurations
 
@@ -732,7 +738,7 @@ blind, with every figure read back from the factory that ran it, and what
 the run did and did not show.
 
 Open the client (`mw open`) at any point to watch it happen: the channel,
-the board, and under **Activity** every instance and run.
+the board, and under **Activity** every process and run.
 [docs/first-run.md](docs/first-run.md) is the longer walkthrough in the
 client. It explains what each thing is and what to try next: a canary
 rollout, a second factory beside the first, a second device.
@@ -753,8 +759,8 @@ that matters. In short:
 - **Part of a project can be kept private**, and so can a channel.
 - **A project made from an existing folder is not trusted** until you
   say so.
-- **An agent's program works behind a wall, on Linux.** Commands a
-  blueprint runs and services it hosts have none.
+- **An agent's program works behind a wall, on Linux**, and so does every
+  command a blueprint runs for a project and every service it hosts.
 - **The daemon does not encrypt**: on an address other machines can
   reach, put it behind something that does.
 - **A device and its hub are sealed to each other**, on any network.

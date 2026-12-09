@@ -402,5 +402,6 @@ a table would make a channel a gate it is not. So an ask goes to everybody
 who could make the change, or to one of them the asker names.
 
 **Each kind is its own door.** A kind of ask (`kernel::approvals::Kind`:
-a change of cells, a go-ahead) has its own dry run and its own one-write
+a change of cells, a go-ahead, a blueprint's processes moved onto
+another version) has its own dry run and its own one-write
 door. Nothing can be asked for that has none.

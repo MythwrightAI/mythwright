@@ -261,7 +261,7 @@ function next(view) {
 The adapter is the only thing to write: a small HTTP server, in any
 language, with the four answers above and three statements behind them (a
 select by `project` and `collection`, an upsert by `id`, a delete by `id`).
-`crates/served/src/store.rs` is the one for SQLite, in about two hundred
+`crates/served/src/store.rs` is the one for SQLite, in about three hundred
 lines, and is the reference for it. A board kept there is `std/board` with
 `store: service` and `database:` that blueprint's `url`, exactly as above.
 

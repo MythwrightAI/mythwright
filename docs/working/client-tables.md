@@ -228,8 +228,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   with Ctrl or ⌘ in a tab of its own; a card pressed in a channel opens beside it as before. Of
   several (`records`, a train's Cards) each item in the cell is pressed alone (`data-id` of its
   chip, `openedFrom` in `windowed.tsx`), in a cell people write and one they only read alike, and
-  the boxed arrow is there where it names one; among a row's Details that are only read
-  (`ReadField`) and a document's properties each is a link (`RelationLinks`) with the arrow a link
+  the boxed arrow is there where it names one; among a row's properties that are only read
+  and a document's properties each is a link (`RelationLinks`) with the arrow a link
   that opens a page has (`relation-link-arrow`). `relationopen.mjs` checks it.
 - A link read beside its page (cards 966, 1019) that is word for word a text of a row of a table of
   the page's project shows that row at the top of the drawer, as Notion's side peek shows a database
@@ -357,7 +357,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - What Open opens is one function (`opened`): a path in a project's folder is that project's
   file; one said from where it is, a file of the table's project; any other a file of this
   machine, in a tab of its own (`machine`, `views/machinefile.tsx`), read from the folders the
-  factory's owner said in Settings (*Files of this machine*, `views/machinefolders.tsx`); see
+  factory's owner said in System (*Files of this machine*, `views/machinefolders.tsx`); see
   `client.md`, *A file of this machine in a tab*. `logtab.mjs` checks it.
 
 ## Buttons
@@ -781,10 +781,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   with their own way back left to the panel (`bare`): its name in place, Change type, Options,
   Duplicate property, What filling it takes, Delete property, by `shapes` for the same people; and
   Add a property opens `AddColumn` under it. Automations (`AutomationsPart`, card 158) is first how
-  its rows get here (`views/rowsource.tsx`, `rowsource.ts`: the blueprint that declares it by its
-  name and description, pressed to open its page, what it hears with when each last came and who
-  said it, "said by something outside the factory" for a key, how its last run went, or "People
-  write its rows"; what Source of Details opened; the blueprint, its last run and the Activity lines'
+  its rows get here (`views/rowsource.tsx`: "People write its rows" where they do, and each process
+  that feeds it by its name alone, opening its page in the table's place; what Source of Details opened; the blueprint, its last run and the Activity lines'
   Analytics, Activity and Measurements are shown in the table's place under a path back, card 799,
   *Tabs* in client.md; and a table a pipeline fills names the process that fills it, by its name alone, card 904, which
   opens that process's page in the table's place too, a run of it likewise), then what acts on its rows: its automations
@@ -923,7 +921,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   minutes, hours (`6 PM`, midnight said as its day), days and weeks (`Nov 23`, weeks on Mondays),
   months (`Nov`, January as its year) or years. Lines and points are placed by time; bars along a date
   are a bar a day, as before.
-- **A point's colour by a column** (`tonesOf`, `toneOf` in `views/charted.tsx`): each value a series
+- **A point's colour by a column** (`tonesOf` in `ui/src/charts.ts`, `toneOf` in `views/chartmarks.tsx`): each value a series
   in the order its table declares them, then the rest in the order of their words (numbers in them by
   their value, by one collation in every client), what says nothing last, past seven the rest one
   series, Other, in the page's quiet colour; so a value has the same colour and shape however its rows
@@ -1349,7 +1347,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   pager shows.
 - **The default is the reader's**, kept with their account as how the client looks for them is (`rows`
   of their appearance, `people::appearance`: `25`, `50`, `75`, `100`, `off`; `client.md`, *Appearance*),
-  chosen in Settings under Appearance, *Rows per page*. A view that says its own is not changed by it.
+  chosen in System under Appearance, *Rows per page*. A view that says its own is not changed by it.
 - **Off is told from unsaid by being nought.** A program from before Off was said reads nought as it
   reads nothing: scrolled, never paged. A view saved as None before is one that says nothing: None was
   kept as no `pages`, as a view that never chose is, so the two cannot be told apart and both now
@@ -1440,9 +1438,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Which a view shows is its `stamps`, carried with every change of it
   (`goes`); they are never among `hides`. A new view shows Created and
   Last edited (`AT_FIRST`). A view that says nothing was made before a view
-  could, shows none, and its layout panel offers them once
-  (`OfferLine` in `views/stamped.tsx`: "Show when cards were made and last
-  edited?"); No thanks saves `[]`, which is never offered again.
+  could, and shows none; they are turned on under Columns shown or
+  Properties shown like any column.
 - In a table they are columns among the others: ordered, frozen and
   widened by name, sorted by the daemon, and held to from their menu: a
   time to the last hour, day, week, month or 90 days, somebody to Me or whoever the
@@ -1620,7 +1617,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   them in place with their cards, removes only what a declaration offered, and inserts new
   declared columns after the one they follow (`kernel::added::offered`). Every way of adding a
   board column goes through that door (`mw board columns`, the route, the board's page; API
-  suite `kept_columns.rs`). A column's colour is its `status` option's (declared by
+  suite `added.rs`, `columned.rs`). A column's colour is its `status` option's (declared by
   `std/board` for the columns that ship, chosen over that from an option's colour menu or
   `mw board columns --colour`), drawn by `hues.ts` as any option's; `board.md`, *A column's colour*.
 - A fleet's three tables accept added columns like any table (`segments` reads only the cells it
@@ -1745,7 +1742,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the drawer is the shared one, kept by the tab it was opened beside as any drawer is, widened by
   its edge, and the screen on a phone. Anything that asks for a document's comments by name (the
   mark on its line in the library, the `comments` hint of an address, a block's Comment) opens it
-  on Comments with the keyboard in the input (`askComments` in `views/docpage.tsx`).
+  on Comments with the keyboard in the input.
 - Which record a file is, is one function of the project's tables as read (`documentAt` in
   `ui/src/library.ts`, with cases): the first listed library whose folder holds the file,
   matching the daemon (`Collections::document_at`). A file that is no document gets none of
@@ -1818,7 +1815,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Pressing the grip (or Enter) opens the client's `RowMenu` (through `writer.tsx`): Turn into
   (the `/` menu's text blocks, current one marked), Duplicate, Move up and Move down where
   possible, Comment where the document takes comments (starts a comment in the side panel that
-  names the block by its first words: `commentBegun` in `views/comments.tsx`), and Delete.
+  names the block by its first words), and Delete.
   Ctrl+/ opens the same menu for the block with the cursor; Escape returns focus to the grip,
   then the text.
 - Turn into loses no words: a multi-line block turned into a one-line kind becomes one block per

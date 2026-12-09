@@ -185,5 +185,6 @@ again as a version of its own.
   agents run on a small built-in assistant that cannot do this work
   ([extensions.md](extensions.md) says how to add one).
 - It does not keep any page from anybody who may read records.
-- Publishing a wiki to the web is planned, as a hosted service. In this
-  version a wiki is read in the factory.
+- A wiki goes on the web through a project's site: a route of its
+  `design/site.json` that names the wiki draws it and every page under
+  it. Hosting it for you is planned, as a hosted service.

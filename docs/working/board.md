@@ -288,8 +288,8 @@ reviews, segments and its tables) is in `fleet.md`.
   and a stop could fall between), or for a board not kept in the database.
   The two are reconciled after the daemon starts by the board itself
   (`Board::settle` in `crates/studio/src/unsaid.rs`, called as
-  `board.settle` by `std/owed`, which a working stage calls from
-  `started`, and by `started` and `first` in `std/cards`).
+  `board.settle` by a working stage's step `owed` as it starts, and by
+  `started` and `first` in `std/cards`).
 - A card whose row is in another column than it was last said to be in
   has that move emitted then, late (`late` on `board.item.moved`), by the
   system. From there it is a move like any other, heard once by whatever
@@ -1157,8 +1157,8 @@ reviews, segments and its tables) is in `fleet.md`.
   in `ui/src/next.ts`, with cases; drawn by `views/home.tsx`): the board,
   the table whose rows say what the fleet's agents run on (found by what it
   declares, never by name), the example put among the project's
-  blueprints, and Settings for inviting a device. Help's menu reopens the
-  guide (`views/help.tsx`). A line is added only where pressing it does
+  blueprints, and System for inviting a device. System › Version reopens
+  the guide (`views/versionpanel.tsx`). A line is added only where pressing it does
   something.
 - A package carries the first-run notes (`FIRST-RUN.md`,
   `package::notes`): `docs/first-run.md` as it stands under a head saying

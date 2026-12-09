@@ -29,7 +29,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 - A row may name something gone: it is skipped when read, and whatever
   removes a channel reports it (`forgot_channel`). What keeps something of a
   channel by its project follows `channel.placed` (the search index rewrites
-  messages under the new project, `place_said_in`).
+  messages under the new project, `said_in` in `crates/search/src/said.rs`).
 - A kept channel is left out of what a workspace lists for somebody who does
   not read it (`Workspaces::shown_to`); that is the channel's rule.
 - The side panel's two lists are pure functions of what was read and of the
@@ -245,7 +245,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   and for an open one while a turn of it waits or is in hand.
 - Ended turns naming an open channel by name are rewritten to its id first.
   Everything else keeps a channel by id and follows the event where it shows
-  the name (search index via `place_said_in`; the client re-reads). `#name` in
+  the name (search index via `said_in`; the client re-reads). `#name` in
   old messages stays. Something new that keeps a channel by name follows
   `channel.renamed`, or uses the id. Checked by `ui/scripts/renamed.mjs`.
 
@@ -433,8 +433,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   JavaScript: `behaviours/std/discussion.js`), each keyed `turn-<nth>` and
   asked by the word `<root>:<stretch>:<nth>`, bounded by the cap, with
   `thread:<root>`, shown the thread at turn start (never baked into the
-  prompt). Its ending posts once (`says` of `discussion.end`). The text
-  `std/discussion-turn` stays only for what still runs it.
+  prompt). Its ending posts once (`says` of `discussion.end`).
 - A message's kind (a plan, something to discuss) is a mark it is posted with
   (`kernel::discussed::MARKS`, `messages.mark`), never read from its words; an
   agent's answer is marked by the word its turn ends with where the channel
@@ -730,7 +729,7 @@ value said as `null` (`usual`) is said no more.
   is passed by, and the session goes on. Sessions held before are not
   made rows. The client opens the tables from Sessions and Seats on the
   council's card in the Tools panel and beside its line of the Bots
-  (`CouncilTablesOpen`, `tablesOf` of `council.ts`, from the instance's
+  (`CouncilTablesOpen` of `views/addcouncil.tsx`, `tablesOf` of `council.ts`, from the instance's
   `state.tables`).
 
 ### What the bot did lately

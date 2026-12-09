@@ -102,20 +102,22 @@ a command, knowing which checkout it ran in.
 
 ## The example: builds, deployments and merge trains
 
-[examples/insights](../examples/insights/README.md) is four pipelines that
-fill three tables of a project from three topics:
+[examples/insights](../examples/insights/README.md) is five pipelines that
+fill four tables of a project: three topics said outside the factory, and
+one the board says itself as a card is done:
 
 | Topic | Said when | The row |
 |---|---|---|
 | `build.ran` | a build ends | a row of Build-times: what was built, where, how long, how it ended |
 | `release.installed` | a release is installed | a row of Deployments, and its train marked installed |
 | `train.landed` | the release branch moves | the train's row of Merge-trains, added or brought up to date |
+| `cards.measured` | a card comes to its board's last column | a row of Card-measures: what its turns cost and took, its rounds, how often it was sent back |
 
 Load its shaping, set its contracts, and make the key:
 
 ```sh
 mw blueprint load examples/insights/shaping.js
-for one in build-times deployments merge-trains train-installs; do
+for one in build-times deployments merge-trains train-installs card-measures; do
   mw pipeline set shop examples/insights/$one.toml
 done
 mw key insights --scope emit:build.ran --scope emit:release.installed --scope emit:train.landed

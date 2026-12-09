@@ -280,7 +280,7 @@ each with its cases:
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
 | `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
 | `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
-| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand: four pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
+| `insights/` | Builds, deployments, merge trains and each card's cost and times, kept as tables nobody writes by hand: five pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
 ### A table whose rows name pages
@@ -413,8 +413,8 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
   can be set side by side; `mw run <id>` shows what a run of the one that
   ships decided, step by step. A blueprint of yours may also do what ships
   and something more: a round of your own that says something in the
-  channel and then calls `std/lane-round@16` (the one that ships, by its
-  version) with what it was given, and ends with what that said.
+  channel and then calls `std/lane-round@17` (the one that ships, by the
+  version `mw blueprint show std/lane-round` says) with what it was given, and ends with what that said.
 - **What is in hand** as yours is loaded finishes on the version it began
   with: a card being worked, a review in session, a stop of the daemon in
   the middle of either. **What begins after** runs yours: the next card's
@@ -466,7 +466,7 @@ through).
 ## The settings files
 
 ```sh
-mw settings export shop                # the project's team, board, pipelines, pages and hosting written as TOML files
+mw settings export shop                # each of the project's settings written as a TOML file
 mw settings show shop board            # one, as the rows say it now
 mw settings apply shop board           # the file applied to the rows, as one write, or nothing with why
 mw settings versions shop board        # what changed at each version, and who changed it

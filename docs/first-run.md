@@ -86,13 +86,16 @@ own and lists no **Repo**; its files are on the project's own page
 or `mw project create <name> --path <folder>`) uses that folder, and
 lists its **Repo**.
 
-Added by hand (the **+** beside Resources, or `mw project create <name>`),
+Added by hand (the **+** beside *Projects* in Resources, or `mw project create <name>`),
 a project starts with a board, a fleet and a library of its documents.
 The dialog adds it to the workspace the side panel shows, and asks its
-name (and, for the factory's owner, a folder). It has a switch for each
-of the three, with its settings folded under it (the board's columns,
-the library's folder); the command line leaves one out with
-`--without board`, `fleet` or `docs`. A fleet works a board, so turning
+name (and, for the factory's owner, a folder). Under *It starts with* it
+has a switch for each thing a project can start with, with its settings
+folded under it (the board's columns, the library's folder): a board, a
+fleet and docs are on, and pipelines, environments, flags, a design
+library and insights are off until you turn them on. The command line
+leaves one out with `--without board`, `fleet` or `docs`, and adds one
+with `--with`. A fleet works a board, so turning
 the board off turns the fleet off too. Features come later (step 10).
 With the board and the fleet left on, the next two sections are already
 done: read them for what was made and how to change it.
@@ -124,7 +127,7 @@ mw apply std/board --project shop
 Something runs in the project now, so it has a **Blueprints** line: what
 runs there, each with its version, its settings and its runs. Pressing
 `std/board` there opens it at the side: what it says of itself, its
-instance and its runs. **Settings…** on its instance shows what it was
+process and its runs. **Settings…** on its process shows what it was
 started with (the columns, where the cards are kept) and starts it again
 with what you change.
 
@@ -142,9 +145,9 @@ page lists it once it runs.
 
 A fleet gives work to agents: who works the project's board, and how.
 Who is in it and what they do with a card
-are two tables of the project, **Agents** and **Stages**, which sit
-beside its board once the fleet is applied. The gear at the right of the
-board's head lists them under **Tables**; each opens beside the
+are two tables of the project, **Team** and **Stages**, which sit
+beside its board once the fleet is applied. The gear at the end of the
+board's head opens its Settings, which lists them under **Tables**; each opens beside the
 board (and from there in a tab of its own), and each column's head shows
 the stage for that column. Both tables are settings: `mw settings export
 shop` writes them as files of the project's folder, and either changes
@@ -152,7 +155,7 @@ the other ([settings.md](settings.md)).
 
 At first there is an architect to talk to in the project's channel and
 one worker. A card that reaches *ready* gets a lane of its own, and once
-it is worked it waits in *review* for you. Open **Agents** and give the
+it is worked it waits in *review* for you. Open **Team** and give the
 reviewers' row a count of 1: an agent comes up and reviews the work.
 Give it 3 and it is a council, which passes what two approve. Change a
 row in place and the fleet follows at once, whether work is under way or
@@ -182,7 +185,7 @@ opens a lane for it and hands it to a worker.
   fleet is by the steps above, they are on the built-in assistant and
   stay on it when a package is installed later: the card is taken, stays
   in *doing*, and the project's channel says that the assistant cannot do
-  this work. Say then what a row of **Agents** runs on (its `adapter`:
+  this work. Say then what a row of **Team** runs on (its `adapter`:
   `mw record set shop-agents-2 adapter=claude` for the workers, as
   `mw record list shop agents` lists them), and move the card to *ready*
   again.
@@ -235,8 +238,8 @@ that file is applied with `mw settings apply shop board`
 
 ## 8. What is running
 
-**Activity**, under **Factory**, lists every instance (a blueprint that
-was started) and every run. An instance opens on what the blueprint says
+**Activity**, under **Factory**, lists every process (a blueprint that
+was started) and every run. A process opens on what the blueprint says
 of itself (what it takes, what it is begun for, what it may do and end
 with) and on what its runs decided, a step a decision. Like
 **Measurements** beside it, and the agents on the **Agents** tab of

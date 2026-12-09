@@ -175,7 +175,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   was to be taken, in the write that ends the carrying run
   (`Engine::end_carry`). A handler a text brings has its place written with
   the text (`Taken::places`, `trigger::places`). These are checked by
-  handlers that hear them (`apart.rs`); a new event the conductor emits of
+  handlers that hear them; a new event the conductor emits of
   its own gets a handler there.
 - A handler's run is written when it is given its place and emitted as
   started when it begins. A run found running with nothing emitted is
@@ -310,8 +310,8 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   before anything is compiled (`Engine::folded`), and one a factory from
   before left on a text is carried to its behaviour first
   (`crates/runner/src/upgraded.rs`). Measured as `system.resumed` and
-  `system.resumed_count`. A wrapper over a whole start is boxed, as `for_a_start`
-  boxes what it is handed, to keep stack frames small.
+  `system.resumed_count`. A wrapper over a whole start is boxed, to keep
+  stack frames small.
 - An instance written but not yet begun is begun one way only
   (`Engine::begin_owed` in `unbegun.rs`), under the instance's turn
   (`Live::apply_lock`), reading the row and its last run together
@@ -406,8 +406,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   turn, newest first, with its `on_stop` done whole. Whoever first calls an
   instance off also calls off what is under it (via its `Cancel`). Something
   new that takes an instance down calls `call_off` first and never cancels
-  one instance alone. Checked by `cut_first.rs` and
-  `crates/api/tests/suite/stopped.rs`.
+  one instance alone. Checked by `crates/api/tests/suite/stopped.rs`.
 - An apply that reaches an instance being stopped takes nothing and changes
   nothing: it waits until the stop is over and then applies as where nothing
   runs under the key, making the instance anew (`crates/runner/src/meets.rs`).
@@ -450,7 +449,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   it was called off before giving the event out (`intrinsic.rs`), and a
   handler checks whether it was ended or retired in the one place it begins a
   run (`Handler::start`), leaving the event and its place for the next
-  handler of the name. Checked by `called_off.rs`. Something new that waits
+  handler of the name. Something new that waits
   for an event and can be ended checks once it has the event and before it
   acts. `biased` alone is not enough on a multi-threaded runtime.
 - A service stopped waits for its supervisor's last word only for a
@@ -466,7 +465,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   rule and a timeout (`exec_step`). A step whose run was cut before its
   action began does not begin it (it checks before first polling the
   action). After that the order is fixed (`biased`): an action that ended
-  ended as it did, then a cut run is cut. Checked by `called_off.rs`.
+  ended as it did, then a cut run is cut.
 - Not checked, listed in the README: an action made of several calls is
   looked at once more as its run is cut, and may make the next call first;
   and a run that was cut may still be ending when handlers of the next
@@ -487,17 +486,16 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   already there answers (`waits_for` in `carry.rs`). The run records which
   step asked (`runs.asked_by`, `carry::asked_by`), so a `spawn` taken up
   finds its answer there before asking again (`Store::carried_for` in
-  `child::start`). Checked by `below.rs`.
+  `child::start`).
 - A text asked for during a start, for something the start has not reached,
   waits for the start (`Carries::unreached`). Every carrying run is ended by
   what waits to carry it (`wait_to_carry`); the start ends only runs with
   nothing kept, written by an earlier version, saying to apply again.
   `reached` is called at the end of whatever the start does for each
   instance, and a start that gives up reaches the rest (`carry::Reaching`).
-  Checked by `answered.rs`.
 - Whatever gives an instance a text calls off any pending carry, in its
   write (`runs::carried` keeps the run as called off) and in hand in the same
-  turn (`Live::next_generation`, `take_in_place`). Checked by `waited.rs`.
+  turn (`Live::next_generation`, `take_in_place`).
 - That the children of an instance are owed a look, once the steps of an
   apply someone asked for settle, is recorded with the text (`owes`,
   `below`) and cleared when the look is done (`Engine::look_below`,
@@ -512,31 +510,30 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   An update reverted owes no look unless the note was there before it
   (`Started::below`; then `Settled::Reverted`, `gone_back`). Something new
   that writes a text as taken, with steps or `on_update` to run after it,
-  goes through `take_owing`; `take_text` leaves the note alone. Checked by
-  `below.rs` (`Does::Put`, `Does::Again`).
+  goes through `take_owing`; `take_text` leaves the note alone
+  (`Does::Put`, `Does::Again`).
 - A child's text read by a step before it has the child's turn is read
   again under the turn if the child was given anything meanwhile (see
-  [runner.md](runner.md), applying; `in_turn.rs`).
+  [runner.md](runner.md), applying).
 - An instance's handlers start a moment after it is written active. No
   handler starts while a carry has retired them (`Listening::retired`, set by
   `trigger::retire`, cleared by a new generation or by `rearm`), and what
   settles a generation's steps starts handlers only while that generation is
   current (`trigger::arm_of`; `Listening::ended`). How long a start was held
-  back is measured (`instance.listening_late`). Checked by `carried.rs`.
+  back is measured (`instance.listening_late`).
   Something new that starts handlers because something settled says which
   generation it settled.
 - A freshly started handler is not yet in the delivery index
   (`delivery::Index`) for one database question; events emitted before that
   are read from its place, not lost, but are not counted by
   `handler.delivery`. A test that counts deliveries does not count from an
-  instance being active (`addressed.rs`, `rung`).
+  instance being active.
 - Handlers that take turns with each other take what they hear in the order
   it was said, and one event in the order they are written, across a stop
   too ([runner.md](runner.md), how handlers behave): one that comes back
   first takes up what it had under way, and is waited for until it listens
   again, so one whose place moved less is not overtaken by one whose event
-  was said later. Checked by the plays in `plays/said.rs` and
-  `plays/written.rs`.
+  was said later.
 
 ## Taking up a step
 
@@ -566,8 +563,8 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   which step asked, the instance's name; for a spawn, the run of its
   parent), so nothing is written for it, and a run begun the first time
   looks for nothing. Something new an action leaves behind each time it
-  is done looks there too. Checked by the conductor suite's `anew.rs`,
-  two deep, and by the simulation counting what is said. What a run that
+  is done looks there too. Checked by the simulation counting what is
+  said. What a run that
   keeps nothing decides by from what it was handed is read as it is when
   the run is begun again: a step it guards by a row it changes itself
   comes before the change (`said` before `row` in `std/contended`), or a
@@ -687,7 +684,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   (`ActionError::gone`), where its journal has shut or its conductor was
   halted, writes nothing more and waits (`exec_step`); the refusal alone is
   not enough, since a step on another device may fail with the same words.
-  Checked by `refused.rs`. Something new in the runner that records a
+  Something new in the runner that records a
   failure checks this first.
 
 ## When a daemon has stopped

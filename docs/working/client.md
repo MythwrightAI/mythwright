@@ -229,9 +229,10 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it (the words chosen still chosen) and runs the command there. It finds commands only; Search
   everything (Ctrl and K) finds things. Choose words for a check as the browser's selection with the
   editor focused, and wait for the bar over them: the editor knows of them then (`palette.mjs`).
-- **Settings** (`views/settings.tsx`, card 984) is laid out as Notion's: its sections listed down the left under
-  small headings (Account, Workspace, Security, This machine; a section only for who may use it), the chosen one alone
-  on the right. The chosen section is the address (`/settings/secrets`; `SETTINGS_SECTIONS` in `settingsparts.ts`, held
+- **System** (`views/settings.tsx`, card 984; Settings until card 1116) is laid out as Notion's: its sections listed
+  down the left under small headings (Account, Workspace, Security, This machine, Version; a section only for who may
+  use it), the chosen one alone on the right. The chosen section is the address (`/system/secrets`; `/settings/…`
+  still opens it; `SETTINGS_SECTIONS` in `settingsparts.ts`, held
   to the list by a test), so a link, a reload and the palette's commands land on it (`showSettings` in
   `settingsshown.ts`). Up and Down move along the list and Enter shows; under 760 px the list is a menu at the top.
   Each section has its mark before its name (card 1108; the owner: "lets add icons for these"), one of the client's
@@ -245,8 +246,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   unbinding what it had there; Reset takes the person's own lines for it away; Edit as JSON writes
   the person's keymap, checked before it is kept. The shortcuts (Ctrl, Shift and /) are drawn from
   the keymap, and the keys a box answers as it is typed in, which are no commands (`BOX_KEYS`).
-- **Vim mode** (`vim.ts`, `vimtext.ts`, `vimkeys.ts`) is built in and off until the person turns it on (Settings ›
-  Keys, `mw keymap vim on`; kept beside their keymap, `PUT /api/keymap/vim`, said in `keymap.kept`). With it off
+- **Vim mode** (`vim.ts`, `vimtext.ts`, `vimkeys.ts`) is built in and off until the person turns it on (System ›
+  Hotkeys, `mw keymap vim on`; kept beside their keymap, `PUT /api/keymap/vim`, said in `keymap.kept`). With it off
   nothing of it is heard or listed. The pure part has its cases in `vim.test.ts`: what keys come to (`parsed`:
   register, counts, operator, motion or text object, action), where motions go and what they cover on lines
   (`vimtext.ts`), and the machine of modes (`press`), which works on a `Buffer` and says whether it took a key. A
@@ -358,7 +359,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   checked case for case with the client against `ui/src/clockcases.json`. The client checks a
   zone against what its browser knows before it sends it.
 - The daemon keeps a zone as text and writes no time in one. It knows a zone in one place only:
-  the time of day a handler fires at (`at:`, `reader::at`, still `blueprint::at`, using `jiff`),
+  the time of day a handler fires at (`at:`, `behaviour::at`, using `jiff`),
   which states its zone (`02:00 Europe/Zagreb`) and is refused without one. Nothing else may
   look a zone up, a person's included.
 - Something new that draws a time calls `clock` or `when`, never `toLocaleTimeString`, the hours
@@ -381,7 +382,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   caret as they came and went, which reads as the page jumping; Notion keeps its bar's room too. Where the side
   panel is folded away, the frame's ground the rail leaves turns the page's, so no band of another grey stands at
   the left; beside an open side panel it is the panel's already.
-- Nothing else goes: a dialog, a menu, the drawer and a toast are none of these. *While writing* in Settings ›
+- Nothing else goes: a dialog, a menu, the drawer and a toast are none of these. *While writing* in System ›
   Appearance (`writing`, above) keeps them.
 - **The rail is hidden and shown by a key** (`rail.fold`, *Show or hide the rail*, Ctrl, Alt and `\`; the owner
   asked for one beside Ctrl and `\`, and Ctrl, Shift and `\` folds the Tools panel already). It is kept in this
@@ -405,7 +406,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `address.ts` answers with `pushState`, before the thing shows). What the browser came to by
   itself (Back, Forward, an address, a reload) is opened inside `arriving`, which adds no entry,
   and is shown as it was left.
-- Every thing has an address: the factory's pages by word (`/settings`, `/activity`,
+- Every thing has an address: the factory's pages by word (`/system`, `/activity`,
   `/measurements`, `/trash`, `/secrets`, `/releases`, `/profile`), the Members page at its
   Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (no
   project is refused that word: adding one to `kernel::paths::RESERVED` is a daemon change), a channel
@@ -972,7 +973,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 - What a text is drawn as is read in `ui/src/prose.ts`: a kind of block that is a line of its
   own is one function in `STANDING` there, and a mark inside a line one more alternative of
-  `MARKS`. Each kind is drawn by its entry in `DRAWN` in `ui/src/ui.tsx`, which the types hold to
+  `MARKS`. Each kind is drawn by its case in `blockDrawn` in `ui/src/prosedrawn.ts`, which the types hold to
   every kind of `Block` there is: a new kind (a footnote, an info box) is added in those two
   places, with cases in `prose.test.ts` or a test file of its own.
 - **Colours.** Words may be written in a colour of the palette, or on one, the tag colours by name
@@ -1227,7 +1228,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `ui/src/themed.ts` reads and follows. Themes an older client kept in the browser
   (`client.themes`) are uploaded once, the first time the account's themes are read, and then
   removed from the browser.
-- Settings' Theme panel (`views/themes.tsx`) draws the shipped themes, offered ones with who
+- System › Appearance's themes (`views/themes.tsx`) draws the shipped themes, offered ones with who
   offered them, and the reader's own, and only what the reader may do. Making one and reading
   one from a file are a line of their own (`.theme-actions`), never cards among the themes.
 - Any theme can be saved as a file by the browser alone (`<name>.theme.json`: `version`, `name`,
@@ -1296,14 +1297,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   reading column stands in the room its page has; nothing until it is chosen, `UNCHOSEN` in the client
   and left out of what is kept, so that each page stands as it always did for whoever never chose) and
   `rows` (`25`, `50`, `75`, `100`, `off`: how many rows a page of a table shows where its view says
-  nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
+  nothing of it, *Rows per page*, in System alone; `client-tables.md`, *A view read a page at a time*;
   a setting kept before it was a word reads as `50`) and `properties` (`shown`, `hidden`: a document's
   properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
   Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`) and `writing`
   (`fades`, `stays`: whether the tabs and the rail fade away while somebody writes, *While writing*, in
-  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`)
+  System alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`)
   and `links` (`drawer`, `browser`: where a link to somewhere outside opens as it is pressed, *Links
-  open in*, in Settings alone; Ctrl or Cmd with a press opens it the other way; `views/articledrawer.tsx`;
+  open in*, in System alone; Ctrl or Cmd with a press opens it the other way; `views/articledrawer.tsx`;
   a setting kept before it was a word reads as `drawer`) and `attaching` (`5`, `10`, `25`, `50`, `off`: how many
   files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
   Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
@@ -1323,10 +1324,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   right, so that the column's middle is the page's where there is room for those. A page stands at
   the left until Left, Centred or Full width is chosen, a library's document as any page since card 735
   (it stood in the middle of its own page before); a Markdown file of no library in the middle. The page beside an open drawer is the
-  narrower by it, and the column is placed in what is left; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
+  narrower by it, and the column is placed in what is left; at a phone's width the three read the same (`pagewidth.mjs`). System has the same six,
   and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
   (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
-  before anything is drawn), which `Twist` and the Topics tree go by; Boxes put nothing.
+  before anything is drawn), which `Twist` and the Pages tree go by; Boxes put nothing.
 - Light is one mark on the page, `data-light`, put there by `wearing.ts` from the system and the
   choice (`lightWorn`), and before anything is drawn by `index.html` from what the browser kept
   (`client.appearance`). `themes.css` and anything else with a light colour go by `:root[data-light]`,
@@ -1347,7 +1348,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   load, left the page wearing nothing until the next save.
 - It is the factory's alone: nothing of it ships, so an upgrade never writes or merges it, and
   nothing refuses it. A sheet that breaks the client is left out of every page by `mw part css off`
-  (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
+  (or Off in System › Appearance, which says a custom stylesheet is in use, with its file and the
   switch: `views/ownstyle.tsx`), and out of one window by `?nocss` in its address.
   The factory's own loading screen (`start/booting.svg`, *Starting, and the daemon away*) goes with it.
 - What it names beside it by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`) is made
@@ -1368,13 +1369,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 ## Tags
 
 - A word drawn as a tag (an option of a choice, an item of a list such as a card's label) is one
-  component, `Tag` in `ui/src/views/tag.tsx`, in the colour its name maps to (`colour` in
-  `ui/src/pills.ts`): one of eight, the same everywhere, stored nowhere. The eight are theme
+  component, `Tag` in `ui/src/views/tag.tsx`, in the colour its field declares for an option that
+  says one (`hues.ts`), else the one its name comes to (`colour` in `ui/src/pills.ts`): one of eight,
+  the same everywhere, stored nowhere. The eight are theme
   colours and two mixed from them (`.tag-1` to `.tag-8` in `style.css`), so made themes have
   them.
 - `pills.test.ts` checks every theme, dark and light, for readable words on each tint and eight
   distinguishable colours. Something new that draws such a word draws a `Tag`, never its own
-  badge. Colours chosen per label are not built; if built they belong in the field's
+  badge. Colours chosen per label of a list are not built; if built they belong in the field's
   declaration, not the browser.
 
 ## Elevated access
@@ -1432,7 +1434,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the daemon's would ask who reads it; any other `url()` is taken out (`none` in its place), and the policy
   (`CLIENT_POLICY`, unchanged) still refuses anything elsewhere a string names. Nothing of it ships, so an upgrade
   never writes or merges it; missing or unreadable, the usual mark; off with the factory's own stylesheet (`mw part
-  css off`, Settings › Appearance), and out of one window by `?nocss`, which the daemon reads in the page's own
+  css off`, System › Appearance), and out of one window by `?nocss`, which the daemon reads in the page's own
   address (`served::client::left_out`). The screen over an open page while the daemon is away
   (`views/restarting.tsx`) is the usual one. Whoever opens the page sees it, signed in or not.
   `ownbooting.mjs` holds it, the client's script held on its way.
@@ -1915,7 +1917,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   field. As you, it carries what every request of the client carries; as a key, that key's token
   and no cookie (`credentials: 'omit'`), so the answer is the key's. A stream that stays open
   (`GET /api/events`) is read to its first frame and closed, and the answer says so.
-- **A key's token is held in memory only** (`trysent.ts`): one made in Settings → Credentials this
+- **A key's token is held in memory only** (`trysent.ts`): one made in System → Credentials this
   time the page was opened, or pasted into Try (asked of `GET /api/me` with that token alone, and
   held only where it is a key's). It is never drawn, written to storage or put in what is copied:
   curl is copied with `$TOKEN` and `$URL`. A key whose token the page does not hold is not offered.
