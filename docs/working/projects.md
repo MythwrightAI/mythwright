@@ -582,22 +582,33 @@ environment holds.
   in that same write; the project's key says `used` too). A request it sends
   with an item of another service, or of none, is refused whole (403, said
   as the per-minute refusal is); off withdraws them with the project's key.
-  The client lists them under Service keys in Spans', Metrics' or Logs'
-  details (`views/telemetrykeys.tsx`): New service key… asks the name and
+  The client lists them under Service keys in the project's Settings, at
+  Telemetry (`views/telemetrykeys.tsx`): New service key… asks the name and
   shows the key once with `OTEL_SERVICE_NAME` among its exporter's lines;
   Withdraw asks first. The API suite's `telemetried/services.rs`, the CLI
   suite's `telemetrykeys.rs`, the client's `servicekeys.mjs`.
-- **Telemetry in the client** (card 951, O5; card 1100): `views/telemetry.tsx`.
+- **Telemetry in the client** (card 951, O5; card 1100; card 1191): `views/telemetry.tsx`.
   No page's head holds a switch for it or for the ready-made Builds, Test
-  runs and Deploys: the Pipelines table's New offers each while it is off
-  (`views/pipelinenew.tsx`; Builds, tests and deploys switched on at once,
-  Telemetry… opening a dialog that switches it and shows the key once, held
-  by the dialog alone and never read again, with the three addresses and an
-  exporter's lines), and once on their pipelines are rows like any other.
-  A row's gear opens its details (`views/pipelinedetails.tsx`): for one of
-  Builds, Test runs and Deploys, Take them away… (asked first: paused, the
-  measuring key withdrawn, their rows kept); for Spans, Metrics or Logs,
-  that the key is out and since when, Withdraw after a confirmation, and
+  runs and Deploys. Builds, tests and deploys is offered by the Pipelines
+  table's New while it is off, switched on at once (`views/pipelinenew.tsx`).
+  Telemetry is no pipeline a person makes but something the project has
+  (the owner, 2026-12-08: "it should be set from the settings icon"): it is
+  set up in the project's Settings, the panel the gear of its Pipelines page
+  opens (`PipelinesDetails`), whose Project settings line Telemetry (On or
+  Off) opens it in the list's place (`TelemetrySettings`, a part of the
+  panel's own, `parts` of `TableTools`); the gear of the project's own page
+  has a line Telemetry that opens the same (`openTelemetrySettings`). There:
+  off, what switching on makes and Switch on; switched on, the key shown
+  once, held by that part alone and never read again, with the three
+  addresses and an exporter's lines, until Done; on, that the key is out and
+  since when, its tables, Withdraw after a confirmation, its service keys,
+  what each signal may send, redaction and captured exports. New offers no
+  Telemetry, and nothing in its place: the gear beside it holds it. Once on,
+  its pipelines are rows like any other. A row's gear opens its details
+  (`views/pipelinedetails.tsx`): for one of Builds, Test runs and Deploys,
+  Take them away… (asked first: paused, the measuring key withdrawn, their
+  rows kept); for Spans, Metrics or Logs, a link to Telemetry in Settings
+  (`TelemetryLink`). It reads `/api/projects/<project>/telemetry` and
   `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
   switch does at the daemon is unchanged. The tables' views are the parts'
   (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
@@ -636,8 +647,8 @@ environment holds.
   rows, events and counts, and every file of the data folder searched for
   the planted values once the node is stopped) and the CLI suite's
   `unredacted.rs` (the daemon as a process: what it printed and said on
-  its error stream too). The settings are in the Spans, Metrics and Logs
-  rows' details (`views/telemetryredaction.tsx`).
+  its error stream too). The settings are in the project's Settings, at
+  Telemetry (`views/telemetryredaction.tsx`).
 - **Captured exports** (card 1120, O6; `docs/design/otel.md` §11): where
   a project's setting says `capture.on` (`received::setting`, kept in
   `otlp.setting` beside the rates), each request its route takes is kept,

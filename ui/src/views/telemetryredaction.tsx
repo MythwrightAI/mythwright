@@ -1,5 +1,5 @@
-// What a project redacts of what its telemetry sends (card 1122, O8; `docs/design/otel.md` §10), in the details of its
-// Spans, Metrics and Logs rows (`TelemetryPart`): each pattern on or off, the attribute keys it keeps, those it keeps
+// What a project redacts of what its telemetry sends (card 1122, O8; `docs/design/otel.md` §10), in its Telemetry in the
+// project's Settings (`TelemetrySettings`, card 1191): each pattern on or off, the attribute keys it keeps, those it keeps
 // hashed, and how many values each signal's last request had masked, dropped and hashed, never what. Its own secrets
 // are always masked, and nothing here turns that off. Read once and again as the stream says it was set, or as a
 // pipeline of the project laid rows (a request's events heard), never by asking on a timer.

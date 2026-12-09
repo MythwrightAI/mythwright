@@ -1,8 +1,9 @@
 // What the Pipelines page makes (card 1100): its table's New, and the same lines in its gear's panel. A pipeline that
-// fills a table, Smart connect, and the ready-made ones where they are not on: Builds, tests and deploys (filled from
-// what `measure` says, `measuring.tsx`) and Telemetry (Spans, Metrics and Logs from what an application sends over
-// OpenTelemetry, `telemetry.tsx`). Once on, each is rows of the table like any other pipeline, with its row's actions;
-// no switch stands in the page's head (the owner, 2026-12-07: "we should just see a table with actions").
+// fills a table, Smart connect, and the ready-made Builds, tests and deploys where they are not on (filled from what
+// `measure` says, `measuring.tsx`). Once on, they are rows of the table like any other pipeline, with its row's
+// actions; no switch stands in the page's head (the owner, 2026-12-07: "we should just see a table with actions").
+// Telemetry is no pipeline a person makes but something the project has (card 1191): it is set up in the panel's
+// Telemetry (`telemetry.tsx`), and New says nothing of it.
 
 import type { ComponentChildren } from 'preact';
 import { attempt, toast } from '../store.ts';
@@ -15,11 +16,10 @@ import type { Offered } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 import type { Telemetry } from '../telemetry.ts';
 
-/** What the page knows of its ready-made pipelines, and opens the Telemetry dialog with. */
+/** What the page knows of its ready-made pipelines: Builds, tests and deploys, and its Telemetry. */
 export interface Ready {
   measuring: Measuring | null;
   telemetry: Telemetry | null;
-  openTelemetry: () => void;
 }
 
 /** One thing the page makes: its words, a few words under them, its mark, and what it does. */
@@ -44,9 +44,6 @@ export function madeHere(project: string, ready: Ready): Made[] {
   ];
   if (ready.measuring && !measuringOn(ready.measuring)) {
     made.push({ label: MEASURING, under: 'Builds, Test runs and Deploys, filled from what measure says, each with its charts', mark: signs.pipeline(), act: () => void measure(project) });
-  }
-  if (ready.telemetry && !ready.telemetry.on) {
-    made.push({ label: 'Telemetry…', under: 'Spans, Metrics and Logs, from what an application sends over OpenTelemetry', mark: signs.pipeline(), act: ready.openTelemetry });
   }
   return made;
 }

@@ -1,22 +1,25 @@
-// A project's Telemetry (card 951 O5, `docs/design/otel.md` §6.4 and §6.5). Its Spans, Metrics and Logs pipelines are
-// rows of the project's Pipelines page as any pipeline is (card 1100; the owner, 2026-12-07: "we should just see a table
-// with actions"): switching it on is the table's New (`pipelinenew.tsx`), which opens this dialog, and its key and
-// settings are a row's details (`pipelinedetails.tsx`, `TelemetryPart`). No page's head holds a button for it.
+// A project's Telemetry (card 951 O5, `docs/design/otel.md` §6.4 and §6.5), set up in the project's Settings (card 1191;
+// the owner, 2026-12-08: "telemetry shouldn't be set with new pipeline, it should be set from the settings icon"): the
+// panel the gear of its Pipelines page opens beside it, at Telemetry, which the gear of the project's own page opens
+// too (`openTelemetrySettings`). Its Spans, Metrics and Logs pipelines stay rows of the Pipelines page as any pipeline
+// is (card 1100), their details linking here (`TelemetryLink`); the table's New does not offer it.
 //
-// Off, the dialog says what switching on makes. Switched on, the answer's key is shown once in a box with Copy, with
-// where to send and the lines an exporter is given; it is held only by this dialog, so once the dialog is closed it is
-// never shown again, and a row's details say only that the key is out and since when, with Withdraw, which switches
-// it off after a confirmation that the key stops working at once. What the project's signals are held to is set
-// there and here, each number with its least and a sentence. Read once and again as the stream says something
-// changed (its key withdrawn, its setting set, its pipelines' rows, a window of its rows past their keep), never by
-// asking on a timer.
+// Off, it says what switching on makes. Switched on, the answer's key is shown once in a box with Copy, with where to
+// send and the lines an exporter is given; it is held only by this part, so once Done is pressed or the part is left it
+// is never shown again, and the part says only that the key is out and since when, with Withdraw, which switches it off
+// after a confirmation that the key stops working at once. What the project's signals are held to, its service keys,
+// redaction and captured exports are set here too. Read once and again as the stream says something changed (its key
+// withdrawn, its setting set, its pipelines' rows, a window of its rows past their keep), never by asking on a timer.
 
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { attempt, openTab } from '../store.ts';
+import { tabKey } from '../tab.ts';
+import type { Tab } from '../tab.ts';
+import { askTools } from '../tabletools.ts';
 import { addresses, exporterLines, LEVELS, levelOf, RATES, refused, SIGNALS } from '../telemetry.ts';
 import type { Setting, Telemetry } from '../telemetry.ts';
 import { keepSetting, readSetting, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
-import { Field, Modal, useEvents } from '../ui.tsx';
+import { Field, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
@@ -49,13 +52,25 @@ async function pressed(project: string, on: boolean): Promise<Telemetry | undefi
   return attempt(() => switchTelemetry(project, on));
 }
 
-/** The dialog the table's New opens: switching it on, and the key shown once. */
-export function TelemetryDialog({ project, said, onSaid, onClose }: { project: string; said: Telemetry; onSaid: (now: Telemetry) => void; onClose: () => void }) {
-  // The key, as the answer that made it said it: held here alone, and gone with the dialog.
+/** Opens the Telemetry of a project's Settings: its Pipelines page, with the panel its gear opens at Telemetry. */
+export function openTelemetrySettings(project: string): void {
+  const tab: Tab = { kind: 'pipelines', project };
+  askTools(tabKey(tab), 'telemetry');
+  openTab(tab);
+}
+
+/**
+ * Telemetry in the project's Settings (card 1191: the panel the gear of its Pipelines page opens, at Telemetry): what it
+ * keeps; off, what switching on makes; switched on, the key shown once; on, that the key is out with Withdraw, its
+ * service keys, what each signal may send, redaction and captured exports.
+ */
+export function TelemetrySettings({ project, said, onSaid }: { project: string; said: Telemetry | null; onSaid: (now: Telemetry) => void }) {
+  // The key, as the answer that made it said it: held here alone, and gone with Done or with the part.
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
   const origin = location.origin;
+  if (!said) return <p class="faint telemetry-settings">Reading the project's telemetry</p>;
   const press = async (on: boolean) => {
     setBusy(true);
     const now = await pressed(project, on);
@@ -67,8 +82,7 @@ export function TelemetryDialog({ project, said, onSaid, onClose }: { project: s
   const copy = (text: string, what: string) => void onClipboard(text).then(() => setCopied(what), () => setCopied(''));
   const lines = token ? exporterLines(origin, said.endpoint, token) : [];
   return (
-    <Modal onClose={onClose} class="telemetry-dialog">
-      <h2>Telemetry</h2>
+    <section class="telemetry-settings telemetry-said stack" aria-label="Telemetry">
       <p class="faint">
         Keep the spans, metrics and logs an application sends over OpenTelemetry as the tables Spans, Metrics and Logs of this project. A row
         not written for a week goes to the Trash, and from there after a day.
@@ -77,7 +91,7 @@ export function TelemetryDialog({ project, said, onSaid, onClose }: { project: s
         <section class="telemetry-part" aria-label="Off">
           <p>
             Switching it on sets the three pipelines that fill them and makes a key that may send this project's telemetry and nothing else. The
-            key is shown once.
+            key is shown once.{said.tables.some((one) => one.set) ? ' Their rows from before stay.' : ''}
           </p>
           <button type="button" class="primary telemetry-on" disabled={busy} onClick={() => void press(true)}>
             Switch on
@@ -111,35 +125,14 @@ export function TelemetryDialog({ project, said, onSaid, onClose }: { project: s
               </button>
             </p>
           </Field>
-          <p class="faint">Its key, its settings and Withdraw are in the details of its Spans, Metrics and Logs, from the gear of their rows.</p>
+          <p class="faint">Once Done is pressed the key is not shown again: only that it is out, and since when.</p>
+          <button type="button" class="telemetry-done" onClick={() => setToken(null)}>
+            Done
+          </button>
         </section>
       )}
-      {said.on && !token && <KeyPart project={project} said={said} onSaid={onSaid} onGone={onClose} />}
-      <div class="row end">
-        <button type="button" class="ghost telemetry-close" onClick={onClose}>
-          Done
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-/**
- * Telemetry in a row's details (the gear of its Spans, Metrics or Logs): that the key is out and since when, its
- * tables, Withdraw asked first, and what its signals are held to.
- */
-export function TelemetryPart({ project }: { project: string }) {
-  const [said, setSaid] = useTelemetry(project);
-  if (!said) return null;
-  return (
-    <section class="telemetry-said stack" aria-label="Telemetry">
-      <h3>Telemetry</h3>
-      {said.on ? (
-        <KeyPart project={project} said={said} onSaid={setSaid} />
-      ) : (
-        <p class="faint telemetry-key">Telemetry is off: its key was withdrawn, and its rows stay. The table's New switches it on again.</p>
-      )}
-      {said.on && <ServiceKeysPart project={project} said={said} onSaid={setSaid} />}
+      {said.on && !token && <KeyPart project={project} said={said} onSaid={onSaid} />}
+      {said.on && <ServiceKeysPart project={project} said={said} onSaid={onSaid} />}
       {said.on && <SettingPart project={project} />}
       {said.on && <RedactionPart project={project} />}
       {said.on && <CapturedPart project={project} />}
@@ -147,8 +140,24 @@ export function TelemetryPart({ project }: { project: string }) {
   );
 }
 
+/** What a row's details of Spans, Metrics or Logs say of their setup: a link to Telemetry in the project's Settings. */
+export function TelemetryLink({ project }: { project: string }) {
+  return (
+    <section class="pipeline-telemetry stack" aria-label="Telemetry">
+      <h3>Telemetry</h3>
+      <p class="faint">
+        One of Spans, Metrics and Logs, ready-made: filled from what an application sends over OpenTelemetry. Its key, service keys, what each
+        signal may send, redaction and captured exports are set up in the project's Settings.
+      </p>
+      <button type="button" class="ghost link telemetry-settings-open" onClick={() => openTelemetrySettings(project)}>
+        Telemetry in Settings ›
+      </button>
+    </section>
+  );
+}
+
 /** That the key is out and since when, the tables, and Withdraw, asked first. */
-function KeyPart({ project, said, onSaid, onGone }: { project: string; said: Telemetry; onSaid: (now: Telemetry) => void; onGone?: () => void }) {
+function KeyPart({ project, said, onSaid }: { project: string; said: Telemetry; onSaid: (now: Telemetry) => void }) {
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const off = async () => {
@@ -164,15 +173,15 @@ function KeyPart({ project, said, onSaid, onGone }: { project: string; said: Tel
         {said.key.out ? (
           <>
             The key <code>{said.key.name}</code> is out{said.key.made ? `, made ${ago(said.key.made)}` : ''}. It is not shown again: to give an
-            application a new one, withdraw it and switch on again from the table's New.
+            application a new one, withdraw it and switch on again here.
           </>
         ) : (
-          <>No key is out: withdraw and switch on again from the table's New for one.</>
+          <>No key is out: withdraw and switch on again here for one.</>
         )}
       </p>
       <p class="telemetry-tables">
         {said.tables.map((one) => (
-          <button key={one.table} type="button" class="ghost link" onClick={() => (onGone?.(), openTab(tableTab(project, one.table)))}>
+          <button key={one.table} type="button" class="ghost link" onClick={() => openTab(tableTab(project, one.table))}>
             {one.pipeline}
           </button>
         ))}
