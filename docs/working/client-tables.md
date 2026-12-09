@@ -110,7 +110,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Client logic: `ui/src/sits.ts` (which table one sits beside, trusted only where that table
   exists and following it does not loop; what a row is about: its field, else the row's name).
   Drawing: `views/sits.tsx`.
-- Such a table is not listed in the side panel (`tablesOf` in the store). The page it sits
+- Such a table is not listed in the side panel (`tablesOf` in the store). One whose `beside` names
+  a table its project has not got (a fleet's tables with no board) sits beside nothing and is a
+  line of its own, as any table is, so it is never out of reach. A project's settings kept as
+  tables (`SETTINGS` in `sits.ts` and `typed::parts`, by their model: Visuals picked, what
+  commands are shown, automations, and since card 1190 its pipelines that fill, `fill`) are no
+  line of their own and no table beside the board's, board or no board: each is reached as the
+  setting it is (the pipelines that fill on the Pipelines line and page, `inside.mjs`). The page it sits
   beside lists it under Tables with its row count, as lines of the Details of its Tools panel
   (`TableDetails`, `besideLines` in `ui/src/gear.ts`), of the gear of a gallery of mockups, or, in
   the drawer, a `Beside` button (`ViewsHead`), and opens it in the drawer, from where it can become

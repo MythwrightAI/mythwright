@@ -296,7 +296,8 @@ checks in `client-checks.md`.
   declared for it but the fields that name, and nothing on disk changes: each table keeps its
   own folder.
 - **How the panel knows the tree.** Of the tables the panel lists (`listedOf` in the store: the
-  libraries, and the other tables but the board, mockups and those that sit beside another), a
+  libraries, and the other tables but the board, mockups, those that sit beside another and a
+  project's settings kept as tables, its pipelines that fill among them: `sitsApart`), a
   table hangs under the table its first `record` or `records` field names (`upOf`). So each
   table is in one place: a day naming its week and its month by two fields is under the week. A
   table naming one the panel does not list (the board) is at the top as before; tables that name

@@ -42,9 +42,15 @@ export function sitsBeside(one: Sitting, all: Sitting[]): string | null {
  * so as to be no line of its own under the project, and is no table of the board's either. It is reached as the
  * setting it is (Visuals picked as a page is written: the palette, Search, the drawer's Visual, `mw settings`; What
  * its commands are shown: `mw settings` and its `commands` file, `mw record`; a table's automations: the table's
- * Automations, `mw record`).
+ * Automations, `mw record`; its pipelines that fill a table, `fills`: the project's Pipelines line and page, `mw
+ * pipeline`, its pipelines settings file).
+ *
+ * Held by its model and not by what it sits beside, so that it is no line of its own in a project with no board
+ * either, where `beside: "board"` names nothing and a table is shown as any table is (card 1190: Pipelines that fill
+ * stood beside Pipelines in a project made with no fleet). Every such table there is now is held, with nothing
+ * declared again.
  */
-export const SETTINGS: readonly string[] = ['page-visuals', 'command-wall', 'automation'];
+export const SETTINGS: readonly string[] = ['page-visuals', 'command-wall', 'automation', 'fill'];
 
 /** Whether a table is no line of its own under its project: it sits beside another, or is a setting, whether or not its project has a board. */
 export function sitsApart(one: Sitting, all: Sitting[]): boolean {
