@@ -6,6 +6,14 @@ button.run-gave { display: flex; max-width: 100%; height: auto; min-height: 0; p
 button.run-gave.error-text { color: var(--bad); }
 button.run-gave:hover, button.run-gave[aria-expanded="true"] { background: none; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 button.run-gave:hover:not(.error-text), button.run-gave[aria-expanded="true"]:not(.error-text) { color: var(--text); }
+/* As cards (a drawer beside the page, a phone: `cardable.css`), the line is read whole, as every card's lines are: it
+   takes the card's width beside its head, as the lines above it do, so the heads stand in one column, and wraps,
+   breaking a commit id or an address where it must (card 1228: cut to the width of its column it said "commit: 4…").
+   It is at most a few lines (`gave.ts` says no more than a line's worth), and pressed for the whole, as in the table. */
+@container cardable (max-width: 639.98px) {
+  .cards-640 > table > tbody > tr > td.run-result { width: auto; }
+  .cards-640 .run-gave > .truncate { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}
 /* A step that says what it is for is said by that, and its key is under
    it, smaller: the words go onto as many lines as they need inside the
    step's own column, and the key is one word that breaks where it must. */

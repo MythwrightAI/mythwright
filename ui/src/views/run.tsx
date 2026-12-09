@@ -4,7 +4,8 @@
 // it failed, or in a few words what it gave out. The whole of either is
 // opened under the line by pressing it. Where no step of the run has
 // anything to say the list has no such column: it stood empty beside
-// every step that went well.
+// every step that went well. Where the steps are cards (the environment's
+// drawer, a phone) the line is read whole, wrapping (`runs.css`).
 //
 // A run whose reader may not be told what set it off is handed without
 // what its steps gave, and their logs are refused: it says so over its
