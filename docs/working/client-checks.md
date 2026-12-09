@@ -171,7 +171,8 @@ part of itself; that one is not run alone.
   dropdown inside the screen with its swatches, an option's colours, the column's Options; a board by
   result; the button column reached by scrolling, whole, the title's Open a 44 px arrow on a phone, the
   log it opens; a row's
-  drawer and its tabs; Card times and Who did what; a council read about in the Tools panel, its
+  drawer and its tabs, its properties' grips 34 px each way and each beside its own line, clear of its name
+  (card 1223); Card times and Who did what; a council read about in the Tools panel, its
   Sessions and Seats (`phonetables-*.png`).
 - `readme.mjs`: makes the README's pictures in `docs/readme/` from its examples.
 
@@ -903,7 +904,8 @@ part of itself; that one is not run alone.
 - `beside.mjs`: tables that sit beside a board, opened from its Details, column marks and their
   menus; a stage's row changed in place from a column's menu (card 1131), an action's switches kept as they are
   turned and laid in the properties' value column, and the agents' row with a heading over each group of its
-  properties and its Holds said the usual, open by area in the cell's panel.
+  properties and its Holds said the usual, open by area in the cell's panel; the agents' table's seven groups of
+  columns (What they activate since card 1204) at a desk and on a phone.
 - `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited; a row's Count changed in place in
   its drawer, nothing written while it is typed and the fleet following it once Enter keeps it (card 1131).
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
