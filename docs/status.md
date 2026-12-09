@@ -9,7 +9,7 @@ Version 0.4.0. It is early, and this is what that means.
 |---|---|
 | **Works, and is tested on every change** | Linux on x86_64: the daemon, the command line and the client's own logic (the desktop window's own is tested by the hosted run, when that is asked for, and not by the gate). A card taken by an agent, worked on a branch of its own, sent back from review and merged. An agent's program behind a wall. A daemon stopped while agents have cards and started again, held place by place. Every blueprint that ships, in Rust and in JavaScript, each held to its cases; one of your own loaded while the factory runs, for the factory or one project, under a name that ships too, with what is in hand finishing on the version it began with. Every feature of the runner reached from a blueprint and played stopped at every place. A factory that 0.1.0 left, whose blueprints were texts of its own language, carried to the blueprints of their names as it starts. A project's settings as rows and as files, each written from the other. One blueprint started several ways and counted side by side, an agent's words among them. What holds each is listed below the table, by the test that does. |
 | **Played with stand-ins, and in daily use** | The whole loop (a card planned, worked, reviewed, sent back and merged; several agents; councils; a restart in the middle of work; comparisons) is played end to end on every change by the test suites, with stand-in programs in place of the agents' own, and the daemon stopped and started at every step of it. The project's own work is tracked and worked through a factory every day: an agent from outside working cards on its board, with a person reviewing. What is not yet shown: agents' real programs left to run many cards unattended over a long stretch, and many agents at once at volume. Nor has a real agent's program been left at work while the daemon was down, and a program kept going that way has not been run behind a wall the system really holds (the test of it tells a stand-in for the wall what to show). The packages for Codex and Kimi have answered in channels and have not taken a card end to end. The packages for Cursor's command line and Grok Build (2026-12-01) are written from their documentation and have not been run against either program. The GitHub package is played with a stand-in for its program, written from that program's documentation. The Jira and Notion packages are played the same way, with a stand-in for curl answering as each service's web API is documented to, and neither has been run against its service. Issues kept in step with cards have also been tried by hand against GitHub itself, on 2026-11-24, on one private repository with a factory made for it: issues linked out and in by a label each, what is not linked kept on its own side, a title and a body changed both ways, an issue closed and opened again both ways, things said both ways with what was said on a card and not marked public kept on the card, a label given later bringing an issue in, and an issue made on GitHub coming in by the timer within a minute. Not run against GitHub: the signed call GitHub sends (its webhook), pull requests, the Git page's parts and the Git table, a repository with many issues, and what GitHub says of an author's standing in a repository, which so far only the stand-in has said. Claude Code, Codex and Kimi behind a wall: each has been started behind one and has answered which models it offers (`mw agent try`); none has yet done a piece of work behind one. The client is looked at by driving it in a headless browser (`ui/scripts`), by hand and not on every change, and the desktop window has only been looked at on Linux. On Windows, by hand, once, on one machine, with the program built for it on Linux and stand-ins for agents' programs: the daemon started, stopped and started again with what it kept; a project with its board, fleet and library; a card worked, committed, reviewed and merged; a step's program, a script of that system's shell, a service and an agent's program started and stopped, each with what it had started; and a service and an agent's kept program going on without the daemon and found again by the next. No real agent's program and no wall has been run there. The window's program has been built there by that system's own toolchain and run where it opens no window (on 2026-11-21): asked what it takes, and told to start nothing at an address where nothing answered, which it said in a sentence before it ended; no window of it has been seen there. The suites have been built and run there too, by hand, on that machine and by that system's own toolchain, on 2026-11-19 and again on 2026-11-20: that second day every one of the 2,047 tests compiled for Windows passed, among them the runner's whole suite and nearly all of the API suite's, with a card worked, reviewed and merged by a fleet and the daemon stopped and started in the middle of each, its agents' programs a stand-in that is a program on every system. 218 fewer tests are compiled there than the 2,265 that run on Linux: what needs a wall, the tests of packages and of sign-ins whose stand-ins are files of a Unix shell, the command line's tests that start the real program as a daemon of its own and stop it with a signal, and three modules of the tooling's ([docs/build-times.md](build-times.md), *Run on Windows*, has each crate and each reason). No gate runs anything there, so that says what held on those days. The suites played the other ways they are to hold (every project in the factory's own journal, as a factory an earlier program made keeps them; each play of the runner's suite a project's with a journal of its own; whatever waits for a database kept by one commit; and the journal's own suite with every piece of work kept by a commit of its own): by `cargo xtask ways`, which is asked for before a change to where anything is kept and by the hosted run after its gate. No gate plays them: the gates play every suite as a daemon is, a project that is added having a journal of its own. |
-| **Written for, and never run** | macOS, and on Windows everything the row above does not name. The code avoids what is particular to one system; the workflow that would build and test it on either has never been run, and no test has been run on macOS. That the application and its tests would compile for both is checked from Linux, by hand, which says nothing of what any of it does there ([docs/build-times.md](build-times.md), *Checked for other systems, from this one*). A package for each: what one is called, what is in it and what its page says on each system are functions played on Linux (`xtask/tests/suite/systems.rs`, `package.rs`, `zip.rs`, `sha256.rs`; that it carries the notices of the libraries it is built from, made from what is locked now, `notices.rs` and `noticed.rs`), and one for Windows has been made on Linux and read back there; none has been made on Windows or on macOS, the workflow that would make and release them has never been run, and macOS's own `tar` has never been asked what the tooling asks it. What starts a program for the factory, waits for it and says how it ended is the program itself on every system, with no shell. Stopping a program and everything it started on Windows is a job object, held by what started the program, and a stop is an ending: nothing is asked first ([below](#what-is-not-held-yet), *Systems*). |
+| **Written for, and never run** | macOS, and on Windows everything the row above does not name. The code avoids what is particular to one system; the workflow that would build and test it on either has never been run, and no test has been run on macOS. That the application and its tests would compile for both is checked from Linux, by hand, which says nothing of what any of it does there ([docs/build-times.md](build-times.md), *Checked for other systems, from this one*). A package for each: what one is called, what is in it and what its page says on each system are functions played on Linux (`xtask/tests/suite/systems.rs`, `package.rs`, `zip.rs`, `sha256.rs`; that it carries the notices of the libraries it is built from, made from what is locked now, `notices.rs` and `noticed.rs`), and one for Windows has been made on Linux and read back there; none has been made by hand on Windows or on macOS. The workflow that makes and releases them on those systems has been run for a release (at 0.4.0 the Windows one stopped for want of stack as the JavaScript engine was compiled, which is fixed), and nothing it made is said here to have been tried there. What starts a program for the factory, waits for it and says how it ended is the program itself on every system, with no shell. Stopping a program and everything it started on Windows is a job object, held by what started the program, and a stop is an ending: nothing is asked first ([below](#what-is-not-held-yet), *Systems*). |
 | **Not built** | An installer for any system, and anything signed: a package is a folder to unpack, and Windows and macOS each ask before they start a program from one. An application for macOS (a bundle, with its icon): the window there is a plain program started from a terminal. The icon in the Windows programs. Asking a program to stop on Windows, before it is ended. A wall on macOS or Windows: there an agent's program runs only told `--no-wall` or under `--walls off`, the owner's commands and services run as the person with none, the step that starts each saying so in its log, and anybody else's command is not run unless the factory is started with `--walls off` ([protected.md](protected.md)). On Linux, where every command run for a project is walled, the owner's ones included, the factory's own upkeep, its git and a package's own program still run as the person. Hosting a library of documents on the web (it is written out as pages for a host of your own). Comparing two running services request by request. [docs/roadmap.md](roadmap.md) has all of it. |
 
 What the first row rests on. Each is a test of the gate
@@ -146,7 +146,7 @@ named by its file under
   a slot, against the fleet (`api`: `simulated.rs`, `seated.rs`, `segmented.rs`, `rounded.rs`); and the runner by itself, a small blueprint
   of the suite's own for each feature it has, each reached from a
   decision, a decision's field or a meta field, stopped at every place it
-  passes, two ways (`conductor`: `anywhere.rs`, with the plays in
+  passes, two ways (`runner`: `anywhere.rs`, with the plays in
   `plays/`; the table of features is in `docs/working/restarts.md`).
   Among them: what asks for something while it is being stopped (a call
   or a start of the parent that stopped it, a step of another tree,
@@ -155,7 +155,7 @@ named by its file under
   once it was called off (`left.rs`); and runs that take turns, each
   judging an event when its turn comes (`turns.rs`). A run a blueprint
   decides is begun, shown and ended as its answer says, and an answer
-  that cannot be read is refused with why (`conductor`: `behaved.rs`;
+  that cannot be read is refused with why (`runner`: `behaved.rs`;
   `behaviour`: `read.rs`).
 - **One bot** says what the factory's blueprints say, a failure is said
   there once, and its commands are done as whoever asked and refused a
@@ -266,7 +266,7 @@ named by its file under
   makes or says it once (`cli`: `packages.rs`, its cases in
   `extensions/github/`). A timer reads first as it begins to listen and
   keeps what it read with the run a change sets off, so a change soon
-  after it is applied is not missed (`conductor`: `handlers.rs`).
+  after it is applied is not missed (`runner`: `plays/handlers.rs`).
 - **A project's environments.** A project says its own (`dev`,
   `staging`, `prod`), each with plain variables, made, changed and taken
   away as one write with what is said of it, by name and never by value;
@@ -288,7 +288,7 @@ named by its file under
   under it, nor with something applied under it in between (`api`:
   `under.rs`; `environments`: `held.rs`); stopped
   anywhere, what runs under one and what it starts stay under it
-  (`conductor`: `plays.rs`); a device refuses a step handed one of
+  (`runner`: `plays.rs`); a device refuses a step handed one of
   them (`gateway`: `held.rs`). An agent works under the environment of
   what brings it up, or the one said as it is added by hand, and is
   handed of it only what is marked for agents, its slot's own keys
@@ -314,7 +314,7 @@ named by its file under
   otherwise, so that it never undoes a later change, a key that holds less refused
   and asking as itself, a flag past its day told to whose it is once, and
   a percentage flag started as a comparison of two ways (`api`:
-  `flags.rs`; `kernel`: `flags.rs`). Settings, Experiments says what of
+  `flags.rs`; `kernel`: `flags.rs`). System, Experiments says what of
   the program may be turned on before it is whole, none today (`api`:
   `experiments.rs`; `kernel`: `experiments.rs`). The client's table of
   them beside the environments, and each in an environment's drawer, are
@@ -369,7 +369,7 @@ named by its file under
 - **By project.** A handler or a `wait` that says no `scope` hears its
   own project's events and the factory's own, and every project's only
   by saying `scope: fleet`, stopped at every place and started again
-  (`conductor`: `whose.rs`); everything said of a card taken to done, a
+  (`runner`: `plays/whose.rs`); everything said of a card taken to done, a
   feature planned and accepted, an agent answering in a project's
   channel and a comparison counting is that project's (`api`:
   `whose.rs`). Where somebody has read to among the
@@ -382,8 +382,7 @@ named by its file under
   rows and a service's health check say is held, word for word, to the
   code that reads those words (`behaviour`: `inside.rs`; `studio`: `inside.rs`;
   `hosting`: `services.rs`; `api`: `inside.rs`; `cli`:
-  `usage.rs`; the client's `within.test.ts`). In the client it is looked
-  at by a check that is run by hand (`ui/scripts/within.mjs`).
+  `usage.rs`).
 - **Examples.** Every blueprint of an example loads and answers its own
   cases, and each does what its guide says (`api`: `examples.rs`); the
   README's blueprints are loaded and played as it says (`api`:
@@ -464,7 +463,7 @@ named by its file under
   kept of a change to one, nor told what is said of that run as it
   goes: each line a step prints and why a step or the run failed
   (`api`: `private.rs`, `marked.rs`, `commented.rs`, `anchored.rs`, `told.rs`;
-  `conductor`: `handlers.rs`). A channel may be kept to its members
+  `runner`: `plays/handlers.rs`). A channel may be kept to its members
   (`mw channel create --kept`, `mw channel keep`; Private in the
   client), and is then read by them and by nobody else, by every way
   the daemon hands a channel's words to somebody, each answered to
@@ -561,8 +560,8 @@ named by its file under
   its key and what blueprints call it unchanged;
   `scripts/arranged-tree.mjs`), and by a
   blueprint, which shows a thing in a folder of its path as the same done
-  twice (`outline.put`; `api`: `outlined.rs`); by dragging is not built
-  yet.
+  twice (`outline.put`; `api`: `outlined.rs`); and by dragging a line to
+  its place.
 - A project, and a table, may be called something else for people by
   whoever may write the project's files, from its row and its page's
   gear, from a terminal (`mw project rename`, `mw record title`) or a
@@ -579,7 +578,7 @@ named by its file under
   the client draws is in it, with the zone's short name as it is on
   that date (`10:07 PM MDT`, `10:07 PM MST`); the zone the browser says
   it is in is taken up the first time it is read with nothing kept, and
-  is changed in Settings, where a page never read again follows it
+  is changed in System, Time, where a page never read again follows it
   (`people`: `clocked.rs`; `api`: `clocked.rs`; the client:
   `clock.test.ts`, `scripts/clocked.mjs`).
 - The themes somebody makes for the client are kept with their account
@@ -636,7 +635,7 @@ named by its file under
   (Details, Comments, History, Attachments), and the box under Comments
   offers who can be named as an `@` is typed (`talk`: `commented.rs`; `api`: `tagged.rs`; the client:
   `inbox.test.ts`, `mentions.test.ts`, `scripts/tagged.mjs`).
-- **A comment edited, redacted or deleted** (card 795): whoever said it
+- **A comment edited, redacted or deleted**: whoever said it
   edits it, marked edited, asking no agent and telling a person it newly
   names; a person who manages the factory, elevated, redacts or deletes
   anybody's, an agent's among them, with a note, its place staying, and
@@ -699,17 +698,17 @@ named by its file under
   (`talk`: `conversed.rs`; `agents`: `external.rs`; `api`:
   `conversed.rs`; `cli`: `conversed.rs`; the client:
   `conversed.test.ts`, `inbox.test.ts`, `scripts/conversed.mjs`).
-- **A forum's topics** (`mw topic`): a topic is a record of a table of
+- **Pages and their discussions** (`mw page`): a page is a record of a table of
   the factory's own, a workspace's or a project's, set up as whoever
   manages the factory makes the first; its replies nest under what they
   answer, it is changed at the door any record is changed by with a
   revision kept each time what it says changes, it is marked answered by
-  a reply or closed, and an agent named in a reply is given the topic and the
+  a reply or closed, and an agent named in a reply is given the page and the
   chain it answers and answers under that reply, once wherever the
   daemon went (`topics`: `kept.rs`, `context.rs`; `kernel`: `topics.rs`;
   `api`: `topics.rs`; `cli`: `topics.rs`). In the client they are a
-  place of the rail of their own, Topics, just after Channels, and a
-  topic is a page of its own with an address, looked at by checks that
+  place of the rail of their own, Pages, just after Channels, and a
+  page has an address of its own, looked at by checks that
   are run by hand (`ui/scripts/topics.mjs`, `topicpage.mjs`; the
   client's `topicpage.test.ts`, `replies.test.ts`).
 - **Everybody here, under Factory.** The Members line under Factory in
@@ -984,8 +983,8 @@ named by its file under
   holds by area, what a new project's dialog offers, what the Setup
   Guide says is next once its steps are done (`ui/src/next.test.ts`),
   what a table written out as a CSV file and read back comes to
-  (`ui/src/csv.test.ts`), and what Help at
-  the foot of the side panel comes to: where support is asked for
+  (`ui/src/csv.test.ts`), and what System's
+  Version comes to: where support is asked for
   (nowhere, until whoever builds the product writes an address in
   `brand.toml`), what is copied to say in a report, and whether a
   release is new to a browser (`ui/src/help.test.ts`). What it looks
@@ -1018,7 +1017,7 @@ is said of it, are kept in that file by a conductor of the project's own, which
 the factory's answers for, so that a project with a great deal running
 does not hold another up (`api`:
 `apart.rs`; the runner's plays are played for a project with a journal
-of its own where that is asked for, `conductor`: `anywhere.rs` by
+of its own where that is asked for, `runner`: `anywhere.rs` by
 `cargo xtask ways own`, which no gate runs).
 What that conductor keeps beside its rows (what a handler last read on a
 timer) is in the project's file too, and what a program from before kept
@@ -1038,9 +1037,9 @@ same asking (`runs`: `moved.rs`; `studio`: `moved.rs`; `agents`:
 `moved.rs`; `api`: `moved.rs`, `whole.rs`; `journal`: `every.rs`). What one conductor asks of
 another waits until that one has taken up what it keeps, and one can be
 stopped and started while the others run, though nothing asks for that
-yet (`conductor`: `plays/alone.rs`; `comparisons`: `compared.rs`). An event
+yet (`runner`: `plays/alone.rs`; `comparisons`: `compared.rs`). An event
 an instance of one project says naming another is kept in that other's
-journal and said once wherever the daemon is stopped (`conductor`:
+journal and said once wherever the daemon is stopped (`runner`:
 `plays/whose.rs`). What a project's service and router say of themselves
 is kept with what else is said of the project, in one order, and what is
 only passed on goes out with what is kept of the same thing (`hosting`:
@@ -1063,7 +1062,7 @@ text to hand back (`journal`: `every.rs`; `api`: `journals.rs`). A
 handler and a `wait` hear from their own project's journal and the
 factory's, or from every one, with a place in each, a journal made
 while a handler listens or has something in hand among them
-(`conductor`: `plays/whose.rs`, `plays/waits.rs`). An id is a name and nothing is read out of one,
+(`runner`: `plays/whose.rs`, `plays/waits.rs`). An id is a name and nothing is read out of one,
 a record's excepted (`shop-12`). How the data folder is laid out is the
 program's own. [docs/working/journal.md](working/journal.md) and
 [docs/architecture.md](architecture.md) (*A journal for each
@@ -1071,7 +1070,7 @@ project*) say the whole of it.
 
 - **Logs kept for so many days, and written where the owner says.**
   Unsaid, everything is kept for ever, in the data folder. Said as a
-  number of days (`mw logs --keep 30`, and in Settings), what runs'
+  number of days (`mw logs --keep 30`, and in System, Logs of runs), what runs'
   steps printed and what the runner said of each step as it went are
   let go of once they are older, at once, as the daemon starts and once
   an hour; what each run came to stays, with records, their history,
@@ -1204,8 +1203,10 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
 
 **Who may do what**
 
-- A scope is for the whole factory, not for one project: an agent whose
-  slot is in one project can ask the daemon about another.
+- A scope is for the whole factory, not for one project. Which projects
+  an agent opens is held apart (`mw help member`), and `mw agent narrow`
+  keeps one to its own project; an agent not narrowed whose slot is in one
+  project can ask the daemon about another it opens.
 - An agent the factory does not start (`mw agent invite`) keeps its
   credential on the machine it runs on, as a bearer token in a file
   only its user can read on Linux and macOS, and on Windows in that
@@ -1219,9 +1220,10 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   agent follows its box (`mw inbox --follow --as <name>`). The line is written when the daemon hears the message
   for agents, a moment after the message is kept and not in the same
   write; stopped between the two, it is written when the daemon is back.
-- **The inbox** holds four kinds of line: somebody named in a
-  channel, somebody named on a record, a conversation, and something a
-  blueprint told. An agent
+- **The inbox** holds lines of somebody named in a channel or on a
+  record, a conversation, something a blueprint told, a page or thing
+  followed that changed, news on the bell, and a card given to an agent
+  from outside. An agent
   the factory starts has no
   inbox: it holds no `inbox` scope and is given a turn by what names
   it, and no line; told by a blueprint, it is passed over. Giving it one is a word added to what an agent
@@ -1450,8 +1452,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   by its cases, and not by what it decides elsewhere. A `call` or a
   `start` of a blueprint that is not there is loaded without a word, and
   the decision fails when it is done, saying *there is no blueprint
-  called* that, for the run to read as any failed decision
-  (`conductor`: `reach.rs`). A row of `segments` whose `does` names no
+  called* that, for the run to read as any failed decision. A row of `segments` whose `does` names no
   blueprint is taken as it is written; when a card comes, the card is
   left for a person and the project's channel says that the row was not
   run and why (`deciding`: `segments.rs`). And a blueprint that hears
@@ -1490,7 +1491,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   being written as taken and that run being cut, the run is taken up
   when the daemon is back and ends well, where with no stop it is
   cancelled (found by the runner's play of a stop whose asker is cut
-  short, `conductor`: `plays/meets.rs`, which is not stopped at that one
+  short, `runner`: `plays/meets.rs`, which is not stopped at that one
   place).
 - An agent that somebody stops by itself under a card in hand fails the
   card's round: a step is told of a turn somebody called off what it is
@@ -1691,7 +1692,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   package shows of it is read as whoever runs the daemon is signed in to
   the package's program, for anybody who may read the project and use the
   package: nothing is shown as whoever asks is at the service. Which of its
-  tabs shows is a word an address can carry, and no address carries it yet.
+  tabs shows is carried in the address, after `#`.
 - GitHub's Git table is applied by hand (`github/work`): a project whose
   program comes to be signed in later is not given it by itself. The
   issues a row says are those its pull request closes, with no time each
@@ -1743,10 +1744,11 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
 - A channel given back from the Trash has none of what its agents'
   programs remembered of their conversations there, which went as it
   went.
-- A table cannot be taken away, copied, moved to another project or
-  locked, by the client or by any route, and a file cannot be moved or
-  renamed: a document is known by where it is, and what was said on it
-  would be left behind. A CSV file read into a table is written a
+- A table cannot be copied, moved to another project or locked, by the
+  client or by any route (taking one away is `mw table remove`, into the
+  Trash). A document is known by where it is: moved with `mw page move`
+  or in the Pages panel, what was said on it goes with it, and a file
+  moved by another program leaves it behind. A CSV file read into a table is written a
   record at a time, and what was written stays written where a later
   line is refused.
 - A file deleted from its own page is taken out of what its person
