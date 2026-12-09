@@ -27,6 +27,19 @@ test('the page is put in the theme that was kept before anything is drawn', () =
   assert.ok(page.includes(`localStorage.getItem('${SAVED_THEME}') || '${DEFAULT_THEME}'`), 'index.html reads the same place, and falls back to the same theme');
 });
 
+test('the ground the page is first drawn on is each theme’s own, dark and light, as themes.css has it', () => {
+  const page = here('../index.html');
+  const style = here('./themes.css');
+  const grounds = JSON.parse(/var grounds = (\{.*?\});/.exec(page)![1]!) as Record<string, [string, string]>;
+  assert.deepEqual(Object.keys(grounds).sort(), THEMES.map((theme) => theme.id).sort(), 'index.html has a ground for every theme that ships, and none else');
+  for (const theme of THEMES) {
+    const [, dark, light] = style.split(`.theme-sample[data-theme="${theme.id}"] {`);
+    const bg0 = (list: string) => /--bg0:\s*(#[0-9a-f]+)/i.exec(list.split('}')[0]!)![1]!.toLowerCase();
+    assert.deepEqual(grounds[theme.id], [bg0(dark!), bg0(light!)], `${theme.name} is first drawn on the ground it is then drawn on`);
+  }
+  assert.ok(grounds[DEFAULT_THEME], 'and the usual theme is the one fallen back to');
+});
+
 
 test('a theme somebody made is one that can be chosen, and one that was taken away is not', () => {
   const made = [{ id: 'own-dusk', name: 'Dusk', says: '', colours: STARTS['rose-pine']! }];
