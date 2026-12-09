@@ -111,6 +111,8 @@ pub struct Log {
     /// `trace_id` = 9, `span_id` = 10.
     pub trace: Vec<u8>,
     pub span: Vec<u8>,
+    /// `attributes` = 6 (card 1206, T4: read so a table may keep one as a column).
+    pub attrs: Attrs,
 }
 
 /// What a decoder hands each thing it reads to, in the order it is sent: a resource, then a scope under it, then what

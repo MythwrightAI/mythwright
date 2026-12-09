@@ -3,7 +3,7 @@
 use received::{Encoding, Limits, WARN, logs};
 use serde_json::{Value, json};
 
-use crate::pb::{Pb, V, hex, request_json, request_pb, service};
+use crate::pb::{Attrs, Pb, V, attrs_json, attrs_pb, hex, request_json, request_pb, service};
 use crate::pinned::n;
 
 pub const TIME: u64 = 1_700_000_000_123_000_000;
@@ -18,6 +18,8 @@ pub struct L {
     pub body: Option<V>,
     pub trace: Vec<u8>,
     pub span: Vec<u8>,
+    /// Its attributes (card 1206, T4).
+    pub attrs: Attrs,
 }
 
 pub fn record(severity: i64) -> L {
@@ -29,6 +31,7 @@ pub fn record(severity: i64) -> L {
         body: Some(V::Str("disk almost full")),
         trace: vec![3; 16],
         span: vec![4; 8],
+        attrs: Vec::new(),
     }
 }
 
@@ -45,7 +48,7 @@ impl L {
         if let Some(body) = &self.body {
             log = log.msg(f("body"), body.pb());
         }
-        log
+        Pb([log.0, attrs_pb(f("attributes"), &self.attrs).0].concat())
     }
 
     pub fn json(&self) -> Value {
@@ -59,6 +62,9 @@ impl L {
         });
         if let Some(body) = &self.body {
             log["body"] = body.json();
+        }
+        if !self.attrs.is_empty() {
+            log["attributes"] = attrs_json(&self.attrs);
         }
         log
     }

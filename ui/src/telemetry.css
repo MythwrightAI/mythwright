@@ -39,3 +39,29 @@
 .telemetry-capture-save, .telemetry-read-again { align-self: flex-start; }
 .telemetry-captured-window { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .telemetry-download { white-space: nowrap; }
+/* A table's Telemetry (card 1206, `views/tabletelemetry.tsx`): what one table keeps, in its gear. Each list a line an item,
+   with what changes it at its end; the boxes no wider than what they hold. */
+.table-telemetry { gap: 14px; min-width: 0; }
+.table-telemetry p { margin: 0; }
+.table-telemetry code { padding: 1px 5px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
+.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) li { display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0; }
+.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.table-telemetry-masking { flex: 0 0 auto; width: auto; max-width: 130px; }
+.table-telemetry :is(.table-telemetry-services, .table-telemetry-attribute input) { max-width: 320px; }
+.table-telemetry-keep { max-width: 120px; }
+.table-telemetry-level { max-width: 260px; }
+.table-telemetry-adding { gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+.table-telemetry-adding :is(input, select) { max-width: 320px; }
+.table-telemetry-attribute { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.table-telemetry-attribute input { flex: 1 1 160px; min-width: 0; }
+.table-telemetry-filter, .table-telemetry-save, .table-telemetry-project { align-self: flex-start; }
+.table-telemetry-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+/* The tables that fill from a project's telemetry (card 1206, T7): a line each, opened at its gear's Telemetry. */
+.telemetry-tables-part .telemetry-tables { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-tables-part .telemetry-tables li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.telemetry-tables-part .telemetry-tables li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.telemetry-table-new { align-self: flex-start; }
+.telemetry-new fieldset { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
+.telemetry-new fieldset legend { padding: 0 4px; color: var(--faint); }
+.telemetry-new-filter :is(input, select) { flex: 1 1 110px; min-width: 0; }

@@ -12,6 +12,9 @@
 //! does: a round stopped after its write finds that write said by its step, and one stopped before it finds the
 //! table as it was. So a round taken up after a stop writes nothing twice.
 //!
+//! Where the contract says `[source] where` (card 1206), an item that does not pass is counted in `filtered` and
+//! never shaped; how many is worked out again from the event each time it is asked, so no event says it.
+//!
 //! The items are read from the event the round's run began with, never handed to the step: a step's arguments are
 //! kept with its run, and an event of a thousand items kept twice would be twice the cost of every round.
 
@@ -60,6 +63,8 @@ struct Shaped {
     rows: Vec<Row>,
     left: Vec<Value>,
     refused: u64,
+    /// The items its `[source] where` passed over (card 1206): counted, and no row made of them.
+    filtered: u64,
 }
 
 impl Shaped {
@@ -72,8 +77,9 @@ impl Shaped {
 }
 
 /// Each of `items`, up to [`MOST_ITEMS`], made into a row of `table` as `contract` says: a value that does not fit
-/// left out and said, an item that says no key, or a key an item before it said, left out whole.
-fn shaped(contract: &Contract, table: &Collection, items: &[Value]) -> Shaped {
+/// left out and said, an item that says no key, or a key an item before it said, left out whole. A field kept hashed is
+/// hashed with `key`, the project's (card 1206, T6).
+fn shaped(contract: &Contract, table: &Collection, items: &[Value], hashing: Option<&[u8]>) -> Shaped {
     let key = contract.sync.key.as_str();
     let mut out = Shaped::default();
     let mut seen: HashSet<String> = HashSet::new();
@@ -83,7 +89,11 @@ fn shaped(contract: &Contract, table: &Collection, items: &[Value]) -> Shaped {
             out.leave(n, "", "it is no object of named values");
             continue;
         };
-        let made = contract::shape(contract, item);
+        if !contract::picks(&contract.source, item) {
+            out.filtered += 1;
+            continue;
+        }
+        let made = contract::shape_keyed(contract, item, hashing);
         for one in &made.refused {
             out.leave(n, &one.field, one.why.clone());
         }
@@ -156,13 +166,39 @@ async fn kept(
     }
 }
 
+/// How many of the first [`MOST_ITEMS`] of `items` the `where` of `contract` passes over: worked out again from the
+/// event wherever it is asked, so that no event says it (card 1206, the design's first assumption).
+fn filtered(contract: &Contract, items: &[Value]) -> u64 {
+    let passed_over =
+        |item: &&Value| item.as_object().is_some_and(|item| !contract::picks(&contract.source, item));
+    items.iter().take(MOST_ITEMS).filter(passed_over).count() as u64
+}
+
 /// What the round's write came to, as its event says it.
 fn counted(data: &Value) -> (u64, u64, u64) {
     let count = |name: &str| data[name].as_u64().unwrap_or(0);
     (count("added"), count("changed"), count("refused"))
 }
 
-async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
+/// The key `project`'s telemetry hashes with, where `contract` keeps a field hashed: none where it keeps none, or where
+/// the factory keeps no secrets (each such value then left out, and said).
+async fn key_of(
+    hosting: &hosting::Hosting,
+    project: &str,
+    contract: &Contract,
+) -> Result<Option<Vec<u8>>, ActionError> {
+    if !contract.fields.iter().any(|field| field.change == "hash") {
+        return Ok(None);
+    }
+    let Ok(secrets) = hosting.secrets() else { return Ok(None) };
+    let project = project.to_string();
+    let key = tokio::task::spawn_blocking(move || secrets.telemetry_key(&project))
+        .await
+        .map_err(|_| ActionError::new("the project's key could not be read"))??;
+    Ok(Some(key.into_bytes()))
+}
+
+async fn items(studio: &Studio, hosting: &hosting::Hosting, cx: &ActionCx, args: &Fields) -> ActionResult {
     let project = project_of(cx, args)?;
     let contract: Contract = serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
         .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
@@ -190,10 +226,12 @@ async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
         let (added, changed, refused) = counted(&data);
         return Ok(json!({
             "added": added, "changed": changed, "refused": refused, "over": data["over"], "items": items.len(),
+            "filtered": filtered(&contract, &items),
             "left": data["left"].as_array().cloned().unwrap_or_default(), "diff": data["diff"],
         }));
     }
-    let mut made = shaped(&contract, &table, &items);
+    let key = key_of(hosting, &project, &contract).await?;
+    let mut made = shaped(&contract, &table, &items, key.as_deref());
     let key = contract.sync.key.clone();
     let keys: Vec<String> = made.rows.iter().filter_map(|row| row.key.clone()).collect();
     let had = match key.as_str() {
@@ -236,7 +274,7 @@ async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
     }
     if queue.is_empty() {
         return Ok(json!({
-            "added": 0, "changed": 0, "refused": made.refused, "over": over, "items": items.len(),
+            "added": 0, "changed": 0, "refused": made.refused, "over": over, "items": items.len(), "filtered": made.filtered,
             "left": if private { json!([]) } else { json!(made.left) }, "diff": { "added": [], "changed": [] },
         }));
     }
@@ -298,14 +336,15 @@ async fn items(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
     };
     let (added, changed, refused) = counted(&data);
     Ok(json!({
-        "added": added, "changed": changed, "refused": refused, "over": over, "items": items.len(),
+        "added": added, "changed": changed, "refused": refused, "over": over, "items": items.len(), "filtered": made.filtered,
         "left": if private { json!([]) } else { json!(made.left) },
         "diff": if history { data["diff"].clone() } else { json!({ "added": [], "changed": [] }) },
     }))
 }
 
-pub fn register(registry: &mut Registry, studio: &Studio) {
+pub fn register(registry: &mut Registry, studio: &Studio, hosting: &hosting::Hosting) {
     let held = studio.clone();
+    let hosted = hosting.clone();
     let spec = ActionSpec::new(
         "fill.items",
         "Write the rows an event's list of items comes to, as a pipeline's contract says: each item shaped, those \
@@ -321,10 +360,11 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .output("refused", "how many values or items were left out")
     .output("over", "how many items were past the most one event carries, and refused")
     .output("items", "how many items the event carried")
+    .output("filtered", "how many items the contract's `[source] where` passed over, of which no row is made")
     .output("left", "what was left out, each its item (from 1), field and why (the first hundred)")
     .output("diff", "where the contract keeps history, the rows added with their fields and changed with what each was and is now (the first fifty of each)");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
-        let studio = held.clone();
-        Box::pin(async move { items(&studio, &cx, &args).await })
+        let (studio, hosting) = (held.clone(), hosted.clone());
+        Box::pin(async move { items(&studio, &hosting, &cx, &args).await })
     });
 }

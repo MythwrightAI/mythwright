@@ -3,7 +3,7 @@
 //! encoding), whichever encoding it was sent in.
 //!
 //! **Why what was decoded, and not the bytes that came.** What O8 redacts is what a decoder reads ([`Redacting`] is a
-//! sink in front of the one that makes items), and what it does not read it never sees: a log record's attributes, a
+//! sink in front of the one that makes items), and what it does not read it never sees: a
 //! span's events but its exception's message, its links, a histogram's buckets. The bytes that came hold all of that
 //! unredacted. So what is kept is what [`Capturing`], behind the redaction, was handed, and nothing else: no secret a
 //! project's rules mask is ever on disk, and what is kept is everything a row is made of, so that it is read again, here
@@ -212,6 +212,9 @@ fn log_said(log: &Log) -> Value {
         "traceId": hex(&log.trace),
         "spanId": hex(&log.span),
     });
+    if !log.attrs.is_empty() {
+        said["attributes"] = attrs(&log.attrs);
+    }
     if let Some(body) = &log.body {
         said["body"] = any(body);
     }

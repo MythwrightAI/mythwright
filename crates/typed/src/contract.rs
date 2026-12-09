@@ -24,10 +24,12 @@ use serde_json::{Map, Value};
 
 mod changing;
 pub mod looked;
+pub mod picked;
 mod reading;
 
-pub use changing::{Change, shape, took, waited};
+pub use changing::{Change, shape, shape_keyed, took, waited};
 pub use looked::Looked;
+pub use picked::{Condition, MOST_CONDITIONS, picks};
 pub use reading::{read, read_held};
 
 /// The model, and the table its rows are kept in.
@@ -43,7 +45,7 @@ pub const SOURCES: [&str; 5] = ["event", "file", "url", "sqlite", "package"];
 pub const KINDS: [&str; 8] = ["text", "number", "flag", "date", "list", "choice", "record", "records"];
 /// What a field's value may be changed by, a word or a word and what it
 /// takes after a colon.
-pub const CHANGES: [&str; 10] = [
+pub const CHANGES: [&str; 12] = [
     "trim",
     "duration",
     "waited",
@@ -54,7 +56,11 @@ pub const CHANGES: [&str; 10] = [
     "lines",
     "split:<sep>",
     "date:<format>",
+    "mask",
+    "hash",
 ];
+/// What a column kept masked holds in place of what came (card 1206, T6).
+pub const MASKED: &str = "‹masked›";
 /// The most fields a contract says.
 pub const MOST_FIELDS: usize = 200;
 /// The most items one event of a list of items carries, as the OpenTelemetry routes split a request (card 951): one
@@ -116,6 +122,10 @@ pub struct Source {
     /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub items: String,
+    /// For an event of items: which of them are rows (`[source] where`, card 1206), every condition to hold; all of
+    /// them where it says none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub r#where: Vec<Condition>,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
@@ -343,6 +353,7 @@ pub fn check(contract: &Contract) -> Vec<String> {
     if !["trash", "keep"].contains(&sync.deletes.as_str()) {
         wrong.push(format!("`[sync] deletes` is `trash` or `keep`, and it is `{}`", sync.deletes));
     }
+    wrong.extend(picked::check(contract));
     wrong.extend(looked::check(contract));
     if let Some(keep) = &contract.keep {
         if !(1..=Keep::MOST_DAYS).contains(&keep.days) {
@@ -395,10 +406,17 @@ pub fn check(contract: &Contract) -> Vec<String> {
             "" => wrong.push(format!("{named} says no `kind`: one of {}", KINDS.join(", "))),
             kind => wrong.push(format!("{named} is a `{kind}`, which is none of {}", KINDS.join(", "))),
         }
-        if !field.change.is_empty()
-            && let Err(why) = Change::read(&field.change)
-        {
-            wrong.push(format!("{named}: {why}"));
+        match Change::read(&field.change) {
+            _ if field.change.is_empty() => {}
+            Err(why) => wrong.push(format!("{named}: {why}")),
+            Ok(Change::Mask | Change::Hash) if field.kind != "text" => wrong.push(format!(
+                "{named} is kept masked or hashed, so it is a text: `kind = \"text\"`"
+            )),
+            Ok(Change::Hash) if contract.source.items.is_empty() => wrong.push(format!(
+                "{named} is kept hashed with the project's key, which a pipeline of an event's items has (`[source] \
+                 items`): mask it here (`change = \"mask\"`)"
+            )),
+            Ok(_) => {}
         }
         if field.kind == "choice" {
             wrong.extend(unkept(&named, &field.of));
@@ -457,6 +475,7 @@ pub fn render(contract: &Contract) -> String {
     if !contract.source.items.is_empty() {
         out.push_str(&format!("items = {}\n", quoted(&contract.source.items)));
     }
+    picked::render(&contract.source, &mut out);
     if !contract.source.path.is_empty() {
         out.push_str(&format!("path = {}\n", quoted(&contract.source.path)));
     }

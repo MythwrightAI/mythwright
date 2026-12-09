@@ -19,6 +19,10 @@ pub enum Change {
     Lines,
     Split(String),
     Date(String),
+    /// Kept as [`MASKED`] in this table, whatever came (card 1206, T6).
+    Mask,
+    /// Kept as the keyed hash of what came, with the project's key (card 1206, T6): the same value the same hash.
+    Hash,
 }
 
 impl Change {
@@ -32,6 +36,8 @@ impl Change {
             ("seconds-from-ms", None) => Change::SecondsFromMs,
             ("moment-from-ms", None) => Change::MomentFromMs,
             ("lines", None) => Change::Lines,
+            ("mask", None) => Change::Mask,
+            ("hash", None) => Change::Hash,
             ("first", Some(n)) => match n.trim().parse::<usize>() {
                 Ok(n) if n > 0 => Change::First(n),
                 _ => {
@@ -55,8 +61,8 @@ impl Change {
         })
     }
 
-    /// The value changed, or why it cannot be.
-    fn apply(&self, value: Value) -> Result<Value, String> {
+    /// The value changed, or why it cannot be; a hash with `key`, the project's, where there is one.
+    fn apply(&self, value: Value, key: Option<&[u8]>) -> Result<Value, String> {
         let seconds = |value: &Value| {
             number(value).ok_or_else(|| format!("`{}` is no number of seconds", plain(value)))
         };
@@ -93,6 +99,14 @@ impl Change {
                 ),
             },
             Change::Date(format) => Value::String(day(&plain(&value), format)?),
+            Change::Mask => Value::String(MASKED.into()),
+            Change::Hash => match key {
+                Some(key) => Value::String(received::redact::hashed(key, &plain(&value))),
+                None => {
+                    return Err("it is kept hashed with the project's key, and there is none here to hash it with, so                                 it is left out"
+                        .into());
+                }
+            },
         })
     }
 }
@@ -178,14 +192,20 @@ fn day(text: &str, format: &str) -> Result<String, String> {
 
 /// What `data` (what came, or what the shape blueprint made of it) is made
 /// into by `contract`: each field that says something, as its kind takes
-/// it; one that does not fit left out, with why.
+/// it; one that does not fit left out, with why. A field kept hashed is left
+/// out, said so: [`shape_keyed`] hashes it.
 pub fn shape(contract: &Contract, data: &Map<String, Value>) -> Shaped {
+    shape_keyed(contract, data, None)
+}
+
+/// The same, a field kept hashed hashed with `key`, the project's (card 1206, T6).
+pub fn shape_keyed(contract: &Contract, data: &Map<String, Value>, key: Option<&[u8]>) -> Shaped {
     let mut shaped = Shaped::default();
     for field in &contract.fields {
         let Some(value) = at(data, &field.from).filter(|value| said(value)) else { continue };
         let changed = match Change::read(&field.change) {
             _ if field.change.is_empty() => Ok(value.clone()),
-            Ok(change) => change.apply(value.clone()),
+            Ok(change) => change.apply(value.clone(), key),
             Err(why) => Err(why),
         };
         match changed.and_then(|value| fitted(field, value)) {
@@ -207,17 +227,18 @@ pub fn shape(contract: &Contract, data: &Map<String, Value>) -> Shaped {
     shaped
 }
 
-/// What `from` names in `data`: a name, or `a.b` for one inside another.
-fn at<'a>(data: &'a Map<String, Value>, from: &str) -> Option<&'a Value> {
+/// What `from` names in `data`: a name, or `a.b` for one inside another. A name inside an object may have dots of its
+/// own, as an attribute's key has (`attributes.http.method`, card 1206): at each dot from the left, what is before it is
+/// stepped into and what is after it tried whole first, so `attributes` then `http.method` is found before `attributes`
+/// then `http` then `method`.
+pub(super) fn at<'a>(data: &'a Map<String, Value>, from: &str) -> Option<&'a Value> {
     if let Some(value) = data.get(from) {
         return Some(value);
     }
-    let mut parts = from.split('.');
-    let mut value = data.get(parts.next()?)?;
-    for part in parts {
-        value = value.get(part)?;
-    }
-    Some(value)
+    from.match_indices('.').find_map(|(dot, _)| match data.get(&from[..dot]) {
+        Some(Value::Object(inside)) => at(inside, &from[dot + 1..]),
+        _ => None,
+    })
 }
 
 fn said(value: &Value) -> bool {

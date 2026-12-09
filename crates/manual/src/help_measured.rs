@@ -103,7 +103,10 @@ never to a page.
 What a request may be: 4 MiB as sent and as it inflates (413 past it); at
 most 4 MiB of items written, the first item past it ending the request and the
 rest counted as rejected in the answer's partial success. A log less severe
-than the project's level (`warn` unless said) is left out.
+than the least any of the project's logs tables asks (each its `where` of
+`severity` `at_least`, or where it says none the project's own level, `warn`
+unless said) is left out, and never under the project's own level where it
+says one: `GET` says it as `floor`. `\"level\": null` lets the project's own go.
 
 What a project's signals may write, each on its own: 256 KiB a minute, holding
 4 MiB; 8 MiB a minute received, holding 8 MiB; and 60 events a minute, holding
@@ -115,7 +118,9 @@ did not write: so one request that writes its whole 4 MiB leaves its signal
 refused for some 16 minutes at the default rate. Its events are counted once
 said. The buckets are kept in memory: a daemon started again starts them full.
 
-The rates and the level are the project's setting, read by whoever may read
+The rates, the level and how many tables may fill from each signal
+(`tables_per_signal`, 5 unless said, 1 to 50: each is a pipeline of its own and
+a round of every event) are the project's setting, read by whoever may read
 the project and set by whoever may change it, said as `otlp.set`:
 
   {cli} api GET /api/otlp/shop

@@ -1507,7 +1507,7 @@ part of itself; that one is not run alone.
 - `telemetrypanel.mjs` (card 951 O5, card 1100, card 1191, card 1194, card 1196): no Telemetry in Shop's Pipelines page's head, and the
   table's New never offering it (off, on, off again); its gear's Settings listing Telemetry, Off, under Project
   settings, which opens with its switch labelled Telemetry, off, and no Switch on nor Withdraw button, saying what
-  switching on makes; the switch turned on showing the key once with Copy, the three addresses
+  switching on makes (the tables Spans, Metrics and Logs, each filled by a pipeline of its own, card 1206); the switch turned on showing the key once with Copy, the three addresses
   at the factory as the page reached it and the lines an exporter is given, while Spans, Metrics and Logs come as rows
   of the table beside; Done leaving only that a key is out; loaded again, no key in the page, the gear of Spans' row
   opening its details with its contract and Telemetry in Settings, which brings the panel at Telemetry as the drawer
@@ -1533,6 +1533,20 @@ part of itself; that one is not run alone.
   page; Emails turned off, only `user.id` kept and hashed, saved and said so by the daemon; the next log keeping its
   email and masking the secret, Logs' line following as its row is laid; loaded again as saved; at 1280 wide light and
   390 dark, nothing over anything else nor sideways (`redactionpanel-*-<width>-<scheme>.png`).
+- `tabletelemetry.mjs` (card 1206, T2, T3, T7): Shop's telemetry on and two spans sent, one a failed checkout; Spans'
+  gear listing Telemetry, `Spans · all · 7 days`, whose part says it fills from Spans at `/api/otlp/shop`, every item,
+  its columns name first, 7 days and 86,400 rounds a day at most; a filter added (status is error) and saved holding
+  from the next batch (of two spans only the failed one a row) and the line then saying 1 filter; the part at 390 wide,
+  dark; New table from telemetry, from New table in the side panel, making Checkout errors (storefront, route starts
+  with /checkout, 30 days), opened at its gear's Telemetry, a second filter saved there, and of three spans only the
+  failed checkout a row of it; the attribute keys of the next batch offered, customer.tier and customer.email added as
+  columns, the email kept Hashed, and the next span's tier a column and its email a hash, no email anywhere in the rows;
+  the project's Telemetry at 390 wide listing each table that fills from it with what it keeps (`Checkout errors Spans ·
+  3 filters · 30 days`), saying that what each table keeps is set in its gear, Tables a signal and that the least severe
+  any logs table asks is what comes in; at the most tables a signal may have (2), New table from
+  telemetry saying so with Make it closed, and open again for Logs; each laid out with nothing over anything else nor
+  sideways. With `BEFORE=1` it pictures Spans' gear alone, with no Telemetry in it
+  (`tabletelemetry-<before|after>-*-<width>-<scheme>.png`).
 - `capturedpanel.mjs` (card 1120, O6): Shop's telemetry on; a log sent before capture is on not kept, Telemetry in its
   Settings saying under Captured exports Nothing kept, capture off, and that what is kept carries what an application
   sent; switched on for 3 days and saved, said so by the daemon; the next log kept, the part saying how much and since

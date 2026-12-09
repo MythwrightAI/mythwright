@@ -11,6 +11,8 @@ const setting = (project: string) => `/otlp/${encodeURIComponent(project)}`;
 export const readTelemetry = (project: string) => call<Telemetry>('GET', at(project));
 export const switchTelemetry = (project: string, on: boolean) => call<Telemetry>('PUT', at(project), { on });
 export const readSetting = (project: string) => call<{ setting: Setting }>('GET', setting(project)).then((said) => said.setting);
+// The whole of it: the setting, and the least severe log kept as it comes, as the project's logs tables ask (card 1206).
+export const readSettingWhole = (project: string) => call<{ setting: Setting; floor?: string }>('GET', setting(project));
 export const keepSetting = (project: string, changed: Partial<Setting>) => call<{ setting: Setting }>('PUT', setting(project), changed).then((said) => said.setting);
 // A project's service keys (card 1121): made, the key answered once; withdrawn alone.
 export const makeServiceKey = (project: string, service: string) => call<ServiceKeyMade>('POST', `${at(project)}/keys`, { service });

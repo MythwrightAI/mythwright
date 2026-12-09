@@ -204,7 +204,7 @@ try {
   // An environment to keep the key in, made before telemetry is on (card 1183).
   await cli('project', 'environment', 'shop', 'prod', 'add');
   let part = await telemetry(desk);
-  expect('what switching on makes said', (await part.innerText()).includes('Switching it on sets the three pipelines'));
+  expect('what switching on makes said', (await part.innerText()).includes('Switching it on makes the tables Spans, Metrics and Logs, each filled by a pipeline of its own'));
   // That info logs are left out unless the level is lowered, said before it is on and once it is (card 1183).
   const levels = 'Logs are kept from warn up: trace, debug and info logs are left out as they come and never kept.';
   expect('the logs the level leaves out said while it is off', (await part.innerText()).includes(levels));
@@ -256,7 +256,7 @@ try {
 
   // ── A span sent where it says, with the key, is a row of Spans ────────
   expect('a span sent with the key taken', (await send(traces, token, 'GET /items')) === 200);
-  await part.locator('.telemetry-tables').getByRole('button', { name: 'Spans', exact: true }).click();
+  await part.locator('.telemetry-tables').getByRole('button', { name: 'Open Spans', exact: true }).click();
   await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().waitFor();
   // A span is called by its name, the first column, never by its Error (card 1183).
   const heads = (await desk.locator('.view:not([hidden]) table.grid thead th').allInnerTexts()).map((head) => head.trim()).filter(Boolean);

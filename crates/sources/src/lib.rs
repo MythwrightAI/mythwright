@@ -29,15 +29,17 @@ pub use door::{BLUEPRINT, Connects, Deciding, Decision, reads_whole};
 
 /// Says what this crate emits, and the actions smart connect decides: a
 /// file kept in sync as it changes is followed through `watch`, and a
-/// round due before the daemon `began` was due while it was stopped.
+/// round due before the daemon `began` was due while it was stopped. What
+/// `hosting` keeps of a project's secrets is the key a column of items kept
+/// hashed is hashed with (card 1206, T6).
 pub fn register(
     registry: &mut runner::Registry,
     studio: &studio::Studio,
-    (watch, began): (&hosting::Watch, i64),
+    (hosting, began): (&hosting::Hosting, i64),
 ) {
     registry.emits(events::events());
     actions::register(registry, studio);
     sync::register(registry, studio);
-    items::register(registry, studio);
-    timed::register(registry, studio, (watch, began));
+    items::register(registry, studio, hosting);
+    timed::register(registry, studio, (hosting.watch(), began));
 }

@@ -108,6 +108,7 @@ fn source(value: &toml::Value, wrong: &mut Vec<String>) -> Source {
             "kind" => source.kind = words(value, "[source] kind", wrong),
             "topic" => source.topic = words(value, "[source] topic", wrong),
             "items" => source.items = words(value, "[source] items", wrong),
+            "where" => source.r#where = super::picked::read(value, wrong),
             "path" => source.path = words(value, "[source] path", wrong),
             "format" => source.format = words(value, "[source] format", wrong),
             "encoding" => source.encoding = words(value, "[source] encoding", wrong),
@@ -117,7 +118,7 @@ fn source(value: &toml::Value, wrong: &mut Vec<String>) -> Source {
                 _ => wrong.push("`[source] header` is true or false".into()),
             },
             other => wrong.push(format!(
-                "`[source] {other}` is no part of a source, which says kind, topic, items, path, format, \
+                "`[source] {other}` is no part of a source, which says kind, topic, items, where, path, format, \
                  encoding, separator and header"
             )),
         }

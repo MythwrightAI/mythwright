@@ -51,15 +51,23 @@ async fn rounds(
     Ok(Json(door(&app).rounds(&at.0.0, &at.0.1, after, limit, &who, &|run| app.told_of(&who, run)).await?))
 }
 
-/// `{ "contract": "<TOML>" }`: the pipeline, and what its table was given (`said`).
+/// `{ "contract": "<TOML>" }`, or the contract as its pipeline is shown (`{ "contract": { "name": … } }`, what a
+/// table's Telemetry sends, card 1206), written as its TOML: the pipeline, and what its table was given (`said`).
 async fn set(
     State(app): State<App>,
     Auth(who): Auth,
     at: Path<String>,
     body: Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let text = body.get("contract").and_then(Value::as_str).unwrap_or_default();
-    let (pipeline, said) = door(&app).set_told(&at, text, &who).await?;
+    let text = match body.get("contract") {
+        Some(Value::Object(_)) => {
+            let contract: typed::contract::Contract = serde_json::from_value(body["contract"].clone())
+                .map_err(|error| kernel::Error::invalid(format!("`contract` is no contract: {error}")))?;
+            typed::contract::render(&contract)
+        }
+        said => said.and_then(Value::as_str).unwrap_or_default().to_string(),
+    };
+    let (pipeline, said) = door(&app).set_told(&at, &text, &who).await?;
     Ok(Json(json!({ "pipeline": pipeline, "said": said })))
 }
 

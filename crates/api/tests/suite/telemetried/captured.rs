@@ -109,7 +109,15 @@ async fn what_a_project_receives_is_captured_only_once_it_switches_capture_on_an
         .collect();
     let many: Vec<(u8, &str)> =
         names.iter().enumerate().map(|(nth, name)| (nth as u8 + 10, name.as_str())).collect();
-    round(&rig, &token, "traces", &super::spans(&many)).await;
+    // Each item carries its attributes (card 1206), so two hundred are two events, each a round.
+    let mut written = rig.follow_after(rig.mark(), "project.fill.items");
+    assert_eq!(super::sent(&rig, &token, "traces", &super::spans(&many)).await, StatusCode::OK);
+    crate::soon("both rounds of the two hundred to be written", async {
+        while rows(&rig, "spans").await.len() < 2 + 200 {
+            written.next().await.unwrap();
+        }
+    })
+    .await;
     assert_eq!(held(&rig).await["bytes"], bytes, "not captured past the day's bytes");
     assert_eq!(rows(&rig, "spans").await.len(), 2 + 200, "and received as ever");
     let (status, refused) = rig

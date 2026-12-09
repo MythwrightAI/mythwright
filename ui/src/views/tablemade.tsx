@@ -12,7 +12,7 @@
 // where the project runs under environments, which one is asked, as for
 // anything applied for it.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { namesOf } from '../envsheld.ts';
 import { outlineFold, projectFold } from '../folds.ts';
@@ -22,6 +22,9 @@ import { collections, me, openTab } from '../store.ts';
 import { applied, tableNamed } from '../tablemade.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { drawnOf, mayArrange, unfolded } from './outline.tsx';
+import type { Telemetry } from '../telemetry.ts';
+import { readTelemetry } from '../telemetrycalls.ts';
+import { NewTelemetryTable } from './telemetrynew.tsx';
 import type { Drawn } from './outline.tsx';
 
 /** Whether whoever reads the page may make a table from the side panel: write the project, and apply what makes it. */
@@ -39,6 +42,10 @@ export function NewTable({ drawn, into, where, onClose }: { drawn: Drawn; into: 
   const [environment, setEnvironment] = useState('');
   const [wrong, setWrong] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Where the project's telemetry is on, a table may be filled from it instead (card 1206, T3).
+  const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
+  const [fromTelemetry, setFromTelemetry] = useState(false);
+  useEffect(() => void readTelemetry(project.id).then(setTelemetry, () => setTelemetry(null)), [project.id]);
   const input = useFocus<HTMLInputElement>();
   const names = (collections.value[project.id] ?? []).map((one) => one.name);
   const named = tableNamed(typed, names, project.name);
@@ -71,6 +78,12 @@ export function NewTable({ drawn, into, where, onClose }: { drawn: Drawn; into: 
       : 'wrong' in named
         ? named.wrong
         : `Blueprints, scripts and its address know it as ${named.name}; more columns are added from its head.`;
+  const placed = async (name: string) => {
+    if (!into) return unfolded(projectFold(project.id));
+    await changeOutline(project.id, { op: 'put', node: `table:${name}`, into }, drawnOf(project).listed);
+    unfolded(projectFold(project.id), outlineFold(project.id, into));
+  };
+  if (fromTelemetry && telemetry) return <NewTelemetryTable project={project.id} called={project.name} said={telemetry} made={placed} onClose={onClose} />;
   return (
     <Modal onClose={onClose}>
       <h2>New table in {where}</h2>
@@ -102,6 +115,14 @@ export function NewTable({ drawn, into, where, onClose }: { drawn: Drawn; into: 
               ))}
             </select>
           </label>
+        )}
+        {telemetry?.on && (
+          <p class="faint table-made-telemetry" style="margin:0;font-size:calc(12px * var(--size))">
+            Or keep what an application sends:{' '}
+            <button type="button" class="ghost link table-made-from-telemetry" onClick={() => setFromTelemetry(true)}>
+              New table from telemetry…
+            </button>
+          </p>
         )}
         {wrong && (
           <p role="alert" class="kept-wrong">
