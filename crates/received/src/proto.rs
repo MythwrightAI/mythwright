@@ -339,6 +339,7 @@ fn log(bytes: &[u8]) -> Result<Log, Refused> {
             2 => log.severity = enumerated(field, "severityNumber")?,
             3 => log.severity_text = field.text("severityText")?,
             5 => log.body = Some(any(field.bytes("body")?, 1)?),
+            6 => log.attrs.push(key_value(field.bytes("attributes")?, 1)?),
             9 => log.trace = field.bytes("traceId")?.to_vec(),
             10 => log.span = field.bytes("spanId")?.to_vec(),
             _ => {}

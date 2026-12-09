@@ -266,3 +266,39 @@ async fn a_table_people_write_by_hand_is_not_filled_from_telemetry() {
         "{refused}"
     );
 }
+
+#[tokio::test]
+async fn an_attribute_is_a_column_by_its_key_and_what_the_redaction_masked_is_never_its_value() {
+    let (rig, token) = shop(Rig::new().await).await;
+    let contract = CHECKOUT.replace(
+        "[[fields]]\nfrom = \"error\"",
+        "[[fields]]\nfrom = \"attributes.customer.tier\"\nto = \"tier\"\nkind = \"text\"\n\n[[fields]]\nfrom = \
+         \"attributes.http.method\"\nto = \"method\"\nkind = \"text\"\n\n[[fields]]\nfrom = \
+         \"attributes.customer.email\"\nto = \"customer\"\nkind = \"text\"\n\n[[fields]]\nfrom = \"error\"",
+    );
+    let (status, made) = set(&rig, &contract).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let attrs = [("customer.tier", "gold"), ("http.method", "POST"), ("customer.email", "ada@example.com")];
+    round(
+        &rig,
+        &token,
+        "traces",
+        &traces("storefront", vec![span(1, "POST /checkout", "/checkout", true, &attrs)]),
+    )
+    .await;
+    let kept = rows(&rig, "checkout-errors").await;
+    assert_eq!(
+        (&kept[0]["tier"], &kept[0]["method"], &kept[0]["customer"]),
+        (&json!("gold"), &json!("POST"), &json!("‹email›")),
+        "{kept:?}"
+    );
+    assert!(!serde_json::to_string(&kept).unwrap().contains("ada@example.com"));
+    // Which keys came is kept as the signal's last request is, for a table's Telemetry to offer: keys, never values.
+    let last = rig.read("/api/otlp/shop").await;
+    assert_eq!(
+        last["redacted"]["spans"]["keys"],
+        json!(["customer.email", "customer.tier", "http.method", "http.route"]),
+        "{last}"
+    );
+    assert!(!last.to_string().contains("ada@example.com"));
+}

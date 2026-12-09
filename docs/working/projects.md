@@ -672,6 +672,18 @@ environment holds.
   `tables_per_signal`. `PUT /api/fills/<project>` takes the contract as its pipeline is shown
   (an object) as well as its TOML, and writes it as TOML (`typed::contract::render`), which
   is what a table's gear sends. The API suite's `telemetried/tabled.rs`.
+- **Attributes as columns** (card 1206, T4): every item carries its attributes as an object,
+  `attributes` (`received::items`, at most `MOST_ATTRIBUTES` 64 keys, each key and text cut to
+  `most_text`, a value that is no text, number or flag in its written form; past them counted
+  as `cut`), after the redaction as every text is, so a masked value is never a column's. A log
+  record's attributes are read now (`attributes` = 6; redacted and captured as a span's are). A
+  point keeps `attrs`, its attributes written as one text, beside the object, so a contract
+  reading it reads the same. A contract's `from` (and a `where`'s `field`) reads a key with dots
+  inside an object: at each dot from the left what is before it is stepped into and what is
+  after it tried whole first (`typed::contract` `at`), so `attributes.http.method` is found.
+  Each signal's last request keeps the keys that came (`received::keys_of`, keys only), which
+  `GET /api/otlp/<project>` says as `redacted.<signal>.keys` and a table's Telemetry offers as
+  columns. Items are larger by their attributes, so fewer fit an event of 64 KiB.
 - **A table's Telemetry and New table from telemetry in the client** (card 1206, T2, T3, T7):
   a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
   (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel

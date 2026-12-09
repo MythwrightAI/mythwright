@@ -152,6 +152,8 @@ where = [
 
 ### 2.5 Attributes as columns
 
+- *As built (T4):* the object is `attributes` on all three signals, since a metric point's `attrs` stays its written
+  text under its name (§4); so the example's columns read `attributes.customer.tier`.
 - New: a span and a log carry their attributes as an object, `attrs`, held to a number of keys and their lengths as
   every text is (`items.rs:1-13`), after redaction (0021). A metric point's `attrs` becomes an object too, its written
   text kept beside it for what reads it now.

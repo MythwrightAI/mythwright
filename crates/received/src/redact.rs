@@ -430,6 +430,7 @@ impl Sink for Redacting<'_> {
         if let Some(body) = log.body.as_mut() {
             self.redaction.any(body);
         }
+        self.redaction.attrs(&mut log.attrs);
         self.inner.log(log);
     }
 }

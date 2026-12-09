@@ -207,17 +207,18 @@ pub fn shape(contract: &Contract, data: &Map<String, Value>) -> Shaped {
     shaped
 }
 
-/// What `from` names in `data`: a name, or `a.b` for one inside another.
+/// What `from` names in `data`: a name, or `a.b` for one inside another. A name inside an object may have dots of its
+/// own, as an attribute's key has (`attributes.http.method`, card 1206): at each dot from the left, what is before it is
+/// stepped into and what is after it tried whole first, so `attributes` then `http.method` is found before `attributes`
+/// then `http` then `method`.
 pub(super) fn at<'a>(data: &'a Map<String, Value>, from: &str) -> Option<&'a Value> {
     if let Some(value) = data.get(from) {
         return Some(value);
     }
-    let mut parts = from.split('.');
-    let mut value = data.get(parts.next()?)?;
-    for part in parts {
-        value = value.get(part)?;
-    }
-    Some(value)
+    from.match_indices('.').find_map(|(dot, _)| match data.get(&from[..dot]) {
+        Some(Value::Object(inside)) => at(inside, &from[dot + 1..]),
+        _ => None,
+    })
 }
 
 fn said(value: &Value) -> bool {

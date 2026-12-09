@@ -14,7 +14,7 @@ import type { Fill } from '../fills.ts';
 import { covers } from '../holds.ts';
 import { attempt, me } from '../store.ts';
 import type { Telemetry, TelemetryTable } from '../telemetry.ts';
-import { readSetting, readTelemetry } from '../telemetrycalls.ts';
+import { readTelemetry } from '../telemetrycalls.ts';
 import {
   ATTRIBUTES,
   columnOf,
@@ -79,6 +79,8 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
   const [fill, setFill] = useState<Fill | null>(null);
   const [draft, setDraft] = useState<TelemetryContract | null>(null);
   const [events, setEvents] = useState(60);
+  // The attribute keys the last request of each signal carried, offered as columns: keys, never values.
+  const [keys, setKeys] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -91,7 +93,13 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
       },
       () => setFill(null),
     );
-    void readSetting(project).then((setting) => setEvents(setting.events_per_minute), () => {});
+    void call<{ setting: { events_per_minute: number }; redacted: Record<string, { keys?: string[] } | null> }>('GET', `/otlp/${encodeURIComponent(project)}`).then(
+      (said) => {
+        setEvents(said.setting.events_per_minute);
+        setKeys(Object.fromEntries(Object.entries(said.redacted ?? {}).map(([signal, last]) => [signal, last?.keys ?? []])));
+      },
+      () => {},
+    );
   }, [at, project]);
   useEffect(read, [read]);
   useEvents(['record.updated', 'otlp.set'], (event) => event.data?.project === project && read(), [read, project], read);
@@ -133,7 +141,7 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
       <ServicesLine contract={now} may={may} onChange={change} />
       <FiltersLine contract={now} may={may} onChange={change} />
       {signal === 'logs' && <LevelLine contract={now} may={may} onChange={change} />}
-      <ColumnsLine contract={now} may={may} onChange={change} onWrong={setWrong} />
+      <ColumnsLine contract={now} may={may} onChange={change} onWrong={setWrong} seen={signal ? (keys[signal] ?? []) : []} />
       <KeepLine contract={now} may={may} onChange={change} />
       <Field label="Costs">
         <p class="table-telemetry-costs">
@@ -278,8 +286,10 @@ function LevelLine({ contract, may, onChange }: LineProps) {
 }
 
 /** Its columns, each with what it is read from and whether it is kept masked or hashed; an attribute added by its key. */
-function ColumnsLine({ contract, may, onChange, onWrong }: LineProps & { onWrong: (wrong: string | null) => void }) {
+function ColumnsLine({ contract, may, onChange, onWrong, seen }: LineProps & { onWrong: (wrong: string | null) => void; seen: string[] }) {
   const [key, setKey] = useState('');
+  const kept = new Set(contract.fields.map((one) => one.from));
+  const offered = seen.filter((one) => !kept.has(`${ATTRIBUTES}.${one}`));
   const key_ = contract.sync.key;
   const attribute = () => {
     const named = key.trim();
@@ -321,12 +331,18 @@ function ColumnsLine({ contract, may, onChange, onWrong }: LineProps & { onWrong
       </ul>
       {may && (
         <div class="row table-telemetry-attribute">
-          <input name="attribute" aria-label="Attribute" placeholder="customer.tier" value={key} onInput={(event) => setKey(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && attribute()} />
-          <button type="button" class="ghost" disabled={key.trim() === ''} onClick={attribute}>
+          <input name="attribute" aria-label="Attribute" placeholder="customer.tier" list="table-telemetry-keys" value={key} onInput={(event) => setKey(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && attribute()} />
+          <button type="button" class="ghost table-telemetry-attribute-add" disabled={key.trim() === ''} onClick={attribute}>
             + Attribute
           </button>
+          <datalist id="table-telemetry-keys">
+            {offered.map((one) => (
+              <option key={one} value={one} />
+            ))}
+          </datalist>
         </div>
       )}
+      {may && offered.length > 0 && <span class="faint table-telemetry-seen">Came in the last batch: {offered.join(', ')}</span>}
       <span class="faint">An attribute is kept as the project's redaction left it: what it masks is never a column's value. Masked or hashed here, a column is hidden further in this table alone.</span>
     </Field>
   );

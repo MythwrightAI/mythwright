@@ -179,3 +179,32 @@ fn a_where_that_cannot_be_is_refused_a_sentence_each() {
         "{wrong:?}"
     );
 }
+
+#[test]
+fn a_from_names_an_attribute_whose_key_has_dots_inside_the_object_it_is_in() {
+    let contract = read(&CHECKOUT.replace(
+        "[[fields]]\nfrom = \"id\"",
+        "[[fields]]\nfrom = \"attributes.http.method\"\nto = \"method\"\nkind = \"text\"\n\n[[fields]]\nfrom = \
+         \"attributes.customer.tier\"\nto = \"tier\"\nkind = \"text\"\n\n[[fields]]\nfrom = \"id\"",
+    ))
+    .unwrap();
+    let span = item(json!({
+        "id": "a",
+        "attributes": { "http.method": "GET", "customer.tier": "gold", "customer": { "tier": "never this" } },
+    }));
+    let shaped = contract::shape(&contract, &span);
+    // The key whole inside `attributes` first; then each dot a step in.
+    assert_eq!(
+        (&shaped.fields["method"], &shaped.fields["tier"]),
+        (&json!("GET"), &json!("gold")),
+        "{shaped:?}"
+    );
+    let nested = item(json!({ "id": "a", "attributes": { "customer": { "tier": "silver" } } }));
+    assert_eq!(contract::shape(&contract, &nested).fields["tier"], json!("silver"));
+    // A name with a dot at the top is read whole, as before.
+    let top = item(json!({ "id": "a", "attributes.http.method": "PUT" }));
+    assert_eq!(contract::shape(&contract, &top).fields["method"], json!("PUT"));
+    // And a filter goes by the same names.
+    let filtered = with_where(r#"{ field = "attributes.http.method", is = "GET" }"#).unwrap();
+    assert!(contract::picks(&filtered.source, &span));
+}

@@ -358,6 +358,8 @@ async fn written(
     if let Some(refusal) = servicekeys::refused_as(&sayer.who, (project, signal, topic), &batch.items) {
         return (refused(StatusCode::FORBIDDEN, said, &refusal), (0, 0));
     }
+    // Which attributes came, by their keys alone, for a table's Telemetry to offer as columns (card 1206).
+    let keys = received::keys_of(&batch.items);
     let mut events =
         way::split(project, std::mem::take(&mut batch.items), typed::contract::MOST_ITEMS, &mut batch.left);
     // The first part says what was redacted, by rule, as it says what was left out.
@@ -373,7 +375,8 @@ async fn written(
         let topic = topic.to_string();
         // When the key last sent something kept, for the project's Telemetry to say, in the same write.
         let (used, now) = (sayer.who.key.clone(), journal.now_ms());
-        let (last, of) = (json!({ "at": now, "counts": counts }), format!("{project}/{}", signal.word()));
+        let (last, of) =
+            (json!({ "at": now, "counts": counts, "keys": keys }), format!("{project}/{}", signal.word()));
         let kept = journal
             .write(move |writing| {
                 for data in events {
