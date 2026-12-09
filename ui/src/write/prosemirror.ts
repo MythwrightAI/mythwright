@@ -24,6 +24,7 @@ import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
+import { placeAtCaret } from './atcaret.ts';
 import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
 import type { Drawing } from './drawn.ts';
@@ -31,7 +32,7 @@ import { pagesAmong } from './livened.ts';
 import { subPagesHeld } from './subpaged.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
-import { parsed, schema } from './markdown.ts';
+import { baseOf, heldApart, parsed, schema } from './markdown.ts';
 import { keptDoc } from './kept.ts';
 import { pressedStays } from './pressed.ts';
 import { linksClicked } from './clicked.ts';
@@ -195,10 +196,8 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         return item;
       }),
     );
-    const at = view.coordsAtPos(now!.from);
-    const within = host.getBoundingClientRect();
-    box.style.left = `${at.left - within.left}px`;
-    box.style.top = `${at.bottom - within.top + host.scrollTop + 6}px`;
+    // Under the line where it fits, over it where it does not, never past the window's foot (card 1216).
+    placeAtCaret(box, host, view.coordsAtPos(now!.from));
     mark(true);
   };
 
@@ -297,16 +296,18 @@ export interface Writer {
   confirm(taken: number): void;
   /** Steps of others the room took after its version: false where they do not go onto what it has. */
   receive(steps: unknown[]): boolean;
-  /** Set to the room's text at `version`, with nothing unsent: joined afresh. */
-  restart(markdown: string, version: number): void;
+  /** Set to the room's text at `version` (the document it is, where the room was handed one: `baseOf`), with nothing unsent: joined afresh. */
+  restart(markdown: string, version: number, doc?: unknown): void;
   /** The version of the room it is at. */
   version(): number;
   /** How many of its own steps are not yet taken. */
   unsent(): number;
   /** What it says at the version it has, as the room has it there (its own steps not yet taken undone), written back as it is saved; nothing where that cannot be worked out. */
   confirmedText(): string | null;
-  /** Carried on in a room joined afresh at `version` whose text is `markdown`, made from what it said as it was saved. */
-  carryOn(markdown: string, version: number): void;
+  /** The document at the version it has, as JSON, where what it is saved as (`confirmedText`) would be read as another: what the room hands a page that joins (`heldApart`, card 1209). */
+  confirmedApart(): Record<string, unknown> | null;
+  /** Carried on in a room joined afresh at `version` whose text is `markdown` (the document `doc`, where the room has one), made from what it said as it was saved. */
+  carryOn(markdown: string, version: number, doc?: unknown): void;
   /** The version what it shows will be at once its own steps are taken: what places in it are said at. */
   shownAt(): number;
   /** Others' cursors and selections, drawn in their colours. */
@@ -345,6 +346,8 @@ export function createWriter(options: {
   drawing?: Drawing;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Written with others, the document the room's text is, where it was handed one (`baseOf`): what it goes from. */
+  liveDoc?: unknown;
   /** Where its blocks of code may be run: the page it is, and what draws each block's Run (`ran.ts`). */
   running?: Running;
   /** Shown and not written in: what it says cannot be changed here, and it takes no keyboard. */
@@ -360,7 +363,7 @@ export function createWriter(options: {
   const view = new EditorView(options.parent, {
     editable: () => !options.readOnly,
     state: EditorState.create({
-      doc: parsed(body),
+      doc: options.live !== undefined ? baseOf(body, options.liveDoc) : parsed(body),
       plugins: [
         // First, so that Ctrl and / is its own and anything typed puts the handle away.
         blockHandle(options.parent, options.handing),
@@ -560,8 +563,8 @@ export function createWriter(options: {
         return false;
       }
     },
-    restart: (markdown, version) => {
-      const next = parsed(splitHead(markdown).body);
+    restart: (markdown, version, roomDoc) => {
+      const next = baseOf(splitHead(markdown).body, roomDoc);
       keeping = keptDoc(splitHead(markdown).body);
       // Only what differs is replaced, so that the cursor stays where it was in what did not change.
       const { doc } = view.state;
@@ -585,9 +588,13 @@ export function createWriter(options: {
       const doc = confirmedDoc(view.state);
       return doc ? head + keeping.written(doc) : null;
     },
-    carryOn: (markdown, version) => {
+    confirmedApart: () => {
+      const doc = confirmedDoc(view.state);
+      return doc ? heldApart(doc, keeping.written(doc)) : null;
+    },
+    carryOn: (markdown, version, roomDoc) => {
       keeping = keptDoc(splitHead(markdown).body);
-      view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version));
+      view.dispatch(carriedOn(view.state, baseOf(splitHead(markdown).body, roomDoc), version));
     },
     cursors: (all) => view.dispatch(showCursors(view.state, all)),
   };

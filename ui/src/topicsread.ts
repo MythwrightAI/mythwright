@@ -39,6 +39,8 @@ export interface Version {
   room: string;
   version: number;
   text?: string;
+  /** The document itself at `version`, where the text it is saved as is read as another (card 1209): what a page that joins goes from. */
+  doc?: Record<string, unknown>;
 }
 
 /** A document of a topic written by several at once, as the daemon holds it: the text its steps go from (at version `based`), the steps since, and the version they come to. */
@@ -47,6 +49,8 @@ export interface Joined {
   room: string;
   base: string;
   based: number;
+  /** The document `base` is, where the page that saved it said its text is read as another: what the page goes from (card 1209). */
+  doc?: Record<string, unknown> | null;
   version: number;
   steps: { version: number; step: unknown; client: string }[];
 }

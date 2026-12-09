@@ -30,3 +30,27 @@ export function carriedTo(shown: string[], name: string, to: number): string[] {
   const at = Math.max(0, Math.min(rest.length, to));
   return [...rest.slice(0, at), name, ...rest.slice(at)];
 }
+
+/** How far the pointer goes, held on a grip, before its line is carried: nearer, it is a press, and moves nothing (card 1211). */
+export const CARRIED_PAST = 4;
+
+/** A box's top and bottom on the screen. */
+export interface Span {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Where a line stands on the screen, from its own box and its parts': a property's line draws nothing of its own (it
+ * is its name and its value, each a cell of its list's grid), and its own box is nothing at the top of the window. Read
+ * so, every line was above the pointer, and a line pressed went to the bottom before it was carried (card 1211).
+ */
+export function spanOf(own: Span, parts: readonly Span[]): Span {
+  if (own.bottom > own.top) return own;
+  const drawn = parts.filter((part) => part.bottom > part.top);
+  if (drawn.length === 0) return own;
+  return { top: Math.min(...drawn.map((part) => part.top)), bottom: Math.max(...drawn.map((part) => part.bottom)) };
+}
+
+/** The place among the other lines (`others`, top to bottom) a line carried to `y` is put at: after each whose middle is above it. */
+export const placeAt = (others: readonly Span[], y: number): number => others.filter((line) => (line.top + line.bottom) / 2 < y).length;

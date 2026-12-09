@@ -664,7 +664,17 @@ member views. Channels themselves are in `docs/working/channels.md`.
   as the room's text, the text saved had a page that joined do those steps
   again, and save what came of it; `chosentogether.mjs`). Waiting for the
   steps to be taken first would not serve a room that takes none till it is
-  saved, nor a page that is leaving. The steps up to a save are kept a while (`KEPT_BEHIND`), so that a page still
+  saved, nor a page that is leaving. Where what a save writes would be read
+  back as another document than the one the page has at that version
+  (Markdown has no way to write lists one after another, which it reads as
+  one list, nor an empty line in an item or at the end), the save says that
+  document beside it (`live.doc`, `heldApart` in `write/markdown.ts`), the
+  room hands it to a page that joins (`doc`), and the page goes from it, not
+  from the text (`baseOf`; card 1209: from the text alone, a page opened
+  after Enter twice in a to-do list and `[] ` typed there held one list
+  where the others held three, and words typed at the start of an item went
+  in four places earlier, in the item before; `togetherlines.mjs`). The
+  steps up to a save are kept a while (`KEPT_BEHIND`), so that a page still
   behind the save is handed what it has not seen as any page behind is,
   and is not told to join afresh (card 1005: told so, a page put the saved
   text back over what it had typed, and its next save took the words out of

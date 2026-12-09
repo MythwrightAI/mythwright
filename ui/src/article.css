@@ -38,6 +38,9 @@
 .linked-open { min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; text-align: left; }
 .linked-open > .truncate { min-width: 0; }
 .linked-row .topic-details-list { margin: 0; }
+/* Where its properties have grips, room for them inside its box, its head moved over with its lines (card 1210): at
+   10px a grip stood on the box's edge. */
+.linked-row:has(.carry-grip) { padding-left: 24px; }
 /* Its properties folded away, the head alone over the page (card 1137); kept so for whatever link is opened next. */
 .linked-fold { flex: none; margin-left: auto; height: calc(22px * var(--tall)); padding: 0 6px; color: var(--dim); font-size: calc(12px * var(--size)); }
 .linked-several p { margin: 0; }
