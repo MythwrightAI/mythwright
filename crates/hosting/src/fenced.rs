@@ -389,9 +389,15 @@ pub(crate) fn read(script: &str) -> Result<Vec<OsString>, String> {
 
 /// The command a health check written for a shell is run by: the system's
 /// shell, behind `walled` where the service has a wall, inheriting there
-/// nothing but what every program behind one does.
+/// nothing but what every program behind one does, and with none nothing
+/// but what every program started with none does ([`crate::proc::clean`]).
 pub(crate) fn checked(walled: Option<&Held>, script: &str) -> Result<tokio::process::Command, String> {
-    let Some(walled) = walled else { return Ok(crate::script::command(script)?.into()) };
+    let Some(walled) = walled else {
+        // With none, from a clean environment, as the service it checks.
+        let mut command: tokio::process::Command = crate::script::command(script)?.into();
+        crate::proc::clean(&mut command);
+        return Ok(command);
+    };
     let argv = walled.argv(read(script)?);
     let mut command = tokio::process::Command::new(&argv[0]);
     command.args(&argv[1..]);

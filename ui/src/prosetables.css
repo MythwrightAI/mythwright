@@ -28,6 +28,10 @@
 .prose-table .align-center { text-align: center; }
 .prose-table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
 .prose-table td code { white-space: nowrap; }
+/* A word a line could be broken inside, at a hyphen, a dash or a slash (`bigleagues-41`, a link that says one), is held
+   whole (`cellParts` in `prosedrawn.ts`, card 1175): its column is as wide as it, and the long columns wrap instead.
+   What is in it says it on one line too, a card's id drawn as a button among them. */
+.prose-word, .prose-word * { white-space: nowrap; }
 
 /* In a message a table that scrolls across holds its first column, which says what each row is, on the message's own
    ground (`--said-ground`, `style.css`); the shade that says there is more to the left is at that column's edge. */

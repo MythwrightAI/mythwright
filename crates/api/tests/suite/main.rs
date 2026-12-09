@@ -98,6 +98,7 @@ mod cardsnamed;
 mod chained;
 mod checked;
 mod classified;
+mod cleanstart;
 mod client;
 mod clocked;
 mod coderuns;

@@ -137,6 +137,45 @@ pub fn cleared_env(windows: bool, value_of: impl Fn(&str) -> Option<String>) -> 
     BASE_ENV.iter().chain(more).filter_map(|name| Some((*name, value_of(name)?))).collect()
 }
 
+/// What says where a person's own folders are, where they are not where
+/// `HOME` puts them: a program started with no wall finds there the same
+/// settings and caches it would in its user's terminal. Places, never
+/// anything that proves who somebody is.
+const LOCATIONS: &[&str] =
+    &["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR"];
+
+/// What every program the factory starts for somebody with no wall keeps
+/// of the daemon's own environment (card 1182): what any program needs to
+/// run at all ([`cleared_env`], the system's own on Windows), what every
+/// program behind a wall inherits ([`crate::wall::INHERITED`]: where things
+/// are, how text is written, how the network is reached), where its
+/// user's folders are ([`LOCATIONS`]) and where the toolchains are, as a
+/// program behind a wall is told them ([`crate::toolchains::variables`]).
+/// Nothing else: whoever started the daemon may have had a session's token
+/// in their shell, and it is not a service's, a step's or a build's. What
+/// such a program needs beyond this its environment hands it, as a
+/// variable or a secret.
+pub fn clean_env(windows: bool, value_of: impl Fn(&str) -> Option<String>) -> Vec<(&'static str, String)> {
+    let more: &[&str] = if windows { WINDOWS_ENV } else { &[] };
+    let mut names: Vec<&'static str> = Vec::new();
+    let every = BASE_ENV.iter().chain(more).chain(crate::wall::INHERITED).chain(LOCATIONS);
+    for name in every.copied().chain(crate::toolchains::variables()) {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names.into_iter().filter_map(|name| Some((name, value_of(name)?))).collect()
+}
+
+/// Has `command` start from a clean environment ([`clean_env`]): what
+/// starts a program for somebody with no wall calls this, and then says
+/// what the application tells it ([`dress`]) and what its step hands it.
+/// One behind a wall is given the same by [`crate::fenced::Held::dress`].
+pub(crate) fn clean(command: &mut tokio::process::Command) {
+    command.env_clear();
+    command.envs(clean_env(cfg!(windows), |name| std::env::var(name).ok()));
+}
+
 /// The variable in which everything started here is told where the
 /// product's own program is: the daemon is also the command line, and a
 /// behaviour that needs to run it (`"$FACTORY_CLI" store serve ...`) has no
@@ -196,10 +235,12 @@ pub(crate) fn own(args: &[String]) -> std::result::Result<Vec<String>, String> {
     Ok(argv)
 }
 
-/// Gives a command the environment of everything started from here: the
-/// conductor's own without its credentials, where the product's program and
-/// the daemon are, what the factory's profile is called, and then
-/// whatever the behaviour and the step said, which is theirs to say.
+/// Gives a command the environment of everything started from here: what
+/// it was started from ([`clean`], a wall's, or for an agent's program the
+/// conductor's own) without the conductor's credentials, where the
+/// product's program and the daemon are, what the factory's profile is
+/// called, and then whatever the behaviour and the step said, which is
+/// theirs to say.
 pub(crate) fn dress(
     command: &mut tokio::process::Command,
     address: Option<&str>,
@@ -296,7 +337,8 @@ impl Launch {
                 command.env_clear();
                 command.envs(cleared_env(cfg!(windows), |name| std::env::var(name).ok()));
             }
-            None => {}
+            // With none, from a clean one: nothing of the daemon's own.
+            None => clean(&mut command),
         }
         dress(&mut command, self.address.as_deref(), self.profile.as_deref(), &self.env);
         let not_started = |err: std::io::Error| {
