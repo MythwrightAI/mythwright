@@ -10,6 +10,7 @@
 
 use std::path::PathBuf;
 
+use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
@@ -211,6 +212,65 @@ async fn a_council_set_to_what_makes_no_sense_says_so_as_it_is_applied_and_takes
     );
     let applied = council(&rig, json!({ "seats": ["agent:ann"], "mode": "discuss" })).await;
     assert!(applied.to_string().contains("two of its seats at least are agents"), "{applied}");
+    // Who may ask it beside people is each an agent, and none that sits on it.
+    let applied = council(&rig, json!({ "seats": ["agent:ann"], "askers": ["cleo"] })).await;
+    assert!(applied.to_string().contains("each `agent:<name>`; `cleo` is not one"), "{applied}");
+    let applied = council(&rig, json!({ "seats": ["agent:ann"], "askers": ["agent:ann"] })).await;
+    assert!(
+        applied.to_string().contains("`agent:ann` sits on the council, so it cannot also ask it"),
+        "{applied}"
+    );
+}
+
+/// Says `body` in `channel` as the agent `name`, with the credential its program asks the factory with: the message's id.
+async fn say_as(rig: &Rig, name: &str, channel: &str, body: &str) -> String {
+    let token = std::fs::read_to_string(rig.dir.join(format!("data/slots/{name}/token"))).unwrap();
+    let path = format!("/api/channels/{channel}/messages");
+    let (status, said) =
+        rig.call(Method::POST, &path, Some(token.trim()), Some(json!({ "body": body }))).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    said["id"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn an_agent_a_council_lists_among_its_askers_is_heard_as_a_person_is_and_one_it_does_not_list_is_not() {
+    let approves: &[&str] = &["read", "say", "Fine.", "say", "DECISION: approve"];
+    let rig = rig("api-sat-askers", &[("ann", approves)]).await;
+    let (_, channel) = shop(&rig, &["ann"]).await;
+    // Two agents of the project that may say things in its channel, neither on the council.
+    for name in ["cleo", "dan"] {
+        let agent = json!({ "name": name, "adapter": "builtin", "project": "shop", "channel": "shop", "scopes": ["channels"] });
+        rig.send("/api/agents", agent).await;
+    }
+    let applied = council(&rig, json!({ "seats": ["agent:ann"], "askers": ["agent:cleo"] })).await;
+    assert!(applied["instance"].is_string(), "{applied}");
+
+    // Dan is not among its askers and is not heard; Cleo is, and a session is held in the thread of what she said.
+    let after = rig.mark();
+    say_as(&rig, "dan", &channel, "@review look at shop-12, Dan asks").await;
+    let root = say_as(&rig, "cleo", &channel, "@review look at shop-12").await;
+    let came = ended(&rig, after).await;
+    assert_eq!(
+        came["key"],
+        json!(format!("council-review-{root}")),
+        "the first session ended is Cleo's: {came}"
+    );
+    assert_eq!(came["outputs"]["came"], "passed", "{came}");
+    let said = thread(&rig, &channel, &root).await;
+    assert!(said.last().unwrap().starts_with("council:review: Approved: 1 of 1"), "{said:?}");
+
+    // Its row names her as who asked, and it is the one row: Dan asked nothing.
+    let sessions = rows_of(&rig, "review-councils").await;
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    assert_eq!(
+        (sessions[0]["asked_by"].as_str(), sessions[0]["thread"].as_str()),
+        (Some("agent:cleo"), Some(root.as_str()))
+    );
+    // Nobody took either message up but the council: its seat was asked once, and the askers not at all.
+    assert_eq!(
+        (turns_of(&rig, "ann").await, turns_of(&rig, "cleo").await, turns_of(&rig, "dan").await),
+        (1, 0, 0)
+    );
 }
 
 #[tokio::test]

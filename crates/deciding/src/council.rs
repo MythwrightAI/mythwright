@@ -7,7 +7,7 @@ use behaviour::ValueType as T;
 use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
-pub use blocks::council::{Came, MODES, OUTCOMES, SEAT_KINDS, Seat, counted, read, seated};
+pub use blocks::council::{Came, MODES, OUTCOMES, SEAT_KINDS, Seat, asking, counted, listed, read, seated};
 
 use crate::add;
 use crate::tally::{NO, YES};
@@ -87,7 +87,9 @@ pub fn register(registry: &mut Registry) {
         .arg("mode", T::String, "`independent` (the usual) or `discuss`")
         .arg("outcome", T::String, "`verdict` (the usual), `score` or `summary`")
         .arg("needed", T::Int, "of a verdict: how many have to approve")
+        .arg("askers", T::List, "who may ask it beside people, each `agent:<name>` with no seat on it")
         .output("seats", "each seat as `kind` and `who`, in the order said")
+        .output("askers", "each agent that may ask it beside people, as `agent:<name>`")
         .idempotent(),
         |_, args| async move {
             let word = |key: &str, otherwise: &str| {
@@ -97,19 +99,14 @@ pub fn register(registry: &mut Registry) {
                     .unwrap_or(otherwise)
                     .to_string()
             };
-            let said: Vec<String> = args
-                .get("seats")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .map(|seat| seat.as_str().unwrap_or_default().to_string())
-                .collect();
+            let said = listed(args.get("seats"));
             let needed = args.get("needed").and_then(Value::as_i64).unwrap_or(0);
             let seats = seated(&said, (&word("mode", "independent"), &word("outcome", "verdict")), needed)
                 .map_err(ActionError::new)?;
+            let askers = asking(&listed(args.get("askers")), &seats).map_err(ActionError::new)?;
             let seats: Vec<Value> =
                 seats.iter().map(|(kind, who)| json!({ "kind": kind, "who": who })).collect();
-            Ok(json!({ "seats": seats }))
+            Ok(json!({ "seats": seats, "askers": askers }))
         },
     );
 }
