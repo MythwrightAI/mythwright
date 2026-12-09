@@ -97,6 +97,26 @@ test('a column of more values than there are colours gives the first their own a
   assert.deepEqual(few.names, ['a', 'b', '(none)'], 'declared first, none chosen left out, what says nothing last');
 });
 
+test('a value of words keeps its colour however its rows come, the declared first and the rest in the order of their words', () => {
+  const column = (texts: string[], order?: string[]): Column => ({ name: 'Service', texts, values: texts.map(() => null), numeric: false, unit: '', ...(order ? { order } : {}) });
+  // The same rows read newest first, one way and the other (card 1198): each value the same place, so the same colour.
+  const one = tonesOf(column(['web', 'api', 'web', 'api']));
+  const other = tonesOf(column(['api', 'web', 'api', 'web']));
+  assert.deepEqual(one.names, ['api', 'web']);
+  assert.deepEqual(other.names, ['api', 'web']);
+  assert.deepEqual([one.of(0), one.of(1)], [1, 0]);
+  assert.deepEqual([other.of(0), other.of(1)], [0, 1]);
+  // Numbers in words by their value, case alike, and what says nothing last, however they come.
+  assert.deepEqual(tonesOf(column(['t10', '', 't9', 'T1', 't2'])).names, ['T1', 't2', 't9', 't10', '(none)']);
+  assert.deepEqual(tonesOf(column(['b', 'B', 'a'])).names, tonesOf(column(['a', 'B', 'b'])).names, 'words alike but for their case in one order either way');
+  // A choice's options in the order it declares them, a value it does not declare after them in the order of its words.
+  assert.deepEqual(tonesOf(column(['zeta', 'beta', 'stray', 'alpha', 'other'], ['zeta', 'alpha', 'beta'])).names, ['zeta', 'alpha', 'beta', 'other', 'stray']);
+  // Past the colours, those first in order are named, whichever came first.
+  const many = ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+  assert.deepEqual(tonesOf(column(many)).names, ['a', 'b', 'c', 'd', 'e', 'f', 'Other']);
+  assert.deepEqual(tonesOf(column([...many].reverse())).names, tonesOf(column(many)).names);
+});
+
 test('a chart view that says nothing is first drawn as points of a number over its date, coloured by its first choice', () => {
   const columns = chartColumns(FIELDS, ROWS, null);
   assert.deepEqual(chartGuess(columns), { kind: 'scatter', x: 'Date', series: ['Seconds'], log: false, count: false, colour: 'Kind' });
