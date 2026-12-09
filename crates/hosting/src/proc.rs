@@ -176,6 +176,21 @@ pub(crate) fn clean(command: &mut tokio::process::Command) {
     command.envs(clean_env(cfg!(windows), |name| std::env::var(name).ok()));
 }
 
+/// The same, and beside it each variable of the daemon's own environment
+/// `declared` names that it has: what a package's program run for its
+/// actions is started from, `declared` being what its manifest says it may
+/// take (card 1188). Whoever starts it then says what the application tells
+/// it and what its step hands it ([`crate::Hosting::dress_handed`]), which
+/// come after and so stand over any of these.
+pub fn clean_keeping(command: &mut tokio::process::Command, declared: &[String]) {
+    clean(command);
+    for name in declared {
+        if let Some(value) = std::env::var_os(name) {
+            command.env(name, value);
+        }
+    }
+}
+
 /// The variable in which everything started here is told where the
 /// product's own program is: the daemon is also the command line, and a
 /// behaviour that needs to run it (`"$FACTORY_CLI" store serve ...`) has no

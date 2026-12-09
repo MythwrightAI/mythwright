@@ -50,14 +50,18 @@ export function useExtensions(): void {
 
 const titleOf = (extension: Extension) => extension.title || extension.name;
 
+/** What its program reads from the environment of whoever runs the daemon, as its manifest declares: said where it is installed and shown, since nothing else of it reaches the program. */
+const reads = (extension: Extension): string =>
+  (extension.variables ?? []).length > 0 ? `It reads from your environment: ${(extension.variables ?? []).join(', ')}.` : '';
+
 async function install(what: { name: string } | { source: string }): Promise<void> {
   const answer = await attempt(() => api.installExtension(what));
   if (!answer) return;
   const added = whole(answer);
   toast(
     added.available
-      ? `${titleOf(added)} is installed. ${added.agent ? 'Agents can run on it now.' : (added.blueprints ?? []).length > 0 ? 'Its blueprints can be applied now.' : 'Blueprints can do its actions now.'}`
-      : `${titleOf(added)} is installed, but its program, ${added.program}, is not on the daemon's device yet. ${added.install}`.trim(),
+      ? `${titleOf(added)} is installed. ${added.agent ? 'Agents can run on it now.' : (added.blueprints ?? []).length > 0 ? 'Its blueprints can be applied now.' : 'Blueprints can do its actions now.'} ${reads(added)}`.trim()
+      : `${titleOf(added)} is installed, but its program, ${added.program}, is not on the daemon's device yet. ${added.install} ${reads(added)}`.trim(),
     !added.available,
   );
   reload();
@@ -212,6 +216,11 @@ export function ExtensionView({ name }: { name: string }) {
             {extension.agent
               ? "What an agent is asked and what it reads go to that program's service, under that account; the application itself sends nothing anywhere."
               : 'What it then does is that program\'s doing, as whoever runs the daemon; the application itself sends nothing anywhere.'}
+          </p>
+        )}
+        {reads(extension) && (
+          <p class="muted">
+            {reads(extension)} Of the rest of the environment the daemon was started in, its program is handed nothing but what any program needs.
           </p>
         )}
         {extension.actions.length > 0 && (

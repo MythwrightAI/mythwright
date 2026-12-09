@@ -53,6 +53,18 @@ started with `push`, so that its lanes send their branches.
 If the repository has more than one remote, `gh` decides which it means;
 `gh repo set-default`, run once in the project's folder, says which.
 
+The program starts from a clean environment, as everything the factory
+starts for a project does: of the environment of whoever runs the daemon it
+is handed what any program needs (the `PATH`, the home and the user's
+folders, the locale) and the variables this package's manifest declares,
+`GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`,
+`GH_HOST` and `GH_CONFIG_DIR`, and nothing else (`mw package list` says
+them). So a sign-in made with `gh auth login` keeps working, since it is
+kept in the program's folder under the home, which is kept; a token
+exported as `GH_TOKEN` in the shell that started the daemon keeps working
+too, since the manifest declares it. A key the factory keeps (`key`,
+below) is handed after them, and the program goes by it.
+
 ## Turning it on
 
 ```sh

@@ -1,9 +1,10 @@
 //! Every place the program starts another program, read from the source,
 //! and what each is held to (card 1182): one started for a project (a
-//! step's command, a service, its health check, a page's block of code)
-//! starts from a clean environment or a wall's, never the daemon's own;
-//! an agent's program keeps the agents' rule; and the rest are the
-//! factory's own, or the person's at their terminal, each said why.
+//! step's command, a service, its health check, a page's block of code, a
+//! package's program for its actions, card 1188) starts from a clean
+//! environment or a wall's, never the daemon's own; an agent's program
+//! keeps the agents' rule; and the rest are the factory's own, or the
+//! person's at their terminal, each said why.
 //!
 //! A place not listed here fails, as does a listed file that starts more
 //! or fewer than it says: something new that starts a program for a
@@ -44,6 +45,13 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         "a service's health check written for a shell",
     ),
     (
+        "crates/extensions/src/performed.rs",
+        1,
+        For::Project(&["hosting::clean_keeping(&mut command, &extension.variables)"]),
+        "a package's own program for its declared actions (card 1188): from a clean environment, with only \
+         the variables its manifest declares beside what the application and its step hand it",
+    ),
+    (
         "crates/ran/src/limited.rs",
         1,
         For::Project(&[".env_clear()"]),
@@ -68,13 +76,6 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         2,
         For::Agent,
         "an agent's turn's program, and asking it its models",
-    ),
-    (
-        "crates/extensions/src/performed.rs",
-        1,
-        For::Agent,
-        "a package's own program for its declared actions, as the person's sign-in to its service, \
-         as an agent's program with no wall is",
     ),
     ("crates/hosting/src/wall.rs", 1, For::Factory, "tries whether a wall can be held"),
     ("crates/ran/src/running.rs", 1, For::Factory, "asks the system the name of its GPU"),

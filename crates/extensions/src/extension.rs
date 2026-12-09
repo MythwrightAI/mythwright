@@ -138,6 +138,9 @@ pub struct Extension {
     /// What the package has to say to someone who does not have the
     /// program: how it is got and made ready.
     pub install: String,
+    /// What its program may take of the environment of whoever runs the
+    /// daemon, run for its actions, beside what any is handed ([`crate::variables`]).
+    pub variables: Vec<String>,
     /// The manifest as written.
     pub source: String,
     /// Whether it brings an agent. One that does not brings actions,
@@ -243,6 +246,7 @@ impl Extension {
             "description",
             "program",
             "install",
+            "variables",
             "agent",
             "actions",
             "blueprints",
@@ -312,6 +316,7 @@ impl Extension {
             check.problem("program", "is needed: it is what the package's actions run");
         }
         let install = check.text("install", top.get("install"), false);
+        let variables = crate::variables::read(&mut check, top.get("variables"));
 
         if !check.problems.is_empty() {
             return Err(check.problems);
@@ -336,6 +341,7 @@ impl Extension {
             description,
             program: agent.program,
             install,
+            variables,
             source: source.to_string(),
             agent: brings_agent,
             actions,

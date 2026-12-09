@@ -700,9 +700,17 @@ session. So whoever could have a command run could be the owner.
   and the secrets it names. A step's `clear_env` is still the almost empty
   one (`cleared_env`). A page's block of code clears its own (`ran`).
   What a program needs beyond that its environment hands it, as a
-  variable or a secret. Agents' programs keep their own rule (`agents.md`),
-  and so does a package's own program for its declared actions, which is
-  the person's sign-in to its service (`extensions::performed`). Every
+  variable or a secret. Agents' programs keep their own rule (`agents.md`).
+  A package's own program for its declared actions (`extensions::performed`,
+  card 1188) starts from the same clean environment, then what the
+  application tells it and what its step hands it (the key the factory
+  keeps), and of the daemon's own environment only the variables its
+  manifest declares (`variables`, read in `extensions::variables`, kept by
+  `hosting::clean_keeping`), said where the package is added and listed: a
+  package somebody else wrote does not receive every secret of whoever
+  installed it. A name the application sets itself, or one that names no
+  variable, is refused as the manifest is read. Its sign-in kept in its own
+  folder under the home still works, since `HOME` is kept. Every
   place the program starts another is listed, with whom it is for, by the
   hosting suite's `spawned.rs`: a new one fails there until it is said;
   the API suite's `cleanstart.rs` plants a variable in the daemon's
