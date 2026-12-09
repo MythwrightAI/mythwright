@@ -116,12 +116,13 @@ Signing in is to one factory. What is kept is which daemon this terminal is
 signed in to, and that is where its commands go until it is told another
 (`--url`, or `--profile NAME` for a factory with a profile)."
         ),
-        "invite" | "join" | "leave" | "external" => format!(
+        "invite" | "join" | "leave" | "external" | "hears" => format!(
             "\
 {cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h]
 {cli} agent join [<invitation>] --url ADDRESS
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
+{cli} agent hears <name> [<kinds>|every]
 {cli} --as <name> [--url ADDRESS] agent connect [--json]
 
 An external agent is one this factory does not start: a program somebody
@@ -199,6 +200,15 @@ the next connect. `--json` prints each line as one object, with `called`
 (its place), `since`, `card` and `settled` beside what `inbox --follow
 --json` prints. Only an external agent connects; a person follows their
 own inbox (`{cli} inbox --follow`).
+
+`agent hears <name> named,given` says which kinds of line of its inbox it
+is delivered: `named`, `message`, `commented`, `told`, `given`,
+`followed`, `following`, or `every` (as it is unless said). It is said by
+whoever may change agents, never by the agent itself, and holds from the
+next line told: `inbox --follow` and `agent connect` asked as it print
+only those kinds, and what waited is only those kinds. Its inbox keeps
+every line, and `inbox` lists every one. With no kinds, it says what the
+agent is delivered now; `agent list` says it where it is not every kind.
 
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a

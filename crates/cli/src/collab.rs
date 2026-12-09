@@ -411,6 +411,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
+        Some("hears") => return crate::external::hears(client, args).await,
         Some("connect") => return commanded::followed::connect(client).await,
         Some("stop") => return crate::stopped::stop(client, args).await,
         Some("turns") => {

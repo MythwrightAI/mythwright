@@ -21,7 +21,7 @@ fn usage() -> String {
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
-         visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A] | visualise <page> --again <visual> [--changes W] | visualise <page> --stop <visual> | visualise <page> --pick [--agent A] | visuals <project> [on|off] [--most N] | \
+         visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A] [--environment E] | visualise <page> --again <visual> [--changes W] [--environment E] | visualise <page> --stop <visual> | visualise <page> --pick [--agent A] [--environment E] | visuals <project> [on|off] [--most N] | \
          unvisualise <page> <visual>",
         brand::CLI
     )
@@ -223,7 +223,8 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
         Some("cover") => cover(client, args, named()?).await?,
         Some("visualise") if args.has("pick") => {
             let path = format!("/api/pages/{}/visuals/pick", encode(named()?));
-            let picked = client.post(&path, json!({ "agent": args.value("agent").unwrap_or("") })).await?;
+            let asked = json!({ "agent": args.value("agent").unwrap_or(""), "environment": args.value("environment") });
+            let picked = client.post(&path, asked).await?;
             show(client, &picked, || {
                 format!(
                     "its writer is asked for {} passages at most, and a visual is made of each it names",
@@ -272,15 +273,19 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
         Some("visualise") => {
             let path = format!("/api/pages/{}/visuals", encode(named()?));
             let asked = match args.value("again") {
-                Some(again) => {
-                    json!({ "again": again, "asked": args.value("changes").unwrap_or(""), "agent": args.value("agent").unwrap_or("") })
-                }
+                Some(again) => json!({
+                    "again": again,
+                    "asked": args.value("changes").unwrap_or(""),
+                    "agent": args.value("agent").unwrap_or(""),
+                    "environment": args.value("environment"),
+                }),
                 None => json!({
                     "kind": if args.has("simulation") { "simulation" } else { "passage" },
                     "passage": args.rest(3),
                     "heading": args.value("heading").unwrap_or(""),
                     "agent": args.value("agent").unwrap_or(""),
                     "asked": args.value("changes").unwrap_or(""),
+                    "environment": args.value("environment"),
                 }),
             };
             let made = client.post(&path, asked).await?;

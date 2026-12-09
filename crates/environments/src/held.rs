@@ -365,6 +365,25 @@ pub fn chosen(
     }
 }
 
+/// What something asked of a project as a matter of course (a page's
+/// visual: `topics::visuals`) runs under, where whoever asks need not say:
+/// the environment `asked` names (none said where it is empty); else none
+/// for a project with none, and its one for a project with one, there being
+/// nothing to choose. Refused, naming them ([`must_choose`]), only where the
+/// project has several and none is named, which only whoever asks can
+/// choose. What is applied and how it is held is the runner's as ever: what
+/// is chosen here is said as the apply's environment.
+pub fn taken(project: &str, names: &[String], asked: Option<&str>) -> Result<Option<String>, String> {
+    if let Some(asked) = asked.filter(|asked| !asked.is_empty()) {
+        return Ok(Some(asked.to_string()));
+    }
+    match names {
+        [] => Ok(None),
+        [one] => Ok(Some(one.clone())),
+        _ => Err(must_choose(project, names)),
+    }
+}
+
 /// What is said of an apply that would make an instance of `project`,
 /// which has the environments `names`, and names none of them.
 pub fn must_choose(project: &str, names: &[String]) -> String {

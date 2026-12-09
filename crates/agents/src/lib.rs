@@ -36,6 +36,7 @@ pub mod connected;
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
 pub use slotted::copy;
+pub use slotted::hears;
 mod council;
 pub mod councilled;
 mod credential;

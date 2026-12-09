@@ -3,7 +3,7 @@
 //! which secret a name it writes is, and what is said of an apply that
 //! names none or another.
 
-use environments::held::{Chosen, Held, Sought, chosen, must_choose, not_another};
+use environments::held::{Chosen, Held, Sought, chosen, must_choose, not_another, taken};
 use environments::project::Environment;
 use kernel::ErrorKind;
 use kernel::Principal;
@@ -96,6 +96,20 @@ fn an_apply_that_names_none_or_another_is_told_what_there_is() {
             .starts_with("`deploy` runs under prod, and this asks for stage")
     );
     assert!(not_another("deploy", "", "stage").starts_with("`deploy` runs under no environment"));
+}
+
+#[test]
+fn what_is_asked_as_a_matter_of_course_runs_under_the_one_named_else_the_only_one_else_is_refused_naming_them()
+ {
+    let names = |all: &[&str]| all.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    assert_eq!(taken("shop", &names(&[]), None), Ok(None));
+    assert_eq!(taken("shop", &names(&["dev"]), None), Ok(Some("dev".into())));
+    assert_eq!(taken("shop", &names(&["dev"]), Some("")), Ok(Some("dev".into())), "empty is unsaid");
+    assert_eq!(taken("shop", &names(&["dev", "prod"]), Some("prod")), Ok(Some("prod".into())));
+    assert_eq!(
+        taken("shop", &names(&["dev", "prod"]), None),
+        Err(must_choose("shop", &names(&["dev", "prod"])))
+    );
 }
 
 #[test]

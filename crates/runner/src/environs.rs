@@ -27,6 +27,33 @@ impl Engine {
         kept::of(&self.keeper_of(project).await.inner.own, project).await
     }
 
+    /// What something asked of `project` as a matter of course runs under
+    /// (`environments::held::taken`): the one `asked` names, else none or
+    /// its only one; refused, naming them, where it has several and names
+    /// none. One named that the project does not have, or for what is of no
+    /// project, is refused here, before anything is kept of what asks.
+    pub async fn environment_taken(
+        &self,
+        project: Option<&str>,
+        asked: Option<&str>,
+    ) -> Result<Option<String>> {
+        let asked = asked.filter(|asked| !asked.is_empty());
+        let Some(project) = project else {
+            return match asked {
+                None => Ok(None),
+                Some(asked) => Err(kernel::Error::invalid(format!(
+                    "`{asked}` would be an environment of a project's, and this is of no project: name none"
+                ))),
+            };
+        };
+        let names: Vec<String> =
+            self.environments_of(project).await?.into_iter().map(|one| one.name).collect();
+        if let Some(asked) = asked.filter(|asked| !names.iter().any(|name| name == asked)) {
+            return Err(missing(project, asked));
+        }
+        environments::held::taken(project, &names, asked).map_err(kernel::Error::invalid)
+    }
+
     /// `project`'s environment called `name`, where it has one.
     pub async fn environment_of(&self, project: &str, name: &str) -> Result<Option<Environment>> {
         kept::one(&self.keeper_of(project).await.inner.own, project, name).await

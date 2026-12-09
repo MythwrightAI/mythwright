@@ -44,6 +44,7 @@ mod folders;
 mod followed;
 mod formed;
 mod guarded;
+mod hearing;
 mod histories;
 mod inbox;
 mod inhand;
@@ -110,6 +111,7 @@ mod updated;
 mod usage;
 mod variables;
 mod visualised;
+mod visualunder;
 mod wrapped;
 mod written;
 

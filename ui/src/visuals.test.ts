@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { costSaid, lineIn, lineOf, marksOf, ofSection, ofWords, pagesOfSection, sectionOf, standing, visualsOf } from './visuals.ts';
+import { costSaid, lineIn, lineOf, marksOf, ofSection, ofWords, pagesOfSection, sectionOf, standing, underOf, visualsOf } from './visuals.ts';
 import type { Visual } from './visuals.ts';
 
 const on = { quote: 'moves every point', before: 'A matrix ' };
@@ -64,4 +64,15 @@ test('a visual of a page of no project names the attachment its page keeps it as
   assert.equal(loose!.attached, 'ratt_1');
   assert.equal(loose!.project, '');
   assert.equal(visuals[0]!.attached, '', 'a file of a project is no attachment');
+});
+
+test('a visual is asked under the environment chosen only where its project has several, and asks first where none is', () => {
+  assert.deepEqual(underOf([], undefined), {});
+  assert.deepEqual(underOf(['dev'], undefined), {}, 'the daemon takes the only one');
+  assert.equal(underOf(['dev', 'prod'], undefined), null);
+  assert.equal(underOf(['dev', 'prod'], 'staging'), null, 'one no longer there is chosen again');
+  assert.deepEqual(underOf(['dev', 'prod'], 'prod'), { environment: 'prod' });
+  const note = visualsOf([{ id: 'v4', kind: 'pick', heading: 'Visuals picked as a page is written', status: 'failed', why: 'No visuals were picked.' }]);
+  assert.equal(note[0]?.kind, 'pick');
+  assert.equal(lineOf(note[0]!), 'Visuals picked as a page is written');
 });
