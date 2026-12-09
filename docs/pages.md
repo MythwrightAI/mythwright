@@ -262,9 +262,13 @@ ever fetched from anywhere. Each change is a line of the page's history.
 
 ## Its page
 
-A page opens as a page of its own, and its address is its title
+A page opens as a page of its own, and its address is the words of its
+title and its number (`/page/why-the-build-is-slow-3`), wherever it is in
+its wiki. The number alone says which page it is: a link shared before the
+page was renamed or moved still opens it, and the address bar then says its
+address as it is now. An address of before, by its title
 (`/page/Why the build is slow`, or `/page/Handbook/Deploying` for a page
-under a wiki, as the address bar says it). At its head
+under a wiki) or by its id, still opens it. At its head
 are its title and, where it has a status, how it stands (open, answered,
 closed or standing). At the right of its head, after Follow and the
 others, the gear opens its **drawer**, which holds the rest of it, a tab

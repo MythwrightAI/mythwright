@@ -31,6 +31,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { pageWords } from '../src/pageaddress.ts';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -311,7 +312,8 @@ try {
   expect('the link mark named for what it does', (await mark.getAttribute('aria-label')) === 'Copy link to Rolling back');
   await mark.click();
   const copied = await reader.evaluate(() => navigator.clipboard.readText());
-  expect(`its address copied, got ${copied}`, copied === at('Handbook', '#s/rolling-back'));
+  // The page by its title's words and its number, the heading after it.
+  expect(`its address copied, got ${copied}`, copied === `${url}/page/${pageWords(handbook, 'Handbook')}#s/rolling-back`);
   await hashIs(reader, '#s/rolling-back', 'the link mark pressed');
   await reader.screenshot({ path: `${out}/contents-03-link${looked}.png` });
   // What was typed at a section, read there.

@@ -75,7 +75,14 @@ async fn each_type_of_address_resolves_to_the_page_that_opens_it() {
     let instance =
         rig.read("/api/processes?project=shop").await["instances"][0]["id"].as_str().unwrap().to_string();
     let cases = [
-        (format!("page:{page}"), "page", Some("shop"), "Palette", format!("/page/{page}")),
+        // A page by its title's words and its number, as the client's bar says it.
+        (
+            format!("page:{page}"),
+            "page",
+            Some("shop"),
+            "Palette",
+            format!("/page/palette-{}", page.trim_start_matches("@-topics-")),
+        ),
         ("table:shop/notes".to_string(), "table", Some("shop"), "notes", "/shop/notes".to_string()),
         (
             "record:shop/notes/shop-notes-1".to_string(),

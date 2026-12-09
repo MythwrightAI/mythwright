@@ -28,6 +28,7 @@ mod members;
 mod merged;
 mod opens;
 mod outline;
+mod pageaddress;
 mod pagesettings;
 mod parts;
 mod partsread;

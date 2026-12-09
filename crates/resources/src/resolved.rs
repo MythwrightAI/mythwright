@@ -140,7 +140,10 @@ async fn named(handles: &Handles, address: &Address, by: &Principal) -> Result<O
             }
             let title = record.data.get("title").and_then(Value::as_str).unwrap_or(&record.id).to_string();
             let group = record.data.get("project").and_then(Value::as_str).filter(|one| !one.is_empty());
-            made(group, title, format!("/page/{}", part(&record.id)))
+            // By its title's words and its number, as the client's bar says it (`kernel::topics::address`).
+            let words =
+                kernel::topics::address::words(&record.id, &title).unwrap_or_else(|| record.id.clone());
+            made(group, title, format!("/page/{}", part(&words)))
         }
         Address::Table { group, name } => {
             let table = studio.collections.get(group, name).await?;

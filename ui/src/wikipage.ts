@@ -1,18 +1,19 @@
 // A page of a wiki as its own page has it: which
-// page an address means among the topics the page read, how a page's
-// address says it, and where it is drawn as being. Plain values, so that
+// page an address means among the topics the page read, and where it is
+// drawn as being. Plain values, so that
 // its cases can read it; the tree itself is `wikis.ts`.
 //
-// An address is `/topic/<wiki>/<page>`, by their titles: its wiki's and its
-// own, never the pages between, so that a page moved within its wiki keeps
-// its address. A wiki is `/topic/<wiki>`. A title that is not the one page
-// of its wiki called so is said by its id, and a wiki's title another wiki
-// has by the wiki's id. Every address there was still opens: `/topic/<title>`
-// is the one page of any wiki called so, and `/topic/<id>` its page.
+// An address is `/page/<words>-<number>` (`pageaddress.ts`): the words of
+// a page's title and its number, which alone says which page it is, so that
+// one renamed, or moved to another wiki, is still found by a link to it.
+// Every address there was still opens: `/page/<wiki>/<page>`, the page of
+// that wiki called so; `/page/<title>`, the one page of any wiki called so;
+// and `/page/<id>` its page.
 
 import { isTopicId, titleKey } from './topicpage.ts';
 import type { TopicLine } from './topicpage.ts';
-import { besideOf, pathOf, readTree, subtreeOf } from './wikis.ts';
+import { besideOf, readTree, subtreeOf } from './wikis.ts';
+import { pageNumberIn } from './pageaddress.ts';
 import type { Tree } from './wikis.ts';
 
 /** A page as what it is under and how it stands says it: its id and title. */
@@ -35,50 +36,26 @@ export function treeOfLines(lines: readonly TopicLine[]): Tree {
 
 const called = (line: TopicLine, key: string) => titleKey(line.title) === key;
 
-/**
- * How a page's address says it (`addressOf` in `tab.ts`): its title, and
- * its wiki's where it is under one, each only where it says which it is;
- * nothing where it is said by its id.
- */
-export function addressNames(every: readonly TopicLine[], id: string): { title?: string; wiki?: string } {
-  // A library's page is said by its id, and takes no title from a wiki called the same (`namedIn`).
-  const lines = every.filter((one) => one.kind === undefined);
-  const line = lines.find((one) => one.id === id);
-  if (!line) return {};
-  const tree = treeOfLines(lines);
-  const path = pathOf(tree, id);
-  const key = titleKey(line.title);
-  if (path.length <= 1) return lines.filter((one) => called(one, key)).length === 1 ? { title: line.title } : {};
-  const wiki = lines.find((one) => one.id === path[0])!;
-  const inWiki = subtreeOf(tree, wiki.id).filter((page) =>
-    called(
-      lines.find((one) => one.id === page)!,
-      key,
-    ),
-  );
-  if (inWiki.length !== 1) return {};
-  const wikis = besideOf(tree, null).filter((top) =>
-    called(
-      lines.find((one) => one.id === top.id)!,
-      titleKey(wiki.title),
-    ),
-  );
-  return { title: line.title, wiki: wikis.length === 1 ? wiki.title : wiki.id };
-}
-
 /** What an address names: the page, the pages it could be, or nothing. */
 export type Found = { found: TopicLine } | { several: TopicLine[] } | null;
 
 const ofThese = (these: TopicLine[]): Found => (these.length === 1 ? { found: these[0]! } : these.length > 1 ? { several: these } : null);
 
 /**
- * The page `name` names, in the wiki `wiki` names where it says one: the
- * page of that wiki called so, whatever its capitals; failing that, the one
- * page of any wiki called so; where several are, which they are. An id is
- * that page, wherever it is.
+ * The page `name` names, in the wiki `wiki` names where it says one. An id
+ * is that page, wherever it is; words written as a page's address is
+ * (`release-notes-12`, `12`) are the page of that number, whatever its
+ * title now, where there is one. Failing those, the page of that wiki called
+ * so, whatever its capitals; failing that, the one page of any wiki called
+ * so; where several are, which they are. So the number wins over a title
+ * that ends in one: an address of before that named a page `release-12` by
+ * its title opens page 12 where there is a page 12, and that page where not.
  */
 export function namedIn(every: readonly TopicLine[], wiki: string | null, name: string): Found {
   if (isTopicId(name)) return ofThese(every.filter((line) => line.id === name));
+  const number = pageNumberIn(name);
+  const numbered = number === null ? null : ofThese(every.filter((line) => line.id === `@-topics-${number}`));
+  if (numbered) return numbered;
   // A library's page is named by its file's address, never by its title (`shelf.ts`).
   const lines = every.filter((line) => line.kind === undefined);
   const key = titleKey(name);

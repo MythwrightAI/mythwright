@@ -4,6 +4,7 @@
 // were lately opened, which are pinned) can be tested without one.
 
 import { isSlug } from './contents.ts';
+import { pageNumberOf, pageWords } from './pageaddress.ts';
 import { isSettingsSection } from './settingsparts.ts';
 
 export type Tab =
@@ -108,9 +109,10 @@ export type Tab =
   /**
    * A forum's topic, a page of a wiki, by its id
    * (`@-topics-3`), which says nothing: `title` is what it was called as
-   * it was opened and `wiki` what its wiki was called, where it is under
-   * one, said in its address (`/page/<wiki>/<title>`, `/page/<title>`
-   * for a wiki), and no part of what the tab is known by.
+   * it was opened, said in its address with its number
+   * (`/page/<title's words>-3`), and `wiki` what its wiki was called, said
+   * only by an address of before, until it is found; no part of what the
+   * tab is known by.
    */
   | { kind: 'topic'; id: string; title?: string; wiki?: string }
   /**
@@ -491,11 +493,15 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'run':
     case 'inbox':
       return `/${tab.kind}/${part(tab.id)}`;
-    case 'topic':
-      // By its wiki's title and its own, each whole in one part of the path whatever it holds: never the pages between,
-      // so that a page moved within its wiki keeps its address. Said by its id where it has no title to be said by.
+    case 'topic': {
+      // By its title's words and its number (`/page/release-notes-12`, `pageaddress.ts`), whatever wiki it is under and
+      // wherever in it: the number alone says which page it is, so one renamed or moved is still found by a link to it.
+      const words = pageWords(tab.id, tab.title);
+      if (words !== null) return `/page/${encodeURIComponent(words)}`;
+      // One not yet found among the pages read keeps the address it was opened by: by its title, its wiki's before it.
       if (tab.title && tab.wiki) return `/page/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
       return `/page/${encodeURIComponent(tab.title ?? tab.id)}`;
+    }
     case 'channel':
       return `/channels/${part(tab.id)}`;
     case 'extension':
@@ -570,9 +576,10 @@ function shownOf(tab: Tab, shown: Shown): string {
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
  * id after the `#`. Of what is no project's: `run/<id>`, `instance/<id>`,
- * `inbox/<line>`, `page/<wiki>` and `page/<wiki>/<page>` (a wiki
- * and a page of one, by their titles whole, a `/` in one written `%2F`;
- * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
+ * `inbox/<line>`, `page/<words>-<number>` (a page, a wiki's or one under
+ * it, by its title's words and its number, which alone says which: its
+ * number alone where its title has no letters; `page/<title>`,
+ * `page/<wiki>/<title>` and `page/<id>` still open it), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
  * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`; Activity
  * and Measurements narrowed to a project with `?project=<id>`), with
@@ -736,11 +743,13 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     // A page's address, and what it was before topics were called pages, which a bookmark or a link may still say.
     case 'page':
     case 'topic': {
-      // By its title, or its id, and its wiki's before it where it is under one: which page that is, is the page's to
-      // find among the topics it read (`address.ts`).
+      // By its title's words and its number (`/page/release-notes-12`), as a page is said now; by its title, or its id,
+      // and its wiki's before it where it is under one, as it was said before. Which page the words are, is the page's to
+      // find among the topics it read (`address.ts`, `namedIn`): by the number first where they end in one.
       if (!second || rest.length > 1) return null;
       const page = rest[0];
-      return named(page ? { kind: 'topic', id: page, title: page, wiki: second } : { kind: 'topic', id: second, title: second });
+      if (page) return named({ kind: 'topic', id: page, title: page, wiki: second });
+      return named(pageNumberOf(second) === null ? { kind: 'topic', id: second, title: second } : { kind: 'topic', id: second });
     }
     case 'channels':
       return second && !more ? named({ kind: 'channel', id: second }) : null;

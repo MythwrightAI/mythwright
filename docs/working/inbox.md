@@ -21,8 +21,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `mw page` (`mw topic` is gone, no alias), `mw help page`, the guide
   `docs/pages.md` (`guides/pages.md`), `/api/pages…` (answers `{ "pages" }`,
   `{ "page", "replies", "path", "pages" }`, a save `{ "page" }`), the client's
-  address `/page/<wiki>/<page>` (`page` is a word no project may take; an
-  address `/topic/…` of before still opens). The code keeps `topic` as it keeps
+  address `/page/<title's words>-<number>` (`page` is a word no project may
+  take; `/page/<wiki>/<page>`, `/page/<title>` and an address `/topic/…` of
+  before still open: card 1236). The code keeps `topic` as it keeps
   `behaviour` behind "blueprint": the crate `topics`, the table `topics` and so
   the ids `@-topics-12`, the model `topic`, the events `topic.*`, the tab kind
   `topic`, a link `[words](topic:<id>)`, the fold and store keys, `std/topics`.
@@ -115,7 +116,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `project.created` (a project given back). Under its project's line its short name is `library`'s. What said a
   project already stays as it was: a library's tab (`Shop docs`), a search's hit (`Shop · docs`), what is followed
   (`docs of Shop`), the graph's drawer. A file's tab says its project where it is pointed at (`tabTip`). A library's
-  title is nobody's address: `addressNames` reads the pages of wikis alone, as `namedIn` does. Move to… of a wiki's page
+  title is nobody's address: `namedIn` reads the pages of wikis alone. Move to… of a wiki's page
   offers no library's page, which the daemon refuses. `projectdocs.mjs` checks it.
 - A library of a project in the Trash is no wiki while it is there: its table is kept and its folder
   cannot be read, so `Topics::libraries` passes it over, and it is as it was once the project is given
@@ -517,12 +518,23 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A topic is a tab (`{ kind: 'topic', id }`, `views/topicpage.tsx`,
   `views/replies.tsx`, over `ui/src/topicpage.ts`, `ui/src/replies.ts`; not
   `topic.tsx`/`topic.ts`/`topic.css`, which are a channel's description). Its
-  address is `/topic/<wiki>/<page>` (each title whole, so a move within its
-  wiki keeps it) and `/topic/<wiki>` for a wiki; ambiguous titles fall back to
-  ids (`addressNames` in `ui/src/wikipage.ts`). Addresses resolve among the
-  topics read (`namedIn`: in its wiki first, then any page of that title), so
-  older `/topic/<title>` and `/topic/<id>` still open; several matches are
-  listed as links. Topics are kept in Recents (`lately.ts`).
+  address is `/page/<words>-<number>` (card 1236, as Notion says a page): its
+  title's words, small, letters of any script kept, cut at about 60 where a word
+  ends, and its number (`n` of `@-topics-n`), or `/page/<number>` for a title of
+  no letters (`ui/src/pageaddress.ts`, the daemon's `kernel::topics::address`,
+  held together by `ui/src/pageaddresscases.json`). A wiki's page has the same
+  flat form: its wiki is no part of it, so a move, or a rename, keeps the number
+  and so the page. Addresses resolve among the topics read (`namedIn`): an id is
+  its page; words written as a page's are (`pageNumberIn`) are the page of their
+  number where there is one, whatever they say; else the page of that wiki of
+  that title, then any page of that title. So an older `/page/<wiki>/<page>`,
+  `/page/<title>`, `/topic/…` and `/page/<id>` still open, and the number wins
+  over a title of before that is written as a page's words (`release-12` opens
+  page 12 where there is one). Several matches are listed as links. Once found,
+  the bar says the address as it is now (`topicAsNamed`, `follow`, with
+  `replaceState`, no step of the history), and so does Copy link. A project's
+  published site places its pages by its own slugs (`design::topical`), apart
+  from this. Topics are kept in Recents (`lately.ts`).
 - A topic's page is an article or a thread, decided from the topic alone
   with nothing stored (`partsOf` in `ui/src/topicpage.ts`, with its cases):
   a tracked question (status open, answered or closed) is a thread
