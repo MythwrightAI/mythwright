@@ -6,15 +6,15 @@
 // page three deep in it (Handbook › Deploying › Rolling back) that has
 // pages under it, and two wikis both called Runbook, one with a page also
 // called Rolling back and the other with Escalation; Nell registered by an
-// invitation. A page is opened by its address (its wiki's title and its
-// own), where it says where it is; by an address there was before (its
-// title alone, its id, one written before addresses were paths), said
-// the new way; by its own title under a wiki's title two wikis share; and
-// by a title two pages share, or a wiki's title two wikis share, the page
-// saying which they are, each a link that opens it. A page of a wiki two
-// share is said by that wiki's id. Moved within its wiki from a terminal,
-// the page left open says where it is now and keeps its address, which
-// opens it on another page. Deploying holds pages and says nothing else: a
+// invitation. A page is opened by its wiki's title and its own, where it
+// says where it is, and the bar says it by its own title's words and its
+// number, its wiki no part of them (card 1236); by an address there was
+// before (its id, one written before addresses were paths), said the new
+// way; by its own title under a wiki's title two wikis share; and by a
+// title two pages share, or a wiki's title two wikis share, the page saying
+// which they are, each a link that opens it. Moved within its wiki from a
+// terminal, the page left open says where it is now and keeps its address,
+// which opens it on another page. Deploying holds pages and says nothing else: a
 // wiki's page, it is an article, opened as its article; Ada, who may write it,
 // has its post to write in; somebody who may not (a page told it holds no
 // `records:write`) is shown its path, its title as words, its article as the
@@ -35,6 +35,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { closePane, inPane, openPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
+import { pageWords } from '../src/pageaddress.ts';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -166,7 +167,7 @@ try {
   // ── A page three deep by its address, its wiki's title and its own ──────
   const page = await signedIn('ada@example.com', at('Handbook', 'Rolling back'));
   const deep = await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'the page three deep opened by its address');
-  await addressed(page, '/page/Handbook/Rolling%20back');
+  await addressed(page, `/page/${pageWords(back, 'Rolling back')}`);
   // The pages in it, blocks of its body (card 905, B1), each drawn by its title.
   await shown(deep.locator('.topic-article .page-block', { hasText: 'With a database' }), 'the pages in it');
   expect('the pages in it in the order they stand', (await deep.locator('.topic-article .page-block-title').allInnerTexts()).join(' | ') === 'With a database | Without one');
@@ -179,7 +180,7 @@ try {
   ]) {
     await page.goto(old);
     await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], `the page opened by ${what}`);
-    await addressed(page, '/page/Handbook/Rolling%20back');
+    await addressed(page, `/page/${pageWords(back, 'Rolling back')}`);
   }
   await page.goto(at('Rolling back'));
   const which = page.locator('.topic-page', {
@@ -197,7 +198,7 @@ try {
   // ── A wiki's title two wikis share ──────────────────────────────────────
   await page.goto(at('Runbook', 'Escalation'));
   await opened(page, escalation, 'Escalation', ['Runbook'], 'a page by its title under a wiki title two wikis share');
-  await addressed(page, `/page/${encodeURIComponent(second)}/Escalation`);
+  await addressed(page, `/page/${pageWords(escalation, 'Escalation')}`);
   await page.goto(at('Runbook'));
   const wikis = page.locator('.topic-page', {
     hasText: '2 pages are called “Runbook”',
@@ -205,14 +206,14 @@ try {
   await shown(wikis, 'the wiki title two wikis share saying which they are');
   await wikis.locator('.topic-pages-line').nth(0).click();
   await shown(page.locator(`.topic-page[data-topic="${first}"], .topic-page[data-topic="${second}"]`), 'one of them opened');
-  await addressed(page, `/page/${encodeURIComponent(await page.locator('.topic-page[data-topic]').getAttribute('data-topic'))}`);
+  await addressed(page, `/page/${pageWords(await page.locator('.topic-page[data-topic]').getAttribute('data-topic'), 'Runbook')}`);
 
   // ── Moved within its wiki, it keeps its address ─────────────────────────
   await page.goto(at('Handbook', 'Rolling back'));
   await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'the page three deep again');
   await cli('page', 'move', back, '--under', handbook);
   await opened(page, back, 'Rolling back', ['Handbook'], 'the page left open saying where it is now, never read again');
-  await addressed(page, '/page/Handbook/Rolling%20back');
+  await addressed(page, `/page/${pageWords(back, 'Rolling back')}`);
   const theirs = await signedIn('nell@example.com', at('Handbook', 'Rolling back'));
   await opened(theirs, back, 'Rolling back', ['Handbook'], 'the address it kept opening it on another page');
   await cli('page', 'move', back, '--under', deploying);

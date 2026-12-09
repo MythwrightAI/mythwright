@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { RESERVED, addressOf, asOpened, fromKept, isPage, isReserved, isServedApart, keptAs, tabAt, tabKey, thingOfLink } from './tab.ts';
 import type { Known, Shown, Tab } from './tab.ts';
+import { pageNumberIn, pageSlug, pageWords } from './pageaddress.ts';
+
+const PAGE_CASES = JSON.parse(readFileSync(new URL('./pageaddresscases.json', import.meta.url), 'utf8')) as [string, string, string | null][];
 
 // What the page has read of the projects' tables: shop's, with a library kept in a folder of its own name, one
 // kept somewhere else, mockups, a table and the board; and nothing of yard's.
@@ -246,58 +249,86 @@ test('the client’s own files are served from no folder a project could be call
   for (const folder of folders) assert.ok((RESERVED.client as readonly string[]).includes(folder), folder);
 });
 
-test("a forum's topic is a tab by its id, and its address names it by its title whole, a `/` in it and all", () => {
-  const tab: Tab = { kind: 'topic', id: '@-topics-3', title: 'Builds / Windows: why slow?' };
-  assert.equal(tabKey(tab), 'topic:@-topics-3');
-  assert.equal(tabKey({ kind: 'topic', id: '@-topics-3' }), tabKey(tab), 'the title is no part of what the tab is known by');
+test("a page is a tab by its id, and its address is its title's words and its number, which alone says which it is", () => {
+  const tab: Tab = { kind: 'topic', id: '@-topics-1248', title: 'Card 1225: a film studio package (spec)' };
+  assert.equal(tabKey(tab), 'topic:@-topics-1248');
+  assert.equal(tabKey({ kind: 'topic', id: '@-topics-1248' }), tabKey(tab), 'the title is no part of what the tab is known by');
   const address = addressOf(tab);
-  assert.equal(address, '/page/Builds%20%2F%20Windows%3A%20why%20slow%3F');
-  // Opened, the address names it by its title: which topic that is, is the page's to find among those it read.
-  assert.deepEqual(tabAt(address!), { tab: { kind: 'topic', id: 'Builds / Windows: why slow?', title: 'Builds / Windows: why slow?' }, shown: {} });
-  // One that says no title is named by its id, which opens it too.
-  assert.equal(addressOf({ kind: 'topic', id: '@-topics-3' }), '/page/%40-topics-3');
+  assert.equal(address, '/page/card-1225-a-film-studio-package-spec-1248');
+  // Opened, the words are the page's to find among those it read: by the number they end in (`namedIn`).
+  assert.deepEqual(tabAt(address!), { tab: { kind: 'topic', id: 'card-1225-a-film-studio-package-spec-1248', title: 'card-1225-a-film-studio-package-spec-1248' }, shown: {} });
+  // A `/` and the rest of what is no letter are no part of the words.
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-3', title: 'Builds / Windows: why slow?' }), '/page/builds-windows-why-slow-3');
+  // A title of no letters, and none, is its number alone.
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-3' }), '/page/3');
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-3', title: '?!' }), '/page/3');
+  // Letters of any script are kept, written with `%` in the address and read as letters in the bar.
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-5', title: 'Über Straßen' }), '/page/%C3%BCber-stra%C3%9Fen-5');
   assert.equal(tabAt('/topic'), null);
   assert.equal(tabAt('/page/a/b/c'), null, 'never the pages between a page and its wiki');
   // An address of before topics were called pages still opens the page.
   assert.deepEqual(tabAt('/topic/Handbook/Rolling%20back'), tabAt('/page/Handbook/Rolling%20back'));
+  assert.deepEqual(tabAt('/topic/rolling-back-9'), tabAt('/page/rolling-back-9'));
   // `topic` is no project's: a project of that name would have its addresses written as before.
   assert.ok(isReserved('topic'));
   assert.equal(keptAs({ kind: 'topic', id: '@-topics-3' }), '/topic/%40-topics-3');
   assert.deepEqual(fromKept('#/topic/%40-topics-3'), { kind: 'topic', id: '@-topics-3' });
 });
 
-test("a page of a wiki is addressed by its wiki's title and its own, two parts whatever is between, and every address before still opens", () => {
+test("a page of a wiki has the same address as any page, its wiki no part of it, and every address before still opens", () => {
   const page: Tab = { kind: 'topic', id: '@-topics-9', title: 'Rolling back', wiki: 'Handbook' };
   assert.equal(tabKey(page), 'topic:@-topics-9', 'what it is called is no part of what the tab is known by');
-  const address = addressOf(page);
-  assert.equal(address, '/page/Handbook/Rolling%20back');
-  assert.deepEqual(tabAt(address!), { tab: { kind: 'topic', id: 'Rolling back', title: 'Rolling back', wiki: 'Handbook' }, shown: {} });
-  // A `/` in either title is one part of the path still.
-  const slashed = addressOf({ kind: 'topic', id: '@-topics-9', title: 'A/B', wiki: 'Ops / Infra' });
-  assert.equal(slashed, '/page/Ops%20%2F%20Infra/A%2FB');
-  assert.deepEqual(tabAt(slashed!), { tab: { kind: 'topic', id: 'A/B', title: 'A/B', wiki: 'Ops / Infra' }, shown: {} });
-  // Its wiki said by its id where two wikis share a title: the page's own title after it still.
-  assert.equal(addressOf({ kind: 'topic', id: '@-topics-9', title: 'Rolling back', wiki: '@-topics-1' }), '/page/%40-topics-1/Rolling%20back');
-  // With no title of its own to be said by, by its id alone, whatever its wiki: an id says which it is.
-  assert.equal(addressOf({ kind: 'topic', id: '@-topics-9', wiki: 'Handbook' }), '/page/%40-topics-9');
-  // A wiki is its title alone, as a topic was.
-  assert.equal(addressOf({ kind: 'topic', id: '@-topics-1', title: 'Handbook' }), '/page/Handbook');
-  // Every address there was opens: a title alone, an id, and one written before addresses were paths.
+  assert.equal(addressOf(page), '/page/rolling-back-9');
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-9', wiki: 'Handbook' }), '/page/9');
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-1', title: 'Handbook' }), '/page/handbook-1');
+  // Every address there was opens, as the words it said, until the page finds which page they are: by its wiki's title
+  // and its own, a `/` in either one part of the path still; by a title alone; and by an id.
+  assert.deepEqual(tabAt('/page/Handbook/Rolling%20back'), { tab: { kind: 'topic', id: 'Rolling back', title: 'Rolling back', wiki: 'Handbook' }, shown: {} });
+  assert.deepEqual(tabAt('/page/Ops%20%2F%20Infra/A%2FB'), { tab: { kind: 'topic', id: 'A/B', title: 'A/B', wiki: 'Ops / Infra' }, shown: {} });
   assert.deepEqual(tabAt('/page/Rolling%20back'), { tab: { kind: 'topic', id: 'Rolling back', title: 'Rolling back' }, shown: {} });
-  assert.deepEqual(tabAt('/page/%40-topics-9'), { tab: { kind: 'topic', id: '@-topics-9', title: '@-topics-9' }, shown: {} });
+  assert.deepEqual(tabAt('/page/%40-topics-9'), { tab: { kind: 'topic', id: '@-topics-9' }, shown: {} });
   assert.deepEqual(tabAt('/#/topic/%40-topics-9'), { tab: { kind: 'topic', id: '@-topics-9' }, shown: {} });
+  // One not yet found keeps the address it was opened by, so that the bar says what was asked until it is.
+  for (const old of ['/page/Handbook/Rolling%20back', '/page/Rolling%20back', '/page/%40-topics-9', '/page/rolling-back-9']) {
+    const asked = tabAt(old);
+    assert.equal(asked && 'tab' in asked ? addressOf(asked.tab) : null, old.replace('%40-topics-9', '9'), old);
+  }
   // What is kept of it (a pin) is by its id, wherever it is moved.
   assert.equal(keptAs(page), '/topic/%40-topics-9');
 });
 
+test("a page's address after the `/page/` tells its words and number from a title of before that ends in digits", () => {
+  // Words written as a page's are: small letters and digits between single `-`, then its number.
+  assert.equal(pageNumberIn('card-1225-a-film-studio-package-spec-1248'), 1248);
+  assert.equal(pageNumberIn('12'), 12);
+  assert.equal(pageNumberIn('über-straßen-5'), 5);
+  assert.equal(pageNumberIn('release-2026-12'), 12, 'a page of number 12 is asked first, then a title so (`namedIn`)');
+  // A title said whole, as an address of before said it, is no page's number, whatever it ends in.
+  for (const title of ['Release 2026-12', 'Release-2026-12', 'release 2026-12', 'release--12', '-12', 'release-', '0', 'release-012', 'Rolling back', '@-topics-12'])
+    assert.equal(pageNumberIn(title), null, title);
+  // An address by the title `Release 2026-12` opens as that title, and one by the words of page 12 as those words.
+  assert.deepEqual(tabAt('/page/Release%202026-12'), { tab: { kind: 'topic', id: 'Release 2026-12', title: 'Release 2026-12' }, shown: {} });
+  assert.equal(addressOf({ kind: 'topic', id: '@-topics-12', title: 'Release 2026-12' }), '/page/release-2026-12-12');
+});
+
+test("a page's words are cut at about 60 letters where a word ends, and are the daemon's, case for case", () => {
+  const long = 'Why the build of the shop takes eleven minutes on a cold cache and two on a warm one';
+  assert.equal(pageSlug(long), 'why-the-build-of-the-shop-takes-eleven-minutes-on-a-cold');
+  assert.ok([...pageSlug(long)].length <= 60);
+  assert.equal(pageSlug('x'.repeat(80)), 'x'.repeat(60), 'one word longer than all of it is cut where it has to be');
+  assert.equal(pageWords('@-topics-7', long), 'why-the-build-of-the-shop-takes-eleven-minutes-on-a-cold-7');
+  assert.equal(pageWords('shop-docs', 'Docs'), null, "what is no page's id has no page's address");
+  for (const [title, id, words] of PAGE_CASES) assert.equal(pageWords(id, title), words, title);
+});
+
 test("a topic's address names its drawer's comments after the `#`, and a reply in them, read from its talk as it was called; the topic alone is its page", () => {
   const tab: Tab = { kind: 'topic', id: '@-topics-3', title: 'Which linker' };
-  assert.equal(addressOf(tab), '/page/Which%20linker');
-  assert.equal(addressOf(tab, undefined, { part: 'comments' }), '/page/Which%20linker#comments');
-  assert.equal(addressOf(tab, undefined, { part: 'comments', at: 42 }), '/page/Which%20linker#comments/r-42');
-  assert.equal(addressOf(tab, undefined, { part: 'details' }), '/page/Which%20linker#details');
+  assert.equal(addressOf(tab), '/page/which-linker-3');
+  assert.equal(addressOf(tab, undefined, { part: 'comments' }), '/page/which-linker-3#comments');
+  assert.equal(addressOf(tab, undefined, { part: 'comments', at: 42 }), '/page/which-linker-3#comments/r-42');
+  assert.equal(addressOf(tab, undefined, { part: 'details' }), '/page/which-linker-3#details');
   // What no tab of its drawer is called says nothing after the `#`.
-  assert.equal(addressOf(tab, undefined, { part: 'talk' }), '/page/Which%20linker');
+  assert.equal(addressOf(tab, undefined, { part: 'talk' }), '/page/which-linker-3');
   const opened = { kind: 'topic', id: 'Which linker', title: 'Which linker' };
   assert.deepEqual(tabAt('/page/Which%20linker'), { tab: opened, shown: {} });
   assert.deepEqual(tabAt('/page/Which%20linker#comments'), { tab: opened, shown: { part: 'comments' } });
@@ -317,8 +348,8 @@ test("a topic's address names its drawer's comments after the `#`, and a reply i
 
 test("a topic's address names its history after the `#`, and a revision in it by its number", () => {
   const tab: Tab = { kind: 'topic', id: '@-topics-3', title: 'Which linker' };
-  assert.equal(addressOf(tab, undefined, { part: 'history' }), '/page/Which%20linker#history');
-  assert.equal(addressOf(tab, undefined, { part: 'history', at: 3 }), '/page/Which%20linker#history/3');
+  assert.equal(addressOf(tab, undefined, { part: 'history' }), '/page/which-linker-3#history');
+  assert.equal(addressOf(tab, undefined, { part: 'history', at: 3 }), '/page/which-linker-3#history/3');
   const opened = { kind: 'topic', id: 'Which linker', title: 'Which linker' };
   assert.deepEqual(tabAt('/page/Which%20linker#history'), { tab: opened, shown: { part: 'history' } });
   assert.deepEqual(tabAt('/page/Which%20linker#history/3'), { tab: opened, shown: { part: 'history', at: 3 } });
@@ -333,10 +364,10 @@ test("a topic's address names its history after the `#`, and a revision in it by
 
 test("a topic's address names a heading of its article after `#s/`, by its slug, which no tab is taken for", () => {
   const tab: Tab = { kind: 'topic', id: '@-topics-3', title: 'Which linker' };
-  assert.equal(addressOf(tab, undefined, { section: 'how-it-began' }), '/page/Which%20linker#s/how-it-began');
-  assert.equal(addressOf(tab, undefined, { section: 'über-straße' }), '/page/Which%20linker#s/%C3%BCber-stra%C3%9Fe');
+  assert.equal(addressOf(tab, undefined, { section: 'how-it-began' }), '/page/which-linker-3#s/how-it-began');
+  assert.equal(addressOf(tab, undefined, { section: 'über-straße' }), '/page/which-linker-3#s/%C3%BCber-stra%C3%9Fe');
   // A heading called History is a heading, and the tab History is the tab.
-  assert.equal(addressOf(tab, undefined, { section: 'history' }), '/page/Which%20linker#s/history');
+  assert.equal(addressOf(tab, undefined, { section: 'history' }), '/page/which-linker-3#s/history');
   const opened = { kind: 'topic', id: 'Which linker', title: 'Which linker' };
   assert.deepEqual(tabAt('/page/Which%20linker#s/history'), { tab: opened, shown: { section: 'history' } });
   assert.deepEqual(tabAt('/page/Which%20linker#history'), { tab: opened, shown: { part: 'history' } });
