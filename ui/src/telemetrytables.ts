@@ -15,6 +15,7 @@ export interface Condition {
   not?: string | number | boolean | (string | number | boolean)[];
   starts?: string;
   at_least?: string | number;
+  at_most?: string | number;
 }
 
 /** A contract as the gear reads and writes it: a pipeline's, with what telemetry adds to it. */
@@ -80,13 +81,18 @@ export const ATTRIBUTES = 'attributes';
 /** The log levels, the least severe first, as a condition says them. */
 export const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const;
 
-/** The words a filter offers, each as it is read. */
-export const WORDS: { word: 'is' | 'not' | 'starts' | 'in'; says: string }[] = [
+/** The words a filter offers, each as it is read; at least and at most compare a number, or a log level (card 1219). */
+export const WORDS: { word: 'is' | 'not' | 'starts' | 'in' | 'at_least' | 'at_most'; says: string }[] = [
   { word: 'is', says: 'is' },
   { word: 'not', says: 'is not' },
   { word: 'starts', says: 'starts with' },
   { word: 'in', says: 'is one of' },
+  { word: 'at_least', says: 'is at least' },
+  { word: 'at_most', says: 'is at most' },
 ];
+
+/** What the value box of a filter shows before anything is typed, for `word`. */
+export const valueHint = (word: string): string => (word === 'in' ? 'a, b' : word === 'at_least' || word === 'at_most' ? '20' : 'error');
 
 /** The signal a contract hears, where it is one of a project's telemetry topics (`otel.<signal>.<project>`). */
 export function signalOf(contract: Pick<Contract, 'source'> | null | undefined): Signal | null {
@@ -104,7 +110,8 @@ export function conditionSaid(condition: Condition): string {
   if (condition.in !== undefined) return `${condition.field} is one of ${words(condition.in)}`;
   if (condition.not !== undefined) return `${condition.field} is not ${words(condition.not)}`;
   if (condition.starts !== undefined) return `${condition.field} starts with ${condition.starts}`;
-  if (condition.at_least !== undefined) return `${condition.field} at least ${words(condition.at_least)}`;
+  if (condition.at_least !== undefined) return `${condition.field} is at least ${words(condition.at_least)}`;
+  if (condition.at_most !== undefined) return `${condition.field} is at most ${words(condition.at_most)}`;
   return condition.field;
 }
 
@@ -145,11 +152,31 @@ export function withLevel(contract: TelemetryContract, level: string | null): Te
   return withWhere(contract, level ? [...rest, { field: 'severity', at_least: level }] : rest);
 }
 
-/** A condition as the filter's three boxes say it; why not, where it cannot be one. */
-export function conditionOf(field: string, word: string, value: string): Condition | { wrong: string } {
+const LEVELS_SAID = `${LOG_LEVELS.slice(0, -1).join(', ')} or ${LOG_LEVELS.at(-1)}`;
+
+/** What `at_least` or `at_most` of the field `named` is given: a number, or a log level; why not, where it is neither or not
+ * what the field is (a number field of `signal` takes a number, a log's severity a level). */
+function boundOf(named: string, value: string, signal: Signal | null): string | number | { wrong: string } {
+  const kind = signal ? ITEM_FIELDS[signal].find((one) => one.from === named)?.kind : undefined;
+  const said = value.trim();
+  const number = said === '' ? NaN : Number(said);
+  const level = LOG_LEVELS.find((one) => one === said.toLowerCase());
+  if (kind === 'number') return Number.isFinite(number) ? number : { wrong: `${named} is a number: say one, as 20.` };
+  if (named === 'severity') return level ?? { wrong: `severity is a log level: ${LEVELS_SAID}.` };
+  if (Number.isFinite(number)) return number;
+  return level ?? { wrong: `Say a number, or a log level: ${LEVELS_SAID}.` };
+}
+
+/** A condition as the filter's three boxes say it, of an item of `signal` where it is known; why not, where it cannot be one. */
+export function conditionOf(field: string, word: string, value: string, signal: Signal | null = null): Condition | { wrong: string } {
   const named = field.trim();
   if (named === '') return { wrong: 'Say which field: name, status, route, or an attribute.' };
   if (value.trim() === '' && word !== 'starts') return { wrong: 'Say what it is.' };
+  if (word === 'at_least' || word === 'at_most') {
+    const bound = boundOf(named, value, signal);
+    if (typeof bound === 'object') return bound;
+    return word === 'at_least' ? { field: named, at_least: bound } : { field: named, at_most: bound };
+  }
   if (word === 'in') {
     const many = value.split(',').map((one) => one.trim()).filter((one) => one !== '');
     return many.length ? { field: named, in: many } : { wrong: 'Say what it may be, a comma between each.' };

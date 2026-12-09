@@ -21,6 +21,7 @@ import {
   withoutColumn,
   withoutCondition,
   withServices,
+  WORDS,
 } from './telemetrytables.ts';
 import type { TelemetryContract } from './telemetrytables.ts';
 
@@ -71,8 +72,26 @@ test('a filter is made of its three boxes, and refused in a sentence where it ca
   assert.ok('wrong' in conditionOf('service', 'in', ', ,'));
   assert.equal(conditionSaid({ field: 'service', in: ['a', 'b'] }), 'service is one of a, b');
   assert.equal(conditionSaid({ field: 'route', starts: '/checkout' }), 'route starts with /checkout');
-  assert.equal(conditionSaid({ field: 'severity', at_least: 'warn' }), 'severity at least warn');
+  assert.equal(conditionSaid({ field: 'severity', at_least: 'warn' }), 'severity is at least warn');
+  assert.equal(conditionSaid({ field: 'ms', at_most: 20 }), 'ms is at most 20');
   assert.equal(conditionSaid({ field: 'service', not: ['a', 'b'] }), 'service is not a, b');
+});
+
+test('at least and at most take a number, or a log level, and a number field is refused anything but a number', () => {
+  assert.deepEqual(conditionOf('ms', 'at_least', ' 20 ', 'spans'), { field: 'ms', at_least: 20 });
+  assert.deepEqual(conditionOf('ms', 'at_most', '12.5', 'spans'), { field: 'ms', at_most: 12.5 });
+  assert.deepEqual(conditionOf('severity', 'at_most', 'WARN', 'logs'), { field: 'severity', at_most: 'warn' });
+  assert.deepEqual(conditionOf('attributes.retries', 'at_least', '3', 'spans'), { field: 'attributes.retries', at_least: 3 });
+  assert.deepEqual(conditionOf('ms', 'at_least', 'warn', 'spans'), { wrong: 'ms is a number: say one, as 20.' });
+  assert.deepEqual(conditionOf('ms', 'at_most', 'slow', 'spans'), { wrong: 'ms is a number: say one, as 20.' });
+  assert.deepEqual(conditionOf('severity', 'at_least', '3', 'logs'), { wrong: 'severity is a log level: trace, debug, info, warn, error or fatal.' });
+  assert.deepEqual(conditionOf('route', 'at_least', 'long', 'spans'), { wrong: 'Say a number, or a log level: trace, debug, info, warn, error or fatal.' });
+  assert.ok('wrong' in conditionOf('ms', 'at_least', ' ', 'spans'));
+  // Both offered, after what was offered before.
+  assert.deepEqual(
+    WORDS.map((one) => one.says),
+    ['is', 'is not', 'starts with', 'is one of', 'is at least', 'is at most'],
+  );
 });
 
 test('a column of an attribute is named by its key, one of a name the table has is refused, and one taken away is not written', () => {

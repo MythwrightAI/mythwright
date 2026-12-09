@@ -121,8 +121,9 @@ Its `[source] where` keeps only the items it picks, every condition to hold:
   ]
 
 Each says a field of the item (named as `from` names one) and one word: `is`,
-`in` (any of a list), `not` (one value or a list), `starts`, or `at_least` (a
-number, or a log level as trace, debug, info, warn, error or fatal). An item
+`in` (any of a list), `not` (one value or a list), `starts`, `at_least` or
+`at_most` (a number, or a log level as trace, debug, info, warn, error or
+fatal; a field read into a number column takes a number). An item
 that does not pass is counted (`filtered`) and no row is made of it, so two
 tables may hear one signal and each keep what it wants of it.
 

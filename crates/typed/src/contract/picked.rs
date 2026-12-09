@@ -1,7 +1,8 @@
 //! Which of an event's items a pipeline writes (`[source] where`, card 1206 T1; `docs/design/telemetry-tables.md`
 //! §2.3): conditions, each a field of the item (named as a field's `from` names it) and one word, every one to hold.
 //! An item that does not pass is counted by the round that writes (`fill.items`) and no row is made of it. A filter
-//! picks among what came; it cannot bring back what was never sent.
+//! picks among what came; it cannot bring back what was never sent. `at_least` and `at_most` compare a number, or a
+//! log level by how severe it is (card 1219); a field the contract reads into a number column is held to a number.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -9,7 +10,7 @@ use serde_json::{Map, Value};
 use super::*;
 
 /// The words a condition may say, in the order they are written.
-pub const WORDS: [&str; 5] = ["is", "in", "not", "starts", "at_least"];
+pub const WORDS: [&str; 6] = ["is", "in", "not", "starts", "at_least", "at_most"];
 /// The most conditions a `where` says, and the most values an `in` or a `not` lists.
 pub const MOST_CONDITIONS: usize = 20;
 pub const MOST_VALUES: usize = 100;
@@ -33,6 +34,9 @@ pub struct Condition {
     /// At least a number, or at least as severe as a log level (`info`, `WARN`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_least: Option<Value>,
+    /// At most a number, or at most as severe as a log level (card 1219).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_most: Option<Value>,
 }
 
 impl Condition {
@@ -44,6 +48,7 @@ impl Condition {
             self.not.is_some(),
             self.starts.is_some(),
             self.at_least.is_some(),
+            self.at_most.is_some(),
         ]
         .into_iter()
         .filter(|said| *said)
@@ -72,27 +77,26 @@ impl Condition {
         if let Some(starts) = &self.starts {
             return text(value).starts_with(starts.as_str());
         }
-        match &self.at_least {
-            Some(Value::Number(least)) => {
-                number(value).zip(least.as_f64()).is_some_and(|(value, least)| value >= least)
-            }
-            Some(Value::String(level)) => received::severity_of_text(level)
-                .zip(received::severity_of_text(&text(value)))
-                .is_some_and(|(least, said)| said >= least),
-            _ => true,
+        if let Some(least) = &self.at_least {
+            return compared(value, least).is_some_and(|order| order.is_ge());
+        }
+        match &self.at_most {
+            Some(most) => compared(value, most).is_some_and(|order| order.is_le()),
+            None => true,
         }
     }
 
     /// What it says, as one line of words: `status is error`, `service in storefront, payments`.
     pub fn said(&self) -> String {
         let listed = |many: &[Value]| many.iter().map(text).collect::<Vec<_>>().join(", ");
-        let word = match (&self.is, &self.any, &self.not, &self.starts, &self.at_least) {
+        let word = match (&self.is, &self.any, &self.not, &self.starts, &self.at_least, &self.at_most) {
             (Some(is), ..) => format!("is {}", text(is)),
             (_, Some(any), ..) => format!("in {}", listed(any)),
             (_, _, Some(Value::Array(many)), ..) => format!("not {}", listed(many)),
             (_, _, Some(not), ..) => format!("not {}", text(not)),
-            (.., Some(starts), _) => format!("starts {starts}"),
-            (.., Some(least)) => format!("at least {}", text(least)),
+            (_, _, _, Some(starts), ..) => format!("starts {starts}"),
+            (.., Some(least), _) => format!("at least {}", text(least)),
+            (.., Some(most)) => format!("at most {}", text(most)),
             _ => String::new(),
         };
         format!("{} {word}", self.field)
@@ -101,6 +105,18 @@ impl Condition {
 
 fn text(value: &Value) -> String {
     kernel::text::display(value)
+}
+
+/// How `value` stands to `bound`: as numbers where `bound` is one, as log levels by how severe where it is one; none
+/// where `value` is neither.
+fn compared(value: &Value, bound: &Value) -> Option<std::cmp::Ordering> {
+    match bound {
+        Value::Number(bound) => number(value)?.partial_cmp(&bound.as_f64()?),
+        Value::String(level) => {
+            Some(received::severity_of_text(&text(value))?.cmp(&received::severity_of_text(level)?))
+        }
+        _ => None,
+    }
 }
 
 fn number(value: &Value) -> Option<f64> {
@@ -173,15 +189,26 @@ pub(super) fn read(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Conditio
                     Value::String(starts) => condition.starts = Some(starts.clone()),
                     _ => wrong.push(format!("{named}: `starts` is words, what the text begins with")),
                 },
-                "at_least" => match &json {
-                    Value::Number(_) => condition.at_least = Some(json.clone()),
-                    Value::String(level) if received::severity_of_text(level).is_some() => {
-                        condition.at_least = Some(json.clone())
+                "at_least" | "at_most" => {
+                    let bound = match &json {
+                        Value::Number(_) => Some(json.clone()),
+                        Value::String(level) if received::severity_of_text(level).is_some() => {
+                            Some(json.clone())
+                        }
+                        _ => {
+                            wrong.push(format!(
+                                "{named}: `{key}` is a number, or a log level (trace, debug, info, warn, error or \
+                                 fatal)"
+                            ));
+                            None
+                        }
+                    };
+                    if key == "at_least" {
+                        condition.at_least = bound;
+                    } else {
+                        condition.at_most = bound;
                     }
-                    _ => wrong.push(format!(
-                        "{named}: `at_least` is a number, or a log level (trace, debug, info, warn, error or fatal)"
-                    )),
-                },
+                }
                 other => wrong.push(format!(
                     "{named}: `{other}` is no word of a condition, which says `field` and one of {}",
                     WORDS.join(", ")
@@ -220,6 +247,16 @@ pub(super) fn check(contract: &Contract) -> Vec<String> {
             1 => {}
             _ => wrong.push(format!("{named} says one word, and it says more: one condition each")),
         }
+        // A field read into a number column is a number: it is compared with one, never with a log level.
+        let numbered = contract.fields.iter().any(|one| one.from == condition.field && one.kind == "number");
+        for (word, bound) in [("at_least", &condition.at_least), ("at_most", &condition.at_most)] {
+            if numbered && bound.as_ref().is_some_and(|bound| !bound.is_number()) {
+                wrong.push(format!(
+                    "{named}: `{}` is a number column, so `{word}` is a number, as `{word} = 20`",
+                    condition.field
+                ));
+            }
+        }
         let many = condition.any.as_ref().map_or(0, Vec::len)
             + condition.not.as_ref().and_then(Value::as_array).map_or(0, Vec::len);
         if many > MOST_VALUES {
@@ -253,6 +290,7 @@ pub(super) fn render(source: &Source, out: &mut String) {
                 format!("starts = {}", quoted(&Value::String(starts.clone())))
             }
             Condition { at_least: Some(least), .. } => format!("at_least = {}", quoted(least)),
+            Condition { at_most: Some(most), .. } => format!("at_most = {}", quoted(most)),
             _ => continue,
         };
         out.push_str(&format!(

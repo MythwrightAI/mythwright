@@ -136,7 +136,8 @@ where = [
 ]
 ```
 
-- Every condition must hold. Words: `is`, `in`, `not`, `starts`, `at_least` (a number or a log level).
+- Every condition must hold. Words: `is`, `in`, `not`, `starts`, `at_least` (a number or a log level). *As built
+  (card 1219):* `at_most` beside it, and a field read into a number column takes only a number.
 - Checked in `fill.items` as each item is shaped: an item that does not pass is counted (`left: filtered`) and no row is
   written. Pure, with a table of cases in `typed`.
 - A filter picks among what is received; it cannot bring back what receiving drops (a child span that did not fail,
