@@ -1,10 +1,10 @@
-// What a project redacts of its telemetry (card 1122, O8; `views/telemetryredaction.tsx`), in the details of its Spans
-// row on the Pipelines page.
+// What a project redacts of its telemetry (card 1122, O8; `views/telemetryredaction.tsx`), in Telemetry in the Settings
+// of its Pipelines page (card 1191).
 //
 //   DAEMON=../target/debug/factory node scripts/redactionpanel.mjs [out-dir]
 //
 // Shop's telemetry is on and its environment `prod` keeps the secret `stripe`. A log sent with that secret and an
-// email is a row with both masked, and the details of Spans say Redaction: every pattern on, the project's own secrets
+// email is a row with both masked, and Telemetry in Settings says Redaction: every pattern on, the project's own secrets
 // always masked, and the last request of Logs masked 1 secret and 1 email, never what. Ada turns Emails off, keeps only
 // `user.id` and hashes it, and saves; the daemon's setting says so. The next log keeps its email, still masks the
 // secret, and the line of Logs says so as its row is laid, read again by what the stream says. Loaded again, the
@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -82,21 +83,20 @@ try {
     await page.locator('.panes').waitFor();
     return page;
   };
-  /** The redaction part of the details of Spans' row, at rest in the drawer. */
+  /** The redaction part of Telemetry in the Settings of the Pipelines page. */
   const redaction = async (page) => {
     await page.evaluate(() => (location.hash = '/pipelines/shop'));
     const list = page.locator('.view:not([hidden]) .pipelines-page');
-    await list.locator('tr[data-row="fill:Spans"]').getByRole('button', { name: 'Details, for Spans' }).click();
-    const drawer = page.locator('.drawer[data-rest]');
-    await drawer.getByText('Details of Spans').first().waitFor();
-    const part = drawer.locator('.telemetry-redaction');
+    await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
+    await openPart(page, /^Telemetry$/);
+    const part = toolsOf(page).locator('.telemetry-redaction');
     await part.waitFor();
     await part.scrollIntoViewIfNeeded();
     return part;
   };
   const logsLine = (part) => part.locator('.telemetry-redacted [data-signal="logs"] dd');
   const laid = async (page, what) => {
-    const wrong = await pageCrowded(page, '.drawer');
+    const wrong = await pageCrowded(page, '.table-tools');
     expect(`nothing over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);

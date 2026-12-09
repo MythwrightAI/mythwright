@@ -1,4 +1,4 @@
-// A project's service keys, in its Telemetry's part of a row's details (card 1121, O7; `docs/design/otel.md` §6.7).
+// A project's service keys, in its Telemetry in the project's Settings (card 1191; card 1121, O7; `docs/design/otel.md` §6.7).
 // The project's one key sends as any service; a service key sends the project's telemetry as one `service.name` and
 // nothing else. Each is listed with who made it, when, and when it last sent something kept; New service key asks the
 // service's name and shows the key once, in a box with Copy, with the lines its exporter is given; Withdraw asks first,

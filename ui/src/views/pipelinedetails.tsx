@@ -3,7 +3,8 @@
 // icon)"). The row's Open, in its Name column, opens the pipeline as it runs (`pipelinedrawer.tsx`: its steps, Runs and
 // Run); its details are what it is set to: its settings, one a line, and its contract as it is kept, with Edit. One of
 // the ready-made ones says so with what can be done with all of it together: Builds, Test runs and Deploys taken away
-// (paused, their rows kept), and Telemetry's key, Withdraw and what its signals may send (`TelemetryPart`).
+// (paused, their rows kept); Spans, Metrics and Logs link to Telemetry in the project's Settings, where they are set up
+// (`TelemetryLink`, card 1191).
 //
 // It is drawn from what the Pipelines page last read (`pipelinesNow`), which it reads again as a row of the project's
 // `fills` changes; the contract's text is read once as it opens, and again as its version moves.
@@ -24,7 +25,7 @@ import { MEASURING, switchMeasuring } from './measuring.tsx';
 import { pipelinesNow } from './pipelinedrawer.tsx';
 import { tableTab } from './relation.tsx';
 import { signs } from './signs.tsx';
-import { TelemetryPart } from './telemetry.tsx';
+import { TelemetryLink } from './telemetry.tsx';
 
 /** Opens the details of the pipeline whose row is `id` in the drawer. */
 export function openDetails(project: string, id: string, title: string): void {
@@ -73,7 +74,7 @@ function FillDetails({ project, fill, called, ready }: { project: string; fill: 
   return (
     <div class="pipeline-about pipeline-details stack" data-fill={fill.name}>
       {ready === 'measuring' && <MeasuringPart project={project} />}
-      {ready === 'telemetry' && <TelemetryPart project={project} />}
+      {ready === 'telemetry' && <TelemetryLink project={project} />}
       <section class="stack" aria-label="Settings">
         <h3>Settings</h3>
         <dl class="pipeline-details-lines">

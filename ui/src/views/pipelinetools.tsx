@@ -2,8 +2,9 @@
 // "the two buttons on the left and the layout should be in the settings button and that should open a drawer"). The
 // page is no table of the daemon's, so its list is not a table's Details: the view's name and View settings as a
 // table's are (`viewparts.tsx`: Layout, its columns, Filter, Sort, Group), then what the page makes, as its table's New
-// offers it (`pipelinenew.tsx`: a new pipeline that fills a table, Smart connect, and the ready-made ones where they are
-// not on), Pin, and Activity of its project, which the head's gear menu held before.
+// offers it (`pipelinenew.tsx`: a new pipeline that fills a table, Smart connect, and Builds, tests and deploys where they
+// are not on), Project settings (its Telemetry, opened in the list's place: `telemetry.tsx`, card 1191), Pin, and
+// Activity of its project, which the head's gear menu held before.
 
 import type { ComponentChildren } from 'preact';
 import { narrowTo, projectName } from '../store.ts';
@@ -20,11 +21,15 @@ import type { Detail, ToolLine } from './tabledetails.tsx';
 const TABLES_ONLY = ['Dependencies', 'Copy link to view'];
 
 /** The groups of the list, in order, for the Pipelines page of `project`; `applies` where the reader may make a pipeline. */
-export function pipelineGroups(project: string, view: Detail, applies: boolean, ready: Ready): Detail[] {
+export function pipelineGroups(project: string, view: Detail, applies: boolean, ready: Ready, open: (at: string) => void): Detail[] {
   const tab: Tab = { kind: 'pipelines', project };
   const groups: Detail[] = [{ heading: view.heading, lines: view.lines.filter((line) => !('label' in line) || !TABLES_ONLY.includes(line.label)) }];
   if (applies) {
     groups.push({ heading: 'Pipelines', lines: madeHere(project, ready).map((one) => ({ label: one.label, mark: one.mark, act: one.act })) });
+  }
+  // Telemetry is the project's, set up here and not made from New (card 1191): said On or Off, opened in the list's place.
+  if (ready.telemetry) {
+    groups.push({ heading: 'Project settings', lines: [{ label: 'Telemetry', mark: glyph('metrics'), hint: ready.telemetry.on ? 'On' : 'Off', opens: 'telemetry', act: () => open('telemetry') }] });
   }
   const pins = pinLines(tab);
   if (pins.length > 0) groups.push({ heading: 'Pin', lines: pins });
@@ -48,7 +53,7 @@ export function PipelinesDetails({ project, view, open, applies, ready }: { proj
   return (
     <section class="table-tools-part table-details" aria-label="Settings">
       {view.top}
-      {pipelineGroups(project, view.group, applies, ready).map((group) => (
+      {pipelineGroups(project, view.group, applies, ready, open).map((group) => (
         <Group key={group.heading} heading={group.heading}>
           {group.lines.map((line, at) => (
             <DetailLine key={at} line={line} heading={group.heading} open={open} />

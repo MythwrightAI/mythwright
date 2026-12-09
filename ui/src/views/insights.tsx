@@ -18,6 +18,7 @@ import { attempt, collections, meta, openTab, projects, refreshCollections } fro
 import { useEvents } from '../ui.tsx';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
+import { openTelemetrySettings } from './telemetry.tsx';
 import builds from '../../../examples/insights/build-times.toml';
 import deployments from '../../../examples/insights/deployments.toml';
 import trains from '../../../examples/insights/merge-trains.toml';
@@ -79,7 +80,7 @@ export function InsightsView({ project }: { project: string }) {
   return (
     <div class="insights-page">
       <div class="view-head">
-        {/* No switch here (card 1100): the ready-made Builds, Test runs and Deploys, and Telemetry, are New on its Pipelines page. */}
+        {/* No switch here (card 1100): the ready-made Builds, Test runs and Deploys are New on its Pipelines page, Telemetry in its Settings (card 1191). */}
         <h1 class="grow truncate">{name} insights</h1>
       </div>
       <div class="view-body insights-body">
@@ -89,10 +90,13 @@ export function InsightsView({ project }: { project: string }) {
             suite finished. Nobody types into it. A script runs one line, and a pipeline turns what it says into a row.
           </p>
           <p class="faint insights-ready">
-            Ready-made Builds, Test runs and Deploys, filled from what measure says, and Telemetry from an application, are offered by New on the
-            project's{' '}
+            Ready-made Builds, Test runs and Deploys, filled from what measure says, are offered by New on the project's{' '}
             <button type="button" class="ghost link insights-pipelines" onClick={() => openTab({ kind: 'pipelines', project })}>
               Pipelines
+            </button>
+            , and Telemetry from an application is set up in its{' '}
+            <button type="button" class="ghost link insights-telemetry" onClick={() => openTelemetrySettings(project)}>
+              Settings
             </button>
             .
           </p>
