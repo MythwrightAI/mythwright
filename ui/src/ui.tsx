@@ -254,9 +254,25 @@ export const Headed = createContext<((heading: Heading) => ComponentChildren) | 
  * Inside `Headed` (an article read) each heading is known by its slug and
  * has what the page hands beside it. A piece of a page drawn apart from it
  * (a table in the editor) is given the page's sources, `noted`, numbered
- * there, and lists none of its own.
+ * there, and lists none of its own. Where the text is read somewhere with
+ * ways of its own to follow a link or draw a picture (a Markdown file among
+ * those attached with it, `views/peek.tsx`), `shape` makes those its own.
  */
-export function Prose({ text, attached, notes = 'here', pages, noted }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string; noted?: Notes }) {
+export function Prose({
+  text,
+  attached,
+  notes = 'here',
+  pages,
+  noted,
+  shape,
+}: {
+  text: string;
+  attached?: string;
+  notes?: 'here' | 'apart';
+  pages?: string;
+  noted?: Notes;
+  shape?: (own: Own<ComponentChildren>) => Own<ComponentChildren>;
+}) {
   const own = useContext(WordsOf);
   const beside = useContext(Headed);
   const apart = useContext(BoxesApart);
@@ -266,7 +282,8 @@ export function Prose({ text, attached, notes = 'here', pages, noted }: { text: 
   const record = attached ?? null;
   // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
   const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
-  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes, noted })}</>;
+  const drawing = ownOf(own, record, pages ?? '');
+  return <>{proseDrawn(text, { m: MADE, own: shape ? shape(drawing) : drawing, apart, beside, pageOf, notes, noted })}</>;
 }
 
 /** A card's id, pressed to see the card. */

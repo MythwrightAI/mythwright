@@ -21,3 +21,21 @@
 .peek-picture img { display: block; max-width: 100%; max-height: calc(100vh - 2 * var(--dialog-margin, 24px) - 60px); margin: 0 auto; object-fit: contain; }
 .peek-pdf iframe { flex: 1 1 auto; width: 100%; min-height: min(70vh, 900px); border: 0; background: #fff; }
 .peek-none { margin: 0; padding: 28px 18px; color: var(--dim); }
+/* A Markdown file, Formatted or as its Source, as the reader last chose (card 1207). Formatted, it is read as a page is:
+   a column of words, its tables scrolled sideways in their own boxes, never the whole. */
+.md-shown { flex: none; display: inline-flex; }
+.md-formatted { overflow: hidden auto; }
+.md-page { max-width: 46rem; margin: 0 auto; padding: 18px 24px 28px; font-size: calc(14.5px * var(--size)); line-height: 1.6; overflow-wrap: anywhere; }
+.md-page .prose-heading.level-1 { font-size: 1.6em; }
+.md-page .prose-heading.level-2 { font-size: 1.3em; }
+.md-page .prose-heading-line { margin-top: 1em; }
+.md-page > .prose-heading-line:first-child { margin-top: 0; }
+.md-page .prose-figure { margin: 10px 0; }
+.md-page img.picture-drawn { display: block; max-width: 100%; height: auto; }
+/* A link to a file that is not beside it: said by its title, and leading nowhere. */
+.md-nowhere { text-decoration: underline dotted; text-underline-offset: 2px; color: var(--dim); cursor: help; }
+.md-missing { display: block; }
+@media (pointer: coarse), (max-width: 760px) {
+  .md-shown .pills button { min-height: 40px; }
+  .md-page { padding: 14px 14px 24px; }
+}
