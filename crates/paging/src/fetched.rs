@@ -6,10 +6,15 @@
 //! [`Fetcher::once`] does so as something is written ([`WRITTEN`]: a page of a wiki or a document of a library, by
 //! whoever writes it).
 //!
+//! A key is asked by one fetch at a time: what follows a page written and a person's asking for a bookmark they chose
+//! (`bookmarked`) may ask for the same at once, and the second waits for the first and asks nothing ([`HELD`]).
+//!
 //! Over https as over http: the certificates are the system's (the platform verifier), the cryptography `ring`'s,
 //! installed as the process's provider where every client is built (`link::tls`).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 use journal::Journal;
@@ -22,6 +27,10 @@ use crate::App;
 /// How long a site is given to answer, and how many times it may send the asker on.
 const GIVEN: Duration = Duration::from_secs(5);
 const ON: usize = 3;
+
+/// The key each fetch under way holds, by its kind and its folder (a test's factories are many in one process): one at a
+/// time, so that a key is asked once however many ask for it together.
+static HELD: LazyLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> = LazyLock::new(Mutex::default);
 
 /// Fetches of one kind: their client, where what they gave is kept, and where they are remembered.
 #[derive(Clone)]
@@ -78,6 +87,35 @@ impl Fetcher {
     /// that), nothing where it makes nothing; read whole or only its first `most` bytes as `read` says; and said as
     /// what `said` says it is from, which says who may hear it (what the page it was written in takes).
     pub async fn once_made(
+        &self,
+        (key, file): (&str, &str),
+        url: &str,
+        (most, read): (usize, Read),
+        make: impl FnOnce(Got) -> Option<Vec<u8>> + Send,
+        said: impl FnOnce(bool) -> (&'static str, Value, Source) + Send + 'static,
+    ) -> Result<bool> {
+        if let Some(kept) = self.tried(key).await? {
+            return Ok(kept);
+        }
+        let held = format!("{}\n{key}", self.folder.display());
+        let turn = HELD
+            .lock()
+            .map_err(|_| Error::internal("a fetch let go of its key"))?
+            .entry(held.clone())
+            .or_default()
+            .clone();
+        let _turn = turn.lock().await;
+        let asked = self.once_held((key, file), url, (most, read), make, said).await;
+        if let Ok(mut all) = HELD.lock()
+            && Arc::strong_count(&turn) <= 2
+        {
+            all.remove(&held);
+        }
+        asked
+    }
+
+    /// The same, with the key held: asked again where another asked it meanwhile.
+    async fn once_held(
         &self,
         (key, file): (&str, &str),
         url: &str,

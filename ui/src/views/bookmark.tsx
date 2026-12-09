@@ -9,7 +9,7 @@ import { render } from 'preact';
 import type { Bookmark } from '../bookmarks.ts';
 import { keptOf } from '../bookmarkskept.ts';
 import { shown } from '../api.ts';
-import { iconsFetched, readIcons, siteOf, without } from '../siteicons.ts';
+import { iconsAgain, iconsFetched, readIcons, siteOf, without } from '../siteicons.ts';
 import { openLink } from '../linksopen.ts';
 import { dayWritten, isDay } from '../days.ts';
 
@@ -31,6 +31,8 @@ export function BookmarkCard({ mark, page = null }: { mark: Bookmark; page?: str
       target="_blank"
       rel="noopener noreferrer"
       data-bookmark={mark.url}
+      // A plain card says why where it is pointed at (card 1217): fetching off, or the page gave nothing.
+      title={kept ? undefined : (read?.why ?? undefined)}
       onClick={(event) => {
         // Shift with a press, or another button, does what the browser does with a link; Ctrl or Cmd opens a browser
         // tab, and a press alone offers both ways at the pointer, as the reader's setting says (`linksopen.ts`).
@@ -45,6 +47,7 @@ export function BookmarkCard({ mark, page = null }: { mark: Bookmark; page?: str
         <span class="bookmark-site">
           {icon ? (
             <img
+          key={`${site}:${iconsAgain.value}`}
               class="bookmark-icon"
               src={icon}
               alt=""

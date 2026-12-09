@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { call, shown } from '../api.ts';
-import { keptOf } from '../bookmarkskept.ts';
+import { FRAMED_MAY, keptOf } from '../bookmarkskept.ts';
 import { iconsFetched, openOutside, siteOf, without } from '../siteicons.ts';
 import { drawer } from '../store.ts';
 import { LinkedRow } from './linkedrow.tsx';
@@ -54,8 +54,6 @@ export function openBeside(url: string, page: string): void {
   drawer.value = { title: siteOf(url) ?? url, body: () => <ArticleRead key={url} url={url} page={page} /> };
 }
 
-/** What sandbox a framed page is held to: the same the factory's page for it says (`kernel::sites::FRAMED_MAY`). */
-const FRAMED_MAY = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms';
 
 function Spans({ spans }: { spans: Span[] }) {
   return (
