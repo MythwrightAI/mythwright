@@ -151,11 +151,11 @@ needs of them is handed to it as a setting where it is started.
   (`mw apply std/profile`) clears them.
 - **They are the owner's to set**: `profile.set` takes `admin`, as a
   snapshot does, since it changes what is true of the whole factory. No member, script or agent holds that unless the owner gave it.
-- **They are the factory's, not an instance's.** They are kept in its
+- **They are the factory's, not a process's.** They are kept in its
   database, are there when the daemon is started again before anything is
   resumed, and stay until they are set again. `std/profile` finishes
   once it has set them and leaves nothing running, so there is nothing to
-  stop, and stopping does not clear them: whoever may stop an instance
+  stop, and stopping does not clear them: whoever may stop a process
   (which takes less than `admin`) cannot take them away.
 - **Setting them runs nothing again.**
 - **A change is an event**, `system.profile`: the names that were set,
@@ -330,7 +330,7 @@ was running are not in it.
 | In a copied project | No working directories of lanes (`.lanes`), no list of a repository's other working directories (`.git/worktrees`), no `.git` file that says the repository is elsewhere, no link that leads by its whole path into the factory copied, and nothing that is not a file, a folder or a link. Branches stay. A link is copied as a link and never followed. `snapshot.json` lists what was left. |
 | Events | As they were: the journal is the history, and the sequence the rest refers to. |
 | Agents | Each slot as it was set up, and what each has done. Not its credential: each is given one of the new factory's by itself, when it next works. Not the folder of its slot, so what an agent with no project wrote there is left behind (`snapshot.json` says which agents). |
-| Instances, runs and steps | As history. An instance that was live is `stopped`, saying that a copy starts nothing; a run or step that had not finished is `cancelled`. No hook runs and nothing is torn down: nothing is running in a copy. |
+| Processes, runs and steps | As history. A process that was live is `stopped`, saying that a copy starts nothing; a run or step that had not finished is `cancelled`. No hook runs and nothing is torn down: nothing is running in a copy. |
 | Services and routers | None. A daemon finds its processes again from those rows, and the processes are the other factory's. |
 | Agents' turns | As history. One that was waiting or under way is `failed`, saying so: the new factory's agents do not take up the other's work. |
 | Where things had read to in the journal | Forgotten, so that nothing that already happened is acted on again: a message that was answered is not answered twice, and no event from before the copy fires a handler. (Where the keeper of records' histories had read to is kept: it writes each line once, and carries on.) |
