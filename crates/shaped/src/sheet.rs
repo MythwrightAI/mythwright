@@ -5,8 +5,9 @@
 //! other left as it was written (one elsewhere is refused by the page's
 //! own policy; a `data:` one reaches nothing).
 //!
-//! It came out of `kernel` when that was at its ceiling: its one user is
-//! the factory's own stylesheet (`styled`).
+//! It came out of `kernel` when that was at its ceiling: its users are
+//! the factory's own stylesheet (`styled`) and its own loading screen
+//! (`booted`), which asks of each `url()` itself (`each_url`).
 
 /// `sheet`, read as a sheet kept in `folder` (a path from the top of a
 /// project), with each `url()` that names a file relative to it given the
@@ -16,6 +17,28 @@
 /// host (`/x`), another host (`//x`) or a place in the page (`#x`), and
 /// anything inside a comment or a string not a `url()`'s, is as it was.
 pub fn reached(sheet: &str, folder: &str, to: impl Fn(&str) -> String) -> String {
+    each_url(sheet, |said| match said.and_then(|said| addressed(said, folder, &to)) {
+        Some(address) => Reached::At(address),
+        None => Reached::Kept,
+    })
+}
+
+/// What becomes of one `url()` of a sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reached {
+    /// As it was written.
+    Kept,
+    /// Given this address, quoted.
+    At(String),
+    /// Taken out whole, `none` in its place: a declaration it leaves
+    /// meaning nothing is passed over by the browser.
+    Gone,
+}
+
+/// `sheet` with each `url()` in it made what `decide` says of the address
+/// it says (nothing where it says none, or one that is not closed); what is
+/// inside a comment or a string not a `url()`'s is not one.
+pub fn each_url(sheet: &str, mut decide: impl FnMut(Option<&str>) -> Reached) -> String {
     let mut out = String::with_capacity(sheet.len());
     let mut at = 0;
     while at < sheet.len() {
@@ -40,16 +63,22 @@ pub fn reached(sheet: &str, folder: &str, to: impl Fn(&str) -> String) -> String
                 .is_some_and(|before| before.is_alphanumeric() || before == '-' || before == '_');
         if begins {
             let (said, used) = url_at(&rest[4..]);
-            out.push_str(&rest[..4]);
-            let lead = &rest[4..4 + used.start];
-            out.push_str(lead);
-            match said.and_then(|said| addressed(said, folder, &to)) {
-                Some(address) => {
+            match decide(said) {
+                Reached::Kept => out.push_str(&rest[..4 + used.end]),
+                Reached::At(address) => {
+                    out.push_str(&rest[..4 + used.start]);
                     out.push('"');
-                    out.push_str(&address);
+                    out.push_str(&address.replace(['"', '\\', '\n', '\r'], ""));
                     out.push('"');
                 }
-                None => out.push_str(&rest[4 + used.start..4 + used.end]),
+                Reached::Gone => {
+                    out.push_str("none");
+                    // To its `)`, where it has one, so that nothing of it is left.
+                    let after = &rest[4 + used.end..];
+                    let closed = after.trim_start().starts_with(')');
+                    let skip = if closed { after.len() - after.trim_start().len() + 1 } else { after.len() };
+                    at += skip;
+                }
             }
             at += 4 + used.end;
             continue;
@@ -58,6 +87,21 @@ pub fn reached(sheet: &str, folder: &str, to: impl Fn(&str) -> String) -> String
         at += first.len_utf8();
     }
     out
+}
+
+/// The file of a project an address names from `folder`, as a path from
+/// the top, where it names one: a path from where it is, its `#fragment`
+/// and `?query` dropped. Nothing for one that leads above the top, has a
+/// scheme (`https:`, `data:`), begins at the top of the host (`/x`) or
+/// another host (`//x`), or is a place in the page (`#x`).
+pub fn file_named(said: &str, folder: &str) -> Option<String> {
+    let elsewhere = said.starts_with('/') || said.starts_with('#') || said.contains('\\') || scheme(said);
+    if said.is_empty() || elsewhere {
+        return None;
+    }
+    let path = said.split('#').next().unwrap_or_default();
+    let path = path.split('?').next().unwrap_or_default();
+    kernel::addressed::joined(folder, &kernel::addressed::unwritten(path)).filter(|file| !file.is_empty())
 }
 
 /// Where a string that begins `text` with `quote` ends, the quote included;
@@ -98,29 +142,17 @@ fn url_at(text: &str) -> (Option<&str>, std::ops::Range<usize>) {
 
 /// The address of the file `said` names from `folder`, where it names one.
 fn addressed(said: &str, folder: &str, to: &impl Fn(&str) -> String) -> Option<String> {
-    let elsewhere = said.starts_with('/') || said.starts_with('#') || said.contains('\\') || scheme(said);
-    if said.is_empty() || elsewhere {
-        return None;
-    }
-    let (path, fragment) = match said.split_once('#') {
-        Some((path, fragment)) => (path, Some(fragment)),
-        None => (said, None),
-    };
-    let path = path.split('?').next().unwrap_or_default();
-    let file = kernel::addressed::joined(folder, &kernel::addressed::unwritten(path))?;
-    if file.is_empty() {
-        return None;
-    }
+    let file = file_named(said, folder)?;
     let mut address = to(&file);
-    if let Some(fragment) = fragment {
+    if let Some((_, fragment)) = said.split_once('#') {
         address.push('#');
         address.push_str(fragment);
     }
-    Some(address.replace(['"', '\n', '\r'], ""))
+    Some(address)
 }
 
 /// Whether an address begins with a scheme (`https:`, `data:`).
-fn scheme(said: &str) -> bool {
+pub fn scheme(said: &str) -> bool {
     let Some((name, _)) = said.split_once(':') else { return false };
     let mut letters = name.chars();
     letters.next().is_some_and(|first| first.is_ascii_alphabetic())

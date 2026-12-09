@@ -187,6 +187,49 @@ pub fn styled(stands: &Value) -> String {
     }
 }
 
+/// How the loading screen stands: its picture and its sheet, a line each,
+/// and a line for each thing left out of them.
+pub fn booting(stands: &Value) -> String {
+    let Some(project) = stands["project"].as_str() else {
+        return format!(
+            "this factory has no application project to hold {}: the usual mark is shown",
+            text(stands, "path")
+        );
+    };
+    let on = stands["on"].as_bool() != Some(false);
+    let one = |path: &str, there: &str, used: &str, why: &str| {
+        let path = text(stands, path);
+        match (stands[there].as_bool(), stands[used].as_bool(), stands[why].as_str()) {
+            (Some(true), Some(true), _) => format!("{path} of {project}: shown as the client starts"),
+            (Some(true), _, Some(why)) => format!("{path} of {project} is not used: {why}"),
+            (Some(true), _, None) if !on => {
+                format!("{path} of {project}: not shown, switched off with the stylesheet")
+            }
+            (Some(true), _, None) => format!("{path} of {project}: not used"),
+            _ => format!("{path} of {project} is not there"),
+        }
+    };
+    let mut lines =
+        vec![one("path", "there", "used", "why"), one("sheet", "sheet_there", "sheet_used", "sheet_why")];
+    if stands["drawn"] == "image" && on {
+        lines.push(
+            "it moves by its own animations, which a picture in the page begins only once the page has loaded, so it \
+             is drawn as an image of its own: its sheet places and sizes it (`#booting > img`) but does not reach inside"
+                .to_string(),
+        );
+    }
+    if !on {
+        lines.push(format!(
+            "switched off with the factory's own stylesheet: the usual mark is shown (`{} part css on` puts it back)",
+            brand::CLI
+        ));
+    }
+    for said in list(&stands["left"]) {
+        lines.push(format!("  {}", said.as_str().unwrap_or_default()));
+    }
+    lines.join("\n")
+}
+
 /// How the start screen stands, in a line, and its sections, a line each.
 pub fn started(stands: &Value) -> String {
     let path = text(stands, "path");

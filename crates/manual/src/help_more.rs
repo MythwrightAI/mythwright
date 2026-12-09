@@ -876,6 +876,7 @@ pub fn part() -> String {
 {cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
 {cli} part start
+{cli} part booting
 
 A new factory is given the {product} workspace: an application project whose
 folder holds every part the factory runs as a file, and an internal project
@@ -959,6 +960,24 @@ screen as it ships, which then says why. The Start page opens again from
 the command palette (Open the Start page).
 
   {cli} part start            whether the file is used, and its sections
+
+The application project may also hold a loading screen of the factory's own:
+`start/booting.svg`, shown in place of the product's mark while the client
+starts, and beside it, if you like, `start/booting.css`, worn while it shows
+(`#booting` is the screen, `#booting > svg` the picture). Both are put in the
+page the daemon serves, so they are there from its first frame. A picture that
+moves by its own animations (`<animate>`) is put in as an image of its own
+(`#booting > img`), since a browser begins those in the page only once it has
+loaded: the sheet places it but does not reach inside it. They draw and
+move by themselves (SVG and CSS animations) and run nothing: a `<script>`, an
+`on...` attribute, a `<foreignObject>`, a link out of the picture and anything
+named elsewhere are left out. A picture or a font beside them, named by a path
+from where they are (`url(glow.png)`), is put in the page with them. Nothing of
+it ships, an upgrade never touches it, and it goes with the stylesheet: `{cli}
+part css off` and `?nocss` show the usual mark. Whoever opens the client's page
+sees it, signed in or not.
+
+  {cli} part booting          whether each file is used, and what was left out
 
 Saying what becomes of a part, giving the workspace and switching the
 stylesheet take admin. A

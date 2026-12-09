@@ -104,6 +104,18 @@ environment holds.
   it by `GET /api/parts/style/file`. The client's side is *The factory's own
   stylesheet* in `client.md`; played by the API suite's `ownstyle.rs` and
   `ui/scripts/ownstyle.mjs`.
+- **The factory's own loading screen** (`shaped::booted`, card 1205):
+  `start/booting.svg` and `start/booting.css` of the application project,
+  no part that ships either, read as the client's page is served and
+  written into it (`served::client::worn`), cleaned of anything that could
+  run (`shaped::cleaned`), what they name beside them put in the page as
+  `data:` addresses, one that moves by its own animations put in as an
+  image of its own (`cleaned::as_image`); switched with the stylesheet
+  (`State::style_off`). How
+  it stands is `GET /api/parts/booting` (`mw part booting`). The client's
+  side is *Starting, and the daemon away* in `client.md`; played by the API
+  suite's `booting.rs`, the crate's `cleaned.rs` and
+  `ui/scripts/ownbooting.mjs`.
 
 ## A project's library and records
 
