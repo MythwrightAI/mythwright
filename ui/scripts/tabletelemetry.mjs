@@ -196,7 +196,7 @@ try {
     await asked.locator('input[name="keep"]').fill('30');
     await laid(desk, 'New table from telemetry at 1280 wide', '.modal');
     await desk.screenshot({ path: named('4-new-1280-light') });
-    await asked.getByRole('button', { name: 'Make it', exact: true }).click();
+    await asked.getByRole('button', { name: 'Create', exact: true }).click();
     await modal.waitFor({ state: 'detached' });
     // Opened with its gear at Telemetry, where a second filter is added.
     const made = toolsOfPart(desk);
@@ -257,11 +257,11 @@ try {
     await asked.locator('input[name="filter-value"]').fill('warn');
     const refused = (await asked.innerText()).replace(/\s+/g, ' ');
     expect(`a word for ms refused in a sentence, got ${refused}`, refused.includes('ms is a number: say one, as 20.'));
-    expect('Make it closed while ms is given a word', await asked.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+    expect('Create closed while ms is given a word', await asked.getByRole('button', { name: 'Create', exact: true }).isDisabled());
     await asked.locator('input[name="filter-value"]').fill('20');
     await laid(desk, 'Slow batches asked for at 1280 wide', '.modal');
     await desk.screenshot({ path: named('5c-slow-new-1280-light') });
-    await asked.getByRole('button', { name: 'Make it', exact: true }).click();
+    await asked.getByRole('button', { name: 'Create', exact: true }).click();
     await modal.waitFor({ state: 'detached' });
     const slow = toolsOfPart(desk);
     await slow.locator('.table-telemetry-filters li', { hasText: 'ms is at least 20' }).waitFor();
@@ -299,12 +299,12 @@ try {
     await full.locator('input[name="table-name"]').fill('More errors');
     const told = (await full.innerText()).replace(/\s+/g, ' ');
     expect(`New table from telemetry saying Spans has its most, got ${told}`, told.includes('2 tables fill from Spans already'));
-    expect('Make it closed', await full.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+    expect('Create closed', await full.getByRole('button', { name: 'Create', exact: true }).isDisabled());
     await laid(phone, 'New table from telemetry at its most, at 390 wide', '.modal');
     await phone.screenshot({ path: named('7-full-390-dark') });
     // Logs has room: chosen, it may be made.
     await full.locator('select[name="signal"]').selectOption('logs');
-    expect('Make it open for Logs', !(await full.getByRole('button', { name: 'Make it', exact: true }).isDisabled()));
+    expect('Create open for Logs', !(await full.getByRole('button', { name: 'Create', exact: true }).isDisabled()));
     expect(`no error on the page, and there were: ${problems.join('; ')}`, problems.length === 0);
   }
   console.log(`tabletelemetry: ${before ? 'before' : 'after'}, pictures are in ${out}`);

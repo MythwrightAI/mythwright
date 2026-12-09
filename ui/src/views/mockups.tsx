@@ -285,7 +285,7 @@ function Making({ project, kept, of, taken, onClose, onMade }: { project: string
             Cancel
           </button>
           <button class="primary" disabled={!title.trim() || busy}>
-            {busy ? 'Making it' : 'Make it'}
+            {busy ? 'Creating…' : 'Create'}
           </button>
         </div>
       </form>

@@ -177,7 +177,7 @@ try {
   await page.getByLabel('Beside it').selectOption({ label: 'Alone' });
   await page.getByRole('button', { name: 'Variant', exact: true }).click();
   await page.getByLabel('What it is called').fill('Pricing, lighter');
-  await page.getByRole('button', { name: 'Make it', exact: true }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('heading', { name: 'Pricing, lighter', level: 1 }).waitFor();
   await shown('Pricing, lighter').getByRole('heading', { name: 'Four plans' }).waitFor();
   const copied = await readFile(join(mockups, 'pricing-lighter', 'mockup.yaml'), 'utf8');
