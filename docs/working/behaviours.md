@@ -3331,6 +3331,17 @@ the one before has no version before to race. What it replaced was no blueprint 
 default is the usual list, which is what an instance of it from before is given as the daemon starts;
 what its own steps decide is the same (one more argument of `agent.ensure`), so it stays version 3.
 
+**Version 2 (card 1204).** `std/agent-reactions` 2 also hears `agent.turn.handed` of its agent: a turn handed
+to it as another of its role was stopped (`hand_on`) has that agent's 👍 taken off (`agent.react` with `from`) and
+its own put on, each a decision of the run, which ends once both are done however they went; three cases more in
+its meta. 1 is answered by what ships now (`behaviours::WAS`): an instance of 1 is found with 2's meta, so it hears
+the handed turn as 2 does, as the API suite's `agentreacted.rs` holds with an agent activating
+`std/agent-reactions@1`. Nothing of a version kept is written down (`WRITE_TEXTS` holds a package's blueprints,
+not those of `behaviours/std/`). **Not raced**: on every turn 1 hears, 2 decides what 1 decided, step for step;
+what differs is a turn handed on, which 1 never heard, so a race would count only that 2 moves a 👍 where 1 left
+it, which the test holds. `std/role` 7 and `std/arrangement` 22 pass the row's `activates` with no new version: an
+empty cell hands `std/agent` the usual list it was given before.
+
 ## As built: a card's own review policy
 
 The case: a work item in flight is to have a council added to its

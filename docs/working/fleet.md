@@ -271,6 +271,11 @@ the simulation, stopped at each point and restarted.
 - What comes of work is counted, never scored: a turn's measurement says
   what the agent chose (`decision`), a stage what it came to
   (`review.verdict`).
+- Which blueprints a row's agents activate is its `activates` cell (card 1204, decision 0026): empty the usual,
+  `none` alone nothing, or each by name, handed by `std/role` to each `std/agent`; giving it a value takes
+  `blueprints:run` and stands, since the fleet applies each as its owner (`agents.md`, *What an agent does beyond
+  the hard rules*). `std/arrangement` 22 and `std/role` 7 pass it with no new version: with the cell empty they
+  hand `std/agent` the usual it was given before, as `on_stop` and `order` were added.
 - An agent no longer counted always leaves by finishing what it has
   (`std/role`, `leave: finish`), so it does not take a just-begun review
   with it.

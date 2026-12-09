@@ -87,8 +87,9 @@ may read; `--by <who>` asks it of somebody else, an agent by its name. An
 agent puts its own 👍 on what it is asked as it takes it, and its ⏳ while
 it is at work, taken off when it is done (`std/agent-reactions`, which
 every agent the factory starts activates unless its `activates` says
-otherwise): so `{cli} reactions --by <agent> ⏳` is what it began and has
-not finished."
+otherwise: `{cli} help activates`): so `{cli} reactions --by <agent> ⏳` is
+what it began and has not finished. What waits for an agent that is
+stopped and handed to another of its role carries that one's 👍 instead."
         ),
         _ => return None,
     })

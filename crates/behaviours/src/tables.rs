@@ -41,6 +41,7 @@ pub fn agents(project: &Value) -> Value {
             { "How their program works": ["permission", "commands", "adapter", "model", "outlives", "web", "steps"] },
             { "How their work waits": ["order", "on_stop"] },
             { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
+            { "What they activate": ["activates"] },
         ],
         "fields": {
             "title": { "type": "text", "required": true },
@@ -86,6 +87,10 @@ pub fn agents(project: &Value) -> Value {
             // each takes it in (`docs/working/agents.md`, *What waits for an agent*).
             "on_stop": { "type": "choice", "of": ["fail", "keep", "hand_on"] },
             "order": { "type": "choice", "of": ["oldest", "people_first", "cards_first"] },
+            // The blueprints each of its agents activates beyond the hard rules (decision 0026): each by its name,
+            // `usual` for those that ship for every agent and `none` alone for nothing; empty, the usual. One named is
+            // applied as whoever applied the fleet, so naming any takes applying blueprints of whoever writes it.
+            "activates": { "type": "list", "takes": "blueprints:run", "stands": true },
             "listens": { "type": "flag" },
             "plans": { "type": "flag" },
             "told": { "type": "text" },

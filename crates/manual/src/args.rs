@@ -208,6 +208,8 @@ const TAKES_VALUE: &[&str] = &[
     "queue",
     // Where an agent of no project works (`agent add --works own|asked`).
     "works",
+    // The blueprints an agent's slot activates (`agent add|set --activates`, card 1204).
+    "activates",
     // Who reads the files of a folder of this machine (`folders add --reader`).
     "reader",
     // When a file kept in sync is read again by itself (`connect --when every 1h`).

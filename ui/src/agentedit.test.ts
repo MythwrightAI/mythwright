@@ -66,8 +66,13 @@ test('the form begins as the slot stands, and says everything again under the te
       order: 'oldest',
       signins: ['key'],
       secrets: ['REMOTE_TOKEN=remote-bot'],
+      activates: [],
     },
   });
+  // What it activates: as its slot says, a line each, and the usual (nothing said) from a daemon from before.
+  assert.equal(writtenOf({ ...helper, activates: { said: ['usual', 'noted'] } }).activates, 'usual\nnoted');
+  assert.deepEqual(bodyOf('helper', { ...writtenOf(helper), activates: ' none \n' }).params.activates, ['none']);
+  assert.ok(!sameWritten(writtenOf(helper), { ...writtenOf(helper), activates: 'none' }));
   // A slot from before says less, and is read as what a new one is.
   const before = writtenOf({ ...helper, wall: undefined, git: undefined, web: undefined, outlives: undefined, steps: undefined, secrets: undefined, signins: undefined });
   assert.deepEqual([before.wall, before.git, before.web, before.steps, before.secrets], [true, 'read', false, false, '']);

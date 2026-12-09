@@ -633,6 +633,10 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                     cli = brand::CLI
                 )));
             }
+            // What it would activate, refused before anything of it is set up.
+            if let Some(said) = args.get("activates") {
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
+            }
             let slot = agents.ensure(spec, cx.principal()).await?;
             if let Some(reports) = text(&args, "reports") {
                 agents.reports_in(&reports, &slot, cx.principal()).await?;

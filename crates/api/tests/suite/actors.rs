@@ -108,9 +108,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/agents/src/door.rs", 1, NO_AGENT),
     (
         "crates/agents/src/reacting.rs",
-        1,
+        2,
         "reads which agent an instance brings up from what it holds (`agent:<name>`), a slot's name and no \
-         actor's; a conductor holds no agent",
+         actor's, both where it gives an agent what it activates and where it lists that; a conductor holds no \
+         agent",
     ),
     (
         "crates/agents/src/given.rs",

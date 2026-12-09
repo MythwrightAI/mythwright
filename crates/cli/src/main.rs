@@ -5,6 +5,7 @@
 //! the factory. One binary means one thing to install and no version skew
 //! between the daemon and the tool that talks to it.
 
+mod activated;
 mod analysed;
 mod applied;
 // How the command line reads its words came out of this crate when it was at its ceiling

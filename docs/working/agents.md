@@ -317,14 +317,36 @@ the stand-in program (`crates/hosting/standin`).
   with it (`Agents::activate`). An agent from before, or one whose instance of it was stopped by hand, is
   given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
   so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
-  start activates nothing: it reacts itself, through `mw react`. `mw agent add` has no option for it yet;
-  `POST /api/agents` takes it in `params` (`{"params": {"activates": ["none"]}}`).
+  start activates nothing: it reacts itself, through `mw react`.
+- **Where it is set and seen (card 1204).** By hand: `POST /api/agents` with `params`
+  (`{"params": {"activates": ["none"]}}`), which `mw agent add|set <name> --activates <blueprint>...` sends (`usual`,
+  `none`, each said once or with commas; `set` refuses a name that is no agent; `mw help activates`), and the agent's
+  setup in the client (What it activates, a line each, with what `usual` stands for). What it names is refused at the
+  door before anything of the agent changes (`agents::reacting::may_activate`: `none` beside others, or a name no
+  blueprint is found by for its project), and again by `agent.ensure` before the slot is touched; said of an agent
+  this factory does not start, or of a fleet's (whose row says it), it is refused with where it is said. A fleet's:
+  the `activates` cell of its row of `agents` (a list, empty the usual), filled `[]` by `std/arrangement` and handed
+  by `std/role` to each `std/agent` it calls; naming anything takes `blueprints:run` and stands (the fleet applies it
+  as its owner), so whoever may change the team without applying blueprints changes none of a row that names any.
+  Seen: `GET /api/agents` says each agent's `activates` (`said`, as its slot says it; `blueprints`, what that comes
+  to; `running`, each `blueprint` and `instance` alive now, read from the live instances keyed
+  `activates:<agent>:<blueprint>`: `Agents::activating`) and, once, `activates_usual` (what `usual` stands for, each
+  with its blueprint's description); the answer of `POST /api/agents` says it too. `mw agent list` says it in a few
+  words (`activates std/agent-reactions, the usual`, `activates nothing`, and what is not running); the client's
+  setup and the agent's details (Activates) say the same (`ui/src/activated.ts`). Nothing of it is a column of
+  `slots`: what an instance holds is the truth, as whose an agent is is (`bringing`). Played by the API suite's
+  `activating.rs`, the CLI's `activated.rs` and `ui/scripts/agentactivates.mjs`.
 - The one that ships is `std/agent-reactions` (`behaviours/std/agent-reactions.js`): as a turn of its
   agent is queued for a message or a comment it puts the agent's 👍 there (`taken`), as the turn begins
   its ⏳ (`working`), and as the turn ends, however it ends, it takes the ⏳ off; each a setting, none
   where emptied. It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
   agent of no project working anywhere), one run at a time in the order they were said, and passes by a
-  turn that answers nothing (a card's round). `agent.turn.finished` says `reply_to` for it.
+  turn that answers nothing (a card's round). `agent.turn.finished` says `reply_to` for it. Version 2 (card
+  1204) also hears `agent.turn.handed` of its agent: a turn waiting for an agent stopped with `hand_on`, given to
+  another of its role, has the first agent's 👍 taken off (`agent.react` with `from`, which acts only where the
+  journal that keeps the turn says it was handed from that agent: `Agents::handed_from`) and the taker's put on.
+  It is heard by the taker's: the agent that was stopped may hear nothing more. `agent.turn.handed` says
+  `reply_to`.
 - **Whose a reaction is** is the action's, `agent.react` (`agents::reacting`): the agent's own emoji,
   credited to it, on what one of its turns answers (its message, or a card's or a page's comment,
   `<record>#<number>`) and nowhere else. Whoever runs the step holds `agents:write` and everything the

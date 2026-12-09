@@ -22,6 +22,7 @@ import type { Written } from '../agentedit.ts';
 import { movedSaid } from '../agentmoved.ts';
 import { answered, startOf, written as writtenAs } from '../applyasked.ts';
 import { isExternal } from '../external.ts';
+import { activatesSaid } from '../activated.ts';
 import { agents, collections, me, permissionModes, projectName, providers, refreshAgents, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { when } from '../util.ts';
@@ -259,6 +260,12 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
                 )
               )}
             </dd>
+          </>
+        )}
+        {slot.activates && (
+          <>
+            <dt>Activates</dt>
+            <dd class="agent-activates">{activatesSaid(slot.activates)}</dd>
           </>
         )}
         {(slot as Slot & MadeFrom).template && (
