@@ -438,3 +438,55 @@ async fn a_column_kept_masked_or_hashed_holds_the_mask_or_the_keyed_hash_after_t
     assert_ne!(hash(&kept[2]), hash(&kept[3]), "{kept:?}");
     assert_ne!(hash(&kept[2]), hash(&kept[0]), "{kept:?}");
 }
+
+#[tokio::test]
+async fn what_the_release_kept_of_a_projects_telemetry_is_read_as_it_was_and_its_tables_fill_as_before() {
+    let (rig, token) = shop(Rig::new().await).await;
+    turned_on(&rig).await;
+    // The project's setting as the release's client kept it: its rates and its level saved together, and nothing of
+    // how many tables a signal may fill.
+    let kept = json!({ "written_per_minute": 262_144, "received_per_minute": 8_388_608, "events_per_minute": 120, "level": "INFO",
+                       "redaction": Value::Null, "capture": { "on": false, "days": 7, "bytes_per_day": 67_108_864 } });
+    rig.node()
+        .app
+        .journal
+        .records_of(Some("shop"))
+        .write(move |writing| writing.keep(received::setting::KEPT_AS, "shop", &kept))
+        .await
+        .unwrap();
+    let said = rig.read("/api/otlp/shop").await;
+    assert_eq!(
+        (
+            &said["setting"]["level"],
+            &said["floor"],
+            &said["setting"]["events_per_minute"],
+            &said["setting"]["tables_per_signal"]
+        ),
+        (&json!("INFO"), &json!("INFO"), &json!(120), &json!(5)),
+        "{said}"
+    );
+    // The Logs that ships asks no level of its own, so it keeps what the project's own says, as before.
+    let body = json!({ "resourceLogs": [{ "scopeLogs": [{ "logRecords": [
+        { "timeUnixNano": "1", "severityNumber": 9, "body": { "stringValue": "info" } },
+        { "timeUnixNano": "2", "severityNumber": 5, "body": { "stringValue": "debug" } },
+    ] }] }] });
+    round(&rig, &token, "logs", &body).await;
+    assert_eq!(bodies(&rows(&rig, "logs").await), ["info"]);
+    // Each contract the switch set reads as it did: no where, no masking, the same text written back.
+    for name in ["Spans", "Metrics", "Logs"] {
+        let shown = rig.read(&format!("/api/fills/shop/{name}")).await;
+        assert!(shown["contract"]["source"].get("where").is_none(), "{shown}");
+        let text = shaped::insights::for_project(
+            shaped::telemetry::TELEMETRY
+                .iter()
+                .find(|one| one.2.contains(&format!("name = \"{name}\"")))
+                .unwrap()
+                .2,
+            "shop",
+        );
+        assert_eq!(
+            typed::contract::read(&text).unwrap(),
+            serde_json::from_value(shown["contract"].clone()).unwrap()
+        );
+    }
+}
