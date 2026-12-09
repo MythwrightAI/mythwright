@@ -55,7 +55,10 @@ export interface Setting {
   written_per_minute: number;
   received_per_minute: number;
   events_per_minute: number;
-  level: string;
+  /** The least severe log the project itself keeps, where it says one (card 1206): a floor no logs table goes under. */
+  level: string | null;
+  /** How many tables may fill from each signal (card 1206). */
+  tables_per_signal: number;
 }
 
 /** The signals, each as the address an application sends it to ends, and as it is called. */
@@ -124,10 +127,11 @@ export function serviceRefused(text: string): string | null {
 export const LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const;
 
 /** Each number of the setting: what it is called, the least it may be, its unit and what it means in a sentence. */
-export const RATES: readonly { field: 'events_per_minute' | 'written_per_minute' | 'received_per_minute'; label: string; least: number; unit: string; says: string }[] = [
+export const RATES: readonly { field: 'events_per_minute' | 'written_per_minute' | 'received_per_minute' | 'tables_per_signal'; label: string; least: number; most?: number; unit: string; says: string }[] = [
   { field: 'events_per_minute', label: 'Events a minute', least: 1, unit: 'events', says: 'Each request is one event for each 1,000 items or 64 KiB, and each event is a run of the pipelines that hear it: past this many in a minute, a request is answered “try again”.' },
   { field: 'written_per_minute', label: 'Written a minute', least: 1024, unit: 'bytes', says: 'What the journal keeps of a signal, as written: one request may write 4 MiB, which holds the next back until this much a minute has made it up.' },
   { field: 'received_per_minute', label: 'Received a minute', least: 1024, unit: 'bytes', says: 'What a signal may send, before anything of it is read: what reading it costs this machine.' },
+  { field: 'tables_per_signal', label: 'Tables a signal', least: 1, most: 50, unit: 'tables', says: 'How many tables may fill from each signal: each is a pipeline of its own, a round of every batch the signal sends.' },
 ];
 
 /** Why `text` may not be taken for the number `field` of the setting, in a sentence; nothing where it may. */
@@ -137,7 +141,7 @@ export function refused(field: (typeof RATES)[number]['field'], text: string): s
   const said = text.trim();
   if (!/^\d+$/.test(said)) return `${rate.label} is a whole number of ${rate.unit}`;
   if (Number(said) < rate.least) return `${rate.label} is at least ${rate.least.toLocaleString('en')} ${rate.unit}`;
-  if (!Number.isSafeInteger(Number(said))) return `${rate.label} is too large`;
+  if (!Number.isSafeInteger(Number(said)) || (rate.most !== undefined && Number(said) > rate.most)) return rate.most === undefined ? `${rate.label} is too large` : `${rate.label} is at most ${rate.most}`;
   return null;
 }
 
@@ -156,7 +160,7 @@ export function logsLeftOut(said: string): string | null {
   const below = LEVELS.slice(0, LEVELS.indexOf(level as (typeof LEVELS)[number]));
   if (below.length === 0) return null;
   const named = below.length === 1 ? below[0]! : `${below.slice(0, -1).join(', ')} and ${below[below.length - 1]}`;
-  return `Logs are kept from ${level} up: ${named} logs are left out as they come and never kept. To keep them, set the least severe log kept lower.`;
+  return `Logs are kept from ${level} up: ${named} logs are left out as they come and never kept. To keep them, give a logs table a lower level, in its gear at Telemetry.`;
 }
 
 /** What a project redacts of what its telemetry sends (card 1122, O8): each pattern on or off, the attribute keys it

@@ -27,6 +27,8 @@ test('a number of the setting is a whole number at least its least, said in a se
     ['written_per_minute', '1023', 'Written a minute is at least 1,024 bytes'],
     ['received_per_minute', '', 'Received a minute is a whole number of bytes'],
     ['received_per_minute', '99999999999999999999', 'Received a minute is too large'],
+    ['tables_per_signal', '0', 'Tables a signal is at least 1 tables'],
+    ['tables_per_signal', '51', 'Tables a signal is at most 50'],
   ];
   for (const [field, text, said] of cases) assert.equal(refused(field, text), said, `${field} ${text}`);
 });

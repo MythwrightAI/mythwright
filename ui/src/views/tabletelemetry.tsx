@@ -88,8 +88,12 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
   const read = useCallback(() => {
     void call<Fill>('GET', at).then(
       (now) => {
-        setFill(now);
-        setDraft(null);
+        // What is being changed is let go of only once the contract itself is another version: a batch written beside
+        // it reads its costs and the keys that came again, and leaves it.
+        setFill((was) => {
+          if (was?.version !== now.version) setDraft(null);
+          return now;
+        });
       },
       () => setFill(null),
     );
@@ -102,7 +106,13 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
     );
   }, [at, project]);
   useEffect(read, [read]);
-  useEvents(['record.updated', 'otlp.set'], (event) => event.data?.project === project && read(), [read, project], read);
+  // Its contract set again, the project's setting changed, or a batch written into it (its costs, the keys that came).
+  useEvents(
+    ['record.updated', 'otlp.set', 'project.fill.items'],
+    (event) => event.data?.project === project && (event.topic !== 'project.fill.items' || event.data?.table === table.table) && read(),
+    [read, project, table.table],
+    read,
+  );
   const kept = fill?.contract as TelemetryContract | null | undefined;
   if (!fill || !kept) return <p class="faint table-telemetry">Reading what {table.pipeline} keeps</p>;
   const now = draft ?? kept;

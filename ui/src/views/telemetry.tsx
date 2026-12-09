@@ -18,9 +18,9 @@ import { attempt, openTab, projectName } from '../store.ts';
 import { tabKey } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
-import { addresses, exporterLines, keptInEnvironment, LEVELS, levelOf, logsLeftOut, RATES, refused, SIGNALS } from '../telemetry.ts';
+import { addresses, exporterLines, keptInEnvironment, levelOf, logsLeftOut, RATES, refused, SIGNALS } from '../telemetry.ts';
 import type { Setting, Telemetry } from '../telemetry.ts';
-import { keepSetting, readSetting, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
+import { keepSetting, readSettingWhole, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
 import { Field, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { Broken, BrokenLines } from './broken.tsx';
@@ -124,16 +124,16 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
         </div>
       )}
       <p class="faint">
-        Keep the spans, metrics and logs an application sends over OpenTelemetry as the tables Spans, Metrics and Logs of this project. A row
-        not written for a week goes to the Trash, and from there after a day.
+        Who may send this project's telemetry over OpenTelemetry, and how much: its key and service keys, where to send, what each signal may send, what
+        is always masked first and what is captured. What each table keeps is set in that table's gear, at Telemetry.
       </p>
       {!said.on && !token && (
         <section class="telemetry-part" aria-label="Off">
           <p>
-            Switching it on sets the three pipelines that fill them and makes a key that may send this project's telemetry and nothing else. The
-            key is shown once.{said.tables.some((one) => one.set) ? ' Their rows from before stay.' : ''}
+            Switching it on makes the tables Spans, Metrics and Logs, each filled by a pipeline of its own, and a key that may send this project's
+            telemetry and nothing else. The key is shown once.{said.tables.some((one) => one.set) ? ' Their rows from before stay.' : ''}
           </p>
-          <p class="faint telemetry-levels">{logsLeftOut('warn')} It is set here once it is on.</p>
+          <p class="faint telemetry-levels">{logsLeftOut('warn')} Any table may fill from it once it is on.</p>
         </section>
       )}
       {token && (
@@ -251,30 +251,57 @@ function TablesPart({ project, said }: { project: string; said: Telemetry }) {
   );
 }
 
-/** What the project's signals are held to, each number with its least and what it means. */
+/**
+ * What the project's signals are held to, each number with its least and what it means, and how many tables may fill
+ * from each; the least severe log kept as it comes, the lowest any of its logs tables asks (card 1206, T5); and the
+ * project's own level, a floor no table goes under, shown only where it says one, with the way to let it go.
+ */
 function SettingPart({ project }: { project: string }) {
   const [kept, setKept] = useState<Setting | null>(null);
+  const [floor, setFloor] = useState('WARN');
   const [said, setSaid] = useState<Record<string, string>>({});
-  const read = useCallback(() => void readSetting(project).then(setKept, () => setKept(null)), [project]);
+  const read = useCallback(
+    () =>
+      void readSettingWhole(project).then(
+        (whole) => {
+          setKept(whole.setting);
+          setFloor(whole.floor ?? 'WARN');
+        },
+        () => setKept(null),
+      ),
+    [project],
+  );
   useEffect(read, [read]);
-  useEvents(['otlp.set'], (event) => event.data?.project === project && read(), [read, project], read);
+  useEvents(['otlp.set', 'record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && (event.topic === 'otlp.set' || event.data?.collection === 'fills') && read(), [read, project], read);
   if (!kept) return null;
   const text = (field: string) => said[field] ?? String(kept[field as keyof Setting]);
   const wrong = RATES.map((rate) => refused(rate.field, text(rate.field))).find((one) => one !== null) ?? null;
-  const level = said.level ?? levelOf(kept.level);
-  const changed = RATES.some((rate) => text(rate.field) !== String(kept[rate.field])) || level !== levelOf(kept.level);
+  const changed = RATES.some((rate) => text(rate.field) !== String(kept[rate.field]));
   const save = async () => {
-    const asked: Partial<Setting> = { level };
+    // Only what is changed here: the project's own level is let go of on its own, never set by saving the rates.
+    const asked: Partial<Setting> = {};
     for (const rate of RATES) asked[rate.field] = Number(text(rate.field).trim());
     const now = await attempt(() => keepSetting(project, asked));
     if (now) (setKept(now), setSaid({}));
   };
+  const letGo = async () => {
+    const now = await attempt(() => keepSetting(project, { level: null }));
+    if (now) setKept(now);
+  };
   return (
     <section class="telemetry-part telemetry-setting" aria-label="What each signal may send">
       <h3>What each signal may send</h3>
-      {logsLeftOut(kept.level) && <p class="telemetry-levels">{logsLeftOut(kept.level)}</p>}
+      <p class="telemetry-levels">{logsLeftOut(floor) ?? `Logs are kept from ${levelOf(floor)} up.`} The least severe any logs table asks is what comes in.</p>
+      {kept.level && (
+        <p class="telemetry-level-own">
+          This project keeps no log less severe than {levelOf(kept.level)}, whatever a table asks.{' '}
+          <button type="button" class="ghost link telemetry-level-go" onClick={() => void letGo()}>
+            Let each table say
+          </button>
+        </p>
+      )}
       {RATES.map((rate) => (
-        <Field key={rate.field} label={`${rate.label}, in ${rate.unit} (at least ${rate.least.toLocaleString('en')})`}>
+        <Field key={rate.field} label={`${rate.label}, in ${rate.unit} (${rate.most ? `${rate.least} to ${rate.most}` : `at least ${rate.least.toLocaleString('en')}`})`}>
           <input
             type="text"
             inputMode="numeric"
@@ -285,16 +312,6 @@ function SettingPart({ project }: { project: string }) {
           <span class="faint">{rate.says}</span>
         </Field>
       ))}
-      <Field label="The least severe log kept">
-        <select name="level" value={level} onChange={(event) => setSaid({ ...said, level: event.currentTarget.value })}>
-          {LEVELS.map((one) => (
-            <option key={one} value={one}>
-              {one}
-            </option>
-          ))}
-        </select>
-        <span class="faint">A log less severe than this is left out as it comes, and never kept.</span>
-      </Field>
       {wrong && <p class="error telemetry-wrong">{wrong}</p>}
       <button type="button" class="telemetry-save" disabled={!changed || wrong !== null} onClick={() => void save()}>
         Save

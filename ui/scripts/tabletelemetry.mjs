@@ -52,14 +52,14 @@ const spans = (all) => ({
       scopeSpans: [
         {
           scope: { name: 'web' },
-          spans: all.map(([nth, name, route, failed]) => ({
+          spans: all.map(([nth, name, route, failed, attrs = {}]) => ({
             traceId: nth.repeat(16),
             spanId: nth.repeat(8),
             name,
             kind: 2,
             startTimeUnixNano: '1700000000000000000',
             endTimeUnixNano: '1700000000250000000',
-            attributes: [{ key: 'http.route', value: { stringValue: route } }],
+            attributes: [{ key: 'http.route', value: { stringValue: route } }, ...Object.entries(attrs).map(([key, value]) => ({ key, value: { stringValue: value } }))],
             ...(failed ? { status: { code: 2, message: 'card declined' } } : {}),
           })),
         },
@@ -218,6 +218,28 @@ try {
     await laid(desk, 'Checkout errors made, at 1280 wide');
     await desk.screenshot({ path: named('5-made-1280-light') });
 
+    // ── Attributes as columns, one kept hashed (T4, T6) ───────────────
+    await send([['1b', 'POST /checkout', '/checkout', true, { 'customer.tier': 'gold', 'customer.email': 'ada@example.com' }]]);
+    await desk.locator('.view:not([hidden]) .grid-count', { hasText: '2' }).first().waitFor();
+    const seen = made.locator('.table-telemetry-seen');
+    await seen.filter({ hasText: 'customer.tier' }).waitFor();
+    expect(`the keys that came offered, got ${await seen.innerText()}`, (await seen.innerText()).includes('customer.email'));
+    for (const key of ['customer.tier', 'customer.email']) {
+      await made.locator('input[name="attribute"]').fill(key);
+      await made.locator('.table-telemetry-attribute-add').click();
+      await made.locator('.table-telemetry-columns li', { hasText: key }).waitFor();
+    }
+    await made.getByLabel('How customer_email is kept').selectOption('hash');
+    await laid(desk, 'attributes added at 1280 wide');
+    await desk.screenshot({ path: named('5b-attributes-1280-light') });
+    await made.locator('.table-telemetry-save').click();
+    await made.locator('.table-telemetry-saved').waitFor();
+    await send([['1c', 'POST /checkout/card', '/checkout', true, { 'customer.tier': 'silver', 'customer.email': 'bo@example.com' }]]);
+    await desk.locator('.view:not([hidden]) .grid-count', { hasText: '3' }).first().waitFor();
+    const rowsNow = JSON.parse((await cli('api', 'GET', '/api/collections/shop/checkout-errors/records')).stdout).records.map((row) => row.data);
+    const card = rowsNow.find((one) => one.name === 'POST /checkout/card');
+    expect(`its tier a column and its email kept hashed, after the project's masking, got ${JSON.stringify(card)}`, card?.customer_tier === 'silver' && String(card?.customer_email).startsWith('hash:') && !JSON.stringify(rowsNow).includes('example.com'));
+
     // ── At the most tables a signal may have, at a phone's width ───────
     await cli('api', 'PUT', '/api/otlp/shop', '--body', JSON.stringify({ tables_per_signal: 2 }));
     await phone.evaluate(() => (location.hash = '/pipelines/shop'));
@@ -227,6 +249,11 @@ try {
     await listed.locator('li', { hasText: 'Checkout errors' }).waitFor();
     const lines = (await listed.locator('li').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
     expect(`the tables that fill from it, each with what it keeps, got ${lines.join(' | ')}`, lines.some((one) => one.startsWith('Checkout errors Spans · 3 filters · 30 days')) && lines.some((one) => one.startsWith('Spans Spans · 1 filter · 7 days')));
+    // The project's own section says who may send, and that each table keeps its own (T7).
+    const own = (await project.locator('.telemetry-settings').innerText()).replace(/\s+/g, ' ');
+    expect(`the project's section narrowed to who may send, got ${own}`, own.includes("What each table keeps is set in that table's gear, at Telemetry") && !own.includes('A row not written for a week'));
+    expect('how many tables a signal may fill said and changed here', (await project.locator('input[name="tables_per_signal"]').inputValue()) === '2');
+    expect(`the logs kept as the tables ask, got ${own}`, own.includes('The least severe any logs table asks is what comes in'));
     await laid(phone, "the project's Telemetry at 390 wide, dark");
     await phone.screenshot({ path: named('6-project-390-dark'), fullPage: true });
     await listed.locator('.telemetry-table-new').tap();

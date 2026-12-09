@@ -204,7 +204,7 @@ try {
   // An environment to keep the key in, made before telemetry is on (card 1183).
   await cli('project', 'environment', 'shop', 'prod', 'add');
   let part = await telemetry(desk);
-  expect('what switching on makes said', (await part.innerText()).includes('Switching it on sets the three pipelines'));
+  expect('what switching on makes said', (await part.innerText()).includes('Switching it on makes the tables Spans, Metrics and Logs, each filled by a pipeline of its own'));
   // That info logs are left out unless the level is lowered, said before it is on and once it is (card 1183).
   const levels = 'Logs are kept from warn up: trace, debug and info logs are left out as they come and never kept.';
   expect('the logs the level leaves out said while it is off', (await part.innerText()).includes(levels));
