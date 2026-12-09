@@ -490,8 +490,17 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
             />
           }
         >
-          {/* Peeked at in the drawer, its path alone: its title has the room, and what else its page offers is a tab away. */}
-          {!peek && (
+          {/* Peeked at in the drawer, its row is the drawer's head (card 1218): its Source, Aa, link and pin act on it there,
+              its Aa on what is read in the drawer alone, and its gear opens it whole at its Details. */}
+          {peek ? (
+            <>
+              {/* Not Share, which its Public among its properties is, for its path to have the room. */}
+              {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} shares={false} />}
+              <Appearance peeked />
+              {filed && <DocumentPlace file={filed.file} />}
+              <DrawerGear open={false} label={`Open it in a tab at its ${parts.article ? 'details, comments and history' : 'details and history'}`} onPress={() => openAt(pane)} />
+            </>
+          ) : (
             <>
             {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
             {parts.writeArticle && (

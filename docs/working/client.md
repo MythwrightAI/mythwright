@@ -1453,16 +1453,26 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
   (`ui/src/drawer.ts`, `views/draweredge.tsx`): the width is a CSS property of the workbench,
   never wider than it. Whatever opens a drawer says what is in it and nothing about width.
-- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from just under
-  the action row of the page beside it to the foot, square, with no shadow and one rule at its left
-  (card 995; the owner, 2026-12-05: "make the drawer's top to be aligned below where the right hand
-  action bars are located, then those actions are also in view"). That row (a table's or a board's
-  `.head-acts`, a document's or a page's top row) stays in sight and pressed where it is drawn; the
-  row of tabs runs across the whole top over both, the window's buttons at its end. Its top is
-  `--drawer-top` on `.main`, measured by `ui/src/drawertop.ts` as the page, its head or the
-  workbench is resized, a drawer is opened or another page shown; a page with no action row has it
-  at the page's top. Card 971 had it from the window's top beside a row of tabs that ended at it,
-  which the owner found did not feel right. The page beside it
+- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from the
+  workbench's top, under the row of tabs, to the foot, square, with no shadow and one rule at its
+  left, **over the top row of the page beside it on its side, on a ground of its own** (card 1218;
+  the owner, 2026-12-09: "I want the drawer to still pop out and cover that top line but make the
+  page a different background colour (maybe a lighter grey from the main page's black)... just
+  make it so the setting/formatting buttons apply to the drawer page"): `--beside`, a step lighter
+  than the page's ground in every theme, dark and light (`themes.css`, `listOf` in `themes.ts`,
+  its words' contrast held by `themes.test.ts`). Its head is its first row: the » and Open in new
+  tab at its left, where what it holds is or its name after them, and at its right what it
+  offers (a link's Properties and Open in browser) and an action row (`drawerband.ts`): a page's
+  own drawer (its Details, from its gear) carries that page's row there, which it covers, each
+  button acting on the page and the gear putting it away (`drawertop.ts` says when); a document
+  peeked at has its own row there, its Aa the size of what is read in the drawer alone
+  (`drawerread.ts`, `appearance.css`); any other drawer leaves the page's row in the part left in
+  sight. On a phone it has the screen and its head is as it was. This supersedes card 995 (the
+  drawer begun under the page's action row, so that row stayed in sight: "make the drawer's top
+  to be aligned below where the right hand action bars are located, then those actions are also
+  in view") and card 1013 (that row carried over the drawer in a band of its own); the clash with
+  the tabs that 995 answered is answered by the drawer's own head and ground. Card 971 had it from
+  the window's top beside a row of tabs that ended at it, which the owner found did not feel right. The page beside it
   narrows and is never under it: the workbench takes `--drawer-room` off whatever group of tabs
   reaches its right edge (`besideDrawer` in `workbench.tsx`), at once as it opens, given back at
   once as it is put away while its still copy goes out over the room, as the Tools panel beside a
@@ -1472,7 +1482,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   over the page, which keeps its own width.
 - **A page's own drawer says no name of its own** (the owner, 2026-12-03): beside the page that
   says it (a page's or document's Details, a file's, a live page's, the API's: whatever
-  `openPageDrawer` opened), its head holds the close control alone, and the name is the drawer's
+  `openPageDrawer` opened), its head holds the close control and the page's own row (card 1218), and the name is the drawer's
   `aria-label`, which checks read. A page's Details have it as their first property, Title,
   changed in place as the breadcrumb renames it (`views/titleline.tsx`). Every other drawer (a
   card, a row, a person, a run) shows a thing the page behind it does not, and keeps its heading;
@@ -1527,7 +1537,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the drawer moves.
 - Its body (`.drawer-body`) is a grid that scrolls, its rows auto, with room kept for its scroll
   bar whether it scrolls (`scrollbar-gutter: stable`), so that what it holds is as wide on a short
-  tab as on a long one. An auto row may be squeezed to what its content may be made, which is what
+  tab as on a long one. Neither its scroll bar nor the page's beside it stands in the seam between
+  them: at rest each is drawn in the ground it stands on, its thumb shown while the pointer is over
+  what it scrolls (card 1215, `drawer.css`). An auto row may be squeezed to what its content may be made, which is what
   holds something that scrolls in a box of its own to the drawer's height (a file's log,
   `.machinefile-text`, which `buttons.mjs` holds to scrolling itself); so something that must keep
   its height says no `min-height: 0` (`.row-acts`, over a record's tabs: `inbox.md`). Rows made

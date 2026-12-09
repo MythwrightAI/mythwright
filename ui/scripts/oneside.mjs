@@ -106,7 +106,7 @@ try {
         size: title ? getComputedStyle(title).fontSize : null,
         weight: title ? getComputedStyle(title).fontWeight : null,
         middle: words ? words.top + words.height / 2 : null,
-        away: { width: away.width, height: away.height, fromRight: box.right - away.right, middle: away.top + away.height / 2 },
+        away: { width: away.width, height: away.height, fromRight: box.right - away.right, fromLeft: away.left - box.left, middle: away.top + away.height / 2 },
       };
     });
 
@@ -134,12 +134,12 @@ try {
   });
   const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, pageTop, acts });
   // The Tools panel is the page's, under its row of tabs, its head beginning where the page's does, with the table's path
-  // above its title (card 1112); the drawer's head is just under the page's action row, which it leaves in sight (card
-  // 995), and as tall as the panel's.
+  // above its title (card 1112); the drawer rises as high, over the page's top row on its side (card 1218), its head as
+  // tall as the panel's, its » first at its left as a side peek's.
   expect(`the Tools panel's head level with the top of the page, its path over its title, got ${said}`, Math.abs(toolsHead.top - pageTop) <= 0.5 && toolsHead.middle < pageTitle);
-  expect(`the drawer's head just under the page's action row, and as tall as the panel's, got ${said}`, drawerHead.top >= acts.bottom - 0.5 && drawerHead.top - acts.bottom <= 12 && Math.abs(drawerHead.height - toolsHead.height) < 0.5);
+  expect(`the drawer's head level with the panel's, and as tall, got ${said}`, Math.abs(drawerHead.top - toolsHead.top) <= 0.5 && Math.abs(drawerHead.height - toolsHead.height) < 0.5 && acts.bottom > acts.top);
   expect(`the two titles in one size and weight, got ${said}`, toolsHead.size === drawerHead.size && toolsHead.weight === drawerHead.weight);
-  expect(`the » of each as big, as far from the right edge and on the title's line, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && Math.abs(toolsHead.away.fromRight - drawerHead.away.fromRight) < 0.5 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);
+  expect(`the » of each as big and on the title's line, the drawer's at its left, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && drawerHead.away.fromLeft <= 20 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);
 
   await gear.click();
   await page.locator('.table-tools[data-rest]').waitFor();

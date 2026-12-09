@@ -256,7 +256,7 @@ try {
   /** Names what is being made in the dialog, and makes it. */
   const make = async (name) => {
     await dialog.getByLabel('Name').fill(name);
-    await dialog.getByRole('button', { name: /^Make the / }).click();
+    await dialog.getByRole('button', { name: /^Create (file|folder)$/ }).click();
     await dialog.waitFor({ state: 'detached' });
   };
   const there = async (path) => readFile(join(where, path), 'utf8');
@@ -275,13 +275,13 @@ try {
   // A name that is there already is refused before anything is asked, and the dialog stays.
   await dialog.getByLabel('Name').fill('data.json');
   await says.getByText('There is a file called data.json here already.').waitFor();
-  expect('nothing to be made of a name that is there', await dialog.getByRole('button', { name: 'Make the file' }).isDisabled());
+  expect('nothing to be made of a name that is there', await dialog.getByRole('button', { name: 'Create file' }).isDisabled());
   await dialog.getByLabel('Name').fill('a/b.md');
   await says.getByText('One name, without a slash', { exact: false }).waitFor();
   // One the page did not know of is refused by the daemon, in its sentence, with what was typed still there.
   await dialog.getByLabel('Name').fill('late.md');
   await writeFile(join(where, 'late.md'), 'written elsewhere\n');
-  await dialog.getByRole('button', { name: 'Make the file' }).click();
+  await dialog.getByRole('button', { name: 'Create file' }).click();
   await dialog.getByRole('alert').getByText('there is a file called late.md in the project already: call the new one something else').waitFor();
   expect('what was typed to stay', (await dialog.getByLabel('Name').inputValue()) === 'late.md');
   expect(`the file somebody had to be as it was, got ${await there('late.md')}`, (await there('late.md')) === 'written elsewhere\n');

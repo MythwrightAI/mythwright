@@ -134,7 +134,7 @@ export function NewTable({ drawn, into, where, onClose }: { drawn: Drawn; into: 
             Cancel
           </button>
           <button class="primary" type="submit" disabled={closed}>
-            {busy ? 'Making it…' : 'Make it'}
+            {busy ? 'Creating…' : 'Create'}
           </button>
         </div>
       </form>

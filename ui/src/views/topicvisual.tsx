@@ -229,7 +229,7 @@ function Under({ of, project }: { of: Visuals; project: string }) {
       </select>
       <div class="visual-acts">
         <button type="submit" class="primary" disabled={!picked}>
-          Make it
+          Create
         </button>
         <button type="button" class="ghost" onClick={() => of.dismiss()}>
           Not now

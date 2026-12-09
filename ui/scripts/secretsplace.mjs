@@ -96,7 +96,7 @@ try {
   expect('the project said to keep its secrets per environment', (await first.innerText()).includes('keeps its secrets per environment'));
   expect('dev offered as its name', (await first.getByLabel('Its name').inputValue()) === 'dev');
   await page.screenshot({ path: `${out}/secretsplace-2-first-${scheme}.png` });
-  await first.getByRole('button', { name: 'Make it and open its secrets' }).click();
+  await first.getByRole('button', { name: 'Create and open its secrets' }).click();
   const secrets = page.locator('.drawer .envs-secrets');
   await secrets.waitFor({ timeout: 15000 });
   // Kept there as what is above it is read: looked at once the drawer has stood still for a few frames.
