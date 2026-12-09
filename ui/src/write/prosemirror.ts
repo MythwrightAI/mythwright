@@ -24,6 +24,7 @@ import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
+import { placeAtCaret } from './atcaret.ts';
 import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
 import type { Drawing } from './drawn.ts';
@@ -195,10 +196,8 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         return item;
       }),
     );
-    const at = view.coordsAtPos(now!.from);
-    const within = host.getBoundingClientRect();
-    box.style.left = `${at.left - within.left}px`;
-    box.style.top = `${at.bottom - within.top + host.scrollTop + 6}px`;
+    // Under the line where it fits, over it where it does not, never past the window's foot (card 1216).
+    placeAtCaret(box, host, view.coordsAtPos(now!.from));
     mark(true);
   };
 

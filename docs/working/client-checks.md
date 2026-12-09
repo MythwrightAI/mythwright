@@ -1488,6 +1488,11 @@ part of itself; that one is not run alone.
   said once), the page's lines and its file's, each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
   label cut where long with its whole name its tip (a property's saying after it where it is kept), the page it is under and Its history in the text's colour,
   underlined, never the accent (`docdetails-<scheme>.png`).
+- `caretmenu.mjs` (card 1216): a menu opened at the caret never cut off by the window's foot: a long page scrolled to
+  its foot, `/` on a line after the last opens its menu above the line, all of it within the window, the page not
+  scrolled by it, the line Up chooses (the last) whole in it; `[[` there the same; at the page's top `/` opens it below
+  the line; `@` in the page's Comments, and `@` and `:` in a channel's composer, each list within the window; at 1280
+  and 390 (`caretmenu-*-<width>-<scheme>.png`).
 - `slashmenu.mjs`: a page's `/` menu by its boxes (card 841): opened with its first line chosen and more lines than
   it shows; down to the last line and up again a press at a time, each chosen line whole in the menu and alone lit;
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
