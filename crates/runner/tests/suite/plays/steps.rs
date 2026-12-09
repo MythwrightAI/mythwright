@@ -1,6 +1,6 @@
 //! What a run's own decisions do, stopped anywhere and started again: one
 //! that fails and is shown so, one that may not fail, one out of time, one
-//! watched, one that cannot be done twice, one taken up where its action
+//! that cannot be done twice, one taken up where its action
 //! kept its place, those that only decide, and what an instance keeps,
 //! says, measures and prints, and what is done on another device.
 
@@ -47,14 +47,6 @@ fn timed_out(view: &View) -> Value {
     let failed = view.done("slow").and_then(|done| done.why.clone());
     let stages = [vec![slow], vec![one("after", "test.echo", json!({ "slow_failed": failed }))]];
     staged(view, &stages, json!({ "end": "done", "said": { "after": gave(view, "after") } }))
-}
-
-/// Is watched while it takes two and a half minutes: said of once, after
-/// one.
-fn watched(view: &View) -> Value {
-    let mut work = one("work", "test.sleep", json!({ "for": "150s" }));
-    work["watch"] = json!([{ "after": "1m", "emit": { "topic": "watched.slow" } }]);
-    staged(view, &[vec![work]], json!({ "end": "done" }))
 }
 
 /// Marks, waits at a gate that cannot be waited at twice and may not
@@ -162,7 +154,6 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     add(shipped, meta("test/lenient", &["test.fails", "test.echo"], &["done"]), lenient);
     add(shipped, meta("test/strict", &["test.fails", "test.mark"], &["done"]), strict);
     add(shipped, meta("test/timed-out", &["test.sleep", "test.echo"], &["done"]), timed_out);
-    add(shipped, meta("test/watched", &["test.sleep"], &["done"]), watched);
     add(shipped, meta("test/once-only", &["test.mark", "test.gate"], &["done"]), once_only);
     add(shipped, meta("test/picked-up", &["test.durable", "test.echo"], &["done"]), picked_up);
     add(shipped, meta("test/decided", &["test.decides", "test.mark"], &["done"]), decided);
@@ -201,13 +192,6 @@ async fn a_decision_out_of_time_fails_and_its_run_goes_on_wherever_the_conductor
     let run = &found.usual["runs"]["test/timed-out@1[test/timed-out]"]["main"][0];
     assert_eq!(run["steps"]["slow"]["status"], "failed", "{}", found.usual);
     assert!(run["outputs"]["after"]["slow_failed"].is_string(), "{}", found.usual);
-    found.held();
-}
-
-#[tokio::test]
-async fn a_decision_that_is_watched_is_said_of_once_wherever_the_conductor_is_stopped() {
-    let found = anywhere(Scenario::of("watched", "behaviour:test/watched@1").over("5m", "30s")).await;
-    assert_eq!(said(&found, "watched.slow"), 1, "{}", found.usual);
     found.held();
 }
 

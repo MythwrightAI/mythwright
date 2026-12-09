@@ -550,12 +550,16 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     assert_eq!(fired.data["key"], "nightly");
 }
 
-/// How many rows fire, or go by the clock, at once: more than a run may
-/// have in hand (`behaviour::MOST_IN_HAND`).
-const ROWS: usize = 40;
+/// How many rows fire, or go by the clock, at once: more than twice what a
+/// run may have in hand (`behaviour::MOST_IN_HAND`), so that what waits
+/// while that many are in hand is let go twice, and a remainder after.
+/// Forty until card 1226, the same three goings of sixteen, sixteen and
+/// what is left.
+const ROWS: usize = 2 * behaviour::MOST_IN_HAND + 1;
 
 #[tokio::test]
-async fn forty_rows_that_a_card_coming_to_a_column_fires_each_run_their_pipeline_once() {
+async fn rows_past_twice_what_a_run_has_in_hand_that_a_card_coming_to_a_column_fires_each_run_their_pipeline_once()
+ {
     let rig = Rig::new().await;
     shop(&rig, None).await;
     let mut rows = std::collections::BTreeSet::new();
@@ -586,7 +590,7 @@ async fn forty_rows_that_a_card_coming_to_a_column_fires_each_run_their_pipeline
 }
 
 #[tokio::test]
-async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_its_pipeline_when_its_time_comes()
+async fn rows_of_every_past_twice_what_a_run_has_in_hand_each_have_what_waits_for_them_begun_and_each_runs_its_pipeline_when_its_time_comes()
  {
     let clock = ManualClock::new();
     let moved = clock.clone();

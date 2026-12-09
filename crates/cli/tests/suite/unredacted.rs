@@ -68,21 +68,32 @@ async fn a_secret_sent_as_telemetry_is_in_nothing_the_daemon_prints_or_keeps() {
     }
 }
 
-/// Every file under `dir` holding `planted`.
+/// Every file under `dir` holding `planted`. A link is not followed: what
+/// it names is read where it is, when that is under `dir`. The one link a
+/// daemon makes of its own is its client (`bin`), leading to the program it
+/// was started from, which it never writes and does not keep (a copy or a
+/// move of a folder carries only the links that were in it); read through it,
+/// that program was read and searched once for each planted text, most of
+/// what this test took (card 1226). A secret is kept in a file of its own,
+/// sealed, which is read here as any file is.
 fn kept_in(dir: &std::path::Path, planted: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut left = vec![dir.to_path_buf()];
     while let Some(at) = left.pop() {
         for entry in std::fs::read_dir(&at).into_iter().flatten().flatten() {
             let path = entry.path();
-            if path.is_dir() {
-                left.push(path);
-            } else if std::fs::read(&path)
-                .unwrap_or_default()
-                .windows(planted.len())
-                .any(|window| window == planted.as_bytes())
-            {
-                found.push(path.display().to_string());
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => left.push(path),
+                Ok(kind)
+                    if kind.is_file()
+                        && std::fs::read(&path)
+                            .unwrap_or_default()
+                            .windows(planted.len())
+                            .any(|window| window == planted.as_bytes()) =>
+                {
+                    found.push(path.display().to_string());
+                }
+                _ => {}
             }
         }
     }
