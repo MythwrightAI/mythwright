@@ -1379,6 +1379,9 @@ part of itself; that one is not run alone.
   card's comment box takes `:rock`; at a phone's width a touch brings Add reaction up, its picker wholly in the
   screen, the reactions inside it and nothing scrolling sideways. The headless browser here has no colour emoji
   font: the pictures draw each emoji as a box.
+- `agentreactions.mjs`: an agent's own reactions (card 1177): a stand-in held by the check, asked in a channel
+  with it open, shows its 👍 and ⏳ under the message, named as its, with no line saying it is on it; let go, its
+  answer comes and the ⏳ goes, the 👍 staying.
 - `savedlines.mjs`: a line of the inbox saved (card 992): Ada saves a told line from the bookmark
   beside its Put away (filled, its tip, as large and on the same line as the ×) and a conversation's
   line by s (saved as its message, whose own bookmark is then filled); Saved counts two items; the

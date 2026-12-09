@@ -21,7 +21,7 @@ test('a page opened while an agent was at work knows it from the list, and one t
   assert.equal(now.still!.reply_to, 'm1');
 });
 
-test('a message waited on is had by its agent in line, taken up as the turn begins, and let go as it ends', () => {
+test('a message waited on is had by its agent in line, and said of no more once the turn for it begins', () => {
   let working = workingFrom([{ name: 'arch', working: { turn: 't1', channel: 'ch', started: 100 } }], {});
   let waiting = waitingFrom([{ name: 'arch', waiting: [{ turn: 't2', channel: 'ch', reply_to: 'm2' }] }]);
   const heard = (topic: string, data: Record<string, unknown>) => {
@@ -43,7 +43,8 @@ test('a message waited on is had by its agent in line, taken up as the turn begi
 
   heard('agent.turn.started', { turn: 't2', channel: 'ch', reply_to: 'm2', kind: 'message' });
   got = receipts(working, waiting);
-  assert.equal(receiptSaid(got.get('m2')![0]!, at), 'arch is on it');
+  // At work on it, the agent says so by its own ⏳ on the message (card 1177): nothing is said under it.
+  assert.equal(got.get('m2'), undefined);
   assert.equal(receiptSaid(got.get('m3')![0]!, at), 'arch has it, after the turn it began at @500');
 
   heard('agent.turn.finished', { turn: 't2' });

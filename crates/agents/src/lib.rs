@@ -74,6 +74,7 @@ pub mod placed;
 mod plans;
 pub mod present;
 pub mod prompts;
+pub mod reacting;
 pub mod real;
 pub mod removed;
 pub mod repository;
@@ -643,6 +644,7 @@ impl Agents {
         letgo::register(registry, self);
         councilled::register(registry, self);
         lead::register(registry, self);
+        reacting::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);

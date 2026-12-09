@@ -15,8 +15,10 @@ page actions/agent.consult.md
 page actions/agent.counted.md
 page actions/agent.ensure.md
 page actions/agent.let_go.md
+page actions/agent.marked.md
 page actions/agent.news.md
 page actions/agent.present.md
+page actions/agent.react.md
 page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md

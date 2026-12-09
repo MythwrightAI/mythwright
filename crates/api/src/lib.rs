@@ -851,6 +851,9 @@ async fn take_up(app: &App) -> Result<usize> {
     // than what brings it up is set again by that ([`setup::followed`]).
     setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
     app.resuming.mark("agents set again");
+    // An agent from before agents activated blueprints is given those its slot activates (decision 0026).
+    app.agents.activate_owed(&app.engine).await;
+    app.resuming.mark("what agents activate");
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     app.resuming.mark("retired blueprints");
     // A board made by an earlier version is given the table of its

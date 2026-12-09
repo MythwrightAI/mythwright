@@ -109,6 +109,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/messages", Door("D4: a message by its channel")),
     ("/api/attachments", Door("D4: an attachment by its channel or record")),
     ("/api/saved", Door("D4: a saved message by its channel")),
+    (
+        "/api/reactions",
+        Door(
+            "D4: a marked message by its channel, and D2: a marked comment by its record's project, a page's by its place (D5)",
+        ),
+    ),
     ("/api/inbox", Door("D11: a line by what it is of")),
     ("/api/notices", Door("D11: a notice by its event's project")),
     ("/api/pages", Door("D5: a page by its place")),
