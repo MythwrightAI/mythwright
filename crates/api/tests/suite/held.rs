@@ -818,7 +818,9 @@ async fn a_card_passed_by_hand_is_merged_where_its_stage_says_so_for_one_who_hol
     assert_eq!(git(&dir, &["branch", "--list", &format!("lane/{first}")]).trim(), format!("lane/{first}"));
 
     // The row of the stage that reviews says a card passed by hand is
-    // merged, as it is where it merges and says nothing of this.
+    // merged, as it is where it merges and says nothing of this: a cell
+    // emptied is kept as one never said, which is how every stage that
+    // merges is first made.
     change(&rig, "stages", "review", json!({ "by_hand": "" })).await;
 
     // Passed with a key that may move cards and holds nothing of the
