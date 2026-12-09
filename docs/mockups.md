@@ -184,22 +184,24 @@ works as it would on a web server, which opening the file from the disk
 does not.
 
 - **Opened** from the project's Repo, from a link to the file in a
-  document, a topic or a message, or at its address in the client,
+  document, a page or a message, or at its address in the client,
   `/<project>/run/<path>` (`/shop/run/web/index.html`). It opens in a tab
   of its own: where it is in the project, each part opening the project's
-  files there and its name its source; **Phone**, **Tablet** and
-  **Whole**; **Reload**; **Source**; and **Open in a browser tab**, at
-  `/pages/<project>/<path>`, for whoever is signed in there. A file it is
+  files there and its name its source; **Reload**; **Source**; and
+  **Open in a browser tab**, at
+  `/pages/<project>/<path>`, for whoever is signed in there; its gear's
+  **Settings** shows it as wide as a **Phone**, a **Tablet**, or the room
+  there is. A file it is
   made of written by anything (an editor, an agent) has it drawn again by
   itself. The file itself, to read and write, is at
   `/<project>/repo/<path>` as any file is.
-- **Among words.** A line of a document or a topic that is nothing but a
+- **Among words.** A line of a document or a page that is nothing but a
   link to a page has the page run there, in the same place of its own,
   with where it is, **Reload** and **Open in a tab** over it: 640 pixels
   tall, or what the link says (`[The simulator](../web/index.html?h=480)`),
   and as tall as its foot is dragged to, which that browser keeps for it.
   On a phone it is as wide as the screen. In a document it is written
-  from where the document is; in a topic, as an address of the factory
+  from where the document is; on a page, as an address of the factory
   (`[The simulator](/shop/run/web/index.html)`), which is the same
   wherever the factory is reached. A link in a sentence stays a link, and
   opens the page in a tab. Written in, the line is the link, to be
@@ -218,17 +220,17 @@ does not.
   network of one's own, the page is at the same addresses: nothing more
   is set up for it.
 
-## Environments
+## Other factories
 
 Nothing here is particular to one. A factory serves the mockups of its
 own projects, to those signed in to it; a mockup is tried in another
-environment by being there, which is done as files are: through the
-project's repository. Carrying one from an environment to another by
-itself is not built.
+factory by being there, which is done as files are: through the
+project's repository. Carrying one from a factory to another by itself
+is not built.
 
 ## What is not built
 
 Measuring two variants against each other with visitors; publishing a
-mockup or a page to the web; carrying one between environments; a visual editor;
+mockup or a page to the web; carrying one between factories; a visual editor;
 following a renamed folder; taking one away from the client (it is a
 record: `mw record remove`).

@@ -109,23 +109,26 @@ path's `.md` dropped and `:` between its parts. `guides/install.md` in
 Shop's `docs` library is `shop-docs:guides:install`. So it is the same
 document on every device with the same files, and after a restart.
 
-**A moved file is a different document.** Moves are not followed: what
-was said on the document, its history, and what its library kept beside
-its file, stay with the old id. A file taken away and given back, or
-written there again, has them again. To move
-a document, move the file; you cannot change a document's `path` field.
+**Move it through the factory.** `mw page move shop-docs:guides:install
+--under shop-docs:howto` (or a drag in the Pages panel) moves its file,
+and what was said on it and the links to it go with it to its new id. A
+file moved by another program is a different document: what was said on
+it, and what its library kept beside its file, stay with the old id, and
+a file given back there has them again. You cannot change a document's
+`path` field.
 
 ## Writing and changing documents
 
 In the client, the library's page lists the documents by folder. A
-document opens where any file does: as blocks to write in, or as the page
-it would be published as. **New document** makes a file named after its
+document opens as a page ([pages.md](pages.md)): written in place, its
+Markdown under **Source**, and the page it would be published as under
+**Preview as published** in its Details. **New document** makes a file named after its
 title, in the folder you choose, with the title as its heading. A
 document with comments has a comment mark at the end of its line saying
 how many; the mark opens the document with its comments showing (see
 [Comments and history](#comments-and-history)). **Aa** at the head of a
 document is how it reads for you (its text's size, Standard or Wide, and
-light or dark), kept with your account, as on a topic's page.
+light or dark), kept with your account, as on any page.
 
 From a blueprint or the terminal, a document is a record like any other:
 
@@ -376,8 +379,8 @@ of it; each table keeps its own folder.
 A field that names a record is a relation. Wherever it is shown, it says
 what it names by its title and opens it when pressed; wherever it is
 changed, it is chosen from that table by typing some of the title, not
-by writing an id. At the top of a document's page, over its text, are its
-properties: the fields its library declares, a day's **Week** among
+by writing an id. At the top of Details in a document's drawer (and over
+its text where it is peeked at in the drawer) are its properties: the fields its library declares, a day's **Week** among
 them, each a row of its name and its value, as Notion has a page's. One
 that says nothing says **Empty**. Pressing a value changes it there:
 **Public** is a switch, **Tags** are chosen from the tags the library's
@@ -395,8 +398,8 @@ may not read the days sees the tree end at the weeks.
 ## The newest, pinned
 
 A library (or any table) with a date field can have its newest row pinned
-at the top of Resources: **Pin the newest** in the Pin part of its Details
-(the Tools panel beside its page), one line for each date it has where it
+at the top of Resources: **Pin the newest** in the Pin group of its
+Settings (the gear at the end of its head), one line for each date it has where it
 has more than one. The pin is drawn with that row's title and opens it,
 and as a later row is added (tomorrow's daily note, written by you, a
 blueprint or an agent) the line is that row at once, with nothing pinned
@@ -443,14 +446,16 @@ saving stands beside that; at the right, **Pictures** where it has any,
 It is written in place, always: there is no mode to choose and nothing
 to press to keep it. What is typed is saved a second after typing stops,
 at once on Ctrl and S, and as the page is left for another or the window
-is closed; the top row says **Saving…**, **Saved**, or **Not saved** where
-a save failed (it is tried again by the next typing or Ctrl and S).
+is closed; the top row says **Not saved** where a save failed (it is
+tried again by the next typing or Ctrl and S), and nothing otherwise.
 **Source** shows the Markdown as the file says it, written in and saved
 the same way; pressed again, it is the page again.
 
 The gear opens the drawer beside the page, with three tabs:
 
-- **Details**: first, its **Discussion**: a document is a page, whose
+- **Details**: first its properties (its title, then the fields its
+  library declares), how a site draws it (**Page**), then its
+  **Discussion**: a document is a page, whose
   discussion is off until it is switched on here (or with `mw page
   discussion <document> on`); until then nothing is said on it as a whole,
   and what is said on a few of its words is taken as always. Then what the
@@ -462,14 +467,14 @@ The gear opens the drawer beside the page, with three tabs:
   **Export as Markdown**, **Copy path**, **Copy link**, the project's
   activity and measurements, and **Delete this file…**.
 - **Comments**: every comment, with who said it, when, and the words,
-  newest last. Under them, while its discussion is on, is **Add a comment** (Enter sends; Shift+Enter
-  starts a new line). A comment marked public says so here, as its
+  newest last. While its discussion is on, a box (*Say something on this
+  page*) sends one with **Post**, or Ctrl and Enter. A comment marked public says so here, as its
   history line does. The page cannot mark a comment public; to post a
   public one, use the terminal or a blueprint
   (`mw record comment <document> --public <words...>`). The comments are
   the history lines that are something said. The tab says how many.
-- **History**: everything that happened to it, in order, comments
-  included.
+- **History**: each commit that changed its file, with who made it and
+  its first line.
 
 Drag the drawer's edge to widen it. It opens again on the tab you left it
 on, and comes back with the document's tab. On a phone it takes the
@@ -709,7 +714,7 @@ would be written and leave it.
 - A project's own page template: every page is drawn one way.
 - Searching within the output; a site map or a feed.
 - A check of the output against names that must not appear in it.
-- Following a moved file.
+- Following a file moved by another program.
 - A library kept anywhere but in a project's files.
 - Thumbnails made smaller on the daemon: a gallery fetches each picture
   whole.
