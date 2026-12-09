@@ -1,6 +1,6 @@
 # The web client: side panel and page heads
 
-This file covers the client's side panel (Resources, Channels, Topics, the inbox and Search panels, their
+This file covers the client's side panel (Resources, Channels, Pages, the inbox and Search panels, their
 folds, search box and foot), workspaces as the client shows them, what a person arranges for
 themselves, a project's outline, the right of a page's head with its gear or its Tools panel, addresses as paths, and a
 project's Repo and Git pages. Read it before changing anything in the side panel, a page head, or
@@ -399,7 +399,7 @@ checks in `client-checks.md`.
   `joined.mjs` checks it. A fold's mark is `Twist` (`ui/src/ui.tsx`), in a square of 14 pixels that
   the tree's lines run to: by default a box with a plus while folded and a minus while unfolded
   (the owner, 2026-11-30: boxes are the usual, chevrons a person's choice); where the reader chose
-  chevrons in Settings (*Tree folds*, `folds` of their appearance, worn as `data-folds` on the page
+  chevrons in System (*Tree folds*, `folds` of their appearance, worn as `data-folds` on the page
   and before anything is drawn by `index.html`), a chevron pointing at the name while folded and
   turned down while unfolded, as Notion's. Both are drawn and the page's mark says which shows, so
   nothing is drawn again as the choice changes; every tree of the panels draws it. A wiki's page
@@ -524,12 +524,12 @@ checks in `client-checks.md`.
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
   (arrows, Home, End; Escape gives it back), and is closed by pressing the strip again. It lists
   what existed when opened, so a check waits for a new workspace to be read before looking for it.
-- The menu reads top down (`offered` in `views/chosen.tsx`): the current workspace with its project
-  count, who is signed in, the workspaces, New workspace (`forSpace` in `views/spaces.tsx`), then
-  set apart Settings (opens Settings at its Workspace section: `showSettings`, `/settings/workspace`), Invite members only
+- The menu reads top down (`offered` in `views/chosen.tsx`): the current workspace with how many
+  workspaces there are, who is signed in, the workspaces, New workspace (`forSpace` in `views/spaces.tsx`), then
+  set apart System (opens System at its Workspace section: `showSettings`, `/system/workspace`), Invite members only
   for somebody who may invite (`can_invite`), and Log out (`signOut`).
-- Settings has a Workspace section for the panel's workspace (`views/spacesettings.tsx`, first of the
-  Workspace group in Settings' list, card 984): its name is a field saved on Enter or blur, sent once and only if changed, with the
+- System has a Workspace section for the panel's workspace (`views/spacesettings.tsx`, first of the
+  Workspace group in System's list, card 984): its name is a field saved on Enter or blur, sent once and only if changed, with the
   daemon's refusal shown under it, following terminal renames while not being edited. Removal is at
   the foot of that section (`SpaceRemoval`, Remove this workspace), only while another workspace
   exists. Both need `projects:write`; others see the name as text. The removal question
@@ -801,7 +801,7 @@ checks in `client-checks.md`.
   channel's and a group's rows, Pinned and Recents, a wiki's pages, the inbox); something new with
   buttons at a row's end does too. A check finds a row's button by `:scope > .nav-acts >
   .row-more`. `rowacts.mjs` checks it by boxes.
-- A panel's head shows what the panel is (Channels, Topics, Resources, Inbox, Search, Extensions), whole at
+- A panel's head shows what the panel is (Channels, Pages, Resources, Inbox, Search, Extensions), whole at
   the usual width beside every head button; dragged narrow, the title and the search button's words
   give way before anything pressable leaves the panel. Head buttons are one group at its right
   (`.brand-acts`), which on a phone goes under the title. Something new at a panel's head goes in
@@ -814,11 +814,11 @@ checks in `client-checks.md`.
 
 ## The panel search box
 
-- Each panel that lists things (Resources, Channels, Topics, inbox) has one box under its head
+- Each panel that lists things (Resources, Channels, Pages, inbox) has one box under its head
   (`PanelSeek` in `ui/src/views/panelseek.tsx`) that narrows everything the panel lists: in
   Resources pinned and recents, the Factory lines and Members, and each project with its contents
   (its Blueprints line among them) and files as far as read; in Channels
-  each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Topics
+  each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Pages
   each topic by title, summary's first line, status and project (`topicsFound`); in the inbox each
   line by sender, place and words.
 - **It narrows what the panel has read and asks the daemon nothing**; a fold it holds open reads

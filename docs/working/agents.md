@@ -1088,9 +1088,9 @@ external agent is in a kept channel as a person is.
 - The second tab of the Members page (`ui/src/views/members.tsx`, the tab
   itself `views/agents.tsx`), opened by the Members line's name under Factory
   in the Resources panel; it was a page of its own, and `/agents` and a tab kept
-  as `agents` open this tab (`tabAt`, `BECAME` in `ui/src/tabskept.ts`). The
+  as `agents` open this tab (`tabAt` in `ui/src/tab.ts`, `BECAME` in `ui/src/tabskept.ts`). The
   first tab is People (`PeopleTab`): whoever has an account here, each line with
-  the Members line's menu (`offeredFor`) and Invite someone as Settings has it
+  the Members line's menu (`offeredFor`) and Invite someone as System has it
   (`views/invite.tsx`). Narrowed like Activity and Measurements (`Narrow`, in
   the page's head while the Agents tab shows: the workspace, a project, or All
   workspaces). Bands (`banded` in `ui/src/agentbands.ts`):

@@ -151,9 +151,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   it; `Records::say_on` asks `typed::documents::quiet` beside a model's
   keeper, so nothing is said on one as a whole by any door while it is off,
   with the sentence a page's has. What was said on a document as a whole
-  before is kept and read with it. In the client a document's Details have
-  the switch first (`useDiscussion` in `views/doctools.tsx`), and its
-  Comments offer no line for the whole while it is off (`.doc-no-discussion`).
+  before is kept and read with it. In the client a document is drawn as
+  any page, whose drawer's Details have the switch (`views/topicdrawer.tsx`).
 - **In the client** (`ui/src/shelf.ts`, its cases in `shelf.test.ts`) a
   library's page opens as what it is (`tabOfPage`: a document as its file, drawn as a page since card 735,
   the library and a folder as the library's page; a topic tab that reads one,
@@ -1202,7 +1201,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   above; on touch, addresses repeat under the words (`inbox-links`).
 - **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706; what it lists since card 741 is
   the bell's lines, *The bell and the inbox* below, read by `ui/src/noticed.ts`) is at the top
-  right of the window after Help (`client-panels.md`, *The foot and Help*), for whoever reads an
+  right of the window after the program's mark (`client-panels.md`, *The foot, and what Help said*), for whoever reads an
   inbox. While anything waits unread on the bell (`ringing`, from `notices` of `inbox.*`) an orange
   dot lies over its corner (`bell-unread`), with no number (the owner's word, card 760: "don't show
   the number just put an orange dot on it"), and its name says so (`bellCalled`: "Notifications,
@@ -1221,8 +1220,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`,
   a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
   environments, a channel, the notes of the releases; any other line as the inbox's, `openLine`); Mark all read reads the
-  bell (`POST /api/notices/read`); Choose what rings shows Settings at Notifications
-  (`showSettings` `notifications`: `/settings/notifications`); Open the inbox shows the box in the side panel. It holds still
+  bell (`POST /api/notices/read`); Choose what rings shows System at Notifications
+  (`showSettings` `notifications`: `/system/notifications`); Open the inbox shows the box in the side panel. It holds still
   while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
   bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
 - Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`; routes by `inbox.rs` and `notices.rs` (API
@@ -1316,7 +1315,7 @@ environment deployment)". Nothing is in both.
   project's, else the kind's (`notices::chosen`, asked in the telling write). `PUT
   /api/notices/chosen/<kind>` `{ told, project, whole }` (`told` null takes one back),
   `GET /api/notices/kinds?project=` (each with `told_now`, `mine`, `project`), `mw notices
-  on|off|usual <kind> [--project P] [--everybody]`, Settings' Notifications. Every change of a kind
+  on|off|usual <kind> [--project P] [--everybody]`, System's Notifications. Every change of a kind
   or a choice is one write with `inbox.kind` or `inbox.chosen` (a person's own taking their box,
   `member:inbox:<owner>`).
 - **Telling.** `talk::noticing::tell`, started by the node for its life (`served::told::Told`,
@@ -1835,7 +1834,7 @@ environment deployment)". Nothing is in both.
   asks what waits (`Channels::waiting`), works out when each is due
   (`kernel::following::due`: the next whole hour after the first change, or
   the next `at` in the follower's zone from `people::Clocked::zone_of`,
-  else UTC, by `reader::at`), tells what is due as one line in one write
+  else UTC, by `behaviour::at`), tells what is due as one line in one write
   (`Channels::digest`: `about` `<kind>:<thing>#<due>`, `why` `digest`,
   `said_by` the due time; its rows take the line, those made after the due
   time wait for the next; what the follower may not read now goes untold),

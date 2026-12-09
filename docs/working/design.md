@@ -372,8 +372,8 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   column where they sit down, its gap what was between them; Remove auto
   layout (Ctrl+Alt+Shift+A, since Alt+Shift+A asks the designer) puts a
   frame's children in its place; Stack here makes a row a column at a narrower breakpoint
-  alone. Each is a command of the canvas, in the palette and Settings ›
-  Keys (`designautoact.ts`). In a breakpoint's frame, a drag or a resize
+  alone. Each is a command of the canvas, in the palette and System ›
+  Hotkeys (`designautoact.ts`). In a breakpoint's frame, a drag or a resize
   writes into `at.<breakpoint>` as the inspector does, and taking a value
   away writes one where a wider style says it: Hug `auto`, Place in flow
   `position: static` (`styleAt` lays every wider style over the
@@ -556,7 +556,7 @@ to a slot is drawn as the node it was (`data-node`), inside the slot.
   (`design.detach`, Ctrl+Alt+B) and Go to main component
   (`design.go-to-main`, Alt+G: its frame, put on the page shown where no
   page has it). A child of an instance has a Slot field.
-- **Create component** (`design.create-component`, Ctrl+Alt+K): the
+- **Create a component from the selection** (`design.create-component`, Ctrl+Alt+K): the
   selected nodes (side by side) become a new component's file
   (`design/components/<name>.json`, named from the first node; several are
   held in a frame), with an instance of it in their place keeping where
