@@ -277,7 +277,7 @@ environment holds.
   why. A row left out for lack of what it needs (a fleet with no board) is
   reported and is not an error.
 - A list param's default is not taken as the name of a blueprint where the
-  side panel's two levels are worked out (`blueprint::names`): what
+  side panel's two levels are worked out: what
   `std/project`'s rows name stays at the top level, where somebody applies it.
 
 ## Asking for a setup
@@ -405,7 +405,7 @@ environment holds.
 
 - A project's pipelines are its own blueprints (`pipelines/<name>`), run as
   the rows of its `triggers` table say (`std/pipeline` declares the table;
-  `docs/blueprints.md`, *A project's pipelines*): by hand (`pipeline.asked`,
+  *Pipelines and triggers*, above): by hand (`pipeline.asked`,
   emitted from outside as whoever asks), as a branch moves
   (`project.branch.moved`), as a card comes to a column, a set time after it
   last ran (`every`), and at a time of day with its zone (`at`).
@@ -422,8 +422,7 @@ environment holds.
   is a block's (`deciding::triggered`: `triggers.fired`, `triggers.timed`,
   with their cases). A run is handed only what its pipeline declares it takes;
   a name asked by hand that it does not take is refused. A row runs its
-  pipeline as the pipeline reads to whoever applied `std/pipeline`
-  (`text_within`, as a project's own blueprint is vouched for).
+  pipeline as whoever applied `std/pipeline`.
 - A row says what more its pipeline is handed in `with` (`name=value`, each
   read as its param's kind, as a row of `segments` does). The cell takes
   `shell` and `secrets:use` beside `blueprints:run`, since a value may reach a
@@ -445,9 +444,9 @@ environment holds.
   applied `std/pipeline` holds). A refusal is emitted (`pipeline.refused`,
   with what they lack) and told to them in their inbox (`inbox.tell`, in the
   sentence `triggers.refused` makes).
-- What goes by the clock is a child of `std/pipeline-timed` for each row:
-  `std/later` for `every`, begun again each time it ends, and
-  `std/pipeline-at` for `at`.
+- What goes by the clock is `std/pipeline`'s own: `std/later` for each
+  `every` row, begun again each time it ends, and a `std/pipeline-at`
+  child for each `at` row.
 - Branches are followed only for a project something asked for
   (`branches.follow`, `places::branches`, kept in memory and asked again on
   `system.started`), with `hosting::Watch` on `refs/heads` and `packed-refs`,
@@ -1082,7 +1081,7 @@ environment holds.
   through `change_environment`, never by a write of its own.
 - Changing one takes `projects:write`, `shell` and `secrets:use`, since what
   it says reaches the commands and secret names of what is applied as whoever
-  applied it (`CHANGING` in `crates/deployed/src/environs.rs`).
+  applied it (`CHANGING` in `crates/environments/src/asked.rs`).
 - An agent is shown, and handed, only what is marked for agents
   (`Variable::agents`, off unless set; `Environment::shown` and `values` with
   `to_an_agent`). A name the application itself sets in a program's
@@ -1179,9 +1178,9 @@ environment holds.
   applies and attachments inherit the parent's (`Engine::environment_for`); an
   apply over an instance naming another is refused (`not_another`).
 - What runs under an environment reads it from what is held in memory for
-  every conductor (`environments::held::Held`, `Inner.environs`; loaded at
-  start by `Engine::hold_environments`, updated after each write, dropped by
-  `Engine::environments_gone`), never from the journal during evaluation:
+  every conductor (`environments::held::Held`, `Inner.environs`; loaded as
+  the engine takes up, `taken_up.rs`, updated after each write, dropped by
+  `Held::forget`), never from the journal during evaluation:
   `environment.name`, `environment.vars` (only marked ones for what an agent
   applied), `FACTORY_ENVIRONMENT`, and which secret a name in `env` is
   (`Held::sought`: the environment's where it lists the name, else the
@@ -1321,6 +1320,6 @@ environment holds.
 
 - What of the application itself may be turned on before it is complete is
   `kernel::experiments` (`LIST`), off unless the factory's owner turns it on
-  in Settings, Experiments; kept in the factory's journal and so in a copy. A
+  in System, Experiments; kept in the factory's journal and so in a copy. A
   part of a feature that is not usable alone lands behind a line of it, and
   the line is removed when the feature is complete.
