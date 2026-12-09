@@ -29,8 +29,8 @@ decline it, and the factory makes the table and loads the rows.
 
 ## In the client
 
-1. **Smart connect…** in a project's Pipelines page, or in a table's
-   Automations, under *How its rows get here*.
+1. **Smart connect…** under New on a project's Pipelines page, or
+   **Table from a file…** under New… on a project's line in the side panel.
 2. Choose the file: one of the project's, or one from your computer.
    Choose how the table is kept: **Once**, or **Keep in sync**, and when
    it syncs: when you press Sync now, every so long (`1h`), every day at a

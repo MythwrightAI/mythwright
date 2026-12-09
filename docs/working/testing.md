@@ -8,7 +8,7 @@ you write a test that starts a daemon, a service or a program, before you
 add a rig, and when a test fails only now and then.
 
 Terms used here: a *rig* is a test's harness that starts a factory (a
-daemon and its data); a *play* is a scripted run, in the conductor's suite
+daemon and its data); a *play* is a scripted run, in the runner's suite
 or the simulation, stopped at each point and restarted; the *stand-in* is
 the test program in `crates/hosting/standin`.
 
@@ -30,7 +30,7 @@ the test program in `crates/hosting/standin`.
 - A rig that starts a node asks it what it emitted (`held`) when it puts
   it away, so every emitted event is checked against its description.
 - A wait in the API suite that times out prints the last events
-  (`Rig::event`); the conductor suite's waits do the same (`Rig::soon`,
+  (`Rig::event`); the runner suite's waits do the same (`Rig::soon`,
   used by its `event` and `finished`; a wait that has a rig waits through
   it, not the bare `soon`). The gate keeps what a failed test printed.
   Read an intermittent failure from that, not from the code alone.
@@ -326,7 +326,7 @@ the test program in `crates/hosting/standin`.
   137); nothing a program started outlives its group; one process cannot
   be asked to stop (`group::ask` refuses, saying to use `down`). A
   program whose job is released exits with 0, so a test that needs a
-  failure tells the program to fail (`rollouts.rs` in the hosting suite).
+  failure tells the program to fail (`rollout.rs` in the hosting suite).
 - What is Windows-only is kept thin over functions of plain values that
   run on Linux: `group::Known`, `hosting::named::file` (program names with
   `PATHEXT` endings; start programs by name through `named::program`),
@@ -503,7 +503,7 @@ the test program in `crates/hosting/standin`.
   suite's `main.rs` by `mod` lines and `#[path]` (`manifests`, through
   `xtask::reached`): one that is not is never compiled, and three of the
   API suite's sat that way unseen. A file shared by `#[path]` (the
-  runner's `plan.rs`) counts as reached through the suites that take it.
+  runs suite's `plan.rs`) counts as reached through the suites that take it.
 - The gate builds every test program in one build and runs them itself
   (`xtask/src/suites.rs`): `offline` runs `api` and `cli` once with no
   network; `test` runs the rest. Picking some crates' tests with `-p` or
@@ -516,8 +516,9 @@ the test program in `crates/hosting/standin`.
   (`xtask/src/sharing.rs`). A test that needs another to have run first,
   or to share its process, fails there. A share that ran nothing fails.
 - `check --changed` treats a change outside every crate as affecting
-  everything (`Scope::changed`), except shipped blueprints (compiled into
-  `runner`) and the client's files (only crates that name the changed
+  everything (`Scope::changed`), except the blueprints that ship as
+  JavaScript (the `behaviours` crate, and for their words the crates that
+  name them) and the client's files (only crates that name the changed
   file). Do not add a list of which tests read what.
 - A package built here needs this machine's C library or newer
   (`objdump -T <program> | grep GLIBC_`). Releases are built by the

@@ -57,8 +57,6 @@ happens when the daemon stops in the middle of any of this is in
   `Turn::given_since`; if the instance was given anything since (came into
   hand, a text or params put in force, a carry asked for) it reads again and
   works out the definition, params and reach again. `reapply` is handed the turn and takes none.
-  Checked by `crates/runner/tests/suite/in_turn.rs`, which plays every
-  number of turns between the read and the turn.
 - Something new that reads anything for an instance and then applies it
   takes the mark before its first read and calls `given_since` once it has
   the turn. Something new that gives an instance something to run, other
@@ -66,8 +64,7 @@ happens when the daemon stops in the middle of any of this is in
 - The look below a parent (`Asker::Below`) uses the params the child has
   when its turn comes. `Engine::apply_again` (an instance applied again as
   it is) reads the params before the turn too, noting the mark first and
-  handing it on (`apply_read`). Not checked: `Engine::put_back_instance`
-  reads params the same way but hands on no mark.
+  handing it on (`apply_read`).
 - A turn is let go of before a stop is waited for (`Engine::met`): a stop
   takes no turn.
 - The definition an instance would go back to carries the state to go back
@@ -102,7 +99,7 @@ happens when the daemon stops in the middle of any of this is in
   for them to end). For a text taken in place, the starting place of each
   handler the new text brings is taken before the write and written with it
   (`take_in_place`: `trigger::begins`, `Store::take_text`, then `rearm`
-  handed that place). Checked in `as_taken.rs`.
+  handed that place).
 - A save of a followed file is answered when the file is written, not when
   the text is taken; whoever waits for the text waits for
   `instance.updated` with its `revision`.
@@ -179,8 +176,7 @@ happens when the daemon stops in the middle of any of this is in
   when its pool says it waits (`waits`, `pool.waiting`) and takes it off
   when its turn comes (`taken`, `card.taken`), each by the card; taken the
   other way round, after a restart that found both unread, a card being
-  worked said it waited. Checked by `as_said.rs`,
-  `as_written.rs` and the plays in `plays/said.rs` and `plays/written.rs`.
+  worked said it waited.
 - Three things are in no order, by design:
   - Events of two journals. Their numbers are not of one count, and a
     handler that hears everywhere would otherwise wait on every project.
@@ -237,7 +233,8 @@ happens when the daemon stops in the middle of any of this is in
   before and after there, and work out what it means once the handlers
   listen again (as `stage.taken` and `column.changed` do).
 - Work done as an instance comes up is done in the run that heard it come
-  up (a stage's `first`, `staffed`, `listening` call `std/due` directly),
+  up (a stage's `first`, `staffed` and `listening` look at its column
+  themselves),
   not by emitting an event for another handler of the same instance, which
   would queue behind everything else it is doing.
 - A handler's place moves for what was addressed to it (and, at rest, every
@@ -283,7 +280,7 @@ happens when the daemon stops in the middle of any of this is in
   after a restart uses `had`): a child that existed before is left running
   with nobody waiting. So what a handler calls into being should own nothing
   that must outlive the handler's run, and a timeout on a call of something
-  long-lived does not bound its steps. Checked by `compose.rs` and
+  long-lived does not bound its steps. Checked by
   `crates/api/tests/suite/reapplied.rs`.
 
 ## Who hears what
@@ -359,7 +356,7 @@ happens when the daemon stops in the middle of any of this is in
   adds to a number, waits for the next one, or orders two projects' events
   by it.
 - Where someone outside has read to is an opaque place, handed out and taken
-  back unread (`crates/api/src/cursor.rs`: `cursor`, a frame's `id`,
+  back unread (`crates/journal/src/cursor.rs`: `cursor`, a frame's `id`,
   `since`, `after`). A new answer that says where the journal has got to
   hands out a place beside any number; the client and the CLI keep the place
   (`Stream.at` in `ui/src/events.ts`).
@@ -367,7 +364,7 @@ happens when the daemon stops in the middle of any of this is in
   (`Collection::owns`). The data folder layout is private to the program.
 - What a program emits for itself is a printed line starting `::measure` or
   `::event` (`hosting::said`); a blueprint uses a `measure` or `emit` step.
-  Neither may use a system name (`blueprint::labels::measurement`,
+  Neither may use a system name (`behaviour::labels::measurement`,
   `RESERVED_TOPICS`). A new family of system measurements is added to
   `MEASURED`.
 - `finished` is emitted after any ending, with `status`; it is not the
@@ -377,7 +374,7 @@ happens when the daemon stops in the middle of any of this is in
   emits only `step.skipped` or `step.cancelled`. A run is `cancelled` only if
   something of it was cut short (`run_flow`); one whose steps had all ended
   when its instance stopped went well. A cancelled run is not counted as
-  failed (`metrics run` counts `run.failed`, checked by `endings.rs`; agent
+  failed (`metrics run` counts `run.failed`; agent
   turns called off are not failed, `leaving.rs` in the agents' suite).
   Something measured that can be stopped from outside uses `ok` to mean "did
   not fail".
@@ -457,8 +454,7 @@ happens when the daemon stops in the middle of any of this is in
   written with the run's next write. Stopped before that, it has no record
   and runs again from its start. So an action is `deciding` only if it emits
   nothing, writes nothing and reaches nothing outside the factory; an
-  intrinsic is never marked (`set` writes into the step's row). Checked by
-  `decides.rs`.
+  intrinsic is never marked (`set` writes into the step's row).
 - A step whose action is idempotent (`.idempotent()`, including `emit`,
   `set`, `wait`, `stop`) and does more than decide has its ending held the
   same way and its beginning written as usual (`Quiet::Ending`,
@@ -501,8 +497,7 @@ happens when the daemon stops in the middle of any of this is in
   (`Engine::run_here`). Rows from an earlier version have no `nth` and sort
   first. The number is handed to nobody (`STEP_COLUMNS`, `StepInfo`), and
   nothing re-sorts steps after reading. New writes of `steps` go through
-  `runs::put`. Checked by `crates/runner/tests/suite/ordered.rs` and the
-  runs suite's `ordered.rs`.
+  `runs::put`. Checked by the runs suite's `ordered.rs`.
 - A journal made now keeps no index of events by instance or by run
   (`journal::events::UNKEPT`). Every read by instance or run after a restart
   says where to begin (`EventQuery::after`: where the step began, a stored
@@ -621,8 +616,7 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   by `blocks::told::Prompt`, a project's own first, and filled in code;
   `docs/working/agents.md`, *The words an agent is told are files*.
 - What moved between two definitions is said by version (`runner::Moved`
-  went with texts); how many definitions an instance has had is shown in
-  the client as which time it was applied (`called` in `ui/src/versions.ts`).
+  went with texts).
 
 ## Comparisons
 
@@ -693,7 +687,6 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   better. Sums are divided by how many things the column was given
   (`counted: given`).
 - A measurement is a duration unless its name's ending says otherwise
-  (`blueprint::labels::unit`, `UNITS`: `_usd`, `_tokens`, `_mb`, ...).
-  Whatever hands series out says each `unit` (`with_units` in
-  `crates/api/src/routes/fleet.rs`), and displays go by it, never by a list
+  (`behaviour::labels::unit`, `UNITS`: `_usd`, `_tokens`, `_mb`, ...).
+  Whatever hands series out says each `unit` (`served::measured::with_units`), and displays go by it, never by a list
   of measurement names.

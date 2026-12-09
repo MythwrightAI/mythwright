@@ -550,7 +550,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/system/speaker/history` | signed in (what one may read) | What the bot did and said lately; `limit`. |
 | `GET /api/bots` | `channels:read` (each instance: `blueprints:read`) | Every bot: the factory's own (`speaker`: name, actor, how many channels it is in) and each bot of a channel one reads, with its channel, what it answers to, whether it is in it, and what runs it. |
 
-## The inbox, following, and topics
+## The inbox, following, and pages
 
 | Route | Scope | What it does |
 |---|---|---|

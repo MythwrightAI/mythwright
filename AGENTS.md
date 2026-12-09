@@ -172,8 +172,7 @@ that may say one topic, and a pipeline that fills a table, records what
 happened; a project's own blueprints and its triggers automate; `mw page`
 writes what people read; `mw api` reaches anything else (`mw help`). A
 script only where `mw` has no way, and then say so where your work is
-reviewed: that gap is worth a card for Mythwright itself (the owner,
-2026-12-08).
+reviewed: that gap is worth a card for Mythwright itself.
 
 ## Recording what happens outside it
 
@@ -288,9 +287,9 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `brand`: the product's name, read from `brand.toml`.
 - `link`: the installation's secret, its keys, the Noise handshake, sealed frames.
 - `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns, who a step's work is named for, what an agent's program remembered of a conversation; `kernel` offers each under its old name.
-- `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted (card 951, O1).
+- `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted.
 - `paged`: a page as plain values: what it says of itself, its tree, cover, settings, links and tables; `kernel` offers it as `kernel::topics`.
-- `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing else here.
+- `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing here but `work` and `paged`, whose modules it offers under their old names.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
 - `runs`: the runner's tables, the definition an instance runs, what fills a hole, and the machinery that needs no engine (delivery, turns, held writes).
@@ -303,7 +302,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `blocks`: built-in actions (`pool.turn`, `text.put`, `profile.set`, `environment.ensure`, `flag.set`) and what parts put together come to.
 - `talk`: channels, members, messages, attachments, the factory's bot, the inbox.
 - `pages`: a document or library made into pages; documents and mockups as files.
-- `design`: a project's design library as files: tokens and components, checked; the library that ships and `design.init`.
+- `design`: a project's design library as files: tokens, components, screens and the canvas they are laid out on, checked; how a design is played; a website made of its screens, drawn and written out; the library that ships and `design.init`.
 - `workspaces`: what groups projects and channels.
 - `search`: the search index, in its own database.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
@@ -325,19 +324,19 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `slotted`: the agents' slots and turns as plain values and as their rows: what each is, how its row is read, whose it is, what a copy or a move carries of them; `agents` offers each under its old name.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `ran`: a page's blocks of code run behind the wall with no network, held to limits; the last run of each kept with its page.
-- `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
+- `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages, the board, the fleet, an agent's slot, a new project, the conductor, merging), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `precompiled`: the JavaScript engine as the build compiled it, and the workspace's one `unsafe`, which loads it.
 - `setup`: what a new project or agent is set up with.
-- `settings`: a project's team, board, hosting, pipelines and bots as rows and TOML files.
-- `served`: what the daemon serves beside the API, and what every request is checked against first.
+- `settings`: a project's team, board, pipelines, pages, commands' wall, automations, how long its runs are kept and hosting, as rows and TOML files.
+- `served`: what the daemon serves beside the API (the client, attachments, a library's pages, mockups, a project's site served live), and what every request is checked against first.
 - `requests`: a project's saved requests of the API, sent through the daemon's own routes, and each answer kept.
 - `automations`: a table's automations: what each may do, checked as it is made and as it acts, and each acting done once by the factory's bot.
 - `conducting`: the conductors (`std/conductor`), one for each project and the factory's: what the runner asks looks after what it makes, the actions only an installed conductor may call, and what a start takes up for them.
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
-- `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
-- `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; its routes are merged by `api`.
+- `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card; among them its start screen, its loading screen and its own stylesheet.
+- `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; a project's telemetry switch and keys for one service, and what the client measured of its frames; its routes are merged by `api`.
 - `channelled`: the routes of channels, conversations, the inbox, follows and asks, merged by `api`.
 - `deployed`: the routes of a project's environments, secrets, feature flags and comparisons, merged by `api`.
 - `paging`: the routes of pages, their designs, outlines and workspaces, the page about the program, and what the factory fetches of the web for pages; merged by `api`.
@@ -557,7 +556,7 @@ Read the one for the area you change.
 - [projects.md](docs/working/projects.md): project setup, pipelines, environments, feature flags.
 - [agents.md](docs/working/agents.md): agents, turns, walls, programs, git, external agents.
 - [channels.md](docs/working/channels.md): workspaces, channels, private channels, the bot, attachments.
-- [inbox.md](docs/working/inbox.md): topics, the inbox, conversations, mentions, told lines.
+- [inbox.md](docs/working/inbox.md): pages (the code's topics), the inbox, conversations, mentions, told lines.
 - [client.md](docs/working/client.md): general client rules: tabs, drawer, events, themes, looks.
 - [client-panels.md](docs/working/client-panels.md): the side panel and page heads.
 - [client-tables.md](docs/working/client-tables.md): tables, views, columns and comments in the client.

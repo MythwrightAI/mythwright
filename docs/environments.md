@@ -88,8 +88,8 @@ visual is made under the one named (`mw page visualise <page>
 where it has several, Simulate asks which in the page's drawer, and is
 made under it from then on (Made under, beside the visual). Starting it
 again over something that already runs keeps the environment it runs
-under, and asks nothing. Activity and an
-instance's page show which environment something runs under, or
+under, and asks nothing. Activity and a
+process's page show which environment something runs under, or
 *under no environment* where its project has some.
 
 ## Who may do what
@@ -201,7 +201,7 @@ handed others.
 What it runs (its command, its build, the service it starts) is handed the
 environment's variables by their own names, each secret the environment
 marks for its builder as the variable it is marked with, and `BRANCH` and
-`COMMIT`, and nothing else of the factory's (card 1183; decision 0027). A
+`COMMIT`, and nothing else of the factory's. A
 secret is marked so beside its mark for agents: **Hand by its builder** on
 its line in the drawer, or `mw secret builder <name> VAR`; one not marked is
 handed to nothing. A variable's name and a marked secret's are one thing:
@@ -256,7 +256,7 @@ shown; it is never stored twice.
 
 What is kept is written once the apply has answered, so a daemon stopped
 between the two leaves it naming the run before. So when the newest run
-of the deploy (the instance under `deploy-<env>`) is newer than what is
+of the deploy (the process under `deploy-<env>`) is newer than what is
 kept, that run is shown, with the branch it was handed and its commit
 where its blueprint takes one. What is shown is never older than what
 ran.
@@ -281,7 +281,7 @@ order, it is:
 
 It never says that nothing ran while something runs under it. What is
 read for it is bounded like a list of runs: the project's latest 200 runs
-and the instances alive or recently made (500). A project with more says
+and the processes alive or recently made (500). A project with more says
 what it found among those, never "never run". Someone who may not see
 what runs (`blueprints:read`) is told only what was loaded through Run,
 or what the environment says of itself, and nothing of what was applied
@@ -294,8 +294,7 @@ runs).
 ### Run in the client
 
 In the client, the environments' table shows the sentence under **Last
-run**, but where nothing ran it says **Never**, or **Not in the last 200 runs**, and nothing for whoever is not told
-(card 939: a command in a table cell read oddly beside an environment just made). Whether a builder is chosen is said
+run**, but where nothing ran it says **Never**, or **Not in the last 200 runs**, and nothing for whoever is not told. Whether a builder is chosen is said
 at the top of the environment's drawer, in a line with **Load it from a branch…**, which takes the keyboard to the
 Builder. The environment's drawer has its **Source and builder**: the branch
 to choose (the last one run chosen first) with **Fetch**, the **Builder**
@@ -314,7 +313,7 @@ in git's own words.
 
 A load emits events any blueprint can hear. Each carries the
 project, the environment, the branch, the commit, the blueprint, the
-instance, and the run the load began:
+process, and the run the load began:
 
 - `project.environment.ready`: the run ended well. It says how long the
   load took (`took_ms`), where it can be reached (`address`: what the
@@ -392,14 +391,14 @@ mw apply deploy --project shop --environment prod
 
 - Naming none is refused, with a sentence listing the environments there
   are. A project with no environments runs as before.
-- An instance runs under the environment it was applied under for its
+- A process runs under the environment it was applied under for its
   whole life (`mw processes` shows which), and so does everything it
   starts: what a step calls or spawns, and what it applies for itself.
 - Applying it again under another environment is refused: stop it, or
   apply it under another key.
-- An instance applied before its project had environments goes on under
+- A process applied before its project had environments goes on under
   none.
-- What a project starts with (its board, fleet, library, features),
+- What a project starts with (its board, fleet, library and the rest),
   given when it is added or later, runs under no environment, and says
   so, even in a project that has some. It looks after the project's
   tables, which belong to the project whatever it deploys to.

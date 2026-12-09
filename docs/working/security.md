@@ -62,7 +62,7 @@ with more authority than whoever asked for it.
   Nobody else may apply `std/conductor`, or anything at the top under the
   key `conductor` (`conducting::answer`, refused in the runner's apply).
 - Every described event says who may hear it, with
-  `blueprint::events::heard` at the end of its crate's `events.rs`; one
+  `behaviour::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.
 
 ## Sign-in and sessions
@@ -142,7 +142,7 @@ with more authority than whoever asked for it.
   checks again (`Identity::withdrawn`); what was done with it stays done.
   Each change is one write emitting `identity.given` or `identity.taken`.
   Doors: `PUT`/`DELETE /api/accounts/{id}/given/{scope}`,
-  `mw give <email> <scope> [--not]`, and Settings' People
+  `mw give <email> <scope> [--not]`, and System's People
   (`views/given.tsx`, `ui/src/given.ts`), which offers only what the
   daemon would allow (`holds` of `/api/accounts`).
 - A group (`people::groups`) is people and agents (`user:<account>`,
@@ -522,7 +522,7 @@ said here.
   `project.trusted`, `trash.gone`, ...).
 - The record is read by `GET /api/elevations`, by a person signed in and
   never with a key (`all=true` takes `admin`; otherwise one's own),
-  `mw elevations`, and Settings, *Elevated access*, in the client: a plain
+  `mw elevations`, and System, *Elevated access*, in the client: a plain
   table, with the addresses asked at.
 - What the API can do to history: no route deletes or rewrites an event or
   a record's history line, but for the one exception below. Events go only
@@ -885,7 +885,8 @@ session. So whoever could have a command run could be the owner.
   written and refused when its card comes if it says what is not its own
   (`crates/api/tests/suite/steering.rs`). A cell that only names the
   blueprint a stage runs (`does`, `review`, `proposal`) takes what the
-  row takes: a project's own blueprint runs only as it was vouched for.
+  row takes: a project's own blueprint runs only as somebody who may
+  load it loaded it.
 - A field may record who last wrote another field (`writer_of: <field>`,
   `fields::stamp`), written by the factory at the doors every write of a
   record's cells goes through (`Collections::add_numbered`,
@@ -895,20 +896,16 @@ session. So whoever could have a command run could be the owner.
   environment a triggers row runs its pipeline under). Such a field is
   `quiet` and `hidden`. Something new that writes a record's cells goes
   through one of those doors.
-- A project's own blueprint runs for a running instance only as it was
-  vouched for (`crates/texts/src/vouched.rs`): by whoever applied the
-  instance or something above it, or saved the file through the daemon
-  holding what the instance runs with. A test that changes a project's
-  blueprint under a running instance saves it through
-  `PUT /api/projects/{id}/file` as the factory's owner or applies again
-  with `take`; a file written with `std::fs` is not taken up. Something new
-  that has an instance load a text by name calls as that instance
-  (`Engine::apply_within`, or `apply_from` with the step), never
-  `Engine::apply`, which is somebody asking and vouches for the files as
-  they stand.
-- A project's own file in its repository under a shipped name is used
-  only when the project is trusted (`Library::passed_over`); one in the
-  factory's place for its own (`@blueprints/`) always is.
+- A project's own blueprint runs only once somebody holding
+  `blueprints:run`, and what it uses (`Engine::needs_of`), loaded it
+  (`mw blueprint load --project`), or a file saved as
+  `<product>/blueprints/<name>.js` was loaded as whoever follows the
+  project's files (`crates/api/src/filed.rs`). A test that changes it
+  under a running instance loads it so and applies again with `take`; a
+  file written with `std::fs` where nothing follows the files is not
+  taken up. Something new that has an instance start another by name
+  calls as that instance (`Engine::apply_within`, or `apply_from` with the
+  step), never `Engine::apply`, which is somebody asking.
 
 ## A block's hidden tests
 
@@ -1077,7 +1074,7 @@ session. So whoever could have a command run could be the owner.
 - Tests read the source for readings of `takes`, for runs handed out
   past `api::handed`, and for runner sources that take nothing, each
   against a list with reasons (`crates/api/tests/suite/told.rs`); the
-  runner suite's `handlers.rs` covers resumed and left runs, and the API
+  runner suite's `plays/handlers.rs` covers resumed and left runs, and the API
   suite's `filledkept.rs` and `connected.rs` a private table filled and a
   private file connected. What any other handler does with what it heard
   (a step's output of a private record it read for an open event) is its
@@ -1135,7 +1132,7 @@ session. So whoever could have a command run could be the owner.
   environment of a program as it is started (`Hosting::hand_over`), and
   nowhere else: not `ActionCx::env`, not a service's spec (which keeps the
   name), not an argument, event or error. A blueprint names one only in
-  `env`, as `{ secret: <name> }` (`blueprint::secrets`); the name may be an
+  `env`, as `{ secret: <name> }` (`runs::model::secret_named`); the name may be an
   expression, and an empty name sets nothing. Something new that starts a
   program for a step reads `cx.secrets()` at the start and keeps nothing
   (a package's program too: `Hosting::dress_handed`). A step sent to

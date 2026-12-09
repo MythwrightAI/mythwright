@@ -10,7 +10,7 @@ a new event, follow events for the whole factory, write a row with its
 event, or change how the journal commits.
 
 Terms: a *write* is one transaction on a journal's database. A *play* is a
-scripted run in the conductor's suite or the simulation that is stopped at
+scripted run in the runner's suite or the simulation that is stopped at
 each point and restarted, then compared with a run never stopped.
 
 ## Several journals
@@ -192,7 +192,7 @@ each point and restarted, then compared with a run never stopped.
   nothing calls them on `app.journal`; do not add such a call.
 - A stored place is `Places::kept()`, read with `from_kept` (which accepts a
   bare number from an earlier version); a place handed outside is
-  `cursor::at` (`crates/api/src/cursor.rs`).
+  `cursor::at` (`crates/journal/src/cursor.rs`).
 - A `Places` becomes one journal's number only through `Journal::place_in`
   (over `journal::joined`; handlers use `Journal::joins`), never
   `Places::of`, or a journal that had events moved into it is re-read.
@@ -254,8 +254,7 @@ each point and restarted, then compared with a run never stopped.
 - A conductor is called once it has taken up what it keeps (`standing`).
   Reaching another conductor goes through a door that waits while it starts
   or was halted (`Engine::of`, `elsewhere`, `elsewhere_run`, `keeper`,
-  `runner::routed`); row-only reads by key (`whose`, `alive_everywhere`)
-  never wait. `Engine::is_there` is awaited and answers from rows for a
+  `runner::routed`); row-only reads by key (`whose`) never wait. `Engine::is_there` is awaited and answers from rows for a
   conductor that is not up.
 - A start never waits on a conductor that starts after it. Conductors start
   in turn, the factory's first; a start's own work is marked
@@ -275,7 +274,7 @@ each point and restarted, then compared with a run never stopped.
   looks after it (`said_before`, `entry_said`). A rule watching a step stores
   its place wherever it emits, with which firing it was
   (`hooks::keep_watched`, never by writing the step's record), so it emits
-  once (`rule_said`; `elsewhere.rs`).
+  once (`rule_said`).
 
 ## What a conductor keeps beside its rows
 
@@ -286,15 +285,13 @@ each point and restarted, then compared with a run never stopped.
   (pinned texts by revision) or the factory's (text taking, profile
   variables, comparisons). The first three live in `self.inner.own`, the
   last in `self.inner.factory`. Tests fail for an unlisted key, a key in the
-  wrong file, or instance data away from its rows (runner suite `beside.rs`,
-  API suite `apart.rs`).
+  wrong file, or instance data away from its rows (API suite `apart.rs`).
 - A public method handed an instance asks its keeper first
   (`Engine::kept_by_another`); one that searches all trees goes over
-  `every()` (`text_at`). Texts are looked up in the own journal, then the
-  factory's (`text_of`). Outside the runner use `Engine::kept_beside` and
+  `every()`. Outside the runner use `Engine::kept_beside` and
   `Engine::own_journals()`.
 - Each conductor tidies its own keys on start; the factory's, starting
-  first, removes only what nothing alive anywhere uses (`alive_everywhere`).
+  first, removes only what nothing alive anywhere uses.
   An earlier version's journal may note that some of its keys are still in
   the factory's (`runs::beside::OWED`); the conductor brings them over once
   (`Engine::bring_over`) before taking anything up. Never tidy over less than
@@ -596,7 +593,7 @@ each point and restarted, then compared with a run never stopped.
   instance is not in hand, or a conductor is starting), where comparisons
   count from (`Comparisons::counted_from`, via `api::letgo`), and skips runs
   under way. Tests expecting nothing held back wait for rest
-  (`simulation::rested`); the runner suite's `letgo.rs` covers the moment.
+  (`simulation::rested`).
 - A new runner step/run topic is a line of `TOPICS` if it is bookkeeping,
   and left off if anything reads it after the run. Anything owed events from
   a place `held_back` does not see passes it in like comparisons.

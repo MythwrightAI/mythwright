@@ -18,8 +18,8 @@ mw post general "Build times this week" --attach build-times.html
 ```
 
 In the client, attach the file with the composer's paperclip, drop it on
-the composer, or paste it. A view is put in a topic's post or a reply the
-same way, and is drawn in place there ([Topics](pages.md), *Pictures and
+the composer, or paste it. A view is put in a page's post or a reply the
+same way, and is drawn in place there ([Pages](pages.md), *Pictures and
 diagrams*). A blueprint posts one with `channel.post`, the page as `view`:
 
 ```js
@@ -104,7 +104,7 @@ limit; past that it scrolls. **Open larger** under it shows it in a
 dialog with most of the window's height, and **Full screen** (under it,
 in that dialog, and in the tools panel beside a channel) gives it the
 whole screen, where the browser offers full screen. The same two are
-under a view in a topic's text.
+under a view in a page's text.
 
 In full screen the view's page is the screen's size: `innerWidth` and
 `innerHeight` are the screen's, a `resize` event says so, and a page laid

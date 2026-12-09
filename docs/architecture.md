@@ -13,9 +13,8 @@ command line is a client of that API, and so are agents, and so is the web
 client; there is no second way in. The desktop app is a window onto the web
 client.
 
-Twenty small crates rather than a few large ones, with dependencies pointing
-one way (the table is in [CONTRIBUTING.md](../CONTRIBUTING.md); a gate
-enforces it). The old codebase had
+Sixty small crates rather than a few large ones, with dependencies pointing
+one way (the order is in [AGENTS.md](../AGENTS.md); a gate enforces it). The old codebase had
 one crate whose test build needed 6.4 GB of memory in a single compiler
 process; small crates are the structural fix for that, and for "a one-line
 change rebuilds everything".
@@ -636,8 +635,7 @@ execution of a flow: the main steps, or one firing of a handler.
   again, though its last run of steps is the first update's, failed
   (`Engine::reapply`, `stands`). Taken as an instance with nothing to go
   back to, the second failure tore it down with everything it had
-  started, as a project's fleet twice given a row it could not take was
-  (card 511).
+  started, as a project's fleet twice given a row it could not take was.
 - **A failed update hands back what it started.** Kept with the
   definition to go back to is where the instance stood as the update
   began: what it held, and the newest instance there was. Going back,
@@ -666,8 +664,7 @@ execution of a flow: the main steps, or one firing of a handler.
   feed it attaches: `examples/kv-cache/logged-service.js`) is matched
   by key when it is applied again, and is stopped with it, only while it
   is active. What may differ at a restart is whether it said it was
-  active on its way, which the plays' judge says (`rested` in the
-  runner's suite, and its `rested.rs`, which makes each order).
+  active on its way, which the plays' judge says.
 - **Applying checks what the behaviour says of itself.** An apply names
   a behaviour, with a version or without (the latest); what it is handed
   is held to what it takes, and what it does to this device's actions.
@@ -835,12 +832,12 @@ execution of a flow: the main steps, or one firing of a handler.
   its instance is stopped, begins nothing more whatever it was handed in
   that moment: an event waiting behind the run that was cut is left
   where it is, for the handlers started when the steps have run again
-  (`called_off.rs` in the runner's suite; it was taken two times in
-  three by the handler that had just been ended, and lost). The same
+  (it was taken two times in three by the handler that had just been
+  ended, and lost). The same
   holds of what is called off under a stop: whoever stops an instance
   may go on to what the first thing under it says as it stops without
   giving way, and what waited for that is then looked at with both at
-  hand (`cut_first.rs`). A step asks the same before it begins its
+  hand. A step asks the same before it begins its
   action; once the action is under way, one that has ended as its run
   is cut is written as it ended, since nothing is begun by saying so.
 - **What is applied over an instance is the text as it was read in the
@@ -854,9 +851,8 @@ execution of a flow: the main steps, or one firing of a handler.
   been told a moment later, which is mostly that nothing changed. Read
   before the turn and applied in it, a text took an instance back from
   one applied in between: a step that asked for the child it has left
-  it on the text from before, with a handler the later text had dropped
-  (`update.rs`, `in_turn.rs` in the runner's suite). The look below a
-  parent asks with the params a child has when its turn has come, and
+  it on the text from before, with a handler the later text had dropped.
+  The look below a parent asks with the params a child has when its turn has come, and
   not those it was listed with.
 - **A text taken because of an event hears that event.** A card is moved
   back to where it is planned; the handler of the fleet's stage
@@ -1005,8 +1001,7 @@ execution of a flow: the main steps, or one firing of a handler.
   disk with nothing of the file in memory, 16 KB of it read, and 4.5 ms
   with all of it in memory. A project moved to a journal of its own
   takes it with the rows, and a copy has it
-  (`crates/runs/tests/suite/ordered.rs`,
-  `crates/runner/tests/suite/ordered.rs`).
+  (`crates/runs/tests/suite/ordered.rs`).
 - **An instance may keep nothing.** A blueprint that says `durable:
   false` is run by the same conductor doing less: `RunCx::kept` is false,
   so nothing is written for a step as it is done, no checkpoint or element
@@ -1265,7 +1260,7 @@ what is to come); everything in this section is so of each.
   *A journal for each project*, below.
 - **The client never polls.** It reads what it needs once and follows
   `/api/events`, which goes on from the last place it was handed: text the
-  daemon wrote and takes back as it was (`crates/api/src/cursor.rs`),
+  daemon wrote and takes back as it was (`crates/journal/src/cursor.rs`),
   never an event's number with something added. On the
   old system the hub's load turned out to be mostly browser tabs asking
   "anything new?" on timers; here the only polling that exists is what a
@@ -1389,7 +1384,7 @@ and is done:
   is handed a place and hands it back unread, so that a place can come
   to be one in each of several journals with nothing outside changing.
   It is that now (`journal::Places`, written out by
-  `crates/api/src/cursor.rs`): for each journal the number of the last
+  `crates/journal/src/cursor.rs`): for each journal the number of the last
   of its events that was dealt with, and one number for every journal it
   does not name, which is nought for a place taken now, so that a
   journal made afterwards is read from its beginning. A number alone is
@@ -1559,7 +1554,7 @@ and is done:
   row and its steps' rows, and `run.finished` and `run.failed` where
   they were kept, and what each step was handed, kept as it ended cut to
   the owner's `received_kept` (`--received-kept`, 16 KB a step unless
-  said, nought for none, card 904), which goes with the run's row and not
+  said, nought for none), which goes with the run's row and not
   with the days. Those events are kept in the first place only where a
   text in force could be owed them (`runner::owed`, above), and are
   passed on otherwise, so what is let go is what something heard and
@@ -2301,9 +2296,8 @@ and is done:
   Of what ships nothing has rules that say anything now (the cache
   example's, `kv-cache.bp`, went when it became a behaviour, which
   watches nothing).
-  Played stopped just after each such event is kept (`elsewhere.rs` in
-  the runner's suite, with a rule's; the plays of `watched` hold a
-  rule's event in its own journal to being said once).
+  The plays of `watched` hold a rule's event in its own journal to being
+  said once.
 
   **What all the conductors share** is held once: the registry, the
   library, the logs, what is owed a step's being passed over, the
@@ -2724,8 +2718,8 @@ the choice is written down and a change to it is seen.
   a stage of a fleet that is coming up looks at its column when it
   hears that it is active itself (`first`) or that the fleet has been
   arranged (`staffed`), whichever it hears first, and hears that its
-  pool is listening or was not there yet, with one look (`std/due`) for
-  each of those it heard;
+  pool is listening or was not there yet, with one look at its column
+  for each of those it heard;
   a fleet brought up over a card made ready finds the card, asks for
   its turn and hands it on while its stages and their pools are still
   coming up side by side, and each of those has a run for what it heard
@@ -2847,8 +2841,8 @@ the choice is written down and a change to it is seen.
   person's move that no blueprint heard), and what a table not kept in
   the database may still be left as. What was said is in the journal
   and what is so is the row, so when the daemon has started the board
-  holds the two against each other (`board.settle`, asked by `std/owed`
-  and by `std/cards`, which asks as it comes up too: one coming up as the
+  holds the two against each other (`board.settle`, asked by a working
+  stage's step `owed` and by `std/cards`, which asks as it comes up too: one coming up as the
   daemon started was not listening when that was said): a card whose row is in another column than it was
   last said to be in has the move said then, late, and from there it is
   any move. It is done under the record's turn, as a move is made, so a
@@ -3078,7 +3072,7 @@ that an earlier text never lands after a later one, stopped or not
 (`waited.rs`). The run keeps which step asked, however it ends, and a
 step taken up after a stop finds there that its asking was answered
 once the text was taken: asked again, a text that failed as it was
-taken was carried over and failed a second time (`below.rs`).
+taken was carried over and failed a second time.
 
 One ending is several writes, because something slow comes between its
 halves: an instance that failed says so, what it started is stopped, and
@@ -3165,8 +3159,7 @@ was under way meanwhile does not take off the note the later text kept
 (`Engine::take_owing`, in one turn with the note being taken off). And
 what the instance would go back to says that a look was owed from
 before (`Started::below`), so that one gone back to is looked below
-still, where one gone back from what somebody asked for owes nothing
-(`below.rs`).
+still, where one gone back from what somebody asked for owes nothing.
 
 What a text says is done as a running instance takes it (`on_update`),
 and as an instance stops (`on_stop`), are lists done by themselves, and
@@ -3317,34 +3310,25 @@ None of this looks at anything on a timer: the task is told of each event
 by the journal, and a handler is told by the task.
 
 **What an event carries is said once, and held both ways.** Each crate
-lists the events it emits in its `events.rs` (`blueprint::EventSpec`: the
+lists the events it emits in its `events.rs` (`behaviour::EventSpec`: the
 topic, a sentence, each field with its type and whether it is always
 there) and hands them to the registry beside its actions
 (`Registry::emits`); the node says when every crate has
 (`emits_no_more`). From then:
 
-- A handler is checked against them when its blueprint is
-  (`crates/blueprint/src/heard.rs`): its topic, its `for:`, and every
-  `event.data.<field>` it reads. A topic outside the families this program
-  keeps for itself is something blueprints say to each other, and is held
-  to what their `emit` steps write, read from the library when a handler
-  first asks.
+- What a blueprint says it hears is checked against them as it is loaded.
+  A topic outside the families this program keeps for itself is
+  something blueprints say to each other.
 - The program is checked against them as it emits, in a build made to be
   tested and in no other: the node hands the journal a check
   (`Journal::hold`), what it finds is kept (`Journal::faults`), and every
   node a test starts is asked as it is put away (`Node::undeclared`). A
   build made to be used looks at one empty cell for each event.
-- A text that was kept is not failed for what its handlers hear
-  (`Engine::compile`): it was checked when it was applied, and a handler
-  whose event is gone does not fire. A text an instance is to be given is
-  checked in full.
 
-**What is offered is kept with the code** (`contract/offered.txt`, and for
-what a package brings `extensions/<name>/contract/offered.txt`; written
-and held by `crates/folders/src/contract.rs` and a test), with the list of
-every time some of it was broken and why (`contract/broken.txt`), which
-the conductor reads to say why a kept text no longer checks
-(`crates/texts/src/broken.rs`).
+**What is promised is kept with the code** in `contract/`: the steps the
+databases are made by, the pages the program writes of itself, and each
+version of a package's blueprint (`texts.txt`), each written by a test
+and held to.
 
 ## Agents
 
@@ -3357,7 +3341,7 @@ in an environment variable or on a command line.
   agent that is a command-line program printing one JSON value a line. Which
   program, how a turn is put to it, how what it prints is read, and how it is
   asked which models it offers are all said by an **extension package**: a
-  folder with a manifest, written in the language blueprints are written in.
+  folder with a manifest, written in the syntax blueprints were once written in.
   Packages for Claude Code, Codex, Kimi, Cursor's command line and Grok Build
   are kept in `extensions/`; none is installed until someone adds it, and a
   gate (`providers`) fails if anything outside a package names what a
@@ -3389,7 +3373,7 @@ in an environment variable or on a command line.
   that teaches the model, what the agent did is what `mw --as <name>` would
   have done, and it is held to that agent's slot. Commands that act on the
   machine rather than the factory, or hand out credentials, are refused
-  there by a list of what is offered (`crates/cli/src/offered.rs`), so a
+  there by a list of what is offered (`crates/manual/src/offered.rs`), so a
   command added later is not offered until somebody says it is the
   factory's ([own-agent.md](own-agent.md), section 4).
 - **An agent is briefed, and asked.** What it is and how it stands (its
@@ -3424,10 +3408,9 @@ in an environment variable or on a command line.
   one was given back. A limit is the sign-in's, not the agent's: it is set
   aside until it is good again and the turn begins again on another. The
   mechanism is `crates/agents/src/signins.rs`; **which** one is handed out
-  is the program's own rule (`agents::rule::shipped`), which a project
-  replaces with a blueprint `std/signin` of its own (asked and never run:
-  `params` and `outputs` and no steps), and a factory with a behaviour it
-  keeps called `signin`, asked once. How a program is handed one, and how a limit shows, is
+  is the program's own rule (`agents::rule::shipped`), which a factory
+  replaces with a blueprint it keeps called `signin` (`mw blueprint
+  load`), asked once and never run. How a program is handed one, and how a limit shows, is
   its package's to say. A value is in a file only its owner reads, and in
   the environment of the one program it is handed to: never in the
   database, an event, a measurement, a log, an argument, or a copy.
@@ -3601,8 +3584,8 @@ in an environment variable or on a command line.
   laid before it or after it the same way: what is after is gone
   through when what was begun says what it came to and leaves the
   handing on to its stage (`stage.came` with `hands`, heard by the
-  stage that began it), which then has the card moved by something
-  that keeps nothing and looks at the card first (`std/onward`), so
+  stage that began it), which then moves the card itself, looking at
+  the card first, so
   that a daemon stopped as the card was handed on moves nothing twice. A stage from before,
   whose run said what one thing came to as an event the stage heard, is
   heard by the stage as it now is when that run ends
@@ -3642,8 +3625,8 @@ in an environment variable or on a command line.
   things of it (the work, the turn it gives its agent, the keeping),
   the review, whose seats are one step of its own, the merge, and the
   tidying
-  of the card's place when it is done (`std/cleared`, called by the
-  stage that worked it, which says what was kept where anything was).
+  of the card's place when it is done (by the stage that worked it,
+  which says what was kept where anything was).
   A row laid into a round, or about a review, adds an instance for the
   thing and, about a review, one for the going through (some thirteen
   events and sixty pieces of database work for a command before a
@@ -3743,16 +3726,11 @@ follows from holding to that:
   that says it is not trusted goes and comes back with nothing read by
   hand). The gear offers either line only to whoever holds `admin`, which
   is what the route asks (`trusting` in `ui/src/trusting.ts`), behind a
-  question that says what it does (`views/trusted.tsx`). A blueprint is run with the authority of whoever applies
-  it, and a project's own files are searched first, so a repository that
-  carried a file called `std/board` would otherwise decide what setting up
-  its board does. While a project is not trusted, a file of its own with
-  the name of a blueprint that ships (a standard one, or a package's) is
-  passed over for the one that ships, and whoever checks or applies is
-  told which file and how to have it used. Its blueprints under names of
-  its own are untouched: applying one of those is something somebody
-  chose. A project the factory made itself is trusted from the start
-  (`crates/folders/src/library.rs`, offered as `api::library`).
+  question that says what it does (`views/trusted.tsx`). A project the
+  factory made itself is trusted from the start. A blueprint file in a
+  project's folder is never run because it is there: it is loaded only
+  as `mw blueprint load` loads it, as whoever follows the project's
+  files, held to what they may do (`crates/api/src/filed.rs`).
 - **Whoever follows what happens is told what its scopes let it read.**
   What is said in a channel is in the event that says so. Each event is
   described with the scope whose holder may be told of it, and the event
@@ -4233,7 +4211,7 @@ follows from holding to that:
   wears), with the zone's short name as `Intl` has it on that date and
   nothing written out. The first time it is read with nothing kept, the
   zone the browser says it is in is taken up (`/clock/first`); a window
-  run under another system may say another zone, and Settings is where
+  run under another system may say another zone, and System, Time is where
   it is put right. A blueprint that writes a time in its reader's zone
   (a block over a list of zones) is later work.
 
@@ -4253,9 +4231,10 @@ follows from holding to that:
 
 What is not held, and is said so that nobody relies on it:
 
-- **An inbox holds three kinds of line, and an agent the factory starts
-  has none.** Somebody named in a channel, a conversation, and what a
-  blueprint told are all that fill a box so far. An agent the factory
+- **An agent the factory starts has no inbox.** A person's inbox holds
+  lines of somebody named in a channel or on a record, a conversation,
+  what a blueprint told, a page or a thing followed that changed, news on
+  the bell, and a card given to an agent from outside. An agent the factory
   starts holds no `inbox`: adding it to what
   an agent usually holds changes what a row of a fleet's `agents` that
   says nothing gives (`std/fleet`, `unsaid`), so it is for whatever
@@ -4524,9 +4503,11 @@ does.
   written so that restarting is cheap and loses nothing.
 - **In their own processes**: everything a blueprint starts (commands,
   services) and every agent's program. What a blueprint starts outlives
-  the daemon. An agent's program, and the program of a package's action,
-  do not: each is read through a pipe the daemon holds, so it is stopped
-  with the daemon, and its turn or step is done again by the next one.
+  the daemon. An agent's program is ended with the daemon unless its slot
+  `outlives` it (`mw help outlives`), and then the next daemon takes its
+  turn up where it is; the program of a package's action is read through
+  a pipe the daemon holds, so it is stopped with the daemon, and its step
+  is done again by the next one.
 - **The supervisor** (`mw up`) is a few dozen lines that start the daemon and
   start it again if it dies. This is the "fleet slot": the smallest possible
   thing that holds the conductor, so that the conductor itself can be
@@ -4710,14 +4691,13 @@ doing anything; that is the shape of what hammered the old hub.
   is told, not looking; the resource types, which have no folder until a first type is
   written, follow the application project's folder until then, where the
   system says the folder is made. Taken otherwise, each looked at nothing
-  once a second, and a factory at rest woke six times a second for them
-  (card 956). How many look now is `Watch::looking`, which the API suite's
+  once a second, and a factory at rest woke six times a second for them. How many look now is `Watch::looking`, which the API suite's
   `resting.rs` holds to none at rest.
 
 Measured here with 30 services doing nothing: the daemon went from 417
 wake-ups a second (2.2% of a processor) to none. With a health check on each,
 from 468 to 37, which is the checks themselves. A factory of four projects
-with their fleets and nothing asked of it (card 956, `ui/scripts/restrate.mjs`,
+with their fleets and nothing asked of it (`ui/scripts/restrate.mjs`,
 held to `[rest]` of `build-budget.toml`): from 392 wake-ups a minute and 27 ms
 of a processor a minute to 38 and 3, which are the rows below that run at rest.
 
@@ -4731,7 +4711,7 @@ What still runs on a timer, in full:
 | A command a row of a project's `segments` runs that says how long it may run before somebody is told (`warn_after` of `std/run`: a `watch` rule's `after:` on the conductor's clock, armed as the command's step begins and not kept across a restart, where the command is begun again with it) | what the row says, once | commands at work with such a row |
 | A rung of a project's `chain` that says how long a card may wait at it (`std/later`, a `wait` on the conductor's clock, kept across a restart) | what the row says | cards waiting at such a rung |
 | What a fleet's worker asks or reports for a person, said on the card first, waiting there for an answer before it goes where the fleet reports (`std/asks`: a `wait` for what is said on the card, with a `timeout` from the stage's row or the card, `asks_wait`, on the conductor's clock, kept across a restart; it ends as soon as anybody answers there or the card moves on) | what the row or the card says (an hour unless they say), once | sayings of a worker nobody has answered yet |
-| A row of a project's `triggers` that says `every` (`std/later` under `std/pipeline-timed`, a wait on the conductor's clock, kept across a restart and begun again each time it is over) | what the row says, a minute at the least | rows of `triggers` that say `every` |
+| A row of a project's `triggers` that says `every` (`std/later` under `std/pipeline`, a wait on the conductor's clock, kept across a restart and begun again each time it is over) | what the row says, a minute at the least | rows of `triggers` that say `every` |
 | A file kept in sync on a timer (a contract's `[sync] when = "every 1h"`: `std/later` under the pipeline's `std/synced`, a wait on the conductor's clock, kept across a restart, a while the daemon was stopped in waited out from where it was and one round begun as it is back, begun again each time it is over) | what the contract says, a minute at the least | pipelines that fill a table from a file and say `every` |
 | A file kept in sync at a time of day (`[sync] when = "at 02:00 Europe/Zagreb"`: `std/pipeline-at` under the pipeline's `std/synced`, the `at:` handler above, a time that came while the daemon was away a round once as it is back) | once a day, or on the days it says | pipelines that fill a table from a file and say `at` |
 | A file kept in sync as it changes waiting to be quiet before a round reads it (`[sync] when = "watch"`: `sources::timed`, `SETTLE` on the conductor's clock, begun again by each change the system says of it, so a file written in bursts is read once; the file itself is followed, not looked at, and one changed while the daemon was away is found by its fingerprint as it starts) | 2 s after a change, once | pipelines that fill a table from a file and say `watch`, only while their file is being written |
@@ -4743,8 +4723,8 @@ What still runs on a timer, in full:
 | A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |
 | A keep-alive on an open event stream, and on what follows a file of this machine (`GET /api/machine/follow`) | 20 s | pages and links that are open; files of this machine open in a tab |
-| A topic's page open saying it is still there while somebody else is on it (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`). Alone on a page it says nothing, and says it is here at once when somebody else comes (card 972) | 30 s | topic pages open with somebody else on them |
-| A run's page redrawing a step said on track at the moment it becomes stuck (`nextStuck` in the client's `steprows.ts`, card 904; in the page, not the daemon: no event says it) | once for each such step, at that moment | runs shown with a step still running and a time of its own or a usual one |
+| A topic's page open saying it is still there while somebody else is on it (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`). Alone on a page it says nothing, and says it is here at once when somebody else comes | 30 s | topic pages open with somebody else on them |
+| A run's page redrawing a step said on track at the moment it becomes stuck (`nextStuck` in the client's `steprows.ts`; in the page, not the daemon: no event says it) | once for each such step, at that moment | runs shown with a step still running and a time of its own or a usual one |
 | A project's page or a mockup shown asking for a new way in before its own runs out (`useWayIn` and `renewIn` in the client's `views/livepage.tsx`; in the page, not the daemon, which keeps a way in an hour, `served::ways::LASTS_MS`, and none across a restart, which the page is told of by `system.started`) | once a way in, five minutes before it runs out | pages and mockups shown |
 | A lock another git holds in a repository the daemon writes in (in the world's time and not on the conductor's clock: it is that program's, let go of in that time, `kernel::git::Waited`) | every 100 ms, for 10 s at most, while it is held | nothing |
 | A starting daemon, for the lock on its folder, and for an address in use that a daemon of its own may still have, or was served at when it was killed (`Node::start`, `served::listening::listen_at`) | every 25 ms, for 2 s at most, once at a start | nothing |
@@ -4757,14 +4737,14 @@ What still runs on a timer, in full:
 | A move of a project's folder, for what is over in a moment there (git asked for a card, a file written through the factory, a look over the files) to be over (`projects::using`: woken as each use of the folder is given back, never looked at) | once, 30 s at most, per move | nothing |
 | A daemon draining to stop (`mw down --drain`, `api::drain`): the bound it stops at whatever is still in hand; what it waits for is looked at again only when a turn or a run is said to have ended | once, ten minutes unless `--within` says, a day at most | nothing |
 | Letting go of what runs' steps printed and what was said of them, older than the factory's owner said (`api::letgo`, `runner::letgo`) | once as the daemon starts, then once an hour; where no number of days is said it reads that and does nothing more | nothing |
-| Packing a project's runs that ended before the days it keeps them whole into its archive (`std/runs-kept`, started by each project's conductor and the factory's, `conducting::kept`: a handler at a time of day, in its zone, kept across a restart, a night missed while the daemon was stopped packed once as it is back), then deleting those past the days it keeps them, and sending to the Trash the rows of its tables not written for the days their pipelines' contracts keep them (`[keep]`, `fill.expire`, a window at a time; version 3, card 951 O4), that step first deleting its captured exports' day files past their days (card 1120 O6) | once a night for each project, for an hour at most unless its `runs` settings say; where its runs are kept whole always it reads that and does nothing more | projects |
+| Packing a project's runs that ended before the days it keeps them whole into its archive (`std/runs-kept`, started by each project's conductor and the factory's, `conducting::kept`: a handler at a time of day, in its zone, kept across a restart, a night missed while the daemon was stopped packed once as it is back), then deleting those past the days it keeps them, and sending to the Trash the rows of its tables not written for the days their pipelines' contracts keep them (`[keep]`, `fill.expire`, a window at a time; version 3), that step first deleting its captured exports' day files past their days | once a night for each project, for an hour at most unless its `runs` settings say; where its runs are kept whole always it reads that and does nothing more | projects |
 | A digest of what changed in something somebody follows hourly or daily (`talk::followers::digests`, on the daemon's clock: it sleeps until the first digest that is due, the next whole hour or time of day after a change came to wait, and is woken as one comes; a digest due while the daemon was away is told as it is back, once) | once an hour or a day for each thing followed so in which something changed, and never where nothing did | things followed hourly or daily that changed |
 | Emptying the Trash of what has been there longer than the factory's owner said (`api::trash`, `trash::Trash::empty`, measured quietly as `trash.emptied`) | once as the daemon starts, after it has finished what a stop left half done with a file, then once an hour, and when the owner says how long; it reads the rows of the Trash, which are few, and does nothing more where nothing is due | what is in the Trash |
 | Writing measurements to disk (`journal::housekept`: a wake every 10 s, at rest a write once an hour) | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
 | Taking out of every journal the events older than 14 days, each keeping its newest 50,000, and the measurements older than 90 days (`journal::housekept`, on the same wake as the row above) | once an hour | journals |
 | A sign-in that was set aside being good again | once, at the earliest such moment, and only while a turn waits for one | turns waiting for a sign-in |
-| Sampling this device's load and memory (`hosting::sampled`), said as `device.sample` to a stream that names it and to no page (`ASKED_ONLY` of `/api/events`, card 972) | 30 s, kept in memory | nothing |
-| The client's frame meter, while a person has turned it on in their browser (`meter.ts`, card 960; in the page, not the daemon): its readout drawn again, a few frames timed while nothing happens, and the minute said to the factory as `frames.measured` | each second; each second; each minute | pages with the meter on |
+| Sampling this device's load and memory (`hosting::sampled`), said as `device.sample` to a stream that names it and to no page (`ASKED_ONLY` of `/api/events`) | 30 s, kept in memory | nothing |
+| The client's frame meter, while a person has turned it on in their browser (`meter.ts`; in the page, not the daemon): its readout drawn again, a few frames timed while nothing happens, and the minute said to the factory as `frames.measured` | each second; each second; each minute | pages with the meter on |
 
 Adding a timer means adding a row here.
 
@@ -4791,19 +4771,10 @@ under Agents; which card an agent's turn is about is still read from the
 conversation the turn is part of (`heldIn` in `ui/src/heldin.ts`), for
 what an agent is doing, what it writes and what a card cost.
 
-**The client knows nothing about blueprints.** Their editor colours a
-blueprint as one (the words of the language, the names somebody chose and
-their own keys each look different, and a `${ }` is read as the daemon reads
-it, which a YAML colourer cannot do), offers what can go where the caret is,
-and says what a word is when it is pointed at. All three come from one
-reader in the client (`ui/src/blueprint/scan.ts`) that is handed the
-daemon's description of the language and walks it: from the file, down
-through each field to what that field holds. The fields and their sentences
-are the daemon's, the actions and their arguments are the device's, and the
-names of steps and params are read from the text as it stands, checked or
-not. A field added to the language is offered by the editor without the
-client being changed. The client's tests run against a copy of that
-description, which a test of the API holds to the real thing.
+**The client has no editor of blueprints of its own.** A blueprint is
+JavaScript, opened in the code editor as any `.js` file is; its settings
+are changed, its runs read and a comparison begun from its project's
+Blueprints.
 
 The client is laid out as a workbench: a rail at the far left chooses what
 the side panel shows (channels, resources, extensions), the side panel can
@@ -5209,8 +5180,8 @@ Stated plainly, so nobody finds out by trying.
   What the packages kept here say of their programs (`agent.signin`) is
   written from those programs' documentation and has not been run; none of
   them says how a limit shows, so no sign-in of theirs is set aside yet.
-  There is nothing for sign-ins in the client: they are managed from the
-  command line. Asking a program which models it offers is still done as
+  Sign-ins are added from the command line; the client chooses which an
+  agent draws, in its setup. Asking a program which models it offers is still done as
   whoever runs the daemon. How much of each sign-in was used is not
   counted. A daemon that is killed outright leaves a turn's program
   running until it next prints; a sign-in is taken to be free when the
@@ -5227,11 +5198,13 @@ Stated plainly, so nobody finds out by trying.
 - **The built-in assistant understands three requests** (set up a project,
   set up its fleet, add a card). It exists so the product can be walked
   through and tested offline, not to do work.
-- **The two packages** were each checked against the real program with a
-  two-message conversation and its model list. Long sessions, what happens
-  when the program wants a permission nobody is there to give, and rate
-  limits are untested. A package can bring an agent, actions and
-  blueprints; connectors are not built. An action a package brings is one
+- **The agents' packages** for Claude Code, Codex and Kimi were each
+  checked against the real program with a short conversation and its
+  model list; those for Cursor's command line and Grok Build never were.
+  Long sessions, what happens when the program wants a permission nobody
+  is there to give, and rate limits are untested. A package can bring an
+  agent, actions and blueprints, and the GitHub, Jira and Notion packages
+  keep a board's cards in step with a service. An action a package brings is one
   run of its program: a package cannot yet bring an action that talks to a
   service, or keeps something running.
 - **A package's actions have been run on Linux only.** They start the
@@ -5246,12 +5219,7 @@ Stated plainly, so nobody finds out by trying.
   place to another. [stores.md](stores.md) says how a store for another
   database would be written, and what else of stores is not built.
 - **In the client**: a tab is in one group at a time (the same document
-  cannot be shown twice), and groups cannot leave the window; no editing of board
-  columns, no way to create or delete files other than through an agent or
-  the command line. The blueprint editor offers no topics after `event:`
-  (nothing lists the topics there are) and no values for an argument beyond
-  true and false; it does not rename a step where it is used, or go to
-  where one is declared.
+  cannot be shown twice), and groups cannot leave the window.
 - **Updating the daemon itself** across devices. `std/rolling` runs a command
   on each device in turn and stops at the first failure; nothing downloads or
   swaps binaries.

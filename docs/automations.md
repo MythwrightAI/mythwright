@@ -8,8 +8,8 @@ an agent to do something.
 
 ## Make one
 
-Open the table, open its **Tools** panel (the button at the end of its
-head), and choose **Automations**. **New automation** opens three steps:
+Open the table, press the gear at the end of its head (its **Settings**),
+and choose **Automations**. **New automation** opens three steps:
 
 1. **When**: a row *comes to match* (the usual), a row *is added*, or a
    row *is added or changed*. Comes to match is once for each row, as it

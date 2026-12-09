@@ -81,7 +81,7 @@ ceilings, one test binary per crate) are at the end.
   nothing of `kernel` goes here.
 - **`kernel`**: plain values and functions of plain values, standing on
   nothing in the workspace but `work` and `paged`, each with a table of cases in its suite:
-  `Clock`, `principal`, `why`, `git`, `sides`, `rows`,
+  `Clock`, `principal`, `why`, `git`, `rows`,
   `first`, `addressed`, `given`, `walked`,
   `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
@@ -223,7 +223,10 @@ ceilings, one test binary per crate) are at the end.
   here; making a record of one is the studio's.
 - **`design`**: a project's design library as files ([design.md](design.md)):
   its tokens (`tokens`, the W3C design-tokens form with light and dark),
-  the tree of nodes a component and later a screen is (`tree`), a
+  the tree of nodes a component and a screen are (`tree`, `screen`,
+  `instance`), where screens are laid out (`canvas`), how a design is
+  played (`prototype`), a website of the screens (`site`, `breakpoints`,
+  `forms`, `bound`, drawn by `render` and written out by `publish`), a
   component (`component`), what a value of each type may be (`values`),
   each read and checked as plain values and refused in a sentence held
   to the client's by one table of cases (`ui/src/designcases.json`);
@@ -471,7 +474,10 @@ ceilings, one test binary per crate) are at the end.
 - **`behaviours`**: the behaviours that ship, in Rust, each a pure
   `next` with its table of cases (`std/review`, `review.rs`; the card's
   round, `round.rs` and what it calls; the three stages, `working.rs`,
-  `reviewing.rs`, `planning.rs`), registered into what `api` hands the
+  `reviewing.rs`, `planning.rs`; and what a project is and who works it:
+  its board, fleet, agents and setup, `std/board`, `std/cards`,
+  `std/fleet`, `std/pool`, `std/role`, `std/agent`, `std/project`; the
+  conductor, `conducts`; and merging), registered into what `api` hands the
   runner (`behaviours::shipped`). They call `deciding`'s blocks that only
   decide as functions (`deciding::answer`); and the
   texts of those that ship written as JavaScript (`behaviours::SCRIPTS`,
@@ -534,8 +540,10 @@ ceilings, one test binary per crate) are at the end.
   called, as its asker may read it (`named`, which came out of `api` at its
   ceiling), messages somebody saved or a channel pins as they are handed
   out, each with what it says (`marked`, card 707), a guide made a page
-  (`documented::guide_page`, out of `api` at its ceiling), and the store
-  program (`store`). Registers `system.answer_as`
+  (`documented::guide_page`, out of `api` at its ceiling), a project's
+  site published and served live (`sites`, `sitetopics`), where a
+  start's time went (`started`), a start while a copy is put in place
+  (`arriving`), and the store program (`store`). Registers `system.answer_as`
   (`served::register`). Offered as `api::ui`, `api::client_file`,
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.
@@ -550,8 +558,9 @@ ceilings, one test binary per crate) are at the end.
   (`system`), functions called warm for what is asked thousands of times
   a second (`warm`), what loads a kept text (`Loader`, a
   `behaviour::Loads`) and the factory's keeper of the versions loaded
-  (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
-  `api` and `cli` link `wasmtime`.
+  (`kept`, a `behaviour::Behaviours`). Below `shaped`, `deployed` and
+  `api`, the crates that take it, which with those above them are the
+  only ones that link `wasmtime`.
 - **`precompiled`**: the JavaScript engine's file and its machine code,
   made by the crate's build script as the program is built, and the one
   function that loads it (`built`): the workspace's one `unsafe`. It
@@ -619,8 +628,28 @@ ceilings, one test binary per crate) are at the end.
   (`conductor.say` with `once`, marked in the factory's `kv` in the write
   that posts). `offered`: what a conductor's message offers, and taking it
   (`api::routes::offered`, through `apply`'s own door).
-- **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
-  §1): a resource's address, which says every part outright
+- **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
+  that a person may change (the blueprints that ship as JavaScript, the
+  words agents are told, the packages' manifests, the client's themes and
+  what the blueprints that ship in Rust are applied with), held as files
+  of its application project (`catalog`), read from there first
+  (`words::Found`, which the runner finds words through;
+  `runner::words::Defaults`; `agents::Agents::came_with`), loaded as
+  the factory's own blueprint as a file is saved (`followed`), and
+  carried across an upgrade: what was not changed written again, what
+  was offered as a card with a three-way merge (`merged`, `upgraded`,
+  `settled`). The workspace given to a new factory and offered to one
+  from before (`given`, `offered`). The agent templates (card 870):
+  `agents/<name>.toml` read and held to what one may give (`templates`),
+  and who vouched for what each says, offered at the doors that add an
+  agent (`templated`). Its start screen (`started`, `start/screen.toml`),
+  its loading screen (`booted`, `start/booting.svg`), the factory's own
+  stylesheet (`styled`, `sheet`, `cleaned`), and the contracts of its
+  telemetry tables and insights (`telemetry`, `insights`). Below
+  `resources`, since it uses `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
+  Something new a factory reads that a person may change goes here as a
+  kind of part.
+- **`resources`** (card 865, G1): a resource's address, which says every part outright
   (`page:<topic id>`, `table:<project>/<name>`, `record:<project>/<table>/<id>`,
   `channel:<id>`, `repository:<project>`, `library:<project>/<name>`,
   `agent:<name>`, `process:<instance id>`, `project:<id>`,
@@ -658,33 +687,10 @@ ceilings, one test binary per crate) are at the end.
   under `/api/types`. *Typed tables* in `data.md` says the rules. The agent
   templates' routes (card 870, `templateroutes`), merged under
   `/api/agent/templates` behind the same layer; what a template is and who
-  may use one is `shaped`'s.
-- **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
-  door for an app with no terminal (`docs/architecture.md`, *The command
-  line, not MCP*), moved out of `cli` to leave it room. It depends on
-  `brand` alone: the agent it acts as, the factory's address, the version
-  it reports (`api::place::version`) and which commands it refuses
-  (`cli::offered::refused`) are handed in (`mcp::Asked`), and the check
-  on unused arguments stays in `cli`'s `main.rs`. Its tests run the
-  program, in the command line's suite (`mcp.rs`).
-- **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
-  that a person may change (the blueprints that ship as JavaScript, the
-  words agents are told, the packages' manifests, the client's themes and
-  what the blueprints that ship in Rust are applied with), held as files
-  of its application project (`catalog`), read from there first
-  (`words::Found`, which the runner finds words through;
-  `runner::words::Defaults`; `agents::Agents::came_with`), loaded as
-  the factory's own blueprint as a file is saved (`followed`), and
-  carried across an upgrade: what was not changed written again, what
-  was offered as a card with a three-way merge (`merged`, `upgraded`,
-  `settled`). The workspace given to a new factory and offered to one
-  from before (`given`, `offered`). The agent templates (card 870):
-  `agents/<name>.toml` read and held to what one may give (`templates`),
-  and who vouched for what each says, offered at the doors that add an
-  agent (`templated`). Just below `api`, since it uses
-  `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
-  Something new a factory reads that a person may change goes here as a
-  kind of part.
+  may use one is `shaped`'s. Beside them: a project's telemetry switch and
+  its keys for one service (`telemetry`, `servicekeys`), its captured
+  exports (`captured`), and what the client measured of its frames
+  (`frames`, said as `frames.measured`).
 - **`channelled`** (card 954): the routes of channels (what is said and
   attached there, who is in each, documents and pins, kept, renamed,
   archived, limits), conversations, the inbox and bell, follows and asks
@@ -715,6 +721,14 @@ ceilings, one test binary per crate) are at the end.
   plays its routes.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
+- **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
+  door for an app with no terminal (`docs/architecture.md`, *The command
+  line, not MCP*), moved out of `cli` to leave it room. It depends on
+  `brand` alone: the agent it acts as, the factory's address, the version
+  it reports (`api::place::version`) and which commands it refuses
+  (`manual::offered::refused`) are handed in (`mcp::Asked`), and the check
+  on unused arguments stays in `cli`'s `main.rs`. Its tests run the
+  program, in the command line's suite (`mcp.rs`).
 - **`commanded`**: half of the command line's families of commands, as
   `cli` calls them: channels and what is said to somebody (`channels`,
   `inbox`, `followed`, `follows`, `noticed`, `pinned`, `workspaces`),
@@ -755,7 +769,7 @@ ceilings, one test binary per crate) are at the end.
 - Something that serves no route and needs nothing of the `App` but
   what can be handed to it goes into a crate below `api`.
 - New capability is usually a new action (`Registry::add_fn` in a
-  crate's `actions.rs`), not a change to the conductor; new behaviour is
+  crate's `actions.rs`), not a change to the runner; new behaviour is
   a behaviour (`behaviours`, or `behaviours/std/` as JavaScript).
 
 ## Workspace rules that shape crates

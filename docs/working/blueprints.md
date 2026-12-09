@@ -35,7 +35,8 @@ What is left of it:
   is said once, as the daemon starts, to be run no longer; its file is
   left where it is (`setup::retired`).
 - **Names.** An instance is still called by what it runs in the field
-  `blueprint`, the scopes are `blueprints:read` and `blueprints:run`, and
-  the actions `blueprint.apply`, `.live` and `.stop` start, find and stop
-  behaviours by name: these are the API's words, kept so that nothing that
-  asks them changes.
+  `blueprint`, and the scopes are `blueprints:read` and `blueprints:run`:
+  these are the API's words, kept so that nothing that asks them changes.
+  The actions that start, find and stop behaviours by name are
+  `instance.start`, `.live` and `.stop` (once `blueprint.apply`, `.live`
+  and `.stop`, rewritten in old rows by a step).

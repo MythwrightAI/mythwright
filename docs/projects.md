@@ -47,7 +47,8 @@ In the client's side panel, projects whose folders you put together in a
 folder of the factory's place for projects are listed under that folder
 (`black-friday` above), a folder in a folder as one in another; a project
 directly in that place, or anywhere else on your device, is listed at the
-top.
+top. Once the workspace is arranged by hand (`mw tree`, **New folder**),
+it is listed as it was arranged instead.
 
 On the same disk the folder is renamed, at once. To another disk it is
 copied, with every file as it was, and the old folder is removed; the
@@ -62,7 +63,7 @@ A move is refused, with a sentence that says what to do, where:
 
 - **something works in the folder**: an agent's turn, a running service, a
   step's program. It names each. Wait for a turn or a step to end, or stop
-  what started the service (`mw stop <instance>`), and move it then.
+  what started the service (`mw stop <process>`), and move it then.
   Something that is over in a moment (git asked something for a card, a
   file written) is waited for.
 - the place has something in it already, is inside the project's own
