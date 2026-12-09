@@ -22,8 +22,11 @@ Each kind of setting is a file of the project's folder, under
 |---|---|
 | `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role; and `channel`, where its fleet reports, where that is not the project's own |
 | `mythwright/boards/shop.toml` | the board's `columns`, `blocked_start` where it is not the usual, and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
-| `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
+| `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when; and `fills`: the pipelines that fill its tables, each with its contract |
 | `mythwright/pages/shop.toml` | `page-visuals`: one row, `Visuals picked as a page is written`, whether a page's writer picks the passages a moving picture would help most as it writes or revises the page (`on`) and how many at most a page (`most`, 0 to 10; on and 3 to begin with). Asking for a visual at will is never limited by it |
+| `mythwright/commands/shop.toml` | `command-wall`: what the project's commands are shown behind their wall (`mw help wall`) |
+| `mythwright/automations/shop.toml` | `automations`: what is done by itself as a row of a table is added, changes or comes to match ([automations.md](automations.md)) |
+| `mythwright/runs/shop.toml` | `runs-kept`: how long the project's runs are kept whole, and when they are packed |
 | `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
 
 Each is a definition called after the project (`shop` here), and says
@@ -76,7 +79,7 @@ role = "reviewer"
   it first; to `mw` and a blueprint it is `allow`); `refuse` (it is not
   moved, by anybody, with a sentence naming what it waits on). It is said
   on the board's dependency (`blocked_start` of the field `after`, `PATCH
-  /api/collections/<project>/board/fields/after`, the board's Tools panel,
+  /api/collections/<project>/board/fields/after`, the board's Settings,
   *Dependencies*), so the file says it whatever changed it, and changed in
   the file it is written after the rows. Said of a board with no
   dependencies, the whole file is refused.
@@ -88,7 +91,7 @@ role = "reviewer"
   who may no longer leaves it where it is, and its history says why). It is
   said on the board's dependency as `blocked_start` is (`freed` of the
   field `after`, `mw table column <project> board after --freed ready`,
-  the board's Tools panel, *Dependencies*); applied from the file, it is
+  the board's Settings, *Dependencies*); applied from the file, it is
   chosen as whoever applies it, who has to be able to move cards.
 - **`channel`**, in the team's file, is the channel the project's fleet
   reports in, by its name, where it is not the project's own: one several
