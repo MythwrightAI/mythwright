@@ -3695,6 +3695,24 @@ outcome and could not tell apart. What changes is where rows are kept,
 which the API suite holds (`sat.rs`, `councilsone.rs`) and the upgrade
 play takes up on a factory whose councils ran under 2.
 
+### Agents a council lets ask it (card 1193)
+
+`std/council` 4 takes `askers`, each `agent:<name>` that may ask it beside
+people, none by default. It is read with the seats as it is applied
+(`council.seated`'s `askers`, `blocks::council::asking`: each `agent:<name>`,
+and none that sits on it, whose answers in a session's thread would ask it
+again; anything else refused in a sentence) and kept with them; an ask
+whose author is an agent it keeps is held as a person's, that agent named as
+who asked (`asker`, the session's row's `asked_by`). `std/council-session`
+is unchanged: it never asked what kind its asker is, and its telling an
+agent in its inbox is passed where the agent has none. 3 is answered by 4
+(`behaviours::WAS`). **Not raced**: with no askers said, 4 decides what 3
+decided, step for step (`askers` is said to `council.seated` and kept only
+where some are, or were); what differs is an ask from a listed agent, which
+3 cannot be given (a setting it does not name is refused), so there is no
+same work to race them on. The API suite's `sat.rs` holds a listed agent
+heard and an unlisted one not.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:
