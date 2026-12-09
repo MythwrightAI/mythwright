@@ -65,7 +65,8 @@ const MEMBERED: &str = "a conductor on a card is said as `conductor`, with the b
                            conductor";
 const HEARD_BY_HANDLE: &str = "what names a bot, a council or a conductor of the channel is matched by the \
                         handle its name makes, so a conductor named (`@shop-conductor`) answers by \
-                        itself and no agent takes it up";
+                        itself and no agent takes it up; only a person's reply asks or tells \
+                        whoever said what it answers, and none where a conductor said it";
 const CLIENT_AS_A_BOT: &str = "reads `actorKind` (or the daemon's `kind`) and takes a conductor \
                                (`conductor`) as a bot by `isBot`: shown, sorted, grouped and counted \
                                with the bots, said as `conductor` where a kind is said, never as a \
@@ -94,10 +95,11 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     (
         "crates/agents/src/carded.rs",
-        2,
+        3,
         "an agent's word is its asking; anybody else is read by `talked::Speaker::of` (a conductor: \
          the factory where it says something itself, and the conductor asking on its own leave where a \
-         blueprint it applied says it), and named by the tail where nobody holds it",
+         blueprint it applied says it), and named by the tail where nobody holds it; a person's reply \
+         asks the agent whose comment it answers, a conductor's comment answered asks nobody",
     ),
     (
         "crates/agents/src/discussing.rs",
@@ -119,7 +121,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "tells a card's assignee only where the keeper holds it external, by `agent:`; a conductor given a \
          card is no agent and is told nothing, and a conductor giving one is named as the history names it",
     ),
-    ("crates/agents/src/heard.rs", 5, HEARD_BY_HANDLE),
+    ("crates/agents/src/heard.rs", 7, HEARD_BY_HANDLE),
     ("crates/agents/src/holding.rs", 2, NOT_AN_ACTOR),
     ("crates/agents/src/kept.rs", 1, NO_AGENT),
     ("crates/agents/src/lead.rs", 1, NO_AGENT),
@@ -128,9 +130,9 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/agents/src/removed.rs", 1, NO_AGENT),
     (
         "crates/agents/src/topical.rs",
-        2,
-        "a person's words ask the agent that spoke last, an agent's ask nobody; anybody else's ask \
-         only the agents they name",
+        3,
+        "a person's words ask the agent that spoke last, or whose reply they answer, an agent's ask \
+         nobody; anybody else's ask only the agents they name",
     ),
     ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
@@ -291,6 +293,12 @@ const READERS: &[(&str, usize, &str)] = &[
         "only a person comes into a channel by what they say under the membership turn; a conductor, \
          as a bot, is in it already or brought in as the bot is",
     ),
+    (
+        "crates/talk/src/commented.rs",
+        2,
+        "only a person's reply (a key's maker's) tells whoever said what it answers, and only a person or an \
+         agent the factory does not start, who have a box: a conductor is neither",
+    ),
     ("crates/talk/src/conversed.rs", 2, PERSON_OR_AGENT),
     (
         "crates/talk/src/reading.rs",
@@ -301,7 +309,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/talk/src/discussed.rs", 2, NO_PERSON),
     ("crates/talk/src/door.rs", 4, PERSON_OR_AGENT),
     ("crates/talk/src/inbox.rs", 1, PERSON_OR_AGENT),
-    ("crates/talk/src/inboxed.rs", 2, PERSON_OR_AGENT),
+    ("crates/talk/src/inboxed.rs", 4, PERSON_OR_AGENT),
     ("crates/talk/src/joined.rs", 3, PERSON_OR_AGENT),
     ("crates/talk/src/kept.rs", 2, NO_AGENT),
     ("crates/talk/src/managed.rs", 3, PERSON_OR_AGENT),

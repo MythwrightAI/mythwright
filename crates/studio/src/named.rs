@@ -40,7 +40,8 @@ fn owner(declared: &Declared, record: &str) -> Option<Collection> {
 /// it names anybody or anybody follows the record (`followers`): what
 /// `talk` is handed to tell them. `from` is who said it, which the line
 /// says it came from, and `by` whose doing it was, a key's maker for a
-/// key: neither is told.
+/// key: neither is told. `replied` is who said what it replies to, where
+/// it replies to anything: told as one it names (card 1169).
 pub(crate) fn comment(
     collection: &Collection,
     record: &str,
@@ -48,10 +49,11 @@ pub(crate) fn comment(
     (from, by): (String, String),
     (followers, above): Followed,
     (every, muted): (Vec<String>, Vec<String>),
+    replied: Option<String>,
 ) -> Option<Comment> {
     let body = event.data.get("body").and_then(Value::as_str)?;
     let followed = !followers.is_empty() || above.iter().any(|(_, followers)| !followers.is_empty());
-    if talk::channels::mentions(body).is_empty() && !followed && every.is_empty() {
+    if talk::channels::mentions(body).is_empty() && !followed && every.is_empty() && replied.is_none() {
         return None;
     }
     let from = if from.is_empty() { by.clone() } else { from };
@@ -67,6 +69,7 @@ pub(crate) fn comment(
         above,
         every,
         muted,
+        replied,
     })
 }
 

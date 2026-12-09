@@ -3,7 +3,8 @@
 //! in. It is given the topic as its context (title, where it stands, where
 //! it is in its wiki and the pages under it by title, the summary, the body
 //! and the chain it answers, `topics::context`), and
-//! never a channel's history, and what it answers is said as a reply
+//! never a channel's history (a person's reply to what an agent said
+//! asks it as naming it would, card 1169), and what it answers is said as a reply
 //! under the one that asked it. Where it may, it is told it can ask for a
 //! visual of the page (`topics::asked`), which comes back to that reply.
 //!
@@ -76,12 +77,21 @@ impl Agents {
         let named = studio::channels::mentions(&body);
         let mut targets: Vec<&Slot> =
             slots.iter().filter(up).filter(|slot| named.contains(&slot.name)).collect();
+        let said_by = |by: &str, slot: &Slot| by == slot.name || by == format!("agent:{}", slot.name);
+        // A person's reply to what an agent said asks it as naming it would (card 1169).
+        let replied = parent.and_then(|parent| replies.iter().find(|reply| reply.0 == parent));
+        if let Some((_, _, by, _)) = replied.filter(|_| author.starts_with("user:"))
+            && let Some(slot) = slots.iter().filter(up).find(|slot| said_by(by, slot))
+            && !targets.iter().any(|one| one.name == slot.name)
+        {
+            targets.push(slot);
+        }
         // Named by nobody, a person is talking to the agent that spoke last
         // in the chain, as in a thread of a channel.
         if targets.is_empty() && author.starts_with("user:") {
             let spoke = chain.iter().rev().skip(1).find_map(|seq| {
                 let by = &replies.iter().find(|reply| reply.0 == *seq)?.2;
-                slots.iter().filter(up).find(|slot| *by == slot.name || *by == format!("agent:{}", slot.name))
+                slots.iter().filter(up).find(|slot| said_by(by, slot))
             });
             targets.extend(spoke);
         }

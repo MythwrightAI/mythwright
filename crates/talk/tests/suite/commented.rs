@@ -102,6 +102,7 @@ fn comment(seq: u64, body: &str, by: &str) -> Comment {
         above: Vec::new(),
         every: Vec::new(),
         muted: Vec::new(),
+        replied: None,
     }
 }
 

@@ -1277,6 +1277,21 @@ session. So whoever could have a command run could be the owner.
   `may_read_row` and where it is opened); a table they may not read says
   nothing, as if it held nothing. Its fields are set through the record as
   anywhere, the row's permissions holding.
+- The client's page itself may hold a factory's own loading screen
+  (`start/booting.svg` and `start/booting.css`, `shaped::booted`), written
+  into it by the daemon as it is served to anybody, signed in or not. The
+  page's policy names no `script-src`, so what goes in is read and written
+  again from an allow-list (`shaped::cleaned`): elements that draw, group,
+  paint, filter and animate and their attributes, never `on...`, a
+  `<script>`, a `<foreignObject>`, an `<a>`, a link out of the picture or
+  an animation of a link or a handler; every name written again from the
+  list and every value and text escaped, the sheet unable to end its
+  `<style>`, an escaped letter outside a string refused (it can hide a
+  `url(`); what they name beside them put in the page as `data:` (a file
+  of the daemon's would need a credential the page has not yet sent), any
+  other `url()` taken out. The ids the page has of its own are not given.
+  Played by `crates/shaped/tests/suite/cleaned.rs` and the API suite's
+  `booting.rs`.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it

@@ -9,7 +9,9 @@
 //! that one where it answers nothing, else under what its thread begins
 //! with. Who is asked by a reply is read from that thread's conversation
 //! (`kernel::talked::heard`), so following, handing on and the rule
-//! against agents asking each other in a ring hold for each thread.
+//! against agents asking each other in a ring hold for each thread. A
+//! person's reply to what an agent said asks it as naming it would (card
+//! 1169).
 //!
 //! A turn on a card is a turn as any message's is (`kind: message`), with
 //! no channel: its conversation is the card's (`card:<card>`), and what it
@@ -125,8 +127,12 @@ impl Comment {
         }
     }
 
-    fn said(&self, can_be_asked: &[String]) -> Said {
-        let named = match self.speaker() {
+    /// How the rules read it, `replied` being who said what it replies
+    /// to: a person's reply to an agent asks that agent as naming it would
+    /// (card 1169), credited to them; an agent's names only whom it names,
+    /// so that two agents answering one another's comments go no further.
+    fn said(&self, can_be_asked: &[String], replied: Option<&str>) -> Said {
+        let mut named: Vec<String> = match self.speaker() {
             Speaker::Asking(_) => {
                 self.naming.iter().filter(|name| can_be_asked.contains(name)).cloned().collect()
             }
@@ -138,12 +144,26 @@ impl Comment {
                 .filter(|name| can_be_asked.contains(name))
                 .collect(),
         };
+        let to = replied.and_then(|by| by.strip_prefix("agent:")).filter(|_| self.person());
+        if let Some(to) = to.filter(|to| can_be_asked.iter().any(|one| one == to))
+            && !named.iter().any(|one| one == to)
+        {
+            named.push(to.to_string());
+        }
         Said {
             by: self.speaker(),
             named,
             stop: self.as_said.as_ref().map_or_else(|| says_stop(&self.body), |(_, stop)| *stop),
         }
     }
+}
+
+/// How the rules read the comment `at` of `said` (oldest first), with who
+/// said what it replies to.
+fn read_at(said: &[Comment], at: usize, can_be_asked: &[String]) -> Said {
+    let one = &said[at];
+    let replied = one.parent.and_then(|parent| said.iter().find(|other| other.seq == parent));
+    one.said(can_be_asked, replied.map(|other| other.by.as_str()))
 }
 
 /// Where each of `said` (oldest first) is as threads go.
@@ -198,7 +218,7 @@ impl Agents {
         let placed = placed(&all);
         let under = placed.last().map_or(event.seq, |newest| newest.top);
         let read: Vec<Said> =
-            kernel::talked::heard(&placed).into_iter().map(|at| all[at].said(&names)).collect();
+            kernel::talked::heard(&placed).into_iter().map(|at| read_at(&all, at, &names)).collect();
         // What the card's Members say of each of its agents, over what its board says.
         let on = kernel::members::read(&card.card.members);
         let follows = Follows { board: followed.follows, own: kernel::members::following(&on) };
@@ -432,7 +452,7 @@ impl Agents {
         let followed = self.followed(&card.project).await;
         // The card's own conversation: a thread a person replied in is that thread's.
         let read: Vec<Said> =
-            kernel::talked::card(&placed(&said)).into_iter().map(|at| said[at].said(&names)).collect();
+            kernel::talked::card(&placed(&said)).into_iter().map(|at| read_at(&said, at, &names)).collect();
         // Read as one more said by nobody: who follows after the last.
         let mut read = read;
         read.push(Said { by: Speaker::Factory, named: Vec::new(), stop: false });

@@ -259,7 +259,7 @@ pub fn first_agents() -> Value {
     json!([
         {
             "title": "architect", "role": "architect", "count": 1, "wall": "on", "listens": true, "plans": true,
-            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan.",
+            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan. Where a change would time, record, schedule, check or automate something, plan it with what the factory's own command already does (`measure`, `emit` with a pipeline that fills a table, the project's blueprints and their triggers, `page`, `api`); plan a script only where it cannot, and say so.",
         },
         {
             "title": "worker", "role": "worker", "count": 1, "wall": "on", "permission": "edit",

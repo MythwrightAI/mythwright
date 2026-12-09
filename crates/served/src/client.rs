@@ -244,7 +244,63 @@ pub const CLIENT_POLICY: &str = "frame-src 'self'; img-src 'self' data: blob:; m
                                  connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; \
                                  object-src 'none'; base-uri 'self'; form-action 'self'";
 
-pub async fn serve(client: &Client, uri: Uri) -> Response {
+/// The factory's own loading screen as the entry page is served with it
+/// (`shaped::booted`): a picture in place of the product's mark, and a
+/// sheet worn while it shows. Both are already written to be put in a page.
+#[derive(Debug, Default, Clone)]
+pub struct Booting {
+    pub picture: Option<String>,
+    pub sheet: Option<String>,
+}
+
+/// Whether a page's address leaves the factory's own look out of its
+/// window (`?nocss`, with a value or none), as the client reads it
+/// (`leftOut` in `ui/src/ownstyle.ts`).
+pub fn left_out(query: Option<&str>) -> bool {
+    query.unwrap_or_default().split('&').any(|pair| {
+        let name = pair.split_once('=').map_or(pair, |(name, _)| name);
+        kernel::addressed::unwritten(&name.replace('+', " ")) == "nocss"
+    })
+}
+
+/// The entry page with the factory's own loading screen in it: the
+/// picture in place of the mark in `#booting` (said `data-own`, so that
+/// the client's look of the mark is not worn by it), and the sheet as a
+/// `<style id="booting-own">` at the end of the head, after the client's
+/// own, which the client takes away with the screen. Nothing where the
+/// page has no screen to put it in (a client from before), or nothing is
+/// to be put there.
+pub fn worn(page: &str, booting: &Booting) -> Option<String> {
+    if booting.picture.is_none() && booting.sheet.is_none() {
+        return None;
+    }
+    const SCREEN: &str = "id=\"booting\"";
+    let at = page.find(SCREEN)?;
+    let mut out = String::with_capacity(page.len() + 1024);
+    match &booting.picture {
+        Some(picture) => {
+            let begins = at + page[at..].find("<svg")?;
+            let ends = begins + page[begins..].find("</svg>")? + "</svg>".len();
+            if page[at..begins].contains("</div>") {
+                return None;
+            }
+            out.push_str(&page[..at]);
+            out.push_str(SCREEN);
+            out.push_str(" data-own");
+            out.push_str(&page[at + SCREEN.len()..begins]);
+            out.push_str(picture);
+            out.push_str(&page[ends..]);
+        }
+        None => out.push_str(page),
+    }
+    if let Some(sheet) = &booting.sheet {
+        let head = out.find("</head>")?;
+        out.insert_str(head, &format!("<style id=\"booting-own\">{sheet}</style>\n  "));
+    }
+    Some(out)
+}
+
+pub async fn serve(client: &Client, uri: Uri, booting: impl FnOnce() -> Option<Booting>) -> Response {
     let Some(root) = client.dir() else {
         let page = format!(
             "<!doctype html><meta charset=utf-8><title>{name}</title>\
@@ -273,8 +329,17 @@ pub async fn serve(client: &Client, uri: Uri) -> Response {
     if fallback && missing_asset(&root, requested) {
         return StatusCode::NOT_FOUND.into_response();
     }
+    let entry = fallback || requested.is_empty() || requested == "index.html";
     match tokio::fs::read(&file).await {
-        Ok(bytes) => {
+        Ok(mut bytes) => {
+            // The factory's own loading screen, in the page itself, so that
+            // it is there from the first frame.
+            if entry
+                && let Some(own) = booting()
+                && let Some(page) = std::str::from_utf8(&bytes).ok().and_then(|page| worn(page, &own))
+            {
+                bytes = page.into_bytes();
+            }
             // Built assets carry a hash in their name and never change; the
             // entry page must always be fresh.
             let cache = if requested.starts_with("assets/") {
@@ -293,7 +358,7 @@ pub async fn serve(client: &Client, uri: Uri) -> Response {
             // and nothing leaves the machine unasked. What is shown in a
             // frame made here (a document as a page, a view) is held to
             // the same.
-            if fallback || requested.is_empty() || requested == "index.html" {
+            if entry {
                 response
                     .headers_mut()
                     .insert(CONTENT_SECURITY_POLICY, HeaderValue::from_static(CLIENT_POLICY));
