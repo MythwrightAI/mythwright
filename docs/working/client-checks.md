@@ -1887,7 +1887,7 @@ part of itself; that one is not run alone.
 
 - `projectenvs.mjs`: a project's environments page and drawer, variables, secrets (a name typed as a program reads it, `HOOK`, offered as `Use hook` with where its variable is chosen said under it, and a secret's line saying the agent whose own row hands it as another variable, card 941), rules; a member added by nobody may run one under its rules, with no Add an environment, and reads the standard rights in the page's settings.
 - `flags.mjs`: a project's feature flags per environment, including one waiting for approval.
-- `deployed.mjs`: an environment run from a branch in its drawer (its builder chosen in the picker, Run said in words), and its runs.
+- `deployed.mjs`: an environment run from a branch in its drawer (its builder chosen in the picker, Run said in words), and its runs; each step's result (what it gave, why it failed) read whole on its card, wrapping, with its heads in one column, by the boxes at 1280 and 390 (card 1228). `BEFORE=1` only pictures what a program from before showed.
 - `envbuilder.mjs`: an environment's Source and builder: a builder that is not there said missing with New offered, New's shapes moved through by the keyboard, a command made with the stand-in and run from a branch, a static site made and served by `site serve`, at three widths. Takes `STANDIN`.
 - `envmembers.mjs`: two people at once: no Members button, the page's settings from its head's gear (Details: who may do what, and the page's Members) and an environment's Members in its drawer's Details, the lock, an environment gone from the other's page, and the page refused to her with its line gone from her side panel.
 - `gitpage.mjs`: a project's Git page and its tabs, including a package's parts.

@@ -26,6 +26,10 @@ test('a long one is cut, and the whole is for the press', () => {
 
 test('a step\'s line says why it failed before anything it gave, and nothing where it went well and gave nothing', () => {
   assert.deepEqual(resultOf({ error: 'the build failed\nat step 3', tolerated: false, output: { code: 1 } }), { says: 'the build failed', failed: true, whole: 'error' });
+  // A first line longer than a line's worth is cut, with the whole of it a press away.
+  const long = resultOf({ error: `the build failed: ${'x'.repeat(400)}`, tolerated: false, output: null });
+  assert.equal(long?.says.length, 140);
+  assert.ok(long?.says.endsWith('…') && long.whole === 'error');
   assert.deepEqual(resultOf({ error: null, tolerated: false, output: { code: 0 } }), { says: 'code: 0', failed: false, whole: 'output' });
   assert.deepEqual(resultOf({ error: null, tolerated: true, output: null }), { says: 'failed, tolerated', failed: false, whole: null });
   assert.deepEqual(resultOf({ error: null, tolerated: true, output: { code: 2 } }), { says: 'failed, tolerated · code: 2', failed: false, whole: 'output' });

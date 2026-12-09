@@ -7,9 +7,12 @@
 // offered, the remote's come by only once Fetch is pressed and said by
 // what came; a branch chosen and Run, the deploy's stages appearing and
 // ending as it goes, each by its key, with the page never
-// read again, what it gave out shown and its address a link; the last run
+// read again, what it gave out shown and its address a link, and what
+// each step gave read whole on its card, wrapping, its lines under heads
+// that stand in one column (card 1228: cut to "commit: 4…"); the last run
 // said in the environments' table; run again for a branch whose build
-// fails, the step that failed shown with what it said and the table
+// fails, the step that failed shown with what it said, read whole at
+// 1280 and 390 as what each step gave is, and the table
 // saying so, with no head of the table broken inside a word beside the
 // open drawer; an environment that names no blueprint it is loaded by
 // saying so with the command that names one, and once something is
@@ -24,6 +27,9 @@
 // its last run, and its line opening the run's page; and said as any again.
 //
 //   DAEMON=../target/debug/factory node scripts/deployed.mjs [out-dir]
+//
+// With BEFORE=1 the steps' results are only pictured, not held: what a
+// program from before showed, for the evidence beside what it shows now.
 //
 // The environment variables are those of walkthrough.mjs. Nothing here
 // reaches the network: the remote is a repository in the check's folder.
@@ -57,6 +63,7 @@ const plain = join(out, 'deployed-plain');
 const DEPLOY = blueprint({
   name: 'deploy',
   description: 'Build the branch it is handed and serve it.',
+  holds: ['shell'],
   takes: [
     { name: 'branch', kind: 'text', sentence: 'The branch to build.' },
     { name: 'commit', kind: 'text', sentence: 'The commit it is at.' },
@@ -64,6 +71,8 @@ const DEPLOY = blueprint({
   steps: [
     { key: 'checked', do: 'wait', with: { for: '2s' } },
     { key: 'built', do: 'wait', with: { for: '2s' } },
+    // What it gave is longer than a line of the drawer: a whole commit id and an address, which break where they must.
+    { key: 'linked', do: 'shell', with: ({ about }) => ({ cmd: ['echo', `linked ${about.commit} into http://127.0.0.1:7801/shop/releases/current`] }) },
     { key: 'broke', when: ({ about }) => about.branch === 'broken', do: 'fail', with: { message: 'the branch broken does not build: src/main.rs is not there' } },
     { key: 'served', when: ({ about }) => about.branch !== 'broken', do: 'wait', with: { for: '1s' } },
   ],
@@ -98,6 +107,43 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 const expect = (what, ok) => {
   if (!ok) throw new Error(`expected ${what}`);
 };
+const before = process.env.BEFORE === '1';
+/** What is wrong with the steps' results, held unless only what a program from before showed is pictured. */
+const resultsRead = (what, wrong) => {
+  if (!before) expect(`${what}: ${wrong.join('; ')}`, wrong.length === 0);
+  else if (wrong.length > 0) console.log(`before, not held: ${what}: ${wrong.join('; ')}`);
+};
+
+/**
+ * What is wrong with how the steps of the run in `ran` say how each came out, by the boxes: a result cut off inside a
+ * box of its own (wider or taller than what shows it), and, where the steps are cards, a card whose lines do not start
+ * their words at one edge under its heads.
+ */
+const resultsCut = (ran) =>
+  ran.evaluate((root) => {
+    const wrong = [];
+    const table = root.querySelector('.cardable > table');
+    if (!table) return ['there is no list of steps'];
+    const named = (row) => row.querySelector('td code')?.textContent ?? '?';
+    for (const cell of table.querySelectorAll('td.run-result')) {
+      for (const one of [cell, ...cell.querySelectorAll('*')]) {
+        const style = getComputedStyle(one);
+        const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+        if (clips && (one.scrollWidth > one.clientWidth + 1 || one.scrollHeight > one.clientHeight + 1))
+          wrong.push(`${named(cell.closest('tr'))} says "${cell.textContent}" cut to ${one.clientWidth}×${one.clientHeight} of ${one.scrollWidth}×${one.scrollHeight}`);
+      }
+    }
+    if (getComputedStyle(table).display !== 'block') return wrong;
+    for (const row of table.querySelectorAll(':scope > tbody > tr:not(.run-whole)')) {
+      const starts = [...row.querySelectorAll(':scope > td[data-label]:not(:first-child)')].map((cell) => {
+        const words = document.createRange();
+        words.selectNodeContents(cell);
+        return Math.round(words.getClientRects()[0]?.left ?? -1);
+      });
+      if (new Set(starts).size > 1) wrong.push(`${named(row)}'s lines start at ${starts.join(', ')}, not at one edge`);
+    }
+    return wrong;
+  });
 
 let failed = null;
 let shot = null;
@@ -235,6 +281,10 @@ try {
   expect('the address it gave out a link that opens a tab of its own', (await link.getAttribute('target')) === '_blank');
   await ran.getByText(/^Last run of deploy: origin\/feature at [0-9a-f]{7}/).waitFor();
   await row.locator('[data-last-run]', { hasText: /^origin\/feature at [0-9a-f]{7}, went well/ }).waitFor();
+  // What a step gave is read whole on its line, its commit id and address broken where they must be, and no more of it.
+  const linked = stage('linked').locator('.run-result');
+  await linked.filter({ hasText: /linked [0-9a-f]{40} into http:\/\/127\.0\.0\.1:7801\/shop\/releases\/current/ }).waitFor();
+  resultsRead('what each step gave read whole', await resultsCut(ran));
   await page.screenshot({ path: `${out}/deployed-4-done.png` });
 
   // ---- run again for a branch whose build fails ----------------------------------------------
@@ -243,6 +293,22 @@ try {
   await stage('broke').locator('.badge.failed').waitFor({ timeout: 20_000 });
   await ran.getByText('the branch broken does not build', { exact: false }).first().waitFor();
   await row.locator('[data-last-run]', { hasText: /^broken at [0-9a-f]{7}, failed/ }).waitFor();
+  // Why it failed and what each step gave, read whole on their lines beside the page and as the whole window; pictured
+  // here, before anything is said over them.
+  for (const [width, height] of [[1280, 860], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    if (width === 390) {
+      // On a phone the side panel lies over the page while it is open: it is put away, as a person would (`tablecards.mjs`).
+      await page.waitForFunction(() => !document.querySelector('.shell > .sidebar') || document.querySelector('.side-under'));
+      if ((await page.locator('.side-under').count()) > 0) await page.locator('.side-under').click({ position: { x: width - 8, y: 400 } });
+      await page.waitForFunction(() => !document.querySelector('.sidebar, .side-leaving'), null, { polling: 'raf' });
+    }
+    resultsRead(`why the step failed and what each gave read whole on their lines at ${width}`, await resultsCut(ran));
+    await ran.locator('.cardable').scrollIntoViewIfNeeded();
+    await ran.locator('.cardable').screenshot({ path: `${out}/deployed-12-results-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 860 });
+  if (!(await nav.isVisible())) await resources.click();
   expect('the run that failed giving out nothing shown as gone well', (await ran.locator('.row .badge.failed').count()) > 0);
   await page.screenshot({ path: `${out}/deployed-5-failed.png` });
   // The whole of why, opened under its line.
@@ -292,6 +358,8 @@ try {
       const crowded = await pageCrowded(page, '.envs-page');
       expect(`nothing of the page beside the drawer over anything else at ${width}: ${crowded.join('; ')}`, crowded.length === 0);
     }
+    // The steps' results read whole at every width, as cards beside the page or as the whole window (card 1228).
+    resultsRead(`each step's result read whole at ${width}`, await resultsCut(ran));
     await page.screenshot({ path: `${out}/deployed-7-${width}.png` });
   }
   await page.setViewportSize({ width: 1280, height: 860 });
