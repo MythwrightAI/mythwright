@@ -327,10 +327,12 @@ repository:                 # optional: what it shows of a repository it serves,
   serves: ${ contains(remote.url, "example.com") }
   parts:
     - { name: open, title: Open requests, action: open, columns: [{ field: title, title: Title }], link: url }
+
+runners: / limits: / gpu:   # optional: how a page's blocks of code are run (Running a page's blocks of code, below)
 ```
 
-A package with none of `agent`, `actions` and `blueprints` brings
-nothing and is refused. One of 0.1.0 whose `blueprints:` holds texts in
+A package with none of `agent`, `actions`, `blueprints` and `runners`
+brings nothing and is refused. One of 0.1.0 whose `blueprints:` holds texts in
 that version's language loads, and the texts are passed over
 (*Blueprints a package brings*).
 
@@ -549,7 +551,7 @@ the program is taken to honour every mode, so leave it out only when
 ### `commands`: what a list of commands is to its program
 
 A slot may name commands its agent's program runs unasked on `edit`
-(`turn.commands`, above; card 483). A package whose `args` read
+(`turn.commands`, above). A package whose `args` read
 `turn.commands` holds its program to that list; one whose `args` do not
 cannot, and an agent on it is refused a list, with why, rather than kept
 to one that has no effect or run more freely. Either way it says, in a
@@ -573,7 +575,7 @@ sentences of its own, as the `args` read the list or not.
 
 How much a program does without asking is its own approval mode: the
 program enforces it, not the factory, and it differs from one program to
-another (card 918). A package says its program's modes in the program's own
+another. A package says its program's modes in the program's own
 words, each with a sentence of what it may do unasked, which of the
 factory's three words it stands for (`is`: `read`, `edit` or `full`, which a
 slot keeps and `args` start a turn by), and which is its default:
@@ -1073,8 +1075,9 @@ sent: `card.pushed`, with the `card`, the `project`, the `branch`, the
 `remote` and the card's `title`.
 
 The package in `extensions/github/` is the one for GitHub, and its
-program is that service's own command-line tool, `gh`. It declares three
-actions (`github.account`, `.find` and `.open`). Its blueprint, applied
+program is that service's own command-line tool, `gh`. Its blueprint
+`github/pull-requests` uses three of its actions (`github.account`,
+`.find` and `.open`): applied
 once to a project, listens for `card.pushed` for that project and opens
 a pull request for the branch, with the card's title as its title and the
 card's body and id in its description, unless the branch already has
