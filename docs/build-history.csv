@@ -1,4 +1,4 @@
-date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binaries_ms,clean_dev_s,jobs,tests_ms,tests_by_crate_ms,rebuild_runner_ms
+date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binaries_ms,clean_dev_s,jobs,tests_ms,tests_by_crate_ms,rebuild_runner_ms,warmth
 2026-11-11,27353,11067,357,1406,593,979,45,8
 2026-11-11,30188,13813,357,2124,838,1399,,8
 2026-11-11,34251,18537,357,2255,810,1371,,8
@@ -34,3 +34,4 @@ date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binari
 2026-12-01,244462,191497,479,11372,2654,21049,,all,402218,api:270370 cli:61096 conductor:44479 hosting:6569 modules:3404 agents:3241 studio:2631 kv-cache:2008 gateway:1783 journal:1676 others:3680,914
 2026-12-02,261135,202703,479,9370,2105,12135,148,all,364609,api:274201 conductor:41667 cli:25532 hosting:6509 studio:3786 agents:3220 modules:1724 journal:1369 gateway:1290 xtask:1086 others:2931,677
 2026-12-05,288570,222200,488,10296,2181,13801,,all,430196,api:316152 runner:46799 cli:38753 hosting:6642 agents:5618 studio:4103 journal:2905 modules:1836 xtask:1550 gateway:1424 others:3276,719
+2026-12-09,324396,251152,547,13028,4467,31667,,all,526243,api:389991 runner:52798 cli:52106 hosting:6599 studio:5146 agents:4964 gateway:2108 journal:1975 modules:1907 xtask:1872 received:1713 people:1058 others:2645,806,warm

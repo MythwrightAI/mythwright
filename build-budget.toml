@@ -174,7 +174,19 @@ clean_dev_s = 300
 # took 10.3 s where it took 9.4 s, so the machine was not much slower
 # than at the last line. What is owed is as above, and lowering this to
 # what a line measured with nothing else on the machine says.
-test_run_s = 450
+#
+# Raised on 2026-12-09, from 450 to 575, at 526.2 s (the API's suite
+# 390.0 s, the runner's 52.8 s, the command line's 52.1 s), measured at a
+# load of about 5 after a first line at a load of 11 to 13 said 621.5 s
+# and was not kept. A bottom rebuild took 13.0 s where it took 10.3 s, so
+# the machine was still slower than at the last line. The Rust is 12.4%
+# longer (288,570 to 324,396 lines: telemetry O1 to O8, external agents
+# E0 to E5, the clean start of what the factory runs, the checks and
+# work-measures tables). One test is most of the growth: the play that
+# stops a discussion between two agents at every place, 127.9 s, which
+# grows with every place the code adds; card 1189 is to cut it and then
+# lower this to what a quiet line says. What is owed for 200 stands.
+test_run_s = 575
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
