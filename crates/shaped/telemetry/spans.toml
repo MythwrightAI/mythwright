@@ -87,7 +87,8 @@ from = "parent"
 to = "parent"
 kind = "text"
 
-# How Spans is first looked at: the latest first, and each trace's spans together, the earliest first.
+# How Spans is first looked at: the latest first; and each trace's spans together, the latest trace first, as a
+# trace's band comes where its first row stands under the sort (card 1195).
 [[views]]
 name = "Latest"
 sort = "start"
@@ -96,4 +97,5 @@ down = true
 [[views]]
 name = "Traces"
 sort = "start"
+down = true
 group = "trace"

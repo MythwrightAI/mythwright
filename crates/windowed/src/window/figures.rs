@@ -2,6 +2,10 @@
 //! band of the column it is gathered by, and the figure at the foot of a
 //! column (`kernel::columns::FIGURES`).
 //!
+//! A text's bands follow the view's sort where it is sorted: each where its
+//! first row stands under the sort (card 1195: the newest trace first, never
+//! the trace whose id comes first), as the client's `bandsFollow` says.
+//!
 //! The rules are the client's (`ui/src/figures.ts`, `bands` of
 //! `ui/src/ordered.ts`) said again, and both are held to one table of
 //! cases (`ui/src/figurecases.json`): a row says nothing in a column where
@@ -13,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use super::{BANDS, Column, Held, holds, said, shows};
+use super::{BANDS, Column, Held, Order, Place, holds, said, shows};
 use kernel::columns::fits;
 
 /// Whether a value says something.
@@ -105,6 +109,16 @@ pub struct Counting {
     pub count: u64,
     pub bands: BTreeMap<String, u64>,
     pub tallies: Vec<Tally>,
+    /// Where each band's first row stands in the view's order, where its
+    /// bands follow it ([`follows`]): what the bands are put in order by.
+    pub firsts: BTreeMap<String, Place>,
+}
+
+/// Whether the bands of `column` follow a view's `order`: a text's, whose
+/// words are no order of their own (an id, a trace), where the view is
+/// sorted. A choice keeps its options' order and a record its number.
+pub fn follows(column: &Column, order: &Order) -> bool {
+    column.kind == "text" && order.column.is_some()
 }
 
 impl Counting {
@@ -118,6 +132,20 @@ impl Counting {
         figured: &[Column],
         data: &Map<String, Value>,
     ) {
+        self.take_at(held, group, figured, data, None);
+    }
+
+    /// As [`Counting::take`], the row numbered as `at` says, keeping where
+    /// the first row of each band stands in the order `at` says, where its
+    /// bands follow it.
+    pub fn take_at(
+        &mut self,
+        held: &[Held],
+        group: Option<&Column>,
+        figured: &[Column],
+        data: &Map<String, Value>,
+        at: Option<(&Order, i64)>,
+    ) {
         if !shows(held, data) {
             return;
         }
@@ -127,7 +155,14 @@ impl Counting {
             if things.is_empty() {
                 *self.bands.entry(String::new()).or_default() += 1;
             }
+            let placed = at.map(|(order, number)| (order, order.place(data, number)));
             for thing in things {
+                if let Some((order, place)) = &placed {
+                    let sooner = self.firsts.get(&thing).is_none_or(|first| order.cmp(place, first).is_lt());
+                    if sooner {
+                        self.firsts.insert(thing.clone(), place.clone());
+                    }
+                }
                 *self.bands.entry(thing).or_default() += 1;
             }
         }
@@ -143,6 +178,19 @@ impl Counting {
 /// no longer offers; a record by the number its id ends in; anything
 /// else by its words; and last the band of rows that name nothing.
 pub fn ordered_bands(column: &Column, counts: &BTreeMap<String, u64>) -> (Vec<(String, u64)>, usize) {
+    ordered_bands_by(column, counts, None)
+}
+
+/// As [`ordered_bands`], where `firsts` says where the first row of each
+/// band stands in a view's order: a text's bands, where they follow it
+/// ([`follows`]), where their first rows stand, a band of none counted
+/// after them by its words.
+pub fn ordered_bands_by(
+    column: &Column,
+    counts: &BTreeMap<String, u64>,
+    firsts: Option<(&Order, &BTreeMap<String, Place>)>,
+) -> (Vec<(String, u64)>, usize) {
+    let firsts = firsts.filter(|(order, _)| follows(column, order));
     let place = |key: &str| -> (u64, i64) {
         if column.kind == "choice" {
             return (column.of.iter().position(|one| one == key).unwrap_or(column.of.len()) as u64, 0);
@@ -155,9 +203,18 @@ pub fn ordered_bands(column: &Column, counts: &BTreeMap<String, u64>) -> (Vec<(S
     };
     let mut some: Vec<(String, u64)> =
         counts.iter().filter(|(key, _)| !key.is_empty()).map(|(key, count)| (key.clone(), *count)).collect();
+    let first = |key: &str, other: &str| match firsts {
+        None => std::cmp::Ordering::Equal,
+        Some((order, firsts)) => match (firsts.get(key), firsts.get(other)) {
+            (Some(one), Some(two)) => order.cmp(one, two),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => std::cmp::Ordering::Equal,
+        },
+    };
     some.sort_by(|(one, _), (two, _)| {
-        place(one)
-            .cmp(&place(two))
+        first(one, two)
+            .then_with(|| place(one).cmp(&place(two)))
             .then_with(|| one.to_lowercase().cmp(&two.to_lowercase()))
             .then_with(|| one.cmp(two))
     });

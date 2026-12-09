@@ -614,8 +614,8 @@ environment holds.
   (`TelemetryLink`). It reads `/api/projects/<project>/telemetry` and
   `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
   switch does at the daemon is unchanged. The tables' views are the parts'
-  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
-  Streams or Levels), declared with the table by its pipeline. A contract's
+  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces
+  (the latest trace first, card 1195), Streams or Levels), declared with the table by its pipeline. A contract's
   view may be laid out as a list, a gallery or a chart (`layout`, and what a
   chart draws as a view's `chart` says it, card 1097); its views are listed
   by their names, as every declared table's are (`serde_json` keeps a map

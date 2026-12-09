@@ -546,6 +546,16 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   groups` (`drawnBands`, with the daemon's `more_bands` past its own 500). A number or a date is not
   offered: each value its own band is no use, and bucketing them as Notion does (ranges, days, weeks)
   needs the daemon to band by a bucket, which it does not yet. `groupedtext.mjs` checks it.
+- **A text's bands follow the view's sort** (card 1195; the owner, of Spans' Traces, whose first band was the trace
+  whose id came first, not the newest). Where the view is sorted, the band of each word of a text comes where its first
+  row stands under the sort: sorted by when, newest first, the newest trace first. Where it is not sorted, by its words
+  as before; a choice keeps its options' order and a record its number, which are orders of their own. The client's
+  `bands` takes the rows in the sort (`sorted`, `bandsFollow`, for a table in hand, `useDrawing` of `windowed.tsx`); the
+  daemon keeps, as it counts a view, where the first row of each band stands in the view's order (`firsts` of
+  `Counting`, `follows` and `ordered_bands_by` in `windowed::window::figures`; a text is never counted off an index).
+  No separate order of the groups is offered (Notion's group sort): a view says it by its sort. Spans' Traces is
+  sorted by Start, newest first, so its latest trace comes first and each trace's spans the latest first.
+  `groupedtext.mjs` checks it with spans of three traces.
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across
