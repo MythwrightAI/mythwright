@@ -4,7 +4,8 @@
 // lets it be, with its name, where it is among them ("2 of 5") and Save over it; the one before and the next are a
 // button at either side, the arrow keys, a swipe on a touch screen or a trackpad, or a strip of small ones at the foot. Escape, Close or a press beside it
 // closes it, and the keyboard goes back to what opened it (`Modal`). A file that is no picture is shown as a file
-// attached to a message is peeked at (`PeekBody`): a log or a text read in place, only as far as `TEXT_MOST`.
+// attached to a message is peeked at (`PeekBody`): a log or a text read in place, only as far as `TEXT_MOST`; a Markdown
+// file Formatted or as its Source, chosen in the head (`MdWays`, card 1207), a link in it to another of them showing that one.
 // What is worked out (kinds, steps, keys) is `ui/src/carousel.ts`, with its cases.
 
 import { createPortal } from 'preact';
@@ -18,7 +19,7 @@ import { typingIn } from '../keyed.ts';
 import { still } from '../tabheld.ts';
 import { Modal } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { PeekBody } from './peek.tsx';
+import { MdWays, PeekBody } from './peek.tsx';
 
 /** A small likeness of `one`: the picture drawn small, or the word for its kind. */
 export function Thumb({ one }: { one: Viewed }) {
@@ -40,6 +41,7 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
   const one = items[now];
   const many = items.length > 1;
   const strip = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   // Where a finger (or a pen) came down, until it is lifted; and what a trackpad has scrolled sideways of late.
   const down = useRef<{ id: number; x: number; y: number } | null>(null);
   const scrolled = useRef<Scrolled>(STILL);
@@ -60,6 +62,12 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
   useLayoutEffect(() => {
     strip.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still() ? 'auto' : 'smooth' });
   }, [now]);
+  // What had the keyboard may have gone with the one shown before (a Markdown file's Formatted and Source): the keyboard
+  // stays in the viewer, where Escape closes the viewer and nothing under it (`drawer.close`).
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    if (!at || at === document.body) stage.current?.focus({ preventScroll: true });
+  }, [one?.id]);
   if (!one) return null;
   const as = viewedAs(one);
   const step = (by: 1 | -1) => onAt(stepped(now, by, items.length));
@@ -75,6 +83,7 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
         <span class="faint carousel-size">
           {kindOf(one.name, one.media)} · {sizeSaid(one.size)}
         </span>
+        <MdWays one={one} />
         <span class="grow" />
         <a class="carousel-save" href={api.attachmentUrl(one.id)} download={one.name} title={`Save ${one.name}`}>
           Save
@@ -84,6 +93,8 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
         </button>
       </div>
       <div
+        ref={stage}
+        tabIndex={-1}
         class={classes('carousel-stage', `carousel-shows-${as}`)}
         // A press beside what is shown is a press outside it.
         onClick={(event) => event.target === event.currentTarget && onClose()}
@@ -113,7 +124,14 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
           <video key={one.id} class="carousel-video" src={api.attachmentUrl(one.id)} controls preload="metadata" />
         ) : (
           <div key={one.id} class="carousel-file">
-            <PeekBody one={one} />
+            <PeekBody
+              one={one}
+              beside={items}
+              onOpen={(id) => {
+                const to = items.findIndex((each) => each.id === id);
+                if (to >= 0) onAt(to);
+              }}
+            />
           </div>
         )}
         {many && (

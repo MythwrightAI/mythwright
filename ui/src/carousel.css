@@ -11,6 +11,7 @@
 .carousel-save, .carousel-close { flex: none; }
 .carousel-save { display: inline-flex; align-items: center; padding: 0 8px; min-height: calc(30px * var(--tall)); }
 
+.carousel-stage:focus { outline: none; }
 .carousel-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--bg0); }
 /* A finger moving down a picture is the page's; across it, a step (`carousel.ts`). */
 .carousel-shows-picture, .carousel-shows-video, .carousel-shows-none { touch-action: pan-y pinch-zoom; }
