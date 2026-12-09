@@ -458,6 +458,22 @@ across.
 
 - PNG, JPEG, GIF, WebP and SVG are drawn, at most as wide as the column;
   pressed, a picture opens whole in a tab of its own.
+- **A video or a sound plays where it is written**, put in the same way
+  (pasted, dropped or chosen, or written by hand as
+  `![The first film](attachment:ratt_…)`): a WebM, MP4 or Ogg film in
+  the browser's own player, as wide as the column (or at the side, with
+  `"side"`, as a picture stands), its caption under it, and an MP3, WAV,
+  Ogg, M4A or FLAC sound in a player a line long. Nothing plays until it
+  is pressed; until then only what says how long it is is read. The
+  factory hands a film over a part at a time as the player asks, so a long
+  one starts at once and plays from anywhere in it. A QuickTime film
+  (`.mov`) is not one a browser says it plays: it is a link to save it.
+- Everything attached to a page is listed under **Attachments** in its
+  Details (the gear at the right of its head): each with its name, how
+  big, who added it and when, **Save** and **Remove**; pressed, it opens
+  over the page, a film or a sound played there, the others a step away.
+  A file dropped there, or chosen with **Choose a file**, is attached
+  without being put in the text.
 - **A `mermaid` block of code is drawn as a diagram**, in the post, a
   reply or an agent's answer alike: write the block between ```` ```mermaid ````
   and ```` ``` ````. It is made smaller to fit the column only while its
@@ -492,7 +508,10 @@ across.
 
 From a terminal, a file is attached with `mw record attach <topic> <file>`,
 which prints its id, and the line above is written into the text with
-`mw record set` or a reply.
+`mw record set` or a reply. A film is the same:
+`mw record attach @-topics-12 promo-v3.webm` prints its id, and the line
+`![Promo, third version](attachment:<id>)` plays it there. The most a file
+attached may be is 32 MB.
 
 ## Blocks of code and hidden tests
 

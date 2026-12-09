@@ -3,12 +3,16 @@ import { test } from 'node:test';
 import { keyed, placeSaid, SCROLL_PX, SCROLL_QUIET_MS, STILL, stepped, swiped, SWIPE_PX, viewedAs, wheeled } from './carousel.ts';
 import type { Scrolled } from './carousel.ts';
 
-test('a picture is drawn, an SVG too, a video played, and anything else shown as a file is peeked at', () => {
+test('a picture is drawn, an SVG too, a video or a sound played, and anything else shown as a file is peeked at', () => {
   const cases: [string, string, string][] = [
     ['shot.png', 'image/png', 'picture'],
     ['shot.jpg', 'image/jpeg; charset=binary', 'picture'],
     ['chart.svg', 'image/svg+xml', 'picture'],
     ['clip.mp4', 'video/mp4', 'video'],
+    ['film.webm', 'video/webm', 'video'],
+    ['film.ogv', 'video/ogg', 'video'],
+    ['chime.wav', 'audio/wav', 'sound'],
+    ['talk.mp3', 'audio/mpeg', 'sound'],
     ['till.log', 'text/plain', 'text'],
     ['till.log', 'application/octet-stream', 'text'],
     ['rows.csv', 'text/csv', 'table'],

@@ -1113,9 +1113,20 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   of an attachment of the record the text is of, which `Prose` is given as `attached` (a topic's
   post, summary, answer and replies). `views/pictured.tsx` draws it by what that record's
   attachments say it is (read once per record for the page, followed by `record.attached` and
-  `record.detached`): a picture or an SVG as an `<img>`, a page as a `ViewFrame`, another file
-  as a link to save. An address of anything else is a link and is never fetched; one that cannot
-  be read is a line saying so.
+  `record.detached`): a picture or an SVG as an `<img>`, a page as a `ViewFrame`, a video or a
+  sound (the kinds `mediaKind` in `context.ts` plays in a channel: `played` in `pictures.ts`) as
+  the browser's `<video>` or `<audio>` with `controls` and `preload="metadata"`, another file as
+  a link to save. An address of anything else is a link and is never fetched; one that cannot be
+  read is a line saying so. What failed is kept with what it was tried as (`tried`): an
+  attachment is tried as a picture until the record's list is read, and a film is no picture,
+  so a failure as one must not make the film missing once the list says what it is. In the
+  editor a player's own events are its own (`stopEvent`), so Play and its bar work; it is
+  chosen by its caption or the keyboard. The daemon hands an attachment over a part at a time
+  where a `Range` is asked (`served::attachments::file_of`, reading a kept copy only as far as
+  that part), which is what lets a player seek a long film: without it a browser's `seekable` is
+  empty and setting `currentTime` goes back to the start. A page's Details list what is attached
+  to it (`PageAttached` in `topicdrawer.tsx`, the card's `AttachedPanel`), each opened in the
+  `Carousel`, which plays a film or a sound. `ui/scripts/pagevideo.mjs` checks it.
 - The block editor draws a picture with the same component (`write/pictured.ts`, a node view of
   the Markdown image node), and offers Side, Across and the caption in a bar over a picture
   chosen; it takes pictures pasted, dropped or chosen from the `/` menu only where it is given
