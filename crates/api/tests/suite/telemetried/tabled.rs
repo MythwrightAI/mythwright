@@ -133,3 +133,136 @@ async fn spans_keeps_every_span_beside_a_table_that_keeps_a_few_of_them() {
     assert_eq!(rows(&rig, "spans").await.len(), 2);
     assert_eq!(rows(&rig, "checkout-errors").await.len(), 1);
 }
+
+/// The project's Telemetry as its switch says it.
+async fn telemetry(rig: &Rig) -> Value {
+    rig.read("/api/projects/shop/telemetry").await
+}
+
+#[tokio::test]
+async fn a_tables_contract_changed_as_its_pipeline_shows_it_holds_from_the_next_event() {
+    let (rig, token) = shop(Rig::new().await).await;
+    turned_on(&rig).await;
+    // Its gear reads the contract as its pipeline shows it, and sends it back whole with a filter and a keep of its own.
+    let shown = rig.read("/api/fills/shop/Spans").await;
+    let mut contract = shown["contract"].clone();
+    assert_eq!(contract["source"]["topic"], "otel.spans.shop", "{shown}");
+    contract["source"]["where"] = json!([{ "field": "status", "is": "error" }]);
+    contract["keep"]["days"] = json!(30);
+    let (status, made) = rig
+        .call(
+            reqwest::Method::PUT,
+            "/api/fills/shop",
+            Some(&rig.token),
+            Some(json!({ "contract": contract })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let listed = telemetry(&rig).await;
+    let spans =
+        listed["tables"].as_array().unwrap().iter().find(|one| one["pipeline"] == "Spans").unwrap().clone();
+    assert_eq!(
+        (&spans["keeps"], &spans["days"], &spans["on"]),
+        (&json!(["status is error"]), &json!(30), &json!(true)),
+        "{listed}"
+    );
+    // Written as its TOML, as a contract set by hand would be.
+    let text = rig.read("/api/fills/shop/Spans").await;
+    assert_eq!(text["contract"]["source"]["where"], json!([{ "field": "status", "is": "error" }]), "{text}");
+    let run = round(
+        &rig,
+        &token,
+        "traces",
+        &traces(
+            "storefront",
+            vec![span(1, "GET /", "/", false, &[]), span(2, "POST /pay", "/pay", true, &[])],
+        ),
+    )
+    .await;
+    assert_eq!((&run["outputs"]["added"], &run["outputs"]["filtered"]), (&json!(1), &json!(1)), "{run}");
+    let names: Vec<Value> = rows(&rig, "spans").await.into_iter().map(|row| row["name"].clone()).collect();
+    assert_eq!(names, [json!("POST /pay")]);
+}
+
+/// A contract like the example's, called `name`, filling `fills`.
+fn another(name: &str, fills: &str) -> String {
+    CHECKOUT
+        .replace("name = \"Checkout errors\"", &format!("name = \"{name}\""))
+        .replace("fills = \"checkout-errors\"", &format!("fills = \"{fills}\""))
+}
+
+#[tokio::test]
+async fn a_project_fills_at_most_so_many_tables_from_a_signal_and_its_telemetry_may_say_more() {
+    let (rig, _) = shop(Rig::new().await).await;
+    turned_on(&rig).await;
+    // Spans and four more on spans: five, the most unless said.
+    for nth in 1..=4 {
+        let (status, made) = set(&rig, &another(&format!("Errors {nth}"), &format!("errors-{nth}"))).await;
+        assert_eq!(status, StatusCode::OK, "{nth}: {made}");
+    }
+    let listed = telemetry(&rig).await;
+    assert_eq!(listed["tables_per_signal"], 5, "{listed}");
+    let tables = listed["tables"].as_array().unwrap();
+    assert_eq!(tables.len(), 7, "the three, then the four: {listed}");
+    assert_eq!(
+        (&tables[3]["pipeline"], &tables[3]["table"], &tables[3]["shipped"]),
+        (&json!("Errors 1"), &json!("errors-1"), &json!(false))
+    );
+    assert_eq!(
+        tables[3]["keeps"],
+        json!(["service in storefront", "status is error", "route starts /checkout"]),
+        "{listed}"
+    );
+    let (status, refused) = set(&rig, &another("Errors 5", "errors-5")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let said = refused["error"]["message"].as_str().unwrap_or_default();
+    assert!(
+        said.contains("5 tables fill from `shop`'s spans already") && said.contains("tables_per_signal"),
+        "{refused}"
+    );
+    // One set again is no table more; one of another signal is counted apart.
+    let (status, made) = set(&rig, &another("Errors 4", "errors-4").replace("days = 30", "days = 14")).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let logs = another("Log errors", "log-errors")
+        .replace("otel.spans.shop", "otel.logs.shop")
+        .replace("{ field = \"route\", starts = \"/checkout\" },\n", "");
+    let (status, made) = set(&rig, &logs).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    // Raised by whoever may change the project's telemetry, the sixth is let in.
+    let (status, answer) = rig
+        .call(
+            reqwest::Method::PUT,
+            "/api/otlp/shop",
+            Some(&rig.token),
+            Some(json!({ "tables_per_signal": 6 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(answer["setting"]["tables_per_signal"], 6);
+    let (status, made) = set(&rig, &another("Errors 5", "errors-5")).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let (status, refused) = rig
+        .call(
+            reqwest::Method::PUT,
+            "/api/otlp/shop",
+            Some(&rig.token),
+            Some(json!({ "tables_per_signal": 0 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}
+
+#[tokio::test]
+async fn a_table_people_write_by_hand_is_not_filled_from_telemetry() {
+    let (rig, _) = shop(Rig::new().await).await;
+    // A table of the person's own, made from the side panel.
+    let params = json!({ "name": "notes", "layout": "table" });
+    let made = json!({ "blueprint": "std/table", "project": "shop", "key": "table-notes", "params": params, "wait": true });
+    assert_eq!(rig.send("/api/apply", made).await["finished"]["status"], "ok");
+    let (status, refused) = set(&rig, &another("Into notes", "notes")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["error"]["message"].as_str().unwrap_or_default().contains("`notes` is written by hand"),
+        "{refused}"
+    );
+}

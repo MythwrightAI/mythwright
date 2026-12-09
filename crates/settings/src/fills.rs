@@ -24,6 +24,7 @@ use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 
 mod rounds;
 mod shown;
+pub mod telemetried;
 pub use rounds::WINDOW;
 
 /// The project's keeper of its pipelines that fill, and what runs each.
@@ -385,6 +386,8 @@ impl Fills {
                 ),
             }));
         }
+        // What fills from telemetry is held to what the project lets fill from it (card 1206).
+        telemetried::held(self, project, &contract, was.as_ref(), by).await?;
         // What its views draw and go by is held to its fields before anything is changed for it.
         shown::declared(&contract)?;
         let mut told = grown(&self.studio, project, &contract, by).await?;

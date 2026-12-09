@@ -61,29 +61,45 @@ impl Handles {
         Ok(out.filter(|key| key.revoked.is_none()).map(|key| (key.id, key.created)).max_by_key(|key| key.1))
     }
 
-    /// Whether the project's telemetry is on: each table, its pipeline and whether it fills, and whether its key is
-    /// out (never the key).
+    /// Whether the project's telemetry is on: each table that fills from it (the three it is switched on with, set or
+    /// not, then any other, card 1206), its pipeline, whether it fills and what it keeps, and whether its key is out
+    /// (never the key).
     pub async fn telemetry(&self, project: &str, by: &Principal) -> Result<Value> {
         self.studio.projects.get(project).await?;
         let fills = Fills::new(&self.studio, &self.engine);
+        let set = fills.telemetry_tables(project, by).await?;
         let mut tables = Vec::new();
         let mut all = true;
+        let mut shipped_names = Vec::new();
         for (signal, table, shipped) in TELEMETRY {
             let text = self.telemetry_contract(table, shipped, project);
             let name =
                 typed::contract::read(&text).map(|contract| contract.name).unwrap_or(table.to_string());
-            let on = fills.is_on(project, &name, by).await?;
-            all &= on == Some(true);
-            tables.push(json!({ "table": table, "signal": signal.word(), "pipeline": name,
-                                "on": on == Some(true), "set": on.is_some() }));
+            let found = set.iter().find(|one| one.contract.name == name);
+            all &= found.is_some_and(|one| one.on);
+            let mut said = json!({ "table": table, "signal": signal.word(), "pipeline": name,
+                                   "on": found.is_some_and(|one| one.on), "set": found.is_some(), "shipped": true });
+            if let Some(one) = found {
+                said["table"] = json!(kernel::text::slug(&one.contract.fills));
+                kept(&mut said, &one.contract);
+            }
+            tables.push(said);
+            shipped_names.push(name);
+        }
+        for one in set.iter().filter(|one| !shipped_names.contains(&one.contract.name)) {
+            let mut said = json!({ "table": kernel::text::slug(&one.contract.fills), "signal": one.signal.word(),
+                                   "pipeline": one.contract.name, "on": one.on, "set": true, "shipped": false });
+            kept(&mut said, &one.contract);
+            tables.push(said);
         }
         let key = self.telemetry_key(project).await?;
         let used = match &key {
             Some((id, _)) => self.last_used(project, id).await?,
             None => None,
         };
+        let most = settings::fills::telemetried::setting_of(&self.engine, project).await?.tables;
         Ok(json!({
-            "project": project, "on": all, "tables": tables,
+            "project": project, "on": all, "tables": tables, "tables_per_signal": most,
             "key": { "name": key_name(project), "out": key.is_some(), "made": key.map(|key| key.1), "used": used },
             "endpoint": format!("/api/otlp/{project}"),
             "services": self.services_said(project, by).await?,
@@ -167,4 +183,12 @@ impl Handles {
         }
         self.telemetry(project, by).await
     }
+}
+
+/// What a table that fills from telemetry keeps, as its line in the project's Telemetry says it: which items (each
+/// condition of its `where` in words), and for how many days.
+fn kept(said: &mut Value, contract: &typed::contract::Contract) {
+    let keeps: Vec<String> = contract.source.r#where.iter().map(typed::contract::Condition::said).collect();
+    said["keeps"] = json!(keeps);
+    said["days"] = json!(contract.keep.map(|keep| keep.days));
 }

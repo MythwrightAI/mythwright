@@ -37,6 +37,12 @@ impl Default for Capture {
     }
 }
 
+/// How many tables may fill from one signal of a project unless its setting says (card 1206): each is a pipeline of
+/// its own, a round of each event the signal says (`docs/design/telemetry-tables.md` §5).
+pub const TABLES_PER_SIGNAL: u32 = 5;
+/// The most it may say.
+pub const MOST_TABLES_PER_SIGNAL: u32 = 50;
+
 /// What a project's signals are held to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Setting {
@@ -44,6 +50,8 @@ pub struct Setting {
     pub level: i64,
     pub redaction: Rules,
     pub capture: Capture,
+    /// How many tables may fill from each of its signals.
+    pub tables: u32,
 }
 
 impl Default for Setting {
@@ -53,6 +61,7 @@ impl Default for Setting {
             level: crate::WARN,
             redaction: Rules::default(),
             capture: Capture::default(),
+            tables: TABLES_PER_SIGNAL,
         }
     }
 }
@@ -65,6 +74,7 @@ impl Setting {
             "events_per_minute": self.rates.events.0, "level": crate::severity_name(self.level),
             "redaction": self.redaction.said(),
             "capture": { "on": self.capture.on, "days": self.capture.days, "bytes_per_day": self.capture.per_day },
+            "tables_per_signal": self.tables,
         })
     }
 
@@ -85,6 +95,10 @@ impl Setting {
         }
         setting.redaction = Rules::read(&kept["redaction"]);
         setting.capture = setting.capture.changed(&kept["capture"]).unwrap_or_default();
+        if let Some(tables) = kept["tables_per_signal"].as_u64() {
+            setting.tables =
+                u32::try_from(tables).unwrap_or(MOST_TABLES_PER_SIGNAL).clamp(1, MOST_TABLES_PER_SIGNAL);
+        }
         setting
     }
 
@@ -125,6 +139,15 @@ impl Setting {
         }
         if let Some(asked) = asked.get("capture") {
             now.capture = self.capture.changed(asked)?;
+        }
+        if let Some(tables) = asked.get("tables_per_signal") {
+            now.tables = tables
+                .as_u64()
+                .filter(|tables| (1..=u64::from(MOST_TABLES_PER_SIGNAL)).contains(tables))
+                .map(|tables| tables as u32)
+                .ok_or(format!(
+                    "`tables_per_signal` is how many tables may fill from each signal, 1 to {MOST_TABLES_PER_SIGNAL}"
+                ))?;
         }
         Ok(now)
     }

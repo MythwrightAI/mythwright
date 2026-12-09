@@ -10,6 +10,11 @@ export interface TelemetryTable {
   pipeline: string;
   on: boolean;
   set: boolean;
+  /** One of the three it is switched on with (card 1206): any other table may fill from it too. */
+  shipped?: boolean;
+  /** What it keeps, each condition of its filter in words, and for how many days; none where it keeps every item for ever. */
+  keeps?: string[];
+  days?: number | null;
 }
 
 /** What the switch says of a project: never its key, but on the answer that made it (`token`). */
@@ -17,6 +22,8 @@ export interface Telemetry {
   project: string;
   on: boolean;
   tables: TelemetryTable[];
+  /** How many tables may fill from each signal (card 1206). */
+  tables_per_signal?: number;
   key: { name: string; out: boolean; made: number | null; used?: number | null };
   endpoint: string;
   token?: string;
