@@ -2,7 +2,9 @@
 //! starts `mcp` as it and talks to it on standard input and output, both
 //! eras of the protocol are answered, its one tool runs commands as that
 //! agent and refuses what acts on this machine, and it ends when its
-//! standard input does.
+//! standard input does. What waits for the agent is asked for once and
+//! answered, and what would stay and follow is refused with what to ask
+//! instead (card 1157, E5 of `docs/design/external-agents.md`).
 
 use std::path::Path;
 use std::process::Stdio;
@@ -12,6 +14,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
 use crate::external::{handed, invitation};
+use crate::fleets::{event_after, now};
 use crate::{Rig, command_in, run_in, scratch, soon};
 
 /// `mcp` started as an app starts it, with its standard streams to talk on.
@@ -37,6 +40,20 @@ impl Door {
         let input = child.stdin.take();
         let lines = BufReader::new(child.stdout.take().unwrap()).lines();
         Door { child, input, lines, asked: 0 }
+    }
+
+    /// Started, and begun as an app begins it: `initialize`, and then that it was.
+    async fn begun(home: &Path, url: &str, agent: &str) -> Door {
+        let mut door = Door::start(home, url, agent).await;
+        let begun = door
+            .ask(
+                "initialize",
+                json!({ "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "an app", "version": "1" } }),
+            )
+            .await;
+        assert_eq!(begun["result"]["protocolVersion"], "2025-11-25", "{begun}");
+        door.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await;
+        door
     }
 
     async fn send(&mut self, message: Value) {
@@ -228,4 +245,93 @@ async fn the_door_says_which_agent_it_acts_as_or_does_not_start() {
     let unjoined = run_in(&home, "http://127.0.0.1:1", &[], &["mcp", "--as", "walls"]).await;
     assert!(unjoined.code != 0 && unjoined.err.contains("no credential is kept"), "{}", unjoined.err);
     let _ = std::fs::remove_dir_all(home);
+}
+
+/// A factory with `shop` and `#general`, and `walls` invited from the `helper` template and joined from a home of
+/// its own: the factory and that home.
+async fn walls_joined(label: &str) -> (Rig, std::path::PathBuf) {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    rig.run(&["channel", "create", "general"]).await.ok();
+    let printed =
+        rig.run(&["agent", "invite", "walls", "--project", "shop", "--template", "helper"]).await.ok();
+    let home = scratch(label);
+    handed(&home, &rig.url, &["agent", "join"], &invitation(&printed)).await.ok();
+    (rig, home)
+}
+
+/// Says `words` in `#general` as the owner, and waits for walls's box to be told of it.
+async fn named(rig: &Rig, words: &[&str]) {
+    let before = now(rig);
+    rig.run(&[&["post", "general"][..], words].concat()).await.ok();
+    event_after(rig, before, "inbox.told", |event| event.data["owner"] == "agent:walls").await;
+}
+
+/// The line `agent list` prints for walls.
+async fn listed(rig: &Rig) -> String {
+    let listed = rig.run(&["agent", "list"]).await.ok();
+    let line = listed.lines().find(|line| line.starts_with("walls"));
+    line.unwrap_or_else(|| panic!("walls is not listed:\n{listed}")).to_string()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_connect_waiting_through_the_door_answers_what_waited_and_ends() {
+    let (rig, home) = walls_joined("mcp-waiting").await;
+    #[cfg(unix)]
+    let _ended = crate::Ended(&home);
+    named(&rig, &["@walls", "hang", "the", "gate"]).await;
+    let mut door = Door::begun(&home, &rig.url, "walls").await;
+
+    // What waited, by place as connecting prints it, answered as the command ended: not cut off.
+    let (said, failed) = door.call(&["agent", "connect", "--waiting"]).await;
+    assert!(!failed, "{said}");
+    let lines: Vec<&str> = said.lines().collect();
+    assert_eq!(lines[0], "#general", "{said}");
+    assert!(lines[1].starts_with("  inb_") && lines[1].ends_with("[Ada] @walls hang the gate"), "{said}");
+    assert!(said.contains("1 line waits for you"), "{said}");
+
+    // Nothing was marked read: asked again later, it is there with what was told since.
+    named(&rig, &["@walls", "and", "paint", "it"]).await;
+    let (again, failed) = door.call(&["agent", "connect", "--waiting"]).await;
+    assert!(!failed, "{again}");
+    assert!(again.contains("@walls hang the gate") && again.contains("@walls and paint it"), "{again}");
+    assert!(again.contains("2 lines wait for you"), "{again}");
+
+    // Asking opened no stream, so the agent reached only through the door reads as away.
+    assert!(listed(&rig).await.contains("joined, away, never connected"), "{}", listed(&rig).await);
+    drop(door.input.take());
+    let ended = soon("the door to end once its standard input did", door.child.wait()).await.unwrap();
+    assert!(ended.success(), "{ended}");
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn following_through_the_door_is_refused_with_what_to_ask_instead() {
+    let (rig, home) = walls_joined("mcp-follow").await;
+    #[cfg(unix)]
+    let _ended = crate::Ended(&home);
+    let mut door = Door::begun(&home, &rig.url, "walls").await;
+    let cli = brand::CLI;
+    let waiting = format!("ask `{cli} agent connect --waiting`");
+    for (args, instead) in [
+        (vec!["inbox", "--follow"], waiting.as_str()),
+        (vec!["agent", "connect"], waiting.as_str()),
+        (vec!["agent", "connect", "--json"], waiting.as_str()),
+        (vec!["events", "--follow"], "events --limit 20"),
+        (vec!["record", "list", "shop", "notes", "--follow"], "ask it without `--follow`"),
+    ] {
+        let (said, failed) = door.call(&args).await;
+        assert!(failed, "{args:?}: {said}");
+        assert!(
+            said.contains("a command here is answered once it has ended") && said.contains(instead),
+            "{args:?}: {said}"
+        );
+        assert!(!said.contains("stopped after"), "refused at once, not cut off: {said}");
+    }
+    // Nothing of them was run: the agent never connected.
+    assert!(listed(&rig).await.contains("joined, away, never connected"), "{}", listed(&rig).await);
+    drop(door.input.take());
+    let ended = soon("the door to end once its standard input did", door.child.wait()).await.unwrap();
+    assert!(ended.success(), "{ended}");
+    let _ = std::fs::remove_dir_all(&home);
 }

@@ -112,6 +112,63 @@ async fn a_person_asking_to_connect_is_told_to_follow_their_inbox() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn asked_with_waiting_an_agent_is_printed_what_waited_and_it_ends_never_connected() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    rig.run(&["channel", "create", "general"]).await.ok();
+    let home = walls(&rig, "walls-waiting", &["--template", "helper"]).await;
+    let waiting = |json: bool| {
+        let (home, url) = (home.clone(), rig.url.clone());
+        async move {
+            let args: &[&str] = match json {
+                true => &["--as", "walls", "agent", "connect", "--waiting", "--json"],
+                false => &["--as", "walls", "agent", "connect", "--waiting"],
+            };
+            let ran = run_in(&home, &url, &[], args).await;
+            assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
+            ran
+        }
+    };
+
+    // Nothing waits: said, and nothing printed where the lines go.
+    let nothing = waiting(false).await;
+    assert!(nothing.out.is_empty(), "{}", nothing.out);
+    assert!(nothing.err.contains("nothing waits for you"), "{}", nothing.err);
+
+    // What waited, by place as connecting prints it, and then it ends.
+    named(&rig, "general", &["@walls", "hang", "the", "gate"]).await;
+    let waited = waiting(false).await;
+    let lines: Vec<&str> = waited.out.lines().collect();
+    assert_eq!(lines.len(), 2, "{}", waited.out);
+    assert_eq!(lines[0], "#general");
+    assert!(
+        lines[1].starts_with("  inb_") && lines[1].ends_with("[Ada] @walls hang the gate"),
+        "{}",
+        waited.out
+    );
+    assert!(waited.err.contains("1 line waits for you"), "{}", waited.err);
+
+    // As objects, a line each; nothing was marked read, so it is printed again.
+    let json = waiting(true).await;
+    let printed: Vec<Value> = json.out.lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    assert_eq!(printed.len(), 1, "{}", json.out);
+    assert_eq!(
+        (&printed[0]["words"], &printed[0]["called"]),
+        (&"@walls hang the gate".into(), &"#general".into())
+    );
+
+    // It opened no stream: the agent was never connected by it.
+    let listed = rig.run(&["agent", "list"]).await.ok();
+    let line = listed.lines().find(|line| line.starts_with("walls")).unwrap_or_default();
+    assert!(line.contains("joined, away, never connected"), "{listed}");
+
+    // A person asking is told to read their own inbox, as connecting is.
+    let refused = rig.run(&["agent", "connect", "--waiting"]).await;
+    assert!(refused.code != 0 && refused.err.contains("inbox --follow"), "{}", refused.err);
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_line_printed_and_not_read_is_printed_again_at_the_next_connect() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
