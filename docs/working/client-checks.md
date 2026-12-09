@@ -859,6 +859,12 @@ part of itself; that one is not run alone.
   nothing over a page that is no row's; the private row to the owner and nothing of it to a member who may not read its
   table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
   nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`).
+- `linkfit.mjs` (card 1187): a link's side view as wide as the drawer, its row's properties on lines of their own: a
+  day's note bookmarking a news article that refuses frames, which is a row of a table of articles whose Subjects is a
+  chip, whose Why is three lines of words and whose Picked on is a day; opened beside with the drawer 420, 700 and 940
+  wide and on a phone 390 across, every property's text inside its own row's box, no two rows' boxes overlapping, Why
+  over several lines in a row as tall as it, the properties box, the headline and the picture as wide as the drawer
+  less its padding, and no word of the row or the headline broken over lines (`linkfit-<width>-<scheme>.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
   drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
   box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,
@@ -1683,6 +1689,13 @@ part of itself; that one is not run alone.
   what is sent names the table as context (a link to it at its view, `table:shop/stock`); Add to this channel's Docs
   keeps the table there and is offered no more; the path's Chat and Settings go back; at 390 inside the screen,
   nothing over anything (`chatabout-*.png`).
+- `unbroken.mjs` (cards 1175 and 1181): no word broken inside a narrow column or a chip. A page whose table has a
+  narrow first column of card ids, a link and code, each with a hyphen, beside two columns of long sentences: at 1280
+  and 390 no word of a cell broken over lines, every link's and code's text on one line, and the page never scrolling
+  across. A row of Shop's products with fifteen tags of several words and one longer than any column: in its tab at
+  1280 and 390, in the drawer over its table and on the table's line, every chip's words on one line inside its box,
+  the long one cut with an ellipsis and whole in its title, the chips wrapping as wholes, none past its column and none
+  over another (`unbroken-1-table-*.png`, `unbroken-2-tags-*.png`).
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over

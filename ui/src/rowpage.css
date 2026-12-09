@@ -14,9 +14,9 @@
 .doc-prop-band { grid-column: 1 / -1; }
 .doc-prop-band > .form-band { margin: 4px 0 0; font-size: calc(12px * var(--size)); }
 .doc-prop-unsaid { flex-basis: 100%; color: var(--bad); font-size: calc(12px * var(--size)); }
-.doc-prop-read { min-width: 0; overflow-wrap: anywhere; }
+.doc-prop-read { min-width: 0; overflow-wrap: break-word; }
 .doc-prop-pick.doc-prop-long { max-width: none; }
-.doc-prop-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.doc-prop-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; }
 .row-making-said { margin: 0 0 calc(8px * var(--density)); }
 
 /* The mark on a table's line where its row's page says something (card 1131): at the end of its title, quiet, and
@@ -24,14 +24,20 @@
 .grid-paged { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--faint); pointer-events: none; }
 .grid tr:hover .grid-paged { visibility: hidden; }
 
-/* A row's values run to as many lines as they take, within the column, never over the line under them. */
-.row-props .doc-prop-value { height: auto; padding-top: 2px; padding-bottom: 2px; white-space: normal; overflow-wrap: anywhere; }
+/* A property's value runs to as many lines as it takes, within its column, never over the line under it, wherever a
+   row's or a document's properties are drawn (`PropLines`): a row's Details, its tab, a document's peek and the row a
+   link is over the page it leads to (card 1187, where a Why of three lines was drawn over Picked on under it in a
+   button as tall as one line). A long word breaks only where it is wider than the whole column (`break-word`, not
+   `anywhere`, which would let the value shrink beside what stands next to it until its words broke a letter a line);
+   a list's chips go to the next line whole (`.tag`, `style.css`). */
+.doc-prop .doc-prop-value { height: auto; padding-top: 2px; padding-bottom: 2px; white-space: normal; overflow-wrap: break-word; }
+.doc-prop .doc-prop-value .cell-tags { flex-wrap: wrap; min-width: 0; }
 
-/* Pressed by a finger, a row's value is as tall as the phone's own button and runs the width of its column, as a cell's
-   value does (`phone.css`), and what changes a relation is as tall. */
+/* Pressed by a finger, a property's value is as tall as the phone's own button and runs the width of its column, as a
+   cell's value does (`phone.css`), and what changes a relation is as tall. */
 @media (pointer: coarse), (max-width: 760px) {
-  .row-props .topic-details-list > .doc-prop .doc-prop-value { flex: 1 1 auto; min-height: calc(34px * var(--tall)); }
-  .row-props .doc-prop-change { height: calc(34px * var(--tall)); min-width: 44px; }
+  .topic-details .topic-details-list > .doc-prop .doc-prop-value { flex: 1 1 auto; min-height: calc(34px * var(--tall)); }
+  .topic-details .topic-details-list > .doc-prop .doc-prop-change { height: calc(34px * var(--tall)); min-width: 44px; }
 }
 /* A property's grip (card 1138, views/carrylines.tsx): in the gutter at the left of its name, shown as the pointer rests
    on its line or the grip has the caret, as Notion's; its mark drawn here, so that the name is all its line's words.

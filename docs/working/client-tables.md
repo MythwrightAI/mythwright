@@ -1230,6 +1230,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   at a time (something may be following the table); a button pressed as in its cell (`ButtonCell`); a file's path
   with its Open beside it. Pressed anywhere else, a value is left and what was chosen kept. **Escape** leaves it as it
   was and is the editor's alone: the drawer stays open (`stopPropagation` before the keymap's `drawer.close` hears it).
+- **Every property is as tall as its value**, wherever properties are drawn (`PropLines`: a row's drawer and tab, a
+  document's peek, the row a link is over the page it opens, card 1187): words over a line wrap inside the value's own
+  row, under no other (`.doc-prop .doc-prop-value` in `rowpage.css`, which a rule scoped to `.row-props` once kept to the
+  row's drawer, so the link's side view drew a Why of three lines over the line under it), cut with an ellipsis after
+  four lines; a long word breaks only where it is wider than the column (`overflow-wrap: break-word`, never `anywhere`,
+  which lets a value shrink beside what stands next to it until its words break a letter a line). A list's chips go
+  to the next line whole.
+- **A chip is never broken inside** (card 1181): a `.tag` keeps its words on its one line (`white-space: nowrap`),
+  one longer than its room is cut with an ellipsis (`.tag-words`, `Tag` in `views/tag.tsx`) and says its whole words
+  as its title; chips side by side (`.cell-tags`) keep their width and wrap whole where the line wraps, or run past a
+  cell's edge where it does not. `unbroken.mjs` holds it in a row's tab, its drawer and its table's line.
 - A change is one `PATCH /api/records/<id>` of the one field (the daemon holds the record's turn, `Collections::changing`,
   as for a cell); the table draws it as the reader's own (`reading.mine`, `onWriting`), and a table read whole reads
   again. **Refused**, it is said as a cell's is (`attempt`'s toast, the daemon's sentence) and the value put back as the
