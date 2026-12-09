@@ -176,7 +176,7 @@
    takes no room and is pressed through where it holds nothing. */
 .drawer-band {
   position: absolute; top: var(--band-top, 37px); right: 0; z-index: 5; min-width: var(--drawer-room); max-width: 100%;
-  display: flex; align-items: center; justify-content: flex-end; padding: 0 20px 0 14px; pointer-events: none;
+  display: flex; align-items: center; justify-content: flex-end; padding: 0 var(--band-end, 20px) 0 14px; pointer-events: none;
 }
 .drawer-band:empty { display: none; }
 .drawer-band > * { pointer-events: auto; margin-left: 0; }

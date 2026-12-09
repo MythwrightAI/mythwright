@@ -111,8 +111,9 @@ it. In this version the Pages panel still lists every page flat.
 
 A project's library (its documents, the Markdown files of a folder, see
 [A library](library.md)) is a wiki in the same tree. The Pages panel has
-the libraries under **Project documents**, after the wikis of pages: a line a
-project, by the project's name, folded until you open it. A project with one
+each project's libraries as a line of its own beside the wikis of pages, after
+them: a line a project, by the project's name and with the project's mark,
+folded until you open it. A project with one
 library has its folders and documents directly under its line, which opens
 the library; one with several has a line for each library under its own. A
 library you may not read has no line, and neither has a project that has no

@@ -25,11 +25,12 @@
 // arrow folds nothing, and Escape empties the box, after which every fold
 // is as it was. What was typed is there when the panel comes back after
 // another was shown, is each panel's own, and is gone when the page is
-// read again. The box is each panel's one box: searching everything is
-// reached from it, by the keys it says at its right while it is empty
-// (pressed, they open that search, empty), by the line it offers under it
-// while something is typed, and by Enter and Ctrl and K in it, each of
-// which opens that search with what was typed already in it. The box
+// read again. The box is each panel's one box: it says at its right while
+// it is empty the keys that put the keyboard in it from anywhere (Alt and
+// /, card 1165), and searching everything is reached from it, by the line
+// it offers under it while something is typed, which says that search's
+// keys, and by Enter and Ctrl and K in it, each of which opens that search
+// with what was typed already in it. The box
 // moves nothing as it is typed in or as the keys come and go, and nothing
 // of any panel lies over anything else, leaves the panel or scrolls
 // sideways, at three widths, with the panel dragged as narrow as it goes,
@@ -219,7 +220,7 @@ try {
   await resources.locator('[data-project="depot"]').waitFor();
   expect('no box of its own over anything it lists', (await resources.locator('.nav input').count()) === 0);
   expect('the box to say what it narrows', (await boxOf('Resources').getAttribute('placeholder')) === 'Search this panel');
-  expect('the keys that search everything said at the right of the empty box of Resources', (await resources.locator(':scope > .panel-seek .panel-seek-keys').innerText()).trim() === 'Ctrl K');
+  expect('the keys that put the keyboard in the box said at the right of the empty box of Resources', (await resources.locator(':scope > .panel-seek .panel-seek-keys').innerText()).trim() === 'Alt /');
   // Something lately opened, and Shop folded away, as somebody leaves them.
   // Its page reads what it shows as it opens; that is in before anything is typed.
   const read = Promise.all(['/api/collections?project=depot', '/api/processes?project=depot', '/api/runs?project=depot'].map((part) => page.waitForResponse((response) => response.url().includes(part))));
@@ -294,30 +295,24 @@ try {
   await page.mouse.move(900, 700);
   const before = await linesOf('Channels');
   // ---- searching everything, from the panel's one box -----------------------------
-  expect('no button that searches everything beside the box', (await page.locator('.search-button').count()) === 0 && (await channels.getByRole('button', { name: /Search everything/ }).count()) === 1);
+  expect('no button that searches everything beside the box', (await page.locator('.search-button').count()) === 0 && (await channels.getByRole('button', { name: /Search everything/ }).count()) === 0);
   const keysOf = (name) => navOf(name).locator(':scope > .panel-seek .panel-seek-keys');
   const offeredOf = (name) => navOf(name).locator(':scope > .panel-seek .panel-everywhere');
   const palette = page.locator('.palette-input');
   // Resources' box holds words just now, and said the keys before anything was typed in it.
   for (const name of ['Channels', 'Pages', 'Inbox']) {
     await side(name);
-    expect(`the keys that search everything said at the right of the empty box of ${name}`, (await keysOf(name).innerText()).trim() === 'Ctrl K' && (await offeredOf(name).count()) === 0);
+    expect(`the keys that put the keyboard in it said at the right of the empty box of ${name}`, (await keysOf(name).innerText()).trim() === 'Alt /' && (await offeredOf(name).count()) === 0);
   }
   await side('Channels');
   await laid('Channels', 'with nothing typed');
   await page.screenshot({ path: `${out}/sought-3a-channels-empty.png` });
-  // Pressed, the keys open the search of everything, with nothing in it.
-  await keysOf('Channels').click();
-  await palette.waitFor();
-  expect('the search of everything opened by the keys to be empty', (await palette.inputValue()) === '');
-  await page.waitForTimeout(200);
-  await page.keyboard.press('Escape');
-  await palette.waitFor({ state: 'detached' });
   // Typed, the keys go and the line that searches everything for it is offered, the box not moving for either.
   asked = [];
   await type('Channels', 'quince');
   expect('no keys said while something is typed', (await keysOf('Channels').count()) === 0);
   await until(async () => (await offeredOf('Channels').locator('.panel-everywhere-says').innerText()).trim(), 'Search everything for “quince”', 'the line that searches everything for what was typed');
+  expect('the line to say the keys of the search of everything', (await offeredOf('Channels').locator('.panel-everywhere-keys').innerText()).trim() === 'Ctrl K');
   await until(() => linesOf('Channels'), 'Nothing listed here says “quince”.', 'no channel says what was said in one');
   await laid('Channels', 'with something typed');
   await page.screenshot({ path: `${out}/sought-3b-channels-typed.png` });

@@ -194,14 +194,16 @@ test('the line after the files drawn says how many more were found', () => {
   assert.equal(moreSaid(412), '412 more files found');
 });
 
-test('the box says the keys that search everything while nothing is typed, where there are keys', () => {
-  assert.equal(seekHint('', false, false), 'Ctrl K');
-  assert.equal(seekHint('', false, true), '⌘ K');
-  // Under a finger there are no keys to hold, and nothing is said of them.
-  assert.equal(seekHint('', true, false), null);
+test('the box says the keys that put the keyboard in it while nothing is typed, where there are keys', () => {
+  // Search this panel's keys, as they are read (card 1165): its own, and never the search of everything's.
+  assert.equal(seekHint('', false, 'Alt /'), 'Alt /');
+  assert.equal(seekHint('', false, '⌥ /'), '⌥ /');
+  // Under a finger there are no keys to hold, and nothing is said of them; nor where the command is bound to none.
+  assert.equal(seekHint('', true, 'Alt /'), null);
+  assert.equal(seekHint('', false, null), null);
   // Something typed, even a space, is what the box holds: the line under it is offered instead.
-  assert.equal(seekHint('a', false, false), null);
-  assert.equal(seekHint(' ', false, false), null);
+  assert.equal(seekHint('a', false, 'Alt /'), null);
+  assert.equal(seekHint(' ', false, 'Alt /'), null);
 });
 
 test('what is typed is offered to be searched for everywhere, as it is meant, whole up to a sensible length', () => {
@@ -296,18 +298,18 @@ test("a page of a wiki is found by its own words and by the title of a page abov
   assert.deepEqual([...narrowed(topicItems(wikis), 'closed')!.shown].sort(), [ofTopics.topic('d'), ofTopics.topic('h'), ofTopics.topic('r')].sort());
 });
 
-test("a project's documents are found by the project and the library, held open under Project documents, which is found by nothing of its own", () => {
+test("a project's documents are found by the project and the library, each project a line of the panel's own", () => {
   const documents = [
     { project: 'shop', name: 'Shop', libraries: [{ id: 'shop-docs', title: 'Shop Docs', status: null, summary: null, where: 'Shop', pages: [{ id: 'shop-docs:welcome', title: 'Welcome', status: null, summary: null }] }] },
     { project: 'life', name: 'Life', libraries: ['Days', 'Weeks'].map((name) => ({ id: `life-${name.toLowerCase()}`, title: `Life ${name}`, status: null, summary: null, where: 'Life', pages: [] })) },
   ];
   const items = topicItems({ listed: [], closed: [], documents });
   const found = (typed: string) => [...narrowed(items, typed)!.shown].sort();
-  assert.deepEqual(found('shop'), [ofTopics.documents, ofTopics.topic('shop-docs'), ofTopics.topic('shop-docs:welcome')].sort());
-  assert.deepEqual(found('shop welcome'), [ofTopics.documents, ofTopics.topic('shop-docs'), ofTopics.topic('shop-docs:welcome')].sort());
-  assert.deepEqual(found('weeks'), [ofTopics.documents, ofTopics.project('life'), ofTopics.topic('life-weeks')].sort());
-  assert.deepEqual(found('life'), [ofTopics.documents, ofTopics.project('life'), ofTopics.topic('life-days'), ofTopics.topic('life-weeks')].sort());
-  assert.ok(holds(narrowed(items, 'weeks'), ofTopics.documents) && holds(narrowed(items, 'weeks'), ofTopics.project('life')));
+  assert.deepEqual(found('shop'), [ofTopics.topic('shop-docs'), ofTopics.topic('shop-docs:welcome')].sort());
+  assert.deepEqual(found('shop welcome'), [ofTopics.topic('shop-docs'), ofTopics.topic('shop-docs:welcome')].sort());
+  assert.deepEqual(found('weeks'), [ofTopics.project('life'), ofTopics.topic('life-weeks')].sort());
+  assert.deepEqual(found('life'), [ofTopics.project('life'), ofTopics.topic('life-days'), ofTopics.topic('life-weeks')].sort());
+  assert.ok(holds(narrowed(items, 'weeks'), ofTopics.project('life')));
   assert.deepEqual(found('documents'), []);
 });
 

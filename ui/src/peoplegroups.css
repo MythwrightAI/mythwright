@@ -6,7 +6,9 @@
 .group-make input { flex: 1 1 12em; min-width: 0; }
 .group-line { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); min-width: 0; }
 .group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.group-name { flex: 0 1 18em; min-width: 6em; font-weight: 600; }
+/* Its own head's name alone: a side panel's group (`grouped.tsx`, the Archived fold) is a `.group-name` too, and held to
+   18em it ended short of the panel's edge on a wide panel, its count with it, out of line with the others (card 1164). */
+.group-head > .group-name { flex: 0 1 18em; min-width: 6em; font-weight: 600; }
 .group-count { white-space: nowrap; }
 .group-said { margin: 0; overflow-wrap: anywhere; }
 .group-members { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
