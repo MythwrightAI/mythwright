@@ -24,7 +24,9 @@ import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { showSettings } from './settingsshown.ts';
-import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, shortcutsOpen, showSide, tabs } from './store.ts';
+import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, shortcutsOpen, showSide, side, tabs } from './store.ts';
+import { lastShown } from './sidepanel.ts';
+import { askSeek } from './seekasked.ts';
 import { foldRail } from './railshown.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
@@ -146,6 +148,18 @@ const sideShown = (view: (typeof RAIL)[number]) => () => {
   return true;
 };
 
+/**
+ * Puts the keyboard in the box of the side panel shown, showing the panel first where it is folded away; the box takes
+ * it as it is drawn (`seekasked.ts`). The Extensions panel has no box: there the key goes on to whatever else hears it.
+ */
+function seekSide(): boolean {
+  const shown = lastShown();
+  if (shown === 'extensions') return false;
+  if (!side.peek()) showSide(shown, false);
+  askSeek();
+  return true;
+}
+
 /** A tool used on the box the keyboard is in, given it back first where the palette had it. */
 const tooled = (tool: Tool) => (on: On) => {
   const box = answerOf(on.el);
@@ -231,6 +245,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'search.everything': { run: () => ((paletteOpen.value = !paletteOpen.value), true) },
   'search.open': { run: () => ((paletteOpen.value = true), true) },
   'search.side': { run: () => (showSide('search', false), true) },
+  'side.seek': { run: () => seekSide() },
   'side.fold': { run: () => (foldSide(), true) },
   'secrets.open': { run: () => openSecrets(false), offered: offersSecrets },
   'secrets.add': { run: () => openSecrets(true), offered: offersSecrets },

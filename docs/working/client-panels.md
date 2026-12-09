@@ -839,11 +839,15 @@ checks in `client-checks.md`.
 - Files under one project's Repo are drawn two hundred at a time with a line that draws the next
   (`filesBounded`, `MOST_FILES`, `drawnFirst`, `moreSaid`). The narrowing applies after a held-still
   list is held.
-- **It is the panel's only box, and searching everything starts from it.** While empty it shows the
-  search shortcut keys at its right (pressing them opens search empty; `seekHint`; not under a
-  finger), in room it always keeps (`.panel-seek.keyed`). While something is typed it offers one
-  line, Search everything for "…" (`everywhere`, words whole up to `MOST_SAID` letters, wrapping),
-  which, Enter, and Ctrl+K in the box open search with the text (`searchEverything`, taken up by
+- **It is the panel's only box, and searching everything starts from it.** While empty it shows at
+  its right the keys that put the keyboard in it from anywhere, Search this panel (`side.seek`,
+  Alt+/, card 1165: the panel shown first where it is folded away, the box of whichever panel is
+  drawn taking the keyboard as it is drawn, `seekasked.ts`; the Extensions panel has no box, and
+  there the key goes on), as they are bound now (`seekHint`; not under a finger), in room it always
+  keeps (`.panel-seek.keyed`). The slash alone stays the composer's, and a board's search on a
+  board. While something is typed it offers one line, Search everything for "…" (`everywhere`,
+  words whole up to `MOST_SAID` letters, wrapping), with that search's keys at its end, which,
+  Enter, and Ctrl+K in the box open search with the text (`searchEverything`, taken up by
   `paletteWith`). Ctrl+K elsewhere opens it empty. That line belongs to the box, not the list.
   Something new that searches more than the panel read starts from the box, never a second box.
   `sought.mjs` checks it.

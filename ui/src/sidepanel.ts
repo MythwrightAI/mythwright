@@ -92,6 +92,10 @@ function rememberSide(): void {
     /* not remembered */
   }
 }
+/** The view the panel shows, or where it is folded away the one it opens to again. */
+export function lastShown(): SideView {
+  return side.value ?? lastSide;
+}
 /** Shows a view in the side panel; asking for the one already shown closes the panel. */
 export function showSide(view: SideView, toggle = true): void {
   side.value = toggle && side.value === view ? null : view;

@@ -25,7 +25,6 @@ import type { Line } from './inbox.ts';
 import { calledOf, hashed } from './kept.ts';
 import { keysOf, laidOut } from './outline.ts';
 import type { Laid, Outline } from './outline.ts';
-import { shown } from './shortcuts.ts';
 
 /** One thing a panel lists, with what is under it. */
 export interface Item {
@@ -424,13 +423,15 @@ export function nothingFound(typed: string): string {
 
 /**
  * What a panel's box says at its right edge while nothing is typed in it:
- * the keys that search everything, pressed to do so. Nothing under a
- * finger, which holds no keys; nothing once something is typed, which is
- * then offered to be searched for everywhere instead (`everywhere`).
+ * the keys that put the keyboard in it, Search this panel's (`side.seek`,
+ * card 1165), as they are bound now, `keys` said as they are read (`Alt /`).
+ * Nothing under a finger, which holds no keys, nor where the command is bound
+ * to none; nothing once something is typed, which is then offered to be
+ * searched for everywhere instead (`everywhere`), with that search's keys.
  */
-export function seekHint(typed: string, touched: boolean, mac: boolean): string | null {
-  if (touched || typed !== '') return null;
-  return `${shown('Mod', mac)} K`;
+export function seekHint(typed: string, touched: boolean, keys: string | null): string | null {
+  if (touched || typed !== '' || !keys) return null;
+  return keys;
 }
 
 /** How many letters of what is typed the line that searches everything says whole: past that it is cut, and the search is still handed all of it. */
