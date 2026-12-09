@@ -279,7 +279,10 @@ part of itself; that one is not run alone.
   opening its place (the Environments page, the Pipelines page with the pipeline's row marked, the
   blueprint's drawer, the Git page at the branch's commits, waited for as the list says it is of that branch, never
   as a commit both branches hold); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
-  and shown again from the project's menu. `SHOTS=<dir>` puts its pictures there too.
+  and shown again from the project's menu. A project made with no board and one pipeline that fills a table (card
+  1190) has its Pipelines line and the table it fills and no Pipelines that fill line, its Pipelines line opening the
+  Pipelines page that lists the pipeline; a project with a board and the same pipeline no such line
+  either (`inside-5-pipelines-that-fill.png`). `SHOTS=<dir>` puts its pictures there too.
 - `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
 - `newestpin.mjs` (card 1017): a daily note's library (`examples/period-notes`) with its newest day pinned from its
   Details (Pin the newest): the line the newest day's title, a day with no date never it, pressed opening that day's

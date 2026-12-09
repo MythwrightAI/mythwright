@@ -23,6 +23,12 @@
 // all, and Show the hidden line on Shop's menu brings it back as it was
 // left. A project with an environment and nothing else in it says so of
 // nothing: Nothing inside is only said under a line that holds nothing.
+// A project made with no board and one pipeline that fills a table (card
+// 1190) has its Pipelines line and the table it fills, and no line of its
+// own for the table that keeps its pipelines (`fills`, Pipelines that
+// fill); its Pipelines line pressed opens the Pipelines page, which lists
+// the pipeline. A project with a board and the same pipeline is as before:
+// its Board and Pipelines lines, and no such line either.
 //
 // The environment variables are those of walkthrough.mjs; SHOTS names a
 // folder the pictures are put in too.
@@ -55,6 +61,23 @@ const CHECKED = blueprint({
   holds: ['projects'],
   steps: [{ key: 'checked', do: 'collection.ensure', with: { name: 'checks', fields: { title: { type: 'text', required: true } } } }],
 });
+
+// A pipeline that fills a table, set from a terminal: what makes a project's `fills`, which its keeper declares.
+const BUILDS = `name = "Builds"
+fills = "builds"
+
+[source]
+kind = "event"
+topic = "build.ran"
+
+[sync]
+when = "each"
+
+[[fields]]
+from = "name"
+to = "name"
+kind = "text"
+`;
 
 const NOTED = blueprint({
   name: 'staging-note',
@@ -101,6 +124,14 @@ try {
   // A project with one environment and nothing else: its Environments line holds that one.
   await cli('project', 'create', 'Cafe', '--bare');
   await cli('project', 'environment', 'cafe', 'dev', 'add');
+  // A project made with no board, and one with a board, each with a pipeline that fills a table (card 1190).
+  const builds = join(home, 'builds.toml');
+  await writeFile(builds, BUILDS);
+  await cli('project', 'create', 'Ingest', '--bare');
+  await cli('pipeline', 'set', 'ingest', builds);
+  await cli('project', 'create', 'Yard', '--bare');
+  await cli('apply', 'std/board', '--project', 'yard');
+  await cli('pipeline', 'set', 'yard', builds);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -231,6 +262,26 @@ try {
   await menuOf('More for Shop');
   expect('nothing to show again once nothing is hidden', (await rowMenu.getByRole('menuitem', { name: /hidden line/ }).count()) === 0);
   await page.keyboard.press('Escape');
+
+  // ── The pipelines that fill are no line of their own, board or no board (card 1190) ──
+  // Last, so that while Shop's Pipelines is hidden and shown its line is the only one called so that is drawn.
+  /** The names of the lines a project's tree holds, as drawn. */
+  const linesOf = (of) => projectOf(of).locator('.nav-row > .nav-item > .truncate').allTextContents();
+  for (const [of, called] of [['ingest', 'Ingest'], ['yard', 'Yard']]) {
+    await unfold(page, called);
+    // The table the pipeline fills is a line once the project's tables are read: what is not drawn by then is not drawn.
+    await line('builds', of).or(line('Builds', of)).first().waitFor();
+    await line('Pipelines', of).waitFor();
+    if (of === 'yard') await line('Board', of).waitFor();
+  }
+  await shoot('inside-5-pipelines-that-fill');
+  for (const of of ['ingest', 'yard']) {
+    const names = (await linesOf(of)).map((name) => name.trim());
+    expect(`no line of its own for the pipelines that fill under ${of}, got ${JSON.stringify(names)}`, !names.includes('Pipelines that fill') && !names.includes('fills'));
+  }
+  await line('Pipelines', 'ingest').locator(':scope > .nav-item').click();
+  await page.locator('.pipelines-page tr[data-row="fill:Builds"]').waitFor();
+  await shoot('inside-6-ingest-pipelines');
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

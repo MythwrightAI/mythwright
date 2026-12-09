@@ -23,8 +23,10 @@ pub const FIXED: &[&str] =
     &["design", "environments", "pipelines", "insights", "blueprints", "git", "repo", "root"];
 
 /// The models of a project's settings that are tables: no line of their
-/// own under the project (`SETTINGS` in the client's `sits.ts`).
-pub const SETTINGS: &[&str] = &["page-visuals", "command-wall", "automation"];
+/// own under the project (`SETTINGS` in the client's `sits.ts`), board or no
+/// board. A project's pipelines that fill a table (`fill`) are its Pipelines
+/// part's.
+pub const SETTINGS: &[&str] = &["page-visuals", "command-wall", "automation", crate::contract::MODEL];
 
 /// The table a part's row of the kind `board` stands for, by its name.
 pub const BOARD: &str = "board";
