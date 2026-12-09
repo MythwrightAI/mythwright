@@ -146,9 +146,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/behaviour/src/topics.rs", 1, NOT_AN_ACTOR),
     (
         "crates/blocks/src/council.rs",
-        2,
-        "a council's seat as its settings write it (`agent:`, `person:`, `bot:`) and a `label: word` \
-         line; a seat of any other kind is refused, and a conductor is no seat",
+        3,
+        "a council's seat as its settings write it (`agent:`, `person:`, `bot:`), an asker (`agent:` only) \
+         and a `label: word` line; a seat or an asker of any other kind is refused, and a conductor is \
+         neither",
     ),
     ("crates/commanded/src/compare.rs", 1, NOT_AN_ACTOR),
     ("crates/commanded/src/followed.rs", 1, TAIL_AS_NAME),

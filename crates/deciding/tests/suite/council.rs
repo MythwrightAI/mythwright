@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use deciding::council::{OUTCOMES, Seat, counted, read, seated};
+use deciding::council::{OUTCOMES, Seat, asking, counted, read, seated};
 use serde_json::json;
 
 fn seat(by: &str, decision: &str, words: &str) -> Seat {
@@ -139,6 +139,25 @@ fn a_councils_seats_are_read_as_their_kinds_and_settings_that_make_no_sense_are_
     for (seats, settings, needed, why) in refused {
         let got = seated(&seats, settings, needed).unwrap_err();
         assert!(got.contains(why), "{seats:?}: {got}");
+    }
+}
+
+#[test]
+fn who_may_ask_a_council_beside_people_is_each_an_agent_with_no_seat_on_it_and_anything_else_is_refused() {
+    let said = |askers: &[&str]| askers.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    let seats = vec![("agent".to_string(), "ann".to_string()), ("person".to_string(), "ada".to_string())];
+    assert_eq!(asking(&said(&[]), &seats).unwrap(), Vec::<String>::new(), "none, unless said");
+    assert_eq!(asking(&said(&["agent:cleo", "agent: @dan"]), &seats).unwrap(), ["agent:cleo", "agent:dan"]);
+    let refused = [
+        (said(&["cleo"]), "each `agent:<name>`; `cleo` is not one"),
+        (said(&["person:ada"]), "`person:ada` is not one"),
+        (said(&["bot:./check"]), "`bot:./check` is not one"),
+        (said(&["agent:"]), "`agent:` is not one"),
+        (said(&["agent:ann"]), "`agent:ann` sits on the council, so it cannot also ask it"),
+    ];
+    for (askers, why) in refused {
+        let got = asking(&askers, &seats).unwrap_err();
+        assert!(got.contains(why), "{askers:?}: {got}");
     }
 }
 

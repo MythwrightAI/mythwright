@@ -652,7 +652,7 @@ value said as `null` (`usual`) is said no more.
   the Members page's Bots), with `kind: council` and, for whoever reads
   what is applied, its `settings`. A message naming it and no agent is no
   agent's (`to_a_bot` in `Agents::dispatch` takes bots and councils).
-- Named by a person (only: what its seats say never asks it), it starts
+- Named by a person, or an agent of its `askers` (none sits on it, so what its seats say never asks it), it starts
   `std/council-session` keyed `council-<name>-<message>`, held in the
   thread of that message (of the thread, where the message was in one):
   it says who is asked (`channel.post` `as` the council, `kind:

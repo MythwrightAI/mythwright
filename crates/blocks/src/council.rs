@@ -175,6 +175,36 @@ pub fn seated(
     Ok(read)
 }
 
+/// Each word of a list a council's settings say (`seats`, `askers`), one that is not a word being nothing, which is
+/// then refused as no seat or no asker.
+pub fn listed(said: Option<&Value>) -> Vec<String> {
+    let all = said.and_then(Value::as_array).into_iter().flatten();
+    all.map(|one| one.as_str().unwrap_or_default().to_string()).collect()
+}
+
+/// Who besides people may ask a council (`askers`), each as the actor its
+/// messages are said by (`agent:<name>`), or why not. An agent that sits on
+/// it is refused: what it says in a session's thread would ask it again.
+pub fn asking(askers: &[String], seats: &[(String, String)]) -> Result<Vec<String>, String> {
+    let mut read = Vec::new();
+    for asker in askers {
+        let (kind, who) = asker.split_once(':').map_or(("", ""), |(kind, who)| (kind.trim(), who.trim()));
+        let who = who.trim_start_matches('@');
+        if kind != "agent" || who.is_empty() {
+            return Err(format!(
+                "who may ask a council beside people is each `agent:<name>`; `{asker}` is not one"
+            ));
+        }
+        if seats.iter().any(|(kind, sits)| kind == "agent" && sits == who) {
+            return Err(format!(
+                "`agent:{who}` sits on the council, so it cannot also ask it: what it says in a session would ask it again"
+            ));
+        }
+        read.push(format!("agent:{who}"));
+    }
+    Ok(read)
+}
+
 /// The word a seat that is no agent chose, read from what it said: a
 /// command's last `DECISION: <word>` line, as an agent ends with; else the
 /// first word, as a person begins an answer (`approve, it is right`, `7`).

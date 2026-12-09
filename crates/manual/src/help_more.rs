@@ -403,6 +403,8 @@ summary). Its settings are what it was applied with:
 
 An agent's seat works in its project's folder, so a branch or commit of
 the project's repository named in what was asked is there for it to read.
+Only a person asks it, and each agent of its `askers` (none unless set:
+`--param 'askers=[\"agent:shop-helper\"]'`, an agent with no seat on it).
 `--json` says a council's `settings` to whoever may read what is applied."
     )
 }
