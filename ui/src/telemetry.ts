@@ -86,6 +86,21 @@ export function serviceLines(origin: string, endpoint: string, token: string, se
   return [...exporterLines(origin, endpoint, token), `OTEL_SERVICE_NAME=${service}`];
 }
 
+/** What a key shown once is kept in an environment as (card 1183): a secret, handed by the environment's builder to its
+ * service as the variable an exporter reads, and the address and protocol beside it as the environment's variables. */
+export interface KeptKey {
+  secret: { name: string; value: string; builder: string };
+  vars: Record<string, string>;
+}
+
+/** The key `token` kept in an environment, for a service's key its `service` too, which its secret is named by. */
+export function keptInEnvironment(origin: string, endpoint: string, token: string, service?: string): KeptKey {
+  const name = (service ? `otel-exporter-headers-${service.toLowerCase()}` : 'otel-exporter-headers').slice(0, 100);
+  const vars: Record<string, string> = { OTEL_EXPORTER_OTLP_ENDPOINT: `${origin}${endpoint}`, OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf' };
+  if (service) vars.OTEL_SERVICE_NAME = service;
+  return { secret: { name, value: `Authorization=Bearer%20${token}`, builder: 'OTEL_EXPORTER_OTLP_HEADERS' }, vars };
+}
+
 /** The most a service's name is, for a key of its own, as the daemon holds it. */
 export const MOST_SERVICE = 100;
 
@@ -123,6 +138,18 @@ export function refused(field: (typeof RATES)[number]['field'], text: string): s
 export function levelOf(said: string): string {
   const level = said.toLowerCase();
   return (LEVELS as readonly string[]).includes(level) ? level : 'warn';
+}
+
+/**
+ * What a level leaves out of the logs, in a sentence (card 1183: the film found info logs dropped with nothing said):
+ * each less severe level by name; nothing where none is.
+ */
+export function logsLeftOut(said: string): string | null {
+  const level = levelOf(said);
+  const below = LEVELS.slice(0, LEVELS.indexOf(level as (typeof LEVELS)[number]));
+  if (below.length === 0) return null;
+  const named = below.length === 1 ? below[0]! : `${below.slice(0, -1).join(', ')} and ${below[below.length - 1]}`;
+  return `Logs are kept from ${level} up: ${named} logs are left out as they come and never kept. To keep them, set the least severe log kept lower.`;
 }
 
 /** What a project redacts of what its telemetry sends (card 1122, O8): each pattern on or off, the attribute keys it

@@ -556,7 +556,18 @@ environment holds.
   `history = false`, apart from `insights::SHIPPED`. Nothing sets them by
   itself: a project has them only where its telemetry is turned on, for
   now by setting the three contracts (`telemetried.rs` does so); O4 adds
-  the switch, the key and the rows' retention.
+  the switch, the key and the rows' retention. A row is called by the
+  contract's first field where that is text (`settings::fills::declared`
+  says it `calls`, as a file's table does): a span and a point by `name`, a
+  log by `body`, a build by `name` (card 1183: Spans opened at Error, Builds
+  at its branch, the first words by their letters). A table made before
+  keeps what it was declared with. Their times (a span's `start`, a point's
+  `time` and `start`, a log's `time`) are dates with their time, made from
+  the items' milliseconds by the change `moment-from-ms`
+  (`kernel::clock::rfc3339`, UTC to the millisecond, which sorts as words),
+  so a chart runs along them, ruled down to seconds (`charttime.ts`); the
+  items keep their numbers (card 1183). A project whose telemetry was on
+  before keeps its contracts, numbers and all, until they are set again.
 - **The Telemetry switch and rows kept for so many days** (card 951, O4;
   `docs/design/otel.md` §6): `PUT /api/projects/{id}/telemetry`
   (`resources::telemetry`) sets the three pipelines from their parts and
@@ -605,7 +616,17 @@ environment holds.
   alone and never read again, with the three addresses and an exporter's
   lines (broken only after a slash, an `=` or a `%20`, card 1194), until
   Done; on, that the key is out and since when, its tables, its service keys,
-  what each signal may send, redaction and captured exports. New offers no
+  what each signal may send, redaction and captured exports. Off and on, what
+  the log level leaves out is said by name (`logsLeftOut`, card 1183: info
+  logs were dropped at the default `warn` with nothing said). Beside a key
+  shown once (the project's and a service's), Keep it there keeps it in one
+  of the project's environments (`views/telemetrykept.tsx`,
+  `keptInEnvironment`): a secret `otel-exporter-headers` (a service's with
+  its name after) marked for the environment's builder as
+  `OTEL_EXPORTER_OTLP_HEADERS`, then `OTEL_EXPORTER_OTLP_ENDPOINT`,
+  `OTEL_EXPORTER_OTLP_PROTOCOL` (and `OTEL_SERVICE_NAME`) as its variables,
+  through the environment's own routes and so held to what they take
+  (card 1183). New offers no
   Telemetry, and nothing in its place: the gear beside it holds it. Once on,
   its pipelines are rows like any other. A row's gear opens its details
   (`views/pipelinedetails.tsx`): for one of Builds, Test runs and Deploys,
@@ -1027,7 +1048,15 @@ environment holds.
   (`places::checkout`: detached, in place of what was there, under the
   repository's turn as a card's place is made; card 914), not by `git
   worktree` in a `shell` step of its own, which could meet a card's place
-  being made. One made before keeps its own text until it is made again. A static site is served by the program's
+  being made. One made before keeps its own text until it is made again.
+  What it runs is handed, as each decision's `env`, the environment's
+  variables by their names, each secret marked for its builder
+  (`Secret::builder`, `mark_builder`, `PUT …/secrets/{name}/builder`,
+  `mw secret builder`) as `{ secret: name }` under its variable, and
+  `BRANCH` and `COMMIT` (card 1183): what an instance under the environment
+  reads as `environment.secrets` (`Held::view`, names and variables, never
+  a value; for what an agent applied, those marked for agents too). So it
+  holds `secrets:use`. A static site is served by the program's
   own `site serve` (`served::plain`), as the store program is hosted.
   Played with the stand-in in the API suite's `builders.rs`; a container
   image is asked what it would run (`/try`), with nothing run.

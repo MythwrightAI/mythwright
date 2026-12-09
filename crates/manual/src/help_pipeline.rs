@@ -75,7 +75,8 @@ pipeline makes it a row. Its contract is one TOML text:
   to = \"took\"                    # the table's field
   kind = \"text\"                  # text, number, flag, date, list, choice, record, records
   change = \"duration\"            # optional, one of: trim, duration, waited, hours,
-                                 # seconds-from-ms, first:<n>, lines, split:<sep>, date:<format>
+                                 # seconds-from-ms, moment-from-ms, first:<n>, lines,
+                                 # split:<sep>, date:<format>
 
 A choice says what it may be (`of = [\"passed\", \"failed\"]`), and may say the
 colour each is drawn in where the pipeline declares its table (`colours = {{

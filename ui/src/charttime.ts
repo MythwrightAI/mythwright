@@ -2,7 +2,7 @@
 // it says (a day, `2026-11-23`; a day and the time of day written beside
 // it in a column of its own, `6:00:00 PM CET`; when it was made), and a
 // scale of it ruled at what a person reads: minutes, hours, days, weeks,
-// months or years, as the span asks. Plain functions with cases
+// months or years, as the span asks (seconds too, card 1183). Plain functions with cases
 // (`charttime.test.ts`).
 //
 // A time is kept as milliseconds of the wall clock it was written on,
@@ -15,7 +15,8 @@
 
 import type { Scale } from './charts.ts';
 
-const MINUTE = 60_000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
@@ -67,12 +68,17 @@ export function wallOf(instant: number, offset: number = -new Date(instant).getT
 
 /** A step a time scale is ruled at: how long it is, or for months and years how many of them. */
 export interface Step {
-  unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+  unit: 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
   every: number;
 }
 
 /** The steps there are, shortest first. */
 const STEPS: Step[] = [
+  // Seconds, for what is sent over less than a few minutes (card 1183: telemetry's half a minute had no ruling at all).
+  { unit: 'second', every: 1 },
+  { unit: 'second', every: 5 },
+  { unit: 'second', every: 15 },
+  { unit: 'second', every: 30 },
   { unit: 'minute', every: 1 },
   { unit: 'minute', every: 5 },
   { unit: 'minute', every: 15 },
@@ -93,7 +99,7 @@ const STEPS: Step[] = [
 
 /** How long a step is, about: a month thirty days, a year 365. */
 function lengthOf(step: Step): number {
-  const of = { minute: MINUTE, hour: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY, year: 365 * DAY }[step.unit];
+  const of = { second: SECOND, minute: MINUTE, hour: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY, year: 365 * DAY }[step.unit];
   return of * step.every;
 }
 
@@ -151,12 +157,14 @@ export function timeScale(lo: number, hi: number, count = 5, room = true): TimeS
   return { min, max, ticks, log: false, step, said: ticks.map((tick) => tickTime(tick, step)) };
 }
 
-/** An hour as the tables here write one: `6 PM`, `6:30 PM`, `12 AM` at midnight. */
+/** An hour as the tables here write one: `6 PM`, `6:30 PM`, `12 AM` at midnight, and `6:05:30 PM` where it has seconds. */
 function hourSaid(at: Date, minutes: boolean): string {
   const hour = at.getUTCHours();
   const twelve = hour % 12 === 0 ? 12 : hour % 12;
   const minute = at.getUTCMinutes();
-  return `${twelve}${minutes || minute !== 0 ? `:${String(minute).padStart(2, '0')}` : ''} ${hour < 12 ? 'AM' : 'PM'}`;
+  const second = at.getUTCSeconds();
+  const seconds = second !== 0 ? `:${String(second).padStart(2, '0')}` : '';
+  return `${twelve}${minutes || minute !== 0 || seconds ? `:${String(minute).padStart(2, '0')}` : ''}${seconds} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
 /** A day as a ruling says it: `Nov 23`. */
@@ -175,8 +183,8 @@ export function tickTime(tick: number, step: Step): string {
   if (step.unit === 'year') return String(at.getUTCFullYear());
   if (step.unit === 'month') return at.getUTCMonth() === 0 ? String(at.getUTCFullYear()) : MONTHS[at.getUTCMonth()]!;
   if (step.unit === 'day' || step.unit === 'week') return daySaid(at);
-  if (at.getUTCHours() === 0 && at.getUTCMinutes() === 0) return daySaid(at);
-  return hourSaid(at, step.unit === 'minute');
+  if (at.getUTCHours() === 0 && at.getUTCMinutes() === 0 && at.getUTCSeconds() === 0) return daySaid(at);
+  return hourSaid(at, step.unit === 'minute' || step.unit === 'second');
 }
 
 /** A time as a point's row says it on pointing at it: `Nov 23, 2026`, and `6:05 PM` after it where it has a time of day. */

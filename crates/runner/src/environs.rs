@@ -245,7 +245,7 @@ impl Engine {
     ) -> Value {
         // An agent the environment is kept from reads its name and nothing of it.
         if principal.kind == PrincipalKind::Agent && !self.admits(project, environment, principal) {
-            return serde_json::json!({ "name": environment, "vars": {} });
+            return serde_json::json!({ "name": environment, "vars": {}, "secrets": {} });
         }
         self.inner.environs.view(project, environment, principal.kind == PrincipalKind::Agent)
     }

@@ -251,7 +251,8 @@ pub async fn secret(client: &Client, args: &Args) -> Result<(), String> {
 
 /// `secret … --project P --environment E`: the secrets of one of a
 /// project's environments, by name, set and taken away as the factory's
-/// are, and said of agents (`agents <name> VAR|--not`).
+/// are, and said of agents (`agents <name> VAR|--not`) and of the
+/// environment's builder (`builder <name> VAR|--not`, card 1183).
 async fn environment_secret(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let (Some(project), Some(environment)) = (args.value("project"), args.value("environment")) else {
@@ -290,7 +291,11 @@ async fn environment_secret(client: &Client, args: &Args) -> Result<(), String> 
                             Some(variable) => format!("handed to agents as {variable}"),
                             None => "handed to no agent".to_string(),
                         };
-                        vec![name.clone(), set, agents]
+                        let builder = match kept["builder"].as_str() {
+                            Some(variable) => format!("by its builder as {variable}"),
+                            None => "by its builder to nothing".to_string(),
+                        };
+                        vec![name.clone(), set, agents, builder]
                     })
                     .collect();
                 if rows.is_empty() {
@@ -334,9 +339,32 @@ async fn environment_secret(client: &Client, args: &Args) -> Result<(), String> 
             }
             Ok(())
         }
+        Some("builder") => {
+            let name = args.need(2, "the secret's name")?;
+            let builder = match (args.word(3), args.has("not")) {
+                (Some(variable), false) => json!(variable),
+                (None, true) => Value::Null,
+                _ => {
+                    return Err(format!(
+                        "say what the environment's builder hands it to what it runs as, such as `{cli} secret \
+                         builder {name} STRIPE_KEY --project {project} --environment {environment}`, or `--not` \
+                         for nothing"
+                    ));
+                }
+            };
+            let path = format!("{}/builder", one(name));
+            client.call(reqwest::Method::PUT, &path, Some(json!({ "builder": builder.clone() }))).await?;
+            match builder.as_str() {
+                Some(variable) => {
+                    println!("the builder of {of} hands {name} to what it runs as {variable}")
+                }
+                None => println!("the builder of {of} hands {name} to nothing"),
+            }
+            Ok(())
+        }
         Some(other) => Err(format!(
             "`secret {other}` is not a command for an environment; there are `list`, `set <name>`, \
-             `remove <name>` and `agents <name> VAR|--not`"
+             `remove <name>`, `agents <name> VAR|--not` and `builder <name> VAR|--not`"
         )),
     }
 }

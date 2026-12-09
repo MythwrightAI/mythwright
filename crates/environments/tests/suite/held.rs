@@ -30,14 +30,31 @@ fn what_runs_under_an_environment_reads_its_name_and_variables_and_an_agents_the
     let held = held();
     assert_eq!(
         held.view(Some("shop"), "prod", false),
-        json!({ "name": "prod", "vars": { "api": "https://shop.example", "region": "eu" } })
+        json!({ "name": "prod", "vars": { "api": "https://shop.example", "region": "eu" }, "secrets": {} })
     );
-    assert_eq!(held.view(Some("shop"), "prod", true), json!({ "name": "prod", "vars": { "region": "eu" } }));
+    assert_eq!(
+        held.view(Some("shop"), "prod", true),
+        json!({ "name": "prod", "vars": { "region": "eu" }, "secrets": {} })
+    );
     // Under none, under one taken away since, and of no project: no variables.
-    assert_eq!(held.view(Some("shop"), "", false), json!({ "name": "", "vars": {} }));
-    assert_eq!(held.view(None, "prod", false), json!({ "name": "prod", "vars": {} }));
+    let nothing = |name: &str| json!({ "name": name, "vars": {}, "secrets": {} });
+    assert_eq!(held.view(Some("shop"), "", false), nothing(""));
+    assert_eq!(held.view(None, "prod", false), nothing("prod"));
     held.forget("shop", Some("prod"));
-    assert_eq!(held.view(Some("shop"), "prod", false), json!({ "name": "prod", "vars": {} }));
+    assert_eq!(held.view(Some("shop"), "prod", false), nothing("prod"));
+}
+
+#[test]
+fn what_runs_under_an_environment_reads_the_secrets_its_builder_hands_by_name_and_variable_never_a_value() {
+    let mut prod = prod();
+    prod.mark_builder("stripe", Some("STRIPE_KEY")).unwrap();
+    prod.mark_builder("mail", Some("MAIL_KEY")).unwrap();
+    let held = Held::default();
+    held.put("shop", &prod);
+    let read = held.view(Some("shop"), "prod", false);
+    assert_eq!(read["secrets"], json!({ "mail": "MAIL_KEY", "stripe": "STRIPE_KEY" }), "{read}");
+    // What an agent applied reads those marked for agents too, the only ones it may be handed.
+    assert_eq!(held.view(Some("shop"), "prod", true)["secrets"], json!({ "mail": "MAIL_KEY" }));
 }
 
 #[test]
