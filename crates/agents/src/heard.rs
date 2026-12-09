@@ -238,7 +238,22 @@ impl Agents {
             .iter()
             .filter_map(|member| member.actor.strip_prefix("agent:").map(str::to_string))
             .collect();
-        if members.is_empty() && mentioned.is_empty() {
+        // Whoever said what it replies to (what it answers, else the message its thread hangs from) is told as
+        // one it names (card 1169).
+        let answers = event.data["reply_to"]
+            .as_str()
+            .or(event.data["thread"].as_str())
+            .filter(|_| author.starts_with("user:"));
+        let replied = match answers {
+            Some(answered) => studio.channels.message(own, answered).await.ok().map(|said| said.author),
+            None => None,
+        };
+        let replied: Option<String> = replied
+            .as_deref()
+            .and_then(|actor| actor.strip_prefix("agent:"))
+            .filter(|name| author != format!("agent:{name}"))
+            .map(str::to_string);
+        if members.is_empty() && mentioned.is_empty() && replied.is_none() {
             return;
         }
         let Ok(slots) = self.slots().await else { return };
@@ -265,7 +280,7 @@ impl Agents {
         let outside: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
-        self.tell_named(&outside, &mentioned, &channel, event).await;
+        self.tell_named(&outside, (&mentioned, replied.as_deref()), &channel, event).await;
         let outside: Vec<String> = outside.into_iter().map(|slot| slot.name).collect();
         let members: Vec<&str> = members
             .iter()
@@ -310,9 +325,17 @@ impl Agents {
         }) || spoken.contains(&speaker);
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
-        let to_outside = mentioned.iter().any(|named| outside.contains(named));
+        let to_outside = mentioned.iter().chain(replied.iter()).any(|named| outside.contains(named));
         // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
         let held = thread.is_some() && held_by_a_council(&channel, &said);
+        // A person's reply to what an agent in it said asks that agent as naming it would, credited to them; not
+        // in a council's session, whose thread is its seats'.
+        if let Some(agent) = replied.as_deref().filter(|_| from_person && !held)
+            && let Some(agent) = members.iter().copied().find(|one| *one == agent)
+            && !targets.contains(&agent)
+        {
+            targets.push(agent);
+        }
         if targets.is_empty() && from_person && !to_a_bot && !to_outside && !held {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there; in the channel, to

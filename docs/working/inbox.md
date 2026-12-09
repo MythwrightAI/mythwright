@@ -1114,6 +1114,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 ### Somebody named in a message
 
+- A reply tells whoever said what it replies to as a name does (*A reply goes to
+  whoever it replies to*, below).
 - A message naming a person with `@` tells each named account that is not the
   author and reads the channel, in the write that stores the message
   (`inboxed::tell_named`, called by `Channels::insert`). Which account a word
@@ -1271,14 +1273,16 @@ environment deployment)". Nothing is in both.
   on a word, opening its card; heard by `admin`), `parts.refused` (`part.refused`, a part changed here
   could not be used; `admin`), `package.broken` (`package.broken`; `agents:read`); and
   `deploy.failed` (`project.environment.failed`, `own`, opening the run or else the environments, to
-  `members`) and `named`. Off as they ship (`told` 0), rung only for whoever turns them on (Choose
+  `members`), `named` and `replied` (Somebody replies to what you said, card 1169). Off as they ship (`told` 0), rung only for whoever turns them on (Choose
   what rings, `mw notices on <kind>`), or a project's managers for everybody of it: the work's news,
   `card.added` (`board.item.created`), `card.review` and `card.done` (`board.item.moved` with
   `to=review`, `to=done`), `deploy.ready` (`project.environment.ready`, `own`), `train.landed`
   (`own`; described in `behaviours::events`, open, as an outside tool says it too), each to
-  `members`; and `followed`, `following`. `named`, `followed`, `following` have no event: they are
-  whether the inbox's own lines of news ring (their choices are asked in `shelf_of`; turned off, such
-  a line is told nowhere). Written as the factory opens (`notices::seed`), again as they ship, until
+  `members`; and `followed`, `following`. `named`, `replied`, `followed`, `following` have no event:
+  they are whether the inbox's own lines of news ring (their choices are asked in `shelf_of`; turned
+  off, such a line is told nowhere). `replied` is asked of a reply's line in a channel (`named`, why
+  `replied`), and of one on a record (`commented`, why `replied`), which waits in the inbox as a
+  comment that names its owner does: turned off, neither is told. Written as the factory opens (`notices::seed`), again as they ship, until
   somebody changes one (`by` not empty), which is theirs from then; one that ships is turned off,
   never taken away (`DELETE` answers it so). So a factory whose kinds were written on by a program
   from before is carried to these as it opens, with no table step: a kind a person changed (`by` a
@@ -1550,6 +1554,45 @@ environment deployment)". Nothing is in both.
   (`mentioned.css`) and is a `Who`: pointed at or focused it shows their
   card, and its name says who it is (`whoIs`); pressed it shows them only
   beside a channel (`still` elsewhere). A name of nobody stays plain.
+
+## A reply goes to whoever it replies to (card 1169)
+
+- **Told as if named** (the owner, 2026-12-08, replying under an agent's comment without naming it,
+  and it was not told). Whoever said what a reply replies to is told as a name in it tells them, by
+  the same rules: in a channel, a message's `reply_to`, else the message its thread hangs from; on a
+  record (a card's or a row's comments, a page's discussion), the comment its `parent` is. Never the
+  replier themselves (nor, on a record, a key's maker of its own comment); once, as named, where the
+  reply names them too; never where they may not read the channel or the record; in a conversation
+  by its line and no other; not a card's member whose notifications there are none; not a page's
+  follower, told by their line of the page.
+- **Only a person's reply tells by replying** (a user's, or a key's, as its maker's), "credited to
+  the person replying" as the card says: what an agent, a bot, a conductor or the factory says in
+  answer tells nobody it does not name, as before. An agent's answer is itself a reply to whoever
+  asked it (`reply_to`, or under the asking comment), and the away note a conductor says in the
+  asker's thread another: told, every question asked of an agent would come back as a line, which
+  the suites' `awaynote.rs`, `discussed.rs` and `topics.rs` hold it does not.
+- **A person, and an agent the factory does not start**, gets a line of its own why: `named` (in a
+  channel) or `commented` (on a record) with `why` `replied` (`talk::inbox::REPLIED`;
+  `Tell::replied`, `Tell::replied_on`). In a channel it is told in the write that keeps the message
+  (`inboxed::tell_of` reads who said what it answers there), an outside agent by
+  `Agents::tell_named` from `dispatch`; on a record by the history keeper, as a name is
+  (`Collections::who_replied` reads whose doing the comment answered was, a key's maker, the agent
+  whose words a step said, nobody for the factory or its bot; `Comment::replied`,
+  `Channels::tell_commented`). The client says `replied to you in #general, in a thread`, `replied
+  to you on <record>` (`happened` in `bell.ts`). A person turns it off as a kind of notice,
+  `replied` (Choose what rings, `mw notices off replied`): neither line is then told them.
+- **An agent the factory starts is asked**, as naming it would, where a person (a user or a key)
+  replies to what it said; an agent's reply to another agent asks it nothing it would not be asked
+  by being named, so agents answering one another go no further than names take them. The asking
+  is the person's, on their leave, as their naming it would be. In a channel
+  (`dispatch`): the agent whose message it answers, if it is in the channel, beside whoever is
+  named (so a person naming another agent in a thread of one's answer asks both), once; not in a
+  council's thread, which is its seats'; a reply to an agent the factory does not start is said to
+  that one, as a name of it is (`to_outside`). On a card (`carded`, `read_at`): the replied agent is
+  among the names the person's comment is read with by `kernel::talked`, so it is asked and handed
+  the conversation, and a word of stopping stops it. In a page's discussion (`topical`): the agent
+  whose reply it answers, beside those named.
+- Checked by the API suite's `repliedto.rs`.
 
 ## A card given to an external agent (card 1152)
 

@@ -554,6 +554,15 @@ remeasure_after_growth_percent = 10
 # is over. So, as this file's rule says, five in a hundred over the most
 # seen, rounded up: `plain_frames` 1041, `behaved_frames` 1077 and
 # `council_events` 350; the others hold what was seen.
+# 2026-12-09 (card 1173, the owner's word of 2026-12-08): the worker is told
+# each round to see whether the factory's own command does what a script
+# would before writing one (`prompts/lane-round.md`, one sentence), and the
+# step that puts the words keeps what it was handed, so a card's steps keep
+# those bytes too: 29350 (plain), 34849 (command) and 29416 (behaved) decided
+# bytes, the same each run, where they were under 28740, 34540 and 28810. No
+# event, run or write moved. Each is five in a hundred over, rounded up, as
+# before: `plain_decided` 30820, `command_decided` 36600, `behaved_decided`
+# 30890; the council card stayed under its own.
 [card]
 plain_events = 233
 plain_stored = 65
@@ -563,7 +572,7 @@ plain_done = 620
 plain_writes = 215
 plain_commits = 215
 plain_frames = 1041
-plain_decided = 28740
+plain_decided = 30820
 command_events = 240
 command_stored = 67
 command_instances = 11
@@ -572,7 +581,7 @@ command_done = 669
 command_writes = 225
 command_commits = 225
 command_frames = 1036
-command_decided = 34540
+command_decided = 36600
 council_events = 350
 council_stored = 87
 council_instances = 11
@@ -606,7 +615,7 @@ behaved_done = 648
 behaved_writes = 215
 behaved_commits = 215
 behaved_frames = 1077
-behaved_decided = 28810
+behaved_decided = 30890
 
 # A factory at rest (card 956): four projects with their fleets and stand-in
 # agents, nothing asked of it, measured by `ui/scripts/restrate.mjs` from

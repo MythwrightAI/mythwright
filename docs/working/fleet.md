@@ -195,6 +195,18 @@ the simulation, stopped at each point and restarted.
 
 ## Agents of the fleet
 
+- **Use the factory's own command before writing a script** (the owner, 2026-12-08; card 1173; the
+  repository's `AGENTS.md`, *Use mw before writing a script*). The worker is told so each round
+  (`behaviours/std/prompts/lane-round.md`: see whether `measure`, `emit` with a pipeline that fills a
+  table, the project's blueprints and their triggers, `page` or `api` do it, write a script only where
+  they cannot, and say so in the hand-back), and the architect in its row's `told` as a new fleet
+  makes it (`tables::first_agents`, the `agents` setting of `std/fleet`). The words are the command's
+  own, never its name, which the brand says. A change of words that does what it did keeps its
+  version (`std/fleet` 35, `std/work` 13); both are parts (`prompts/lane-round.md`,
+  `settings/std/fleet.toml`), so a factory that changed its own copy is offered the new words as a
+  merge card as it upgrades (`shaped::upgraded`), and one that did not has them. A project's agents
+  row already made keeps its words: its architect is told the new sentence once the row is changed
+  (`mw settings`, or the Team table). The shaped suite's `catalog.rs` holds both texts to it.
 - Every agent the factory starts is brought in by `std/agent`, whose
   params are the slot's settings (`docs/architecture.md`, *An agent is set
   up by a blueprint*): a role's agents one each under the role, an agent
