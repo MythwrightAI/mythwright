@@ -905,7 +905,7 @@ part of itself; that one is not run alone.
   its drawer, nothing written while it is typed and the fleet following it once Enter keeps it (card 1131).
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
   colours, a label picked in a card's drawer from those already on the board's cards.
-- `nested.mjs`: notes by period, each table naming the one above; private days.
+- `nested.mjs`: notes by period, each table naming the one above; private days. A shop's listings naming its products (card 1185): a product opened in its table, its Etsy listing opened in place with its fields in the order of the listings' first view, its long description folded with Show more, its title changed there and seen saved, in its drawer and its History; what is open kept after a reload; the view changed to leave out the tags, and the section set to another view from its menu; at a phone's width within the window; the same open in the product's drawer and on a page showing the products; a reader who may not change the listings reads them.
 - `notestree.mjs`: the same notes as one Notes tree in the side panel, opened down to a day, its
   boxes; a week written under a month with its `+`; a day's properties opening its week and
   moving it to another; no days for a key kept from them.
