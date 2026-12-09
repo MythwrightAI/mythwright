@@ -11,12 +11,13 @@
 //! card given, the card's column, whether it is still given to it, and `settled` where it is not or the card is in
 //! its board's last column.
 //!
-//! It answers only an external agent asking with its own credential: a person, a key and an agent the factory
+//! Only the kinds of line its slot hears are listed or answered (`hears`, card 1155), as its row says when it asks; the
+//! box keeps every line. It answers only an external agent asking with its own credential: a person, a key and an agent the factory
 //! starts are refused in a sentence that says what they follow instead. It writes nothing.
 
 use std::collections::HashMap;
 
-use agents::Agents;
+use agents::{Agents, Slot};
 use kernel::{Error, ErrorKind, Principal, PrincipalKind, Result};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -73,22 +74,29 @@ struct Place {
     lines: Vec<Waits>,
 }
 
-/// Whether a line of the box, as its owner is shown it, waits for them: not read, not put away, and not of an
-/// archived channel, where it waits for nobody. The one place what waits is chosen.
-fn waits(shown: &Shown) -> bool {
+/// Whether a line of the box, as its owner is shown it, is unread for them: not read, not put away, and not of an
+/// archived channel, where it waits for nobody.
+fn unread(shown: &Shown) -> bool {
     let line = &shown.line;
     let archived = shown.said.as_ref().is_some_and(|said| said.channel_archived);
     line.read.is_none() && line.away.is_none() && !archived
 }
 
+/// Whether a line waits for the agent whose slot is `slot`: unread, and of a kind its slot hears (`Slot::delivered`,
+/// card 1155, asked of the row as it is read for this asking, so a change holds from the next line told). The one
+/// place what waits is chosen, whole or a line alone.
+fn waits(slot: &Slot, shown: &Shown) -> bool {
+    unread(shown) && slot.delivered(shown.line.kind.as_str())
+}
+
 /// What waits for `who`: every line grouped by place, or with `line` that one line alone where it waits, and
 /// nothing where it does not (read, put away, passed over, or somebody else's).
 pub async fn waiting(studio: &Studio, agents: &Agents, who: &Principal, line: Option<&str>) -> Result<Value> {
-    external(agents, who).await?;
+    let slot = external(agents, who).await?;
     let mut said = Said::default();
     if let Some(id) = line {
         let shown = match studio.channels.inbox_line(who, id).await {
-            Ok(shown) => Some(shown).filter(waits),
+            Ok(shown) => Some(shown).filter(|shown| waits(&slot, shown)),
             Err(err) if err.kind == ErrorKind::NotFound => None,
             Err(err) => return Err(err),
         };
@@ -98,10 +106,12 @@ pub async fn waiting(studio: &Studio, agents: &Agents, who: &Principal, line: Op
         let called = called(&line);
         return Ok(json!({ "line": line, "place": place, "called": called }));
     }
-    let (lines, unread) = studio.channels.inbox_of(who, false).await?;
+    let (lines, count) = studio.channels.inbox_of(who, false).await?;
     // Listed the latest first; read here the oldest first, so that a place comes where its oldest line does.
-    let lines: Vec<Shown> = lines.into_iter().rev().filter(waits).collect();
-    let more = unread as usize > lines.len();
+    let lines: Vec<Shown> = lines.into_iter().rev().filter(unread).collect();
+    // More is of the box, which keeps every kind: a kind not heard is not more that one reading left out.
+    let more = count as usize > lines.len();
+    let lines: Vec<Shown> = lines.into_iter().filter(|shown| waits(&slot, shown)).collect();
     let mut places: Vec<Place> = Vec::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     for shown in lines {
@@ -118,14 +128,14 @@ pub async fn waiting(studio: &Studio, agents: &Agents, who: &Principal, line: Op
     Ok(json!({ "places": places, "more": more }))
 }
 
-/// Refuses whoever is not an external agent asking with its own credential.
-async fn external(agents: &Agents, who: &Principal) -> Result<()> {
+/// The slot of the external agent asking with its own credential, as its row is now; anybody else is refused.
+async fn external(agents: &Agents, who: &Principal) -> Result<Slot> {
     let slot = match (&who.kind, &who.key) {
         (PrincipalKind::Agent, None) => agents.find(&who.id).await?,
         _ => None,
     };
-    if slot.is_some_and(|slot| slot.external()) {
-        return Ok(());
+    if let Some(slot) = slot.filter(Slot::external) {
+        return Ok(slot);
     }
     Err(Error::invalid(format!(
         "only an external agent is answered what waits for it, asking with its own credential: a person follows \

@@ -318,3 +318,52 @@ async fn a_mention_on_a_card_is_printed_once_to_a_connected_agent_and_across_a_r
     }
     let _ = std::fs::remove_dir_all(&home);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_waited_and_each_line_told_while_connected_are_only_the_kinds_its_slot_hears() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    rig.run(&["channel", "create", "general"]).await.ok();
+    rig.run(&["board", "add", "shop", "Hang", "the", "gate"]).await.ok();
+    rig.run(&["board", "add", "shop", "Oil", "the", "latch"]).await.ok();
+    let home = walls(&rig, "walls-hears-connect", &["--template", "helper"]).await;
+    named(&rig, "general", &["@walls", "before", "it", "connected"]).await;
+    give(&rig, "shop-1").await;
+    rig.run(&["agent", "hears", "walls", "given"]).await.ok();
+
+    // What waited is the card alone: what named it is in its box, and not delivered.
+    let mut walls = connect(&rig, &home, true);
+    let first = walls.next_json().await;
+    assert_eq!((&first["kind"], &first["about"]), (&"given".into(), &"shop-1".into()), "{first}");
+    walls.says("1 line waited").await;
+    // Live the same: what names it is not printed, and the next card given is.
+    named(&rig, "general", &["@walls", "while", "connected"]).await;
+    give(&rig, "shop-2").await;
+    let next = walls.next_json().await;
+    assert_eq!((&next["kind"], &next["about"]), (&"given".into(), &"shop-2".into()), "{next}");
+
+    // Hearing every kind again holds from the next line told, which is printed alone; what waited unread of the
+    // kinds it now hears is printed at the next connect, the oldest first.
+    rig.run(&["agent", "hears", "walls", "every"]).await.ok();
+    rig.run(&["post", "general", "@walls", "after", "it", "heard", "again"]).await.ok();
+    assert_eq!(walls.next_json().await["words"], "@walls after it heard again");
+    walls.child.kill().await.unwrap();
+    let mut again = connect(&rig, &home, true);
+    let mut said = Vec::new();
+    for _ in 0..5 {
+        said.push(again.next_json().await["words"].as_str().unwrap_or_default().to_string());
+    }
+    assert_eq!(
+        said,
+        [
+            "@walls before it connected",
+            "@walls while connected",
+            "@walls after it heard again",
+            "Ada gave you shop-1",
+            "Ada gave you shop-2"
+        ],
+        "{said:?}"
+    );
+    ended(again).await;
+    let _ = std::fs::remove_dir_all(&home);
+}

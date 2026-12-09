@@ -327,3 +327,40 @@ async fn a_line_asked_for_alone_answers_nothing_where_it_is_read_not_heard_or_no
     assert_eq!(alone(&rig, &walls, &theirs).await, json!({ "line": null }));
     assert_eq!(alone(&rig, &walls, "inb_nonesuch").await, json!({ "line": null }));
 }
+
+#[tokio::test]
+async fn what_waits_is_only_the_kinds_its_slot_hears_whole_and_alone() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let walls = joined(&rig, "walls", HOLDS).await;
+    let general = channel(&rig, json!({ "name": "general" })).await;
+    let gate = named(&rig, &general, "@walls hang the gate", "agent:walls").await;
+    let card = given(&rig, "Oil the latch", "walls").await;
+    let found = waiting(&rig, &walls).await;
+    let gate_line = line_about(&found, &gate)["id"].as_str().unwrap().to_string();
+
+    // Told to hear cards given alone, what names it is neither listed nor answered alone, and is no more that one
+    // reading left out; the box keeps it.
+    let hear = |hears: Value| {
+        rig.call(Method::PATCH, "/api/agents/walls", Some(&rig.token), Some(json!({ "hears": hears })))
+    };
+    let (status, set) = hear(json!(["given"])).await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    let found = waiting(&rig, &walls).await;
+    assert_eq!(places(&found), [(format!("{card} · Oil the latch"), vec![card.clone()])], "{found}");
+    assert_eq!(found["more"], false, "{found}");
+    assert_eq!(alone(&rig, &walls, &gate_line).await, json!({ "line": null }));
+    let (_, boxed) = rig.call(Method::GET, "/api/inbox", Some(&walls), None).await;
+    assert_eq!(boxed["lines"].as_array().unwrap().len(), 2, "{boxed}");
+
+    // Hearing every kind again, it waits again, as it was.
+    let (status, set) = hear(json!([])).await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    let found = waiting(&rig, &walls).await;
+    assert_eq!(
+        places(&found),
+        [("#general".to_string(), vec![gate.clone()]), (format!("{card} · Oil the latch"), vec![card])],
+        "{found}"
+    );
+    assert_eq!(alone(&rig, &walls, &gate_line).await["line"]["about"], json!(gate));
+}
