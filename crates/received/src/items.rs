@@ -167,7 +167,8 @@ impl Sink for Builder<'_> {
                 "kind": kind_of(span.kind),
                 "status": status_of(span.status_code),
                 "start": span.start / 1_000_000,
-                "ms": span.end.saturating_sub(span.start) as f64 / 1_000_000.0,
+                // To the microsecond, rounded: what a person reads of milliseconds (card 1183, `24.440453` was shown).
+                "ms": (span.end.saturating_sub(span.start) as f64 / 1_000.0).round() / 1_000.0,
                 "error": error,
                 "route": me.short(&route, &mut was_cut),
             });
