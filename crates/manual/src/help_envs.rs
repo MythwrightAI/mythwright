@@ -61,7 +61,10 @@ or it is refused naming them; a project with none runs as it always did.
 What a decision starts is under its parent's, and an instance runs under the
 one it was applied under for its life: applied again saying another, it is
 refused. Its programs are told `FACTORY_ENVIRONMENT`, and `{{ secret: stripe }}` is the environment's `stripe` where it lists one
-and the factory's otherwise. What an agent applies reads, and is handed,
+and the factory's otherwise. They start from a clean environment, with
+nothing of the one the factory was started in but where things are and how
+text is written: a token kept in that shell reaches none of them, and what
+one needs is given to it here, as a variable or a secret. What an agent applies reads, and is handed,
 only what is marked for agents. An environment is not taken away while
 anything runs under it.
 

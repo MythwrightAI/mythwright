@@ -397,6 +397,14 @@ What runs under an environment is told it:
 
 - Every program a decision starts gets `FACTORY_ENVIRONMENT`, the
   environment's name.
+- And nothing of the environment the factory itself was started in:
+  a command, a service, its health check, a pipeline's command and a
+  builder's start from a clean one (where things are, how text is
+  written, how the network is reached), are told what the application
+  tells every program (`FACTORY_URL`, `FACTORY_CLI`, `FACTORY_PROFILE`),
+  and then exactly what the decision and its environment hand them. A
+  token kept in the shell that started the factory reaches none of them;
+  what a program needs is given to it as a variable or a secret here.
 - `{ secret: "stripe" }` in a decision's `env` is the environment's `stripe` if it lists one,
   and the factory's otherwise. A secret name containing `/` is refused,
   so nothing can name another project's secret. What a program prints of

@@ -282,7 +282,13 @@ the test program in `crates/hosting/standin`.
   through `group::stop`. One started for somebody is walled unless it is
   the owner's (`hosting::fenced`, asked by `Hosting::fence`): something
   new that runs a command for a step asks it, as `shell` and
-  `service.start` do. Told nothing of who the owner is, hosting walls
+  `service.start` do. It starts from a clean environment, never the
+  daemon's (`proc::clean`, or a wall's), and is listed with whom it is
+  for in the hosting suite's `spawned.rs`. A test that needs something in
+  the daemon's own environment to be missing from what it starts cannot
+  set it in its process (`set_var` is `unsafe`): the API suite's
+  `cleanstart.rs` starts the suite's program again with it planted. Told
+  nothing of who the owner is, hosting walls
   everybody but the factory itself, so the hosting and gateway suites'
   rigs hold no walls (`Walls::Open`); the API suite's `fenced.rs` holds
   the system's, and skips where it holds none.
@@ -324,7 +330,7 @@ the test program in `crates/hosting/standin`.
 - What is Windows-only is kept thin over functions of plain values that
   run on Linux: `group::Known`, `hosting::named::file` (program names with
   `PATHEXT` endings; start programs by name through `named::program`),
-  `hosting::cleared_env`, `hosting::script::line`.
+  `hosting::cleared_env`, `hosting::clean_env`, `hosting::script::line`.
 - Windows reports writes to a file kept open only once, then on close.
   Anything that follows a running program's output calls
   `Changes::or_looking()`, which on Windows also looks four times a

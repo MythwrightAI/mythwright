@@ -28,6 +28,13 @@ const HOMES: &[(&str, &str)] = &[
     ("GOPATH", "go"),
 ];
 
+/// The variables that say where each toolchain is: told to a program
+/// behind a wall where they were said to the daemon, and kept by one
+/// started with none ([`crate::proc::clean_env`]).
+pub fn variables() -> impl Iterator<Item = &'static str> {
+    HOMES.iter().map(|(variable, _)| *variable)
+}
+
 /// Programs on the path whose folder is a toolchain's own, installed
 /// together (`<prefix>/bin/node` beside `<prefix>/lib`): the folder that
 /// holds the folder each is found in.
