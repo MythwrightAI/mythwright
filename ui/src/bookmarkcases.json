@@ -11,6 +11,23 @@
     { "says": "a link to a page of the factory is a page's block, no bookmark", "body": "[Roadmap](topic:@-topics-2)\n", "marks": [] },
     { "says": "a link to a mail address is a link", "body": "[Write](mailto:ada@example.com)\n", "marks": [] },
     { "says": "an empty title is no summary", "body": "[The article](https://example.com/a \"\")\n", "marks": [["https://example.com/a", "The article", null]] },
-    { "says": "a title not quoted is no link", "body": "[The article](https://example.com/a title)\n", "marks": [] }
+    { "says": "a title not quoted is no link", "body": "[The article](https://example.com/a title)\n", "marks": [] },
+    { "says": "a mention alone on its line is no bookmark", "body": "@[Queues](https://example.com/q)\n", "marks": [] },
+    { "says": "an embed is no bookmark", "body": "```embed\nhttps://example.com/q\n```\n", "marks": [] }
+  ],
+  "mentions": [
+    { "says": "a mention among words", "body": "Also @[Queues](https://example.com/q) and more.\n", "marks": [["https://example.com/q", "Queues"]] },
+    { "says": "a mention alone on its line, and two on one", "body": "@[A](http://a.example/1)\n\n@[B](https://b.example/2), @[C](https://c.example/3)\n", "marks": [["http://a.example/1", "A"], ["https://b.example/2", "B"], ["https://c.example/3", "C"]] },
+    { "says": "a link with no @ is a link", "body": "[Queues](https://example.com/q)\n", "marks": [] },
+    { "says": "a mention in a span of code is its words", "body": "Write `@[Queues](https://example.com/q)` so.\n", "marks": [] },
+    { "says": "a mention in a fenced block is its words", "body": "```\n@[Queues](https://example.com/q)\n```\n", "marks": [] },
+    { "says": "a mention of a page of the factory or a mail address is no mention", "body": "@[Roadmap](topic:@-topics-2) @[Write](mailto:ada@example.com)\n", "marks": [] },
+    { "says": "an address with a space is no mention", "body": "@[Queues](https://example.com/q \"title\")\n", "marks": [] }
+  ],
+  "embeds": [
+    { "says": "a block of the language embed whose line is an address", "body": "Before.\n\n```embed\nhttps://example.com/framed\n```\n\nAfter.\n", "urls": ["https://example.com/framed"] },
+    { "says": "blank lines round the address are nothing", "body": "~~~embed\n\n  http://example.net/a  \n~~~\n", "urls": ["http://example.net/a"] },
+    { "says": "a block of another language is code", "body": "```text\nhttps://example.com/framed\n```\n", "urls": [] },
+    { "says": "a block of the language embed with words in it is nothing", "body": "```embed\nnot an address\n```\n", "urls": [] }
   ]
 }

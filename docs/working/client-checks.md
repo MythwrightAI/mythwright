@@ -850,6 +850,15 @@ part of itself; that one is not run alone.
   press, and Alt+Shift+Enter, opening a browser tab and Alt+Enter the drawer; the site asked nothing as the note is
   viewed; at 1280 and 390 across (`linkbeside-1-cards-*.png`, `linkbeside-2-menu-*.png`, `linkbeside-3-article-*.png`,
   `linkbeside-4-framed-*.png`).
+- `pasteas.mjs` (card 1217): an address from a site on the loopback pasted on an empty line of a daily note (a library's
+  document a person writes): a menu at the caret headed Paste as, Mention, Bookmark, Embed and URL in that order, the site
+  asked nothing as it is shown; Escape leaving the address plain; Bookmark by the arrow and Enter fetching the page once
+  and drawing its card with its headline and picture; Mention by the pointer a chip of the site's icon and the headline,
+  writing going on after it; Embed the page itself in the factory's sandboxed frame where it lets itself be framed, and
+  where it refuses the menu saying so with Bookmark offered instead; a page not there a plain card saying why where it is
+  pointed at; a plain address line turned into a bookmark from its block's menu (Ctrl and /, Turn link into); `/bookmark`
+  asking for an address; the file holding each in its Markdown, and viewing the note again asking the factory nothing,
+  each page asked once; at 1280 and 390 across (`pasteas-1-offer-*.png` to `pasteas-7-asked-1280.png`).
 - `linkpanel.mjs` (card 1137): a link opened beside its note, the row it is over it, scrolling as one: a row of Lifeos's
   Articles of a dozen properties, Open in browser at the drawer's head, the properties and then the framed page; the
   drawer taller than it shows; the frame as tall as the drawer shows, and scrolled to the end filling it to within a

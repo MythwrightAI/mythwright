@@ -13,6 +13,11 @@
 //! Its words are what it is called until the page is fetched; its link's title, where it has one, is the summary
 //! somebody wrote for it, which stands over the page's own. A link inside a sentence, a list, a quote or a fenced block
 //! is a link.
+//!
+//! **A mention** of a page outside (card 1217) is a chip among a paragraph's words of the page's site and headline,
+//! written `@[What it is called](https://example.com/article)`; **an embed** is the page itself in a frame, where it lets
+//! itself be framed, written as a block of code of the language `embed` whose line is the address. Each is fetched as a
+//! bookmark is ([`fetched`]), and the client reads them the same way (`mentions` and `embeds` in `bookmarkcases.json`).
 
 /// One bookmark: the address, the words of the link, and the summary its title says, where it says one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -309,4 +314,125 @@ pub fn key_of(url: &str) -> String {
         hash = hash.wrapping_mul(0x0000_0000_0100_0000_0000_0000_0000_013b);
     }
     format!("{hash:032x}")
+}
+
+/// One mention of a page outside among a page's words: its address and its words, which it is called by until the page
+/// is fetched.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mention {
+    pub url: String,
+    pub words: String,
+}
+
+/// The mentions of `body`, in the order they stand: `@[words](url)` outside a fenced block and a span of code.
+pub fn mentions(body: &str) -> Vec<Mention> {
+    let mut found = Vec::new();
+    let mut fence: Option<(char, usize)> = None;
+    for line in body.lines() {
+        let opens = fence_of(line.trim_start());
+        if let Some((mark, long)) = fence {
+            if opens.is_some_and(|(one, length)| one == mark && length >= long) {
+                fence = None;
+            }
+            continue;
+        }
+        if opens.is_some() {
+            fence = opens;
+            continue;
+        }
+        let mut rest = line;
+        let mut ticks = 0;
+        while let Some(at) = rest.find(['`', '@']) {
+            let from = &rest[at..];
+            if let Some(after) = from.strip_prefix('`') {
+                ticks += 1;
+                rest = after;
+                continue;
+            }
+            match (ticks % 2 == 0).then(|| mentioned(from)).flatten() {
+                Some((mention, length)) => {
+                    found.push(mention);
+                    rest = &from[length..];
+                }
+                None => rest = &from[1..],
+            }
+        }
+    }
+    found
+}
+
+/// The mention `text` begins with, and how long it is.
+fn mentioned(text: &str) -> Option<(Mention, usize)> {
+    let inside = text.strip_prefix("@[")?;
+    let close = inside.find("](")?;
+    let words = &inside[..close];
+    if words.trim().is_empty() || words.contains(['[', ']', '\n']) {
+        return None;
+    }
+    let after = &inside[close + 2..];
+    let end = after.find(')')?;
+    let url = &after[..end];
+    let outside = url.starts_with("https://") || url.starts_with("http://");
+    if !outside
+        || url.contains(|one: char| one.is_whitespace() || "(\"<>".contains(one))
+        || crate::sites::linked(url).is_empty()
+    {
+        return None;
+    }
+    let mention = Mention { url: url.to_string(), words: words.to_string() };
+    Some((mention, 2 + close + 2 + end + 1))
+}
+
+/// The address of each embed of `body`, in the order they stand: a fenced block of the language `embed` whose first
+/// line that says anything is an address outside, and nothing else.
+pub fn embeds(body: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut fence: Option<(char, usize, bool)> = None;
+    let mut first: Option<String> = None;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        let opens = fence_of(trimmed);
+        if let Some((mark, long, embed)) = fence {
+            if opens.is_some_and(|(one, length)| one == mark && length >= long)
+                && trimmed.trim_start_matches(mark).trim().is_empty()
+            {
+                if let Some(url) = first.take().filter(|_| embed) {
+                    found.push(url);
+                }
+                fence = None;
+            } else if embed && first.is_none() && !trimmed.trim().is_empty() {
+                let said = trimmed.trim();
+                let outside = said.starts_with("https://") || said.starts_with("http://");
+                first = Some(
+                    if outside
+                        && !said.contains(char::is_whitespace)
+                        && !crate::sites::linked(said).is_empty()
+                    {
+                        said.to_string()
+                    } else {
+                        String::new()
+                    },
+                );
+            }
+            continue;
+        }
+        if let Some((mark, long)) = opens {
+            let language = trimmed.trim_start_matches(mark).split_whitespace().next().unwrap_or_default();
+            fence = Some((mark, long, language == "embed"));
+            first = None;
+        }
+    }
+    found.retain(|url| !url.is_empty());
+    found
+}
+
+/// Every address of `body` the factory fetches what it says of itself for, once each, in the order they first stand:
+/// its bookmarks, its mentions and its embeds.
+pub fn fetched(body: &str) -> Vec<String> {
+    let mut all: Vec<String> = held(body).into_iter().map(|one| one.url).collect();
+    all.extend(mentions(body).into_iter().map(|one| one.url));
+    all.extend(embeds(body));
+    let mut seen = std::collections::HashSet::new();
+    all.retain(|url| seen.insert(url.clone()));
+    all
 }

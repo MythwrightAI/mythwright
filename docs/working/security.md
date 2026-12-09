@@ -1269,6 +1269,16 @@ session. So whoever could have a command run could be the owner.
   framed from (`no-referrer`). Asking the site for it is the reader's
   browser, as a tab of it would be: the factory fetches nothing as a page
   is viewed.
+- An address pasted into a page and chosen as a bookmark, a mention or
+  an embed (card 1217) has its page fetched as it is chosen
+  (`POST /api/bookmarks`, `paging::bookmarked`), by whoever may write the
+  page (`records:write` and the page's table's `may_change`), never by a
+  reader: writing the address would have it fetched all the same. It is
+  the same fetch as a bookmark written (`fetched::Fetcher`: once a key,
+  however many ask at once, behind the setting, said to whoever may read
+  the page), and nothing is fetched as the menu is shown or the page is
+  viewed. An embed is the factory's framing page above, in a frame of
+  the page, only where the page let itself be framed.
 - The row a link of a page is (card 1048, `GET /api/pages/{id}/rowed`,
   `topics::rowlinked`) is asked only of an address the page says, by
   whoever may read the page, and answered only with rows of tables of the
