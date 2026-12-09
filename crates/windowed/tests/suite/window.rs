@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
-use windowed::window::figures::{Counting, figure, ordered_bands};
+use windowed::window::figures::{Counting, figure, follows, ordered_bands, ordered_bands_by};
 use windowed::window::read::{From, window};
 use windowed::window::{
     Asked, Column, Key, Order, SMALL, Sort, Way, cursor, held, holds, key, mark, place_of, plan, shows,
@@ -256,6 +256,45 @@ fn what_is_counted_of_a_view_is_of_the_rows_it_shows_and_its_bands_come_in_the_o
     let (bands, _) = ordered_bands(&named, &counts);
     let keys: Vec<&str> = bands.iter().map(|(key, _)| key.as_str()).collect();
     assert_eq!(keys, ["shop-sprints-9", "shop-sprints-10", ""]);
+}
+
+#[test]
+fn a_texts_bands_in_a_sorted_view_come_where_their_first_rows_stand_and_by_their_words_where_it_is_not_sorted()
+ {
+    let columns = vec![Column::new("trace", "text", &[]), Column::new("start", "number", &[])];
+    let row = |trace: &str, start: i64| -> Map<String, Value> {
+        let mut data = Map::new();
+        if !trace.is_empty() {
+            data.insert("trace".into(), json!(trace));
+        }
+        data.insert("start".into(), json!(start));
+        data
+    };
+    // `bb` has the newest span, then `cc`, then `aa`; read by number, as a counting reads them.
+    let rows = [row("aa", 10), row("bb", 35), row("cc", 20), row("bb", 30), row("", 40), row("aa", 12)];
+    let newest = Order::of(&columns, Some(&Sort { field: "start".into(), down: true })).unwrap();
+    let mut counting = Counting::default();
+    for (number, data) in rows.iter().enumerate() {
+        counting.take_at(&[], Some(&columns[0]), &[], data, Some((&newest, number as i64 + 1)));
+    }
+    let keys = |bands: Vec<(String, u64)>| {
+        bands.into_iter().map(|(key, count)| format!("{key}{count}")).collect::<Vec<_>>()
+    };
+    let (bands, _) = ordered_bands_by(&columns[0], &counting.bands, Some((&newest, &counting.firsts)));
+    assert_eq!(keys(bands), ["bb2", "cc1", "aa2", "1"], "the newest first, the band of none last");
+    let oldest = Order::of(&columns, Some(&Sort { field: "start".into(), down: false })).unwrap();
+    let mut counting = Counting::default();
+    for (number, data) in rows.iter().enumerate() {
+        counting.take_at(&[], Some(&columns[0]), &[], data, Some((&oldest, number as i64 + 1)));
+    }
+    let (bands, _) = ordered_bands_by(&columns[0], &counting.bands, Some((&oldest, &counting.firsts)));
+    assert_eq!(keys(bands), ["aa2", "cc1", "bb2", "1"], "the oldest first");
+    // Not sorted, or not a text, by what they say, as before.
+    let unsorted = Order::of(&columns, None).unwrap();
+    assert!(!follows(&columns[0], &unsorted) && follows(&columns[0], &newest));
+    assert!(!follows(&Column::new("stage", "choice", &["b", "a"]), &newest));
+    let (bands, _) = ordered_bands(&columns[0], &counting.bands);
+    assert_eq!(keys(bands), ["aa2", "bb2", "cc1", "1"]);
 }
 
 #[test]

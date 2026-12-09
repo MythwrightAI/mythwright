@@ -11,6 +11,7 @@ import type { ServiceKeyMade, Telemetry } from '../telemetry.ts';
 import { makeServiceKey, readTelemetry, withdrawServiceKey } from '../telemetrycalls.ts';
 import { Field } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { BrokenLines } from './broken.tsx';
 import { onClipboard } from './codeblock.tsx';
 
 /** The project's service keys: listed, made with the key shown once, and withdrawn alone, asked first. */
@@ -63,7 +64,9 @@ export function ServiceKeysPart({ project, said, onSaid }: { project: string; sa
           </Field>
           <Field label="Give its exporter these">
             <p class="telemetry-row">
-              <code class="telemetry-lines telemetry-service-lines">{lines.join('\n')}</code>
+              <code class="telemetry-lines telemetry-service-lines telemetry-broken">
+                <BrokenLines lines={lines} loose={made.token} />
+              </code>
               <button type="button" class="ghost telemetry-copy-service-lines" onClick={() => copy(lines.join('\n'), 'lines')}>
                 {copied === 'lines' ? 'Copied' : 'Copy'}
               </button>

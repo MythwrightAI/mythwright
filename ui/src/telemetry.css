@@ -7,12 +7,20 @@
 .telemetry-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 :is(.telemetry-said, .pipeline-telemetry) code { max-width: 100%; padding: 2px 6px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
 .telemetry-token, .telemetry-lines { display: block; flex: 1 1 260px; padding: 6px 8px !important; white-space: pre-wrap; }
+/* An address and an exporter's lines break only between their parts (card 1194: `views/broken.tsx`), never inside a word
+   as `anywhere` broke them; a part wider than its box scrolls within it. A key is no word: it breaks anywhere, seen whole. */
+:is(.telemetry-said, .pipeline-telemetry) code.telemetry-broken { overflow-wrap: normal; word-break: normal; overflow-x: auto; }
+.telemetry-addresses code.telemetry-broken { display: inline-block; vertical-align: top; }
+.telemetry-word { white-space: nowrap; }
+.telemetry-loose { overflow-wrap: anywhere; }
 .telemetry-addresses { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .telemetry-tables { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+/* Its switch, labelled, at the head of the section (card 1196), as a layout's options stand. */
+.telemetry-switch { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; cursor: pointer; }
 .telemetry-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .telemetry-sure p { flex: 1 1 100%; }
 .telemetry-setting input, .telemetry-setting select { max-width: 220px; }
-.telemetry-withdraw, .telemetry-on, .telemetry-done, .telemetry-settings-open, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
+.telemetry-done, .telemetry-settings-open, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
 .telemetry-service-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .telemetry-service { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .telemetry-service-new, .telemetry-service-done { align-self: flex-start; }

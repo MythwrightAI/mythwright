@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addresses, captureRefused, dayStart, exporterLines, levelOf, refused, serviceLines, serviceRefused } from './telemetry.ts';
+import { addresses, breakParts, captureRefused, dayStart, exporterLines, levelOf, refused, serviceLines, serviceRefused } from './telemetry.ts';
 
 test('an application sends each signal to its own address under the project, at the factory as the page reached it', () => {
   assert.deepEqual(addresses('http://127.0.0.1:7700', '/api/otlp/shop'), [
@@ -64,4 +64,13 @@ test('a day picked for a window of captures is its start in UTC, and none where 
   assert.equal(dayStart('2026-12-07'), Date.UTC(2026, 11, 7));
   assert.equal(dayStart(''), undefined);
   assert.equal(dayStart('not a day'), undefined);
+});
+
+test('an address breaks only after a run of slashes, and a line of an exporter after each = and a space written %20, never inside a word', () => {
+  assert.deepEqual(breakParts('http://127.0.0.1:7700/api/otlp/my-shop/v1/traces'), ['http://', '127.0.0.1:7700/', 'api/', 'otlp/', 'my-shop/', 'v1/', 'traces']);
+  assert.deepEqual(breakParts('OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20mw_abc'), ['OTEL_EXPORTER_OTLP_HEADERS=', 'Authorization=', 'Bearer%20', 'mw_abc']);
+  assert.deepEqual(breakParts('OTEL_EXPORTER_OTLP_ENDPOINT=https://f.example/api/otlp/shop'), ['OTEL_EXPORTER_OTLP_ENDPOINT=', 'https://', 'f.example/', 'api/', 'otlp/', 'shop']);
+  assert.deepEqual(breakParts('mw_9f8e7d6c5b4a'), ['mw_9f8e7d6c5b4a'], 'a key is one part');
+  assert.deepEqual(breakParts('a/'), ['a/']);
+  assert.deepEqual(breakParts(''), []);
 });
