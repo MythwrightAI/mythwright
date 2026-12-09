@@ -57,25 +57,19 @@ and are as true for a person. In short:
   gates that run the tests look at what is running before and after and
   fail for what was left, naming it; a check of the client says of its
   daemon that it ends with the check (`ui/scripts/ends.mjs`).
-- Every event is described where it is emitted, and what a blueprint can
-  depend on is written down in `contract/` and held to.
-- Blueprints that ship run no shell script, work nothing out for
-  themselves (what is decided is a building block in Rust, tested as a
-  function with a table of cases, which they ask), and are laid out by
-  the formatter. The gate `plain` lets nothing through: its list of
-  what was still to be made plain is empty and stays so.
-- A blueprint that ships only gets shorter: each is held to the lines it
-  has (`contract/lines.txt`; `WRITE_LINES=1 cargo test -p api the_lines`
-  when one got shorter or is new, `GROW_LINES="why" …` where one has to
-  be longer, which keeps the reason).
-- A blueprint that keeps a list of what it has in hand changes it an
-  entry at a time, with `keep` and `drop`, never with `set` and a list it
-  worked out.
-- A blueprint that ships says its `version:`, and a version is one
-  meaning. Change what one means and run `WRITE_VERSIONS=1 cargo test -p
-  api the_versions`: it gives the text its next number and writes its
-  line in `contract/versions.txt`, and the two are committed together.
-  Laying a text out, or a comment, is no change.
+- Every event is described where it is emitted. What the program
+  promises is written down in `contract/` and held to: the steps its
+  databases are made by, the pages it writes of itself, and each version
+  of a package's blueprint (`texts.txt`).
+- Blueprints that ship run no shell script and work nothing out for
+  themselves: what is decided is a building block in Rust, tested as a
+  function with a table of cases, which they ask. They are Rust in the
+  `behaviours` crate for the core everyone uses, and JavaScript under
+  `behaviours/std/` (listed in `behaviours::SCRIPTS`) for the rest.
+- A change of what a running blueprint does is a new version beside the
+  old one, never the old one changed, and it is raced against the one
+  before on the same work before it is the default
+  ([docs/working/behaviours.md](docs/working/behaviours.md)).
 - The steps a database's tables are made by only grow at the end: a
   step that is there stays where it is, word for word, and a new one is
   added after the last, since a database that has run a list's first
@@ -84,23 +78,11 @@ and are as true for a person. In short:
   when a step was added last or a list is new, `BREAK_STEPS="why" …`
   where a step has to be changed where it stands, which keeps the
   reason and is built into the program).
-- Nothing is taken out of the blueprint language, but for the words the
-  notes named before the preview as ones that may go
-  ([docs/blueprints.md](docs/blueprints.md), *Words that may be taken out
-  after the preview*).
 - Files stay under 1000 lines and crates under 15000. A crate let past
   that for a while is said with its reason where the gate is (`ROOM` in
-  `xtask/src/gates.rs`), and is owed a split. None is now. What the
-  runner keeps on disk became a crate of its own (`runs`), comparisons
-  one after it (`comparisons`), the actions it brought itself a third
-  (`blocks`), and where its texts are found and what it keeps of them
-  a fourth, below it (`texts`), and what it keeps of the factory's
-  variables (its profile's) a fifth, beside that (`environments`). What a fleet's blueprints ask
-  that uses no agent came out of `agents` (`deciding`), which is under
-  its ceiling.
-  Who is who came out of `studio` (`people`), and where people and
-  agents talk (`talk`), and later what groups projects and channels
-  (`workspaces`) and the search index (`search`).
+  `xtask/src/gates.rs`), and is owed a split. None is now: a crate that
+  reaches its ceiling is split, and the crate it left offers what moved
+  under the names it had ([docs/working/crates.md](docs/working/crates.md)).
 - `docs/status.md` names the test that holds each claim, and says what
   is not held yet; the README says it in short. Change them with what
   they describe.
@@ -109,39 +91,19 @@ and are as true for a person. In short:
 
 ## How it is put together
 
-| Crate | What it is |
+The Rust workspace is sixty crates under `crates/`, in layers that
+dependencies only go down. [AGENTS.md](AGENTS.md) lists them in order,
+a line each, and [docs/working/crates.md](docs/working/crates.md) says
+what each holds and where something new goes. Beside them:
+
+| Where | What it is |
 |---|---|
-| `brand` | The product's name, from `brand.toml`. |
-| `link` | What a link between two installations is made of: the installation's secret and the keys made from it, the handshake and sealed frames. On nothing else here. |
-| `blueprint` | The blueprint language: reader, checker, formatter, graph. Pure; no I/O. |
-| `kernel` | The few types everything shares: events, principals, clock, errors. |
-| `journal` | The factory's SQLite file and one for each project that has a journal of its own: events, measurements, key-value state, logs. |
-| `runs` | What the runner keeps on disk: instances, runs, steps and the places of handlers, each written with what is said of it. No engine. |
-| `people` | Who is who: accounts and sessions, invitations to register, the credentials of keys, agents and devices. On the journal alone; `studio` opens it and offers it under the names it always gave. |
-| `texts` | Which text something running goes on with: where texts are found (a project's own, the shared ones, the ones that ship), what a text reaches, what a tree is held to, what was vouched for and how a changed one is come by, kept in each conductor's own journal by one keeper. No engine and no registry; `runner` offers it under the names it always had, and answers the two things it asks back. |
-| `environments` | What a blueprint reads of where it runs that somebody said: the variables of the factory's profile (`profile.vars`), kept in the factory's journal and held for every conductor, with what a change of them comes to. `runner` offers it under the names it always had (`runner::profile`, `Engine::variables`, `Engine::set_variables`) and says what changed itself. A project's environments (named sets of variables and secrets, one of which an instance of the project is applied under) are to be kept here beside them. |
-| `runner` | Runs blueprints: durable instances, runs, steps, hooks, triggers, and how a running one takes a new text. |
-| `blocks` | The three actions the runner used to bring itself: `pool.turn`, `text.put`, `profile.set`. Each asks the conductor what anybody may; what each works out is `kernel::pool`, `blueprint::parts` and the conductor's own variables. |
-| `talk` | Where people and agents talk: channels, who is in each, what was said and what is attached to it, the factory's own bot and what it does when it is spoken to (by asking the daemon's routes, which it is handed, as whoever spoke), and what a blueprint can do in a channel. On the conductor; `studio` opens it, offers it under the names it always gave and adds its actions where they always were. |
-| `workspaces` | What gathers the projects, and the channels, that belong together: a name and what is in it, and nothing else. On `talk`, knowing of the projects only their table; `studio` opens it, hands its projects what it writes with a project's row, and offers it under the names it always gave. |
-| `search` | The index of everything a project knows (files, blueprints, what was said, cards), in a database of its own, kept current from events. On `talk`; what it reads of files and cards it asks back of `studio` as plain values, which offers it under the names it always gave. |
-| `comparisons` | One blueprint started several ways, side by side: the ways and their shares, what a way reads instead, what came of each thing counted. The conductor asks it; it knows no more of the work than the conductor does. |
-| `hosting` | Processes, long-lived services, health checks, the weighted router. |
-| `studio` | Projects, collections of records, the board, libraries of documents; and who is who (`people`), where they talk (`talk`), what groups projects and channels (`workspaces`) and search (`search`), under the names each had here. |
-| `deciding` | What a fleet's blueprints ask so as to work nothing out themselves: what a turn, a round, a review and a list of things done come to. Functions of plain values, each with its table of cases and the action that asks it. No agent; `agents` offers each under the name it always had. |
-| `trash` | The Trash for whoever reads it: what was deleted that they could read, given back and deleted for good by whoever could have deleted it, emptied after the days the owner says, and what a stop left half done with a file finished as a daemon starts. The writes that move a thing in and out are `studio::trash`, each one write with what is said of it. |
-| `agents` | Slots, turns, the one adapter that runs any agent from its package, the sign-ins the factory holds for their programs, and the blueprints packages bring. |
-| `gateway` | Other devices: a member links out to its hub; the hub runs steps on it. |
-| `folders` | A factory's data folder worked on as files: who has it, what it is called, the factories beside it on the device, a copy of it and a factory started from one, a project moved to a journal of its own, the database written out again. Serves nothing; `api` asks it and offers each part under the name it always had. |
-| `setup` | What a project and an agent are set up with as somebody asks: what a new project starts with, an agent added by hand (applying `std/agent`), an example put among a project's own blueprints. Each applied or written as whoever asked; serves nothing, and `api` offers each under the name it always had. |
-| `served` | What the daemon serves beside the routes of its API, and what every request is held to first: the client's files, the names it answers to, what is sent past a route's limit, a library's pages, mockups, and the store program. Handed what it needs of the node; `api` offers each under the name it always had. |
-| `api` | The daemon: HTTP API, event stream, everything assembled into one node. |
-| `cli` | The command, which is also the daemon. |
-| `desktop` | A window onto the client. Built only on request (`-p desktop`). |
-| `xtask` | The repository's own tooling: the gates, installing, packaging. Standard library only. |
+| `desktop/` | A window onto the client. Built only on request (`-p desktop`). |
+| `xtask/` | The repository's own tooling: the gates, installing, packaging. Standard library only. |
 | `ui/` | The client: TypeScript, Preact, CodeMirror. |
-| `blueprints/std/` | The blueprints that ship. |
+| `behaviours/std/` | The blueprints that ship as JavaScript, and the words they ask agents in (`prompts/`). |
 | `extensions/` | Packages for what the application does not know by name. |
+| `examples/` | Examples to read and load, among them the blueprints `mw example add` brings. |
 
 [docs/architecture.md](docs/architecture.md) has the decisions behind this,
 and [docs/roadmap.md](docs/roadmap.md) what is intended and not built. Read
@@ -150,9 +112,11 @@ both before proposing new structure.
 ## Working beside a factory you use
 
 A daemon run from this checkout (`cargo run -p cli -- up`, or the program in
-`target/`) reads the client, the standard blueprints and the packages from
-the checkout as they are, so changing them never rebuilds Rust and never
-restarts that daemon. An installed copy, or a package, reads none of it.
+`target/`) reads the client and the packages from the checkout as they
+are, so changing them never rebuilds Rust and never restarts that daemon.
+The blueprints that ship are built into the program, so a change to one
+is a build and a restart. An installed copy, or a package, reads none of
+the checkout.
 
 So run a second factory from the checkout, with a profile of its own,
 which gives it its own data and its own address:
@@ -235,9 +199,9 @@ holds is said in `BUILT_IN` in `xtask/src/notices.rs`.
 
 ## Proposing a change
 
-- Say what it is for before how it is done. For anything that adds to the
-  blueprint language, or to what a blueprint can depend on, open an issue
-  first: those are kept few on purpose.
+- Say what it is for before how it is done. For anything that adds to
+  what a blueprint can depend on (an action, an event, what it is shown),
+  open an issue first: those are kept few on purpose.
 - A change comes with the test that says what is now true, and passes
   `cargo xtask check`.
 - A change to where anything is kept (which journal, which file, which
@@ -253,21 +217,21 @@ holds is said in `BUILT_IN` in `xtask/src/notices.rs`.
   own. A test of a project's own journal asks first (`one_journal` in
   its suite's `main.rs`) and is not played the first way, saying so.
 - New capability is usually a new action, and new behaviour is usually a
-  blueprint under `blueprints/std/` that says what exists, what is heard,
-  who may and when. What it has done step by step is an action.
-- An action's `summary` is read by people who do not write blueprints:
-  it is what a step that says nothing of itself is said by where a
-  blueprint is said in plain words (`mw explain`, the Summary of its
-  page). Write it as a sentence, in the imperative, whose first full
-  stop ends what the action does. An action that makes something that
+  blueprint (in the `behaviours` crate, or under `behaviours/std/` in
+  JavaScript) that says what exists, what is heard, who may and when.
+  What it has done step by step is an action.
+- An action's `summary` is read by people who do not write blueprints
+  (`mw actions`, the table of actions in `docs/blueprints.md`). Write it
+  as a sentence, in the imperative, whose first full stop ends what the
+  action does. An action that makes something that
   is there after the run says so (`.making("a table", "name")`), and one
   that runs a command says which of its arguments is the command
   (`.runs("cmd")`): nothing lists actions by name to work either out.
   And an argument that is a mapping with words of its own (a table's
   `fields`, a health check) says what is written inside it
   (`.within("health", ROWS)`: rows of where, what kind and a sentence,
-  as `blueprint::inside` says them), in place of a long sentence that
-  lists its keys: the editor, `mw actions`, the schema and the table in
+  as `behaviour::inside` says them), in place of a long sentence that
+  lists its keys: `mw actions`, the schema and the table in
   `docs/blueprints.md` are made from the rows, and a test holds them to
   the code that reads the words.
 - A security problem is not an issue: [SECURITY.md](SECURITY.md).
@@ -313,7 +277,7 @@ under *Which build*.
   where main has moved since the last nightly and the gate passes on that
   very commit, into one release called `nightly` whose files are
   replaced each time. Its version is the one in `Cargo.toml` with the
-  night and the commit (`0.1.0-nightly.20261124+abc1234`,
+  night and the commit (`0.4.0-nightly.20261124+abc1234`,
   `cargo xtask package --nightly 20261124`), which the program says where
   it says its version; there is no heading of `docs/releases.md` for a
   night, and the notes are written for the next pinned version.
