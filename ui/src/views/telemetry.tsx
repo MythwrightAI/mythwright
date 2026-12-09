@@ -18,7 +18,7 @@ import { attempt, openTab } from '../store.ts';
 import { tabKey } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
-import { addresses, exporterLines, LEVELS, levelOf, RATES, refused, SIGNALS } from '../telemetry.ts';
+import { addresses, exporterLines, keptInEnvironment, LEVELS, levelOf, logsLeftOut, RATES, refused, SIGNALS } from '../telemetry.ts';
 import type { Setting, Telemetry } from '../telemetry.ts';
 import { keepSetting, readSetting, readTelemetry, switchTelemetry } from '../telemetrycalls.ts';
 import { Field, useEvents } from '../ui.tsx';
@@ -28,6 +28,7 @@ import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
 import { CapturedPart } from './telemetrycaptured.tsx';
 import { RedactionPart } from './telemetryredaction.tsx';
+import { KeepKeyIn } from './telemetrykept.tsx';
 import { ServiceKeysPart } from './telemetrykeys.tsx';
 
 /** What makes the project's telemetry read again: its key withdrawn, its setting set, its pipelines' rows changed. */
@@ -131,6 +132,7 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
             Switching it on sets the three pipelines that fill them and makes a key that may send this project's telemetry and nothing else. The
             key is shown once.{said.tables.some((one) => one.set) ? ' Their rows from before stay.' : ''}
           </p>
+          <p class="faint telemetry-levels">{logsLeftOut('warn')} It is set here once it is on.</p>
         </section>
       )}
       {token && (
@@ -165,6 +167,7 @@ export function TelemetrySettings({ project, said, onSaid }: { project: string; 
               </button>
             </p>
           </Field>
+          <KeepKeyIn project={project} kept={keptInEnvironment(origin, said.endpoint, token)} />
           <p class="faint">Once Done is pressed the key is not shown again: only that it is out, and since when.</p>
           <button type="button" class="telemetry-done" onClick={() => setToken(null)}>
             Done
@@ -242,6 +245,7 @@ function SettingPart({ project }: { project: string }) {
   return (
     <section class="telemetry-part telemetry-setting" aria-label="What each signal may send">
       <h3>What each signal may send</h3>
+      {logsLeftOut(kept.level) && <p class="telemetry-levels">{logsLeftOut(kept.level)}</p>}
       {RATES.map((rate) => (
         <Field key={rate.field} label={`${rate.label}, in ${rate.unit} (at least ${rate.least.toLocaleString('en')})`}>
           <input

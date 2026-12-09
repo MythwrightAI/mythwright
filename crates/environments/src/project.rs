@@ -187,6 +187,12 @@ pub struct Secret {
     /// it as; none where it is not handed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agents: Option<String>,
+    /// The variable the environment's builder hands it to what it runs as
+    /// (its commands and the service it starts, card 1183): read from what
+    /// an instance under the environment is shown of it (`Held::view`); none
+    /// where its builder hands it to nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builder: Option<String>,
 }
 
 /// What a change of an environment changed, by name.
@@ -204,7 +210,7 @@ pub struct Changed {
     pub secrets: Vec<String>,
     /// Secrets that are no longer kept.
     pub secrets_removed: Vec<String>,
-    /// Secrets whose variable for agents is another than it was.
+    /// Secrets whose variable for agents, or for its builder, is another than it was.
     pub secrets_marked: Vec<String>,
     /// Whether the behaviour it is loaded by is another than it was.
     pub deploy: bool,
@@ -376,6 +382,15 @@ impl Environment {
         let mut changed = Changed::default();
         for (name, value) in vars {
             check_var(name, value)?;
+            if let Some((secret, _)) =
+                self.secrets.iter().find(|(_, kept)| kept.builder.as_deref() == Some(name))
+            {
+                return Err(Error::conflict(format!(
+                    "the builder of `{}` hands the secret `{secret}` as `{name}` already: a variable of that name \
+                     would be handed under the same name. Call it something else, or take that mark off first",
+                    self.name
+                )));
+            }
             if agents == Some(true) {
                 may_hand(name)?;
                 self.not_handed_as(name, None)?;
@@ -443,8 +458,10 @@ impl Environment {
         if let Some(why) = secret_refused(name) {
             return Err(Error::invalid(why));
         }
-        let agents = self.secrets.get(name).and_then(|secret| secret.agents.clone());
-        let kept = Secret { set: at, by: by.actor(), by_name: by.name.clone(), agents };
+        let was = self.secrets.get(name);
+        let agents = was.and_then(|secret| secret.agents.clone());
+        let builder = was.and_then(|secret| secret.builder.clone());
+        let kept = Secret { set: at, by: by.actor(), by_name: by.name.clone(), agents, builder };
         self.secrets.insert(name.to_string(), kept);
         Ok(Changed { secrets: vec![name.to_string()], ..Changed::default() })
     }
@@ -477,6 +494,59 @@ impl Environment {
         }
         secret.agents = agents.map(str::to_string);
         Ok(Changed { secrets_marked: vec![name.to_string()], ..Changed::default() })
+    }
+
+    /// Says what the environment's builder hands the secret `name` to what
+    /// it runs as (card 1183): a variable, or nothing for not at all. A
+    /// builder hands the environment's variables by their own names, so a
+    /// variable of the environment's, or another secret's mark, is not
+    /// handed under the same name.
+    pub fn mark_builder(&mut self, name: &str, builder: Option<&str>) -> Result<Changed> {
+        self.secret_known(name)?;
+        if let Some(variable) = builder {
+            if !is_name(variable) {
+                return Err(Error::invalid(format!(
+                    "`{variable}` cannot be the variable its builder hands `{name}` as: a variable is letters, \
+                     digits and `_`, and does not start with a digit, such as `OTEL_EXPORTER_OTLP_HEADERS`"
+                )));
+            }
+            if is_own(variable) {
+                return Err(Error::invalid(format!(
+                    "`{variable}` cannot be handed on: it is a variable the application sets itself. Call it \
+                     something else"
+                )));
+            }
+            let by_a_variable =
+                self.vars.contains_key(variable).then(|| format!("the variable `{variable}`"));
+            let by_a_secret = self.secrets.iter().find_map(|(other, kept)| {
+                (other != name && kept.builder.as_deref() == Some(variable))
+                    .then(|| format!("the secret `{other}`"))
+            });
+            if let Some(what) = by_a_variable.or(by_a_secret) {
+                return Err(Error::conflict(format!(
+                    "the builder of `{}` hands {what} as `{variable}` already: it cannot hand two things under one \
+                     name. Hand this as another name",
+                    self.name
+                )));
+            }
+        }
+        let secret = self.secrets.get_mut(name).expect("known");
+        if secret.builder.as_deref() == builder {
+            return Ok(Changed::default());
+        }
+        secret.builder = builder.map(str::to_string);
+        Ok(Changed { secrets_marked: vec![name.to_string()], ..Changed::default() })
+    }
+
+    /// The secrets its builder hands on, each by its name with the variable
+    /// it is handed as; to an agent, those also marked for agents alone,
+    /// which are the only ones an instance an agent applied may be handed.
+    pub fn handed_by_builder(&self, to_an_agent: bool) -> Fields {
+        self.secrets
+            .iter()
+            .filter(|(_, secret)| !to_an_agent || secret.agents.is_some())
+            .filter_map(|(name, secret)| Some((name.clone(), Value::from(secret.builder.clone()?))))
+            .collect()
     }
 
     /// Refuses `variable` where something else of the environment is
@@ -557,7 +627,10 @@ impl Environment {
             .map(|(name, secret)| {
                 (
                     name.clone(),
-                    json!({ "set": secret.set, "by_name": secret.by_name, "agents": secret.agents }),
+                    json!({
+                        "set": secret.set, "by_name": secret.by_name, "agents": secret.agents,
+                        "builder": secret.builder,
+                    }),
                 )
             })
             .collect();
@@ -654,6 +727,14 @@ fn is_name(name: &str) -> bool {
         && letters.all(|letter| letter.is_ascii_alphanumeric() || letter == b'_')
 }
 
+/// Whether `name` is a variable the application sets itself for what it starts.
+fn is_own(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    ["PATH", "HOME", "USERPROFILE"].contains(&upper.as_str())
+        || upper.starts_with(&format!("{}_", brand::ENV_PREFIX))
+        || upper.starts_with("FACTORY_")
+}
+
 /// Refuses a variable that could not be read back as it was meant.
 fn check_var(name: &str, value: &Value) -> Result<()> {
     if !is_name(name) {
@@ -677,11 +758,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
 /// Refuses to hand an agent a variable under a name its program's
 /// environment is the application's to set.
 fn may_hand(name: &str) -> Result<()> {
-    let upper = name.to_ascii_uppercase();
-    let own = ["PATH", "HOME", "USERPROFILE"].contains(&upper.as_str())
-        || upper.starts_with(&format!("{}_", brand::ENV_PREFIX))
-        || upper.starts_with("FACTORY_");
-    if own {
+    if is_own(name) {
         return Err(Error::invalid(format!(
             "`{name}` cannot be handed to an agent: an agent's program is handed a variable under its own \
              name, and `{name}` is one the application sets itself. Call it something else to hand it on"

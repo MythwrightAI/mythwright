@@ -56,6 +56,12 @@ async fn a_projects_environment_is_made_given_variables_marked_for_agents_and_ta
     let listed = rig.run(&[&["secret", "list"][..], &of].concat()).await.ok();
     let line = listed.lines().find(|line| line.contains("stripe")).unwrap_or_default();
     assert!(line.contains("handed to agents as STRIPE_KEY") && line.contains("set "), "{listed}");
+    assert!(line.contains("by its builder to nothing"), "{listed}");
+    // And marked for the environment's builder, which hands it to what it runs (card 1183).
+    let marked = rig.run(&[&["secret", "builder", "stripe", "STRIPE_SECRET"][..], &of].concat()).await.ok();
+    assert!(marked.contains("hands stripe to what it runs as STRIPE_SECRET"), "{marked}");
+    let listed = rig.run(&[&["secret", "list"][..], &of].concat()).await.ok();
+    assert!(listed.contains("by its builder as STRIPE_SECRET"), "{listed}");
     assert!(!listed.contains("sk_live"), "{listed}");
     let factory = rig.run(&["secret", "list"]).await.ok();
     assert!(!factory.contains("stripe"), "not one of the factory's: {factory}");

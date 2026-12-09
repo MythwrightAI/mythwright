@@ -3,7 +3,7 @@
 // captured of it (card 1120, O6).
 
 import { call, shown } from './api.ts';
-import type { Capture, Captured, Redacted, Redaction, ServiceKeyMade, Setting, Telemetry } from './telemetry.ts';
+import type { Capture, Captured, KeptKey, Redacted, Redaction, ServiceKeyMade, Setting, Telemetry } from './telemetry.ts';
 
 const at = (project: string) => `/projects/${encodeURIComponent(project)}/telemetry`;
 const setting = (project: string) => `/otlp/${encodeURIComponent(project)}`;
@@ -28,4 +28,15 @@ export const readAgain = (project: string, from?: number, to?: number) => call<u
 export function capturedAddress(project: string, signal: string, from?: number, to?: number): string {
   const window = `${from === undefined ? '' : `&from=${from}`}${to === undefined ? '' : `&to=${to}`}`;
   return shown(`/api${at(project)}/captured?signal=${signal}${window}`);
+}
+
+// A key kept in one of the project's environments (card 1183): the names of those there are, then its secret, marked
+// for the environment's builder, before the variables beside it, so nothing is set where the secret is refused.
+const environments = (project: string) => `/projects/${encodeURIComponent(project)}/environments`;
+export const readEnvironmentNames = (project: string) =>
+  call<{ environments: { name: string }[] }>('GET', environments(project)).then((said) => said.environments.map((one) => one.name));
+export async function keepKeyIn(project: string, environment: string, kept: KeptKey): Promise<void> {
+  const at = `${environments(project)}/${encodeURIComponent(environment)}`;
+  await call('PUT', `${at}/secrets/${encodeURIComponent(kept.secret.name)}`, { value: kept.secret.value, builder: kept.secret.builder });
+  for (const [name, value] of Object.entries(kept.vars)) await call('PUT', `${at}/vars/${encodeURIComponent(name)}`, { value });
 }

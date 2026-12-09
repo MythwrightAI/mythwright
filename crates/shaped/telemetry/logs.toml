@@ -22,14 +22,15 @@ history = false
 days = 7
 trash_days = 1
 
-[[fields]]
-from = "id"
-to = "id"
-kind = "text"
-
+# A row is called by its first field, the first column of the table (card 1183): its words.
 [[fields]]
 from = "body"
 to = "body"
+kind = "text"
+
+[[fields]]
+from = "id"
+to = "id"
 kind = "text"
 
 [[fields]]
@@ -47,10 +48,12 @@ from = "instance"
 to = "instance"
 kind = "text"
 
+# When, as a date with its time (card 1183): what came is milliseconds since 1970, which a chart cannot run along.
 [[fields]]
 from = "time"
 to = "time"
-kind = "number"
+kind = "date"
+change = "moment-from-ms"
 
 [[fields]]
 from = "trace"

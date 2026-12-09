@@ -6,13 +6,14 @@
 
 import { useState } from 'preact/hooks';
 import { attempt } from '../store.ts';
-import { serviceLines, serviceRefused } from '../telemetry.ts';
+import { keptInEnvironment, serviceLines, serviceRefused } from '../telemetry.ts';
 import type { ServiceKeyMade, Telemetry } from '../telemetry.ts';
 import { makeServiceKey, readTelemetry, withdrawServiceKey } from '../telemetrycalls.ts';
 import { Field } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { BrokenLines } from './broken.tsx';
 import { onClipboard } from './codeblock.tsx';
+import { KeepKeyIn } from './telemetrykept.tsx';
 
 /** The project's service keys: listed, made with the key shown once, and withdrawn alone, asked first. */
 export function ServiceKeysPart({ project, said, onSaid }: { project: string; said: Telemetry; onSaid: (now: Telemetry) => void }) {
@@ -72,6 +73,7 @@ export function ServiceKeysPart({ project, said, onSaid }: { project: string; sa
               </button>
             </p>
           </Field>
+          <KeepKeyIn project={project} kept={keptInEnvironment(location.origin, made.endpoint, made.token, made.service)} />
           <button type="button" class="ghost telemetry-service-done" onClick={() => (setMade(null), setCopied(''))}>
             Done
           </button>

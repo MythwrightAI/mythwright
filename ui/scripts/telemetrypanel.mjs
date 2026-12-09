@@ -201,8 +201,13 @@ try {
   await openDetails(desk);
   const said = (await detailGroups(desk)).find((group) => group.heading === 'Project settings')?.lines ?? [];
   expect(`Telemetry, Off, under Project settings, got ${said}`, said.includes('Telemetry Off'));
+  // An environment to keep the key in, made before telemetry is on (card 1183).
+  await cli('project', 'environment', 'shop', 'prod', 'add');
   let part = await telemetry(desk);
   expect('what switching on makes said', (await part.innerText()).includes('Switching it on sets the three pipelines'));
+  // That info logs are left out unless the level is lowered, said before it is on and once it is (card 1183).
+  const levels = 'Logs are kept from warn up: trace, debug and info logs are left out as they come and never kept.';
+  expect('the logs the level leaves out said while it is off', (await part.innerText()).includes(levels));
   await laid(desk, 'off', '.table-tools');
   await desk.screenshot({ path: `${out}/telemetrypanel-0-off-1280-dark.png` });
   part = await switchOn(desk);
@@ -213,9 +218,19 @@ try {
   expect(`the three addresses, got ${shown}`, shown.join(' ') === `${traces} ${url}/api/otlp/shop/v1/metrics ${url}/api/otlp/shop/v1/logs`);
   expect('the lines an exporter is given, saying the key', (await part.locator('.telemetry-lines').innerText()).includes(`Bearer%20${token}`));
   for (const name of ['Spans', 'Metrics', 'Logs']) await list.locator(`tr[data-row="fill:${name}"]`).waitFor();
+  await part.locator('.telemetry-setting .telemetry-levels', { hasText: levels }).waitFor();
   await laid(desk, 'with its key shown', '.table-tools');
   await unbroken(desk, 'at 1280 wide');
   await desk.screenshot({ path: `${out}/telemetrypanel-1-key-1280-dark.png` });
+  // The key kept in an environment, beside it, for the service its builder starts (card 1183): a secret its builder
+  // hands as the exporter reads it, with the address and protocol as its variables; never shown again there either.
+  await part.getByRole('button', { name: 'Keep it there', exact: true }).click();
+  await part.locator('.telemetry-kept', { hasText: 'Kept in prod.' }).waitFor();
+  await desk.screenshot({ path: `${out}/telemetrypanel-1-kept-1280-dark.png` });
+  const secrets = (await cli('secret', 'list', '--project', 'shop', '--environment', 'prod')).stdout;
+  expect(`the key kept as a secret its builder hands, got ${secrets}`, secrets.includes('otel-exporter-headers') && secrets.includes('by its builder as OTEL_EXPORTER_OTLP_HEADERS') && !secrets.includes(token));
+  const prod = (await cli('project', 'environment', 'shop', 'prod')).stdout;
+  expect(`the address beside it as a variable, got ${prod}`, prod.includes(`${url}/api/otlp/shop`) && prod.includes('http/protobuf'));
   await part.getByRole('button', { name: 'Done', exact: true }).click();
   await part.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
   expect('no key shown once Done was pressed', (await desk.locator('.telemetry-token').count()) === 0);
@@ -243,6 +258,12 @@ try {
   expect('a span sent with the key taken', (await send(traces, token, 'GET /items')) === 200);
   await part.locator('.telemetry-tables').getByRole('button', { name: 'Spans', exact: true }).click();
   await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().waitFor();
+  // A span is called by its name, the first column, never by its Error (card 1183).
+  const heads = (await desk.locator('.view:not([hidden]) table.grid thead th').allInnerTexts()).map((head) => head.trim()).filter(Boolean);
+  expect(`Spans called by its Name first, got ${heads}`, heads[0] === 'Name');
+  // When it began is a date with its time, not milliseconds since 1970 (card 1183).
+  const began = await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().innerText();
+  expect(`its start a date, got ${began}`, began.includes('2023') && !began.includes('1700000000000'));
   await desk.screenshot({ path: `${out}/telemetrypanel-3-spans-1280-dark.png` });
 
   // ── From the project's own gear, then withdrawn: asked first, then the next span refused ──

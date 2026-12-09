@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use reqwest::StatusCode;
+use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::held::said;
@@ -169,4 +169,90 @@ async fn a_static_site_and_a_container_image_say_what_they_would_run() {
         (&json!("place.checkout"), &json!({ "item": "dev", "commit": "0123456789abcdef" })),
         "{tried}"
     );
+}
+
+/// What a builder hands what it runs (card 1183; decision 0027): the environment's variables, by their names, and
+/// each of its secrets marked for its builder, as the variable it is marked with, never one that is not.
+#[tokio::test]
+async fn a_builder_hands_its_commands_and_its_service_the_environments_variables_and_the_secrets_marked_for_it()
+ {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let token = Some(rig.token.as_str());
+    let at = "/api/projects/shop/environments/dev";
+    let (status, set) = rig
+        .call(
+            Method::PUT,
+            &format!("{at}/vars/SHOP_API"),
+            token,
+            Some(json!({ "value": "https://shop.example" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    // Marked for the builder as it is set, in the form an exporter reads.
+    let headers =
+        json!({ "value": "Authorization=Bearer%20sealed-22", "builder": "OTEL_EXPORTER_OTLP_HEADERS" });
+    let (status, set) = rig.call(Method::PUT, &format!("{at}/secrets/otel"), token, Some(headers)).await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    assert_eq!(set["environment"]["secrets"]["otel"]["builder"], "OTEL_EXPORTER_OTLP_HEADERS", "{set}");
+    // Marked after it is set; and one not marked at all, handed to nothing.
+    let (status, set) = rig
+        .call(
+            Method::PUT,
+            &format!("{at}/secrets/deploy-key"),
+            token,
+            Some(json!({ "value": "dk_value_44" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    let (status, marked) = rig
+        .call(
+            Method::PUT,
+            &format!("{at}/secrets/deploy-key/builder"),
+            token,
+            Some(json!({ "builder": "DEPLOY_KEY" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{marked}");
+    assert_eq!(marked["changed"]["secrets_marked"], json!(["deploy-key"]), "{marked}");
+    let (status, set) = rig
+        .call(Method::PUT, &format!("{at}/secrets/stripe"), token, Some(json!({ "value": "sk_55" })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+
+    let told = |what: &str| {
+        format!(
+            "\"{STANDIN}\" say \"{what} api=[%SHOP_API%] otel=[%OTEL_EXPORTER_OTLP_HEADERS%] deploy=[%DEPLOY_KEY%] \
+             stripe=[%STRIPE%] branch=[%BRANCH%]\""
+        )
+    };
+    let fields = json!({ "build": told("built"), "start": told("serving") });
+    let asked = json!({ "shape": "service", "name": "serve", "fields": fields, "environment": "dev" });
+    rig.send("/api/projects/shop/builders", asked).await;
+    let run = ran(&rig, "feature").await;
+    assert_eq!(run["status"], "ok", "{run}");
+    let built = step(&run, "built")["output"]["stdout"].as_str().unwrap().to_string();
+    assert!(
+        built.contains("api=[https://shop.example]"),
+        "the builder's command was not handed the variable: {built}"
+    );
+    assert!(built.contains("branch=[feature]"), "{built}");
+    // What a program prints of a secret is written as its name: so it was handed.
+    assert!(built.contains("otel=[[the secret `otel` of the `dev` environment]]"), "{built}");
+    assert!(built.contains("deploy=[[the secret `deploy-key` of the `dev` environment]]"), "{built}");
+    assert!(built.contains("stripe=[]"), "a secret not marked for the builder was handed: {built}");
+    assert!(!built.contains("sealed-22") && !built.contains("sk_55"), "{built}");
+
+    // The service it starts is handed the same.
+    rig.event("service.exited", |event| event.data["service"] == "shop-serve-dev").await;
+    let log = rig.read("/api/services/shop-serve-dev/log").await;
+    let lines: Vec<String> = log["lines"].as_array().unwrap().iter().map(|line| line.to_string()).collect();
+    let lines = lines.join("\n");
+    assert!(lines.contains("api=[https://shop.example]"), "{log}");
+    assert!(lines.contains("otel=[[the secret `otel` of the `dev` environment]]"), "{log}");
+    assert!(lines.contains("stripe=[]"), "{log}");
+    let kept = rig.read(at).await;
+    if let Some(instance) = kept["ran"]["instance"].as_str() {
+        rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
+    }
 }

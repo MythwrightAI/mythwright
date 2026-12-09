@@ -51,11 +51,18 @@ fn text(args: &Fields, key: &str) -> String {
 }
 
 /// What a contract's table is declared as where the project has none:
-/// its fields as the contract says them, kept by the pipeline alone.
+/// its fields as the contract says them, kept by the pipeline alone. A
+/// row is called by the contract's first field where that is text, as a
+/// file's table is (`sources::actions::declared`), so that the table's
+/// first column is what the contract puts first and not whichever words
+/// come first by their letters (card 1183: Spans opened at its Error).
 pub fn declared(contract: &Contract) -> Value {
     let mut fields = Map::new();
-    for field in &contract.fields {
+    for (at, field) in contract.fields.iter().enumerate() {
         let mut about = json!({ "type": field.kind });
+        if at == 0 && field.kind == "text" {
+            about["calls"] = json!(1);
+        }
         match field.kind.as_str() {
             "choice" => (about["of"], about["colours"]) = (json!(field.of), json!(field.colours)),
             "record" | "records" => about["of"] = json!(field.of.first()),

@@ -255,6 +255,9 @@ fn each_change_of_the_closed_list_does_what_it_says() {
         ("hours", json!(5400), json!(1.5)),
         ("hours", json!(90000), json!(25.0)),
         ("seconds-from-ms", json!(1500), json!(1.5)),
+        // A time counted in milliseconds since 1970 as the time a date field keeps (card 1183: telemetry's times).
+        ("moment-from-ms", json!(1_700_000_000_123u64), json!("2023-11-14T22:13:20.123Z")),
+        ("moment-from-ms", json!("1700000000000"), json!("2023-11-14T22:13:20.000Z")),
         ("first:8", json!("abcdef0123"), json!("abcdef01")),
         ("lines", json!(["one", "two"]), json!("one\ntwo")),
         ("split:,", json!("a, b,,c"), json!(["a", "b", "c"])),

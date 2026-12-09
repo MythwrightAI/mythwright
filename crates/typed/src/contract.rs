@@ -43,12 +43,13 @@ pub const SOURCES: [&str; 5] = ["event", "file", "url", "sqlite", "package"];
 pub const KINDS: [&str; 8] = ["text", "number", "flag", "date", "list", "choice", "record", "records"];
 /// What a field's value may be changed by, a word or a word and what it
 /// takes after a colon.
-pub const CHANGES: [&str; 9] = [
+pub const CHANGES: [&str; 10] = [
     "trim",
     "duration",
     "waited",
     "hours",
     "seconds-from-ms",
+    "moment-from-ms",
     "first:<n>",
     "lines",
     "split:<sep>",

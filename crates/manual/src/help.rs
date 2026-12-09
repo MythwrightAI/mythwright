@@ -711,7 +711,7 @@ not listed: what such an event carries is what the `emit` decision says."
 {cli} secret set <name> [--file FILE]
 {cli} secret remove <name>
 {cli} secret list | set <name> | remove <name> --project P --environment E
-{cli} secret agents <name> VAR|--not --project P --environment E
+{cli} secret agents|builder <name> VAR|--not --project P --environment E
 
 A value a program needs and nothing else should see: the key of a payment
 service, a password for sending mail. The factory keeps it under a name,
@@ -738,9 +738,9 @@ kept apart from the factory's and listed with the environment, not here.
 Setting, taking away and marking one takes `environments:secrets`, which
 the factory's owner holds without being given it and anybody else is given
 as any scope is; seeing their names takes `secrets:use`. `agents` says the
-variable an agent working under the environment is handed it as, and
-`--not` hands it to none, which is how each begins. A copy of the factory
-lists them and carries no value: each is set again there.
+variable an agent under the environment is handed it as, `builder` the one its
+builder's commands and service are handed it as; `--not` is none, as each begins.
+A copy of the factory lists them and carries no value: each is set again there.
 
 A blueprint names it where a program reads it, in the environment of what it
 decides (a decision's `env`, or its meta's for every decision), and lists

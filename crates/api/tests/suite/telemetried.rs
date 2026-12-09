@@ -138,7 +138,11 @@ async fn a_span_a_metric_point_and_a_log_record_posted_become_rows_of_their_tabl
             &json!(250)
         )
     );
-    assert_eq!((&span["trace"], &span["start"]), (&json!("01".repeat(16)), &json!(1_700_000_000_000i64)));
+    // When it began is a date with its time, which a chart runs along and a table sorts (card 1183).
+    assert_eq!(
+        (&span["trace"], &span["start"]),
+        (&json!("01".repeat(16)), &json!("2023-11-14T22:13:20.000Z"))
+    );
     assert!(span["id"].as_str().is_some_and(|id| !id.is_empty()), "{span}");
 
     round(&rig, &token, "metrics", &metrics()).await;
@@ -148,11 +152,19 @@ async fn a_span_a_metric_point_and_a_log_record_posted_become_rows_of_their_tabl
         (&points[0]["name"], &points[0]["kind"], &points[0]["value"], &points[0]["unit"]),
         (&json!("queue.depth"), &json!("gauge"), &json!(3), &json!("1"))
     );
+    assert!(
+        points[0]["time"].as_str().is_some_and(|time| time.ends_with('Z') && time.contains('T')),
+        "{points:?}"
+    );
 
     round(&rig, &token, "logs", &logs()).await;
     let logged = rows(&rig, "logs").await;
     assert_eq!(logged.len(), 1, "{logged:?}");
     assert_eq!((&logged[0]["body"], &logged[0]["severity"]), (&json!("disk full"), &json!("ERROR")));
+    assert!(
+        logged[0]["time"].as_str().is_some_and(|time| time.ends_with('Z') && time.contains('T')),
+        "{logged:?}"
+    );
 
     // One step wrote each event's rows, and the round keeps no diff of them (`history = false`).
     let steps: Vec<&str> =
