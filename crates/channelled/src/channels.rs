@@ -387,13 +387,16 @@ struct Whole {
     whole: Option<String>,
 }
 
-/// The file of an attachment (`served::attachments::file_of`).
+/// The file of an attachment (`served::attachments::file_of`), or the part
+/// of it a player asks for (`Range`).
 async fn attachment(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    headers: axum::http::HeaderMap,
 ) -> ApiResult<axum::response::Response> {
-    Ok(served::attachments::file_of(&app.studio, &who, &id).await?)
+    let range = headers.get(axum::http::header::RANGE).and_then(|said| said.to_str().ok());
+    Ok(served::attachments::file_of(&app.studio, &who, &id, range).await?)
 }
 
 /// The people with an account on this installation: who can be added to a

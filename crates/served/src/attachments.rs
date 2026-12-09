@@ -40,9 +40,10 @@
 
 use std::path::Path as FsPath;
 
+use axum::http::StatusCode;
 use axum::http::header::{
-    CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY,
-    X_CONTENT_TYPE_OPTIONS,
+    ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_RANGE, CONTENT_SECURITY_POLICY, CONTENT_TYPE,
+    REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
 };
 use axum::response::{IntoResponse, Response};
 use kernel::{Error, Principal, Result};
@@ -254,7 +255,9 @@ pub async fn view(studio: &Studio, who: &Principal, id: &str, whole: bool) -> Re
 }
 
 /// What is shown in the page as it is: pictures a browser draws without
-/// running anything. Everything else is handed over to be saved. An SVG is
+/// running anything, and videos and sounds it plays (the kinds the client
+/// plays, `mediaKind` in `ui/src/context.ts`). Everything else is handed
+/// over to be saved. An SVG is
 /// drawn by an `<img>`, which runs nothing in it, and opened by itself is
 /// held by the policy `file` sends (`sandbox`, nothing loaded): it is how a
 /// diagram is shown in a topic.
@@ -268,33 +271,81 @@ const SHOWN: &[&str] = &[
     "application/pdf",
     "video/mp4",
     "video/webm",
+    "video/ogg",
+    "audio/mpeg",
+    "audio/mp4",
+    "audio/ogg",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/webm",
+    "audio/flac",
     "text/plain",
 ];
 
-/// The file of an attachment, for whoever may read it.
-pub async fn file_of(studio: &Studio, who: &Principal, id: &str) -> Result<Response> {
+/// The file of an attachment, for whoever may read it: the part of it
+/// asked for (`range`, the request's `Range`), where one is, so that a
+/// player starts a long film at once and plays it from anywhere. A copy
+/// kept beside the database is read only as far as that part.
+pub async fn file_of(studio: &Studio, who: &Principal, id: &str, range: Option<&str>) -> Result<Response> {
     // Something attached to a record is read as that record is, by whoever may read it.
-    if studio::attaching::is_of_a_record(id) {
+    let (name, media, held) = if studio::attaching::is_of_a_record(id) {
         let (found, path) = studio.records.attachment(id, who).await?;
-        let bytes = tokio::fs::read(&path).await;
-        let bytes =
-            bytes.map_err(|_| Error::not_found(format!("the file of `{}` is no longer here", found.name)))?;
-        return Ok(file(&found.name, &found.media, bytes));
-    }
-    let (found, path) = studio.channels.attached(id, who).await?;
-    // A file of a project is read as that project's file, as whoever asks may read it.
-    let bytes = match found.file {
-        Some(_) => bytes_of(studio, who, &found).await?,
-        None => tokio::fs::read(&path)
-            .await
-            .map_err(|_| Error::not_found(format!("the file of `{}` is no longer here", found.name)))?,
+        let held = kept(&path, range).await.map_err(|_| no_longer(&found.name))?;
+        (found.name, found.media, held)
+    } else {
+        let (found, path) = studio.channels.attached(id, who).await?;
+        // A file of a project is read as that project's file, as whoever asks may read it.
+        let held = match found.file {
+            Some(_) => whole(bytes_of(studio, who, &found).await?, range),
+            None => kept(&path, range).await.map_err(|_| no_longer(&found.name))?,
+        };
+        (found.name, found.media, held)
     };
-    Ok(file(&found.name, &found.media, bytes))
+    Ok(file(&name, &media, held))
+}
+
+fn no_longer(name: &str) -> Error {
+    Error::not_found(format!("the file of `{name}` is no longer here"))
+}
+
+/// What of a file is handed over: its bytes, and where they are a part of
+/// it, which part (`from` and `to`, counted from 0) of how many bytes.
+struct Held {
+    bytes: Vec<u8>,
+    part: Option<(u64, u64, u64)>,
+}
+
+/// The part of `bytes` that `range` asks for, or the whole of them.
+fn whole(bytes: Vec<u8>, range: Option<&str>) -> Held {
+    let size = bytes.len() as u64;
+    match range.and_then(|said| kernel::brought::range_of(said, size)) {
+        Some((from, to)) => {
+            Held { bytes: bytes[from as usize..=to as usize].to_vec(), part: Some((from, to, size)) }
+        }
+        None => Held { bytes, part: None },
+    }
+}
+
+/// The part of the file at `path` that `range` asks for, read from disk as
+/// far as that part and no further, or the whole file.
+async fn kept(path: &FsPath, range: Option<&str>) -> std::io::Result<Held> {
+    use tokio::io::{AsyncReadExt, AsyncSeekExt};
+    let size = tokio::fs::metadata(path).await?.len();
+    let Some((from, to)) = range.and_then(|said| kernel::brought::range_of(said, size)) else {
+        return Ok(Held { bytes: tokio::fs::read(path).await?, part: None });
+    };
+    let mut opened = tokio::fs::File::open(path).await?;
+    opened.seek(std::io::SeekFrom::Start(from)).await?;
+    let mut bytes = vec![0; (to - from + 1) as usize];
+    opened.read_exact(&mut bytes).await?;
+    Ok(Held { bytes, part: Some((from, to, size)) })
 }
 
 /// A file attached, as it is handed to whoever may read it: shown where a
-/// browser draws it without running anything, and otherwise to be saved.
-fn file(name: &str, media: &str, bytes: Vec<u8>) -> Response {
+/// browser draws it without running anything, and otherwise to be saved;
+/// the part of it asked for where a part is (`kernel::brought::range_of`,
+/// as a project's file is handed over), and the whole of it otherwise.
+fn file(name: &str, media: &str, held: Held) -> Response {
     let shown = SHOWN.contains(&media);
     // A name is put in a header: only what cannot break out of it.
     let name: String =
@@ -309,6 +360,13 @@ fn file(name: &str, media: &str, bytes: Vec<u8>) -> Response {
             CONTENT_DISPOSITION,
             format!("{}; filename=\"{name}\"", if shown { "inline" } else { "attachment" }),
         ),
+        (ACCEPT_RANGES, "bytes".to_string()),
     ];
-    (headers, bytes).into_response()
+    match held.part {
+        Some((from, to, size)) => {
+            let part = [(CONTENT_RANGE, format!("bytes {from}-{to}/{size}"))];
+            (StatusCode::PARTIAL_CONTENT, headers, part, held.bytes).into_response()
+        }
+        None => (headers, held.bytes).into_response(),
+    }
 }
