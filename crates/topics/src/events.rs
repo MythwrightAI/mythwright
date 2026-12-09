@@ -55,6 +55,14 @@ pub fn events() -> Vec<EventSpec> {
             "A comment was deleted by a person who manages the factory: its place stays, and its words are removed.",
         )
         .maybe("note", String, "why, as they said it"),
+        comment(
+            "comment.reacted",
+            "An emoji was put on a comment by somebody who may read its record, or taken back by them (card 1168): \
+             the line of it says who put each now.",
+        )
+        .field("by_name", String, "who reacted, by name")
+        .field("emoji", String, "the emoji, as itself")
+        .field("did", String, "`added` or `removed`"),
         EventSpec::new(
             "comment.settled",
             "Nothing more is owed of a comment whose words were removed: they are gone from everything the factory \

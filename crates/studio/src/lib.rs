@@ -118,7 +118,7 @@ pub use talk::{
 };
 pub use talk::{
     Conversing, Inbox, answered, archived, attachments, channels, commanded, conversed, discussed, docs,
-    door, inbox, inboxed, limited, managed, pins, renamed, speaker, taken, telling,
+    door, inbox, inboxed, limited, managed, pins, reacted, renamed, speaker, taken, telling,
 };
 
 #[derive(Clone)]

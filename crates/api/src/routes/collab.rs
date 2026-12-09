@@ -25,6 +25,7 @@ pub fn routes() -> Router<App> {
         .route("/records/{id}/named", get(record_named))
         .route("/records/{id}/comments", post(record_comment))
         .route("/records/{id}/comments/{seq}", patch(comment_change).delete(comment_change))
+        .route("/records/{id}/comments/{seq}/reactions/{emoji}", put(comment_react).delete(comment_react))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
         .route("/collections/{project}/{name}/title", put(title_choose).delete(title_remove))
         .route("/collections/{project}/{name}/fields", post(column_add))
@@ -190,6 +191,20 @@ async fn comment_change(
     let asked = topics::comments::Asked::read(&body, method == axum::http::Method::DELETE)?;
     let comments = topics::comments::Comments::new(app.journal.clone(), app.studio.clone());
     Ok(Json(comments.change(&id, seq, asked, &who).await?))
+}
+
+/// Puts an emoji on what was said on a record at that number (`PUT`), or takes back whoever asks's (`DELETE`), as
+/// whoever may read the record may (`topics::reacted`): whether that changed anything, and its reactions now.
+async fn comment_react(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, seq, emoji)): Path<(String, u64, String)>,
+    method: axum::http::Method,
+) -> ApiResult<Json<Value>> {
+    let comments = topics::comments::Comments::new(app.journal.clone(), app.studio.clone());
+    let (changed, reactions) =
+        comments.react((&id, seq), &emoji, method == axum::http::Method::PUT, &who).await?;
+    Ok(Json(json!({ "record": id, "comment": seq, "changed": changed, "reactions": reactions })))
 }
 
 /// What has happened to a record, oldest first. It is there whether or not the record still is.

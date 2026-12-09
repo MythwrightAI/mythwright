@@ -182,4 +182,21 @@ pub(crate) const SCHEMA: &[&str] = &[
     "
     ALTER TABLE messages ADD COLUMN offers TEXT;
 ",
+    // Reactions on messages (card 1168): a row each, by the message, the
+    // emoji and who reacted, with the channel it goes into the Trash and
+    // back with ([`crate::reacted`]); found by who reacted with what, for
+    // whatever looks for the messages it marked (card 1177).
+    "
+    CREATE TABLE message_reactions (
+        message TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        name TEXT NOT NULL,
+        channel TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (message, emoji, actor)
+    );
+    CREATE INDEX message_reactions_channel ON message_reactions (channel);
+    CREATE INDEX message_reactions_actor ON message_reactions (actor, emoji);
+",
 ];

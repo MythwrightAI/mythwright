@@ -21,6 +21,7 @@ pub mod follows;
 mod inbox;
 pub mod kept;
 mod limits;
+mod reacted;
 mod renamed;
 mod taking;
 pub mod trashed;
@@ -74,6 +75,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .merge(channels::routes())
         .merge(unattached::routes())
+        .merge(reacted::routes())
         .merge(channeldocs::routes())
         .merge(inbox::routes())
         .merge(follows::routes())

@@ -163,6 +163,10 @@ impl Comments {
         Comments { journal, studio }
     }
 
+    pub(crate) fn studio(&self) -> &Studio {
+        &self.studio
+    }
+
     /// Changes what was said on `id` at `seq` as `by` asks: its words as
     /// its own, or removed. What its line is now, and, where words were
     /// removed, what may still show them.
@@ -224,7 +228,7 @@ impl Comments {
 
     /// The table that owns `id`, and the record where it is still there:
     /// what was said on one that is gone is there to be removed still.
-    async fn owner(&self, id: &str, by: &Principal) -> Result<(Collection, Option<Record>)> {
+    pub(crate) async fn owner(&self, id: &str, by: &Principal) -> Result<(Collection, Option<Record>)> {
         match self.studio.collections.record(id).await {
             Ok((collection, record)) => Ok((collection, Some(record))),
             Err(missing) => {
@@ -240,7 +244,7 @@ impl Comments {
 
     /// The line of what was said on `id` at `seq`, written now where the
     /// keeper of histories has not come to it.
-    async fn line(&self, collection: &Collection, id: &str, seq: u64) -> Result<Line> {
+    pub(crate) async fn line(&self, collection: &Collection, id: &str, seq: u64) -> Result<Line> {
         let collections = &self.studio.collections;
         let found = |lines: Vec<Line>| lines.into_iter().find(|one| one.seq == seq && one.topic == COMMENTED);
         if let Some(line) = found(collections.history(id).await?) {

@@ -329,4 +329,5 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
     );
     crate::discussed::register(registry, channels);
     crate::councilled::register(registry);
+    crate::reacted::register(registry, channels);
 }

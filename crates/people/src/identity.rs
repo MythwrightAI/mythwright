@@ -211,6 +211,9 @@ impl Account {
             scopes.push("environments:secrets".into());
             scopes.push("http:send".into());
             scopes.push("shell".into());
+            // And reacting alone, which a member does where they write, for the owner to give a key or a person
+            // that may only read (card 1168).
+            scopes.push("react".into());
             // And what is held only while elevated: a session holds it
             // once elevated, and nothing else ever does (`crate::elevated`).
             scopes.push(crate::elevated::owners());
