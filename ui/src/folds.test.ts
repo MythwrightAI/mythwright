@@ -200,16 +200,19 @@ test("the Topics panel's one fold, its closed topics, starts folded, is told fro
   assert.deepEqual(topicFoldsGone([TOPICS.page('@-topics-4'), TOPICS.page('@-topics-5'), TOPICS.closed], ['@-topics-4']), [TOPICS.page('@-topics-5')]);
 });
 
-test("Project documents in the Pages panel and a project in it with several libraries start folded, and are folded and unfolded with the panel's other folds", () => {
-  for (const one of [TOPICS.documents, TOPICS.project('life')]) assert.ok(ofTopicsPanel(one) && !ofChannels(one) && !ofResources(one) && !startsUnfolded(one), one);
-  assert.deepEqual(topicsUnfolded([], false, ['shop-docs'], ['life']), [TOPICS.page('shop-docs'), TOPICS.documents, TOPICS.project('life')]);
-  assert.deepEqual(foldedAll([TOPICS.documents, TOPICS.project('life'), CHANNELS.archived], ofTopicsPanel), [CHANNELS.archived]);
-  // The fold of a project none of whose libraries is there is dropped with those of pages that are not; the section's never is.
-  assert.deepEqual(topicFoldsGone([TOPICS.documents, TOPICS.project('life'), TOPICS.project('gone')], [], ['life']), [TOPICS.project('gone')]);
+test("a project with several libraries in the Pages panel starts folded, and is folded and unfolded with the panel's other folds; Project documents is no fold now", () => {
+  const life = TOPICS.project('life');
+  assert.ok(ofTopicsPanel(life) && !ofChannels(life) && !ofResources(life) && !startsUnfolded(life), life);
+  assert.deepEqual(topicsUnfolded([], false, ['shop-docs'], ['life']), [TOPICS.page('shop-docs'), life]);
+  assert.deepEqual(foldedAll([life, CHANNELS.archived], ofTopicsPanel), [CHANNELS.archived]);
+  // The fold of a project none of whose libraries is there is dropped with those of pages that are not.
+  assert.deepEqual(topicFoldsGone([life, TOPICS.project('gone')], [], ['life']), [TOPICS.project('gone')]);
+  // What a browser kept of Project documents (card 787), which gathered the libraries until each was a line of its own (card 1167), is dropped as it is read.
+  assert.deepEqual(turnedNow(['channels:topics:documents', life]), [life]);
 });
 
 test("a document's folds, and those of the pages under it, go with it as it is carried, and nobody else's", () => {
-  const kept = [TOPICS.page('shop-docs:a'), TOPICS.page('shop-docs:a:b'), TOPICS.page('shop-docs:ab'), TOPICS.page('shop-docs'), TOPICS.documents];
+  const kept = [TOPICS.page('shop-docs:a'), TOPICS.page('shop-docs:a:b'), TOPICS.page('shop-docs:ab'), TOPICS.page('shop-docs'), TOPICS.project('shop')];
   assert.deepEqual(documentFoldsMoved(kept, 'shop-docs:a', 'shop-docs:c:a'), [TOPICS.page('shop-docs:c:a'), TOPICS.page('shop-docs:c:a:b')]);
 });
 

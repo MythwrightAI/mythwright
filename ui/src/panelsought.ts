@@ -338,7 +338,6 @@ export function channelItems<C extends Listed>(listed: ChannelsListed<C>): Item[
 export const ofTopics = {
   closed: 'topics:closed',
   topic: (id: string) => `topic:${id}`,
-  documents: 'topics:documents',
   project: (id: string) => `topics:project:${id}`,
 };
 
@@ -366,11 +365,10 @@ export interface DocumentsListed {
  * to which it carries its title, so that `deploying rolling` finds *Rolling
  * back* under *Deploying* and holds *Deploying* and its wiki open; the
  * wikis that are closed under a branch of their own, which carries nothing
- * (`closed` would find every one of them anyway). The projects' documents
- * are under Project documents, which is found by nothing of its own: `doc`
- * finds the documents that say it, and not every project's. A project with
- * one library is that library's line, found by the project's name and the
- * library's; one with several carries its name to each.
+ * (`closed` would find every one of them anyway). Each project's
+ * documents are a line of the panel's beside the wikis (card 1167): a
+ * project with one library is that library's line, found by the project's
+ * name and the library's; one with several carries its name to each.
  */
 export function topicItems(listed: { listed: TopicListed[]; closed: TopicListed[]; documents?: DocumentsListed[] }): Item[] {
   const topic = (one: TopicListed): Item => ({
@@ -383,7 +381,7 @@ export function topicItems(listed: { listed: TopicListed[]; closed: TopicListed[
   const documents = listed.documents ?? [];
   return [
     ...listed.listed.map(topic),
-    ...(documents.length > 0 ? [{ id: ofTopics.documents, says: [], under: documents.map(project) }] : []),
+    ...documents.map(project),
     ...(listed.closed.length > 0 ? [{ id: ofTopics.closed, says: ['Closed'], under: listed.closed.map(topic) }] : []),
   ];
 }

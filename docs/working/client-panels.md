@@ -171,7 +171,7 @@ checks in `client-checks.md`.
   the arrangement… behind a question. A folder line offers New…, Rename…, Move to… and Remove folder
   (no question; its contents take its place; Undo calls `restore`). A table's, a library's or mockups'
   line ends with Remove… (`views/tableremoved.tsx`, for whoever holds `projects:write`, `records:write`
-  and `columns`), as a library's line does in the Pages panel's Project documents and a table's settings
+  and `columns`), as a library's line does in the Pages panel (beside the wikis) and a table's settings
   (Remove table…): one question says what goes into the Trash with it and how it comes back; done, its
   tabs close and Moved to Trash is said with Undo; what the daemon refuses is said in the question.
   Other lines offer Move to…
