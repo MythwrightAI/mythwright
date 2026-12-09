@@ -62,6 +62,17 @@ dl:has(> .doc-prop > dt > .carry-grip) { position: relative; }
 .tools-carry > .table-detail { flex: 1; min-width: 0; }
 .tools-carry > .carry-grip { position: absolute; left: 0; margin-left: 0; }
 @media (hover: none) { .carry-grip { opacity: 1; } }
+/* Pressed by a finger (card 1223): a grip, always shown on a touch screen, is as large as the phone's own button (34px
+   each way, `phone.css`), its mark in its middle and the middle of its box at the middle of its name, where at 12 by 20
+   a finger missed it (`phonetables.mjs`, since card 1138). Its gutter is as much wider, 22px more, so that it is still
+   6px clear of its name and starts where the 12px one did: a list of properties moves over inside itself, its headings
+   with it, and Edit properties' line keeps 40px at its left. */
+@media (pointer: coarse) {
+  .carry-grip { width: 34px; height: calc(34px * var(--tall)); margin: calc(-8px * var(--tall)) 0 0 -40px; }
+  dl:has(> .doc-prop > dt > .carry-grip) { padding-left: 22px; }
+  .tools-carry:has(> .carry-grip) { padding-left: 40px; }
+  .tools-carry > .carry-grip { margin: 0; }
+}
 
 /* A row opened in place under the row it names (card 1185, `views/linkedopen.tsx`): its properties set in under its
    line, by a rule at their left as what is under it is, no wider than they read well, and held at the left of a table
