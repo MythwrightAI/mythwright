@@ -9,7 +9,7 @@ import type { Member, Slot } from '../api.ts';
 import { handleOf } from '../mentions.ts';
 import { agents, me, permissionModes, projectName, providers, refreshAgents, showAgent, showMember, speaker, working } from '../store.ts';
 import { actorKind, agentState, classes, conductorName, initials, isBot } from '../util.ts';
-import { isExternal, standingOf } from '../external.ts';
+import { isAway, isExternal, standingOf } from '../external.ts';
 import { signal } from '@preact/signals';
 import { knownBy, listedAs, modelSaid, readable } from '../modelsaid.ts';
 import type { Lists } from '../modelsaid.ts';
@@ -65,6 +65,12 @@ export function runsOnListed(agent: string): string | null {
  */
 export function reads(agent: string): string | null {
   return isExternal(agents.value.find((one) => one.name === agent)) ? 'external · reads what is said for itself' : null;
+}
+
+/** Whether `agent` is one the factory does not start that is away: named now, nothing answers for it until it connects. */
+export function awayNow(agent: string): boolean {
+  const slot = agents.value.find((one) => one.name === agent);
+  return isExternal(slot) && !!slot && isAway(slot);
 }
 
 /** The providers already asked, in this page, which models they offer. */

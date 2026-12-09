@@ -265,7 +265,7 @@ impl Agents {
         let outside: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
-        self.tell_named(&outside, &mentioned, &channel, &message_id, &author).await;
+        self.tell_named(&outside, &mentioned, &channel, event).await;
         let outside: Vec<String> = outside.into_iter().map(|slot| slot.name).collect();
         let members: Vec<&str> = members
             .iter()

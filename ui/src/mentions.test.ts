@@ -110,12 +110,16 @@ test('a command chosen is put where what was typed to the bot was, with room aft
   assert.deepEqual(command('@conductor st please', 13, 11, 'status'), { text: '@conductor status please', caret: 18 });
 });
 
-test('what is said under a name is whole and says how an agent stands, what it runs on, and what a bot is', () => {
+test('what is said under a name is whole and says how an agent stands, whether it is away, what it runs on, and what a bot is', () => {
   const [builder, , parrot, ada] = mentionable(members);
   assert.equal(under(builder!, { state: 'working', on: 'a model with a very long name indeed' }), 'working · a model with a very long name indeed');
   assert.equal(under(builder!, { state: 'idle', on: null }), 'idle');
   assert.equal(under(builder!, { state: 'stopped', on: 'slow' }), 'not running · slow');
   assert.equal(under(builder!), 'agent', 'one nothing is known of is still said to be an agent');
+  // An external agent with nothing connected is said to be away, before what it is, whatever else is said of it.
+  assert.equal(under(builder!, { on: 'external · reads what is said for itself', away: true }), 'away · external · reads what is said for itself');
+  assert.equal(under(builder!, { state: 'stopped', away: true }), 'away');
+  assert.equal(under(builder!, { on: 'external · reads what is said for itself', away: false }), 'agent · external · reads what is said for itself');
   assert.equal(under(parrot!, { takes: true }), 'bot · takes commands');
   assert.equal(under(parrot!), 'bot · answers by itself');
   assert.equal(under(ada!), 'Ada Lovelace');

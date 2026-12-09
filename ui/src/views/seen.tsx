@@ -137,7 +137,9 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
   return (
     <>
       {theirs.map((message) => {
-        const said = message.said_by;
+        // Only a run a blueprint's step said it in is opened: what the factory says beside any run (an ask's answer,
+        // that an external agent is away) names no run there is a page of.
+        const said = message.said_by?.run.startsWith('run_') ? message.said_by : null;
         return (
           <div key={message.id} class="context-turn">
             <div class="row">

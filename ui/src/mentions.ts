@@ -22,12 +22,14 @@ export interface Mentionable {
  * it is cut off where the list is narrow.
  *
  * `state` is how an agent stands just now and `on` what it runs on, as
- * it is said everywhere else; `takes` is whether a bot is the factory's
- * own, which takes commands.
+ * it is said everywhere else; `away` is whether it is an external agent
+ * with nothing connected, whom nothing answers for until it connects
+ * (`isAway`); `takes` is whether a bot is the factory's own, which takes
+ * commands.
  */
-export function under(one: Mentionable, about: { state?: 'working' | 'idle' | 'stopped' | null; on?: string | null; takes?: boolean } = {}): string {
+export function under(one: Mentionable, about: { state?: 'working' | 'idle' | 'stopped' | null; on?: string | null; away?: boolean; takes?: boolean } = {}): string {
   if (one.kind === 'agent') {
-    const stands = about.state === 'stopped' ? 'not running' : about.state;
+    const stands = about.away ? 'away' : about.state === 'stopped' ? 'not running' : about.state;
     return [stands ?? 'agent', about.on].filter(Boolean).join(' · ');
   }
   if (one.kind === 'bot') return about.takes ? 'bot · takes commands' : 'bot · answers by itself';

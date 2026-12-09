@@ -180,11 +180,35 @@ pub fn refused(words: &[String]) -> Option<String> {
     if let Some(why) = local {
         return Some(format!("{why}, and is not run through this door. {terminal}"));
     }
-    if args.has("follow") && command == "events" {
+    stays(command, second, &args)
+}
+
+/// A command that stays and prints as things happen, which the door would cut off unanswered at two minutes:
+/// refused with what to ask instead, once and again later (card 1157, E5 of `docs/design/external-agents.md`).
+fn stays(command: &str, second: Option<&str>, args: &Args) -> Option<String> {
+    let cli = brand::CLI;
+    let once = "a command here is answered once it has ended";
+    let waiting = format!(
+        "ask `{cli} agent connect --waiting` for what waits for this door's agent, and again later for what was \
+         told since"
+    );
+    if matches!((command, second), ("agent" | "agents", Some("connect"))) && !args.has("waiting") {
         return Some(format!(
-            "`events --follow` never ends, and a command here is answered once it has: ask `{cli} events --limit \
-             20` for what happened last."
+            "`agent connect` stays and prints each line as it is told, and {once}: {waiting}."
         ));
     }
-    None
+    if !args.has("follow") {
+        return None;
+    }
+    Some(match command {
+        "events" => format!(
+            "`events --follow` never ends, and {once}: ask `{cli} events --limit 20` for what happened last."
+        ),
+        "inbox" => format!(
+            "`inbox --follow` never ends, and {once}: {waiting}, or `{cli} inbox` for every line of the inbox."
+        ),
+        _ => format!(
+            "`{command} --follow` never ends, and {once}: ask it without `--follow`, and again later."
+        ),
+    })
 }

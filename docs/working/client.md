@@ -1382,6 +1382,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
   `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
   as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.
+- **Before the style sheet is in** (card 1174): a hard reload fetches it again, and until it comes
+  the browser draws the page without it, filling the window by the colour scheme the page says.
+  So `index.html` says the scheme chosen (its `color-scheme` meta, kept in step by `wearing.ts`)
+  and puts the chosen theme's ground on the page from a list of each shipped theme's `--bg0`, dark
+  and light (held to `themes.css` by `themes.test.ts`), and keeps the start's screen unseen until
+  its look is there. `reloadflash.mjs` holds it.
 - **The same over an open page while the daemon is away** (`views/restarting.tsx`): the events'
   stream lost (`standing`), after the same moment, saying "Waiting for the daemon", over the page
   and taking every press, until the events arrive again. A daemon that drained and stopped is not

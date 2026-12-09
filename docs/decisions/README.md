@@ -92,3 +92,4 @@ index lists every entry with its status and date.
 | [0023](0023-an-external-agent-is-told-through-its-box-and-connected-while-it-follows-it.md) | An external agent is told through its own box, and is connected while it follows it | accepted | 2026-12-08 |
 | [0024](0024-what-is-asked-through-the-conductor-is-the-askers-what-runs-unasked-is-the-conductors.md) | What is asked through the conductor is the asker's; what runs unasked is the conductor's | accepted | 2026-12-08 |
 | [0025](0025-a-blueprint-says-its-licence-and-ours-may-be-taken-changed-and-shared.md) | A blueprint says its licence, and ours may be taken, changed and passed on | accepted | 2026-12-08 |
+| [0026](0026-an-agents-behaviour-is-blueprints-its-slot-activates.md) | An agent's behaviour is blueprints its slot activates; the daemon keeps only the hard rules | accepted | 2026-12-08 |

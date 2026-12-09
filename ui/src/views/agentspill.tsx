@@ -34,7 +34,7 @@ import { agentState, classes } from '../util.ts';
 import { Floating } from './offered.tsx';
 import { PlanBar } from './planbar.tsx';
 import { atWork } from './seen.tsx';
-import { reads, runsOn, Standing } from './who.tsx';
+import { awayNow, reads, runsOn, Standing } from './who.tsx';
 import { kindSign } from './signs.tsx';
 import { offeredStop } from './turnstop.tsx';
 
@@ -69,7 +69,7 @@ function Line({ one, onAsk, onClose }: { one: Mentionable; onAsk: () => void; on
         {/* What is said of it is under its name and whole, as where a name is offered as it is typed. */}
         <span class="asked-words">
           <strong class="asked-name">{one.handle}</strong>
-          <span class="asked-under">{under(one, { state, on, takes: speaker.value?.name === one.handle })}</span>
+          <span class="asked-under">{under(one, { state, on, away: agent && awayNow(one.handle), takes: speaker.value?.name === one.handle })}</span>
         </span>
       </div>
       {turn && (

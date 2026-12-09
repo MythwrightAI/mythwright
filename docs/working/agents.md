@@ -840,7 +840,7 @@ external agent is in a kept channel as a person is.
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
   file needs (`external::instructions`), which steer it to `mw --as`.
-- The MCP door (`crates/cli/src/mcp.rs`, `mw mcp --as <name>`) is only for an
+- The MCP door (`crates/mcp/src/lib.rs`, `mw mcp --as <name>`) is only for an
   app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
   `serde_json`; both eras (per-request `_meta` version 2026-07-28, and
   `initialize` for 2025-11-25 and before). One tool, `mw`: it starts this same
@@ -853,7 +853,13 @@ external agent is in a kept channel as a person is.
   file (`--from`, `--out`, `--attach`, `--file`, `--view`, `record attach`,
   `blueprint load`, `design publish --to`) or say who and where (`--as`,
   `--url`, `--token`, `--profile`). A new command is not offered until it is
-  listed there. Played by the CLI suite's `mcp.rs`.
+  listed there. What stays and prints as things happen, which the two minutes
+  would cut off unanswered, is refused with what to ask instead (`stays`, card
+  1157, E5 of `docs/design/external-agents.md`): any `--follow` (`events`
+  names `events --limit 20`, `inbox` names `agent connect --waiting`, the rest
+  "ask it without `--follow`"), and `agent connect` without `--waiting`. So an
+  agent reached only through the door never opens a stream and reads as away.
+  Played by the CLI suite's `mcp.rs`.
 - **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
   `docs/design/external-agents.md`): connected while at least one
   `/api/events` stream is open under its own credential (its slot external and
@@ -878,6 +884,32 @@ external agent is in a kept channel as a person is.
   connected` or `away, last connected …`. Removing forgets the in-memory count
   before the credential goes (so its stream closing writes nothing) and the
   `kv` row in its write; a copy forgets the namespace.
+- **Said to whoever names it while it is away** (`crates/agents/src/away.rs`,
+  card 1156, E4 of `docs/design/external-agents.md`): where `tell_named` has
+  just told it a message names it and nothing is connected under its
+  credential (`Agents::is_connected`), the channel's speaker (its project's
+  conductor, or the factory's bot in a channel of no project) says in the
+  message's thread, starting one under a message that has none: `walls is an
+  external agent and is away (last connected 3 hours ago): nothing answers for
+  it until it connects again, and it sees this then` (`has not connected yet`
+  where it never has, `last connected …, until the factory stopped` after a
+  stop with no word, `is stopped` where its slot is; the words are
+  `slotted::external::away_note`). Once a thread for each time it is away: the
+  note's `said_by` is `{ blueprint: away, instance: <agent>, run:
+  away:<agent>:<when>, step: <thread> }`, `<when>` being when it last left,
+  when it connected where a stop said nothing, or `never`, and
+  `said_already` is asked first, as an ask's answer is. So it is only where it
+  was told (it may read the channel, not a conversation it is in); only for a
+  person's or another agent's message (`user:` or `agent:`), never the
+  speaker's, the factory's bot's or a blueprint step's, so an ask decided
+  while it is away is said in its thread with no note after it; and only for
+  a message said while this daemon has been counting who is connected (its
+  `ts` not before `Presence::began`): a message heard again after a stop gets
+  none. Nor where it is connected, or left after the message was said (the
+  listener may come to a message a moment after it was said): it was there
+  to be told. The note names it without `@`, so it tells nobody and asks nobody.
+  The client says `away` under it in each `@` list (`under`'s `away`,
+  `awayNow` in `views/who.tsx`), as at a conversation's head.
 - **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
   of `docs/design/external-agents.md`): a `given` line in its box, one a card
   (about and opening the card, from whoever gave it, said by the event's
@@ -915,19 +947,54 @@ external agent is in a kept channel as a person is.
   agent invited again hears what it heard. It changes nothing told and
   nothing kept: the box keeps every line and `GET /api/inbox` lists every
   line. What hands a box on asks it of each line as it does
-  (`Slot::delivered`, `slotted::hears::heard`): today `GET
-  /api/inbox?heard=true`, which `inbox --follow` asks (`channelled::inbox::heard`),
+  (`Slot::delivered`, `slotted::hears::heard`): `GET /api/inbox?heard=true`,
+  which `inbox --follow` asks (`channelled::inbox::heard`), and `GET
+  /api/agent/waiting`, whole and `?line=`, which `agent connect` asks (below),
   so a change holds from the next line told, and a kind newly heard is
   printed with the next line told. `agent list` says `delivered only …
   lines` where it is not every kind.
+- **Connected, it is first given what waited** (`mw agent connect`, card 1154,
+  E2 of `docs/design/external-agents.md`). `GET /api/agent/waiting`
+  (`crates/channelled/src/waiting.rs`, a thin route in `api`'s
+  `routes/external.rs`) answers only an external agent asking with its own
+  credential (a person, a key, a started agent are refused in a sentence naming
+  `inbox --follow`), under `inbox:read`: its box read as it is shown it
+  (`Channels::inbox_of`, so whatever is passed over there is here), the lines not
+  read, not put away and not of an archived channel (`waits`, the one place what
+  waits is chosen, which keeps only the kinds its slot `hears`, `Slot::delivered`,
+  as below), grouped by `place` with what each is
+  `called` (a card by `shop-12 · title`, its comments naming it and its giving
+  one place), groups and lines oldest first by `raised`, `more` where the box's
+  unread count is larger than what one reading listed (counted before `hears`). Beside each line, read
+  now and never kept: a message line's `since` (how many messages its thread has
+  after it, and the last one's author, `Channels::thread`); a `given` line's
+  `card` (title, column, still `given` to it) and `settled` (given to another, or
+  in its board's last column). `?line=<id>` answers that line alone
+  (`Channels::inbox_line`, so passed over the same way) where it waits, and
+  `line: null` otherwise. It writes nothing. `agent connect` is a second mode of
+  `crates/commanded/src/followed.rs`: the same stream (`inbox.told`), place and
+  bookkeeping as `inbox --follow`, reading `waiting` whole, a heading a place,
+  at connect, on `behind` and once back, and `?line=` for each line told; it
+  follows no `agent.*` event, so an agent with `inbox` alone needs nothing more.
+  It marks nothing read, so a line printed and not read is printed again at the
+  next connect. `agent connect --waiting` (`followed::waiting`, card 1157, E5)
+  reads `waiting` whole once, prints it as connecting does, says on its error
+  stream how many lines wait (or that nothing does) and ends; it opens no
+  stream, so it never makes the agent connected. `--waiting` is read before
+  anything is sent (`Heed::check`). It is what the MCP door offers. A mention in a card's comment is printed as any line, live and
+  across a restart (`--json` gives a record's line `where` the record, `who`
+  and `words` from its history, in `inbox --follow` too). Played by the API
+  suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`
   (`standingOf`, `presenceOf`); its card says what that means
   (`presenceSaid`); a channel's members say `agent (external) · away`
-  (`isAway`); what it is doing is the cards given to it that are in hand
-  (`inHand`); nothing about a program is shown. Checked by
-  `ui/scripts/external.mjs`.
+  (`isAway`), and so does each `@` list (`away · external · …`, or
+  `agent (external) · away` on a record); what it is doing is the cards given
+  to it that are in hand (`inHand`); nothing about a program is shown.
+  Checked by `ui/scripts/external.mjs`, and the away note and the `@` lists by
+  `tagged.mjs` and a conversation's head by `conversed.mjs`.
 
 ## Removing an agent
 
