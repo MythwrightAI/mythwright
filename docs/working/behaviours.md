@@ -12,7 +12,11 @@ across, what each step's tests are, and what it all costs, measured. Read
 it before working on anything that runs a behaviour. Sections 1 to 8 are the design as written before anything
 was built (the trial that measured the costs was thrown away, *What it
 costs*); what was built, and where it departs, is in the *As built*
-sections after them. The people's guide is [../blueprints.md](../blueprints.md).
+sections after them. The people's guide is [../blueprints.md](../blueprints.md). The races, texts and
+contract files the *As built* sections name as checks (`rounds_raced.rs`,
+`stages_raced.rs`, `contract/lines.txt` and the like) were removed with the
+language (*As built: the language removed*): they say what held when each
+step landed.
 
 **What people see says blueprint.** A behaviour is called a blueprint
 wherever a person or a script sees it: the commands (`mw blueprint`,
@@ -2322,7 +2326,7 @@ decisions.
 
 **What holds it.**
 
-- The conductor's suite: a thousand marks as one decision, each once and
+- The runner's suite: a thousand marks as one decision, each once and
   in order, one step whose record keeps what it was decided as only
   until it ends (`behaved.rs`); three items of two decisions, one left
   out. Played at every place and twice (`plays/asked.rs`): an action for
@@ -3504,7 +3508,7 @@ wrote each of the cells it goes by (`table_by`, `when_by`, `if_by`,
 
 The removal of the language took the runner's plays with it: what they played
 was written in its words. Each is played again, stopped at every place,
-on behaviours of the conductor's suite (`crates/runner/tests/suite/plays/`,
+on behaviours of the runner's suite (`crates/runner/tests/suite/plays/`,
 from 23 tests to 108), and every feature a blueprint could use at
 `67fab12b` is reached from a behaviour: a decision's fields and the
 runner's own `end` and `noop` (section 1, *What a decision may say

@@ -60,10 +60,7 @@ record, or anything that deletes.
   results after it are then not checked.
 - `crates/runs/tests/fixtures/before.sql` is the runner's tables as the
   previous version made them, and is never changed: a journal from before is
-  made from it and taken up (`before.rs`). Two tests of the conductor's suite
-  play a journal from further back by undoing the steps since (`owed.rs`,
-  `authority.rs`): a new step's undoing is added to what they undo
-  (`BEFORE_ROWS_WERE_APART` in the suite's `main.rs` undoes the last).
+  made from it and taken up (`before.rs`).
 - What a new step of the runner's does to a large journal from an earlier
   version is timed (from disk and in memory) and stated in the release notes.
 
@@ -507,8 +504,8 @@ record, or anything that deletes.
   checked the next time it is written and refused when its card comes
   (`crates/api/tests/suite/steering.rs`). A cell that only names the
   blueprint a stage runs (`does`, `review`, `proposal`) takes what the row
-  takes: a project's own blueprint named there runs only as it was vouched
-  for (`texts::vouched`).
+  takes: a project's own blueprint named there runs only as somebody who
+  may load it loaded it.
 - `writer_of: <field>` (`fields::stamp`) makes the factory record who last
   wrote another field, as an actor (a key as `key:<id>`, never its maker), in
   every write that sets or changes that field: at `Collections::add_numbered`,

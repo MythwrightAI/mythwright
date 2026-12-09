@@ -9,7 +9,7 @@ councils, segments, the blocks a stage calls to decide, and what happens
 when the daemon stops in the middle. Read it before changing anything
 under `blueprints/std/` that a fleet uses, or a block in `deciding`. What a
 card is, buttons, sending back, cost, pools, kinds and parts are in
-`board.md`. A *play* below is a scripted run in the conductor's suite or
+`board.md`. A *play* below is a scripted run in the runner's suite or
 the simulation, stopped at each point and restarted.
 
 ## One fleet, driven by tables
