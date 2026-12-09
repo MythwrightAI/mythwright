@@ -232,6 +232,7 @@ export function App() {
               title={(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? null : drawer.value.title}
               acts={
                 <>
+                  {drawer.value.acts?.()}
                   {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
                   {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
                   {opensOut(drawer.value.page, active.value) && (

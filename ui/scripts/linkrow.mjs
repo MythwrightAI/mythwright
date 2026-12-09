@@ -1,13 +1,16 @@
 // The row a link is, at the top of the drawer it is read beside (card 1048), as Notion's side peek shows a database
 // page's properties. A day's note in Lifeos bookmarks three pages of a site on the machine's own loopback: one that is
-// the address of a row of the table of articles (a rating chosen of 1 to 5, and why, in words), one that is the
-// address of a row of a private table, and one that is no row's. Ada opens the first beside the note: over the page
-// framed, the row's table and name and both of its fields, each Empty; she chooses a rating of 4 and writes why, and
-// the row has both, each change said once. The frame fills the drawer, scrolled to its end, its foot within a few
-// pixels of the drawer's. Its properties' grips stand clear of their names and of the drawer's edge; a press on Rating's
-// grip moves nothing, a drag puts it after Notes, saved once, each grip then beside its own line (cards 1210, 1211).
-// The one that is no row's shows nothing over the page. Theo, a member who may not read the private
-// table, opens its link beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across.
+// the address of a row of the table of articles (a rating chosen of 1 to 5, and why, in words), one that is the address
+// of a row of a private table, and one that is no row's. Ada opens the first beside the note: the drawer's head is its
+// one line, the site at its left and Properties · 2, Open in browser and the » at its right (card 1214), the page
+// framed right under it, the row's properties closed in a browser that has said nothing (card 1212). Properties
+// pressed, the row's table and name and both of its fields, each Empty, open again after a reload; she chooses a rating
+// of 4 and writes why, and the row has both, each change said once; Properties pressed again closes them. The frame
+// fills the drawer, scrolled to its end, its foot within a few pixels of the drawer's. Its properties' grips stand clear
+// of their names and of the drawer's edge; a press on Rating's grip moves nothing, a drag puts it after Notes, saved
+// once, each grip then beside its own line (cards 1210, 1211). The one that is no row's shows nothing over the page and
+// no Properties. Theo, a member who may not read the private table, opens its link beside: nothing of the row; Ada sees
+// it. At 1280 and at a phone's 390 across.
 //
 //   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
 //
@@ -173,6 +176,35 @@ try {
     await page.locator('.drawer').waitFor({ state: 'detached' });
   };
   const settled = (page) => page.waitForFunction(() => document.getAnimations().every((one) => one.effect?.getTiming().iterations === Infinity || one.playState !== 'running'));
+  /**
+   * That the drawer's head is its one line (card 1214): the site at its left, and at its right Properties where the link
+   * is a row's, then Open in browser, then the », each on that line; and nothing between it and the framed page, the site's
+   * own line and the row's line gone.
+   */
+  const headLine = async (page, width) => {
+    await settled(page);
+    const laid = await page.evaluate(() => {
+      const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
+      const head = document.querySelector('.drawer .drawer-head');
+      const named = (pattern) => [...head.querySelectorAll('button')].find((one) => pattern.test(one.textContent.trim() || one.getAttribute('aria-label') || ''));
+      return {
+        head: box(head),
+        title: head.querySelector('.panel-top-title')?.textContent ?? null,
+        properties: box(named(/^Properties/)),
+        outside: box(named(/^Open in browser$/)),
+        away: box(head.querySelector('.drawer-fold')),
+        frame: box(document.querySelector('.drawer iframe.beside-frame')),
+        between: [...document.querySelectorAll('.drawer .article-read > *')].findIndex((one) => one.matches('iframe.beside-frame')),
+        siteLine: document.querySelectorAll('.drawer .article-head, .drawer .article-site').length,
+      };
+    });
+    const on = (one) => one === null || (one.top >= laid.head.top - 0.5 && one.bottom <= laid.head.bottom + 0.5);
+    expect(`the site at the head's left at ${width}, got ${laid.title}`, laid.title === new URL(where).host);
+    expect(`Open in browser and the » on the head's line, at ${width}: ${JSON.stringify(laid)}`, laid.outside && laid.away && on(laid.outside) && on(laid.away) && on(laid.properties));
+    expect(`Properties, then Open in browser, then the », at ${width}: ${JSON.stringify(laid)}`, (laid.properties === null || laid.properties.right <= laid.outside.left) && laid.outside.right <= laid.away.left);
+    expect(`the head one line, at ${width}: ${JSON.stringify(laid.head)}`, laid.head.height <= 64);
+    expect(`nothing between the head and the page, at ${width}: ${JSON.stringify(laid)}`, laid.siteLine === 0 && laid.between === 0 && Math.abs(laid.frame.top - laid.head.bottom) <= 2 && Math.abs(laid.frame.right - laid.head.right) <= 2);
+  };
   /** That the frame fills the drawer, scrolled to its end (card 1137: the drawer scrolls as one, the page as tall as it): its foot within a few pixels of the drawer's. */
   const fills = async (page, width) => {
     await settled(page);
@@ -199,10 +231,25 @@ try {
     // ---- the row the link is, over the page framed -------------------------------------------------------------------
     let drawer = await beside(ada, 0);
     const linked = drawer.locator('.linked-row');
-    await linked.waitFor();
-    expect(`the row's table and name at its head (${await linked.locator('.linked-head').innerText()})`, (await linked.locator('.linked-head').innerText()).includes('Queues and their tails'));
     const prop = (name) => linked.locator(`[data-prop="${name}"]`);
+    // ---- the drawer's head its one line, the page right under it, Properties closed at first (cards 1212, 1214) -------
+    const properties = drawer.locator('.drawer-head').getByRole('button', { name: 'Properties · 2', exact: true });
+    await properties.waitFor();
+    expect('Properties naming the table in its tip', (await properties.getAttribute('title')).includes('Articles'));
+    await headLine(ada, width);
+    expect('its properties closed at first', (await linked.count()) === 0 && (await properties.getAttribute('aria-expanded')) === 'false');
+    expect('nothing kept of the choice before one is made', (await ada.evaluate(() => localStorage.getItem('client.linked.folded'))) === null);
+    await shot(ada, '0-closed', width);
+    await properties.click();
     await prop('rating').waitFor();
+    expect(`the row's table and name over its properties (${await linked.locator('.linked-head').innerText()})`, (await linked.locator('.linked-head').innerText()).includes('Queues and their tails'));
+    expect('Properties open, and kept so in this browser', (await properties.getAttribute('aria-expanded')) === 'true' && (await ada.evaluate(() => localStorage.getItem('client.linked.folded'))) === '0');
+    await close(ada);
+    await ada.reload();
+    await ada.waitForFunction(() => document.querySelectorAll('.ProseMirror .bookmark:not(.plain)').length === 3);
+    drawer = await beside(ada, 0);
+    await prop('rating').waitFor();
+    expect('still open after a reload', (await properties.getAttribute('aria-expanded')) === 'true');
     const named = (await linked.locator('dt').allInnerTexts()).map((one) => one.trim());
     expect(`its rating and why, and not its link or its name, got ${JSON.stringify(named)}`, JSON.stringify([...named].sort()) === '["Notes","Rating"]');
     expect('what the notes are for, said where it is pointed at', (await prop('notes').locator('dt').getAttribute('title')) === 'Why this rating, for whoever reads it later');
@@ -260,6 +307,14 @@ try {
       expect(`each change said once, got ${JSON.stringify(said)}`, said.length === 2 && said.flat().sort().join(' ') === 'notes rating');
       await fills(ada, width);
       await shot(ada, '2-set', width);
+      // ---- Properties pressed again: closed, the page right under the head; pressed once more, open ----------------------
+      await properties.click();
+      await linked.waitFor({ state: 'detached' });
+      expect('closed, and kept so', (await properties.getAttribute('aria-expanded')) === 'false' && (await ada.evaluate(() => localStorage.getItem('client.linked.folded'))) === '1');
+      await ada.evaluate(() => (document.querySelector('.drawer .drawer-body').scrollTop = 0));
+      await headLine(ada, width);
+      await properties.click();
+      await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
     } else {
       await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
       await fills(ada, width);
@@ -270,7 +325,8 @@ try {
     await close(ada);
     // ---- a link that is no row's: nothing over the page; the private table's row to Ada --------------------------------
     drawer = await beside(ada, 2);
-    expect('nothing over a page that is no row', (await drawer.locator('.linked-row').count()) === 0);
+    expect('nothing over a page that is no row, and no Properties', (await drawer.locator('.linked-row').count()) === 0 && (await drawer.getByRole('button', { name: /^Properties/ }).count()) === 0);
+    await headLine(ada, width);
     await fills(ada, width);
     await close(ada);
     drawer = await beside(ada, 1);
@@ -279,19 +335,21 @@ try {
     // ---- Theo, who may not read the private table, sees nothing of its row ------------------------------------------
     const theo = await signedIn('theo@example.com', width);
     drawer = await beside(theo, 1);
-    expect('nothing of a row of a table Theo may not read', (await drawer.locator('.linked-row').count()) === 0 && !(await drawer.innerText()).includes('Kept plans'));
+    expect('nothing of a row of a table Theo may not read, and no Properties', (await drawer.locator('.linked-row').count()) === 0 && !(await drawer.innerText()).includes('Kept plans') && (await drawer.getByRole('button', { name: /^Properties/ }).count()) === 0);
     await fills(theo, width);
     await shot(theo, '3-kept', width);
     await close(theo);
     // He sees the row of the articles, which he may read.
     drawer = await beside(theo, 0);
+    // Closed in his browser, which has said nothing, until he opens them.
+    await drawer.locator('.drawer-head').getByRole('button', { name: 'Properties · 2', exact: true }).click();
     await drawer.locator('.linked-row [data-prop="rating"]').waitFor();
     await close(theo);
     await theo.context().close();
     await ada.context().close();
   }
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log('linkrow: the row a link is over the page beside its note, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the frame filling the drawer, at 1280 and 390');
+  console.log("linkrow: the row a link is over the page beside its note, the drawer's head one line with Properties, Open in browser and », Properties closed at first, opening and closing them and kept after a reload, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the frame filling the drawer, at 1280 and 390");
 } catch (err) {
   failed = err;
 } finally {

@@ -1,21 +1,22 @@
 // A link to somewhere outside opened beside the page it is on, in the drawer (cards 966 and 1019), with its site and
-// Open in browser at its head. Where the page lets itself be framed elsewhere, as the factory found when it fetched
-// it once (`framed`: its X-Frame-Options and frame-ancestors), the page itself, in a frame of the factory's own page
-// for it (`GET /api/bookmarks/framed`), sandboxed: the reader's browser asks the site for it, as a tab would. Where it
-// does not (most news sites refuse), the article as the factory read it out of the page it fetched once (`POST
-// /api/articles`, `kernel::article`): its headline, the picture its bookmark kept, and its words. A page that keeps its
-// article for subscribers, draws it with its own scripts, says nothing, or did not answer is said to be so, and its
-// head offers the browser all the same. Never a blank frame: a page is framed only where it said it may be. Nothing
-// here makes the factory ask the site anything but what `POST /api/articles` asks once; links in the article open in
-// the browser. Nothing of the page the link was on is asked but whether it says the link. Where the link is a row of a
-// table of the page's project, that row is over it, its fields set there (card 1048, `linkedrow.tsx`).
+// Open in browser in the drawer's head, its one line over the page (card 1214). Where the page lets itself be framed
+// elsewhere, as the factory found when it fetched it once (`framed`: its X-Frame-Options and frame-ancestors), the page
+// itself, in a frame of the factory's own page for it (`GET /api/bookmarks/framed`), sandboxed: the reader's browser
+// asks the site for it, as a tab would. Where it does not (most news sites refuse), the article as the factory read it
+// out of the page it fetched once (`POST /api/articles`, `kernel::article`): its headline, the picture its bookmark
+// kept, and its words. A page that keeps its article for subscribers, draws it with its own scripts, says nothing, or
+// did not answer is said to be so, and its head offers the browser all the same. Never a blank frame: a page is framed
+// only where it said it may be. Nothing here makes the factory ask the site anything but what `POST /api/articles` asks
+// once; links in the article open in the browser. Nothing of the page the link was on is asked but whether it says the
+// link. Where the link is a row of a table of the page's project, that row is over it once Properties in the head is
+// pressed, its fields set there (cards 1048 and 1214, `linkedrow.tsx`).
 
 import { useEffect, useState } from 'preact/hooks';
 import { call, shown } from '../api.ts';
 import { FRAMED_MAY, keptOf } from '../bookmarkskept.ts';
-import { iconsFetched, openOutside, siteOf, without } from '../siteicons.ts';
+import { openOutside, siteOf } from '../siteicons.ts';
 import { drawer } from '../store.ts';
-import { LinkedRow } from './linkedrow.tsx';
+import { LinkedProperties, LinkedRow } from './linkedrow.tsx';
 
 interface Span {
   text: string;
@@ -51,9 +52,20 @@ const SAID: Record<Article['said'], string | null> = {
 
 /** Opens the page `url` leads to beside the page `page` it is a link of, in the drawer. */
 export function openBeside(url: string, page: string): void {
-  drawer.value = { title: siteOf(url) ?? url, body: () => <ArticleRead key={url} url={url} page={page} /> };
+  drawer.value = { title: siteOf(url) ?? url, acts: () => <ArticleActs url={url} page={page} />, body: () => <ArticleRead key={url} url={url} page={page} /> };
 }
 
+/** At the drawer's head, the one line over the page (card 1214): the site at left, and here Properties, where the link is a row, and Open in browser, before the ». */
+function ArticleActs({ url, page }: { url: string; page: string }) {
+  return (
+    <>
+      <LinkedProperties url={url} page={page} />
+      <button type="button" class="ghost article-outside" onClick={() => openOutside(url)}>
+        Open in browser
+      </button>
+    </>
+  );
+}
 
 function Spans({ spans }: { spans: Span[] }) {
   return (
@@ -156,26 +168,13 @@ export function ArticleRead({ url, page }: { url: string; page: string }) {
     };
   }, [url, page, bookmark === null, Boolean(bookmark?.kept && bookmark.framed)]);
   const site = siteOf(url) ?? '';
-  const icon = iconsFetched.value && site && !without.has(site) ? shown(`/api/icons/${encodeURIComponent(site)}`) : null;
   const said = wrong ?? (read && !framed ? SAID[read.said] : null);
   const blocks = read && !framed ? shownOf(read) : [];
   const numbers = numbered(blocks);
   const picture = bookmark?.kept && bookmark.picture ? shown(`/api/bookmarks/picture?url=${encodeURIComponent(url)}`) : null;
-  const head = (
-    <header class="article-head">
-      <div class="article-site">
-        {icon ? <img class="article-icon" src={icon} alt="" width={14} height={14} onError={(event) => event.currentTarget.remove()} /> : null}
-        <span>{read?.site || bookmark?.site || site}</span>
-      </div>
-      <button type="button" class="article-outside" onClick={() => openOutside(url)}>
-        Open in browser
-      </button>
-    </header>
-  );
   if (framed) {
     return (
       <article class="article-read beside-framed">
-        {head}
         <LinkedRow url={url} page={page} />
         {/* Named by `aria-label`, not `title`: a frame's title is drawn by the browser as a label wherever the pointer rests
             on it, and the pointer that pressed Open beside rests on the frame the drawer opens under it (on a phone, over
@@ -186,7 +185,6 @@ export function ArticleRead({ url, page }: { url: string; page: string }) {
   }
   return (
     <article class="article-read" aria-busy={!read && !wrong}>
-      {head}
       <LinkedRow url={url} page={page} />
       {read?.title ? <h2 class="article-title">{read.title}</h2> : null}
       {picture && read ? <img class="article-picture" src={picture} alt="" decoding="async" /> : null}

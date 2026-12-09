@@ -1,11 +1,11 @@
-// A link opened beside its page, the row it is over it (card 1137): the drawer scrolls as one, the row's properties first
-// and then the page, and the page as tall as the drawer, so that scrolled to it, it reads as it would in a tab. A day's
-// note in Lifeos bookmarks an article of the machine's own loopback that is a row of its Articles, a table of a dozen
-// properties, as the owner's is. Ada opens it beside the note: Open in browser at its head, the row's properties, and
-// the page framed under them; the drawer is taller than it shows; scrolled to its end, the frame is as tall as the
-// drawer and fills it to within a few pixels of its head and its foot. Hide properties folds them away, the frame then
-// under the head at the drawer's height, and they stay folded for the next link opened until Show brings them back.
-// At 1280 and at a phone's 390 across.
+// A link opened beside its page, the row it is over it (card 1137): the drawer scrolls as one, the row's properties
+// first and then the page, and the page as tall as the drawer, so that scrolled to it, it reads as it would in a tab. A
+// day's note in Lifeos bookmarks an article of the machine's own loopback that is a row of its Articles, a table of a
+// dozen properties, as the owner's is. Ada opens it beside the note: Open in browser at its head, the row's properties
+// once Properties there is pressed (closed at first, cards 1212 and 1214), and the page framed under them; the drawer
+// is taller than it shows; scrolled to its end, the frame is as tall as the drawer and fills it to within a few pixels
+// of its head and its foot. Properties pressed again closes them, the frame then under the head at the drawer's height,
+// and they stay closed for the next link opened until Properties opens them. At 1280 and at a phone's 390 across.
 //
 //   DAEMON=../target/debug/factory node scripts/linkpanel.mjs [out-dir]
 //
@@ -158,7 +158,7 @@ try {
     await page.mouse.click(title.x + 10, title.y + title.height / 2);
     await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).click();
     await page.locator('.drawer[data-rest] iframe.beside-frame').waitFor();
-    await page.locator('.drawer .linked-row .linked-head').waitFor();
+    await page.locator('.drawer .drawer-head').getByRole('button', { name: /^Properties · \d+$/ }).waitFor();
     await settled(page);
   };
   /** The drawer's body and the frame, as boxes, and how far the body scrolls. */
@@ -197,6 +197,9 @@ try {
     await beside(ada, 0);
     const drawer = ada.locator('.drawer');
     expect('Open in browser at its head', (await drawer.getByRole('button', { name: 'Open in browser' }).count()) === 1);
+    // Closed at first in a browser that has said nothing (card 1212), opened by Properties in the head (card 1214).
+    const properties = drawer.locator('.drawer-head').getByRole('button', { name: /^Properties · \d+$/ });
+    await properties.click();
     await drawer.locator('.linked-row [data-prop="summary"]').waitFor();
     await shot(ada, '1-row', width);
     const first = await boxes(ada);
@@ -205,8 +208,8 @@ try {
     await tall(ada, width, 'under the row');
     await shot(ada, '2-scrolled', width);
     // ---- folded away: the page under the head, at the drawer's height; folded for the next link too ------------------
-    await drawer.getByRole('button', { name: 'Hide properties' }).click();
-    await drawer.locator('.linked-row .topic-details').waitFor({ state: 'detached' });
+    await properties.click();
+    await drawer.locator('.linked-row').waitFor({ state: 'detached' });
     await ada.evaluate(() => (document.querySelector('.drawer .drawer-body').scrollTop = 0));
     const fold = await boxes(ada);
     expect(`the frame up under the head once they are folded (${JSON.stringify(fold)})`, fold.frame.top < first.frame.top - 100);
@@ -215,16 +218,14 @@ try {
     await drawer.locator('.drawer-fold').click();
     await ada.locator('.drawer').waitFor({ state: 'detached' });
     await beside(ada, 1);
-    const shown = ada.locator('.drawer .linked-row').getByRole('button', { name: /^Show \d+ properties$/ });
-    await shown.waitFor();
-    expect('still folded for the next link opened', (await ada.locator('.drawer .linked-row .topic-details').count()) === 0);
-    await shown.click();
+    expect('still closed for the next link opened', (await ada.locator('.drawer .linked-row').count()) === 0 && (await properties.getAttribute('aria-expanded')) === 'false');
+    await properties.click();
     await ada.locator('.drawer .linked-row [data-prop="summary"]').waitFor();
     await ada.locator('.drawer .drawer-fold').click();
     await ada.context().close();
   }
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log('linkpanel: a link beside its note scrolling as one, the row first and then the page as tall as the drawer, its properties folded away and kept folded for the next link, at 1280 and 390');
+  console.log('linkpanel: a link beside its note scrolling as one, the row first and then the page as tall as the drawer, Properties in its head opening its properties and closing them, kept closed for the next link, at 1280 and 390');
 } catch (err) {
   failed = err;
   for (const [nth, page] of pages.entries()) await page.screenshot({ path: `${out}/linkpanel-failed-${nth}.png` }).catch(() => undefined);

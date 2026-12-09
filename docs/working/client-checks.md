@@ -823,9 +823,9 @@ part of itself; that one is not run alone.
   whole; Ctrl with a click on the link opening it the other way; the site asked nothing as the page is
   viewed; and, turned off, a plain mark before the link.
 - `articles.mjs` (card 966): a link read in the drawer: a click on a page's link, Open beside chosen, opening its article as
-  the factory read it out of the page it fetched once, its headline and site at its head, its words,
-  lists, quote and links made whole, nothing of the page's menus or footer; Open in browser at its head
-  opening a tab; a page kept for subscribers and one drawn by its own scripts each saying so; set to
+  the factory read it out of the page it fetched once, its site in the drawer's head and no line of it
+  under the head (card 1214), its headline, its words, lists, quote and links made whole, nothing of
+  the page's menus or footer; Open in browser in the drawer's head opening a tab; a page kept for subscribers and one drawn by its own scripts each saying so; set to
   the browser, a click opening a tab and Ctrl with a click the drawer, read again from what was kept
   (`articles-1-read.png`, `articles-2-kept.png`).
 - `bookmarks.mjs` (card 967): a daily note as LifeOS writes one, each pick a paragraph that is only its link with the
@@ -860,16 +860,20 @@ part of itself; that one is not run alone.
   asking for an address; the file holding each in its Markdown, and viewing the note again asking the factory nothing,
   each page asked once; at 1280 and 390 across (`pasteas-1-offer-*.png` to `pasteas-7-asked-1280.png`).
 - `linkpanel.mjs` (card 1137): a link opened beside its note, the row it is over it, scrolling as one: a row of Lifeos's
-  Articles of a dozen properties, Open in browser at the drawer's head, the properties and then the framed page; the
-  drawer taller than it shows; the frame as tall as the drawer shows, and scrolled to the end filling it to within a
-  few pixels of its head and its foot; Hide properties folding them away, the frame then up under the head at the
-  same height, and still folded for the next link opened, until Show N properties brings them back; at 1280 and 390
+  Articles of a dozen properties, Open in browser at the drawer's head, the properties once Properties there is
+  pressed (closed at first, cards 1212 and 1214) and then the framed page; the drawer taller than it shows; the frame
+  as tall as the drawer shows, and scrolled to the end filling it to within a few pixels of its head and its foot;
+  Properties pressed again closing them, the frame then up under the head at the same height, and still closed for
+  the next link opened, until Properties opens them; at 1280 and 390
   across (`linkpanel-*-<width>-<scheme>.png`).
 - `linkrow.mjs` (card 1048): the row a link is, at the top of the drawer it is read beside: a day's note bookmarking a
   row's address of a table of articles (a rating of 1 to 5 and why), a private table's row and a page that is no row's;
-  opened beside, the row's table and name and its two fields over the framed page, each Empty, what the notes are for
-  said where it is pointed at; a rating chosen and why written there, the row holding both and each change said once;
-  nothing over a page that is no row's; the private row to the owner and nothing of it to a member who may not read its
+  opened beside, the drawer's head one line, the site at its left and Properties · 2, Open in browser and the » in
+  that order at its right, nothing between it and the framed page (card 1214); the row's properties closed in a
+  browser that has said nothing (card 1212), Properties naming the table in its tip; pressed, the row's table and name
+  and its two fields over the framed page, each Empty, what the notes are for said where it is pointed at, and open
+  again after a reload; a rating chosen and why written there, the row holding both and each change said once;
+  Properties pressed again closing them; nothing over a page that is no row's and no Properties; the private row to the owner and nothing of it to a member who may not read its
   table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
   nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
   name and of the drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves
@@ -878,7 +882,7 @@ part of itself; that one is not run alone.
 - `linkfit.mjs` (card 1187): a link's side view as wide as the drawer, its row's properties on lines of their own: a
   day's note bookmarking a news article that refuses frames, which is a row of a table of articles whose Subjects is a
   chip, whose Why is three lines of words and whose Picked on is a day; opened beside with the drawer 420, 700 and 940
-  wide and on a phone 390 across, every property's text inside its own row's box, no two rows' boxes overlapping, Why
+  wide and on a phone 390 across, its properties opened by Properties in the drawer's head (cards 1212, 1214), every property's text inside its own row's box, no two rows' boxes overlapping, Why
   over several lines in a row as tall as it, the properties box, the headline and the picture as wide as the drawer
   less its padding, and no word of the row or the headline broken over lines (`linkfit-<width>-<scheme>.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame

@@ -242,9 +242,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   scrolls as one, the row first and then the page (card 1137): a framed page is as tall as the
   drawer shows (`100cqh` of the drawer's body, `article.css`), so scrolled to it, it reads as in a
   tab, its own scroll inside; it cannot be as tall as the other site's page, which the client has no
-  way to measure. **Hide properties** on the row's head folds its properties away (Show N
-  properties brings them back), kept so in the browser for the next link opened
-  (`client.linked.folded`). The frame is named by `aria-label`, never `title`, which the browser
+  way to measure. The drawer's head is its one line (card 1214): the site at its left and, at its
+  right, **Properties · N** (only where the link is one row's; its tip names the table), **Open in
+  browser** and the », the page or the article right under it. Properties opens the row's
+  properties under the head and closes them again; they are closed until the browser has opened them
+  (card 1212), and kept as left for the next link opened (`client.linked.folded`: `1` closed, `0`
+  open). The frame is named by `aria-label`, never `title`, which the browser
   draws where the pointer that opened it rests.
 - A document's properties are at the top of **Details** in its page's tool window (card 840, the
   owner's move from a panel at the page's right: `views/topicdrawer.tsx`; the rows `views/docprops.tsx`,
