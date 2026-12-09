@@ -1255,7 +1255,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   to the next line whole.
 - **A chip is never broken inside** (card 1181): a `.tag` keeps its words on its one line (`white-space: nowrap`),
   one longer than its room is cut with an ellipsis (`.tag-words`, `Tag` in `views/tag.tsx`) and says its whole words
-  as its title; chips side by side (`.cell-tags`) keep their width and wrap whole where the line wraps, or run past a
+  as its title, and only that one: a chip whose words are whole says nothing more than itself, as card 999 has a word
+  nothing describes say nothing (`chipTitle`, `titledWhereCut` in `ui/src/chiptitle.ts`, card 1199: one observer of
+  every chip's size, shared by the page, says it as each is drawn and as its room changes; a title on every chip
+  broke `described.mjs`); chips side by side (`.cell-tags`) keep their width and wrap whole where the line wraps, or run past a
   cell's edge where it does not. `unbroken.mjs` holds it in a row's tab, its drawer and its table's line.
 - A change is one `PATCH /api/records/<id>` of the one field (the daemon holds the record's turn, `Collections::changing`,
   as for a cell); the table draws it as the reader's own (`reading.mine`, `onWriting`), and a table read whole reads
