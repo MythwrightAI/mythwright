@@ -1,0 +1,30 @@
+/* A page's question answered where it is written (`views/decideblock.tsx`, card 1237): its choices one segmented
+   control (`.pills`), the one chosen marked as the client marks a chosen pill, with no orange; who chose it and when in
+   small faint words beside it; Comment a plain link that opens a small box under it; the comments and History under
+   that. Colours are the theme's, in light and dark. On a phone the choices take the row, and wrap where they are long. */
+.decide { display: grid; gap: calc(6px * var(--density)); margin: calc(6px * var(--density)) 0; min-width: 0; }
+.decide-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.decide-choices.pills > button { justify-content: center; padding: 0 12px; white-space: normal; text-align: center; }
+.decide-choices.pills > button:disabled { cursor: default; opacity: 1; }
+.decide-choices.pills > button:disabled:not([aria-checked='true']) { color: var(--faint); }
+.decide-said, .decide-wrong, .decide-why { font-size: calc(12px * var(--size)); }
+.decide-wrong, .decide-why, .decide-failed { margin: 0; }
+.decide-failed { color: var(--bad); font-size: calc(12px * var(--size)); }
+.decide-comment { display: grid; gap: 6px; max-width: 34rem; }
+.decide-comment textarea { width: 100%; min-width: 0; resize: vertical; }
+.decide-comment-acts { display: flex; align-items: center; gap: 12px; }
+.decide-comments { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: calc(13px * var(--size)); }
+.decide-comments li { padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.decide-comments p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.decide-comment-who { font-weight: 600; }
+.decide-history { font-size: calc(12px * var(--size)); }
+.decide-history ol { margin: 4px 0 0; padding-left: 1.4em; }
+@media (max-width: 760px) {
+  .decide-choices.pills { display: flex; width: 100%; }
+  .decide-choices.pills > button { flex: 1 1 0; min-height: calc(32px * var(--tall)); height: auto; }
+}
+/* In a page's editor the drawing's Edit as text stands at its top right where it can be pointed at (`prosetables.css`),
+   unseen until it is: the choices keep clear of it, so that no press meant for a choice meets it. */
+@media (hover: hover) {
+  .ProseMirror .writer-drawn > .decide > .decide-row { padding-right: calc(112px * var(--size)); }
+}

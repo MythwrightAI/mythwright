@@ -32,6 +32,7 @@ mod attached;
 mod carried;
 pub mod comments;
 pub mod context;
+pub mod decided;
 pub mod designs;
 mod erased;
 pub mod events;
@@ -874,8 +875,10 @@ fn none(named: &str) -> Error {
 /// how many steps of them this build knows; and each table, which goes
 /// into a copy of the factory as it is.
 pub const KNOWS: &[(&str, usize)] = &[("topics", kernel::topics::STEPS.len())];
-/// A design's history and versions (`designs`, `design::history`) are kept beside them, and go too.
-pub const TABLES_COPIED: &[&str] = &["topic_revisions", "design_revisions", "design_versions"];
+/// A design's history and versions (`designs`, `design::history`) are kept beside them, and go too; so do the answers
+/// to pages' questions (`decided`).
+pub const TABLES_COPIED: &[&str] =
+    &["topic_revisions", "design_revisions", "design_versions", "topic_decided"];
 
 /// The keeper's own tables, each with how its rows are told apart by
 /// project: a revision of a topic is the factory's, whatever project the
@@ -885,6 +888,7 @@ pub const APART: &[(&str, journal::apart::Told)] = &[
     ("topic_revisions", journal::apart::Told::Factory),
     ("design_revisions", journal::apart::Told::Says("project")),
     ("design_versions", journal::apart::Told::Says("project")),
+    ("topic_decided", journal::apart::Told::Factory),
 ];
 
 /// The categories' table is the topics' too: what `std/topics` declares.

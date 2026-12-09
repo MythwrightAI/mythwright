@@ -111,8 +111,8 @@ pub fn line(line: &Value) -> String {
         let at = if path.len() > 1 { format!(" ({})", path.join(" › ")) } else { String::new() };
         let words = on["did"].as_str().unwrap_or_else(|| text(on, "body"));
         format!("on {}{at}  [{}] {words}", text(on, "record"), text(on, "who"))
-    } else if line["kind"] == "given" {
-        // A card given to an external agent: its words say who gave which card, or the card's history does.
+    } else if line["kind"] == "given" || line["kind"] == "decided" {
+        // A card given to an external agent, a page's question answered: its words say who did what.
         text(line, "says").to_string()
     } else if line["kind"] == "following" {
         // Something followed that changed, at once or as a digest: its own words say what and how much.

@@ -8,8 +8,16 @@ use kernel::{Error, Result};
 use studio::inbox::Kind;
 
 /// Every kind of line an agent can be told, in the order they are listed: not `notice`, which is a person's bell.
-pub const KINDS: [Kind; 7] =
-    [Kind::Named, Kind::Message, Kind::Commented, Kind::Told, Kind::Given, Kind::Followed, Kind::Following];
+pub const KINDS: [Kind; 8] = [
+    Kind::Named,
+    Kind::Message,
+    Kind::Commented,
+    Kind::Told,
+    Kind::Given,
+    Kind::Decided,
+    Kind::Followed,
+    Kind::Following,
+];
 
 /// Whether a line of `kind` is delivered to an agent whose slot hears `hears`: none said is every kind.
 pub fn heard(hears: &[String], kind: &str) -> bool {

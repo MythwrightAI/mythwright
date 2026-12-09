@@ -1071,7 +1071,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`, `following`, `notice`, `given`), its subject, what opens it (`place`), who it is from, how
+  `commented`, `followed`, `following`, `notice`, `given`, `decided`), its subject, what opens it (`place`), who it is from, how
   often it was told, when it was read and put away, and whether it is on the bell
   (`bell`, *The bell and the inbox*, below).
 - It stores no message text: words are read from the message as the box's owner may
@@ -1847,6 +1847,47 @@ environment deployment)". Nothing is in both.
 - Checked by the API suite's `following.rs` (a wiki with a page added later,
   a table and a channel, hourly and off on a `ManualClock`, once across a
   restart, what may not be read) and the kernel's `following.rs`.
+
+## A page's question answered (card 1237)
+
+- **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
+  `ui/src/decidecases.json`) is a question's choices, two to four split by `|`, with `name:`, `asks:` and
+  `who:` (`people`, the usual; `agents`; `anyone`). Its id is its `name`, else its question (the text block
+  just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
+  footnote's marker left out), written small (its first eight words of letters and digits joined by `-`), made
+  unique by `-2`, `-3` in page order. So text written above or below moves no answer; the question's own words
+  changed make another question, which `name:` keeps. The client reads the same from the editor's document
+  (`decidesIn` in `ui/src/decide.ts`: the textblock before the code block, a rule or a block of code there
+  leaving none) and hands the block to its drawing through `textOf`, which is given the document and the block's
+  place (`write/drawn.ts`).
+- **Kept beside the page, never in it** (`topics::decided`): rows of `topic_decided` (the keeper's own table, the
+  topics' fifth step, factory's journal, copied with the topics' tables and apart as the factory's), one an answer
+  (`nth` by block): a choice, a comment or both, `question` as it was, `by`, `at`. A block's answer is its last
+  choice still among its choices; every row is its history. Nothing writes the Markdown: an answer is no edit,
+  races no live writing, and makes no revision. A page forgotten from the Trash takes its rows
+  (`Revised::forgotten`).
+- **Who answers**: whoever may read the page and say something on it (`records:write` and the table's
+  `may_change`, as a comment on its words). Asked first, after the block is found and before any scope: a block
+  for `people` is never answered by an agent (`answerable`: an agent acts as itself, never as a person), one for `agents` by agents alone, `anyone` by both; a block written wrong (`wrong`) by nobody.
+- **One write**: the row, `topic.decided` (`topics::events`, heard by `records:read` and the table's `reads`)
+  and a `decided` line in each told box. Told: whoever made the page (`created_by`) and each word of `asks`,
+  resolved before the write as a told line's words are (`Channels::whom`, one word at a time: a word naming
+  nobody tells nobody and refuses nothing), never whoever answered; in the write, each only where what they hold
+  then covers reading the page's table and `inbox:read` (`Inbox::held`). The line is `about`
+  `<page>#<block>`, `place` the page, `from` who answered, `why` `decided`, its words `decide::said` (`Ada chose
+  Yes on “Ship it?” in Plans`, a comment after a colon), `said_by` `<page>#<block>#<nth>`: one line a block,
+  raised by each answer. Passed over as a line of a record is (`passed_over`, with `commented`, `followed`,
+  `given`) once its owner may not read the page. An external agent hears the kind (`slotted::hears::KINDS`).
+- **Shown**: `mw inbox` prints its words (`told::printed`); the client's line says `answered a question`
+  (`happened`) and opens the page (`openLine`). `mw page show` prints each block (`decided_line` in
+  `commanded::topics`), `mw page decide` answers one. Routes `GET /api/pages/<page>/decided`,
+  `POST /api/pages/<page>/decide` (`paging::decided`).
+- **Drawn** (`views/decideblock.tsx`, `decided.ts`, `decide.css`): a `.pills` radiogroup of its choices (no
+  orange), who chose and when in small faint words beside it, Comment opening a box, comments listed, History
+  folded; read once a page shows a block and again on `topic.decided` and `topic.revised` of it. In the editor
+  the drawing's unseen Edit as text keeps clear of the choices. A block drawn from words alone (a message) is
+  its choices with nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
+  suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 
 ## Blueprints telling somebody: `inbox.tell`
 

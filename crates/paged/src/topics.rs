@@ -14,6 +14,7 @@
 use serde_json::{Map, Value};
 
 pub mod cover;
+pub mod decide;
 pub mod held;
 pub mod linked;
 pub mod page;
@@ -107,6 +108,23 @@ pub const STEPS: &[&str] = &[
     -- there was had one, and its row says so.
     UPDATE records SET data = json_set(data, '$.discussion', json('true'))
      WHERE project = '@' AND collection = 'topics' AND json_extract(data, '$.discussion') IS NULL;
+",
+    "
+    -- Each answer to a page's `decide` block (card 1237, `topics::decided`):
+    -- a choice, a comment or both, who gave it and when, by the block's id.
+    -- The last choice of a block is its answer, and every row its history;
+    -- nothing of it is written into the page.
+    CREATE TABLE topic_decided (
+        topic TEXT NOT NULL,
+        block TEXT NOT NULL,
+        nth INTEGER NOT NULL,
+        question TEXT NOT NULL,
+        choice TEXT,
+        comment TEXT,
+        by TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (topic, block, nth)
+    ) WITHOUT ROWID;
 ",
 ];
 

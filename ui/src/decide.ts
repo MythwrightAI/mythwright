@@ -1,0 +1,132 @@
+// A page's questions answered where they are written (card 1237): a `decide`
+// block of a page, as the daemon reads it (`kernel::topics::decide`), held to
+// the same cases (`decidecases.json`): its choices, split by `|` or one a
+// line, two to four; `name:`, `asks:` and `who:`; the question it stands
+// under, which is the text of the block just above it as the page reads it;
+// and the id it is known by, its name or its question written small, made
+// unique on the page by `-2`, `-3` in the order the blocks stand.
+//
+// What is answered is kept beside the page by the daemon and read here
+// (`decided.ts`); nothing of it is ever written into the page.
+
+import type { Node as Doc } from 'prosemirror-model';
+
+export const DECIDE = 'decide';
+export const FEWEST = 2;
+export const MOST = 4;
+export const LONGEST_CHOICE = 80;
+export const LONGEST_NAME = 40;
+export const LONGEST_COMMENT = 2000;
+export const ID_WORDS = 8;
+export const WHO = ['people', 'agents', 'anyone'] as const;
+
+/** A `decide` block as it is written. */
+export interface Decide {
+  id: string;
+  question: string;
+  choices: string[];
+  asks: string[];
+  who: string;
+  /** Why it cannot be answered as it is written, where it cannot. */
+  wrong: string | null;
+}
+
+/** Whether `name` may name a block: letters, digits, `-` and `_`. */
+export const nameOk = (name: string): boolean => name.length > 0 && name.length <= LONGEST_NAME && /^[A-Za-z0-9_-]+$/.test(name);
+
+/** The id a question gives a block: its first words of letters and digits, small, joined by `-`; `decide` for none. */
+export function slug(question: string): string {
+  const words = question
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 0)
+    .slice(0, ID_WORDS)
+    .map((word) => word.toLowerCase());
+  return words.length ? words.join('-') : DECIDE;
+}
+
+/** A block read from its text, under `question`: its id as its own name or question says it, before it is made unique on its page. */
+export function blockOf(text: string, question: string): Decide {
+  const choices: string[] = [];
+  const asks: string[] = [];
+  let who: string | null = null;
+  let name: string | null = null;
+  let wrong: string | null = null;
+  for (const line of text.split('\n').map((one) => one.trim()).filter((one) => one.length > 0)) {
+    const colon = line.indexOf(':');
+    const key = colon < 0 ? null : line.slice(0, colon).trim();
+    const value = colon < 0 ? '' : line.slice(colon + 1).trim();
+    if (key === 'name') name = value;
+    else if (key === 'asks') asks.push(...value.split(',').map((one) => one.trim()).filter((one) => one.length > 0));
+    else if (key === 'who') who = value;
+    else choices.push(...line.split('|').map((one) => one.trim()).filter((one) => one.length > 0));
+  }
+  const said = who ?? WHO[0];
+  if (!(WHO as readonly string[]).includes(said)) wrong = `\`who: ${said}\` is none of ${WHO.join(', ')}`;
+  if (choices.length < FEWEST || choices.length > MOST) wrong = `a \`decide\` block offers ${FEWEST} to ${MOST} choices, split by \`|\`; this one offers ${choices.length}`;
+  const long = choices.find((one) => [...one].length > LONGEST_CHOICE);
+  if (long) wrong = `a choice is ${LONGEST_CHOICE} characters at most; \`${long}\` is longer`;
+  return { id: name !== null && nameOk(name) ? name : slug(question), question, choices, asks, who: said, wrong };
+}
+
+/** Whether a block of code says it is a question's block, by the first word after its fence. */
+export const isDecide = (params: unknown): boolean => typeof params === 'string' && (params.trim().split(/\s+/)[0] ?? '').toLowerCase() === DECIDE;
+
+/** `id`, or `id-2`, `id-3`… where the page has a block of it already. */
+function unique(id: string, taken: Set<string>): string {
+  if (!taken.has(id)) return id;
+  for (let nth = 2; ; nth += 1) if (!taken.has(`${id}-${nth}`)) return `${id}-${nth}`;
+}
+
+/**
+ * Every question's block of a document, in the order they stand, each with where it is. Its question is the words of
+ * the block of text just above it; a block of code or a rule there leaves it none.
+ */
+export function decidesIn(doc: Doc): { pos: number; block: Decide }[] {
+  const found: { pos: number; block: Decide }[] = [];
+  const taken = new Set<string>();
+  let above = '';
+  doc.descendants((node, pos) => {
+    if (node.type.name === 'code_block') {
+      if (isDecide(node.attrs.params)) {
+        const block = blockOf(node.textContent, above);
+        block.id = unique(block.id, taken);
+        taken.add(block.id);
+        found.push({ pos, block });
+      }
+      above = '';
+      return false;
+    }
+    if (node.isTextblock) {
+      above = node.textContent.split(/\s+/).filter((word) => word.length > 0).join(' ');
+      return false;
+    }
+    if (node.isLeaf) above = '';
+    return true;
+  });
+  return found;
+}
+
+/** The block at `pos` of `doc`, as `decidesIn` reads it: what the editor draws it from (`DRAWN`). */
+export function drawnText(doc: Doc, pos: number, text: string): string {
+  const block = decidesIn(doc).find((one) => one.pos === pos)?.block ?? blockOf(text, '');
+  return JSON.stringify({ [DRAWN]: block });
+}
+
+/** What a block drawn by the editor carries, beside its words: the block read in its page. */
+const DRAWN = 'decide';
+
+/** A block as a drawing is handed it: read in its page by the editor, or its words alone where nothing says more (a message's). */
+export function drawnOf(text: string): { block: Decide; placed: boolean } {
+  if (text.startsWith(`{"${DRAWN}":`)) {
+    try {
+      const read = JSON.parse(text) as Record<string, Decide>;
+      if (read[DRAWN]) return { block: read[DRAWN], placed: true };
+    } catch {
+      // Words that only look so are the block's own.
+    }
+  }
+  return { block: blockOf(text, ''), placed: false };
+}
+
+/** The words a new block is put in with, from the `/` menu. */
+export const STARTER = 'Yes | No';

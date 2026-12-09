@@ -1,0 +1,328 @@
+//! A page's questions answered where they are written (card 1237), as plain
+//! text: the `decide` blocks of a page's Markdown, the question each stands
+//! under, its choices and who may answer it, and the id it is known by. The
+//! same table of cases is read by the client (`ui/src/decidecases.json`,
+//! `ui/src/decide.ts`).
+//!
+//! ````text
+//! Should a change to a blueprint restart what runs on it?
+//!
+//! ```decide
+//! Make the change | Restarting is fine
+//! asks: @scout
+//! ```
+//! ````
+//!
+//! **The block** is a fenced block whose language is `decide`. Its lines are
+//! its choices, two to four, split by `|` (or one a line), and three keys of
+//! its own, each in small letters: `name:` (letters, digits, `-` and `_`),
+//! `asks:` (whoever is told of an answer, beside the page's maker: `@name`,
+//! a name, or an actor, with commas between) and `who:` (`people`, the
+//! usual: an agent never answers for a person; `agents`; or `anyone`).
+//!
+//! **Its question** is the text of the block just above it, as the page
+//! reads it: a paragraph, a heading or a list item, its marks of Markdown
+//! taken off. Nothing above it is none.
+//!
+//! **Its id** is its `name`, where it says one; otherwise its question,
+//! written small (its first [`ID_WORDS`] words of letters and digits, joined
+//! by `-`), or `decide` where it has none. A second block of an id already
+//! taken on the page is that id and `-2`, and so on. So an answer stays with
+//! its question whatever is written above or below it; changing the words of
+//! the question itself makes it another question, which a `name` keeps.
+//!
+//! **The answer** is kept beside the page by its id, never in the Markdown
+//! (the `topics` crate, `topic_decided`): an answer is not an edit, and
+//! races no one writing the page.
+
+/// The language of the block.
+pub const DECIDE: &str = "decide";
+/// The fewest and the most choices a block offers.
+pub const FEWEST: usize = 2;
+pub const MOST: usize = 4;
+/// The longest a choice, a name and a comment are, in characters.
+pub const LONGEST_CHOICE: usize = 80;
+pub const LONGEST_NAME: usize = 40;
+pub const LONGEST_COMMENT: usize = 2000;
+/// How many words of a question its id is made of.
+pub const ID_WORDS: usize = 8;
+/// Who may answer a block: people only (the usual), agents only, or anybody.
+pub const WHO: &[&str] = &["people", "agents", "anyone"];
+
+/// A `decide` block of a page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Decide {
+    /// The id it is known by on its page.
+    pub id: String,
+    /// The question it stands under, as the page reads it: empty where nothing is above it.
+    pub question: String,
+    /// Its choices, as they are written.
+    pub choices: Vec<String>,
+    /// Who is told of an answer beside the page's maker, each as it is written.
+    pub asks: Vec<String>,
+    /// Who may answer it: one of [`WHO`].
+    pub who: String,
+    /// Why it cannot be answered as it is written, where it cannot: too few or too many choices, a word it does not
+    /// know.
+    pub wrong: Option<String>,
+}
+
+impl Decide {
+    /// The choice `asked` names: one of its choices, whatever its capitals, or its number from 1; or why not.
+    pub fn choice(&self, asked: &str) -> Result<String, String> {
+        let asked = asked.trim();
+        let by_number = asked.parse::<usize>().ok().and_then(|nth| self.choices.get(nth.checked_sub(1)?));
+        let by_words = self.choices.iter().find(|one| one.to_lowercase() == asked.to_lowercase());
+        by_words.or(by_number).cloned().ok_or_else(|| {
+            format!(
+                "`{asked}` is no choice of `{}`: its choices are {}",
+                self.id,
+                self.choices.iter().map(|one| format!("`{one}`")).collect::<Vec<_>>().join(", ")
+            )
+        })
+    }
+}
+
+/// Every `decide` block of `markdown`, in the order they stand, each with its id.
+pub fn decides(markdown: &str) -> Vec<Decide> {
+    let mut found: Vec<Decide> = Vec::new();
+    let mut taken: Vec<String> = Vec::new();
+    let lines: Vec<&str> = markdown.lines().collect();
+    let mut at = 0;
+    while at < lines.len() {
+        let line = unquoted(lines[at]).trim_start();
+        let Some((mark, long, info)) = fence_of(line) else {
+            at += 1;
+            continue;
+        };
+        let mut inside = Vec::new();
+        let mut end = at + 1;
+        while end < lines.len() {
+            let closing = unquoted(lines[end]).trim();
+            if fence_of(closing)
+                .is_some_and(|(one, length, rest)| one == mark && length >= long && rest.is_empty())
+            {
+                break;
+            }
+            inside.push(lines[end]);
+            end += 1;
+        }
+        if info.split_whitespace().next().is_some_and(|word| word.eq_ignore_ascii_case(DECIDE)) {
+            let question = question_above(&lines[..at]);
+            let mut block = read(&inside, question);
+            block.id = unique(&block.id, &taken);
+            taken.push(block.id.clone());
+            found.push(block);
+        }
+        at = end + 1;
+    }
+    found
+}
+
+/// The block `id` names in `markdown`, or why there is none.
+pub fn decide_of(markdown: &str, id: &str) -> Result<Decide, String> {
+    let all = decides(markdown);
+    match all.iter().find(|one| one.id == id) {
+        Some(one) => Ok(one.clone()),
+        None if all.is_empty() => Err(format!("the page has no `{DECIDE}` block, so `{id}` is none")),
+        None => Err(format!(
+            "the page has no `{DECIDE}` block `{id}`: its blocks are {}",
+            all.iter().map(|one| format!("`{}`", one.id)).collect::<Vec<_>>().join(", ")
+        )),
+    }
+}
+
+/// A block read from its lines, its id made of its name or its question.
+fn read(inside: &[&str], question: String) -> Decide {
+    let (mut choices, mut asks, mut who, mut name, mut wrong) = (Vec::new(), Vec::new(), None, None, None);
+    for line in inside.iter().map(|line| unquoted(line).trim()).filter(|line| !line.is_empty()) {
+        match line.split_once(':').map(|(key, value)| (key.trim(), value.trim())) {
+            Some(("name", value)) => name = Some(value.to_string()),
+            Some(("asks", value)) => {
+                asks.extend(value.split(',').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string))
+            }
+            Some(("who", value)) => who = Some(value.to_string()),
+            _ => choices
+                .extend(line.split('|').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string)),
+        }
+    }
+    let who = who.unwrap_or_else(|| WHO[0].to_string());
+    if !WHO.contains(&who.as_str()) {
+        wrong = Some(format!("`who: {who}` is none of {}", WHO.join(", ")));
+    }
+    if choices.len() < FEWEST || choices.len() > MOST {
+        wrong = Some(format!(
+            "a `{DECIDE}` block offers {FEWEST} to {MOST} choices, split by `|`; this one offers {}",
+            choices.len()
+        ));
+    }
+    if let Some(long) = choices.iter().find(|one| one.chars().count() > LONGEST_CHOICE) {
+        wrong = Some(format!("a choice is {LONGEST_CHOICE} characters at most; `{long}` is longer"));
+    }
+    let named = name.filter(|name| name_ok(name));
+    let id = named.unwrap_or_else(|| slug(&question));
+    Decide { id, question, choices, asks, who, wrong }
+}
+
+/// Whether `name` may name a block: letters, digits, `-` and `_`, [`LONGEST_NAME`] at most.
+pub fn name_ok(name: &str) -> bool {
+    !name.is_empty()
+        && name.chars().count() <= LONGEST_NAME
+        && name.chars().all(|one| one.is_ascii_alphanumeric() || one == '-' || one == '_')
+}
+
+/// The id a question gives a block: its first words of letters and digits, small, joined by `-`; `decide` for none.
+pub fn slug(question: &str) -> String {
+    let words: Vec<String> = question
+        .split(|one: char| !one.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .take(ID_WORDS)
+        .map(str::to_lowercase)
+        .collect();
+    if words.is_empty() { DECIDE.to_string() } else { words.join("-") }
+}
+
+/// `id`, or `id-2`, `id-3`… where the page has a block of it already.
+fn unique(id: &str, taken: &[String]) -> String {
+    if !taken.iter().any(|one| one == id) {
+        return id.to_string();
+    }
+    (2..).map(|nth| format!("{id}-{nth}")).find(|one| !taken.contains(one)).unwrap_or_default()
+}
+
+/// A line with the marks of the quotations it is in taken off.
+fn unquoted(line: &str) -> &str {
+    let mut rest = line;
+    while let Some(after) = rest.trim_start().strip_prefix('>') {
+        rest = after.strip_prefix(' ').unwrap_or(after);
+    }
+    rest
+}
+
+/// The fence a line (its inset taken off) opens or closes: its letter, how many, and what is said after it.
+fn fence_of(line: &str) -> Option<(char, usize, &str)> {
+    let mark = line.chars().next().filter(|one| *one == '`' || *one == '~')?;
+    let long = line.chars().take_while(|one| *one == mark).count();
+    let rest = line[long..].trim();
+    // A fence of backticks names no backtick after it: that is a line of code spans.
+    (long >= 3 && !(mark == '`' && rest.contains('`'))).then_some((mark, long, rest))
+}
+
+/// The text of the block just above a fence, as the page reads it: the lines of its paragraph, back to a blank line,
+/// a heading, a list item's first line or another block's fence, each with its marks taken off.
+fn question_above(lines: &[&str]) -> String {
+    let mut kept: Vec<String> = Vec::new();
+    for line in lines.iter().rev().map(|line| unquoted(line)) {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            if kept.is_empty() {
+                continue;
+            }
+            break;
+        }
+        // A block of code or a rule above it is no question.
+        if fence_of(trimmed).is_some() || rule(trimmed) {
+            if kept.is_empty() {
+                return String::new();
+            }
+            break;
+        }
+        if let Some(heading) = heading_of(trimmed) {
+            if kept.is_empty() {
+                kept.push(heading.to_string());
+            }
+            break;
+        }
+        if let Some(item) = item_of(trimmed) {
+            kept.push(item.to_string());
+            break;
+        }
+        kept.push(trimmed.to_string());
+    }
+    kept.reverse();
+    plain(&kept.join(" "))
+}
+
+/// Whether a line is a rule across the page: three or more of one of `-`, `*` and `_`, and spaces.
+fn rule(line: &str) -> bool {
+    let marks: Vec<char> = line.chars().filter(|one| !one.is_whitespace()).collect();
+    marks.len() >= 3 && ['-', '*', '_'].iter().any(|mark| marks.iter().all(|one| one == mark))
+}
+
+/// A heading's words, where the line is one.
+fn heading_of(line: &str) -> Option<&str> {
+    let hashes = line.chars().take_while(|one| *one == '#').count();
+    let rest = &line[hashes..];
+    (1..=6).contains(&hashes).then_some(())?;
+    (rest.is_empty() || rest.starts_with(' ')).then(|| rest.trim().trim_end_matches('#').trim())
+}
+
+/// A list item's words, where the line begins one: after `-`, `*`, `+`, or a number and `.` or `)`, and a box of a
+/// task list.
+fn item_of(line: &str) -> Option<&str> {
+    let digits = line.chars().take_while(char::is_ascii_digit).count();
+    let rest = match line.chars().next()? {
+        '-' | '*' | '+' => &line[1..],
+        _ if (1..=9).contains(&digits) => line[digits..].strip_prefix(['.', ')'])?,
+        _ => return None,
+    };
+    if !(rest.is_empty() || rest.starts_with([' ', '\t'])) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let task = ["[ ] ", "[x] ", "[X] "].iter().find_map(|box_| rest.strip_prefix(box_));
+    Some(task.unwrap_or(rest).trim())
+}
+
+/// Words as the page reads them: a link or a picture's address, a footnote's marker and the marks round code and
+/// emphasis taken off.
+pub fn plain(words: &str) -> String {
+    let mut out = String::new();
+    let chars: Vec<char> = words.chars().collect();
+    let mut at = 0;
+    while at < chars.len() {
+        let one = chars[at];
+        // A footnote's marker is drawn as its number, which is no word of the question.
+        if one == '['
+            && chars.get(at + 1) == Some(&'^')
+            && let Some(close) = chars[at..].iter().position(|one| *one == ']')
+        {
+            at += close + 1;
+            continue;
+        }
+        // A link's or a picture's address is not read: its words are; a picture has none.
+        if one == ']'
+            && chars.get(at + 1) == Some(&'(')
+            && let Some(close) = chars[at + 1..].iter().position(|one| *one == ')')
+        {
+            at += close + 2;
+            continue;
+        }
+        if one == '!' && chars.get(at + 1) == Some(&'[') {
+            let alt_end = chars[at..].iter().position(|one| *one == ']');
+            if let Some(end) = alt_end.filter(|end| chars.get(at + end + 1) == Some(&'(')) {
+                at += end;
+                continue;
+            }
+        }
+        if !matches!(one, '[' | ']' | '*' | '_' | '`' | '\\' | '~') {
+            out.push(one);
+        }
+        at += 1;
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// What an answer said, in a line for whoever is told of it: `Ada chose Yes on <question> in <page>`, with what they
+/// commented after it.
+pub fn said(who: &str, choice: Option<&str>, comment: Option<&str>, question: &str, page: &str) -> String {
+    let on = if question.is_empty() { "a question".to_string() } else { format!("“{question}”") };
+    let did = match choice {
+        Some(choice) => format!("{who} chose {choice} on {on} in {page}"),
+        None => format!("{who} commented on {on} in {page}"),
+    };
+    match comment.map(str::trim).filter(|comment| !comment.is_empty()) {
+        Some(comment) => format!("{did}: {comment}"),
+        None => did,
+    }
+}

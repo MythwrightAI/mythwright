@@ -30,6 +30,7 @@ mod conversed;
 mod copies;
 mod cut;
 mod daemon;
+mod decided;
 mod documented;
 mod doored;
 mod drained;

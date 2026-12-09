@@ -17,7 +17,7 @@ fn usage() -> String {
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
          discussion <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
-         move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
+         decide <page> <block> [<choice>] [--comment TEXT] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
@@ -108,6 +108,14 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("show") => {
             let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
+            // Its questions with their answers, where its words hold any: kept beside the page, never in its words.
+            let decided = match text(&read["page"]["data"], "body").contains("decide") {
+                true => {
+                    let path = format!("/api/pages/{}/decided", encode(text(&read["page"], "id")));
+                    list(&client.get(&path).await?["blocks"]).to_vec()
+                }
+                false => Vec::new(),
+            };
             show(client, &read, || {
                 let page = &read["page"];
                 let mut out = Vec::new();
@@ -135,9 +143,20 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                         ));
                     }
                 }
+                out.extend(decided.iter().map(decided_line));
                 topics::printed::replies(list(&read["replies"]), None, 0, &mut out);
                 out.join("\n")
             });
+        }
+        Some("decide") => {
+            let block = args.word(3).ok_or_else(usage)?;
+            let (choice, comment) = (args.rest(4), args.value("comment"));
+            if choice.is_empty() && comment.is_none() {
+                return Err(usage());
+            }
+            let asked = json!({ "block": block, "choice": (!choice.is_empty()).then_some(choice), "comment": comment });
+            let done = client.post(&format!("/api/pages/{}/decide", encode(named()?)), asked).await?;
+            show(client, &done, || decided_line(&done["block"]));
         }
         Some("reply") => {
             let words = args.rest(3);
@@ -365,4 +384,35 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
         (false, None) => format!("its cover is {kept}: {}", topics::printed::line(&now)),
     });
     Ok(())
+}
+
+/// A `decide` block as it is printed: its id, its question, its choices with the one chosen marked, who chose it and
+/// when, and each comment said on it.
+fn decided_line(block: &Value) -> String {
+    let answer = &block["answer"];
+    let choices: Vec<String> = list(&block["choices"])
+        .iter()
+        .filter_map(Value::as_str)
+        .map(|one| if answer["choice"] == one { format!("[{one}]") } else { one.to_string() })
+        .collect();
+    let question = match text(block, "question") {
+        "" => String::new(),
+        question => format!(" {question}"),
+    };
+    let mut out = format!("decide {}:{question}  {}", text(block, "block"), choices.join(" | "));
+    if let Some(wrong) = block["wrong"].as_str() {
+        out.push_str(&format!("  (not answered as written: {wrong})"));
+    } else if answer.is_object() {
+        let ago = answer["at"]
+            .as_i64()
+            .map(|at| crate::client::ago(crate::client::now_ms(), at))
+            .unwrap_or_default();
+        out.push_str(&format!("  chosen by {} {ago}", text(answer, "who")));
+    } else {
+        out.push_str("  not answered yet");
+    }
+    for said in list(&block["history"]).iter().filter(|one| one["comment"].is_string()) {
+        out.push_str(&format!("\n    {}: {}", text(said, "who"), text(said, "comment")));
+    }
+    out
 }

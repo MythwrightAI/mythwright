@@ -133,6 +133,16 @@ pub fn events() -> Vec<EventSpec> {
             "A page's discussion was switched off: what was said is kept, and nothing more is said, answered or \
              followed there until it is switched on again.",
         ),
+        topic(
+            "topic.decided",
+            "A question of a page was answered where it is written, in a `decide` block (card 1237): a choice, a \
+             comment or both, kept beside the page and written into nothing of it.",
+        )
+        .field("block", String, "the block, by its id on the page: its `name`, or its question written small")
+        .field("question", String, "the question it stands under, as the page reads it")
+        .maybe("choice", String, "what was chosen, as the block writes it; nothing where only a comment was said")
+        .maybe("comment", String, "what was said with it")
+        .field("nth", Int, "the how-manyth answer of the block this is: an answer changed keeps those before it"),
         topic("topic.followed", "Somebody follows a page now, or follows it no longer.")
             .field("follows", Bool, "whether they follow it now"),
         topic(
