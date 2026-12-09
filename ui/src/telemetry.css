@@ -15,10 +15,12 @@
 .telemetry-loose { overflow-wrap: anywhere; }
 .telemetry-addresses { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .telemetry-tables { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+/* Its switch, labelled, at the head of the section (card 1196), as a layout's options stand. */
+.telemetry-switch { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; cursor: pointer; }
 .telemetry-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .telemetry-sure p { flex: 1 1 100%; }
 .telemetry-setting input, .telemetry-setting select { max-width: 220px; }
-.telemetry-withdraw, .telemetry-on, .telemetry-done, .telemetry-settings-open, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
+.telemetry-done, .telemetry-settings-open, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
 .telemetry-service-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .telemetry-service { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .telemetry-service-new, .telemetry-service-done { align-self: flex-start; }

@@ -5,15 +5,16 @@
 //   DAEMON=../target/debug/factory node scripts/telemetrypanel.mjs [out-dir]
 //
 // Ada opens Shop's Pipelines page at a desk's width: no Telemetry in its head, and the table's New never offers it.
-// Settings lists Telemetry, Off, under Project settings; it opens saying what switching on makes, and Switch on shows
-// the key once, in a box with Copy, with the three addresses to send to and the lines an exporter is given, while
+// Settings lists Telemetry, Off, under Project settings; it opens with its switch, labelled Telemetry, off (card 1196:
+// no Switch on nor Withdraw button), saying what switching on makes, and the switch turned on shows the key once, in a box with Copy, with the three addresses to send to and the lines an exporter is given, while
 // Spans, Metrics and Logs come as rows of the table beside it. Done leaves only that a key is out. Loaded again, the
 // key is nowhere in the page; the gear of Spans' row opens its details in the drawer, its contract and a link to
 // Telemetry in Settings, which opens it there. A span sent with the key to the address shown becomes a row of Spans,
 // which Telemetry's Spans opens. From the project's page, its gear's Telemetry opens the Pipelines page's Settings at
-// Telemetry; Withdraw there asks first, saying the key stops working at once; switched off, the next span sent with it
-// is refused, the rows stay Paused, Switch on is offered again and New still offers no Telemetry. Telemetry on, its key
-// shown and switched off again, is laid out with nothing over anything at a desk's width and a phone's, dark and light
+// Telemetry; its switch turned off asks first, saying the key stops working at once, the switch on until it is
+// answered (Cancel leaves it on); switched off, the next span sent with it is refused, the rows stay Paused, the switch
+// is off and New still offers no Telemetry. Each address and the exporter's lines break only after a slash, an `=` or a
+// `%20` (card 1194). Telemetry on, its key shown, asked whether to switch off and switched off again, is laid out with nothing over anything at a desk's width and a phone's, dark and light
 // (`telemetrypanel-*-<width>-<scheme>.png`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -104,11 +105,35 @@ try {
     await part.waitFor();
     return part;
   };
+  /** Telemetry's own switch at the head of the section (card 1196), and no button that switches it. */
+  const switchOf = (part) => part.getByRole('switch', { name: 'Telemetry', exact: true });
+  const buttonless = async (part, when) => {
+    const buttons = await part.getByRole('button', { name: /^(Switch on|Withdraw)$/ }).count();
+    expect(`no Switch on nor Withdraw ${when}, only the switch, got ${buttons}`, buttons === 0);
+  };
   const switchOn = async (page) => {
     const part = await telemetry(page);
-    await part.getByRole('button', { name: 'Switch on', exact: true }).click();
+    const toggle = switchOf(part);
+    expect('the switch off', !(await toggle.isChecked()));
+    await buttonless(part, 'while it is off');
+    await toggle.click();
     await part.locator('.telemetry-token').waitFor();
+    expect('the switch on', await toggle.isChecked());
     return part;
+  };
+  /** Switched off by its switch: asked first, the switch on until it is answered, then off. */
+  const switchOff = async (part) => {
+    const toggle = switchOf(part);
+    await toggle.click();
+    const sure = part.locator('.telemetry-sure');
+    await sure.waitFor();
+    expect('the switch still on while it asks', await toggle.isChecked());
+    return sure;
+  };
+  const switchedOff = async (part) => {
+    await part.locator('.telemetry-sure').getByRole('button', { name: 'Switch off', exact: true }).click();
+    await part.locator('.telemetry-sure').waitFor({ state: 'detached' });
+    await part.locator('input[role="switch"]:not(:checked)').waitFor();
   };
   /** The details of Spans' row, opened by the gear of its Actions. */
   const details = async (page, list) => {
@@ -227,12 +252,15 @@ try {
   list = desk.locator('.view:not([hidden]) .pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
   part = toolsOf(desk).locator('.telemetry-settings');
-  await part.getByRole('button', { name: 'Withdraw', exact: true }).click();
-  const sure = part.locator('.telemetry-sure');
-  expect('Withdraw asks first, saying the key stops at once', (await sure.innerText()).includes('The key stops working at once'));
+  await buttonless(part, 'while it is on');
+  // Cancelled, it stays on; switched off again and answered, it is off.
+  await (await switchOff(part)).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await part.locator('.telemetry-sure').waitFor({ state: 'detached' });
+  expect('the switch still on once Cancel was pressed', await switchOf(part).isChecked());
+  const sure = await switchOff(part);
+  expect('switching off asks first, saying the key stops at once', (await sure.innerText()).includes('The key stops working at once'));
   await desk.screenshot({ path: `${out}/telemetrypanel-4-sure-1280-dark.png` });
-  await sure.getByRole('button', { name: 'Switch off', exact: true }).click();
-  await part.getByRole('button', { name: 'Switch on', exact: true }).waitFor();
+  await switchedOff(part);
   expect('the next span sent with the key refused', (await send(traces, token, 'GET /later')) === 401);
   await list.locator('tr[data-row="fill:Spans"] td').filter({ hasText: /^Paused$/ }).first().waitFor();
   await noTelemetryNew(desk, list, 'once off again');
@@ -254,9 +282,10 @@ try {
     await mine.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
     await laid(page, `on at ${width} wide, ${scheme}`, '.table-tools');
     await page.screenshot({ path: `${out}/telemetrypanel-2-out-${width}-${scheme}.png`, fullPage: true });
-    await mine.getByRole('button', { name: 'Withdraw', exact: true }).click();
-    await mine.locator('.telemetry-sure').getByRole('button', { name: 'Switch off', exact: true }).click();
-    await mine.getByRole('button', { name: 'Switch on', exact: true }).waitFor();
+    await switchOff(mine);
+    await laid(page, `asked whether to switch off at ${width} wide, ${scheme}`, '.table-tools');
+    await page.screenshot({ path: `${out}/telemetrypanel-4-sure-${width}-${scheme}.png`, fullPage: true });
+    await switchedOff(mine);
     await laid(page, `switched off at ${width} wide, ${scheme}`, '.table-tools');
     await page.screenshot({ path: `${out}/telemetrypanel-5-off-${width}-${scheme}.png`, fullPage: true });
   }
