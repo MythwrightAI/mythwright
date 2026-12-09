@@ -68,9 +68,9 @@ changes against what you changed and the two put together a line at a
 time, and you take the merge (a place both changed is marked in the file,
 which is read as it ships until the marks are put right), keep yours,
 keep yours and be offered no more of that file, or hand it to the
-project's fleet (`mw part take|keep|leave|hand <path>`, or Settings).
+project's fleet (`mw part take|keep|leave|hand <path>`, or System).
 A factory an earlier program made without the workspace is offered it
-once, in its owner's inbox and in Settings (`mw part set-up` or
+once, in its owner's inbox and in System (`mw part set-up` or
 `decline`), and given nothing unasked.
 
 **A project's fleet and board tables an earlier program made** are
@@ -182,10 +182,10 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   then set to `merges=std/merge-train size=2 gates=true`, and two cards
   were gathered, gated and landed together. A cell 0.1.0 already had is
   left as it was, even where 0.2.0 declares it differently; `mw apply
-  fleet --project <project> --force` declares the tables again whole.
+  std/fleet --project <project> --force` declares the tables again whole.
 - **A `.bp` text you wrote is not run.** An instance of a text of your own
   (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
-  instances --all` lists it as stopped, the event it heard does nothing
+  processes --all` lists it as stopped, the event it heard does nothing
   any more, and nothing says so in a channel. Its runs are still read
   (`mw runs --process <id>`, `mw run <id>`), and `mw apply <file>` is
   refused, saying to load a blueprint. Write the blueprint again in
