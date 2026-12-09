@@ -595,6 +595,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages/{id}/linked` | `records:read` | The pages that link to a page. |
 | `GET /api/workspaces/{id}/graph` | `records:read` or `board:read`; each thing as reading it takes | A workspace's pages, documents, cards and records (`nodes`: `id`, `kind`, `title`, `project`, `links_in`, `links_out`) and what links them (`edges`: `from`, `to`, `via`), narrowed by `project` and `kind`. |
 | `GET /api/pages/{id}/revisions` | `records:read` | What a page said before, oldest first. |
+| `GET /api/pages/{id}/decided` | `records:read` | Its `decide` blocks in the order they stand, each with its id, question, choices, who answers it, its answer and every answer before. |
+| `POST /api/pages/{id}/decide` | `records:write` | Answer a `decide` block of it (`block`, and `choice`, `comment` or both); refused to an agent where the block is answered by people. |
 | `POST /api/pages/{id}/move` | `records:write` | Moves a page among its own project's (or workspace's) pages: `under`, `before`. Under another owner's page it is refused. |
 | `POST /api/pages/{id}/place` | `records:write` | Gives a page and the pages under it to another `workspace` or `project`, which is said; a page under another comes out from under it. |
 | `DELETE /api/pages/{id}/unplaced` | `records:arrange` (which `records:write` stands in for) | Clears the mark that a page's block was taken out of the body of the page it is under (the note's ×), said as `topic.unplaced` with `cleared`. `{ "page" }`, as it is now. |

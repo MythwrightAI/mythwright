@@ -136,7 +136,9 @@ pub fn decide_of(markdown: &str, id: &str) -> Result<Decide, String> {
 fn read(inside: &[&str], question: String) -> Decide {
     let (mut choices, mut asks, mut who, mut name, mut wrong) = (Vec::new(), Vec::new(), None, None, None);
     for line in inside.iter().map(|line| unquoted(line).trim()).filter(|line| !line.is_empty()) {
-        match line.split_once(':').map(|(key, value)| (key.trim(), value.trim())) {
+        // A key of the block's own, before its first colon: what is no key is words of its choices.
+        let keyed = line.find(':').map(|at| (line[..at].trim(), line[at + 1..].trim()));
+        match keyed {
             Some(("name", value)) => name = Some(value.to_string()),
             Some(("asks", value)) => {
                 asks.extend(value.split(',').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string))

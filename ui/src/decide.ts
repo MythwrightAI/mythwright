@@ -52,9 +52,10 @@ export function blockOf(text: string, question: string): Decide {
   let name: string | null = null;
   let wrong: string | null = null;
   for (const line of text.split('\n').map((one) => one.trim()).filter((one) => one.length > 0)) {
-    const colon = line.indexOf(':');
-    const key = colon < 0 ? null : line.slice(0, colon).trim();
-    const value = colon < 0 ? '' : line.slice(colon + 1).trim();
+    // A key of the block's own, before its first colon: what is no key is words of its choices.
+    const keyed = /^([^:]*):(.*)$/.exec(line);
+    const key = keyed ? keyed[1]!.trim() : null;
+    const value = keyed ? keyed[2]!.trim() : '';
     if (key === 'name') name = value;
     else if (key === 'asks') asks.push(...value.split(',').map((one) => one.trim()).filter((one) => one.length > 0));
     else if (key === 'who') who = value;
