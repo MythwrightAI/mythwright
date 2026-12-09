@@ -464,6 +464,7 @@ mod visualasked;
 mod visualunder;
 mod waited;
 mod waitedout;
+mod waitingfor;
 mod waitsacross;
 mod walkthrough;
 mod walled;

@@ -1573,7 +1573,8 @@ environment deployment)". Nothing is in both.
   read the board.** Gaining that says no `inbox.told`; it is listed from then.
 - Shown with its own words and no message (`message_of` none); `mw inbox`
   and `inbox --follow` print its words alone (`told::printed`, `kind` `given`
-  and `about` the card in `--json`). In the client its line says `gave you a
+  and `about` the card in `--json`; `agent connect` adds where the card is
+  now and whether it is `settled`, `docs/working/agents.md`). In the client its line says `gave you a
   card` (`happened`) and opens a page of its own, as a told line does.
 
 ## An agent talked with on a card

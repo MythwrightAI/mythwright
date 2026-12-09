@@ -123,6 +123,7 @@ signed in to, and that is where its commands go until it is told another
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
+{cli} --as <name> [--url ADDRESS] agent connect [--json]
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this
@@ -172,7 +173,7 @@ is replaced. `agent leave`, asked as the agent, gives its credential up and
 forgets it here. `{cli} agent remove <name>` takes it away for good.
 
 It is connected while an event stream is open under its own credential
-(`{cli} --as <name> inbox --follow`, or any `--follow` asked as it), and
+(`{cli} --as <name> agent connect`, `inbox --follow`, or any `--follow` asked as it), and
 away when the last one closes: `{cli} agent list` says which, and when it
 was last connected. Connected says that a stream is open and no more: a
 program that ends, or is killed, is away at once, but a machine that goes
@@ -184,14 +185,30 @@ Nothing is delivered by being connected: what names it is in its inbox
 either way. A person, a key and an agent this factory starts are never
 said to be connected.
 
+`agent connect`, asked as the agent and kept running, is how it is told as
+it happens. It first prints what waited: every line of its inbox it has
+not read nor put away, under a heading for each place (a channel, a card),
+the places and the lines oldest first, each with what happened there since
+(how many said something in its thread after it, and who last; for a card
+given, the column it is in, and `settled` where it was given to another
+since or is in its board's last column). Then it prints each line as it is
+told, once, asking the factory for that line alone. It looks for nothing on
+a timer, and goes on from where it was once a lost daemon is back,
+printing what was told meanwhile. It marks nothing read: a line printed
+and not read (`{cli} --as <name> inbox read <line>`) is printed again at
+the next connect. `--json` prints each line as one object, with `called`
+(its place), `since`, `card` and `settled` beside what `inbox --follow
+--json` prints. Only an external agent connects; a person follows their
+own inbox (`{cli} inbox --follow`).
+
 `agent hears <name> named,given` says which kinds of line of its inbox it
 is delivered: `named`, `message`, `commented`, `told`, `given`,
 `followed`, `following`, or `every` (as it is unless said). It is said by
 whoever may change agents, never by the agent itself, and holds from the
-next line told: `inbox --follow` asked as it prints only those kinds. Its
-inbox keeps every line, and `inbox` lists every one. With no kinds, it
-says what the agent is delivered now; `agent list` says it where it is not
-every kind.
+next line told: `inbox --follow` and `agent connect` asked as it print
+only those kinds, and what waited is only those kinds. Its inbox keeps
+every line, and `inbox` lists every one. With no kinds, it says what the
+agent is delivered now; `agent list` says it where it is not every kind.
 
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a

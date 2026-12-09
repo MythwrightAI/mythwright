@@ -915,11 +915,40 @@ external agent is in a kept channel as a person is.
   agent invited again hears what it heard. It changes nothing told and
   nothing kept: the box keeps every line and `GET /api/inbox` lists every
   line. What hands a box on asks it of each line as it does
-  (`Slot::delivered`, `slotted::hears::heard`): today `GET
-  /api/inbox?heard=true`, which `inbox --follow` asks (`channelled::inbox::heard`),
+  (`Slot::delivered`, `slotted::hears::heard`): `GET /api/inbox?heard=true`,
+  which `inbox --follow` asks (`channelled::inbox::heard`), and `GET
+  /api/agent/waiting`, whole and `?line=`, which `agent connect` asks (below),
   so a change holds from the next line told, and a kind newly heard is
   printed with the next line told. `agent list` says `delivered only …
   lines` where it is not every kind.
+- **Connected, it is first given what waited** (`mw agent connect`, card 1154,
+  E2 of `docs/design/external-agents.md`). `GET /api/agent/waiting`
+  (`crates/channelled/src/waiting.rs`, a thin route in `api`'s
+  `routes/external.rs`) answers only an external agent asking with its own
+  credential (a person, a key, a started agent are refused in a sentence naming
+  `inbox --follow`), under `inbox:read`: its box read as it is shown it
+  (`Channels::inbox_of`, so whatever is passed over there is here), the lines not
+  read, not put away and not of an archived channel (`waits`, the one place what
+  waits is chosen, which keeps only the kinds its slot `hears`, `Slot::delivered`,
+  as below), grouped by `place` with what each is
+  `called` (a card by `shop-12 · title`, its comments naming it and its giving
+  one place), groups and lines oldest first by `raised`, `more` where the box's
+  unread count is larger than what one reading listed (counted before `hears`). Beside each line, read
+  now and never kept: a message line's `since` (how many messages its thread has
+  after it, and the last one's author, `Channels::thread`); a `given` line's
+  `card` (title, column, still `given` to it) and `settled` (given to another, or
+  in its board's last column). `?line=<id>` answers that line alone
+  (`Channels::inbox_line`, so passed over the same way) where it waits, and
+  `line: null` otherwise. It writes nothing. `agent connect` is a second mode of
+  `crates/commanded/src/followed.rs`: the same stream (`inbox.told`), place and
+  bookkeeping as `inbox --follow`, reading `waiting` whole, a heading a place,
+  at connect, on `behind` and once back, and `?line=` for each line told; it
+  follows no `agent.*` event, so an agent with `inbox` alone needs nothing more.
+  It marks nothing read, so a line printed and not read is printed again at the
+  next connect. A mention in a card's comment is printed as any line, live and
+  across a restart (`--json` gives a record's line `where` the record, `who`
+  and `words` from its history, in `inbox --follow` too). Played by the API
+  suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`
