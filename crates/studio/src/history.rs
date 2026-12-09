@@ -325,6 +325,41 @@ impl Collections {
         found.await.ok().flatten()
     }
 
+    /// Whose doing what was said on `record` at `seq` was, as an actor
+    /// that may be told (a key's maker, the agent whose words a
+    /// behaviour's step said): who a reply to it replies to (card 1169).
+    /// Nobody for what the factory or its bot said, or where that line is
+    /// not there.
+    async fn who_replied(
+        &self,
+        project: &str,
+        record: &str,
+        seq: u64,
+        identity: &Identity,
+    ) -> Option<String> {
+        let record = record.to_string();
+        let found = self.rows(project).db().call(move |connection| {
+            let mut asked = connection.prepare(
+                "SELECT actor, data FROM record_history WHERE record = ?1 AND seq = ?2 AND topic = ?3",
+            )?;
+            let mut rows = asked
+                .query_map(params![record, seq as i64, crate::records::COMMENTED], |row| {
+                    Ok((row.get::<_, Option<String>>(0)?, row.get::<_, Option<String>>(1)?))
+                })?;
+            rows.next().transpose()
+        });
+        let (actor, data) = found.await.ok().flatten()?;
+        let data: Value = data.and_then(|data| serde_json::from_str(&data).ok()).unwrap_or_default();
+        if kernel::worded::through(&data).is_some() {
+            return kernel::worded::decided(&data).map(|agent| format!("agent:{agent}"));
+        }
+        let said = data.get("by").and_then(Value::as_str).map(str::to_string).or(actor)?;
+        match identity.holder(&said).await {
+            Ok(Some(holder)) => Some(holder.actor()),
+            _ => Some(said),
+        }
+    }
+
     /// Writes the lines an event came to, each against its record, once:
     /// the same event looked at again changes nothing. A line is written
     /// in the journal that keeps its record's project's rows, with the
@@ -419,7 +454,11 @@ impl Collections {
             told = crate::named::notified(&kept.data);
         }
         let whose = self.whose(&event.data, event, identity).await;
-        crate::named::comment(collection, record, event, whose, follow, told)
+        let replied = match event.data.get(crate::replied::PARENT).and_then(Value::as_u64) {
+            Some(parent) => self.who_replied(&collection.project, record, parent, identity).await,
+            None => None,
+        };
+        crate::named::comment(collection, record, event, whose, follow, told, replied)
     }
 
     /// What a change of `record` is to whoever follows it, or a page above

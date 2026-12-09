@@ -48,6 +48,8 @@ test('a line says what happened in a few words after who it is from', () => {
   assert.equal(happened(given), 'gave you a card');
   const record = { record: 'rec_1', project: 'shop', table: 'board', title: 'Fix the till', who: 'Mira', body: '@nell see', seq: 4, created: 10 };
   assert.equal(happened(line('d', { kind: 'commented', said: undefined, on_record: record })), 'named you on Fix the till');
+  assert.equal(happened(line('r', { why: 'replied' }, { thread: 'msg_root' })), 'replied to you in #general, in a thread');
+  assert.equal(happened(line('s', { kind: 'commented', why: 'replied', said: undefined, on_record: { ...record, replied: 'Nell' } })), 'replied to you on Fix the till');
   const page = { ...record, project: '@', table: 'topics', title: 'Roadmap', path: ['Plans'] };
   assert.equal(happened(line('e', { kind: 'followed', said: undefined, on_record: { ...page, topic: 'record.commented', replied: 'Ann' } })), 'replied on Plans › Roadmap, in reply to Ann');
   assert.equal(happened(line('f', { kind: 'followed', said: undefined, on_record: { ...page, topic: 'record.commented' } })), 'commented on Plans › Roadmap');

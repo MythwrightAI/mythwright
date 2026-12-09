@@ -92,6 +92,10 @@ pub const WRITE: &str = "inbox:write";
 const OF: &str = "inbox:";
 /// The most lines one reading of a box hands out, the latest first.
 pub const MOST: usize = 500;
+/// Why a line is there where what it is about replies to something its
+/// owner said, naming them or not (card 1169): told as one naming them is,
+/// and a kind of notice of its own, which a person may turn off.
+pub const REPLIED: &str = "replied";
 
 pub(crate) const SCHEMA: &[&str] = &[
     "
@@ -290,6 +294,21 @@ impl Tell {
             agent: None,
             noticed: None,
         }
+    }
+
+    /// That `message` of the channel `channel`, said by `from`, replies to
+    /// something `owner` said there (`reply_to`, or the message its thread
+    /// hangs from): told as one naming them is (card 1169), why
+    /// [`REPLIED`].
+    pub fn replied(owner: &str, message: &str, channel: &str, from: &str) -> Tell {
+        Tell { why: REPLIED.to_string(), ..Tell::named(owner, message, channel, from) }
+    }
+
+    /// That what `from` said on `record` at `seq` replies to something
+    /// `owner` said there (`parent`): told as one naming them is, why
+    /// [`REPLIED`].
+    pub fn replied_on(owner: &str, record: &str, seq: u64, from: &str) -> Tell {
+        Tell { why: REPLIED.to_string(), ..Tell::commented(owner, record, seq, from) }
     }
 
     /// That `message` was said by `from` in the conversation `channel`,

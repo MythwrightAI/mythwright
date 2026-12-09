@@ -46,6 +46,11 @@ export function listedOf(lines: Line[]): Line[] {
 /** What happened, in a few words after who it was from: what a line is said to be in the log. */
 export function happened(line: Line): string {
   const where = whereOf(line);
+  // What replies to what they said, naming them or not (card 1169): to them, so whom it answers goes unsaid.
+  if (line.why === 'replied' && (line.kind === 'named' || line.kind === 'commented')) {
+    const of = line.on_record ? where.replace(/, in reply to .*$/, '') : where ? `in ${where}` : '';
+    return of ? `replied to you ${of}` : 'replied to you';
+  }
   switch (line.kind) {
     case 'named':
       return where ? `named you in ${where}` : 'named you';

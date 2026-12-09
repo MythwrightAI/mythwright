@@ -452,6 +452,8 @@ impl Removed {
                 above: Vec::new(),
                 every: Vec::new(),
                 muted,
+                // An edit tells whom it newly names: what it replies to was told as it was said.
+                replied: None,
             };
             self.studio.channels.tell_commented(comment).await?;
         }

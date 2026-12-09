@@ -339,7 +339,8 @@ impl Agents {
 
 impl Agents {
     /// Puts a line in the box of each of these external agents that a
-    /// message names (`studio::Inbox`), where the agent may read the
+    /// message names, or whose message it replies to (`replied`, told
+    /// as named, card 1169) (`studio::Inbox`), where the agent may read the
     /// channel it was said in: asked of the channel as any reading of it
     /// is, with what the agent holds, so one kept to its members that it
     /// is not in tells it nothing. Not the agent that said the message,
@@ -351,14 +352,15 @@ impl Agents {
     pub(crate) async fn tell_named(
         &self,
         outside: &[Slot],
-        mentioned: &[String],
+        (mentioned, replied): (&[String], Option<&str>),
         within: &studio::Channel,
         heard: &kernel::Event,
     ) {
         let (studio, channel) = (&self.inner.studio, within.id.as_str());
         let message = heard.data["id"].as_str().unwrap_or_default();
         let author = heard.data["author"].as_str().unwrap_or_default();
-        for slot in outside.iter().filter(|slot| mentioned.contains(&slot.name)) {
+        let told_of = |slot: &&Slot| mentioned.contains(&slot.name) || replied == Some(slot.name.as_str());
+        for slot in outside.iter().filter(told_of) {
             let actor = format!("agent:{}", slot.name);
             let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
             // What it holds is what its slot says: its credential holds
@@ -369,11 +371,12 @@ impl Agents {
             {
                 continue;
             }
-            let told = studio
-                .channels
-                .inbox
-                .tell(studio::inbox::Tell::named(&actor, message, channel, author))
-                .await;
+            // Named too, it is told as named, once.
+            let tell = match mentioned.contains(&slot.name) {
+                true => studio::inbox::Tell::named(&actor, message, channel, author),
+                false => studio::inbox::Tell::replied(&actor, message, channel, author),
+            };
+            let told = studio.channels.inbox.tell(tell).await;
             if told.is_ok() {
                 self.note_away(slot, within, heard).await;
             }

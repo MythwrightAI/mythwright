@@ -12,7 +12,10 @@
 //! the write that tells, of what they hold then and of what reading the
 //! record takes, which whoever tells hands over ([`Comment::takes`]): the
 //! factory's owner is told where named, and never for reading everything.
-//! Whoever said it is not told. Somebody who follows the record (a page
+//! Whoever said it is not told. A person's reply (`parent`) tells whoever said
+//! what it replies to as one it names, by the same rules, once where it
+//! names them too, the line saying why ([`crate::inbox::REPLIED`], card
+//! 1169). Somebody who follows the record (a page
 //! of a wiki) is told by their line of the page ([`crate::followed`]),
 //! which the same write raises, and not named besides: one line for one
 //! thing said.
@@ -70,6 +73,10 @@ pub struct Comment {
     /// Whoever the record says is told nothing of it (a card's member whose
     /// notifications there are none): not told, even where it names them.
     pub muted: Vec<String>,
+    /// Who said what it replies to (`parent`), as an actor whose doing it
+    /// was (a key's maker): told as one it names is, once where it names
+    /// them too (card 1169).
+    pub replied: Option<String>,
 }
 
 impl Comment {
@@ -157,6 +164,9 @@ pub(crate) fn reads(held: &[String], takes: &[String]) -> bool {
     takes.iter().all(|scope| covers(held, scope))
 }
 
+/// Why a line of one named in something said on a record is there.
+const NAMED: &str = "named";
+
 impl Tell {
     /// That `owner` was named in what `from` said on `record`, the
     /// comment that is `seq` in the journal.
@@ -167,7 +177,7 @@ impl Tell {
             about: seq.to_string(),
             place: record.to_string(),
             from: from.to_string(),
-            why: "named".to_string(),
+            why: NAMED.to_string(),
             says: None,
             said_by: None,
             parts: None,
@@ -190,40 +200,63 @@ impl Channels {
             && comment.followers.is_empty()
             && comment.above.is_empty()
             && comment.every.is_empty()
+            && comment.replied.is_none()
         {
             return Ok(0);
         }
         let (inbox, naming) = (self.inbox.clone(), self.naming.get().cloned());
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
-            let mut named: Vec<(String, Vec<String>)> = match &naming {
-                Some(naming) if !names.is_empty() => {
-                    naming(transaction, &names)?.into_iter().map(|one| (one.actor(), one.scopes)).collect()
-                }
+            let mut named: Vec<(String, Vec<String>, &str)> = match &naming {
+                Some(naming) if !names.is_empty() => naming(transaction, &names)?
+                    .into_iter()
+                    .map(|one| (one.actor(), one.scopes, NAMED))
+                    .collect(),
                 _ => Vec::new(),
             };
             for name in &names {
                 let actor = format!("agent:{name}");
-                if inbox.memory.outside(&actor) && !named.iter().any(|(one, _)| *one == actor) {
+                if inbox.memory.outside(&actor) && !named.iter().any(|(one, ..)| *one == actor) {
                     let held = inbox.held(transaction, &actor)?;
-                    named.push((actor, held));
+                    named.push((actor, held, NAMED));
                 }
             }
             // Told of everything said on it, named or not, as one it names is.
             for actor in &comment.every {
-                if !named.iter().any(|(one, _)| one == actor) {
+                if !named.iter().any(|(one, ..)| one == actor) {
                     let held = inbox.held(transaction, actor)?;
-                    named.push((actor.clone(), held));
+                    named.push((actor.clone(), held, NAMED));
                 }
             }
-            named.retain(|(actor, _)| !comment.muted.contains(actor));
+            // Whoever said what it replies to, as one it names: a person, or
+            // an agent the factory does not start, which has a box; one it
+            // starts is given a turn by whoever keeps agents.
+            // A person's reply, a key's among them: what an agent or the factory says in answer tells nobody by it.
+            let by_a_person = crate::channels::kind_of(&comment.by) == "user";
+            if let Some(actor) = comment.replied.as_ref().filter(|_| by_a_person) {
+                let boxed = match crate::channels::kind_of(actor) {
+                    "user" => true,
+                    "agent" => inbox.memory.outside(actor),
+                    _ => false,
+                };
+                if boxed && !named.iter().any(|(one, ..)| one == actor) {
+                    let held = inbox.held(transaction, actor)?;
+                    named.push((actor.clone(), held, crate::inbox::REPLIED));
+                }
+            }
+            named.retain(|(actor, ..)| !comment.muted.contains(actor));
             let (follows, mut told) = crate::followed::tell_in(writing, &inbox, &comment.change())?;
-            for (actor, held) in named {
+            for (actor, held, why) in named {
                 let follows = follows.contains(&actor);
                 if follows || actor == comment.by || actor == comment.from || !reads(&held, &comment.takes) {
                     continue;
                 }
-                let tell = Tell::commented(&actor, &comment.record, comment.seq, &comment.from);
+                let tell = match why {
+                    crate::inbox::REPLIED => {
+                        Tell::replied_on(&actor, &comment.record, comment.seq, &comment.from)
+                    }
+                    _ => Tell::commented(&actor, &comment.record, comment.seq, &comment.from),
+                };
                 told += usize::from(inbox.tell_in(writing, &tell, comment.at)?.is_some());
             }
             Ok(told)
