@@ -670,8 +670,10 @@ try {
     ['How their program works', 'Permission Commands Adapter Model Outlives Web Steps'],
     ['How their work waits', 'Order On stop'],
     ['What their program can reach', 'Wall Reads Changes Git Secrets'],
+    // Which blueprints its slot activates beyond the hard rules (card 1204), a group of its own after the program's reach.
+    ['What they activate', 'Activates'],
   ];
-  expect(`the agents' columns to be under their six headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));
+  expect(`the agents' columns to be under their seven headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));
   expect(`each heading to be over its own columns, as wide as they are, and read whole, got ${JSON.stringify(bands)}`, bands.every((one) => one.fits && one.whole));
   // What is still going out is nothing to find: the copy's table is the page's no more than it is pressed. Then it goes.
   await grid.locator('tr[data-row="shop-agents-2"]').hover();
@@ -943,7 +945,7 @@ try {
   await narrow('in the drawer on a phone', '.drawer-body', '.view-head, .grid-scroll');
   await small.screenshot({ path: `${out}/beside-10-phone-table.png` });
   // Its columns are under their headings there too, and what a row may ask is opened by area over its cell.
-  expect(`the headings to be over the columns on a phone, got ${(await whole.locator('tr.grid-bands th').allInnerTexts()).join(' | ')}`, (await whole.locator('tr.grid-bands th').allInnerTexts()).map((one) => one.trim()).join('|') === '|Who they are|What they are told|What they may ask|How their program works|How their work waits|What their program can reach');
+  expect(`the headings to be over the columns on a phone, got ${(await whole.locator('tr.grid-bands th').allInnerTexts()).join(' | ')}`, (await whole.locator('tr.grid-bands th').allInnerTexts()).map((one) => one.trim()).join('|') === GROUPS.map(([name]) => name).join('|'));
   await whole.getByRole('button', { name: 'Holds of worker', exact: true }).tap();
   const touched = small.getByRole('dialog', { name: 'Holds of worker' });
   await touched.getByLabel('What it may do with board').waitFor();

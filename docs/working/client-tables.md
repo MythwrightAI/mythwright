@@ -1329,7 +1329,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   with the drawer: placed outside it, a grip stood where its line had been before the drawer scrolled. It has a gutter
   of its own (card 1210): its box 12px wide and 6px clear of the name, in the 20px every list of properties has at its
   left; a page's Details in the drawer, which has 14px, and a link's row in the side view, which has 10px inside its
-  box, move over to 24px where their properties have grips. Client
+  box, move over to 24px where their properties have grips. On a touch screen (`pointer: coarse`, card 1223), where
+  a grip is always shown, its box is the phone's own button, 34px each way, its mark in its middle, and its gutter
+  22px wider (a list of properties moves over inside itself, Edit properties' line keeps 40px): at 12 by 20 a finger
+  missed it (`phonetables.mjs`). Client
   checks `propsorder.mjs`, `docprops.mjs`, `linkrow.mjs` (the side view), reading grips by `scripts/grips.mjs`.
 
 ## A view read a page at a time
