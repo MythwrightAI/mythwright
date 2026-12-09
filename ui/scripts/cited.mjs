@@ -197,6 +197,8 @@ try {
   await replyBox.pressSequentially(' and [A secret study](topic:@-topics-999).');
   await page.locator('.topic-reply-box').first().getByRole('button', { name: 'Post', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.topic-reply-box textarea')?.value === '');
+  // Drawn at once on its way, and again as it is kept (card 1243): what is looked at is the one kept.
+  await page.locator('.topic-reply.sending').waitFor({ state: 'detached', timeout: 10000 });
   const words = page.locator('.topic-reply-words').last();
   await words.locator('a.page-link').waitFor();
   expect('the reply links the page', (await words.locator('a.page-link').innerText()) === 'Amphibians');

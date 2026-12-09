@@ -446,6 +446,8 @@ try {
   await forum.keyboard.type('which linker is faster? Not @nobody.');
   expect(`both names put in, got "${await replyBox.inputValue()}"`, (await replyBox.inputValue()) === '@nell and @scout which linker is faster? Not @nobody.');
   await topicAt.getByRole('button', { name: 'Post', exact: true }).click();
+  // Drawn at once on its way, and again as it is kept (card 1243): what is looked at is the one kept.
+  await topicAt.page().locator('.topic-reply.sending').waitFor({ state: 'detached', timeout: 10000 });
   const posted = topicAt.locator('.topic-reply-words', { hasText: 'which linker is faster? Not' }).first();
   const nellNamed = posted.locator('.mention', { hasText: '@nell' });
   const scoutNamed = posted.locator('.mention', { hasText: '@scout' });
