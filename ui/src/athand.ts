@@ -131,34 +131,34 @@ export function waitingAfter(before: Waiting, event: TurnEvent, now: number): Wa
   return rest;
 }
 
-/** Who has a message, and how: at it, or waiting with so many of theirs ahead of it. */
+/**
+ * Who has a message waiting, with so many of theirs ahead of it. One at work on it says so itself, by a reaction of its
+ * own (`std/agent-reactions`, card 1177: its ⏳, taken off when it is done), and is said of here no more.
+ */
 export interface Receipt {
   slot: string;
-  at: boolean;
   /** How many of that agent's turns come before it, the one at work counted. */
   ahead: number;
   /** When the one it waits behind was begun. */
   behind?: number | null;
 }
 
-/** Each message waited on, and who has it. */
+/** Each message waiting for an agent, and who has it. */
 export function receipts(working: Working, waiting: Waiting): Map<string, Receipt[]> {
   const found = new Map<string, Receipt[]>();
   const put = (message: string | null | undefined, receipt: Receipt) => {
     if (!message) return;
     found.set(message, [...(found.get(message) ?? []), receipt]);
   };
-  for (const [slot, work] of Object.entries(working)) put(work.reply_to, { slot, at: true, ahead: 0 });
   for (const [slot, queue] of Object.entries(waiting)) {
     const busy = working[slot] ? 1 : 0;
-    queue.forEach((one, at) => put(one.reply_to, { slot, at: false, ahead: at + busy, behind: working[slot]?.started ?? null }));
+    queue.forEach((one, at) => put(one.reply_to, { slot, ahead: at + busy, behind: working[slot]?.started ?? null }));
   }
   return found;
 }
 
 /** What a receipt says under the message it is of. */
 export function receiptSaid(receipt: Receipt, clock: (at: number) => string): string {
-  if (receipt.at) return `${receipt.slot} is on it`;
   if (receipt.ahead === 0) return `${receipt.slot} has it, and takes it next`;
   if (receipt.ahead === 1) return receipt.behind ? `${receipt.slot} has it, after the turn it began at ${clock(receipt.behind)}` : `${receipt.slot} has it, after its current turn`;
   return `${receipt.slot} has it, with ${receipt.ahead} turns ahead of it`;

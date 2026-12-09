@@ -306,6 +306,45 @@ the stand-in program (`crates/hosting/standin`).
   at work on a card (pressed, the card opens), with the bar of its steps.
   Checked by `ui/scripts/carried.mjs` and `planbar.mjs`.
 
+### What an agent does beyond the hard rules: the blueprints its slot activates (card 1177)
+
+- Decision 0026: an agent's behaviour is blueprints its slot activates, and the daemon keeps the hard
+  rules as actions. Which blueprints is `activates` of `std/agent` (a list: each blueprint by name,
+  `usual` for those that ship for every agent, `agents::reacting::BASE`, and `none` alone for nothing;
+  empty, the usual), handed to `agent.ensure`, which applies each as a child of what brings the agent up
+  (`std/agent`'s instance, or a role's), keyed `activates:<agent>:<blueprint>`, as whoever applied that,
+  handed `slot`, the agent's name; one it no longer names is stopped as it is applied again, and all stop
+  with it (`Agents::activate`). An agent from before, or one whose instance of it was stopped by hand, is
+  given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
+  so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
+  start activates nothing: it reacts itself, through `mw react`. `mw agent add` has no option for it yet;
+  `POST /api/agents` takes it in `params` (`{"params": {"activates": ["none"]}}`).
+- The one that ships is `std/agent-reactions` (`behaviours/std/agent-reactions.js`): as a turn of its
+  agent is queued for a message or a comment it puts the agent's 👍 there (`taken`), as the turn begins
+  its ⏳ (`working`), and as the turn ends, however it ends, it takes the ⏳ off; each a setting, none
+  where emptied. It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
+  agent of no project working anywhere), one run at a time in the order they were said, and passes by a
+  turn that answers nothing (a card's round). `agent.turn.finished` says `reply_to` for it.
+- **Whose a reaction is** is the action's, `agent.react` (`agents::reacting`): the agent's own emoji,
+  credited to it, on what one of its turns answers (its message, or a card's or a page's comment,
+  `<record>#<number>`) and nowhere else. Whoever runs the step holds `agents:write` and everything the
+  agent holds, as asking it work takes. It is put on the leave the agent's answer is said on there: as the
+  agent, given what reading and reacting there takes beside what its credential holds (an agent added by
+  hand holds nothing unless given it), and nothing more.
+- **What it marked.** `GET /api/reactions?emoji=⏳&by=<agent or actor>` (whoever asks, where `by` is
+  unsaid), `mw reactions --mine ⏳` or `--by <agent> ⏳`, and the action `agent.marked` (`slot`, `emoji`)
+  list what carries that emoji of theirs: messages across channels (`talk::Channels::marked`, by the
+  index `message_reactions_actor`) and comments across cards and pages (`topics::Comments::marked`, the
+  lines of what was said that name the actor, read in each journal), of what whoever asks may read. So an
+  agent, after a restart or in a loop, finds the work it began and did not finish.
+- **Restarts.** A turn the daemon finds in hand as it starts is said to begin again (`again`), and its ⏳
+  is put again, which changes nothing; its end is said whenever it comes, and the blueprint's handlers
+  take up what was said while they were not listening, so the ⏳ goes then, after a stop as before one. A
+  turn called off, or ended because its agent was stopped, ends saying so as ever, and its ⏳ goes.
+- The client says nothing more under a message an agent is at work on: the line "… is on it" is gone
+  (`ui/src/athand.ts`), and what waits says who has it as before. Played by the API suite's
+  `agentreacted.rs` and `ui/scripts/agentreactions.mjs`.
+
 ### What a turn says as it goes: its words and its steps
 
 - What a turn's program prints is read by its package's rules

@@ -1,8 +1,8 @@
-// Under a message an agent was asked in: who has it, and whether they are
-// at it or it waits behind what they are at (`athand.ts`). It is the
-// factory saying what it knows of the agent's turns, and never words put
-// in the agent's mouth; it goes once the agent's turn for it ends, when
-// what the agent said is there instead.
+// Under a message an agent was asked in and has not begun: who has it,
+// and what it waits behind (`athand.ts`). It is the factory saying what it
+// knows of the agent's turns, and never words put in the agent's mouth; it
+// goes as the agent's turn for it begins, when the agent's own ⏳ on the
+// message says it is at work (`std/agent-reactions`, card 1177).
 
 import { computed } from '@preact/signals';
 import { receipts, receiptSaid, waiting } from '../athand.ts';
@@ -27,7 +27,7 @@ export function Receipts({ message }: { message: string }) {
   return (
     <div class="receipts" role="status">
       {found.map((one) => (
-        <button key={one.slot} type="button" class={one.at ? 'ghost link receipt at' : 'ghost link receipt'} title={`Read about ${one.slot}`} onClick={() => showAgent(one.slot)}>
+        <button key={one.slot} type="button" class="ghost link receipt" title={`Read about ${one.slot}`} onClick={() => showAgent(one.slot)}>
           <span class="receipt-dot" aria-hidden="true" />
           {receiptSaid(one, clock)}
         </button>

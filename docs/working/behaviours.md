@@ -3315,6 +3315,22 @@ one write or none. A `carried` instance across a stop is the runner's
 carry, played at every place for the stages and for a project's
 own taken (`simulated::replaced`).
 
+## As built: an agent's reactions, activated by its slot (`std/agent-reactions`, card 1177)
+
+The first of decision 0026's blueprints that a slot activates, a script of `behaviours/std/` like the rest:
+it hears its agent's turns queued, begun and ended and decides `agent.react` for each that answers
+something, the agent's 👍 and ⏳ on it, the ⏳ taken off at the end; its cases in its meta (taken, begun,
+ended, failed or called off, begun again after a restart, a card's round passed by, an emoji set to
+none, a react that failed ended, the main run). How a slot activates it, whose reaction it is and how a
+restart goes are in `agents.md`, *What an agent does beyond the hard rules*.
+
+It was raced against nothing: it is a new blueprint, the first version of its name, so no instance ran
+an earlier one, and the rule that a new version changing what a running instance does is raced against
+the one before has no version before to race. What it replaced was no blueprint but the client's line
+"… is on it", which the daemon never said. `std/agent` takes one more setting (`activates`) whose empty
+default is the usual list, which is what an instance of it from before is given as the daemon starts;
+what its own steps decide is the same (one more argument of `agent.ensure`), so it stays version 3.
+
 ## As built: a card's own review policy
 
 The case: a work item in flight is to have a council added to its

@@ -565,6 +565,13 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 "where it works being of no project: `own` (its own folder, whatever it is asked about) or `asked` \
                  (the project of what each turn is about). A new one of no project works where it is asked",
             )
+            .arg(
+                "activates",
+                T::List,
+                "the blueprints it activates, each started under what brings it up and handed `slot`, its name: \
+                 `usual` for those that ship for every agent, `none` alone for nothing; said empty, the usual. Not \
+                 said, nothing is started for it",
+            )
             .capability("agents:write")
             .output("name", "the agent's name")
             .output("adapter", "what runs it")
@@ -631,6 +638,11 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 agents.reports_in(&reports, &slot, cx.principal()).await?;
             }
             cx.hold(&format!("agent:{}", slot.name)).await?;
+            // What it does beyond the hard rules, as its slot says (decision 0026).
+            if args.contains_key("activates") {
+                let said = (slot.name.as_str(), args.get("activates"));
+                agents.activate(cx.engine(), cx.process(), cx.principal(), cx.project(), said).await?;
+            }
             let mut out = json!({ "name": slot.name, "adapter": slot.adapter, "project": slot.project });
             if !slot.role.is_empty() {
                 out["role"] = json!(slot.role);

@@ -54,8 +54,34 @@ pub async fn react(client: &Client, args: &Args, on: bool) -> Result<(), String>
     Ok(())
 }
 
+/// `reactions --mine <emoji>` or `--by <who> <emoji>`: what was marked with it, messages and comments.
+async fn marked(client: &Client, args: &Args) -> Result<(), String> {
+    let emoji = args.need(1, "the emoji, as itself: ⏳")?;
+    let mut path = format!("/api/reactions?emoji={}", encode(emoji));
+    if let Some(by) = args.value("by") {
+        path.push_str(&format!("&by={}", encode(by)));
+    }
+    let found = client.get(&path).await?;
+    show(client, &found, || {
+        let messages = list(&found["messages"])
+            .iter()
+            .map(|one| format!("{}  #{}", text(one, "message"), text(one, "name")));
+        let comments =
+            list(&found["comments"]).iter().map(|one| format!("{} {}", text(one, "record"), one["comment"]));
+        let lines: Vec<String> = messages.chain(comments).collect();
+        match lines.is_empty() {
+            true => format!("nothing carries {emoji} of {}", text(&found, "by")),
+            false => lines.join("\n"),
+        }
+    });
+    Ok(())
+}
+
 /// `reactions`: each emoji on a message, or on what was said on a record, with who put it there.
 pub async fn reactions(client: &Client, args: &Args) -> Result<(), String> {
+    if args.has("mine") || args.value("by").is_some() {
+        return marked(client, args).await;
+    }
     let (path, _) = place(args, false)?;
     let found = match path.starts_with("/api/messages/") {
         true => client.get(&path).await?,

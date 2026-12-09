@@ -108,6 +108,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
             "A channel it is in to say there what it is asked there; none, if empty.",
         ),
         (
+            "activates",
+            "list",
+            list(),
+            "The blueprints it activates, which decide what it does beyond the hard rules: `usual` for those that ship for every agent, `none` alone for nothing. If empty, the usual.",
+        ),
+        (
             "leave",
             "text",
             text(""),
@@ -154,7 +160,7 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
         "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "works": a("works"), "channel": a("joins"),
-        "reports": a("reports"),
+        "reports": a("reports"), "activates": a("activates"),
     });
     steps.must("agent", "agent.ensure", with)?;
     Some(())

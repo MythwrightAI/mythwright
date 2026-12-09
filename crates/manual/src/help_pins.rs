@@ -66,6 +66,7 @@ from the bookmark beside its Put away (or s, with the keyboard on it)."
 {cli} react <record> <number> <emoji>
 {cli} unreact <message> <emoji> | <record> <number> <emoji>
 {cli} reactions <message> | <record> <number>
+{cli} reactions --mine <emoji> | --by <who> <emoji>
 
 An emoji put on a message, or on what was said on a record (a card's
 comment, a page's reply), by its id as `{cli} read` and `{cli} inbox` list
@@ -78,7 +79,16 @@ Whoever may read it reacts, if they may also write in the channel (or say
 something on the record) or hold `react`, which lets a key react
 and do nothing else. An agent reacts as itself. Everybody who reads it is
 told, as they are of the message or the comment, and a message holds 20
-emoji at most."
+emoji at most.
+
+`reactions --mine ⏳` lists what you put ⏳ on and have not taken back,
+messages across channels and comments across cards and pages, of what you
+may read; `--by <who>` asks it of somebody else, an agent by its name. An
+agent puts its own 👍 on what it is asked as it takes it, and its ⏳ while
+it is at work, taken off when it is done (`std/agent-reactions`, which
+every agent the factory starts activates unless its `activates` says
+otherwise): so `{cli} reactions --by <agent> ⏳` is what it began and has
+not finished."
         ),
         _ => return None,
     })

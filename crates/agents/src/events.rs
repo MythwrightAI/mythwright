@@ -94,6 +94,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")
             .field("kind", String, "what kind of turn it was")
             .maybe("channel", String, "the channel it answered in")
+            .maybe("reply_to", String, "what it answered, as its beginning said it, where something asked for it")
             .field("ok", Bool, "whether it ended well")
             .maybe("error", String, "why it did not")
             .maybe("called_off", Bool, "that it did not because somebody called it off, which is not the agent failing at it")
