@@ -15,6 +15,7 @@ import { attempt, toast } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { when } from '../util.ts';
 import { pasted } from './attaching.tsx';
+import { toAttach } from './attachmany.tsx';
 import { Carousel, Thumb } from './carousel.tsx';
 import { saidDeleted } from './trash.tsx';
 
@@ -55,7 +56,8 @@ export function AttachedPanel({ record, list, may, read }: { record: string; lis
   const [over, setOver] = useState(false);
   const chooser = useRef<HTMLInputElement>(null);
   const add = async (files: File[]) => {
-    for (const file of files) {
+    // Any too large named in one line, and many asked about first, as everywhere files are attached (card 1184).
+    for (const file of await toAttach(files)) {
       const refused = refusedBefore(file);
       if (refused) {
         toast(refused, true);

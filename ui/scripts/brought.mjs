@@ -222,12 +222,12 @@ try {
   await folder.locator('.library-file', { hasText: 'survey.pdf' }).waitFor();
   await page.locator('.toast.bringing').waitFor({ state: 'detached' });
   await page.unroute('**/api/projects/atlas/files**');
-  // One past the most the daemon takes is refused before anything is sent.
+  // One past the most the daemon takes is refused before anything is sent, named in one line with its size (card 1184).
   let sent = 0;
   page.on('request', (asked) => asked.url().includes('/api/projects/atlas/files') && (sent += 1));
   await carried('huge', [{ name: 'huge.png', type: 'image/png', bytes: 33 * 1024 * 1024 }]);
   await drop(folder, 'huge');
-  await page.locator('.toast.bad', { hasText: 'huge.png is too large to put in' }).waitFor();
+  await page.locator('.toast.bad', { hasText: 'huge.png is 33 MB: the most is' }).waitFor();
   expect('nothing sent for the one that is too large', sent === 0);
 
   // ── A picture opened as itself, and the next ─────────────────────────────

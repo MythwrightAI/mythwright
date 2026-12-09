@@ -13,7 +13,7 @@
 // send is stopped, and back in #general what arrived is waiting and nothing more. Twelve let through and sent go as
 // two messages, of ten and two (a message carries ten at most). With Settings' *Ask before attaching* at Never,
 // twelve are attached with nothing asked. At 390 wide the question and the queue, all in the window. Pictures
-// `attachmany-{pasted,dialog,queue,removed}-{1280,390}.png`. The environment variables are those of walkthrough.mjs.
+// `attachmany-{pasted,dialog,queue,removed}-{1280,390}.png`, `attachmany-arriving-1280.png`. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -198,6 +198,7 @@ try {
       expect(`what was sent so far, got ${seen.names}`, seen.names.join() === 'pic-01.png,pic-02.png,pic-03.png,pic-04.png,pic-05.png');
       await composer.locator('.attaching-item:not(.attaching-waiting) img').nth(2).waitFor();
 
+      await page.screenshot({ path: `${out}/attachmany-arriving-${width}.png` });
       // ── Every tile one size, a picture inside it ──────────────────────────
       const tiles = await composer.locator('.attaching-tile').evaluateAll((all) =>
         all.map((tile) => {
