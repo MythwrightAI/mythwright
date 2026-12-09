@@ -358,6 +358,11 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   its pills. A message holds 20 emoji at most; one of an archived channel takes none. It goes into the Trash with
   its channel, and its events are forgotten with the channel's messages. `mw react <message> <emoji>`, `unreact`,
   `reactions`, and `mw read` shows them after each message.
+- An agent shows on what it was asked that it took it (👍) and is at work on it (⏳, taken off when it is done) by
+  reactions of its own, put by the blueprint its slot activates (`std/agent-reactions`, card 1177, *What an agent
+  does beyond the hard rules* in `agents.md`); nothing is said under the message of an agent at work on it.
+  `mw reactions --mine <emoji>` (`GET /api/reactions`) lists what somebody marked with an emoji and has not taken
+  back, messages and comments together.
 
 ## The Channel tab of the Tools panel
 

@@ -765,7 +765,9 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
     let first = rig.send("/api/channels/general/messages", json!({ "body": "the first word" })).await;
     let under = json!({ "body": "under it", "thread": first["id"] });
     rig.send("/api/channels/general/messages", under).await;
-    rig.send("/api/agents", json!({ "name": "helper", "channel": "general" })).await;
+    // A program from before put no reaction of an agent's on what it was asked (card 1177).
+    let none = json!({ "activates": ["none"] });
+    rig.send("/api/agents", json!({ "name": "helper", "channel": "general", "params": none })).await;
     let before = rig.mark();
     rig.send("/api/channels/general/messages", json!({ "body": "@helper are you there?" })).await;
     rig.event("agent.turn.finished", |event| event.seq > before).await;

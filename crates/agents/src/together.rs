@@ -164,6 +164,10 @@ impl Agents {
         if let Some(card) = deciding::spent::card_in(&turn.thread) {
             data["card"] = json!(card);
         }
+        // What it answered, as its beginning said it: whatever marked that as at work hears it is done (card 1177).
+        if let Some(asked) = &turn.reply_to {
+            data["reply_to"] = json!(asked);
+        }
         // In hand no longer, before its row says so: its agent's key opens the kept channel it was of no more.
         self.inner.hand.gives_back(&turn.id);
         let wrote = self.keeps(turn).write(move |writing| {
@@ -183,7 +187,8 @@ impl Agents {
     /// showing it as waiting. Which were ended.
     pub(crate) async fn call_off_unbegun(&self, which: Unbegun, why: &str) -> Vec<String> {
         let (why, now) = (why.to_string(), self.inner.journal.now_ms());
-        type Waiting = (String, String, String, Option<String>, Option<String>, Option<String>);
+        type Waiting =
+            (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>);
         let (by, key, kept_in) = match &which {
             Unbegun::Turn(id) => ("id", id.clone(), self.may_keep(id)),
             Unbegun::Of(slot) => ("slot", slot.clone(), self.may_hold(slot)),
@@ -194,10 +199,10 @@ impl Agents {
             let wrote = journal.write(move |writing| {
                 let waiting: Vec<Waiting> = {
                     let mut statement = writing.transaction().prepare(&format!(
-                        "SELECT id, slot, kind, channel, kept, thread FROM turns WHERE {by} = ?1 AND status = 'queued'"
+                        "SELECT id, slot, kind, channel, kept, thread, reply_to FROM turns WHERE {by} = ?1 AND status = 'queued'"
                     ))?;
                     let rows = statement.query_map([&key], |row| {
-                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
                     })?;
                     rows.collect::<rusqlite::Result<_>>()?
                 };
@@ -209,13 +214,16 @@ impl Agents {
                     params![key, why, now],
                 )?;
                 let mut ended = Vec::new();
-                for (id, slot, kind, channel, kept, thread) in waiting {
+                for (id, slot, kind, channel, kept, thread, asked) in waiting {
                     let mut data = json!({
                         "slot": slot, "turn": id, "kind": kind, "channel": channel,
                         "ok": false, "error": why, "duration_ms": 0, "called_off": true,
                     });
                     if let Some(card) = thread.as_deref().and_then(deciding::spent::card_in) {
                         data["card"] = json!(card);
+                    }
+                    if let Some(asked) = asked {
+                        data["reply_to"] = json!(asked);
                     }
                     say(writing, (&id, &slot, kept.as_deref()), "agent.turn.finished", data)?;
                     ended.push(id);

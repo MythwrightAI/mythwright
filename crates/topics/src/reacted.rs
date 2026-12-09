@@ -78,7 +78,59 @@ fn changed(
     Ok(Some(reactions))
 }
 
+/// What was said on a record that somebody put an emoji on, as [`Comments::marked`] lists it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Marked {
+    pub record: String,
+    /// The number it was said at.
+    pub comment: u64,
+    pub project: String,
+}
+
 impl Comments {
+    /// What was said on a record, in any project, that `actor` put `emoji`
+    /// on, of those `reader` may read: what an agent marked as at work on a
+    /// card or a page and did not take off (card 1177). A comment's
+    /// reactions are a field of its line, so the lines of what was said that
+    /// name the actor are read in each journal and their reactions asked.
+    pub async fn marked(&self, actor: &str, emoji: &str, reader: &Principal) -> Result<Vec<Marked>> {
+        let emoji = kernel::emoji::reaction(emoji).map_err(Error::invalid)?;
+        let mut places: Vec<String> = vec![kernel::place::FACTORY.to_string()];
+        places.extend(self.studio().projects.list().await?.into_iter().map(|project| project.id));
+        let mut read = std::collections::BTreeSet::new();
+        let mut found = Vec::new();
+        for place in places {
+            let journal = self.studio().collections.journal_of(&place);
+            if !read.insert(journal.name().to_string()) {
+                continue;
+            }
+            let named = format!("%\"actor\":{}%", serde_json::to_string(actor).unwrap_or_default());
+            let lines = journal.db().call(move |connection| {
+                let mut statement = connection.prepare_cached(
+                    "SELECT record, seq, data FROM record_history WHERE topic = ?1 AND data LIKE ?2 ORDER BY ts, seq",
+                )?;
+                let rows = statement.query_map(rusqlite::params![COMMENTED, named], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?, row.get::<_, String>(2)?))
+                })?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()
+            });
+            for (record, seq, data) in lines.await? {
+                let Ok(data) = serde_json::from_str::<Value>(&data) else { continue };
+                let marked = of(&data)
+                    .iter()
+                    .any(|one| one.emoji == emoji && one.by.iter().any(|by| by.actor == actor));
+                // One the reader may not read is as if it were not there.
+                if marked && let Ok(seen) = self.studio().records.get(&record, reader).await {
+                    let project = Some(seen.project.clone())
+                        .filter(|project| !project.is_empty())
+                        .unwrap_or(place.clone());
+                    found.push(Marked { record, comment: seq as u64, project });
+                }
+            }
+        }
+        Ok(found)
+    }
+
     /// Puts `emoji` on what was said on `id` at `seq` as `by` (`on`), or
     /// takes theirs back: whether that changed anything, and its reactions now.
     pub async fn react(

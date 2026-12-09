@@ -159,6 +159,56 @@ impl Channels {
     }
 }
 
+/// A message somebody put an emoji on, as [`Channels::marked`] lists it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Marked {
+    pub message: String,
+    pub channel: String,
+    /// The channel's name.
+    pub name: String,
+    /// When it was put there, in milliseconds since 1970.
+    pub at: i64,
+}
+
+impl Channels {
+    /// The messages `actor` put `emoji` on that `reader` may read, the
+    /// oldest first: what an agent marked as at work and did not take off,
+    /// found after a restart or in a loop (card 1177), by the index kept for
+    /// it (`message_reactions_actor`).
+    pub async fn marked(&self, actor: &str, emoji: &str, reader: &Principal) -> Result<Vec<Marked>> {
+        let emoji = kernel::emoji::reaction(emoji).map_err(Error::invalid)?;
+        let actor = actor.to_string();
+        let found = move |connection: &mut rusqlite::Connection| {
+            let mut statement = connection.prepare_cached(
+                "SELECT r.message, r.channel, c.name, r.at FROM message_reactions r JOIN channels c ON c.id = r.channel
+                 WHERE r.actor = ?1 AND r.emoji = ?2 ORDER BY r.at, r.rowid",
+            )?;
+            let rows = statement.query_map(params![actor, emoji], |row| {
+                Ok(Marked { message: row.get(0)?, channel: row.get(1)?, name: row.get(2)?, at: row.get(3)? })
+            })?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+        };
+        let all = self.journal.db().call(found).await?;
+        // Each channel asked once whether the reader may read it: one they may not is as if it were not there.
+        let mut readable: HashMap<String, bool> = HashMap::new();
+        let mut shown = Vec::new();
+        for one in all {
+            let may = match readable.get(&one.channel) {
+                Some(may) => *may,
+                None => {
+                    let may = self.found(&one.channel, reader).await.is_ok();
+                    readable.insert(one.channel.clone(), may);
+                    may
+                }
+            };
+            if may {
+                shown.push(one);
+            }
+        }
+        Ok(shown)
+    }
+}
+
 /// What a blueprint does to react (card 1177 builds an agent's ⏳ and 👍 on it): an emoji put on a message, or taken
 /// back, as whoever the instance runs as, held to what reacting takes as anybody is.
 pub(crate) fn register(registry: &mut runner::Registry, channels: &Channels) {
