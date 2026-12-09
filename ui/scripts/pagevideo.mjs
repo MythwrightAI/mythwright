@@ -6,13 +6,15 @@
 // chime written as a WAV, each attached to a page from the terminal
 // (`record attach`) and named in its text as a picture is
 // (`![caption](attachment:<id>)`): the film across the column and again at
-// its side, the chime, and one that was never there. Read by Ada, who
+// its side, the chime, the film in a cell of a table, and one that was
+// never there. Read by Ada, who
 // writes it (in its editor), and by somebody who may only read it, at 1280
 // and a phone's 390: each film is a player of the attachment's own address,
 // with its controls, asking only for what says how long it is and nothing
 // playing by itself, no wider than the column, its caption under it; at the
 // side on a wide window and across on a phone; its length read, and
-// played, it goes on. The chime is a player of sound, and the one never
+// played, it goes on; in the table's cell it is never too small to press
+// Play. The chime is a player of sound, and the one never
 // there the line a picture that is not there is. In the page's Details,
 // under Attachments, the film pressed opens over the page and plays there.
 // A film pasted into the text, as a picture is, is attached to the page
@@ -149,6 +151,10 @@ try {
     '',
     `![The chime](attachment:${chimeId})`,
     '',
+    '| # | Film | What it is |',
+    '|---|---|---|',
+    `| 1 | ![telemetry-v1.webm](attachment:${filmId}) | The first film, in a row of the table of versions. |`,
+    '',
     '![A film taken away](attachment:ratt_nothinghere)',
     '',
   ].join('\n');
@@ -228,6 +234,12 @@ try {
       expect(`its caption said, got ${await across.locator('figcaption').innerText()}`, (await across.locator('figcaption').innerText()).trim() === 'The first film');
       if (width > 760) expect(`the film at the side beside the words on a wide window, got ${JSON.stringify(sideBox)} in ${JSON.stringify(column)}`, sideBox.width < column.width * 0.5 && sideBox.right >= column.right - 30);
       else expect(`the film at the side across the column on a phone, got ${sideBox.width} of ${column.width}`, sideBox.width >= column.width * 0.9);
+      // A film in a table's cell: a player too, never too small to press Play (the table scrolls sideways where it must).
+      const celled = post.locator('td video');
+      await celled.scrollIntoViewIfNeeded();
+      const cell = await box(celled);
+      expect(`the film in a table's cell at least ${Math.min(200, width * 0.6)}px wide at ${width}, got ${cell.width}`, cell.width >= Math.min(200, width * 0.6) - 1);
+      await page.screenshot({ path: shot(`${width}-${who}-table`) });
       // The chime, a player of sound; the one never there, the line a picture that is not there is.
       const sound = post.locator('audio');
       await sound.waitFor();
@@ -259,28 +271,30 @@ try {
         await page.screenshot({ path: shot(`${width}-attachments`) });
         await page.keyboard.press('Escape');
         await viewer.waitFor({ state: 'detached' });
-        // A film pasted into the text, as a picture is: attached to the page, and played where it was put, called by its name.
-        if (width > 760) {
-          const editor = post.locator('.ProseMirror');
-          await editor.locator('p', { hasText: 'Each version' }).first().click();
-          await page.keyboard.press('Control+End');
-          await page.evaluate(async (b64) => {
-            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-            const carried = new DataTransfer();
-            carried.items.add(new File([bytes], 'telemetry-v2.webm', { type: 'video/webm' }));
-            document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: carried, bubbles: true, cancelable: true }));
-          }, filmBytes);
-          const pastedIn = post.locator('figure', { has: page.locator('video') }).nth(2);
-          await pastedIn.waitFor({ timeout: 15000 }).catch(() => {
-            throw new Error('expected the film pasted into the text played where it was put');
-          });
-          const src = (await pastedIn.locator('video').getAttribute('src')) ?? '';
-          expect(`the film pasted a new attachment of the page's, got ${src}`, /\/api\/attachments\/ratt_\w+/.test(src) && !src.includes(filmId));
-          await pastedIn.locator('figcaption', { hasText: 'telemetry-v2' }).waitFor();
-        }
       }
       await page.context().close();
     }
+  }
+  // Last, so that what the others read is the page as it was written.
+  // A film pasted into the text, as a picture is: attached to the page, and played where it was put, called by its name.
+  {
+    const page = await signedIn(1280);
+    const post = page.locator('.topic-post');
+    const editor = post.locator('.ProseMirror');
+    await editor.locator('p', { hasText: 'Each version' }).first().click();
+    await page.keyboard.press('Control+End');
+    await page.evaluate(async (b64) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const carried = new DataTransfer();
+      carried.items.add(new File([bytes], 'telemetry-v2.webm', { type: 'video/webm' }));
+      document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: carried, bubbles: true, cancelable: true }));
+    }, filmBytes);
+    const pastedIn = post.locator('figure', { has: page.locator('video'), hasText: 'telemetry-v2' });
+    await pastedIn.waitFor({ timeout: 15000 }).catch(() => {
+      throw new Error('expected the film pasted into the text played where it was put');
+    });
+    const src = (await pastedIn.locator('video').getAttribute('src')) ?? '';
+    expect(`the film pasted a new attachment of the page's, got ${src}`, /\/api\/attachments\/ratt_\w+/.test(src) && !src.includes(filmId));
   }
   expect(`nothing fetched from anywhere but the daemon, got ${elsewhere.join(', ')}`, elsewhere.length === 0);
   expect(`each part of the film the player asked for handed over as a part (206), got ${answered.join(', ')}`, answered.length > 0 && answered.every((status) => status === 206));

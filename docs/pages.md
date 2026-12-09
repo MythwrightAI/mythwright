@@ -462,7 +462,8 @@ across.
   (pasted, dropped or chosen, or written by hand as
   `![The first film](attachment:ratt_…)`): a WebM, MP4 or Ogg film in
   the browser's own player, as wide as the column (or at the side, with
-  `"side"`, as a picture stands), its caption under it, and an MP3, WAV,
+  `"side"`, as a picture stands; in a table's cell never too small to
+  press Play), its caption under it, and an MP3, WAV,
   Ogg, M4A or FLAC sound in a player a line long. Nothing plays until it
   is pressed; until then only what says how long it is is read. The
   factory hands a film over a part at a time as the player asks, so a long

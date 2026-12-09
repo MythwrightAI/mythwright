@@ -18,6 +18,9 @@
 .picture-video { display: block; width: 100%; max-width: 100%; height: auto; border-radius: calc(6px * var(--round)); background: #000; }
 .picture-sound { display: block; width: min(100%, 480px); }
 .prose-picture .picture-video, .prose-picture .picture-sound { display: inline-block; vertical-align: middle; }
+/* In a table's cell, never too small to press Play and see what plays: the table scrolls sideways where it has to. */
+td .picture-video, th .picture-video { min-width: min(200px, 60vw); }
+td .picture-sound, th .picture-sound { min-width: min(240px, 70vw); }
 .prose-figure.drawn-view { border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg1); overflow: hidden; }
 .prose-figure.drawn-view figcaption { margin: 0; padding: 5px 10px; border-top: 1px solid var(--line); }
 .prose-figure.drawn-view.place-side { width: min(48%, 420px); }
