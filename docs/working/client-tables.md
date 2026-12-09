@@ -896,8 +896,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   months (`Nov`, January as its year) or years. Lines and points are placed by time; bars along a date
   are a bar a day, as before.
 - **A point's colour by a column** (`tonesOf`, `toneOf` in `views/charted.tsx`): each value a series
-  in the order its table declares them, then as they come, past seven the rest one series, Other, in
-  the page's quiet colour; colours from the chart palette (`--chart-*`, light and dark) without its
+  in the order its table declares them, then the rest in the order of their words (numbers in them by
+  their value, by one collation in every client), what says nothing last, past seven the rest one
+  series, Other, in the page's quiet colour; so a value has the same colour and shape however its rows
+  came (card 1198: before, the rest went as they came, and the newest row's took the first colour); colours from the chart palette (`--chart-*`, light and dark) without its
   orange, which is the page's accent; each value its shape of point too. Drawn as lines, each
   value's line joins its own rows in order along the x axis, passing over the others' rows between
   them and broken only where a row of its own says nothing (`own` of a series, `passedOver` in
@@ -1255,7 +1257,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   to the next line whole.
 - **A chip is never broken inside** (card 1181): a `.tag` keeps its words on its one line (`white-space: nowrap`),
   one longer than its room is cut with an ellipsis (`.tag-words`, `Tag` in `views/tag.tsx`) and says its whole words
-  as its title; chips side by side (`.cell-tags`) keep their width and wrap whole where the line wraps, or run past a
+  as its title, and only that one: a chip whose words are whole says nothing more than itself, as card 999 has a word
+  nothing describes say nothing (`chipTitle`, `titledWhereCut` in `ui/src/chiptitle.ts`, card 1199: one observer of
+  every chip's size, shared by the page, says it as each is drawn and as its room changes; a title on every chip
+  broke `described.mjs`); chips side by side (`.cell-tags`) keep their width and wrap whole where the line wraps, or run past a
   cell's edge where it does not. `unbroken.mjs` holds it in a row's tab, its drawer and its table's line.
 - A change is one `PATCH /api/records/<id>` of the one field (the daemon holds the record's turn, `Collections::changing`,
   as for a cell); the table draws it as the reader's own (`reading.mine`, `onWriting`), and a table read whole reads

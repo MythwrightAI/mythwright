@@ -2,7 +2,8 @@
 // resting-rate check measured, a row a figure, as `rest.measured` says them. Held here, by what the page shows and by
 // the boxes:
 //
-//   - the table opens at the view its contract says first, By train, a band for each train holding its figures;
+//   - the table opens at the view its contract says first, By train, a band for each train holding its figures, the
+//     newest first, as its sort by date, newest first, says (card 1195);
 //   - Over time, its chart laid out by the contract, draws a line for each thing measured (`what`), each line
 //     joining every point of its own along the time and passing over the others' between them: before, a line
 //     coloured by a column was broken at every row of another, so rows of three things along a time drew no line;
@@ -162,7 +163,9 @@ try {
     expect(`the table to open at By train, got ${await first.innerText()}`, /By train/.test(await first.innerText()));
     await page.waitForFunction((many) => document.querySelectorAll('table.grid tr.grid-gathered').length === many, TRAINS.length);
     const heads = await bands(page);
-    expect(`a band for each train holding its four figures, got ${JSON.stringify(heads)}`, JSON.stringify(heads) === JSON.stringify(TRAINS.map((train) => `${train} 4`)));
+    // By train is sorted by date, newest first, and a text's bands follow the view's sort (card 1195): the latest train first.
+    const newest = [...TRAINS].reverse();
+    expect(`a band for each train holding its four figures, the newest first, got ${JSON.stringify(heads)}`, JSON.stringify(heads) === JSON.stringify(newest.map((train) => `${train} 4`)));
     if (width > 400) await page.screenshot({ path: `${out}/chartlines-${width}-1-by-train.png` });
     else await page.screenshot({ path: `${out}/chartlines-${width}-1-by-train.png`, fullPage: true });
     await press(page.getByRole('tab', { name: /Over time/ }));
