@@ -42,14 +42,19 @@
 /* A property's grip (card 1138, views/carrylines.tsx): in the gutter at the left of its name, shown as the pointer rests
    on its line or the grip has the caret, as Notion's; its mark drawn here, so that the name is all its line's words.
    The line carried is drawn faint where it would stand while it is carried. */
-.carry-grip { position: absolute; width: 14px; height: calc(20px * var(--tall)); margin-left: -16px; padding: 0; border: 0; background: transparent; opacity: 0; }
+/* A gutter of its own (card 1210): the grip's box no wider than its mark and 6px clear of the name, in the 20px or more
+   every list of properties has at its left, so that its mark touches neither the name nor the panel's edge. */
+.carry-grip { position: absolute; width: 12px; height: calc(20px * var(--tall)); margin-left: -18px; padding: 0; border: 0; background: transparent; opacity: 0; }
 .carry-grip::before { content: '⠿'; }
+/* A page's Details in the drawer has 14px at its left, less than a grip's gutter: where its properties have grips, all
+   it shows moves over to 24px, its headings and other lists with it, so that they still stand in one line (card 1210). */
+.drawer-body:has(.topic-drawer[data-pane="details"] .carry-grip) { padding-left: 24px; }
 .carry-grip:disabled { cursor: default; }
 :is(.doc-prop, .tools-carry):hover .carry-grip, .carry-grip:focus-visible, .carried .carry-grip { opacity: 1; }
 .carry-grip:focus-visible { outline: 2px solid var(--ring); border-radius: calc(4px * var(--round)); }
 .doc-prop.carried > *, .tools-carry.carried > .table-detail { opacity: 0.55; }
 .tools-carry { position: relative; display: flex; align-items: center; min-width: 0; }
-.tools-carry:has(> .carry-grip) { padding-left: 16px; }
+.tools-carry:has(> .carry-grip) { padding-left: 18px; }
 .tools-carry > .table-detail { flex: 1; min-width: 0; }
 .tools-carry > .carry-grip { position: absolute; left: 0; margin-left: 0; }
 @media (hover: none) { .carry-grip { opacity: 1; } }

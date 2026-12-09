@@ -1088,7 +1088,8 @@ part of itself; that one is not run alone.
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
   putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
   by the heading after its mark; the library grouped by tags under its Tools panel's Group line (a
-  document with two in both) and held to one by its Filter's dropdown.
+  document with two in both) and held to one by its Filter's dropdown. Each property's grip clear of its name and of
+  the drawer's edge (card 1210, `docprops-0-grip.png`).
 - `library.mjs`: a project's library, its layouts, and comments on a document, a page as every page is (card 735):
   opened by its mark on the library's line with its drawer on Comments and the box given the keyboard, said there and
   from a terminal, half written kept by the tab, the drawer widened by its edge, the screen on a phone; its Details a

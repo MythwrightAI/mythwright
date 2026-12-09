@@ -6,7 +6,8 @@
 // for it; Public a switch that puts the file's first line `<!-- public -->`
 // on and takes it off, and nothing else of the file; a guide that begins
 // with the mark called by its heading; and the library grouped by its tags,
-// a document with two of them in both, and held to one tag.
+// a document with two of them in both, and held to one tag. Each property's grip stands clear of its name and of the
+// drawer's edge (card 1210).
 //
 //   DAEMON=../target/debug/factory node scripts/docprops.mjs [out-dir]
 //
@@ -18,6 +19,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
+import { gripsAstray } from './grips.mjs';
 import { unfoldAll } from './folded.mjs';
 import { propsOf } from './drawer.mjs';
 import { closeTools, openGroup } from './gear.mjs';
@@ -108,6 +110,13 @@ try {
   const publicSwitch = prop('public').getByRole('switch', { name: 'Public' });
   expect('a Public switch that is off', !(await publicSwitch.isChecked()));
   await page.screenshot({ path: `${out}/docprops-0-empty.png` });
+  // Each grip in the gutter at the left of its own name, a little room between them, nothing of it past the drawer's
+  // edge (card 1210, `grips.mjs`); pointed at, shown.
+  await prop('tags').locator('dt').hover();
+  await page.screenshot({ path: `${out}/docprops-0-grip.png` });
+  const astray = await gripsAstray(props.first(), 1280);
+  expect(`each grip of a document's properties beside its own name, with room of its own: ${astray.join('; ')}`, astray.length === 0);
+  expect('a grip on each of them', (await props.first().locator('.carry-grip').count()) === 2);
 
   // Pressing Empty writes a tag in place: a new one typed in.
   await prop('tags').getByRole('button', { name: 'Tags: Empty' }).click();
