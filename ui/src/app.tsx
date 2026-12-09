@@ -53,6 +53,7 @@ import {
   unread,
 } from './store.ts';
 import { holdBand, holdWhere } from './drawerband.ts';
+import { drawerText, drawerWorn } from './drawerread.ts';
 import { peekOf } from './views/docpeek.tsx';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
@@ -217,33 +218,52 @@ export function App() {
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}
       <div class="main" style={{ [DRAWER_WIDTH]: `${drawerWidth.value}px` }}>
         <Workbench />
-        {/* The band over a drawer beside the page, which holds that page's action row (`drawerband.ts`, card 1013). */}
-        {drawer.value && !phone.value && <div class="drawer-band" ref={holdBand} />}
         {/* One element for as long as a drawer is open, whatever it is handed meanwhile: it slides in when it opens, and not when its contents change. */}
         {drawer.value && (
           // Given back to its tab, it is simply there: it does not come in again.
-          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title}>
+          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title} {...drawerWorn(drawerText.value)}>
             {!phone.value && <DrawerEdge />}
             {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
-                Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881). */}
-            <PanelHead
-              class="drawer-head"
-              first={peekOf(drawer.value) && !phone.value ? <div class="drawer-where" ref={holdWhere} /> : undefined}
-              title={(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? null : drawer.value.title}
-              acts={
-                <>
-                  {drawer.value.acts?.()}
-                  {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
-                  {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
-                  {opensOut(drawer.value.page, active.value) && (
-                    <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
-                      {signs.openOut()}
+                Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881).
+                Beside a page it is the first row of the workbench's right, as a side peek is (card 1218): the » and Open in new
+                tab at its left, then where what it holds is or its name, and at its right what it offers and the action row
+                of the page it shows, or of the page under it where it is that page's own (`drawerband.ts`). */}
+            {phone.value ? (
+              <PanelHead
+                class="drawer-head"
+                title={drawer.value.untitled ? null : drawer.value.title}
+                acts={
+                  <>
+                    {drawer.value.acts?.()}
+                    {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
+                    {opensOut(drawer.value.page, active.value) && <DrawerOut />}
+                  </>
+                }
+                away={{ class: 'drawer-fold', label: 'Close', title: 'Close (Esc)', onPress: () => (drawer.value = null) }}
+              />
+            ) : (
+              <PanelHead
+                class="drawer-head drawer-head-beside"
+                first={
+                  <>
+                    <button type="button" class="ghost icon panel-top-away drawer-fold" aria-label="Close" title="Close (Esc)" onClick={() => (drawer.value = null)}>
+                      {signs.foldRight()}
                     </button>
-                  )}
-                </>
-              }
-              away={{ class: 'drawer-fold', label: 'Close', title: 'Close (Esc)', onPress: () => (drawer.value = null) }}
-            />
+                    {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
+                    {opensOut(drawer.value.page, active.value) && <DrawerOut />}
+                    {peekOf(drawer.value) && <div class="drawer-where" ref={holdWhere} />}
+                  </>
+                }
+                title={pageOfDrawer(drawer.value) || drawer.value.untitled ? null : drawer.value.title}
+                acts={
+                  <>
+                    {drawer.value.acts?.()}
+                    <div class="drawer-band" ref={holdBand} />
+                    {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
+                  </>
+                }
+              />
+            )}
             {/* What it held before something in it was pressed, to go back to (`drawerback.tsx`). */}
             <DrawerBack now={drawer.value} />
             <div class="drawer-body">
@@ -296,6 +316,15 @@ export function App() {
  * while this page was open, or it is newer than the daemon it talks to.
  * Neither interrupts; both say what to do.
  */
+/** Opens what the drawer holds on its own page, in a tab (`drawerpage.ts`). */
+function DrawerOut() {
+  return (
+    <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
+      {signs.openOut()}
+    </button>
+  );
+}
+
 function Notices() {
   const why = reload.value;
   return (

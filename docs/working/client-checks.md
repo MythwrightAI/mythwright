@@ -321,7 +321,7 @@ part of itself; that one is not run alone.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
 - `gearstill.mjs`: a page's gear and Aa hold still as its Details drawer opens and closes (card 1166): a short page and
   a long one whose scrollbar is drawn (the browser told not to hide it), each box within 0.5 px drawer closed, open by
-  the gear and closed again where the pointer is. At 1280, and at 390 where the drawer lies over the page.
+  the gear (carried into the drawer's head, card 1218) and closed again where the pointer is. At 1280, and at 390 where the drawer lies over the page.
 - `panelkey.mjs`: Search this panel (card 1165): the Channels box says `Alt /`; Alt and / from a page's text, and from a
   board with the panel folded away, put the keyboard in the Channels box, showing the panel; with Pages shown, in its
   box; Ctrl K still opens the search of everything. At 1280, and at 390 where the panel starts put away.
@@ -379,13 +379,23 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
-- `tabrow.mjs` (card 995, in place of card 971's): the desktop window where the client draws its own buttons, twelve
-  pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the right edge reaching the
-  window's buttons over the drawer, Help and the bell above it; the drawer from just under the page's top row to the
-  foot with a rule at its left, every button of that row pressed where it is drawn; the chosen tab on its page's ground
-  with nothing between; split in two at 1400, where the right group would be left a strip, the drawer over the page under
-  the row and a tab of the right row clear of Help and the bell (`cramped.ts`), and at 1960 the left row over its own
-  column and the drawer under the right page's top row; put away, the row reaching the window's buttons (`tabrow-*.png`).
+- `drawerseam.mjs` (cards 1218, 1215): a library's document, long enough to scroll, in its own tab with its Details open
+  at 1280: the drawer at the workbench's top over the page's top row, on a ground other than the page's, the » first
+  in its head and the page's Source, Aa, Copy link, Pin and gear carried to its right, each pressed where it is drawn,
+  nothing of the row left under the drawer; Source showing the page's Markdown and back, Aa's whole menu the page's (its
+  Text read larger, then usual), the gear putting the drawer away; at rest neither scroll bar drawing a thumb in the seam
+  and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the same, the
+  », Open in new tab and its path (its title whole), its own Source, Aa, Copy link, Pin and gear at the right, the
+  library's row left in sight; its Aa offering Text alone, which chosen larger reads larger in the drawer and not in the
+  library, nothing put on the page's root; its gear opening it in a tab (`drawerseam-*.png`).
+- `tabrow.mjs` (card 1218, in place of cards 995 and 971): the desktop window where the client draws its own buttons,
+  twelve pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the right edge
+  reaching the window's buttons over the drawer, Help and the bell above it; the drawer from just under the row of tabs
+  to the foot with a rule at its left, the page's top row carried into its head and ending at the window's end, every
+  button of it pressed where it is drawn; the chosen tab on its page's ground with nothing between; split in two at
+  1400, where the right group would be left a strip, the drawer over the page under the row and a tab of the right row
+  clear of Help and the bell (`cramped.ts`), and at 1960 the left row over its own column and the right page's top row
+  in the drawer's head; put away, the row reaching the window's buttons (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
   the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
@@ -870,8 +880,9 @@ part of itself; that one is not run alone.
   across (`linkpanel-*-<width>-<scheme>.png`).
 - `linkrow.mjs` (card 1048): the row a link is, at the top of the drawer it is read beside: a day's note bookmarking a
   row's address of a table of articles (a rating of 1 to 5 and why), a private table's row and a page that is no row's;
-  opened beside, the drawer's head one line, the site at its left and Properties · 2, Open in browser and the » in
-  that order at its right, nothing between it and the framed page (card 1214); the row's properties closed in a
+  opened beside, the drawer at the workbench's top on a ground of its own (card 1218), its head one line, the » and
+  the site at its left and Properties · 2 and Open in browser at its right (on a phone the site, Properties, Open in
+  browser and the », as before), nothing between it and the framed page (card 1214); the row's properties closed in a
   browser that has said nothing (card 1212), Properties naming the table in its tip; pressed, the row's table and name
   and its two fields over the framed page, each Empty, what the notes are for said where it is pointed at, and open
   again after a reload; a rating chosen and why written there, the row holding both and each change said once;
@@ -1026,8 +1037,8 @@ part of itself; that one is not run alone.
   never to go the wrong way but not counted on, since a busy machine may draw none of a 260 ms fade; the wave's three
   moments are taken with its strokes held at those times of its own timeline, not by the clock (card 986).
 - `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
-  the library beside it and never under it, its line marked, the drawer's head with no name of its own and Open in new
-  tab, no gear of the page's; Public switched on there kept, its title changed in its path the library's line's, words
+  the library beside it and never under it, its line marked, the drawer's head with no name of its own, the » and Open
+  in new tab first and its path after them (card 1218), no gear of the page's in the page; Public switched on there kept, its title changed in its path the library's line's, words
   typed in its text kept in its file; the arrows from its line taking the drawer to the next document and back,
   another line pressed taking it there; Open in new tab opening the document's tab, the drawer put away; Ctrl and the
   middle button on a line opening the tab at once; laid out as a table, Open in the row's own words (not in capitals)
@@ -1067,7 +1078,8 @@ part of itself; that one is not run alone.
   (`lightly-*-<scheme>.png`, each held a third of its way). Run it with `SCHEME=light` too.
 - `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
   by the gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big
-  and as far in, as tall; the panel's on the page title's line, the drawer's just under the page's action row, card 995); a
+  as tall; the panel's on the page title's line, the drawer's level with it over the page's top row and its » at its
+  left, card 1218); a
   channel's gear (`oneside-*-<scheme>.png`).
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone, New the table's beside its
   filter, sort and search (card 1100); the gear's panel View settings, Pipelines (New pipeline that fills a table, Smart
@@ -1593,7 +1605,7 @@ part of itself; that one is not run alone.
 - `namedchart.mjs` (card 886): a linked series as a small chart in a row's drawer: Samples naming their Build, twelve of Build 1 taken five seconds apart; from the Build column's menu Show on Builds, then Shown as (List at first), A chart, first guessed as Lines along At up Cpu and Memory and kept on the column; Build 1's form with Samples drawn under its label the form's whole width, a panel for Cpu and one for Memory, a point for every sample, the leftmost Sample 1 at 0 said pointed at; a sample added from the terminal coming in as a point; a point pressed opening its sample; Points and Memory left out from the menu, one panel of points, kept; at 390 px the chart inside the drawer and nothing over anything or sideways; A list again putting the chips back and keeping nothing of the chart. Run it with `SCHEME=light` too (`namedchart-*-<scheme>.png`).
 - `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840), a group under a quiet
   Properties heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
-  drawer attached, flush right from just under the page's top row to the foot with the row of tabs across the top over it (card 995), square, no shadow, a rule at its left, the page beside it; at a desk's width
+  drawer attached, flush right from the page's top, over its top row on that side, to the foot with the row of tabs across the top over it (card 1218), square, no shadow, a rule at its left, the page beside it; at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
   (nothing typed) opening the drawer at Details with no heading of its own, Title, Public and Tags its first lines
   above Discussion, Public said once, Title changed there (Enter keeps, Escape does not) and the breadcrumb following,

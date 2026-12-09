@@ -233,6 +233,8 @@ export function listOf(colours: Colours): Record<string, string> {
     '--bg1': mix(ground, text, 0.04),
     '--bg2': mix(ground, text, 0.075),
     '--bg3': mix(ground, text, 0.13),
+    // The ground of a drawer beside a page (card 1218): a step lighter than the page's, on a dark ground and a light one.
+    '--beside': lightness(ground) < 0.35 ? mix(ground, text, 0.06) : mix(ground, '#ffffff', 0.6),
     '--line': mix(ground, text, 0.11),
     '--line-strong': mix(ground, text, 0.21),
     '--text': text,

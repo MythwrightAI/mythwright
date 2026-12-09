@@ -1,16 +1,17 @@
 // The row a link is, at the top of the drawer it is read beside (card 1048), as Notion's side peek shows a database
 // page's properties. A day's note in Lifeos bookmarks three pages of a site on the machine's own loopback: one that is
 // the address of a row of the table of articles (a rating chosen of 1 to 5, and why, in words), one that is the address
-// of a row of a private table, and one that is no row's. Ada opens the first beside the note: the drawer's head is its
-// one line, the site at its left and Properties · 2, Open in browser and the » at its right (card 1214), the page
-// framed right under it, the row's properties closed in a browser that has said nothing (card 1212). Properties
-// pressed, the row's table and name and both of its fields, each Empty, open again after a reload; she chooses a rating
-// of 4 and writes why, and the row has both, each change said once; Properties pressed again closes them. The frame
-// fills the drawer, scrolled to its end, its foot within a few pixels of the drawer's. Its properties' grips stand clear
-// of their names and of the drawer's edge; a press on Rating's grip moves nothing, a drag puts it after Notes, saved
-// once, each grip then beside its own line (cards 1210, 1211). The one that is no row's shows nothing over the page and
-// no Properties. Theo, a member who may not read the private table, opens its link beside: nothing of the row; Ada sees
-// it. At 1280 and at a phone's 390 across.
+// of a row of a private table, and one that is no row's. Ada opens the first beside the note: the drawer rises to the
+// workbench's top on a ground of its own (card 1218), its head its one line, the » and the site at its left and
+// Properties · 2 and Open in browser at its right (card 1214; on a phone the site, Properties, Open in browser and the
+// », as before), the page framed right under it, the row's properties closed in a browser that has said nothing (card
+// 1212). Properties pressed, the row's table and name and both of its fields, each Empty, open again after a reload;
+// she chooses a rating of 4 and writes why, and the row has both, each change said once; Properties pressed again
+// closes them. The frame fills the drawer, scrolled to its end, its foot within a few pixels of the drawer's. Its
+// properties' grips stand clear of their names and of the drawer's edge; a press on Rating's grip moves nothing, a drag
+// puts it after Notes, saved once, each grip then beside its own line (cards 1210, 1211). The one that is no row's
+// shows nothing over the page and no Properties. Theo, a member who may not read the private table, opens its link
+// beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across.
 //
 //   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
 //
@@ -190,6 +191,10 @@ try {
       return {
         head: box(head),
         title: head.querySelector('.panel-top-title')?.textContent ?? null,
+        titled: box(head.querySelector('.panel-top-title')),
+        drawer: box(document.querySelector('.main > .drawer')),
+        view: box([...document.querySelectorAll('.panes .view:not([data-away])')].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0]),
+        ground: [getComputedStyle(document.querySelector('.main > .drawer')).backgroundColor, getComputedStyle(document.querySelector('.panes .view:not([data-away])')).backgroundColor],
         properties: box(named(/^Properties/)),
         outside: box(named(/^Open in browser$/)),
         away: box(head.querySelector('.drawer-fold')),
@@ -199,9 +204,17 @@ try {
       };
     });
     const on = (one) => one === null || (one.top >= laid.head.top - 0.5 && one.bottom <= laid.head.bottom + 0.5);
-    expect(`the site at the head's left at ${width}, got ${laid.title}`, laid.title === new URL(where).host);
+    expect(`the site named in the head at ${width}, got ${laid.title}`, laid.title === new URL(where).host);
     expect(`Open in browser and the » on the head's line, at ${width}: ${JSON.stringify(laid)}`, laid.outside && laid.away && on(laid.outside) && on(laid.away) && on(laid.properties));
-    expect(`Properties, then Open in browser, then the », at ${width}: ${JSON.stringify(laid)}`, (laid.properties === null || laid.properties.right <= laid.outside.left) && laid.outside.right <= laid.away.left);
+    if (width >= 800) {
+      // Beside the page (card 1218): at the workbench's top, over the page's top row, on a ground of its own; the » first,
+      // the site after it, and Properties and Open in browser at the right.
+      expect(`the drawer at the workbench's top on a ground of its own, at ${width}: ${JSON.stringify(laid)}`, Math.abs(laid.drawer.top - laid.view.top) <= 1 && laid.ground[0] !== laid.ground[1]);
+      expect(`the », the site, then Properties and Open in browser, at ${width}: ${JSON.stringify(laid)}`, laid.away.right <= laid.titled.left && laid.titled.right <= (laid.properties ?? laid.outside).left && (laid.properties === null || laid.properties.right <= laid.outside.left));
+    } else {
+      // On a phone it has the screen, as before: the site at its left, Properties, Open in browser, then the ».
+      expect(`Properties, then Open in browser, then the », at ${width}: ${JSON.stringify(laid)}`, (laid.properties === null || laid.properties.right <= laid.outside.left) && laid.outside.right <= laid.away.left);
+    }
     expect(`the head one line, at ${width}: ${JSON.stringify(laid.head)}`, laid.head.height <= 64);
     expect(`nothing between the head and the page, at ${width}: ${JSON.stringify(laid)}`, laid.siteLine === 0 && laid.between === 0 && Math.abs(laid.frame.top - laid.head.bottom) <= 2 && Math.abs(laid.frame.right - laid.head.right) <= 2);
   };
