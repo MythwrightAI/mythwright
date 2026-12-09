@@ -878,6 +878,30 @@ external agent is in a kept channel as a person is.
   connected` or `away, last connected …`. Removing forgets the in-memory count
   before the credential goes (so its stream closing writes nothing) and the
   `kv` row in its write; a copy forgets the namespace.
+- **Said to whoever names it while it is away** (`crates/agents/src/away.rs`,
+  card 1156, E4 of `docs/design/external-agents.md`): where `tell_named` has
+  just told it a message names it and nothing is connected under its
+  credential (`Agents::is_connected`), the channel's speaker (its project's
+  conductor, or the factory's bot in a channel of no project) says in the
+  message's thread, starting one under a message that has none: `walls is an
+  external agent and is away (last connected 3 hours ago): nothing answers for
+  it until it connects again, and it sees this then` (`has not connected yet`
+  where it never has, `last connected …, until the factory stopped` after a
+  stop with no word, `is stopped` where its slot is; the words are
+  `slotted::external::away_note`). Once a thread for each time it is away: the
+  note's `said_by` is `{ blueprint: away, instance: <agent>, run:
+  away:<agent>:<when>, step: <thread> }`, `<when>` being when it last left,
+  when it connected where a stop said nothing, or `never`, and
+  `said_already` is asked first, as an ask's answer is. So it is only where it
+  was told (it may read the channel, not a conversation it is in); only for a
+  person's or another agent's message (`user:` or `agent:`), never the
+  speaker's, the factory's bot's or a blueprint step's, so an ask decided
+  while it is away is said in its thread with no note after it; and only for
+  a message said while this daemon has been counting who is connected (its
+  `ts` not before `Presence::began`): a message heard again after a stop gets
+  none. The note names it without `@`, so it tells nobody and asks nobody.
+  The client says `away` under it in each `@` list (`under`'s `away`,
+  `awayNow` in `views/who.tsx`), as at a conversation's head.
 - **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
   of `docs/design/external-agents.md`): a `given` line in its box, one a card
   (about and opening the card, from whoever gave it, said by the event's
@@ -925,9 +949,11 @@ external agent is in a kept channel as a person is.
   `external` and, joined, `connected` or `away, last connected …`
   (`standingOf`, `presenceOf`); its card says what that means
   (`presenceSaid`); a channel's members say `agent (external) · away`
-  (`isAway`); what it is doing is the cards given to it that are in hand
-  (`inHand`); nothing about a program is shown. Checked by
-  `ui/scripts/external.mjs`.
+  (`isAway`), and so does each `@` list (`away · external · …`, or
+  `agent (external) · away` on a record); what it is doing is the cards given
+  to it that are in hand (`inHand`); nothing about a program is shown.
+  Checked by `ui/scripts/external.mjs`, and the away note and the `@` lists by
+  `tagged.mjs` and a conversation's head by `conversed.mjs`.
 
 ## Removing an agent
 
