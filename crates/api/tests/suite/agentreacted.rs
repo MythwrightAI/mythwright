@@ -260,7 +260,12 @@ async fn a_turn_handed_to_another_of_its_role_as_its_agent_is_stopped_carries_th
     // The first's 👍 is taken off and the one's that takes it is put on, each its own.
     reacted_by(&rig, &waiting, TAKEN, ("removed", "maker")).await;
     reacted_by(&rig, &waiting, TAKEN, ("added", "second")).await;
-    assert_eq!(on_message(&rig, &waiting).await, [format!("{TAKEN} second")]);
+    // Only the one that takes it has a 👍 there; its ⏳ may be there too, as its turn may have begun.
+    let now = on_message(&rig, &waiting).await;
+    assert!(
+        now.contains(&format!("{TAKEN} second")) && !now.iter().any(|one| one.contains("maker")),
+        "{now:?}"
+    );
     crate::pass(&gate, 1);
     let ended = soon("the handed turn to end", rig.node().app.agents.wait(&turn)).await.unwrap();
     assert_eq!((ended.slot.as_str(), ended.status.as_str()), ("second", "done"), "{ended:?}");
