@@ -832,11 +832,13 @@ part of itself; that one is not run alone.
   reader's line as its title: each drawn as a card of what its page said of itself, which the factory fetched once as
   the note was written from a site on the loopback (its headline, the reader's line over the page's own summary, the
   site's name and icon, the picture); a page that said nothing a plain card of the link's words; the run a feed, two to
-  a line where the page is wide and one where it is narrow; a press offering both ways and Open beside reading the link
+  a line where the page is wide and one where it is narrow; the two of a line (a long headline beside a short one) as
+  tall as each other, their footers on one line at their feet, the picture its own height (card 1213), at 1400 and
+  1280, and on a phone at 390 one to a line with nothing made taller; a press offering both ways and Open beside reading the link
   in the drawer, and Ctrl with
   a press opening it in a new tab; from the keyboard
   the card chosen whole and Enter showing its line; the site asked nothing as the page is viewed; and, turned off,
-  plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`).
+  plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`, `bookmarks-4-even-1280.png`, `bookmarks-5-phone-390.png`).
 - `framecaption.mjs` (card 1016): a daily note's line that is only a link to a project's page (`/lifeos/run/web/…?h=150`)
   drawn as the page in a frame with the link's words its caption over it, underlined where pointed at; pressed, the page
   run in a tab of its own (no outside link's menu); with Ctrl, in a tab of the browser's own; at 1280 and 390
