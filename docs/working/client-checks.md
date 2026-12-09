@@ -963,6 +963,12 @@ part of itself; that one is not run alone.
   same data, something said in a channel that shows and one kept in a tab each time: both have it, the page never read
   whole again, and each channel read once as it was opened and once a return, never more (`streamback-*.png`, at
   1280 and 390).
+- `reloadflash.mjs` (card 1174): a page, a board and a channel hard-reloaded as Ctrl+Shift+R does (the cache
+  bypassed), at 1280 and 390, dark and light as the system asks and each chosen against it, in the three themes that
+  ship, with the style sheet held as a slow network holds it: the page as it stands then, drawn with no style sheet,
+  fills the window with the theme's own ground and has nothing black over a light ground nor white over a dark one
+  (`reloadflash-*-unstyled.png`); then every frame drawn until the view is shown has no such box either, and the check
+  names the element of any it finds, from what the page noted at that frame.
 - `booting.mjs` (card 869): the quiet screen as the client starts and while the daemon is started again under an open
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
