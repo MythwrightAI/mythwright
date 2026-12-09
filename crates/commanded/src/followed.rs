@@ -73,6 +73,29 @@ pub async fn connect(client: &Client) -> Result<(), String> {
     until_asked(client, Followed { connected: true, ..Followed::default() }).await
 }
 
+/// What waits for the external agent that asks, printed once as `agent connect` prints it as it connects, and
+/// then it ends (`agent connect --waiting`, card 1157, E5 of `docs/design/external-agents.md`): for whatever asks
+/// only now and then and cannot stay, as an app through the MCP door. No stream is opened, so asking says nothing
+/// of being connected, and nothing is marked read.
+pub async fn waiting(client: &Client) -> Result<(), String> {
+    let mut box_ = Followed { connected: true, ..Followed::default() };
+    if let Err(Ended::Lost(why) | Ended::Refused(why)) = box_.read(client, None).await {
+        return Err(why);
+    }
+    let cli = brand::CLI;
+    eprintln!(
+        "{} at {}: each waits until it is read (`{cli} inbox read <line>`), and what is told from now is printed \
+         the next time this is asked",
+        match box_.printed.len() {
+            0 => "nothing waits for you".to_string(),
+            1 => "1 line waits for you".to_string(),
+            lines => format!("{lines} lines wait for you"),
+        },
+        client.url
+    );
+    Ok(())
+}
+
 async fn until_asked(client: &Client, box_: Followed) -> Result<(), String> {
     // Listened for before anything is asked, so that being asked to stop
     // at any moment ends it well.

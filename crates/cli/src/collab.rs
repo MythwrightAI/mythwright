@@ -412,6 +412,8 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
         Some("hears") => return crate::external::hears(client, args).await,
+        // `--waiting` is read before anything is sent (`Heed::check`).
+        Some("connect") if args.has("waiting") => return commanded::followed::waiting(client).await,
         Some("connect") => return commanded::followed::connect(client).await,
         Some("stop") => return crate::stopped::stop(client, args).await,
         Some("turns") => {

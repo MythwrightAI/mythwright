@@ -840,7 +840,7 @@ external agent is in a kept channel as a person is.
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
   file needs (`external::instructions`), which steer it to `mw --as`.
-- The MCP door (`crates/cli/src/mcp.rs`, `mw mcp --as <name>`) is only for an
+- The MCP door (`crates/mcp/src/lib.rs`, `mw mcp --as <name>`) is only for an
   app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
   `serde_json`; both eras (per-request `_meta` version 2026-07-28, and
   `initialize` for 2025-11-25 and before). One tool, `mw`: it starts this same
@@ -853,7 +853,13 @@ external agent is in a kept channel as a person is.
   file (`--from`, `--out`, `--attach`, `--file`, `--view`, `record attach`,
   `blueprint load`, `design publish --to`) or say who and where (`--as`,
   `--url`, `--token`, `--profile`). A new command is not offered until it is
-  listed there. Played by the CLI suite's `mcp.rs`.
+  listed there. What stays and prints as things happen, which the two minutes
+  would cut off unanswered, is refused with what to ask instead (`stays`, card
+  1157, E5 of `docs/design/external-agents.md`): any `--follow` (`events`
+  names `events --limit 20`, `inbox` names `agent connect --waiting`, the rest
+  "ask it without `--follow`"), and `agent connect` without `--waiting`. So an
+  agent reached only through the door never opens a stream and reads as away.
+  Played by the CLI suite's `mcp.rs`.
 - **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
   `docs/design/external-agents.md`): connected while at least one
   `/api/events` stream is open under its own credential (its slot external and
@@ -945,7 +951,11 @@ external agent is in a kept channel as a person is.
   at connect, on `behind` and once back, and `?line=` for each line told; it
   follows no `agent.*` event, so an agent with `inbox` alone needs nothing more.
   It marks nothing read, so a line printed and not read is printed again at the
-  next connect. A mention in a card's comment is printed as any line, live and
+  next connect. `agent connect --waiting` (`followed::waiting`, card 1157, E5)
+  reads `waiting` whole once, prints it as connecting does, says on its error
+  stream how many lines wait (or that nothing does) and ends; it opens no
+  stream, so it never makes the agent connected. `--waiting` is read before
+  anything is sent (`Heed::check`). It is what the MCP door offers. A mention in a card's comment is printed as any line, live and
   across a restart (`--json` gives a record's line `where` the record, `who`
   and `words` from its history, in `inbox --follow` too). Played by the API
   suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.

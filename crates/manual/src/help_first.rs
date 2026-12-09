@@ -123,7 +123,7 @@ signed in to, and that is where its commands go until it is told another
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
-{cli} --as <name> [--url ADDRESS] agent connect [--json]
+{cli} --as <name> [--url ADDRESS] agent connect [--waiting] [--json]
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this
@@ -201,6 +201,11 @@ the next connect. `--json` prints each line as one object, with `called`
 --json` prints. Only an external agent connects; a person follows their
 own inbox (`{cli} inbox --follow`).
 
+`agent connect --waiting` prints what waited, as connecting does, and
+ends: for a program that asks now and then and cannot stay, as an app
+through `{cli} mcp` (`{cli} help mcp`). It opens no stream, so the agent
+is not connected by it and reads as away, and it marks nothing read.
+
 `agent hears <name> named,given` says which kinds of line of its inbox it
 is delivered: `named`, `message`, `commented`, `told`, `given`,
 `followed`, `following`, or `every` (as it is unless said). It is said by
@@ -250,7 +255,14 @@ writing a file here (`--from`, `--out`, `--attach`, `--file`, `--view`,
 `record attach`, `blueprint load`, `design publish --to`); and `--as`,
 `--url` and `--token`, since the agent and the factory are the door's
 own. The commands offered are listed in the program, and one added to it
-later is not offered until it is listed."
+later is not offered until it is listed.
+
+A command that stays and prints as things happen would be cut off
+unanswered, so it is refused with what to ask instead: any `--follow`,
+and `agent connect`, which is asked as `agent connect --waiting` here,
+once and again later. So an agent reached only through this door is
+never connected, and reads as away: what names it waits in its inbox
+until it asks."
         ),
         "file" | "files" => format!(
             "\
