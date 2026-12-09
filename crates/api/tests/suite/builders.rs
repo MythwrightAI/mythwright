@@ -251,7 +251,7 @@ async fn a_builder_hands_its_commands_and_its_service_the_environments_variables
     assert!(lines.contains("api=[https://shop.example]"), "{log}");
     assert!(lines.contains("otel=[[the secret `otel` of the `dev` environment]]"), "{log}");
     assert!(lines.contains("stripe=[]"), "{log}");
-    let kept = rig.read(&format!("{at}")).await;
+    let kept = rig.read(at).await;
     if let Some(instance) = kept["ran"]["instance"].as_str() {
         rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     }

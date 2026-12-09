@@ -432,8 +432,9 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `PUT /api/projects/{id}/environments/{environment}/vars/{var}` | `projects:write`, `shell`, `secrets:use` | Sets a variable's `value`, and whether agents get it (`agents`). |
 | `DELETE /api/projects/{id}/environments/{environment}/vars/{var}` | `projects:write`, `shell`, `secrets:use` | Removes a variable. |
 | `GET /api/projects/{id}/environments/{environment}/secrets` | `environments:secrets` | Its secrets' names and what uses each, never a value. |
-| `PUT /api/projects/{id}/environments/{environment}/secrets/{name}` | `environments:secrets` | Sets a secret's `value`, and what agents get it as (`agents`). |
+| `PUT /api/projects/{id}/environments/{environment}/secrets/{name}` | `environments:secrets` | Sets a secret's `value`, what agents get it as (`agents`) and what its builder hands it as (`builder`). |
 | `PUT /api/projects/{id}/environments/{environment}/secrets/{name}/agents` | `environments:secrets` | Sets what agents get a secret as (`agents`), or that they do not. |
+| `PUT /api/projects/{id}/environments/{environment}/secrets/{name}/builder` | `environments:secrets` | Sets what the environment's builder hands a secret to what it runs as (`builder`), or that it does not. |
 | `DELETE /api/projects/{id}/environments/{environment}/secrets/{name}` | `environments:secrets` | Removes a secret and its value. |
 | `PUT /api/projects/{id}/environments/{environment}/rules` | `environments:secrets` | Who must `approve` a change, and which `branches` may be deployed. |
 | `PUT /api/projects/{id}/environments/{environment}/deploy` | `projects:write`, `shell`, `secrets:use` | Its builder: the `blueprint` the environment is deployed by (one of the project's that takes a branch), or none. |

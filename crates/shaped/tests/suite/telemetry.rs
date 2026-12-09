@@ -40,13 +40,19 @@ fn a_telemetry_table_calls_a_row_by_its_name_or_what_it_says_never_by_its_first_
         let contract = typed::contract::read(&for_project(text, "shop")).unwrap();
         let declared = settings::fills::declared(&contract);
         let fields = declared["fields"].as_object().unwrap();
-        let calling: Vec<&String> = fields.iter().filter(|(_, about)| about["calls"] == 1).map(|(name, _)| name).collect();
+        let calling: Vec<&String> =
+            fields.iter().filter(|(_, about)| about["calls"] == 1).map(|(name, _)| name).collect();
         calling.into_iter().cloned().collect::<Vec<_>>()
     };
-    let called: Vec<(&str, Vec<String>)> = TELEMETRY.iter().map(|(_, table, text)| (*table, calls(text))).collect();
+    let called: Vec<(&str, Vec<String>)> =
+        TELEMETRY.iter().map(|(_, table, text)| (*table, calls(text))).collect();
     assert_eq!(
         called,
-        [("spans", vec!["name".to_string()]), ("metrics", vec!["name".to_string()]), ("logs", vec!["body".to_string()])]
+        [
+            ("spans", vec!["name".to_string()]),
+            ("metrics", vec!["name".to_string()]),
+            ("logs", vec!["body".to_string()])
+        ]
     );
     for (name, _, _, text) in shaped::insights::SHIPPED {
         assert_eq!(calls(text), ["name"], "{name}");
