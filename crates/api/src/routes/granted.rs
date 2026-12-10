@@ -139,21 +139,21 @@ async fn give(
     }
     let forever = body.get("forever").and_then(Value::as_bool).unwrap_or(false);
     let days = body.get("days").and_then(Value::as_i64);
-    let until = app.studio.grants.until(days, forever).await?;
+    let lasts = app.studio.grants.lasts(days, forever).await?;
     let asked = Asked {
         agent: agent.to_string(),
         channel: found.id.clone(),
         channel_name: found.name.clone(),
         naming: naming.clone(),
         why: text(&body, "why").unwrap_or_default().to_string(),
-        until,
+        lasts,
         uses: body.get("uses").and_then(Value::as_i64),
         ends_when: None,
     };
     let grant = app.studio.grants.give(&who, asked).await?;
     // Made known in the channel by its speaker, as the owner asked: who may say what there, for whom, and until when.
     let lasting = match grant.until {
-        Some(until) => format!("until {}", kernel::clock::rfc3339(until)),
+        Some(until) => format!("until {}", kernel::clock::rfc3339(until).get(..10).unwrap_or_default()),
         None => "until it is withdrawn".to_string(),
     };
     let said = format!(

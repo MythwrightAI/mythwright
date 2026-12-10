@@ -509,7 +509,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `PATCH /api/channels/{id}` | `channels:write`, a manager of it or `admin` | Renames a channel (`name`), or says what it is for (`topic`). |
 | `DELETE /api/channels/{id}` | `admin` | Puts a channel in the Trash; `force` though something running posts there. |
 | `GET /api/channels/{id}/messages` | `channels:read`, members | Messages, oldest first: `before`, `limit`, `thread`. |
-| `POST /api/channels/{id}/messages` | `channels:write`, members | Says something: `body`, `attachments`, `thread`, `reply_to`, `mark`. |
+| `POST /api/channels/{id}/messages` | `channels:write`, members | Says something: `body`, `attachments`, `thread`, `reply_to`, `mark`. An agent under a grant names it in `x-grant` and says words alone, for whoever gave it (`for`, `for_name`, `grant` on the message; decision 0029). |
 | `POST /api/channels/{id}/attachments` | `channels:write`, members; `projects:read` with `from` | Sends a file for a message to come: the request's bytes, `name`. |
 | `DELETE /api/channels/{id}/attachments/{attachment}` | `channels:write`, whoever sent it | Lets go of a file sent for a message never sent, and of what is kept of it: taken out of a draft (card 1184). |
 | `GET /api/attachments/{id}` | `channels:read`, members (or what the record or file it is of takes) | An attachment's file. |

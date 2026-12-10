@@ -111,7 +111,7 @@ pub use workspaces::{Belongs, Settled, Workspace, Workspaces};
 // agents talk (`talk`): each is still offered under the names it had here.
 pub use people::{
     Appearance, Arranged, Clocked, Drafted, Keymaps, Themes, appearance, arranged, clocked, drafted,
-    enrolled, groups, handle, identity, invited, keymap, membered, themes,
+    enrolled, granted, groups, handle, identity, invited, keymap, membered, themes,
 };
 pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,

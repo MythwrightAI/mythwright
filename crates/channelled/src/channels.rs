@@ -219,8 +219,13 @@ async fn message_post(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    // What the layer in front of every route found of a grant the request named (decision 0029): read here alone.
+    voucher: Option<axum::Extension<studio::granted::Voucher>>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    if let Some(axum::Extension(voucher)) = voucher {
+        return crate::vouched::post(&app, &who, &id, &body, voucher).await;
+    }
     // What goes with it was put here first, and is named by id. With
     // something attached, a message need say nothing.
     let attached = strings(&body, "attachments").unwrap_or_default();

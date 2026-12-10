@@ -357,11 +357,12 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
                     true => String::new(),
                     false => format!(" [{}]", reacted.join("  ")),
                 };
-                format!(
-                    "[{}{of}] {}{attached}{reacted}{under}",
-                    text(message, "author_name"),
-                    text(message, "body")
-                )
+                // Said for somebody under a grant: that person first, through the agent that said it.
+                let who = match message["for_name"].as_str() {
+                    Some(person) => format!("{person} (through {})", text(message, "author_name")),
+                    None => text(message, "author_name").to_string(),
+                };
+                format!("[{who}{of}] {}{attached}{reacted}{under}", text(message, "body"))
             })
             .collect::<Vec<_>>();
         // Said once, where anything is attached: how a file is read by its id.
@@ -378,6 +379,8 @@ pub async fn post(client: &Client, args: &Args) -> Result<(), String> {
     let channel = args.need(1, "the channel")?.trim_start_matches('#');
     // What it is marked as: a plan, or something for agents to discuss.
     let mark = args.value("mark");
+    // Read before anything is sent, as every flag is: the grant it is posted under, where it is.
+    let grant = args.value("grant");
     let body = args.rest(2);
     let files = args.values("attach");
     if body.is_empty() && files.is_empty() {
@@ -417,15 +420,18 @@ pub async fn post(client: &Client, args: &Args) -> Result<(), String> {
         }
         attachments.push(kept["id"].clone());
     }
-    let posted = client
-        .post(
-            &format!("/api/channels/{}/messages", encode(channel)),
-            json!({
+    let path = format!("/api/channels/{}/messages", encode(channel));
+    // Under a grant it holds (decision 0029), an agent says words for whoever gave it, and nothing beside.
+    let posted = match grant {
+        Some(grant) => client.post_granted(&path, json!({ "body": body, "thread": thread }), grant).await?,
+        None => {
+            let said = json!({
                 "body": body, "reply_to": reply_to, "thread": thread,
                 "attachments": attachments, "top": top, "mark": mark,
-            }),
-        )
-        .await?;
+            });
+            client.post(&path, said).await?
+        }
+    };
     // Where it went: under a message, where it was said to be or where
     // whoever posts is being asked.
     let files = match named.is_empty() {

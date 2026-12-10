@@ -64,3 +64,41 @@ async fn a_grant_is_given_listed_shown_and_withdrawn_from_the_terminal_and_never
     let told = rig.run(&["help", "grant"]).await.ok();
     assert!(told.contains("grant give <agent> --channel C --to <member>"), "{told}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_posts_under_a_grant_from_the_terminal_and_read_says_whom_it_was_for() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["channel", "create", "orchard", "--project", "shop"]).await.ok();
+    for name in ["helper", "reviewer"] {
+        let body = format!(
+            r#"{{"name": "{name}", "project": "shop", "channel": "orchard", "scopes": ["channels", "projects:read"]}}"#
+        );
+        rig.run(&["api", "POST", "/api/agents", "--body", &body]).await.ok();
+    }
+    let given = rig
+        .run(&["grant", "give", "helper", "--channel", "orchard", "--to", "reviewer", "--json"])
+        .await
+        .ok();
+    let id = serde_json::from_str::<serde_json::Value>(&given).unwrap()["id"].as_str().unwrap().to_string();
+    let helper = std::fs::read_to_string(rig.dir.join("data/slots/helper/token")).unwrap();
+    let token = helper.trim();
+    let posted = rig
+        .run(&["post", "orchard", "@reviewer", "a", "look,", "please", "--grant", &id, "--token", token])
+        .await;
+    assert_eq!(posted.code, 0, "{}", posted.err);
+    let refused =
+        rig.run(&["post", "orchard", "@reviewer", "and", "@helper", "--grant", &id, "--token", token]).await;
+    assert!(
+        refused.code != 0 && refused.err.contains("addresses @reviewer and nobody else"),
+        "{}",
+        refused.err
+    );
+    let read = rig.run(&["read", "orchard"]).await.ok();
+    assert!(read.contains("[Ada (through helper)] @reviewer a look, please"), "{read}");
+    let shown = rig.run(&["grant", "show", &id]).await.ok();
+    assert!(
+        shown.contains(" made msg_") && shown.contains(" refused: a message under this grant"),
+        "{shown}"
+    );
+}

@@ -169,6 +169,7 @@ impl Channels {
             mark: None,
             about: None,
             offers: None,
+            vouched: None,
             created: channel.created,
         };
         let _turn = self.memory.changing().await;

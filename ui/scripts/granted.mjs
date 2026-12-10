@@ -1,13 +1,14 @@
 // Grants in the client (`views/grants.tsx`, decision 0029): Settings › Grants says there are none; a grant given
 // there to an agent of a channel, addressed to another member, is listed with how long it lasts; one given with no end
-// says so; one withdrawn says so and offers nothing more; and nothing of the panel is over anything else at a wide
-// window and a phone's.
+// says so; a message the agent posts under it is drawn as Ada's, through the agent, apart from the agent's own, and
+// counted on the grant's line; one withdrawn says so and offers nothing more; and nothing of the panel is over
+// anything else at a wide window and a phone's.
 //
 //   DAEMON=../target/debug/factory node scripts/granted.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -41,8 +42,12 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('channel', 'create', 'general');
-  for (const name of ['helper', 'reviewer']) await cli('api', 'POST', '/api/channels/general/agents', '--body', JSON.stringify({ name }));
+  await cli('project', 'create', 'Shop');
+  await cli('channel', 'create', 'general', '--project', 'shop');
+  for (const name of ['helper', 'reviewer']) {
+    const asked = { name, project: 'shop', channel: 'general', scopes: ['channels', 'projects:read'] };
+    await cli('api', 'POST', '/api/agents', '--body', JSON.stringify(asked));
+  }
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
@@ -91,6 +96,25 @@ try {
   await page.screenshot({ path: `${out}/granted-0-listed.png` });
   const crowded = await pageCrowded(page, '.grants-panel');
   expect(`nothing of the panel over anything else: ${crowded.join('; ')}`, crowded.length === 0);
+
+  // The agent says something under the first: in the channel it is Ada's, through the agent, never grouped with the
+  // agent's own.
+  const listed = JSON.parse((await cli('grant', 'list', '--json')).stdout).grants;
+  const dated = listed.find((one) => one.until !== null);
+  const helper = (await readFile(join(data, 'slots', 'helper', 'token'), 'utf8')).trim();
+  await cli('post', 'general', 'agent', 'note', '--token', helper);
+  await cli('post', 'general', '@reviewer', 'could', 'you', 'look', 'at', 'the', 'mugs?', '--grant', dated.id, '--token', helper);
+  await page.goto(`${url}/channels/${encodeURIComponent(dated.channel)}`);
+  const vouched = page.locator('.message', { hasText: 'could you look at the mugs?' });
+  await vouched.locator('.said-for .who', { hasText: 'Ada' }).waitFor();
+  await vouched.locator('.said-for .through', { hasText: '· through helper' }).waitFor();
+  const own = page.locator('.message', { hasText: 'agent note' });
+  expect('the agent\'s own message is drawn as its own', (await own.locator('.said-for').count()) === 0);
+  await page.screenshot({ path: `${out}/granted-2-message.png` });
+  await page.goto(`${url}/system/grants`);
+  await settingsAt(page, 'grants');
+  await rows.first().waitFor();
+  await panel.locator(`tr[data-grant="${dated.id}"]`).getByText('1', { exact: true }).waitFor();
 
   // Withdrawn: says so, and offers Withdraw no more.
   const lasting = rows.filter({ hasText: 'until withdrawn' });

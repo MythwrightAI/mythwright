@@ -4,10 +4,111 @@
 //! What a grant says of itself (its date, its uses) is `people`'s to read;
 //! what it rests on beside (its giver's account, its agent's slot, its
 //! channel) is read here, where all of them are known.
+//!
+//! **The layer** ([`layer`]) is in front of every route, beside the one
+//! that elevates a request, and outside the doors, so that every route
+//! passes it, those made by `route_service` and `nest_service` among them
+//! and what is not the API at all. It reads a request's `x-grant` and its
+//! bearer itself, and lets it on only where it is the message route
+//! (`POST /api/channels/{id}/messages`, matched on the path as it came, no
+//! route being matched yet), sent by the agent the grant was given to with
+//! its own credential, never one the daemon asks of itself (`Within`: the
+//! bot, a saved request) and never elevated, under a grant still live, and
+//! no other request under it is under way. It puts the grant's voucher on
+//! the request beside who is asking (`people::Voucher`), never on them: the
+//! doors let the agent in as they would without it, and only the message
+//! route reads it.
 
+use axum::extract::{Request, State};
+use axum::http::Method;
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use kernel::{Error, PrincipalKind};
 use people::Grant;
+use people::granted::{Busy, HEADER, Voucher};
 
+use crate::http::ApiError;
 use crate::state::App;
+
+/// Whether `method` and `path` are the message route's: the one a grant is used on.
+fn is_message_post(method: &Method, path: &str) -> bool {
+    let parts: Vec<&str> = path.split('/').collect();
+    *method == Method::POST
+        && matches!(parts.as_slice(), ["", "api", "channels", id, "messages"] if !id.is_empty())
+}
+
+/// Lets a request naming a grant on with its voucher, or refuses it before any route; any other on as it is.
+pub(crate) async fn layer(State(app): State<App>, request: Request, next: Next) -> Response {
+    let Some(said) = request.headers().get(HEADER) else { return next.run(request).await };
+    let said = said.to_str().unwrap_or_default().trim().to_string();
+    let (mut parts, body) = request.into_parts();
+    match vouched(&app, &parts, &said).await {
+        Ok((voucher, busy)) => {
+            parts.extensions.insert(voucher);
+            let answer = next.run(Request::from_parts(parts, body)).await;
+            drop(busy);
+            answer
+        }
+        Err(refused) => ApiError(refused).into_response(),
+    }
+}
+
+/// The voucher of the grant `said` names, held for this request alone, where everything it takes holds.
+async fn vouched(
+    app: &App,
+    parts: &axum::http::request::Parts,
+    said: &str,
+) -> Result<(Voucher, Busy), Error> {
+    if !is_message_post(&parts.method, parts.uri.path()) {
+        return Err(Error::invalid(format!(
+            "`{HEADER}` is taken by one route alone, `POST /api/channels/{{id}}/messages`: a grant lets its agent say \
+             something for somebody, and nothing else"
+        )));
+    }
+    if parts.extensions.get::<crate::commands::Within>().is_some() {
+        return Err(Error::denied(format!(
+            "what the daemon asks of itself (the bot, a saved request) carries no grant: `{HEADER}` is sent by an \
+             agent itself"
+        )));
+    }
+    if parts.headers.contains_key(crate::routes::elevated::ONCE) {
+        return Err(Error::invalid(format!(
+            "a request under a grant is never elevated: send `{HEADER}` alone"
+        )));
+    }
+    let bearing =
+        crate::state::Bearing::of(parts, app).ok_or_else(|| Error::unauthenticated("sign in first"))?;
+    let who = bearing.who(app).await?;
+    if who.kind != PrincipalKind::Agent || who.key.is_some() {
+        return Err(Error::denied(
+            "a grant is used by the agent it was given to, with its own credential: never from a session, a key or \
+             a device",
+        ));
+    }
+    let grants = &app.studio.grants;
+    let not_theirs = || Error::not_found(format!("there is no grant `{said}` given to {}", who.name));
+    let grant = grants.find(said).await.map_err(|_| not_theirs())?;
+    if grant.agent != who.id {
+        return Err(not_theirs());
+    }
+    let grant = settled(app, grant).await;
+    if !grant.live() {
+        let why = match (&grant.withdrawn_by, &grant.ended_why) {
+            (Some(_), _) => "it was withdrawn".to_string(),
+            (None, Some(why)) => format!("it ended by {why}"),
+            (None, None) => "it ended".to_string(),
+        };
+        let refused = format!("the grant `{said}` is used no more: {why}");
+        let _ = grants.refused(&grant.id, &refused).await;
+        return Err(Error::denied(refused));
+    }
+    let Some(busy) = grants.hold(&grant.id) else {
+        let refused = "a message under this grant is being posted: one at a time, so ask again once it is";
+        let _ = grants.refused(&grant.id, refused).await;
+        return Err(Error::conflict(refused));
+    };
+    Ok((Voucher::of(&grant), busy))
+}
 
 /// `grant` as it stands now: ended, and said so, where it is live and
 /// something says it has ended; as it was otherwise.

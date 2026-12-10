@@ -218,6 +218,10 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("model", String, "the model that wrote it, for an agent's")
             .maybe("attachments", List, "the files that came with it")
             .field("mentions", List, "who it names with `@`")
+            .maybe("for", String, "whom an agent said it for under a grant (decision 0029), as an actor: the person who gave it")
+            .maybe("for_name", String, "that person, by name")
+            .maybe("grant", String, "the grant it was said under")
+            .maybe("naming", String, "the one member a message under a grant addresses: the word after its `@`")
             .maybe("mark", String, "what its author marked it as: `plan`, or `discuss` for its agents to talk over")
             .maybe(
                 "about",

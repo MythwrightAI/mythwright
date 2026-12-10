@@ -71,6 +71,8 @@ pub(crate) const SCHEMA: &[&str] = &["
     CREATE INDEX grant_uses_grant ON grant_uses(grant_id, at);
 "];
 
+/// The header a request names the grant it is made under in: read by the layer in front of every route alone.
+pub const HEADER: &str = "x-grant";
 /// How many days a grant lasts where its giver says nothing, unless the
 /// factory says otherwise (`grants.usual_days` in the journal's `kv`).
 pub const USUAL_DAYS: i64 = 7;
@@ -184,8 +186,8 @@ pub struct Asked {
     pub channel_name: String,
     pub naming: String,
     pub why: String,
-    /// When it ends; never, where there is none.
-    pub until: Option<i64>,
+    /// How long it lasts from when it is given, in milliseconds; for ever, where there is none.
+    pub lasts: Option<i64>,
     pub uses: Option<i64>,
     pub ends_when: Option<Value>,
 }
@@ -282,7 +284,10 @@ pub fn not_given_by(by: &Principal) -> Option<Error> {
 impl Grants {
     pub async fn open(journal: Journal) -> Result<Grants> {
         journal.db().migrate("grants", SCHEMA).await?;
-        Ok(Grants { journal, busy: Arc::default() })
+        let grants = Grants { journal, busy: Arc::default() };
+        // What a daemon before left begun was counted, and its message may have been made.
+        grants.close_left().await?;
+        Ok(grants)
     }
 
     /// How many days a grant lasts where its giver says nothing: the
@@ -309,9 +314,10 @@ impl Grants {
         Ok(days)
     }
 
-    /// When a grant given now ends where its giver says `days` (none: the
-    /// usual) or that it never does (`forever`).
-    pub async fn until(&self, days: Option<i64>, forever: bool) -> Result<Option<i64>> {
+    /// How long a grant lasts, in milliseconds from when it is given, where
+    /// its giver says `days` (none: the usual) or that it never ends
+    /// (`forever`, and none is the answer).
+    pub async fn lasts(&self, days: Option<i64>, forever: bool) -> Result<Option<i64>> {
         if forever {
             return Ok(None);
         }
@@ -322,7 +328,7 @@ impl Grants {
             Some(days) => Some(days),
             None => self.usual_days().await?,
         };
-        Ok(days.map(|days| self.journal.now_ms().saturating_add(days.saturating_mul(DAY_MS))))
+        Ok(days.map(|days| days.saturating_mul(DAY_MS)))
     }
 
     /// Gives a grant as `by`, who is a person in their own session; what
@@ -335,6 +341,7 @@ impl Grants {
         if asked.uses.is_some_and(|uses| uses < 1) {
             return Err(Error::invalid("a grant holds one use or more, or any number where none is said"));
         }
+        let given = self.journal.now_ms();
         let grant = Grant {
             id: self.journal.new_id("grt"),
             giver: by.actor(),
@@ -344,8 +351,8 @@ impl Grants {
             channel_name: asked.channel_name,
             naming: asked.naming,
             why: asked.why,
-            given: self.journal.now_ms(),
-            until: asked.until,
+            given,
+            until: asked.lasts.map(|lasts| given.saturating_add(lasts)),
             uses: asked.uses,
             used: 0,
             ends_when: asked.ends_when,
