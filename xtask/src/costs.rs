@@ -31,6 +31,10 @@ pub const COLUMNS: &str = "date,at,commit,ceiling,crate,src_lines,test_lines,fil
 /// One unit of a build, as cargo's timings report says it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Unit {
+    /// Cargo's own number for it (`i`), which is not where it is in the
+    /// list: the list is in the order the units began, and the units each
+    /// let begin are named by this number.
+    pub number: usize,
     pub name: String,
     pub version: String,
     /// What of the package it is: empty for its library, ` factory "bin"`,
@@ -76,6 +80,7 @@ pub fn units(report: &str) -> Result<Vec<Unit>, String> {
         .map(|unit| {
             let text = |key: &str| unit.get(key).text().unwrap_or_default().to_string();
             Ok(Unit {
+                number: unit.get("i").number().ok_or("a unit with no number")? as usize,
                 name: text("name"),
                 version: text("version"),
                 target: text("target"),
@@ -95,10 +100,13 @@ pub fn units(report: &str) -> Result<Vec<Unit>, String> {
 /// began later than what it waited for let it (every job taken), the path
 /// still goes through what it waited for: it is the chain of waits.
 pub fn longest_path(units: &[Unit]) -> Vec<usize> {
+    let at: BTreeMap<usize, usize> = units.iter().enumerate().map(|(at, unit)| (unit.number, at)).collect();
     let mut waited_on: BTreeMap<usize, usize> = BTreeMap::new();
-    for (at, unit) in units.iter().enumerate() {
-        for &next in unit.unblocked.iter().chain(&unit.unblocked_rmeta) {
-            waited_on.insert(next, at);
+    for (here, unit) in units.iter().enumerate() {
+        for next in unit.unblocked.iter().chain(&unit.unblocked_rmeta) {
+            if let Some(&next) = at.get(next) {
+                waited_on.insert(next, here);
+            }
         }
     }
     let Some(last) = (0..units.len()).max_by(|a, b| units[*a].end().total_cmp(&units[*b].end())) else {
@@ -288,6 +296,23 @@ pub fn high_water_kb(status: &str) -> Option<u64> {
 /// The load average over the last minute, from `/proc/loadavg`.
 pub fn load_average(loadavg: &str) -> Option<f64> {
     loadavg.split_whitespace().next()?.parse().ok()
+}
+
+/// How many processors the machine has, from `/sys/devices/system/cpu/online`
+/// (`0-31`, or `0-3,8-11`): the machine's, where the run itself may be
+/// held to fewer (a lane's eight), since the load average is the machine's.
+pub fn online_cpus(online: &str) -> Option<usize> {
+    let mut count = 0;
+    for part in online.trim().split(',') {
+        count += match part.split_once('-') {
+            Some((from, to)) => to.trim().parse::<usize>().ok()?.checked_sub(from.trim().parse().ok()?)? + 1,
+            None => {
+                part.trim().parse::<usize>().ok()?;
+                1
+            }
+        };
+    }
+    (count > 0).then_some(count)
 }
 
 /// Whether a machine of `cpus` processors at `load` is quiet enough that

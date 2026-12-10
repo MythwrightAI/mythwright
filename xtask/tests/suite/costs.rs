@@ -50,16 +50,17 @@ fn report(units: &[String]) -> String {
 #[test]
 fn the_longest_path_goes_back_from_the_last_unit_through_what_each_waited_for() {
     // kernel lets runner begin on its metadata, and runner lets cli; serde was done early and waited for by
-    // nothing at the end; the test of cli is a test.
+    // nothing at the end; the test of cli is a test. Cargo lists units in the order they began and names
+    // those each lets begin by its own number (`i`), which is not the place in the list.
     let text = report(&[
-        unit(0, "kernel", "", 0.0, 2.0, &[], &[1]),
-        unit(1, "runner", "", 1.0, 5.0, &[2], &[]),
-        unit(2, "cli", r#" factory \"bin\""#, 6.0, 3.0, &[], &[]),
+        unit(40, "kernel", "", 0.0, 2.0, &[], &[7]),
+        unit(7, "runner", "", 1.0, 5.0, &[12], &[]),
+        unit(12, "cli", r#" factory \"bin\""#, 6.0, 3.0, &[], &[]),
         unit(3, "serde", "", 0.0, 1.0, &[], &[]),
-        unit(4, "cli", r#" suite \"test\""#, 6.0, 1.0, &[], &[]),
+        unit(0, "cli", r#" suite \"test\""#, 6.0, 1.0, &[], &[]),
     ]);
     let read = units(&text).unwrap();
-    assert_eq!(read.len(), 5);
+    assert_eq!((read.len(), read[1].number), (5, 7));
     assert_eq!(
         (read[2].name.as_str(), read[2].target.as_str(), read[2].end()),
         ("cli", " factory \"bin\"", 9.0)
@@ -143,6 +144,15 @@ fn the_system_s_words_are_read_and_a_machine_is_quiet_at_an_eighth_of_a_load_a_p
     assert_eq!(high_water_kb("Name:\tzombie\nState:\tZ\n"), None, "a process that is over says nothing");
     assert_eq!(load_average("13.56 16.23 20.39 3/1234 999\n"), Some(13.56));
     assert_eq!(load_average(""), None);
+    assert_eq!(
+        (
+            costs::online_cpus("0-31\n"),
+            costs::online_cpus("0-3,8-11"),
+            costs::online_cpus("0"),
+            costs::online_cpus("x")
+        ),
+        (Some(32), Some(8), Some(1), None)
+    );
     assert!(quiet(4.0, 32) && !quiet(4.1, 32) && quiet(0.5, 4) && !quiet(0.6, 4));
 }
 

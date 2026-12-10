@@ -12,6 +12,7 @@
 //! is in `xtask::costs`; the reasons and how to read a raise's effect are
 //! in `docs/build-times.md`, *What each crate costs*.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -157,7 +158,10 @@ fn measure(repo: &Repo, top: usize) -> Result<Vec<Row>, String> {
     let began = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs());
     let (date, at) = costs::moment(began);
     let load = std::fs::read_to_string("/proc/loadavg").ok().and_then(|text| costs::load_average(&text));
-    let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let cpus = std::fs::read_to_string("/sys/devices/system/cpu/online")
+        .ok()
+        .and_then(|text| costs::online_cpus(&text))
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
     let quiet = load.is_some_and(|load| costs::quiet(load, cpus));
     let jobs = std::env::var("CARGO_BUILD_JOBS").unwrap_or_else(|_| "all".into());
     println!(
@@ -316,20 +320,36 @@ fn builds(
     timed(repo, &build, &with(&other_peaks))?;
     let largest = costs::largest(rows, top);
     println!(
-        "building the program again after a change to each of the {} largest crates it is built from",
+        "building the program again after a change to each of the {} largest crates it is built from, twice",
         largest.len()
     );
+    // Twice, the second time in the other order, and the lower kept: on a
+    // shared machine one build in a dozen is slowed by what else runs, and
+    // the first after the warming build was slower than the rest whichever
+    // crate it was (28.9 s for `deciding`, which fourteen crates are built on,
+    // where `kernel`, which fifty-five are, took 17.8 s).
+    let mut took: BTreeMap<String, Vec<u128>> = BTreeMap::new();
+    let mut order = largest.clone();
+    for _ in 0..2 {
+        for name in &order {
+            let Some(member) = members.iter().find(|m| &m.name == name) else { continue };
+            let file = ["src/lib.rs", "src/main.rs"]
+                .iter()
+                .map(|file| repo.root.join(&member.dir).join(file))
+                .find(|file| file.is_file());
+            let Some(file) = file else { continue };
+            took.entry(name.clone())
+                .or_default()
+                .push(changed(&file, || timed(repo, &build, &with(&other_peaks)))?);
+        }
+        order.reverse();
+    }
     for name in largest {
-        let Some(member) = members.iter().find(|m| m.name == name) else { continue };
-        let file = ["src/lib.rs", "src/main.rs"]
-            .iter()
-            .map(|file| repo.root.join(&member.dir).join(file))
-            .find(|file| file.is_file());
-        let Some(file) = file else { continue };
-        let took = changed(&file, || timed(repo, &build, &with(&other_peaks)))?;
-        println!("  {name:<12} {:>6.1} s", took as f64 / 1000.0);
+        let Some(times) = took.get(&name) else { continue };
+        let said: Vec<String> = times.iter().map(|ms| format!("{:.1} s", *ms as f64 / 1000.0)).collect();
+        println!("  {name:<12} {}", said.join(", "));
         if let Some(row) = rows.iter_mut().find(|row| row.krate == name) {
-            row.rebuild_ms = Some(took as u64);
+            row.rebuild_ms = times.iter().min().map(|ms| *ms as u64);
         }
     }
     Ok(())
