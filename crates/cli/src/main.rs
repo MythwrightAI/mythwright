@@ -16,7 +16,7 @@ use manual::args;
 // names they had.
 use commanded::{
     behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions, external,
-    flagged, follows, granted, inbox, noticed, profiled, ran, reacted, signins, topics, workspaces,
+    flagged, follows, granted, inbox, noted, noticed, profiled, ran, reacted, signins, topics, workspaces,
 };
 mod asked;
 mod attached;
@@ -270,6 +270,7 @@ async fn act(args: &Args) -> ExitCode {
         "unreact" => reacted::react(&client, args, false).await,
         "reactions" => reacted::reactions(&client, args).await,
         "emoji" => emojied::emoji(&client, args).await,
+        "note" => noted::note(&client, args).await,
         "notices" | "notice" => noticed::notices(&client, args).await,
         "ask" => asked::ask(&client, args).await,
         "asked" => asked::asked(&client, args).await,

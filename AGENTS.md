@@ -293,7 +293,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
 - `runs`: the runner's tables, the definition an instance runs, what fills a hole, and the machinery that needs no engine (delivery, turns, held writes).
-- `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account.
+- `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account, and the private notes kept on members.
 - `emojis`: the factory's own emoji, a name and a small picture each, kept for everybody in the factory's own database, removed into the Trash.
 - `manual`: the command line's help, the public guides, pages written from them.
 - `windowed`: a table's rows read a window at a time.

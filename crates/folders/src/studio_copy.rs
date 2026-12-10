@@ -87,6 +87,7 @@ pub const TABLES: &[&str] = &[
     "keymaps",
     "grants",
     "grant_uses",
+    "notes",
     "groups",
     "group_members",
     "project_members",

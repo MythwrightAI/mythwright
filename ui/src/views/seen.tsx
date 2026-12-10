@@ -31,6 +31,7 @@ import { LastAsked } from './lastasked.tsx';
 import { PlanBar } from './planbar.tsx';
 import { AgentFacts } from './agentfacts.tsx';
 import { HeldBy, PersonHeldBy } from './heldby.tsx';
+import { PrivateNote } from './privatenote.tsx';
 import { Standing } from './who.tsx';
 
 /**
@@ -119,6 +120,7 @@ export function AgentSeen({ slot }: { slot: string }) {
       </div>
       {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
       <AgentFacts key={kept.name} slot={kept} />
+      <PrivateNote actor={`agent:${slot}`} />
       <AgentHolds slot={kept} />
       <HeldBy actor={`agent:${slot}`} own={kept.scopes} />
       <h3>What it was told it is for</h3>
@@ -241,6 +243,7 @@ export function PersonSeen({ channel, member, messages }: { channel?: Channel; m
       </div>
       <p class="muted">{you ? `Signed in here as ${me.value?.principal.name}.` : 'Has an account on this installation.'}</p>
       {channel && <ManagerLine channel={channel} member={member} />}
+      <PrivateNote actor={member.actor} />
       <PersonHolds you={you} />
       <PersonHeldBy actor={member.actor} />
       {messages ? (

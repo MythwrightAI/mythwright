@@ -53,6 +53,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/appearance", Factory(OWN)),
     ("/api/clock", Factory(OWN)),
     ("/api/keymap", Factory(OWN)),
+    ("/api/notes", Factory(OWN)),
     ("/api/themes", Factory(OWN)),
     ("/api/accounts", Factory(MANAGED)),
     ("/api/invites", Factory(MANAGED)),

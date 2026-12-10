@@ -165,6 +165,8 @@ pub const HERE: &[&str] = &[
     "clock.",
     "appearance.",
     "keymap.",
+    // A private note on a member, kept with its writer (`people::noted`).
+    "note.",
     "identity.member.",
     "topic.",
     "code.",

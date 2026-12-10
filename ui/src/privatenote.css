@@ -1,0 +1,7 @@
+/* A private note on a member, wherever their details show (`views/privatenote.tsx`): its label read as the card's
+   other headings are. */
+.private-note { display: grid; gap: 4px; margin-top: 6px; }
+.private-note-label { font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.private-note-text { width: 100%; box-sizing: border-box; min-height: 4.5em; resize: vertical; font: inherit; line-height: 1.4; }
+.private-note-hint { margin: 0; font-size: calc(12px * var(--size)); }
+.private-note-error { margin: 0; }

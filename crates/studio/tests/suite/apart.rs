@@ -46,6 +46,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // So is how somebody arranged the side panel, and what they changed of a view.
         "arranged" | "drafted" => "kept.account",
         "clocked" | "appearance" | "keymaps" => "kept.account",
+        // A private note is its writer's.
+        "notes" => "kept.writer",
         "group_members" => "kept.actor",
         // Who opens what, by what it opens.
         "project_members" | "project_reach" => "kept.project",

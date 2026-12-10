@@ -197,6 +197,8 @@ impl Agents {
             // the name is no heir to it.
             studio::Inbox::forget_owner(writing, &format!("agent:{gone}"))?;
             studio::groups::forget_member(writing, &member, by_whom.clone())?;
+            // And the private notes it kept, and those kept on it (`people::noted`).
+            studio::noted::forget_actor(writing, &member, by_whom.clone())?;
             data["channels"] = json!(left);
             writing.say("agent.slot.removed", by_whom, data)?;
             Ok(left)

@@ -11,7 +11,7 @@ import { agents, me, permissionModes, projectName, providers, refreshAgents, sho
 import { actorKind, agentState, classes, conductorName, initials, isBot } from '../util.ts';
 import { isAway, isExternal, standingOf } from '../external.ts';
 import { signal } from '@preact/signals';
-import { knownBy, listedAs, modelSaid, readable } from '../modelsaid.ts';
+import { knownBy, listedAs, modelOrDefault, modelSaid, readable } from '../modelsaid.ts';
 import type { Lists } from '../modelsaid.ts';
 import { sees } from '../sees.ts';
 
@@ -318,7 +318,7 @@ function Card({ member }: { member: Member }) {
           <dt>Runs on</dt>
           <dd>
             {provider?.title ?? slot.adapter}
-            {(model || provider?.kind !== 'builtin') && <span class="muted"> · {model ?? 'its usual model'}</span>}
+            {(model || provider?.kind !== 'builtin') && <span class="muted"> · {modelOrDefault(model)}</span>}
           </dd>
           {/* Its program's own approval mode, in that program's words (card 918). */}
           <dt title={`Its program's own, set by ${provider?.title ?? slot.adapter}, which enforces it`}>Approval mode</dt>

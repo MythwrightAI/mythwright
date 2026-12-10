@@ -80,6 +80,8 @@ pub const TABLES: &[(&str, Told)] = &[
     // The grants people give agents, and their uses (decision 0029): the factory's, as accounts are.
     ("grants", Told::Factory),
     ("grant_uses", Told::Factory),
+    // The private notes somebody keeps on members: kept with their writer.
+    ("notes", Told::Factory),
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),

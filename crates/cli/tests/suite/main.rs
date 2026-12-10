@@ -78,6 +78,7 @@ mod places;
 mod played;
 mod presence;
 mod pressed;
+mod privatenotes;
 mod profiles;
 mod queried;
 mod queued;
