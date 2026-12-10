@@ -502,6 +502,9 @@ pub fn gate(repo: &Repo) -> GateResult {
             last.warmth.map_or(String::new(), |warmth| format!(", {}", warmth.word()))
         ));
     }
+    // What each crate costs, from the last run of its own history (`crate-costs`).
+    let (crates, crate_note) = crate::cratecosts::held(repo);
+    problems.extend(crates);
     if problems.is_empty() {
         let most = longest(&last.tests_by_crate).map_or(String::new(), |(krate, millis)| {
             format!(" ({:.0} s of it `{krate}`)", millis as f64 / 1000.0)
@@ -510,12 +513,13 @@ pub fn gate(repo: &Repo) -> GateResult {
             format!(", {:.0} s to run every test{most}", millis as f64 / 1000.0)
         });
         Ok(format!(
-            "{:.1} s to rebuild from the bottom{tests}, measured {} at {} lines{}; {now} of {} packages",
+            "{:.1} s to rebuild from the bottom{tests}, measured {} at {} lines{}; {now} of {} packages{}",
             last.rebuild_bottom_ms as f64 / 1000.0,
             last.date,
             last.rust_lines,
             beside(&rows),
-            budget.packages
+            budget.packages,
+            crate_note.map_or(String::new(), |note| format!("; {note}"))
         ))
     } else {
         Err(problems)

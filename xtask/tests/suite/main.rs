@@ -7,6 +7,7 @@
 
 mod changes;
 mod clock;
+mod costs;
 // Unix's: what stands in for a test program here is a file of its shell
 // made a program by its mode.
 #[cfg(unix)]

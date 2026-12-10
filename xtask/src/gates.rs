@@ -192,7 +192,8 @@ const LAYERS: &[&[&str]] = &[
 
 const MAX_FILE_LINES: usize = 1_000;
 // 25,000 since 2026-12-10, the owner's word (15,000 before, with `agents` 101 lines under it). A file's is unchanged.
-const MAX_CRATE_LINES: usize = 25_000;
+/// Read by `crate-costs` for each row it writes, so a row says the ceiling it was measured under.
+pub(crate) const MAX_CRATE_LINES: usize = 25_000;
 /// A crate that is let past the ceiling for a while, with how far and why.
 /// One that is here is owed a split, and is taken off this list by it.
 ///
@@ -517,14 +518,19 @@ fn layers(repo: &Repo, _: &Scope) -> GateResult {
     if problems.is_empty() { Ok(format!("{} layers", LAYERS.len())) } else { Err(problems) }
 }
 
+/// Whether a file's lines count toward the ceilings: source, and nothing built or brought.
+pub(crate) fn held_source(file: &str) -> bool {
+    let extension = file.rsplit('.').next().unwrap_or_default();
+    SOURCE_EXTENSIONS.contains(&extension) && !file.contains("/dist/") && !file.contains("/vendor/")
+}
+
 fn size(repo: &Repo, _: &Scope) -> GateResult {
     let mut problems = Vec::new();
     let mut per_crate: BTreeMap<String, usize> = BTreeMap::new();
     let members = repo.members();
     let mut largest = (0, String::new());
     for file in repo.files() {
-        let extension = file.rsplit('.').next().unwrap_or_default();
-        if !SOURCE_EXTENSIONS.contains(&extension) || file.contains("/dist/") || file.contains("/vendor/") {
+        if !held_source(&file) {
             continue;
         }
         let lines = line_count(&repo.root.join(&file));
