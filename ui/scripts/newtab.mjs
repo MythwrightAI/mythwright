@@ -11,7 +11,7 @@
 // palette's New tab and Ctrl and T open one too, and pressed while a new
 // tab shows, give its search the keyboard again and open no other. With
 // many tabs, the row scrolled to its start and to its end, the + stays in
-// sight at the row's end, against Help and the bell, clear of the window's
+// sight at the row's end (where the mark and the bell stood until card 1255), clear of the window's
 // buttons, and a new tab opened there is in sight beside it; while the side
 // panel's edge is dragged out and back (the corner check's case) it does
 // not move across. At a phone's width (390 by 844, touched) the same row
@@ -110,7 +110,7 @@ try {
     await page.keyboard.press('Enter');
   };
 
-  // The boxes at the end of the first row, as drawn now: the +, Help and the bell, the room kept for the window's
+  // The boxes at the end of the first row, as drawn now: the +, the row's end (the tail), the room kept for the window's
   // buttons, the buttons, and the row.
   const corner = (page) =>
     page.evaluate(() => {
@@ -124,7 +124,7 @@ try {
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       return {
         plus: of('.panes > .tabs .tabs-new'),
-        tail: of('.panes > .tabs .tabs-tail'),
+        tail: of('.panes > .tabs'),
         corner: of('.tabs-corner'),
         buttons: of('.window-controls'),
         row: of('.panes > .tabs'),
@@ -139,13 +139,13 @@ try {
       };
     });
   const r = (value) => Math.round(value * 10) / 10;
-  /** The + in sight at the row's end: on top where it is, inside the row, against Help and the bell, clear of the corner and the window's buttons. */
+  /** The + in sight at the row's end: on top where it is, inside the row, at its end, clear of the corner and the window's buttons. */
   const inSight = (at, what) => {
     const said = `${what}: ${JSON.stringify({ plus: at.plus, tail: at.tail, corner: at.corner, buttons: at.buttons, row: at.row, onTop: at.onTop, over: at.over, wide: at.wide })}`;
     expect(`the + drawn on top of what is under it ${said}`, at.onTop);
     expect(`the + inside the row ${said}`, at.plus.left >= at.row.left - 0.5 && at.plus.right <= at.row.right + 0.5);
     expect(`the + within the window ${said}`, at.plus.left >= 0 && at.plus.right <= at.wide + 0.5);
-    if (at.tail) expect(`the + clear of Help and the bell ${said}`, at.plus.right <= at.tail.left + 0.5);
+    if (at.tail) expect(`the + inside the row's end ${said}`, at.plus.right <= at.tail.right + 0.5);
     if (at.corner) expect(`the + clear of the room kept for the window's buttons ${said}`, at.plus.right <= at.corner.left + 0.5);
     if (at.buttons) expect(`the + clear of the window's buttons ${said}`, at.plus.right <= at.buttons.left + 0.5 || at.plus.top >= at.buttons.bottom);
   };
@@ -287,7 +287,7 @@ try {
   const many = await corner(page);
   expect(`the row to scroll with so many tabs, got ${JSON.stringify(many.scrolls)}`, many.scrolls.most > 200);
   inSight(many, 'with the row scrolled to the tab opened last');
-  expect(`the + against Help and the bell, got the + ending at ${r(many.plus.right)} and them at ${r(many.tail.left)}`, Math.abs(many.plus.right - many.tail.left) <= 1);
+  expect(`the + against the row's end, got the + ending at ${r(many.plus.right)} and the row at ${r(many.tail.right)}`, Math.abs(many.plus.right - many.tail.right) <= 1);
   const end = many.wide - many.plus.right;
   for (const [to, what] of [[0, 'the row scrolled to its start'], [many.scrolls.most / 2, 'the row scrolled half way'], [many.scrolls.most, 'the row scrolled to its end']]) {
     await page.evaluate((left) => (document.querySelector('.panes > .tabs').scrollLeft = left), to);
@@ -326,7 +326,7 @@ try {
         const box = document.querySelector(selector)?.getBoundingClientRect();
         return box ? { left: box.left, right: box.right } : null;
       };
-      seen.rows.push({ plus: of('.panes > .tabs .tabs-new'), tail: of('.panes > .tabs .tabs-tail'), buttons: of('.window-controls'), wide: innerWidth });
+      seen.rows.push({ plus: of('.panes > .tabs .tabs-new'), tail: of('.panes > .tabs'), buttons: of('.window-controls'), wide: innerWidth });
       if (seen.going) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -353,7 +353,7 @@ try {
   expect(`frames read while the edge was dragged, got ${dragged.length}`, dragged.length > 10);
   for (const [nth, one] of dragged.entries()) {
     const said = `at frame ${nth} of ${dragged.length}: + ${r(one.plus.left)}..${r(one.plus.right)}, tail ${r(one.tail.left)}..${r(one.tail.right)}, buttons ${r(one.buttons.left)}..${r(one.buttons.right)}, window ${one.wide}`;
-    expect(`the + against Help and the bell ${said}`, Math.abs(one.plus.right - one.tail.left) <= 1);
+    expect(`the + against the row's end ${said}`, Math.abs(one.plus.right - one.tail.right) <= 1);
     expect(`the + clear of the window's buttons ${said}`, one.plus.right <= one.buttons.left + 0.5);
     expect(`the + not moved across (it was ${r(away)} from the right) ${said}`, Math.abs(one.wide - one.plus.right - away) <= 1);
   }

@@ -141,7 +141,9 @@ try {
     await sideSettled(page);
     await page.screenshot({ path: `${out}/workspaceswitch-${name}-390.png` });
     await page.setViewportSize({ width: 1280, height: 860 });
-    if (await expand.isVisible()) await expand.click();
+    // Wider than a phone no bar is over the page (card 1255): the panel is brought back by its key, as it was folded.
+    await page.locator('.placebar').waitFor({ state: 'detached' });
+    if ((await page.locator('.shell.side-closed').count()) > 0) await page.keyboard.press('Control+Backslash');
     await sideAtRest(page).waitFor();
   };
 

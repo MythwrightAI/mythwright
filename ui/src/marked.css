@@ -35,10 +35,10 @@
 .pinned-drop .bell-lines { padding: 0; }
 
 /* Saved: the way to it at the head of the inbox, and over the bell's foot. */
-.saved-entry { display: flex; align-items: center; gap: 8px; width: auto; margin: 0 8px 4px; padding: 4px 6px; color: var(--dim); }
-.saved-entry .glyph { display: inline-flex; color: var(--dim); }
-.saved-entry .sign { width: 13px; height: 13px; }
-.saved-back { margin-right: 4px; font-size: calc(18px * var(--size)); line-height: 1; }
+.saved-entry, .notices-entry { display: flex; align-items: center; gap: 8px; width: auto; margin: 0 8px 4px; padding: 4px 6px; color: var(--dim); }
+.saved-entry .glyph, .notices-entry .glyph { display: inline-flex; color: var(--dim); }
+.saved-entry .sign, .notices-entry .sign { width: 13px; height: 13px; }
+.saved-back, .notices-back { margin-right: 4px; font-size: calc(18px * var(--size)); line-height: 1; }
 .brand-back { display: inline-flex; align-items: center; }
 .saved-unsave { color: var(--text); }
 .saved-more { align-self: center; margin: 4px auto 6px; color: var(--dim); }
@@ -56,5 +56,5 @@
   .pinned-head { min-width: 44px; min-height: calc(36px * var(--tall)); justify-content: center; }
   .pinned-open, .bell-saved { padding-top: 10px; padding-bottom: 10px; font-size: calc(14px * var(--size)); }
   .pinned-unpin { min-width: 44px; min-height: calc(36px * var(--tall)); margin: 0; }
-  .saved-entry { min-height: calc(36px * var(--tall)); }
+  .saved-entry, .notices-entry { min-height: calc(36px * var(--tall)); }
 }

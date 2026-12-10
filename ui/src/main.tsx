@@ -188,7 +188,7 @@ import './phone.css';
 import './navhint.css';
 import './tabstrip.css';
 import './receipt.css';
-import './bell.css';
+import './notices.css';
 import './marked.css';
 import './reactions.css';
 import './startsearch.css';

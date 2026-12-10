@@ -35,7 +35,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },
   { id: 'side.resources', name: 'Show Resources in the side panel', context: 'anywhere' },
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
-  // The log under the bell at the top right (`views/bell.tsx`), which takes nobody anywhere.
+  // The notifications, a part of the inbox's panel (`views/noticesside.tsx`; the bell's log before card 1255).
   { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Extensions in the side panel', context: 'anywhere' },
   { id: 'side.topics', name: 'Show Pages in the side panel', context: 'anywhere' },

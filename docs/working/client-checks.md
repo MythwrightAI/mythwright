@@ -185,7 +185,18 @@ part of itself; that one is not run alone.
 - `panes.mjs`: tabs split into groups, resized, joined and remembered, a document saving itself
   throughout and closed with nothing asked; a crowded tab row scrolled sideways.
 - `inplace.mjs`: the client in a plain browser: one thing in place, history entries,
-  Back/Forward, new browser tabs.
+  Back/Forward, new browser tabs; nothing over what shows (card 1255: no bar, no mark, no bell, the page at the top of
+  its place) with the side panel there and folded away, a bar that brings the panel back where the rail is hidden by
+  its key and at a phone's width, holding no mark and no bell.
+- `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
+  bell, the page's own head at the top of its place; the program's mark the rail's first place, over Channels, as wide
+  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation and a
+  notification wait, its one dot orange (`--unread`) over its own corner; Notifications at the inbox's head with the
+  dot, listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
+  each in place of what showed, one view at its address; Ctrl-click opening a new browser page at the board's clean
+  address, the first page unchanged; at 390 the side panel's button saying something waits and bringing the rail with
+  the mark over Channels. Then a page told it is the desktop window as the window tells it: the row of tabs at the top
+  with its + and no bell and no mark, the mark on the rail, and a board opened from the side panel adding a tab.
 - `tabbed.mjs`: each workspace's own set of open tabs, switched, restored, and forgotten on
   sign-out; a text file's unsaved changes kept across them and asked about as its tab closes.
 - `returned.mjs`: every kind of tab shown again exactly as left (scroll, drawer, unfolded
@@ -358,10 +369,11 @@ part of itself; that one is not run alone.
   cost; `THROTTLE=<n>` slows the browser n times.
 - `corner.mjs`: the top right corner of the desktop window, framed as the window frames it where the client draws its
   buttons, as the side panel's edge is dragged slowly out and back, let go, dragged quickly, and as the window is made
-  narrower and wider: at every frame Help and the bell (`.tabs-tail`) at or left of the room kept for the window's buttons
-  (`.tabs-corner`) and never under them, that room and the buttons at the window's right, and the tail not moved across
-  by more than a pixel; at rest the page within the window. Beside Start, and beside a board of several columns in a
-  window 1100 wide. `MEASURE=1` only says what it read, frame by frame.
+  narrower and wider: at every frame the end of the first row of tabs (where the + stays; the mark and the bell stood
+  there until card 1255) at or left of the room kept for the window's buttons (`.tabs-corner`) and never under them,
+  that room and the buttons at the window's right, and the row's end not moved across by more than a pixel; at rest the
+  page within the window. Beside Start, and beside a board of several columns in a window 1100 wide. `MEASURE=1` only
+  says what it read, frame by frame.
 - `sametab.mjs` (cards 799 and 805, a browser's check by `IN_PLACE` in `windowed.ts`, its window told so itself): in a browser and in the desktop window, a table of builds the insights example's Build times pipeline fills from a script (`--from gate.sh`), left searched, scrolled and with its Tools panel at Automations; its line of the process that fills it (card 904) showing that process's page in its place under `Shop › Build times › Build times` on its Runs (no tab more; one history entry more and the address `/instance/<id>?from=/shop/build-times`), a run from its Runs going on along the path (`… › Run`, `?from=…&from=/shop/pipelines`), and the path's first part bringing the table back exactly as left; Analytics from the list, back by Alt and the left arrow; Activity back by the path (its address `?from=` and `?project=shop`, narrowed to Shop), a process there (no conductor) opened by its row's Open going on along the path under its blueprint's name, Measurements by the keys; the side panel's line of the table marked as the line showing while each shows in its place and after going back; Ctrl and the middle button opening each as itself in a tab of its own (the window's, not marking the table's line; the browser's, at `/measurements?project=shop` and `/activity?project=shop`, narrowed to Shop with nothing the browser kept saying so, and again once read again); the process's line with Ctrl in the window and by the middle button in a browser opening its page as itself (`/instance/<id>`, no path); what an automation last acted on in the drawer over the same table, as left once closed; a round's run under its path read again, the same path, its middle part bringing back the process's page and its first the table; and on a phone the process's path fitting and going back to the table with its panel (`sametab-*.png`).
 - `spacekeys.mjs` (card 783): Alt, Shift and W opening the menu of workspaces over the side panel's foot with the keyboard
   on the workspace showing, Down and Enter choosing Yard (the foot saying Yard, the panel listing Depot and not Shop); the
@@ -403,11 +415,12 @@ part of itself; that one is not run alone.
   drawn once at most and never in the drawer (`pagebuttons-<width>-<kind>.png`).
 - `tabrow.mjs` (cards 1218, 1241, in place of cards 995 and 971): the desktop window where the client draws its own
   buttons, twelve pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the
-  right edge reaching the window's buttons over the drawer, Help and the bell above it; the drawer from just under the
+  right edge reaching the window's buttons over the drawer, New tab alone at its end (no mark, no bell: card 1255) and
+  above it; the drawer from just under the
   row of tabs to the foot with a rule at its left, the page's top row in the page, ending at its right edge beside the
   drawer with nothing of it in the drawer's head, every button of it pressed where it is drawn; the chosen tab on its page's ground with nothing between; split in two at
   1400, where the right group would be left a strip, the drawer over the page under the row, a tab of the right row
-  clear of Help and the bell (`cramped.ts`) and the right page's top row ending where the drawer begins, each button
+  clear of New tab at its end (`cramped.ts`) and the right page's top row ending where the drawer begins, each button
   pressed where it is drawn (`--drawer-over`), and at 1960 the left row over its own column and the right page's top
   row at that page's right edge; put away, the row reaching the window's buttons (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
@@ -472,8 +485,8 @@ part of itself; that one is not run alone.
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
   in the new tab's place, and one already open shown where it is with the new tab gone; from the start page there always
   was, opened beside it with it staying; the palette's New tab and Ctrl and T opening one, and opening no other while one
-  shows; Alt and W closing the tab that shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top where it is, against Help and the
-  bell, clear of the window's buttons and not moved across, and a new tab opened there in sight clear of it; the side
+  shows; Alt and W closing the tab that shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top where it is, against the row's end
+  (where the mark and the bell stood until card 1255), clear of the window's buttons and not moved across, and a new tab opened there in sight clear of it; the side
   panel's edge dragged out and back with the + still at every frame; at 390 by 844, touched, the row moved by a finger
   (touch events) and scrolled to each end with the + in sight, a finger wide, and a tap opening a new tab with its search
   taking the keyboard. `SCHEME=light` for its pictures in the light theme.
@@ -523,7 +536,7 @@ part of itself; that one is not run alone.
 - `members.mjs`: the Members line under Factory: people and agents, each line's menu, direct
   messages, and the factory's bot last; the Members page its name opens, People, Agents and Bots tabs, the line still folding,
   `/agents` landing on Agents.
-- `about.mjs`: the About page from the rail's mark: its three tabs and what a member is shown.
+- `about.mjs`: the About page from the rail's mark, at the rail's top over Channels and as big as it (card 1255): its three tabs and what a member is shown.
 
 ### Page heads
 
@@ -1436,7 +1449,7 @@ part of itself; that one is not run alone.
 - `pinpicker.mjs`: Pin to another channel's picker (card 1107): from a board's Settings › Pin it opens over the page with the keyboard in its box, each channel of the board's workspace once, by name, with For me and For everyone on its line and none of another workspace's; typed into it narrows, Right and Enter pin for everyone and say so, the keyboard back on the line that opened it; a choice pressed pins, Escape pins nothing; the Activity page's tab menu lists the side panel's workspace's channels first and Studio's after a rule, Other workspaces, each saying its workspace; at 390 across it is inside the screen, every line whole, and a choice tapped pins (`pinpicker-*.png`).
 - `savedpinned.mjs`: a message saved and pinned (card 707): Nell saves one from its hover actions
   (the bookmark filled) and another by keys (Tab to the newest, k, s), finds both under Saved at
-  the head of her inbox and from the bell's Saved line, opens one in its thread from there, and
+  the head of her inbox (no bell's Saved line since card 1255), opens one in its thread from there, and
   unsaves one; Ada, who manages the channel, pins one from its hover and one by p, sees Pinned at
   the channel's head (dropped down, Escape) and in the Tools panel's Pinned tab, and the mark over
   the message; Nell sees both there, has no Pin and no Unpin; Ada unpins one from the list; at a
@@ -1495,23 +1508,23 @@ part of itself; that one is not run alone.
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.
-- `inbox.mjs`: the inbox place on the rail, its grey dot while anything waits (no number, never the
-  accent), its lines (conversations written to her, one raised in a thread), counts and reading; what names her in a channel counted on the bell and never in the
-  box; Mark all as read reading nothing of the bell.
-- `bell.mjs`: the bell at the top right, after the program's mark and with no Help (card 1116), with no Split and nothing of either at the
-  side panel's foot: its orange dot (the theme's `--unread`, no number) and its name as two
-  mentions arrive, and a told line
-  counted on the rail's inbox alone; its log dropping down inside the window without opening
-  anything, the latest mention first, by keys (arrows, Home, End, Escape giving the bell the
-  keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
-  waits in another workspace as a dot and a line that shows it; Open the inbox; at a phone's width.
-- `notices.mjs`: the bell lists notices, the inbox what waits: the empty log saying what rings as
-  it ships and that card moves ring once chosen; turned on from a terminal, a card added from a
-  terminal one short line on the bell of whoever works in its project, pressed opening the card on
-  its board in its drawer; an approval in the inbox and nothing of it on the bell; Choose what rings
-  opening System at Notifications, what rings as it ships listed apart from what else she may
-  choose, a kind turned off there (said so in the terminal) ringing nothing and another still
-  ringing; the log and System at a phone's width.
+- `inbox.mjs`: the inbox place on the rail, under the program's mark and Channels, Pages and Resources, its grey dot
+  while anything waits (no number, never the accent), orange while a notification waits; its lines (conversations
+  written to her, one raised in a thread), counts and reading; what names her in a channel counted among her
+  notifications and never in the box; Mark all as read reading nothing of the notifications.
+- `bell.mjs`: the notifications, a part of the inbox since card 1255 (the bell's log at the top right before): no bell,
+  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, its orange dot (the
+  theme's `--unread`, no number) and its name as two mentions arrive, and a told line counted in the box alone;
+  Notifications over Saved at the inbox's head with the same dot, pressed listing them in the box's place without
+  opening anything, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
+  panel away), the head back to the box; a line opening its channel and read; Mark all read; what waits in another
+  workspace said on the inbox's place and as a line that shows it; at a phone's width.
+- `notices.mjs`: the notifications list notices, the inbox what waits: empty, saying what rings as it ships and that
+  card moves ring once chosen; turned on from a terminal, a card added from a terminal one short line among the
+  notifications of whoever works in its project (the inbox's dot orange), pressed opening the card on its board in its
+  drawer; an approval in the inbox and nothing of it among the notifications; Choose what rings opening System at
+  Notifications, what rings as it ships listed apart from what else she may choose, a kind turned off there (said so in
+  the terminal) ringing nothing and another still ringing; the notifications and System at a phone's width.
 - `synced.mjs` (cards 821 and 822): a file kept in sync: Smart connect… with Keep in sync approved (its When it syncs offered, When I press Sync now unless another is chosen), saying the table is kept in sync and its Pipelines row saying `data/customers.csv → Clients`, On; the file changed and the row's Sync now pressed, the drawer's Writes coming to ~1 changed and Diff › showing Barbara added and Ada's age 36 → 40; the drawer saying plainly whose the rows are and what a change made there becomes; the drawer's Change… setting it to sync When the file changes, its row saying so and the file changed coming to a round by itself whose Runs line says As the file changed; changed again to every hour, the drawer saying Every hour and when next; half the table gone from the file and the drawer's Sync now pressed, A round waits for you opening the rows to take away, Take them away coming to −2 removed; Restore in that round's diff putting Grace back; Pause saying Paused in the drawer and the row, Sync now not to be pressed; the table's Automations naming the process that keeps it, Clients, and nothing else (card 904); the drawer's boxes at three widths; the page never read again (`synced-*.png`).
 - `connect.mjs` (card 808): smart connect, a CSV from this computer made a table once from the contract the stand-in agent (`cli-standin`, `STANDIN`) proposes: the Pipelines page's Smart connect… opening the drawer, the file put in `imports/` and chosen; Connect followed to Waits for you to approve it, with the file in a line, its columns and kinds, who proposed it and what it changed of the guess, the contract as text; a change that does not check refused in its sentence; Approve coming to Made clients: 3 rows added, 2 values left out, each left out with its row and why; Open clients showing its rows; the table's Automations naming what made it, Clients, and nothing else (card 904), pressed to open its page on its Runs; the table's columns in the contract's order, its bold title column the file's first (Name, not Email); that page's boxes at three widths; on a phone, the inbox line opening what came of it, nothing crowded or sideways; the page never read again (`connect-*.png`).
 - `fedby.mjs` (card 805): a project's pipelines that fill a table: the insights example's Build times and Merge trains set from a terminal and filled by a script (`--from gate.sh`); the Pipelines page listing both as rows of its table (what each does, `build.ran → Build times`, source with the event, the key, the script and the device, what it fills, On, today, the contract's version), a row opened in the drawer with its four steps (the event, the key, the script and the device; reads; the contract's version and fields; rows added and changed), no Sync now for an event; Merge trains' Diff › with each field's was and now, Runs listing both rounds and the first's diff; Pause (said in the drawer and the row; a build said meanwhile writes nothing) and Resume; Edit refused in a sentence, then saved as version 2, which the row says; the table's Automations naming the process that fills it, Build times, and nothing else nor of other tables (card 904), pressed to open that process's page on its Runs (in the table's place, `sametab.mjs` holds the path), its tab called Build times and nothing of its blueprint or key, its Steps tab saying each step laid out by what it does, its Triggers naming `build.ran` and no hole and its path `Shop › Build times › Build times` (card 928), a run of what it heard drawn with its steps as boxes as std/fill lays them out (one not run hollow) and its row step opened to what it Received; the page never read again; its boxes at three widths and a phone's (`fedby-*.png`).

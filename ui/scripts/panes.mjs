@@ -242,9 +242,8 @@ try {
     // They were opened in the group last used, which is the narrower of two here.
     await tab('Shop blueprints').click();
     const strip = page.locator('.tabs', { has: tab('Shop blueprints') });
-    const tail = strip.locator('.tabs-tail');
-    // Where the row has nothing at its end (a group that is not at the top right), it is clear of the row's own edge.
-    const endOf = async () => ((await tail.count()) > 0 ? (await tail.boundingBox()).x : (await strip.boundingBox()).x + (await strip.boundingBox()).width);
+    // The row has nothing at its end but the + (the mark and the bell stood there until card 1255): the tab is clear of its edge.
+    const endOf = async () => (await strip.boundingBox()).x + (await strip.boundingBox()).width;
     const sizes = () => strip.evaluate((row) => ({ scroll: row.scrollLeft, wide: row.scrollWidth, room: row.clientWidth }));
     const { wide, room } = await sizes();
     expect(`the row to hold more tabs than it has room for (${wide} in ${room})`, wide > room);

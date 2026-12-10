@@ -29,9 +29,17 @@ invitation.
 The factory also has its first workspace, called **Unnamed workspace**
 until you give your name, and then after you (Ada's workspace). The foot
 of the side panel shows it, and every project you add goes into one. In
-the desktop app each workspace keeps its own open tabs; in a browser one
-thing shows at a time, and the browser's tabs and Back move between
-things.
+the desktop app each workspace keeps its own open tabs, in a row at the
+top of the window. In a browser there is no row of tabs: one thing shows
+at a time, its own head at the top of the page, and the browser's tabs
+and Back move between things (Ctrl or the middle button opens something
+in a new browser tab).
+
+The rail at the far left begins with Mythwright's mark, which opens the
+page about the program. Its **Inbox** keeps what waits on you, and at its
+head your **Notifications**: news such as a message that names you. A
+grey dot on the inbox says something waits there; an orange one, that a
+notification does.
 
 Beside it is the **Mythwright workspace**, the factory's own, chosen at
 the same foot. Its first project holds the parts the factory runs as
