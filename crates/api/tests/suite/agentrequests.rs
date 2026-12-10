@@ -99,7 +99,10 @@ fn bounded(limit: std::time::Duration) -> std::sync::mpsc::Sender<()> {
     let (done, ended) = std::sync::mpsc::channel::<()>();
     std::thread::spawn(move || {
         if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = ended.recv_timeout(limit) {
-            eprintln!("held: the test's one thread did not come back in {limit:?}, waiting on {}", WAITING.lock().unwrap());
+            eprintln!(
+                "held: the test's one thread did not come back in {limit:?}, waiting on {}",
+                WAITING.lock().unwrap()
+            );
             std::process::exit(101);
         }
     });
