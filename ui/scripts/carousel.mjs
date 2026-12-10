@@ -237,7 +237,20 @@ try {
   await page.screenshot({ path: `${out}/carousel-2-log-1280.png` });
   await page.keyboard.press('ArrowRight');
   await showing(page, '5 of 6', 'build.log');
-  await viewer(page).locator('.peek-more', { hasText: /^The first [\d.]+ kB of [\d.]+ kB is shown\.$/ }).waitFor();
+  // Waited for by name: where it does not come, what the viewer holds instead is said (card 1249).
+  await viewer(page)
+    .locator('.peek-more', { hasText: /^The first [\d.]+ kB of [\d.]+ kB is shown\.$/ })
+    .waitFor()
+    .catch(async (error) => {
+      const holds = await viewer(page)
+        .evaluate((one) => ({
+          shown: one.querySelector('.carousel-name')?.textContent,
+          lines: one.querySelectorAll('.peek-lines li').length,
+          notes: [...one.querySelectorAll('.peek-note, .peek-none')].map((note) => note.textContent),
+        }))
+        .catch((why) => `nothing read: ${why}`);
+      throw new Error(`no line saying the long log was read in part; the viewer holds ${JSON.stringify(holds)}\n${error.message}`);
+    });
   expect('the long log read only in part', (await viewer(page).locator('.peek-lines li').count()) < 9000);
 
   // ── Closed by Escape, the drawer still open and the keyboard back where it was ─────────────────────────────

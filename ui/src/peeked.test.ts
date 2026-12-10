@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endKept, enoughOfTable, linesOf, moreSaid, peekKind, TABLE_ROWS, tableOf, tabbed } from './peeked.ts';
+import { endKept, enoughOfTable, linesOf, moreSaid, peekKind, Reading, TABLE_ROWS, tableOf, tabbed } from './peeked.ts';
 
 test('a file is shown as a picture, a table, text, a PDF, or not at all, by its name or else its type', () => {
   const cases: [string, string, string][] = [
@@ -65,6 +65,32 @@ test('a text shows its lines, the last left out where it was cut', () => {
   assert.deepEqual(linesOf({ text: 'one\r\ntwo\n', bytes: 9, whole: true }), ['one', 'two']);
   assert.deepEqual(linesOf({ text: 'one\ntwo\nthr', bytes: 11, whole: false }), ['one', 'two']);
   assert.deepEqual(linesOf({ text: '﻿only', bytes: 7, whole: true }), ['only']);
+});
+
+test('a text is read as far as the most shown, whether it is handed over in pieces or all at once', () => {
+  const file = new TextEncoder().encode(Array.from({ length: 900 }, (_, nth) => `step ${nth}: all well`).join('\n'));
+  const readIn = (size: number, most: number, pieces: number) => {
+    const reading = new Reading(size, most);
+    for (let at = 0; at < file.byteLength; at += pieces) if (reading.heard(file.subarray(at, at + pieces))) return reading.read();
+    reading.ended();
+    return reading.read();
+  };
+  // Busy, the browser hands the whole file over in one piece: no more of it is kept than in small ones.
+  const long = [readIn(file.byteLength, 4096, 1000), readIn(file.byteLength, 4096, file.byteLength), readIn(file.byteLength, 4096, 7)];
+  for (const read of long) assert.deepEqual({ bytes: read.bytes, whole: read.whole, length: read.text.length }, { bytes: 4096, whole: false, length: 4096 });
+  assert.equal(long[1]?.text, long[0]?.text);
+  const short = [readIn(file.byteLength, file.byteLength + 1, 1000), readIn(file.byteLength, file.byteLength + 1, file.byteLength)];
+  for (const read of short) assert.deepEqual({ bytes: read.bytes, whole: read.whole }, { bytes: file.byteLength, whole: true });
+  // A letter cut in two where the most falls is not shown half.
+  const letters = new TextEncoder().encode('ab\u00e9cd');
+  const cut = new Reading(letters.byteLength, 3);
+  assert.equal(cut.heard(letters), true);
+  assert.deepEqual(cut.read(), { text: 'ab', bytes: 3, whole: false });
+  // A file that ends before its size said is whole at its end.
+  const ended = new Reading(100, 50);
+  assert.equal(ended.heard(new TextEncoder().encode('only')), false);
+  ended.ended();
+  assert.deepEqual(ended.read(), { text: 'only', bytes: 4, whole: true });
 });
 
 test('a name is cut with its ending kept whole', () => {

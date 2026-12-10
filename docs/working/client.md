@@ -737,7 +737,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `sandbox`ed, which a browser may refuse a PDF under; Save a copy opens it then), and anything else its name, kind and
   size and that it cannot be shown here. Its head has the name, kind and size, and Close (Esc). It is read from the
   daemon's copy (`api.attachmentUrl`) and only as far as is shown (`TABLE_ROWS`, `TEXT_MOST`): how many more rows is
-  exact where the file was read to its end, and reckoned from its size where it was not. A file posted that is no
+  exact where the file was read to its end, and reckoned from its size where it was not. What is kept is cut at the
+  most however the browser hands the file over (`Reading`, card 1249): on a busy machine it may hand a whole file in
+  one piece, which was then drawn to its last line, past the most. A file posted that is no
   picture and no page (`attached.tsx`) opens the same, with Save a copy, on a press; pressed with Ctrl (or ⌘, Shift,
   Alt) it is saved at once, as a link is. It is put on the page's body, over the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.

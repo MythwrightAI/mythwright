@@ -45,14 +45,23 @@ const MEANWHILE: &str = "a part's row made meanwhile";
 const RECONCILING: &str = "the rows of the projects' parts";
 
 impl Topics {
-    /// Makes room for the topics table's `home`, where somebody added a column of that name before, then reconciles
-    /// every project there is and every one a part's row names: once, as the daemon starts.
-    pub async fn sweep_parts(&self) -> Result<usize> {
-        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else { return Ok(0) };
+    /// Makes room for the topics table's own `home` and where a row is put, where somebody added a column of either
+    /// name before: as the daemon starts, before anybody is answered and before anything reads a page (card 1246:
+    /// left to the sweep, which runs beside what is answered, a page with that column filled in was read as a part's
+    /// row, and the table with the column as it was, until the sweep came to it), and again as the table is made.
+    pub async fn room_for_parts(&self) -> Result<()> {
+        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else { return Ok(()) };
         self.studio.collections.room_for(&table, &[HOME, kernel::topics::UNPLACED]).await?;
+        Ok(())
+    }
+
+    /// Makes room for the topics table's own columns (`room_for_parts`), then reconciles every project there is and
+    /// every one a part's row names: once, as the daemon starts, and as the table is made.
+    pub async fn sweep_parts(&self) -> Result<usize> {
+        self.room_for_parts().await?;
         let mut projects: BTreeSet<String> =
             self.studio.projects.list().await?.into_iter().map(|project| project.id).collect();
-        let table = self.studio.collections.get(FACTORY, TOPICS).await?;
+        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else { return Ok(0) };
         for record in self.studio.collections.records(&table).await? {
             if kernel::topics::home_of(&record.data).is_some()
                 && let Some(project) = record.data.get("project").and_then(Value::as_str)
