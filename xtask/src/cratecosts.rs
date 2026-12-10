@@ -12,7 +12,7 @@
 //! is in `xtask::costs`; the reasons and how to read a raise's effect are
 //! in `docs/build-times.md`, *What each crate costs*.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -185,17 +185,13 @@ fn fill_levels(repo: &Repo) -> Result<(), String> {
         return Err(format!("{HISTORY} has {unread} lines that do not read as rows; nothing was written"));
     }
     let mut rows = costs::history(&text);
-    let mut commits: Vec<String> = rows
+    let commits: BTreeSet<String> = rows
         .iter()
         .filter(|row| row.levels_above.is_none())
         .map(|row| row.commit.trim_end_matches('+').to_string())
         .collect();
-    commits.dedup();
     let mut at_commit: BTreeMap<String, BTreeMap<String, costs::Levels>> = BTreeMap::new();
     for commit in commits {
-        if at_commit.contains_key(&commit) {
-            continue;
-        }
         let place = repo.root.join(SCRATCH).join(format!("levels-{commit}"));
         let place_text = place.to_string_lossy().into_owned();
         let _ = output(repo, "git", &["worktree", "remove", "--force", &place_text], &[]);
