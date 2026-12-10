@@ -73,6 +73,12 @@ client, in `mw react` and from a blueprint. People may add the factory's
 own emoji, a name and a small picture each, used wherever an emoji goes
 (`mw emoji add`).
 
+**Private notes on members.** Anybody may keep a note on a member, a
+person or an agent, in that member's details: only its writer reads it,
+not the member and not an admin, and it is saved as it is typed (`mw
+note <who>`). An agent left on its program's default is said to run on
+the model its program last reported.
+
 **Pages and what they hold.** A page's address is its title's words and
 its number, the number alone deciding the page, and every older address
 still opens it. A film or a sound attached to a page plays where its
