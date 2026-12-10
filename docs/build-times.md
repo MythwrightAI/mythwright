@@ -601,8 +601,8 @@ work by a commit of its own: it arranges a commit that several share.
 
 ### Small crates, layered one way
 
-Enforced by the `layers` and `size` gates (1000 lines a file, 15,000 a
-crate).
+Enforced by the `layers` and `size` gates (1000 lines a file, 25,000 a
+crate, 15,000 until 2026-12-10).
 
 This is the structural fix for the two things above that no setting can fix:
 a compiler process too big for the machine, and an edit that rebuilds

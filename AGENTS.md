@@ -419,7 +419,7 @@ When a gate fails it says why it exists.
   once; members say `license.workspace = true`. **One test binary per
   crate**: `tests/suite/main.rs` plus modules; libraries set `test = false`;
   no `#[cfg(test)]` in `src/` (`manifests`).
-- **Files stay under 1,000 lines, crates under 15,000** (`size`). Split
+- **Files stay under 1,000 lines, crates under 25,000** (`size`). Split
   before you add. Something new that is a pure function goes down to
   `kernel`, `behaviour` or `runs` first; see crates.md.
 - **Nothing leaves the machine unasked** (`offline`). No telemetry, no

@@ -789,7 +789,8 @@ ceilings, one test binary per crate) are at the end.
 
 ## Workspace rules that shape crates
 
-- **Size ceilings.** Files stay under 1000 lines and crates under 15000.
+- **Size ceilings.** Files stay under 1000 lines and crates under 25000
+  (15000 until 2026-12-10, raised by the owner).
   When one grows past that it is split into two things. A crate allowed
   past the ceiling for a while is listed with its limit and the reason
   in `ROOM` in `xtask/src/gates.rs`, and owes the split; the list is

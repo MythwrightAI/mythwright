@@ -78,7 +78,7 @@ and are as true for a person. In short:
   when a step was added last or a list is new, `BREAK_STEPS="why" …`
   where a step has to be changed where it stands, which keeps the
   reason and is built into the program).
-- Files stay under 1000 lines and crates under 15000. A crate let past
+- Files stay under 1000 lines and crates under 25000. A crate let past
   that for a while is said with its reason where the gate is (`ROOM` in
   `xtask/src/gates.rs`), and is owed a split. None is now: a crate that
   reaches its ceiling is split, and the crate it left offers what moved
