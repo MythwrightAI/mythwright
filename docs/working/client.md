@@ -1803,11 +1803,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   reading comes, a table, a list, a gallery and a calendar draw what is in hand, and the order by
   what comes first, worked out of every card, says it is reading the board. See
   `board.md`, *A board read a column's window at a time*.
-- A list kept at its foot (a channel, a thread) is put back there whenever what comes into sight
-  lays out at another height (`contentvisibilityautostatechange`, a `ResizeObserver` on visible
-  items); a scroll the list made itself is never taken for the reader's (`putAt` in
+- A list kept at its foot (a channel, a thread) is put back there whenever anything in it lays out
+  at another size or its own box does (`ui/src/atfoot.ts`, card 1273: a `ResizeObserver` on the
+  list and on each of its children, the new ones added as a `MutationObserver` on its children says
+  they came; no timer): reactions coming under a message, a picture loading, a message's late parts,
+  what comes into sight at another height, the box under it growing. Before, only what came into
+  sight while an edge was held was followed, and an agent's 👍 and ⏳ under what it was asked cut the
+  newest message off at the list's foot. A reader scrolled up is not at the foot and is left where
+  they are. A scroll the list made itself is never taken for the reader's (`putAt` in
   `views/channel.tsx`). The newest are always laid out because otherwise a burst of new messages
-  drifts the list away from its foot.
+  drifts the list away from its foot. `atfoot.mjs` holds it.
 - What lays out only in sight clips at its edges, so a message that is hovered, focused, or has
   something open over it is laid out normally (the rule in `style.css`). Something new drawn
   over a message from inside it is a case of that rule.
