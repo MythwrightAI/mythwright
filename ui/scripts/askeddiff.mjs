@@ -184,6 +184,9 @@ try {
   const look = async (page, part, at, opens) => {
     await page.screenshot({ path: `${out}/askeddiff-${at}.png`, fullPage: false });
     const one = await held(page, part, at);
+    // The word beside the difference, and what may be done under them.
+    await part.locator('.told-change-acts').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/askeddiff-${at}-title.png` });
     // The first fold opened: its lines drawn, kept and dimmed, and one fold fewer.
     const sames = one.lines.filter((line) => line.kind === 'same').length;
     await part.locator('.line-diff-fold').first()[opens]();

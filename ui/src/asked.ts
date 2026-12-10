@@ -6,6 +6,8 @@
 // they may decide it, which is the daemon's to say. Nothing here asks
 // anything or holds anything of the page, so that its tests can read it.
 
+import { isLong } from './linediff.ts';
+
 /** A scope a cell takes, and whether whoever reads holds it. */
 export interface Takes {
   scope: string;
@@ -57,13 +59,38 @@ export function valueSaid(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** A cell as its row says it. */
+export interface Row {
+  name: string;
+  was: string;
+  now: string | null;
+  to: string;
+  takes: Takes[];
+}
+
 /** A row a cell: what it held when asked, what it holds now where that is otherwise, and what it is to hold. */
-export function rowsOf(change: Change): { name: string; was: string; now: string | null; to: string; takes: Takes[] }[] {
+export function rowsOf(change: Change): Row[] {
   return change.cells.map((cell) => {
     const was = valueSaid(cell.before);
     const now = valueSaid(cell.now);
     return { name: cell.name, was, now: now === was ? null : now, to: valueSaid(cell.after), takes: cell.takes };
   });
+}
+
+/** A cell's value as text to compare: words as they are, nothing as no text; anything else is no text to compare. */
+const textOf = (value: unknown): string | null => (value === null || value === undefined ? '' : typeof value === 'string' ? value : null);
+
+/**
+ * What a cell held and is to hold, as two texts to be drawn as a difference
+ * line by line: where either is words of more than one line and the other is
+ * words or nothing. A short value, a number or a list is said as it was and
+ * as it is to be, beside each other, and gives nothing here.
+ */
+export function textsOf(cell: Pick<AskedCell, 'before' | 'after'>): { was: string; to: string } | null {
+  const was = textOf(cell.before);
+  const to = textOf(cell.after);
+  if (was === null || to === null) return null;
+  return isLong(was) || isLong(to) ? { was, to } : null;
 }
 
 /** What the part is headed with: whose change of what. */

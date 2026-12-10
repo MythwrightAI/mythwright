@@ -1,0 +1,26 @@
+/* Two texts as a code review draws a change (`views/linediff.tsx`), in the look of the Git page's change of a file
+   (`gitpage.css`): each line's number in the older text and the newer, − and + in a gutter, lines taken out on red and
+   put in on green, the words that changed deeper, kept lines dimmed. Its lines wrap inside its own box, which scrolls
+   sideways itself before a page would; a row is never narrower than its gutter and a few letters. */
+.line-diff { --num: calc(var(--digits, 2) * 1ch + 12px); box-sizing: border-box; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); font-family: var(--mono); font-size: calc(12px * var(--size)); line-height: 1.5; }
+.line-diff-line { display: flex; min-width: calc(var(--num) * 2 + 2ch + 12ch); }
+.line-diff-num { flex: none; box-sizing: border-box; width: var(--num); padding: 0 6px; text-align: right; color: var(--faint); user-select: none; }
+.line-diff-mark { flex: none; width: 2ch; text-align: center; color: var(--dim); user-select: none; }
+.line-diff-text { flex: 1 1 auto; min-width: 0; padding-right: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.line-diff-same .line-diff-text { color: var(--dim); }
+.line-diff-added { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.line-diff-removed { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.line-diff-added .line-diff-mark, .line-diff-added .line-diff-num { color: var(--ok); }
+.line-diff-removed .line-diff-mark, .line-diff-removed .line-diff-num { color: var(--bad); }
+.line-diff-word { text-decoration: none; border-radius: calc(2px * var(--round)); }
+ins.line-diff-word { background: color-mix(in srgb, var(--ok) 34%, transparent); }
+del.line-diff-word { background: color-mix(in srgb, var(--bad) 32%, transparent); }
+/* Said to a screen reader, as the colours say it to the eye. */
+.line-diff-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.line-diff-folded { display: flex; background: color-mix(in srgb, var(--info) 8%, transparent); }
+.line-diff-fold-cell { display: flex; flex: 1 1 auto; min-width: 0; }
+.line-diff-fold { flex: 1 1 auto; width: auto; height: auto; min-height: calc(24px * var(--tall)); padding: 2px calc(var(--num) * 2 + 2ch); border: 0; border-radius: 0; background: none; color: var(--dim); font: inherit; text-align: left; cursor: pointer; }
+.line-diff-fold:hover, .line-diff-fold:focus-visible { color: var(--text); text-decoration: underline; }
+@media (max-width: 760px), (hover: none) {
+  .line-diff-fold { min-height: calc(36px * var(--tall)); }
+}

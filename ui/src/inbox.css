@@ -65,6 +65,10 @@ button.inbox-open { cursor: pointer; }
    assigned to was cut to its first letter, and on a wide window it stood in a column of the page's left. */
 .inbox-page-message:has(.told-cards) { max-width: none; }
 .inbox-page-message:has(.told-cards) .inbox-page-words { max-width: 684px; }
+/* So does one that names a change asked for (`askedpart.tsx`): what it was and what it is to be, drawn as a difference,
+   take the tab's width, its words a reader's width; at a reader's width a change of a long text was half the window. */
+.inbox-page-message:has(.told-change) { max-width: none; }
+.inbox-page-message:has(.told-change) .inbox-page-words { max-width: 684px; }
 .inbox-page-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: calc(13px * var(--size)); }
 .inbox-page-from { min-width: 0; overflow-wrap: anywhere; }
 .inbox-page-when { color: var(--faint); font-size: calc(12px * var(--size)); white-space: nowrap; }

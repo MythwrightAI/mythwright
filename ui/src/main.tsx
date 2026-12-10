@@ -54,6 +54,7 @@ import './telemetry.css';
 import './branchpick.css';
 import './flags.css';
 import './gitpage.css';
+import './linediff.css';
 import './about.css';
 import './cardrows.css';
 import './trash.css';
