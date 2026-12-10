@@ -345,7 +345,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 
 ## Reactions and emoji (card 1168)
 
-- An emoji is written as the characters themselves, from the picker on the composer's bar (`EmojiButton`,
+- An emoji is written as the characters themselves, from the picker on the composer's bar, or under its "…" where the bar has no room (`EmojiButton`, `ComposerMore`,
   `views/emojipicker.tsx`: found by the words of `ui/src/emoji.ts`, the reader's recent first, kept in the browser)
   or after `:` as a shortcode offered as it is typed, the first of an emoji's words with `_` for its spaces
   (`:thumbs_up:`), closed with its colon made the emoji at once (`ui/src/reactions.ts`, `views/composer.tsx`, which

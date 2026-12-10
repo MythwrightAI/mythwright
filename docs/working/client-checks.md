@@ -1199,7 +1199,8 @@ part of itself; that one is not run alone.
   left before its file was read, nothing written to it.
 - `selected.mjs`: comments on selected words of a library's document, a page (Comment on the bar over them), marks,
   the page's margin cards, its Source marking the same words and opening them in the drawer, words rewritten said no
-  longer there, none drawn as published, the drawer in a narrow window and on a phone.
+  longer there, none drawn as published, the drawer in a narrow window (the page's title on a line of its own over its
+  buttons, nothing over anything, card 1263) and on a phone.
 - `site.mjs`: a library written out as pages and opened from the disk, with contents beside each
   page.
 - `mockups.mjs`: a project's mockups gallery and what a mockup's script can reach; a mockup's
@@ -1499,7 +1500,8 @@ part of itself; that one is not run alone.
   (`unattached-{gone,menu,message,panel,removed}-{1280,390}.png`).
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
-- `discussed.mjs`: a channel's agents talking things over in a thread (Discussions…).
+- `discussed.mjs`: a channel's agents talking things over in a thread (Discussions…); Ask them to discuss and Send
+  inside the composer at 1280, 1000, 800 and 390 wide, Emoji under "…" where it is off the bar.
 - `runsin.mjs`: what runs in a channel, its settings form and Stop….
 - `renamed.mjs`: a channel renamed, seen on another page.
 - `details.mjs`: a channel's Details, Members and Settings, and its managers.
@@ -1867,8 +1869,8 @@ part of itself; that one is not run alone.
   lines, the wide one scrolling across in its own box (the page not) with its first column where it was scrolled to its
   end; nothing of the bar past the window, Attach, Bold, Link, Bulleted list, Send and More tools on its one line, the box
   as wide as the composer; More tools opening a menu wholly on the screen, every line reachable in it, of what is off
-  the bar in its order, each tool pressed there doing to chosen words what `format.ts` says, moving the box into the
-  panel and back; Tab from the box reaching More tools, Enter opening it at its first line, Escape giving the keyboard
+  the bar in its order, each tool pressed there doing to chosen words what `format.ts` says, Emoji there opening its picker on
+  the screen and the emoji chosen put in after the word; moving the box into the panel and back; Tab from the box reaching More tools, Enter opening it at its first line, Escape giving the keyboard
   back, the arrow and Enter using the second (`squeezed-*.png`).
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the

@@ -197,6 +197,12 @@
 /* In what is left, a head's buttons wrap onto a line under where they would not fit, ending at the right, as a page's top
    row's do, rather than run on under the drawer. */
 .panes[data-over] > .view .view-head .head-acts { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+/* And a page's top row goes onto lines as it does on a phone (topicpage.css): where it is is a box of its own size
+   (`container`, pagewhere.css), as wide as nothing until it is given room, so with the buttons wider than what is left it
+   was given none and its title lay under Source (card 1263). It keeps a few words' room, a line of its own where the
+   buttons leave it less, and they go under it, ending at the right. */
+.panes[data-over] > .view .topic-top { flex-wrap: wrap; }
+.panes[data-over] > .view .topic-top > .topic-path { flex: 1 1 0; min-width: min(100%, 10em); }
 
 /* A document peeked at says where it is in the drawer's head, across from its buttons (`whereSlot`, `drawerband.ts`). */
 .drawer-head .drawer-where { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }

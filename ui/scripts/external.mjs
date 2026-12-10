@@ -480,7 +480,8 @@ try {
   });
   expect('the credential it keeps not to have been replaced', (await readdir(kept)).join() === files.join());
   // Where those who can be asked are offered, behind an @ typed in the box, it is said to read what is said for itself,
-  // and not to be idle as one that is asked is.
+  // and not to be idle as one that is asked is; and to be away, as nothing follows as it since its follower was killed
+  // above (card 1156).
   const typedIn = page.locator('.channel > .split').getByLabel('Message');
   await typedIn.click();
   await typedIn.fill('');
@@ -488,7 +489,7 @@ try {
   const askable = page.locator('.mentions.offered[aria-label="Mention"]');
   await askable.waitFor();
   const those = await askable.locator('.asked-words').evaluateAll((all) => all.map((one) => `${one.querySelector('.asked-name').textContent} / ${one.querySelector('.asked-under').textContent}`));
-  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / agent · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
+  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / away · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
   await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
   await typedIn.fill('');
