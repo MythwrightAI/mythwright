@@ -94,15 +94,17 @@ struct Asked {
     top: usize,
     emit: bool,
     last: bool,
+    levels: bool,
 }
 
 fn asked(args: &[String]) -> Result<Asked, String> {
-    let mut asked = Asked { top: DEFAULT_TOP, emit: false, last: false };
+    let mut asked = Asked { top: DEFAULT_TOP, emit: false, last: false, levels: false };
     let mut at = 0;
     while at < args.len() {
         match args[at].as_str() {
             "--emit" => asked.emit = true,
             "--last" => asked.last = true,
+            "--levels" => asked.levels = true,
             "--rebuild-top" => {
                 at += 1;
                 asked.top = args.get(at).and_then(|n| n.parse().ok()).ok_or(
@@ -110,19 +112,24 @@ fn asked(args: &[String]) -> Result<Asked, String> {
                 )?;
             }
             other => {
-                return Err(format!("`crate-costs` takes --rebuild-top N, --emit and --last, not `{other}`"));
+                return Err(format!(
+                    "`crate-costs` takes --rebuild-top N, --emit, --last and --levels, not `{other}`"
+                ));
             }
         }
         at += 1;
     }
-    if asked.last && !asked.emit {
-        return Err("--last says the last run kept again to a factory: give it with --emit".into());
+    if asked.levels && (asked.last || asked.emit) {
+        return Err("--levels only fills the history's levels where a row has none: give it alone".into());
     }
     Ok(asked)
 }
 
 pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     let asked = asked(args)?;
+    if asked.levels {
+        return fill_levels(repo);
+    }
     if asked.last {
         let rows = costs::history(&repo.read(HISTORY).unwrap_or_default());
         let run = costs::last_run(&rows);
@@ -130,7 +137,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
             return Err(format!("{HISTORY} has no run to say; `cargo xtask crate-costs` measures one"));
         }
         show(run);
-        return emit(repo, run);
+        return if asked.emit { emit(repo, run) } else { Ok(()) };
     }
     let rows = measure(repo, asked.top)?;
     let kept: String = repo
@@ -142,8 +149,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
         .map(|line| format!("{line}\n"))
         .collect();
     let new: String = rows.iter().map(|row| format!("{}\n", row.csv())).collect();
-    std::fs::write(repo.root.join(HISTORY), format!("{}\n{kept}{new}", costs::COLUMNS))
-        .map_err(|err| format!("could not write {HISTORY}: {err}"))?;
+    write_history(repo, &format!("{kept}{new}"))?;
     show(&rows);
     println!("\n{} rows were added to {HISTORY}.", rows.len());
     if asked.emit {
@@ -151,6 +157,87 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     }
     let (problems, _) = held(repo);
     if problems.is_empty() { Ok(()) } else { Err(problems.join("\n")) }
+}
+
+/// Writes the history: its columns, then `lines`, each with an empty cell
+/// for each column added since it was written, so that every line has a
+/// cell for each column.
+fn write_history(repo: &Repo, lines: &str) -> Result<(), String> {
+    let columns = costs::COLUMNS.split(',').count();
+    let padded: String = lines
+        .lines()
+        .map(|line| format!("{line}{}\n", ",".repeat(columns.saturating_sub(line.split(',').count()))))
+        .collect();
+    std::fs::write(repo.root.join(HISTORY), format!("{}\n{padded}", costs::COLUMNS))
+        .map_err(|err| format!("could not write {HISTORY}: {err}"))
+}
+
+/// Gives the history's rows that have no levels theirs, counted from the
+/// crates as they were at the commit each row names (checked out apart,
+/// for `cargo metadata`, and taken away after), measuring nothing. A
+/// commit with `+` is counted as committed: what the tree had besides is
+/// not known.
+fn fill_levels(repo: &Repo) -> Result<(), String> {
+    let text = repo.read(HISTORY).unwrap_or_default();
+    let unread =
+        text.lines().skip(1).filter(|line| !line.trim().is_empty() && Row::read(line).is_none()).count();
+    if unread > 0 {
+        return Err(format!("{HISTORY} has {unread} lines that do not read as rows; nothing was written"));
+    }
+    let mut rows = costs::history(&text);
+    let mut commits: Vec<String> = rows
+        .iter()
+        .filter(|row| row.levels_above.is_none())
+        .map(|row| row.commit.trim_end_matches('+').to_string())
+        .collect();
+    commits.dedup();
+    let mut at_commit: BTreeMap<String, BTreeMap<String, costs::Levels>> = BTreeMap::new();
+    for commit in commits {
+        if at_commit.contains_key(&commit) {
+            continue;
+        }
+        let place = repo.root.join(SCRATCH).join(format!("levels-{commit}"));
+        let place_text = place.to_string_lossy().into_owned();
+        let _ = output(repo, "git", &["worktree", "remove", "--force", &place_text], &[]);
+        if let Err(err) =
+            output(repo, "git", &["worktree", "add", "--detach", "--quiet", &place_text, &commit], &[])
+        {
+            println!(
+                "{commit}: not counted, it could not be checked out ({})",
+                err.lines().last().unwrap_or("")
+            );
+            continue;
+        }
+        let read = Command::new("cargo")
+            .args(["metadata", "--offline", "--no-deps", "--format-version", "1"])
+            .current_dir(&place)
+            .stdin(Stdio::null())
+            .output();
+        let _ = output(repo, "git", &["worktree", "remove", "--force", &place_text], &[]);
+        let members = match read {
+            Ok(done) if done.status.success() => costs::members(&String::from_utf8_lossy(&done.stdout))?,
+            Ok(done) => {
+                println!(
+                    "{commit}: not counted, cargo metadata failed: {}",
+                    String::from_utf8_lossy(&done.stderr).trim()
+                );
+                continue;
+            }
+            Err(err) => return Err(format!("could not run cargo: {err}")),
+        };
+        at_commit.insert(commit, costs::levels(&members));
+    }
+    let mut given = 0;
+    for row in rows.iter_mut().filter(|row| row.levels_above.is_none()) {
+        let commit = row.commit.trim_end_matches('+');
+        if let Some(levels) = at_commit.get(commit).and_then(|all| all.get(&row.krate)) {
+            (row.levels_above, row.levels_below) = (Some(levels.above), Some(levels.below));
+            given += 1;
+        }
+    }
+    write_history(repo, &rows.iter().map(|row| format!("{}\n", row.csv())).collect::<String>())?;
+    println!("{given} rows of {HISTORY} were given their levels");
+    Ok(())
 }
 
 /// What the run measures, as rows, a crate each.
@@ -177,6 +264,7 @@ fn measure(repo: &Repo, top: usize) -> Result<Vec<Row>, String> {
         &[],
     )?)?;
     let dependents = costs::dependents(&members);
+    let levels = costs::levels(&members);
     let mut factory = costs::built_on(&members, PROGRAM.0);
     factory.insert(PROGRAM.0.to_string());
     let tests_by_crate = repo
@@ -196,6 +284,8 @@ fn measure(repo: &Repo, top: usize) -> Result<Vec<Row>, String> {
             row.ceiling = MAX_CRATE_LINES;
             row.krate = member.name.clone();
             row.dependents = dependents.get(&member.name).copied().unwrap_or(0);
+            let levels = levels.get(&member.name).copied().unwrap_or_default();
+            (row.levels_above, row.levels_below) = (Some(levels.above), Some(levels.below));
             row.in_factory = factory.contains(&member.name);
             row.rebuild_top = top;
             row.tests_ms = costs::tests_ms(&tests_by_crate, &member.name);
@@ -448,13 +538,15 @@ fn show(rows: &[Row]) {
         if first.quiet { "quiet" } else { "busy" }
     );
     println!(
-        "{:<12} {:>7} {:>7} {:>5} {:>8} {:>5} {:>8} {:>4} {:>8} {:>9} {:>9} {:>9} {:>9}",
+        "{:<12} {:>7} {:>7} {:>5} {:>8} {:>5} {:>5} {:>5} {:>8} {:>4} {:>8} {:>9} {:>9} {:>9} {:>9}",
         "crate",
         "lines",
         "tests",
         "files",
         "largest",
         "deps",
+        "above",
+        "below",
         "clean",
         "path",
         "peak",
@@ -466,15 +558,18 @@ fn show(rows: &[Row]) {
     let seconds =
         |millis: Option<u64>| millis.map_or("-".to_string(), |ms| format!("{:.1} s", ms as f64 / 1000.0));
     let mb = |most: Option<u64>| most.map_or("-".to_string(), |mb| format!("{mb} MB"));
+    let level = |levels: Option<usize>| levels.map_or("-".to_string(), |n| n.to_string());
     for row in rows {
         println!(
-            "{:<12} {:>7} {:>7} {:>5} {:>8} {:>5} {:>8} {:>4} {:>8} {:>9} {:>9} {:>9} {:>9}",
+            "{:<12} {:>7} {:>7} {:>5} {:>8} {:>5} {:>5} {:>5} {:>8} {:>4} {:>8} {:>9} {:>9} {:>9} {:>9}",
             row.krate,
             row.src_lines,
             row.test_lines,
             row.files,
             row.largest_lines,
             row.dependents,
+            level(row.levels_above),
+            level(row.levels_below),
             seconds(row.clean_ms),
             if row.longest_path { "yes" } else { "" },
             mb(row.peak_mb),
@@ -485,7 +580,7 @@ fn show(rows: &[Row]) {
         );
     }
     println!(
-        "\nrebuild: the program built again after a change to the crate, for the {} largest it is built from; peak: the compiler's most memory for the crate (not the linker); tests ran: from the last line of {BUILD_HISTORY}, empty under a second",
+        "\nabove, below: the longest chain of crates built on it, and under it; rebuild: the program built again after a change to the crate, for the {} largest it is built from; peak: the compiler's most memory for the crate (not the linker); tests ran: from the last line of {BUILD_HISTORY}, empty under a second",
         first.rebuild_top
     );
 }

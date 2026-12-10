@@ -26,7 +26,7 @@ pub const HISTORY: &str = "docs/crate-history.csv";
 pub const QUIET_LOAD_PER_CPU: f64 = 0.125;
 
 /// The columns of the history, in order.
-pub const COLUMNS: &str = "date,at,commit,ceiling,crate,src_lines,test_lines,files,largest_file,largest_lines,dependents,in_factory,clean_ms,longest_path,peak_mb,rebuild_ms,rebuild_top,test_build_ms,test_peak_mb,tests_ms,jobs,cpus,load,quiet";
+pub const COLUMNS: &str = "date,at,commit,ceiling,crate,src_lines,test_lines,files,largest_file,largest_lines,dependents,in_factory,clean_ms,longest_path,peak_mb,rebuild_ms,rebuild_top,test_build_ms,test_peak_mb,tests_ms,jobs,cpus,load,quiet,levels_above,levels_below";
 
 /// One unit of a build, as cargo's timings report says it.
 #[derive(Clone, Debug, PartialEq)]
@@ -197,6 +197,69 @@ pub fn built_on(members: &[Member], name: &str) -> BTreeSet<String> {
     }
     found.remove(name);
     found
+}
+
+/// How many levels of the workspace are built on each crate and under it:
+/// the longest chain of crates, each built on the one before, from it up
+/// to a crate nothing is built on (`above`), and from it down to one built
+/// on no crate of the workspace (`below`), counted in crates, not counting
+/// itself. A change to a crate is checked again a level at a time up its
+/// chain above, whatever the processors: what `dependents` cannot say, as
+/// forty crates side by side cost one level and forty in a line forty.
+pub fn levels(members: &[Member]) -> BTreeMap<String, Levels> {
+    let uses: BTreeMap<&str, Vec<&str>> = members
+        .iter()
+        .map(|member| (member.name.as_str(), member.uses.iter().map(String::as_str).collect()))
+        .collect();
+    let mut used_by: BTreeMap<&str, Vec<&str>> = uses.keys().map(|name| (*name, Vec::new())).collect();
+    for (name, under) in &uses {
+        for one in under {
+            used_by.entry(one).or_default().push(name);
+        }
+    }
+    let (mut above, mut below) = (BTreeMap::new(), BTreeMap::new());
+    members
+        .iter()
+        .map(|member| {
+            let name = member.name.as_str();
+            let levels = Levels {
+                above: longest(name, &used_by, &mut above, &mut BTreeSet::new()),
+                below: longest(name, &uses, &mut below, &mut BTreeSet::new()),
+            };
+            (member.name.clone(), levels)
+        })
+        .collect()
+}
+
+/// A crate's levels above and below it, as `levels` counts them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Levels {
+    pub above: usize,
+    pub below: usize,
+}
+
+/// The longest chain from `name` along `next`, in steps, each crate's kept
+/// in `known`. Cargo allows no cycle; were one there, the crate met again
+/// on the way ends that chain rather than going round for ever.
+fn longest<'a>(
+    name: &'a str,
+    next: &BTreeMap<&'a str, Vec<&'a str>>,
+    known: &mut BTreeMap<&'a str, usize>,
+    on_the_way: &mut BTreeSet<&'a str>,
+) -> usize {
+    if let Some(&steps) = known.get(name) {
+        return steps;
+    }
+    if !on_the_way.insert(name) {
+        return 0;
+    }
+    let mut most = 0;
+    for &one in next.get(name).map(Vec::as_slice).unwrap_or_default() {
+        most = most.max(longest(one, next, known, on_the_way) + 1);
+    }
+    on_the_way.remove(name);
+    known.insert(name, most);
+    most
 }
 
 /// What a compiler's run is of its package, as the wrapper writes it down.
@@ -391,6 +454,11 @@ pub struct Row {
     /// The load average as the run began; nothing where the system does not say.
     pub load: Option<f64>,
     pub quiet: bool,
+    /// The longest chain of crates built on it, up to one nothing is built
+    /// on (`levels`); nothing in a row written before it was counted.
+    pub levels_above: Option<usize>,
+    /// The longest chain of crates under it, down to one built on none.
+    pub levels_below: Option<usize>,
 }
 
 fn cell<T: ToString>(value: Option<T>) -> String {
@@ -429,6 +497,8 @@ impl Row {
             self.cpus.to_string(),
             self.load.map_or(String::new(), |load| format!("{load:.2}")),
             yes(self.quiet).to_string(),
+            cell(self.levels_above),
+            cell(self.levels_below),
         ]
         .join(",")
     }
@@ -464,6 +534,8 @@ impl Row {
             cpus: number(21)?,
             load: at(22).parse().ok(),
             quiet: at(23) == "yes",
+            levels_above: number(24),
+            levels_below: number(25),
         })
     }
 
@@ -500,6 +572,8 @@ impl Row {
             ("test_build_ms", self.test_build_ms),
             ("test_peak_mb", self.test_peak_mb),
             ("tests_ms", self.tests_ms),
+            ("levels_above", self.levels_above.map(|n| n as u64)),
+            ("levels_below", self.levels_below.map(|n| n as u64)),
         ];
         fields.extend(optional.into_iter().filter_map(|(key, value)| Some((key, value?.to_string()))));
         if let Some(load) = self.load {

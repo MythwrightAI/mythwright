@@ -1,6 +1,7 @@
 # A row for each crate each time `cargo xtask crate-costs --emit` measures it (`crate.measured`): its lines
 # against the ceiling in force, how many crates rebuild when it changes, what it takes of a build from nothing,
-# the program built again after a change to it, and the compiler's peak memory. Said again (`--emit --last`),
+# the levels of crates above and below it, the program built again after a change to it, and the compiler's peak
+# memory. Said again (`--emit --last`),
 # the same row is changed: a row is known by its run and its crate (`measure`).
 name = "Crate costs"
 fills = "crate-costs"
@@ -30,6 +31,13 @@ chart = { kind = "lines", x = "at", y = ["src_lines", "ceiling"], colour = "crat
 name = "Rebuild after a change"
 layout = "chart"
 chart = { kind = "lines", x = "at", y = ["rebuild_seconds"], colour = "crate" }
+
+# A change to a crate is checked again a level at a time up the chain above it, so a crate's rebuild is read against
+# its levels above: a point a crate a run, the crates of one level side by side.
+[[views]]
+name = "Rebuild by levels above"
+layout = "chart"
+chart = { kind = "scatter", x = "levels_above", y = ["rebuild_seconds"], colour = "crate" }
 
 [[views]]
 name = "Compiler's peak memory"
@@ -104,6 +112,18 @@ from = "dependents"
 to = "dependents"
 kind = "number"
 description = "How many crates of the workspace are built on it, near or far: what rebuilds when it changes."
+
+[[fields]]
+from = "levels_above"
+to = "levels_above"
+kind = "number"
+description = "The longest chain of crates built on it, each on the one before, up to a crate nothing is built on: the levels checked again in order after a change to it. Empty in a row written before it was counted."
+
+[[fields]]
+from = "levels_below"
+to = "levels_below"
+kind = "number"
+description = "The longest chain of crates under it, down to one built on no crate of the workspace."
 
 [[fields]]
 from = "in_factory"

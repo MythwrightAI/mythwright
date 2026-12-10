@@ -7,8 +7,8 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use xtask::costs::{
-    self, Kind, Peak, Row, built_on, dependents, high_water_kb, last_run, load_average, longest_path,
-    members, moment, most_mb, peaks, quiet, tests_ms, units, worst,
+    self, Kind, Levels, Member, Peak, Row, built_on, dependents, high_water_kb, last_run, levels,
+    load_average, longest_path, members, moment, most_mb, peaks, quiet, tests_ms, units, worst,
 };
 
 const XTASK: &str = env!("CARGO_BIN_EXE_xtask");
@@ -94,6 +94,53 @@ fn a_crate_s_dependents_are_every_crate_built_on_it_near_or_far_and_not_those_on
     assert_eq!((counted["kernel"], counted["runner"], counted["cli"], counted["probe"]), (3, 1, 0, 0));
     let under: Vec<String> = built_on(&found, "cli").into_iter().collect();
     assert_eq!(under, vec!["kernel", "runner"]);
+}
+
+/// A crate built on `uses`, as `members` reads one.
+fn member(name: &str, uses: &[&str]) -> Member {
+    Member {
+        name: name.into(),
+        version: "0.5.0".into(),
+        dir: format!("crates/{name}"),
+        uses: uses.iter().map(|one| one.to_string()).collect(),
+    }
+}
+
+#[test]
+fn a_crate_s_levels_are_the_longest_chains_of_crates_above_and_below_it_not_how_many_there_are() {
+    // A diamond: left and right are both built on base, and top on both. Above top, a chain: app on top, cli on
+    // app. Beside them all, lone, on no crate and with none on it; and stray, built on base with nothing on it.
+    let crates = [
+        member("base", &[]),
+        member("left", &["base"]),
+        member("right", &["base"]),
+        member("top", &["left", "right"]),
+        member("app", &["top"]),
+        member("cli", &["app", "base"]),
+        member("stray", &["base"]),
+        member("lone", &[]),
+    ];
+    let counted = levels(&crates);
+    let of = |name: &str| counted[name];
+    assert_eq!(
+        of("base"),
+        Levels { above: 4, below: 0 },
+        "the two sides of the diamond are one level, not two"
+    );
+    assert_eq!(of("left"), Levels { above: 3, below: 1 });
+    assert_eq!(of("top"), Levels { above: 2, below: 2 });
+    assert_eq!(
+        of("cli"),
+        Levels { above: 0, below: 4 },
+        "a crate it is built on straight and far is counted by its longest way"
+    );
+    assert_eq!(of("stray"), Levels { above: 0, below: 1 }, "a crate nothing is built on has nothing above");
+    assert_eq!(of("lone"), Levels::default());
+    assert_eq!(dependents(&crates)["base"], 6, "base has six crates above it in four levels");
+
+    // Cargo allows no cycle; were one there, it ends where it meets itself and never goes round.
+    let odd = levels(&[member("one", &["two"]), member("two", &["one"])]);
+    assert!(odd["one"].above <= 2 && odd["two"].below <= 2, "a cycle ends where it meets itself: {odd:?}");
 }
 
 #[test]
@@ -189,6 +236,8 @@ fn row(krate: &str, at: &str, src: usize, rebuild: Option<u64>, peak: Option<u64
         cpus: 32,
         load: Some(13.5),
         quiet: false,
+        levels_above: Some(7),
+        levels_below: Some(3),
     }
 }
 
@@ -197,7 +246,7 @@ fn a_row_reads_back_as_written_and_what_was_not_measured_stays_empty_and_is_neve
     let one = row("runner", "2026-12-10T19:42:47+00:00", 20_000, None, Some(1800), true);
     let line = one.csv();
     assert_eq!(line.split(',').count(), costs::COLUMNS.split(',').count());
-    assert!(line.contains(",1800,,12,,,52798,8,32,13.50,no"), "{line}");
+    assert!(line.contains(",1800,,12,,,52798,8,32,13.50,no,7,3"), "{line}");
     assert_eq!(Row::read(&line), Some(one.clone()));
     assert_eq!(Row::read("2026-12-10,x,y,not a number"), None);
 
@@ -207,8 +256,22 @@ fn a_row_reads_back_as_written_and_what_was_not_measured_stays_empty_and_is_neve
     assert_eq!(said.get("quiet").text(), Some("no"));
     assert_eq!(said.get("rebuild_ms"), &xtask::json::Json::Null, "a figure not measured is not said");
     assert_eq!(said.get("peak_mb").number(), Some(1800.0));
-    let unsaid = Row { load: None, ..one };
-    assert!(unsaid.csv().ends_with(",32,,no"));
+    assert_eq!(
+        (said.get("levels_above").number(), said.get("levels_below").number()),
+        (Some(7.0), Some(3.0))
+    );
+    let unsaid = Row { load: None, levels_above: None, levels_below: None, ..one.clone() };
+    assert!(unsaid.csv().ends_with(",32,,no,,"));
+    assert_eq!(
+        xtask::json::Json::read(&unsaid.json()).unwrap().get("levels_above"),
+        &xtask::json::Json::Null
+    );
+    // A line written before the levels were counted reads, with no levels.
+    let older: Vec<&str> = line.split(',').take(24).collect();
+    assert_eq!(
+        Row::read(&older.join(",")),
+        Some(Row { levels_above: None, levels_below: None, ..one.clone() })
+    );
     assert_eq!(xtask::json::Json::read(&unsaid.json()).unwrap().get("load"), &xtask::json::Json::Null);
 
     assert_eq!(tests_ms("api:389991 runner:52798 others:2645", "runner"), Some(52_798));
@@ -341,4 +404,71 @@ fn the_budget_gate_holds_the_last_run_of_crates_to_its_figures_and_to_the_ceilin
     // Named in the budget and never measured: said so.
     let root = tree("crates-none", &[]);
     assert!(budget(&root).contains("no crate has been measured yet; run `cargo xtask crate-costs`"));
+}
+
+#[test]
+fn rows_written_before_the_levels_are_given_those_of_the_commit_each_names_and_nothing_is_measured() {
+    let root = tree("crates-levels", &[]);
+    let put = |path: &str, text: &str| {
+        fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+        fs::write(root.join(path), text).unwrap();
+    };
+    let package = |name: &str, uses: &str| {
+        format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.5.0\"\nedition = \"2024\"\n\n[dependencies]\n{uses}"
+        )
+    };
+    put("Cargo.toml", "[workspace]\nmembers = [\"crates/*\"]\nresolver = \"3\"\n");
+    put("crates/low/Cargo.toml", &package("low", ""));
+    put("crates/high/Cargo.toml", &package("high", "low = { path = \"../low\" }\n"));
+    put("crates/high/src/lib.rs", "pub use low::low;\n");
+    git(&root, &["add", "."]);
+    git(&root, &["commit", "--quiet", "-m", "two crates"]);
+    let head =
+        Command::new("git").args(["rev-parse", "--short", "HEAD"]).current_dir(&root).output().unwrap();
+    let head = String::from_utf8_lossy(&head.stdout).trim().to_string();
+
+    // As the history was before the levels: a line of 24 cells, at the commit with a change besides (`+`); a row
+    // of a commit this repository never had; and one already counted, which is left as it is.
+    let at = "2026-12-10T19:42:47+00:00";
+    let unlevelled = |krate: &str, commit: &str| {
+        let one = Row { commit: commit.into(), ..row(krate, at, 1, None, None, true) };
+        one.csv().split(',').take(24).collect::<Vec<_>>().join(",")
+    };
+    let counted =
+        Row { levels_above: Some(9), levels_below: Some(9), ..row("high", at, 1, None, None, true) };
+    let lines = [
+        unlevelled("low", &format!("{head}+")),
+        unlevelled("high", &format!("{head}+")),
+        unlevelled("low", "0000000"),
+        counted.csv(),
+    ];
+    put(costs::HISTORY, &format!("{}\n{}\n", costs::COLUMNS, lines.join("\n")));
+
+    let done = Command::new(XTASK).args(["crate-costs", "--levels"]).current_dir(&root).output().unwrap();
+    let said = format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr));
+    assert!(done.status.success(), "{said}");
+    assert!(said.contains("2 rows of docs/crate-history.csv were given their levels"), "{said}");
+    assert!(said.contains("0000000: not counted"), "{said}");
+    let text = fs::read_to_string(root.join(costs::HISTORY)).unwrap();
+    let columns = costs::COLUMNS.split(',').count();
+    assert!(
+        text.lines().all(|line| line.split(',').count() == columns),
+        "every line has every cell:\n{text}"
+    );
+    let rows = costs::history(&text);
+    let levels: Vec<(Option<usize>, Option<usize>)> =
+        rows.iter().map(|row| (row.levels_above, row.levels_below)).collect();
+    assert_eq!(levels, vec![(Some(1), Some(0)), (Some(0), Some(1)), (None, None), (Some(9), Some(9))]);
+    assert!(!root.join("target/crate-costs").read_dir().is_ok_and(|mut in_it| in_it.next().is_some()));
+    let worktrees = Command::new("git").args(["worktree", "list"]).current_dir(&root).output().unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&worktrees.stdout).lines().count(),
+        1,
+        "the commit checked out is taken away"
+    );
+
+    let done =
+        Command::new(XTASK).args(["crate-costs", "--levels", "--emit"]).current_dir(&root).output().unwrap();
+    assert!(String::from_utf8_lossy(&done.stderr).contains("give it alone"));
 }

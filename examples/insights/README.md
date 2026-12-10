@@ -9,7 +9,7 @@ happened outside the factory and one from what its board says of a card as it is
 | Deployments | `deployments.toml` | `release.installed` | **Deployments**: a row for each install of a release |
 | Merge trains | `merge-trains.toml` | `train.landed` | **Merge-trains**: a row for each release commit, changed as it is said again |
 | Card measures | `card-measures.toml` | `cards.measured` | **Card-measures**: a row for each card as it is done: what its turns cost and took, its rounds, how often it was sent back and how often that was a verdict, and its time from added to done. The board says it itself (`std/cards`): nothing outside the factory does |
-| Crate costs | `crate-costs.toml` | `crate.measured` | **Crate-costs**: a row for each crate each time `cargo xtask crate-costs --emit` measures it: its lines against the ceiling in force, its dependents, what it takes of a build from nothing, the program built again after a change to it, the compiler's peak memory |
+| Crate costs | `crate-costs.toml` | `crate.measured` | **Crate-costs**: a row for each crate each time `cargo xtask crate-costs --emit` measures it: its lines against the ceiling in force, its dependents and the levels of crates above and below it, what it takes of a build from nothing, the program built again after a change to it, the compiler's peak memory |
 | Train installs | `train-installs.toml` | `release.installed` | **Merge-trains**: the train of the commit installed is marked so; it makes no rows (`makes = false`), and an install of a train not kept writes nothing |
 
 Nothing writes these rows but the pipelines. A build wrapper, a CI job, a
@@ -172,6 +172,7 @@ key that may say `crate.measured` and nothing else:
 mw key crate-costs --scope emit:crate.measured     # printed once: keep it in a file only you can read
 MW_TOKEN=$(cat ~/.config/crate-costs.key) cargo xtask crate-costs --emit
 MW_TOKEN=$(cat ~/.config/crate-costs.key) cargo xtask crate-costs --emit --last   # the last run said again
+cargo xtask crate-costs --last                                                     # the last run shown, said nowhere
 ```
 
 Each run writes its rows to `docs/crate-history.csv` first and says them

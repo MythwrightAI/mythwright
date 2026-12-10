@@ -253,6 +253,8 @@ cargo xtask crate-costs                    # a row per crate in docs/crate-histo
 cargo xtask crate-costs --rebuild-top 20   # the program built again for the 20 largest, not 12
 cargo xtask crate-costs --emit             # each row also said as crate.measured, for a factory's table
 cargo xtask crate-costs --emit --last      # the last run said again, measuring nothing
+cargo xtask crate-costs --last             # the last run shown again, said nowhere
+cargo xtask crate-costs --levels           # rows with no levels given those of the commit each names
 ```
 
 What a row says, and where it is read from:
@@ -262,6 +264,7 @@ What a row says, and where it is read from:
 | `src_lines`, `files`, `largest_file`, `largest_lines` | its source under `src/`, counted as the ceiling counts it | the files git lists, by the `size` gate's own rule |
 | `test_lines` | its Rust under `tests/` | the same |
 | `dependents` | how many crates of the workspace are built on it, near or far: what rebuilds when it changes (normal and build dependencies; not those only tests use) | `cargo metadata --offline --no-deps` |
+| `levels_above`, `levels_below` | the longest chain of crates built on it, each on the one before, up to a crate nothing is built on (for the program, the chain to `cli`), and the longest under it, down to one built on no crate of the workspace; 0 where there is none, empty in a row written before they were counted | the same (`xtask::costs::levels`) |
 | `in_factory` | whether the program (`factory`) is built from it | the same |
 | `clean_ms` | what its units took of a build from nothing, compiling it and running its build script | cargo's timings report of that build |
 | `longest_path` | whether that build waited on it: it is on the chain from the last unit to finish back through the unit each was last waiting for | the same (`unblocked_units`, `unblocked_rmeta_units`) |
@@ -325,6 +328,23 @@ and seven times its memory, and `deciding`, with the most lines, is off
 the path. A rebuild after a change is shortest for the crates few are
 built on (`api` 5.9 s with 2, `cli` 2.7 s with none) whatever their
 lines. Those are the figures a raise is set beside.
+
+**Why the chain above a crate matters.** A change to a crate is checked
+again in every crate built on it, and cargo can check side by side only
+the crates of one level: a crate waits for each it is built on. So what a
+change costs is less how many crates are above it (`dependents`) than how
+many levels (`levels_above`), each paid in turn whatever the processors.
+On 2026-12-10, quiet, a change to `runs` cost the program 12 to 14.5 s,
+of which `runs` itself was 0.8 s: the rest was the crates above it
+checked again level by level, about 5.4 s through its 17 levels (45
+crates), then `api` 2.5 s and the program's link 3 s. A higher ceiling
+lets crates merge, which makes the chain shorter and each level heavier;
+the Rebuild by levels above chart of the example sets each crate's
+rebuild against its levels, so that a raise shows which of the two it
+did. The rows of 2026-12-10 were given their levels afterwards
+(`--levels`), counted from the crates at the commit each names; the
+first run's tree had a change besides (`65a2db7b4+`) and is counted as
+committed, what it had besides not being known.
 
 ## The rules
 

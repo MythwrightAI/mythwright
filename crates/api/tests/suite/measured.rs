@@ -125,7 +125,8 @@ async fn the_crate_costs_pipeline_keeps_what_a_crate_costs_as_a_row_of_its_kinds
         "at": "2026-12-10T19:42:47+00:00", "commit": "c280a4f5c", "ceiling": 25000, "crate": "runner",
         "src_lines": 20000, "test_lines": 9000, "files": 40, "largest_file": "src/lib.rs", "largest_lines": 990,
         "dependents": 31, "in_factory": "yes", "longest_path": "yes", "rebuild_top": 12, "jobs": "8", "cpus": 32,
-        "quiet": "no", "clean_ms": 41500, "rebuild_ms": 12300, "load": 13.5
+        "quiet": "no", "clean_ms": 41500, "rebuild_ms": 12300, "load": 13.5, "levels_above": 15,
+        "levels_below": 5
     });
     rig.send("/api/emit/crate.measured", said).await;
     let made = rig.event("record.created", |event| event.data["collection"] == "crate-costs").await;
@@ -136,5 +137,6 @@ async fn the_crate_costs_pipeline_keeps_what_a_crate_costs_as_a_row_of_its_kinds
         (&json!("runner"), &json!(20000), &json!(25000), &json!(12.3), &json!("no")),
         "{row}"
     );
+    assert_eq!((&kept["levels_above"], &kept["levels_below"]), (&json!(15), &json!(5)), "{row}");
     assert!(kept["peak_mb"].is_null(), "a figure not measured is left empty: {row}");
 }
