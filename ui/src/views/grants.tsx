@@ -194,15 +194,30 @@ function Give({ onGiven }: { onGiven: () => void }) {
   const [days, setDays] = useState('7');
   const [forever, setForever] = useState(false);
   const [why, setWhy] = useState('');
+  const [uses, setUses] = useState('');
+  // A card or a record, its field and a value, written as the command line takes it: `shop-12:status=done`.
+  const [ends, setEnds] = useState('');
   const give = async (event: Event) => {
     event.preventDefault();
-    const asked = { agent: agent.trim(), channel: channel.trim().replace(/^#/, ''), to: to.trim(), why: why.trim(), ...(forever ? { forever: true } : { days: Number(days) || 7 }) };
+    const [record = '', rest = ''] = ends.trim().split(/:(.*)/s);
+    const [field = '', value = ''] = rest.split(/=(.*)/s);
+    const asked = {
+      agent: agent.trim(),
+      channel: channel.trim().replace(/^#/, ''),
+      to: to.trim(),
+      why: why.trim(),
+      ...(forever ? { forever: true } : { days: Number(days) || 7 }),
+      ...(Number(uses) > 0 ? { uses: Number(uses) } : {}),
+      ...(ends.trim() ? { ends_when: { record, field, value } } : {}),
+    };
     const given = await attempt(() => call<Grant>('POST', '/grants', asked));
     if (!given) return;
     toast(`${given.agent} may now say things to @${given.naming} in #${given.channel_name} for you.`);
     setAgent('');
     setTo('');
     setWhy('');
+    setUses('');
+    setEnds('');
     onGiven();
   };
   return (
@@ -223,6 +238,12 @@ function Give({ onGiven }: { onGiven: () => void }) {
         <input type="checkbox" checked={forever} onChange={(event) => setForever(event.currentTarget.checked)} />
         No end
       </label>
+      <Field label="Uses">
+        <input name="uses" aria-label="Uses" type="number" min="1" value={uses} placeholder="any" onInput={(event) => setUses(event.currentTarget.value)} style="width:6em" />
+      </Field>
+      <Field label="Ends when">
+        <input name="ends" aria-label="Ends when" value={ends} placeholder="shop-12:status=done" onInput={(event) => setEnds(event.currentTarget.value)} />
+      </Field>
       <Field label="Why">
         <input name="why" aria-label="Why" value={why} onInput={(event) => setWhy(event.currentTarget.value)} placeholder="ask the council for me" />
       </Field>

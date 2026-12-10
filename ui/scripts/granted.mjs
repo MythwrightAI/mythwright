@@ -86,13 +86,31 @@ try {
   const first = rows.first();
   for (const said of ['helper', '@reviewer', '#general', 'Ada']) await first.getByText(said, { exact: true }).waitFor();
   await first.getByText(/^until /).waitFor();
+  // One that ends once a card is done is said so on its page; one asked to end at a field the card has not got is
+  // refused in the daemon's sentence, and nothing is given.
+  await cli('board', 'add', 'shop', 'Glaze the mugs');
+  await form.getByLabel('Agent').fill('helper');
+  await form.getByLabel('Says to').fill('@reviewer');
+  await form.getByLabel('Ends when').fill('shop-1:nothing=done');
+  await form.getByRole('button', { name: 'Give', exact: true }).click();
+  await page.locator('.toast', { hasText: 'has no field `nothing`' }).waitFor();
+  await form.getByLabel('Ends when').fill('shop-1:status=done');
+  await form.getByLabel('Uses').fill('3');
+  await form.getByRole('button', { name: 'Give', exact: true }).click();
+  await panel.getByText('0 of 3', { exact: true }).waitFor();
+  const ending = rows.filter({ hasText: '0 of 3' });
+  await ending.locator('.grant-open').click();
+  await panel.locator('.grant-page .grant-ends', { hasText: 'Ends once shop-1 holds done in status.' }).waitFor();
+  await panel.locator('.grant-page').getByRole('button', { name: 'Close', exact: true }).click();
+  await ending.getByRole('button', { name: 'Withdraw', exact: true }).click();
+  await ending.getByText('withdrawn', { exact: true }).waitFor();
   // Another with no end.
   await form.getByLabel('Agent').fill('helper');
   await form.getByLabel('Says to').fill('@reviewer');
   await form.getByText('No end').click();
   await form.getByRole('button', { name: 'Give', exact: true }).click();
   await panel.getByText('until withdrawn', { exact: true }).waitFor();
-  expect('two grants listed', (await rows.count()) === 2);
+  expect('three grants listed', (await rows.count()) === 3);
   await page.screenshot({ path: `${out}/granted-0-listed.png` });
   const crowded = await pageCrowded(page, '.grants-panel');
   expect(`nothing of the panel over anything else: ${crowded.join('; ')}`, crowded.length === 0);
@@ -100,7 +118,7 @@ try {
   // The agent says something under the first: in the channel it is Ada's, through the agent, never grouped with the
   // agent's own.
   const listed = JSON.parse((await cli('grant', 'list', '--json')).stdout).grants;
-  const dated = listed.find((one) => one.until !== null);
+  const dated = listed.find((one) => one.until !== null && one.withdrawn === null);
   const helper = (await readFile(join(data, 'slots', 'helper', 'token'), 'utf8')).trim();
   await cli('post', 'general', 'agent', 'note', '--token', helper);
   await cli('post', 'general', '@reviewer', 'could', 'you', 'look', 'at', 'the', 'mugs?', '--grant', dated.id, '--token', helper);
@@ -132,9 +150,10 @@ try {
   await rows.first().waitFor();
 
   // Withdrawn: says so, and offers Withdraw no more.
-  const lasting = rows.filter({ hasText: 'until withdrawn' });
+  const lastingId = await rows.filter({ hasText: 'until withdrawn' }).getAttribute('data-grant');
+  const lasting = panel.locator(`tr[data-grant="${lastingId}"]`);
   await lasting.getByRole('button', { name: 'Withdraw', exact: true }).click();
-  await panel.getByText('withdrawn', { exact: true }).waitFor();
+  await lasting.getByText('withdrawn', { exact: true }).waitFor();
   expect('one Withdraw left', (await panel.getByRole('button', { name: 'Withdraw', exact: true }).count()) === 1);
 
   // On a phone's width, with the side panel put away as a phone has it.
