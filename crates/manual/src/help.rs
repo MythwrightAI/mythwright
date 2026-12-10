@@ -136,7 +136,7 @@ A pipeline runs a folder of them with the step `requests.run`.
             body(guide("api"))
         ),
         "docs" | "version" => crate::help_more::docs(),
-        "page" | "pages" => crate::help_more::pages(),
+        "page" | "pages" => crate::help_pages::pages(),
         "blueprint" | "blueprints" => crate::help_more::behaviours(),
         "follow" | "unfollow" | "following" => crate::help_more::following(),
         "bots" | "bot" => crate::help_more::bots(),

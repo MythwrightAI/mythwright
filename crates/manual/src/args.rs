@@ -74,6 +74,8 @@ const TAKES_VALUE: &[&str] = &[
     "db",
     "listen",
     "note",
+    // What is said with an answer to a page's question (`page decide --comment`).
+    "comment",
     "attach",
     "out",
     "ui",

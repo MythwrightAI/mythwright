@@ -1,0 +1,232 @@
+{
+  "decides": [
+    {
+      "says": "a block under a paragraph is known by the paragraph's words",
+      "body": "Should a change restart running instances?\n\n```decide\nMake the change | Restarting is fine\n```\n",
+      "blocks": [
+        {
+          "id": "should-a-change-restart-running-instances",
+          "question": "Should a change restart running instances?",
+          "choices": [
+            "Make the change",
+            "Restarting is fine"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "two blocks of the same choices are told apart by their questions",
+      "body": "# To decide\n\n1. Ship it on Friday?\n\n```decide\nYes | No\n```\n\n2. Keep the old route?\n\n```decide\nYes | No\n```\n",
+      "blocks": [
+        {
+          "id": "ship-it-on-friday",
+          "question": "Ship it on Friday?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "keep-the-old-route",
+          "question": "Keep the old route?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "a name keeps the block whatever its question says, and the keys are read",
+      "body": "Which way?\n\n```decide\nname: restart\nLeft | Right | Neither\nasks: @scout, ada\nwho: anyone\n```\n",
+      "blocks": [
+        {
+          "id": "restart",
+          "question": "Which way?",
+          "choices": [
+            "Left",
+            "Right",
+            "Neither"
+          ],
+          "asks": [
+            "@scout",
+            "ada"
+          ],
+          "who": "anyone"
+        }
+      ]
+    },
+    {
+      "says": "a heading, a list item and a task are read without their marks",
+      "body": "## Use the **new** store?\n```decide\nYes | No\n```\n\n- [ ] Move the `kept` files?\n\n```decide\nYes | No\n```\n",
+      "blocks": [
+        {
+          "id": "use-the-new-store",
+          "question": "Use the new store?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "move-the-kept-files",
+          "question": "Move the kept files?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "a link's address and a footnote's marker are not words of the question",
+      "body": "Is [the rule](topic:@-topics-3) right[^1]?\n\n```decide\nYes | No\n```\n\n[^1]: Said in May.\n",
+      "blocks": [
+        {
+          "id": "is-the-rule-right",
+          "question": "Is the rule right?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "the same question twice gives the second its number, and a block with nothing above is decide",
+      "body": "```decide\nOne | Two\n```\n\nAgain?\n\n```decide\nYes | No\n```\n\nAgain?\n\n```decide\nYes | No\n```\n",
+      "blocks": [
+        {
+          "id": "decide",
+          "question": "",
+          "choices": [
+            "One",
+            "Two"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "again",
+          "question": "Again?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "again-2",
+          "question": "Again?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "a question of more than eight words is known by its first eight, and its lines are one",
+      "body": "Should every page of the wiki say who wrote it\nand when it was last read?\n\n```decide\nYes | No\n```\n",
+      "blocks": [
+        {
+          "id": "should-every-page-of-the-wiki-say-who",
+          "question": "Should every page of the wiki say who wrote it and when it was last read?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "choices one a line are choices, and too many or too few say so",
+      "body": "Pick?\n\n```decide\nRed\nGreen\n```\n\nToo few?\n\n```decide\nYes\n```\n\nToo many?\n\n```decide\nA | B | C | D | E\n```\n",
+      "blocks": [
+        {
+          "id": "pick",
+          "question": "Pick?",
+          "choices": [
+            "Red",
+            "Green"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "too-few",
+          "question": "Too few?",
+          "choices": [
+            "Yes"
+          ],
+          "asks": [],
+          "who": "people",
+          "wrong": true
+        },
+        {
+          "id": "too-many",
+          "question": "Too many?",
+          "choices": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "asks": [],
+          "who": "people",
+          "wrong": true
+        }
+      ]
+    },
+    {
+      "says": "a block of another language is no decide block, and one under it has no question",
+      "body": "Text.\n\n```python\nprint(1)\n```\n```decide\nYes | No\n```\n",
+      "blocks": [
+        {
+          "id": "decide",
+          "question": "",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "a rule across the page above a block leaves it no question",
+      "body": "Above.\n\n---\n\n```decide\nYes | No\n```\n",
+      "blocks": [
+        {
+          "id": "decide",
+          "question": "",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    }
+  ]
+}

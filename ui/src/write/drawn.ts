@@ -46,8 +46,12 @@ export interface Drawing {
    * for a block that is its text. `top`: whether it stands at the top of the document, in nothing else.
    */
   kindOf(node: Doc, top: boolean): string | null;
-  /** What a block of a kind is drawn from, where it is not its words (a bookmark's link, `write/bookmarked.ts`). */
-  textOf?(node: Doc, kind: string): string;
+  /**
+   * What a block of a kind is drawn from, where it is not its words (a bookmark's link, `write/bookmarked.ts`; a
+   * question's block with its question and id, which the document round it says, `decide.ts`), the block at `pos` of
+   * `doc`.
+   */
+  textOf?(node: Doc, kind: string, doc: Doc, pos: number): string;
   /**
    * Draws a block of that kind from its text into `host`, under that text where it is being written, with the document
    * it is in (`page`) for what it takes of the page round it; what takes it away.
@@ -205,7 +209,7 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
     if (!node.isTextblock) return true;
     const kind = drawing.kindOf(node, parent === state.doc);
     if (!kind) return false;
-    const text = drawing.textOf?.(node, kind) ?? node.textContent;
+    const text = drawing.textOf?.(node, kind, state.doc, pos) ?? node.textContent;
     const written = writing(state, was, pos, node);
     const called = calledOf(kind);
     if (written) {

@@ -105,8 +105,8 @@ export function turning(to: Kind, lines: number): { kind: Kind; lines: number[] 
 
 /** What a block may be turned into: every block the `/` menu offers that holds words. A divider holds none, and is turned into nothing. */
 export function turnable(kind: Kind | null): Block[] {
-  // A divider holds no words; a picture is put in, not turned into, and so is a box, with what it says begun.
-  return kind === 'divider' ? [] : BLOCKS.filter((block) => block.id !== 'divider' && block.id !== 'picture' && block.id !== 'bookmark' && !isBox(block.id));
+  // A divider holds no words; a picture is put in, not turned into, and so is a box or a question's choices, with what it says begun.
+  return kind === 'divider' ? [] : BLOCKS.filter((block) => block.id !== 'divider' && block.id !== 'picture' && block.id !== 'bookmark' && block.id !== 'decide' && !isBox(block.id));
 }
 
 /** One line of the menu a block's handle opens, before it is drawn. */

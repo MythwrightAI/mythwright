@@ -71,6 +71,8 @@ export function happened(line: Line): string {
       return 'told you';
     case 'given':
       return 'gave you a card';
+    case 'decided':
+      return 'answered a question';
     case 'notice':
       // A notice says who did what in its own words.
       return line.says ?? '';

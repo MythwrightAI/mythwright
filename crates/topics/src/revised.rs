@@ -258,10 +258,11 @@ impl studio::factory::Written for Revised {
             .then(|| kernel::topics::no_discussion(brand::CLI, text(&record.data, "title"), &record.id))
     }
 
-    /// Each page's revisions.
+    /// Each page's revisions, and the answers to its questions.
     fn forgotten(&self, writing: &mut Writing<'_>, ids: &[String]) -> rusqlite::Result<()> {
         for id in ids {
             writing.transaction().execute("DELETE FROM topic_revisions WHERE topic = ?1", [id])?;
+            writing.transaction().execute("DELETE FROM topic_decided WHERE topic = ?1", [id])?;
         }
         Ok(())
     }

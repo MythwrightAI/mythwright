@@ -17,6 +17,7 @@ import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
 import { CodeBox, RENDERERS } from '../views/codeblock.tsx';
+import { DECIDE, drawnText } from '../decide.ts';
 import { Diagram } from '../views/diagram.tsx';
 import { HeldApart } from '../views/heldapart.tsx';
 import { drawRun } from '../views/ranblock.tsx';
@@ -302,7 +303,8 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, on
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
     // A bookmark is drawn from its link, which its words alone do not say.
-    textOf: (node, kind) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : node.textContent),
+    // A question's block is drawn from its words read in the page round it: its question and its id (`decide.ts`).
+    textOf: (node, kind, doc, pos) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : kind === DECIDE ? drawnText(doc, pos, node.textContent) : node.textContent),
     draw: (host, kind, text, written, page) => {
       const mark = kind === 'bookmark' ? (JSON.parse(text) as Bookmark | null) : null;
       if (mark) return drawBookmark(host, mark, onPage);

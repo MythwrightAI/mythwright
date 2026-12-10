@@ -85,6 +85,8 @@ export function InboxRail({ icon }: { icon: ComponentChildren }) {
  */
 export function openLine(line: Line): void {
   if (line.read === null) void inbox.read(line.id).catch(() => undefined);
+  // A page's question answered opens the page, where the answer is drawn under it.
+  if (line.kind === 'decided') return openTab({ kind: 'topic', id: line.place });
   if (opensItsPage(line)) return openTab({ kind: 'inbox', id: line.id });
   const record = opensRecord(line);
   if (record) return showComment(record);

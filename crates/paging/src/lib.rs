@@ -1,5 +1,5 @@
 //! The routes of pages (`topics`, the code's word for them) and of what is around them: a page made, read, saved,
-//! written together, replied to, placed and followed (`topics`), its designs (`designed`), a project's outline of its
+//! written together, replied to, placed and followed (`topics`), its questions answered where they are written (`decided`), its designs (`designed`), a project's outline of its
 //! things (`outlined`), a row's page and where a page is put (`placed`), the workspaces that gather projects and
 //! channels (`workspaces`), and the page about the program (`about`); and what the factory fetches of the web for
 //! pages, once, behind its setting: a site's icon (`iconed`), a bookmark's page and picture (`bookmarked`), a link's
@@ -14,6 +14,7 @@
 pub mod about;
 pub mod articled;
 pub mod bookmarked;
+pub mod decided;
 pub mod designed;
 pub mod events;
 pub mod fetched;
@@ -83,6 +84,7 @@ pub fn routes() -> Router<App> {
         .merge(articled::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(decided::routes())
         .merge(placed::routes())
         .merge(about::routes())
         .merge(workspaces::routes())

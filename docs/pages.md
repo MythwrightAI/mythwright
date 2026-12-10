@@ -914,6 +914,55 @@ Reading a workspace of two thousand pages of a few kilobytes each,
 linked to one another, and a thousand cards (three thousand things and
 some four and a half thousand links) takes the daemon about 80 ms.
 
+## Questions answered on the page
+
+A page that asks something of its readers can have each question answered
+where it is written. Under the question, a block of code in the language
+`decide` holds its choices, two to four, split by `|`:
+
+````markdown
+1. Should a change to a blueprint restart what runs on it?
+
+```decide
+Make the change | Restarting is fine
+asks: @scout
+```
+````
+
+Anywhere the page is read as Markdown it is that text; on its page it is
+drawn as its choices, one row of buttons, under the question. Pressing one
+chooses it: it is marked, with who chose it and when beside it in small
+words. **Comment** opens a small box under it, and what is said there is
+listed under the choices with who said it and when. The answer can be
+changed; **History** lists every answer given, the first first. In the
+`/` menu, **Choices to decide** puts one in, `Yes | No` to be written over.
+
+Besides its choices a block may say, each on a line of its own:
+
+- `name: <id>` names it, in letters, digits, `-` and `_`. A block is known
+  by its name, or, where it has none, by its question (the words just
+  above it) written small: text written above or below it changes neither,
+  and a question whose words are changed is another question, unless the
+  block names itself.
+- `asks:` names whoever is told of each answer, beside whoever made the
+  page: `@name` for a person or an agent, with commas between.
+- `who:` says who answers it: `people` (where it says nothing), `agents`,
+  or `anyone`. An agent never answers a question for people.
+
+**What is answered is kept beside the page**, never in its words: an answer
+is no change of the page, makes no revision, and races nobody writing it.
+Whoever may say something on the page (`records:write`, and what its table
+takes) answers; whoever may read it reads the answers. Each answer is said
+(`topic.decided`) and tells whoever made the page and whoever the block
+`asks`, in their inbox, where they may read the page: one line a question,
+raised by each answer, saying who chose what (`Ada chose Yes on “Ship it
+on Friday?” in Plans`) and opening the page. Whoever answered is not told.
+
+From a terminal, `mw page show <page>` prints each block with its id, the
+choice made and who made it, and what was said on it; `mw page decide
+<page> <block> <choice> [--comment TEXT]` answers one, the choice by its
+words or its number (a comment alone, too).
+
 ## Who sees what
 
 A page of a wiki is the factory's own, not one project's. It is read by
@@ -967,6 +1016,8 @@ as:
 | `POST /api/pages/<page>/follow` | `follows`: `true` or `false`; `pages`, `often`, `at` as `POST /api/following` takes them. |
 | `GET /api/following`, `POST /api/following` | Everything you follow; follow one thing (`kind`, `thing`, `follows`, `pages`, `often`, `at`). |
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
+| `GET /api/pages/<page>/decided` | Each of its `decide` blocks in the order they stand: its `block` (its id), `question`, `choices`, `who`, `asks`, `wrong` (why it cannot be answered as written, or null), its `answer` (`choice`, `by`, `who`, `at`, or null) and its `history`, every answer the first first. |
+| `POST /api/pages/<page>/decide` | Answer a block: `block`, and `choice` (its words or its number), `comment`, or both. |
 | `GET /api/pages/<page>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
 | `GET /api/pages/<page>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
 | `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |
@@ -975,6 +1026,6 @@ as:
 What a blueprint hears of a page is `topic.revised`, `topic.answered`,
 `topic.closed`, `topic.opened`, `topic.standing`, `topic.untracked` (its
 status taken away), `topic.placed`, `topic.moved` (moved within its
-wiki), `topic.visual` and `topic.followed`, beside the `record.*` events of its row
+wiki), `topic.visual`, `topic.followed` and `topic.decided` (a question of it answered), beside the `record.*` events of its row
 (`mw events --kinds topic.answered` says what one carries). `mw help
 page` says all of this in short.
