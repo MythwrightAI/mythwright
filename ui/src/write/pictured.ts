@@ -1,7 +1,7 @@
 // Pictures in the block editor: drawn as the page draws them
 // (`views/pictured.tsx`), with a small bar on a picture chosen that sets
-// where it stands (Side, Across) and its caption; and a picture, an SVG or
-// a page that is pasted, dropped or chosen from the `/` menu, attached to
+// where it stands (Side, Across) and its caption; and a picture, an SVG,
+// a page, a video or a sound that is pasted, dropped or chosen from the `/` menu, attached to
 // what the document is of and put in the text on a line of its own. A
 // document of a library keeps what is put in it as files beside it
 // (`brought.ts`), and any file is taken: a picture drawn, anything else a
@@ -163,9 +163,12 @@ class PictureView implements NodeView {
     this.dom.classList.remove('chosen');
   }
 
-  // What is pressed or typed in its bar is the bar's, not the editor's.
+  // What is pressed or typed in its bar is the bar's, not the editor's; and a video's or a sound's player is its own,
+  // so that Play and the bar it is moved along by work (taken by the editor, a press there would choose it, and a drag
+  // along its bar would drag it). It is chosen by its caption, or by the keyboard.
   stopEvent(event: Event): boolean {
-    return event.target instanceof globalThis.Node && this.bar.contains(event.target);
+    if (!(event.target instanceof globalThis.Node)) return false;
+    return this.bar.contains(event.target) || (event.target instanceof Element && event.target.closest('video, audio') !== null);
   }
 
   ignoreMutation(): boolean {

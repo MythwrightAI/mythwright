@@ -5,8 +5,7 @@
 
 import { peekKind } from './peeked.ts';
 import type { PeekKind } from './peeked.ts';
-import { DRAWN_PICTURES } from './pictures.ts';
-import { shownAs } from './recordfiles.ts';
+import { DRAWN_PICTURES, played } from './pictures.ts';
 
 /** One file the viewer may show, as much of it as showing it needs. */
 export interface Viewed {
@@ -16,17 +15,19 @@ export interface Viewed {
   size: number;
 }
 
-/** How a file is shown in the viewer: drawn, played, or as a file is peeked at (a table, text, a PDF, or said not to be shown). */
-export type ViewedAs = 'video' | PeekKind;
+/** How a file is shown in the viewer: drawn, played (a video or a sound), or as a file is peeked at (a table, text, a PDF, or said not to be shown). */
+export type ViewedAs = 'video' | 'sound' | PeekKind;
 
 /**
- * How `one` is shown. A picture is drawn as one (an SVG too: drawn as a picture, nothing in it runs); a video
- * the browser plays is played; anything else is shown as a file attached to a message is peeked at.
+ * How `one` is shown. A picture is drawn as one (an SVG too: drawn as a picture, nothing in it runs); a video or a
+ * sound is played, by the kinds a channel and a page play (`played`); anything else is shown as a file attached to a
+ * message is peeked at.
  */
 export function viewedAs(one: { name: string; media: string }): ViewedAs {
   const type = one.media.split(';')[0]!.trim().toLowerCase();
   if (DRAWN_PICTURES.includes(type)) return 'picture';
-  if (shownAs(type) === 'video') return 'video';
+  const plays = played(type);
+  if (plays) return plays;
   return peekKind(one.name, one.media);
 }
 

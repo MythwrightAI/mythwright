@@ -122,6 +122,8 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
           <img key={one.id} class="carousel-picture" src={api.attachmentUrl(one.id)} alt={one.name} draggable={false} />
         ) : as === 'video' ? (
           <video key={one.id} class="carousel-video" src={api.attachmentUrl(one.id)} controls preload="metadata" />
+        ) : as === 'sound' ? (
+          <audio key={one.id} class="carousel-sound" src={api.attachmentUrl(one.id)} controls preload="metadata" />
         ) : (
           <div key={one.id} class="carousel-file">
             <PeekBody

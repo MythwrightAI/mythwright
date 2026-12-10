@@ -7,7 +7,9 @@
 //   the four or none (Not tracked); where it is (its project, or the
 //   workspace it is the own of); where it is in its wiki (the page it is
 //   under, or none), moved by Move to… as the Topics panel moves it; who
-//   made it and when; who follows it.
+//   made it and when; who follows it; and what is attached to it, the
+//   pictures, films and files its text names (`recordfiles.tsx`): pressed,
+//   each opens over the page, a film or a sound played there.
 // - **Page** (in Details now): how its page is drawn where a site of its project shows it
 //   (`topicpagetab.tsx`): its template, width, cover and colours.
 // - **Comments**, with how many replies it has: its talk (`topictalk.tsx`),
@@ -53,8 +55,10 @@ import { Details as FileDetails } from './doctools.tsx';
 import { DocProps } from './docprops.tsx';
 import { NamedLines } from './namedhere.tsx';
 import { propsOf } from '../docprops.ts';
+import { tabCalled } from '../recordfiles.ts';
 import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
+import { AttachedPanel, useAttached } from './recordfiles.tsx';
 import { PageGroup } from './topicpagetab.tsx';
 import { TitleLine } from './titleline.tsx';
 import { pageHref } from './topicarticle.tsx';
@@ -219,6 +223,17 @@ function nameOf(actor: string): string {
   return actor.startsWith('agent:') ? actor.slice('agent:'.length) : 'somebody no longer here';
 }
 
+/** What is attached to a page, as a card's Attachments tab lists it: each opened over the page, a film played there. */
+function PageAttached({ record, may }: { record: string; may: boolean }) {
+  const [list, read] = useAttached(record);
+  return (
+    <section class="details-group details-attachments" aria-label="Attachments">
+      <h3 class="details-group-head">{tabCalled(list?.length ?? null)}</h3>
+      <AttachedPanel record={record} list={list} may={may} read={read} />
+    </section>
+  );
+}
+
 /** What a topic is and where, and how it stands, chosen here. */
 function Details({ now }: { now: TopicLive }) {
   usePeople();
@@ -312,6 +327,8 @@ function Details({ now }: { now: TopicLive }) {
       </dl>
       {now.document && <FileDetails now={now.document} publicAbove={now.document.of !== null && propsOf(now.document.of.library.fields).some((one) => one.name === 'public')} />}
       </section>
+      {/* A library's document keeps what is put in it as files beside it, not as a record's attachments. */}
+      {!now.document && <PageAttached record={topic.id} may={mayChange} />}
       {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
     </div>
   );
