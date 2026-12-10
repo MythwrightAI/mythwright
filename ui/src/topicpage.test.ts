@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { firstLine, isTopicId, lineOf, mayAnswer, named, partsOf, statusChoices, statusOf, statusSaid, titleKey, titled, topicOfEvent, whereSaid, wholeOf } from './topicpage.ts';
+import { firstLine, isDocumentId, isTopicId, lineOf, mayAnswer, named, partsOf, statusChoices, statusOf, statusSaid, titleKey, titled, topicOfEvent, whereSaid, wholeOf } from './topicpage.ts';
 import type { Status, TopicLine } from './topicpage.ts';
 
 const handed = (id: string, data: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ id, number: Number(id.split('-').pop()), data, created: 10, updated: 20, ...more });
@@ -86,6 +86,14 @@ test('a topic is named by its id or by its title, and by nothing where two are c
   assert.equal(named(lines, 'PAYMENTS')?.id, '@-topics-1');
   assert.equal(named(lines, 'builds'), null);
   assert.equal(named(lines, 'nothing'), null);
+});
+
+test("a library's document is known by its id, which says its library and where it is, and nothing else is", () => {
+  assert.equal(isDocumentId('shop-docs:howto'), true);
+  assert.equal(isDocumentId('shop-docs:guides:install'), true);
+  assert.equal(isDocumentId('shop-docs'), false, 'the library itself');
+  assert.equal(isDocumentId('shop-board-3'), false);
+  assert.equal(isDocumentId('@-topics-12'), false);
 });
 
 test('an open topic, or one with no status, says nothing of it beside its title, and any other says it', () => {

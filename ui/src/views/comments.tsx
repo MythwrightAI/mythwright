@@ -25,7 +25,7 @@ import type { Comment } from '../journey.ts';
 import { attempt, draftOf, keepDraft } from '../store.ts';
 import { OfRecord } from './pathlink.tsx';
 import { Prose, useEvents } from '../ui.tsx';
-import { isTopicId } from '../topicpage.ts';
+import { isDocumentId, isTopicId } from '../topicpage.ts';
 import { ChangedMark, changedOf, ChangedWords, ChangeMenu } from './changing.tsx';
 import { TagBox } from './tagbox.tsx';
 import { classes, when } from '../util.ts';
@@ -122,7 +122,8 @@ function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { s
 export function AddComment({ record, asked, on, parent }: { record: string; asked?: number; on?: Anchor; parent?: number }) {
   const { saying, write, say } = useSaying(record, asked, on, parent);
   const box = useRef<HTMLTextAreaElement>(null);
-  const topic = isTopicId(record);
+  // A library's document is a page as a topic is: an agent named on its words is asked there (card 1244).
+  const topic = isTopicId(record) || isDocumentId(record);
   useEffect(() => {
     const area = box.current;
     if (!area) return;

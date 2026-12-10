@@ -141,6 +141,7 @@ mod designtopics;
 mod devices;
 mod differed;
 mod discussed;
+mod docasked;
 mod docsed;
 mod documented;
 mod documentpages;
