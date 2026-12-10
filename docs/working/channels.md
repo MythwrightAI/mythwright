@@ -364,7 +364,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   `mw reactions --mine <emoji>` (`GET /api/reactions`) lists what somebody marked with an emoji and has not taken
   back, messages and comments together.
 
-### The factory's own emoji (card 1253, decision 0029)
+### The factory's own emoji (card 1253, decision 0030)
 
 - Beside the built-in emoji the factory keeps its own, people's: a row each of `emoji` in the factory's own
   database (`crates/emojis`), its name (2 to 32 lower-case letters, digits, `-` and `_`, never a built-in's

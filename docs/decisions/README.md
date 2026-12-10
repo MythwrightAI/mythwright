@@ -95,4 +95,4 @@ index lists every entry with its status and date.
 | [0026](0026-an-agents-behaviour-is-blueprints-its-slot-activates.md) | An agent's behaviour is blueprints its slot activates; the daemon keeps only the hard rules | accepted | 2026-12-08 |
 | [0027](0027-everything-the-factory-starts-gets-only-what-it-was-granted.md) | Everything the factory starts gets only what it was granted, nothing of the daemon's own process | accepted | 2026-12-08 |
 | [0028](0028-a-reaction-is-kept-beside-what-it-is-on-and-heard-as-that-is.md) | A reaction is kept beside what it is on, and heard as that is | proposed | 2026-12-09 |
-| [0029](0029-the-factorys-own-emoji-are-rows-of-its-own-with-their-pictures.md) | The factory's own emoji are rows of its own, with their pictures, and are written by name | proposed | 2026-12-09 |
+| [0030](0030-the-factorys-own-emoji-are-rows-of-its-own-with-their-pictures.md) | The factory's own emoji are rows of its own, with their pictures, and are written by name | proposed | 2026-12-09 |

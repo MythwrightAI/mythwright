@@ -128,7 +128,7 @@ ceilings, one test binary per crate) are at the end.
   `runner` re-exports it (`runner::ProcessInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
-- **`emojis`**: the factory's own emoji (card 1253, decision 0029): a row each of
+- **`emojis`**: the factory's own emoji (card 1253, decision 0030): a row each of
   `emoji` in the factory's own database with its picture in it, what a picture is
   told by its bytes (`kind_of`), the built-in names none may take (`shipped`, read
   from `ui/src/emoji.ts`), adding, removing into the Trash and giving back, each one

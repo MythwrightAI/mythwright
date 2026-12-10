@@ -207,7 +207,7 @@ with more authority than whoever asked for it.
   keeps a table private and reads it as somebody else gives that key the
   scope. What reads a kept channel one is not in is `elevated:read`,
   held only while elevated (*Elevated access*).
-- `emoji:read` and `emoji:write` (card 1253, decision 0029): seeing the factory's own emoji and their pictures, and
+- `emoji:read` and `emoji:write` (card 1253, decision 0030): seeing the factory's own emoji and their pictures, and
   adding one and removing one's own; removing another's takes `admin` too. A member holds the area `emoji`; an
   agent, a key made with scopes said and a published site's reader hold neither until given them. Written by name
   (`:shipit:`) an emoji takes nothing, and reacting with one takes what reacting takes. A picture is served inert

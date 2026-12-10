@@ -1,4 +1,4 @@
-# 0029: The factory's own emoji are rows of its own, with their pictures, and are written by name
+# 0030: The factory's own emoji are rows of its own, with their pictures, and are written by name
 
 ## Status
 
