@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { attempt, toast } from '../store.ts';
+import { attempt, openTab, toast } from '../store.ts';
 import { Badge, Field, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { Cardable } from './cardable.tsx';
@@ -27,6 +27,17 @@ export interface Grant {
   withdrawn: number | null;
   ended: number | null;
   ended_why: string | null;
+  /** A card or a record, a field of it and the value that ends the grant once reached. */
+  ends_when?: { record: string; field: string; value: unknown } | null;
+}
+
+/** One use of a grant, or one refused under it, as `/api/grants/{id}` lists them. */
+export interface Use {
+  id: string;
+  at: number;
+  status: string;
+  message: string | null;
+  why: string | null;
 }
 
 /** How a grant stands, in a few words, and the badge it is drawn with. */
@@ -39,6 +50,8 @@ export function standing(grant: Grant): { says: string; status: string } {
 
 export function GrantsPanel() {
   const [grants, setGrants] = useState<Grant[]>([]);
+  // The grant whose page is open under the list: what it is, and each use with the message it made.
+  const [open, setOpen] = useState<string | null>(null);
   const reload = () => void call<{ grants: Grant[] }>('GET', '/grants').then((said) => setGrants(said.grants), () => {});
   useEffect(reload, []);
   useEvents(['grant.*'], reload, []);
@@ -80,7 +93,11 @@ export function GrantsPanel() {
                 const stands = standing(grant);
                 return (
                   <tr key={grant.id} data-grant={grant.id} title={grant.why || undefined}>
-                    <td>{grant.agent}</td>
+                    <td>
+                      <button class="link grant-open" aria-expanded={open === grant.id} onClick={() => setOpen(open === grant.id ? null : grant.id)}>
+                        {grant.agent}
+                      </button>
+                    </td>
                     <td>@{grant.naming}</td>
                     <td>#{grant.channel_name}</td>
                     <td>{grant.giver_name}</td>
@@ -103,7 +120,69 @@ export function GrantsPanel() {
           </table>
         </Cardable>
       )}
+      {open && <GrantPage id={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+/** A grant's page: what it lets its agent say, for whom, how it stands, and each use with the message it made. */
+function GrantPage({ id, onClose }: { id: string; onClose: () => void }) {
+  const [read, setRead] = useState<{ grant: Grant; uses: Use[] } | null>(null);
+  const reload = () => void call<{ grant: Grant; uses: Use[] }>('GET', `/grants/${encodeURIComponent(id)}`).then(setRead, () => {});
+  useEffect(reload, [id]);
+  useEvents(['grant.*'], reload, [id]);
+  if (!read) return null;
+  const { grant, uses } = read;
+  const stands = standing(grant);
+  return (
+    <section class="grant-page" data-grant-page={grant.id} style="padding:10px 14px">
+      <div class="panel-head" style="padding:0 0 8px">
+        <h3 class="grow">
+          {grant.agent} says things to @{grant.naming} in #{grant.channel_name}, for {grant.giver_name}
+        </h3>
+        <Badge status={stands.status}>{stands.says}</Badge>
+        <button class="small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {grant.why && <p class="muted grant-why">{grant.why}</p>}
+      {grant.ends_when && (
+        <p class="faint grant-ends">
+          Ends once {grant.ends_when.record} holds {String(grant.ends_when.value)} in {grant.ends_when.field}.
+        </p>
+      )}
+      <p class="faint">
+        {grant.uses === null ? `${grant.used} used` : `${grant.used} of ${grant.uses} used`} · given {ago(grant.given)}
+      </p>
+      {uses.length === 0 ? (
+        <p class="faint grant-unused">Nothing has been said under it yet.</p>
+      ) : (
+        <table class="grant-uses">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>What</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {uses.map((use) => (
+              <tr key={use.id} data-use={use.status}>
+                <td class="muted">{ago(use.at)}</td>
+                <td>{use.status === 'made' ? 'said' : use.status}{use.why ? `: ${use.why}` : ''}</td>
+                <td>
+                  {use.message && (
+                    <button class="small" onClick={() => openTab({ kind: 'channel', id: grant.channel }, { message: use.message ?? undefined })}>
+                      Open the message
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }
 

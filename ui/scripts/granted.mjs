@@ -1,7 +1,7 @@
 // Grants in the client (`views/grants.tsx`, decision 0029): Settings › Grants says there are none; a grant given
 // there to an agent of a channel, addressed to another member, is listed with how long it lasts; one given with no end
 // says so; a message the agent posts under it is drawn as Ada's, through the agent, apart from the agent's own, and
-// counted on the grant's line; one withdrawn says so and offers nothing more; and nothing of the panel is over
+// counted on the grant's line; the grant's page lists that use and opens its message; one withdrawn says so and offers nothing more; and nothing of the panel is over
 // anything else at a wide window and a phone's.
 //
 //   DAEMON=../target/debug/factory node scripts/granted.mjs [out-dir]
@@ -115,6 +115,21 @@ try {
   await settingsAt(page, 'grants');
   await rows.first().waitFor();
   await panel.locator(`tr[data-grant="${dated.id}"]`).getByText('1', { exact: true }).waitFor();
+
+  // The grant's page: what it lets the agent say, for whom, and each use with the message it made, opened from there.
+  await panel.locator(`tr[data-grant="${dated.id}"] .grant-open`).click();
+  const grantPage = panel.locator(`.grant-page[data-grant-page="${dated.id}"]`);
+  await grantPage.getByText('helper says things to @reviewer in #general, for Ada').waitFor();
+  await grantPage.getByText('ask the reviewer for me').waitFor();
+  await grantPage.locator('tr[data-use="made"]').waitFor();
+  await page.screenshot({ path: `${out}/granted-3-page.png` });
+  const onPage = await pageCrowded(page, '.grants-panel');
+  expect(`nothing of the grant's page over anything else: ${onPage.join('; ')}`, onPage.length === 0);
+  await grantPage.getByRole('button', { name: 'Open the message', exact: true }).click();
+  await page.locator('.message', { hasText: 'could you look at the mugs?' }).waitFor();
+  await page.goto(`${url}/system/grants`);
+  await settingsAt(page, 'grants');
+  await rows.first().waitFor();
 
   // Withdrawn: says so, and offers Withdraw no more.
   const lasting = rows.filter({ hasText: 'until withdrawn' });
