@@ -41,7 +41,7 @@ import { TurnsUnder } from './turnsunder.tsx';
 import { MessageActs, PinnedHead, PinnedMark } from './marked.tsx';
 import { Composer } from './composer.tsx';
 import { MessageReactions } from './reactions.tsx';
-import { isSendingMessage, readOfMessages, withMessagesComing } from '../messagesending.ts';
+import { isSendingMessage, keyOfSending, readOfMessages, withMessagesComing } from '../messagesending.ts';
 import { messagesOnWay } from '../onway.ts';
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
 const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
@@ -445,7 +445,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
     <div
       class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', picked.value === message.id && 'picked', sending && 'sending')}
       data-id={sending ? undefined : message.id}
-      data-sending={sending ? message.id.slice(message.id.indexOf(':') + 1) : undefined}
+      data-sending={sending ? keyOfSending(message) : undefined}
       aria-busy={sending || undefined}
       // The keyboard goes from message to message by the keys of a message (`messagekeys.ts`); Tab comes to the newest.
       tabIndex={props.stop ? 0 : -1}

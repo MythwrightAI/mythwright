@@ -22,6 +22,11 @@ export function isSendingMessage(message: Message): boolean {
   return message.id.startsWith(SENDING);
 }
 
+/** The key of one on its way, from the message it is drawn as. */
+export function keyOfSending(message: Message): string {
+  return message.id.slice(SENDING.length);
+}
+
 /** One on its way as a message is drawn: said by whoever sends it, now, with what goes with it. */
 export function asMessage(one: Sending<string, Carried>): Message {
   return {

@@ -4,7 +4,7 @@ import type { HistoryLine, Message } from './api.ts';
 import { asComments, isSending, readOfComments, withComing } from './commentsending.ts';
 import type { Carried } from './commentsending.ts';
 import type { Comment } from './journey.ts';
-import { asMessage, isSendingMessage, readOfMessages, withMessagesComing } from './messagesending.ts';
+import { asMessage, isSendingMessage, keyOfSending, readOfMessages, withMessagesComing } from './messagesending.ts';
 import type { Carried as MessageCarried } from './messagesending.ts';
 import type { Sending } from './sending.ts';
 import { threadsOf } from './threads.ts';
@@ -59,6 +59,7 @@ test('a message on its way is drawn after those read where it lands, said by who
     ],
   );
   assert.equal(channel[1]!.mark, 'plan');
+  assert.equal(keyOfSending(channel[1]!), '1');
   assert.deepEqual(
     withMessagesComing([], coming, 'msg_01').map((one) => one.body),
     ['Under it'],
