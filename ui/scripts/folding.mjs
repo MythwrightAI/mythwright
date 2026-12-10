@@ -287,7 +287,7 @@ try {
   // The API's areas are the headings of the guide to its routes, in its order: the guide is renamed on purpose (its
   // inbox's area says pages since topics became pages), and the panel is to follow it.
   const areas = (await readFile(join(repo, 'docs/api/routes.md'), 'utf8')).match(/^## .+$/gm).map((heading) => heading.slice(3)).join(' ');
-  const everything = `−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Processes Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests ${areas} − Members Ada conductor − Extensions − Trash Rows and cards Files Projects Channels Attachments Tables Runs deleted Taken off messages`;
+  const everything = `−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Processes Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests ${areas} − Members Ada conductor − Extensions − Trash Rows and cards Files Projects Channels Attachments Tables Runs deleted Taken off messages Custom emoji`;
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the board's cards and the files that were not read, got ${JSON.stringify(shut)}`, shut.length === 2);
