@@ -150,7 +150,9 @@ try {
   const sourceStep = await step('Source').innerText();
   expect(`its source step to say the event, the key, the script and the device, got "${sourceStep}"`, /Event build\.ran, said by the key ci, from gate\.sh on .+ · Last .+ · 1 today/.test(sourceStep));
   expect(`its reads, got "${await step('Reads').innerText()}"`, (await step('Reads').innerText()).includes('1 event · 0 values refused'));
-  expect(`its shapes, got "${await step('Shapes').innerText()}"`, /Contract v1 · 18 fields · shaped by insights-shaping/.test(await step('Shapes').innerText()));
+  // As many fields as the contract set has: the example grows (warmth, card 1095), and the drawer is to follow it.
+  const fields = (await readFile(join(repo, 'examples/insights/build-times.toml'), 'utf8')).match(/^\[\[fields\]\]$/gm).length;
+  expect(`its shapes, its ${fields} fields, got "${await step('Shapes').innerText()}"`, (await step('Shapes').innerText()).includes(`Contract v1 · ${fields} fields · shaped by insights-shaping`));
   expect('no Sync now for an event', (await about.getByRole('button', { name: 'Sync now' }).count()) === 0);
   await drawerAtRest(page).waitFor();
   await page.screenshot({ path: `${out}/fedby-1-drawer.png` });
