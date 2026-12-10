@@ -1448,8 +1448,11 @@ part of itself; that one is not run alone.
   `:thumbs_up:` closed with its colon is 👍 at once, the bar's picker offers the recent first, and what is sent
   reads as itself in `mw read`; a card's comment and a page's reply reacted to from their Add reaction, and a
   card's comment box takes `:rock`; at a phone's width a touch brings Add reaction up, its picker wholly in the
-  screen, the reactions inside it and nothing scrolling sideways. The headless browser here has no colour emoji
-  font: the pictures draw each emoji as a box.
+  screen, the reactions inside it and nothing scrolling sideways. In a channel of twelve agents the arrows go down
+  through who can be named after @ to the last and back up to the first, and through the shortcodes offered for
+  `:fa` (card 1278, `arrowsKeepInSight` in `offered.mjs`): after each key the one marked is wholly inside the list's
+  room, and where it was in sight already the list has not scrolled (before, it was marked out of sight under the
+  list's foot). The headless browser here has no colour emoji font: the pictures draw each emoji as a box.
 - `atfoot.mjs`: a channel and a thread kept at their foot as what is in them grows (card 1273): at 1280 and at
   390, Ada sends from the channel's composer and Nell puts eight reactions on it one at a time from a terminal;
   after each, drawn and two frames on, the newest message's box ends within the list's room (before the fix it

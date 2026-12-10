@@ -108,6 +108,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   what it is beside (`Floating` in `views/offered.tsx`, over `offeredAt` in
   `ui/src/mentions.ts`): the names a composer offers after `@`, its tools' menus, the names
   offered on a record. `offered.mjs` (run by `carried.mjs` and `toolscard.mjs`) checks it.
+- In such a list chosen from by the arrows of what it is offered for (`role="listbox"`), the one
+  marked is kept wholly in sight, the list scrolled by as little as that takes and only as it would
+  go past an edge (`inSight` in `views/offered.tsx`; only the list scrolls, never the page under
+  it), and where it was scrolled to is kept as it is placed again at every drawing, which let its
+  height go and put it back at its top (card 1278). `reactions.mjs` holds it.
 - Nothing appears or moves under the pointer when a drag begins. Where something can be dropped
   is there before the drag. A channel leaves its group by being dropped on the Channels panel's
   head (outlined while one is over it), or among the channels in no group, listed above the
