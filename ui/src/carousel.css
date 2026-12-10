@@ -17,6 +17,7 @@
 .carousel-shows-picture, .carousel-shows-video, .carousel-shows-none { touch-action: pan-y pinch-zoom; }
 .carousel-picture { display: block; max-width: calc(100% - 2 * 64px); max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .carousel-video { display: block; max-width: calc(100% - 2 * 64px); max-height: 100%; }
+.carousel-sound { display: block; width: min(calc(100% - 2 * 64px), 520px); }
 .carousel-file { display: flex; flex-direction: column; align-self: stretch; width: calc(100% - 2 * 64px); min-height: 0; background: var(--bg1); }
 .carousel-file > .peek-body { flex: 1 1 auto; }
 /* The one before and the next: a chevron alone, no box behind it (card 1125). The press is still 44 by 64; a soft

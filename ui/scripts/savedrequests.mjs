@@ -23,7 +23,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { actsOf, drawerAtRest } from './drawer.mjs';
+import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -91,7 +91,7 @@ try {
   // The page's gear opens its drawer at Settings, where which project's saved requests it shows is chosen, and Details.
   expect(`the Saved section says whose, got ${await savedList.locator('.api-saved-in').textContent()}`, (await savedList.locator('.api-saved-in').textContent()) === 'in shop');
   // The gear: in the page's top row, or over the drawer while the drawer is open beside it (card 1013).
-  const apiGear = actsOf(page, page.locator('.api-top')).getByRole('button', { name: 'Settings and details', exact: true });
+  const apiGear = page.locator('.api-top').getByRole('button', { name: 'Settings and details', exact: true });
   await apiGear.click();
   const apiDrawer = page.locator('.drawer .api-drawer');
   await apiDrawer.getByText('Saved requests from', { exact: true }).waitFor();

@@ -13,6 +13,14 @@
 .prose-figure figcaption { margin-top: 4px; font-size: 0.86em; line-height: 1.4; color: var(--dim); overflow-wrap: anywhere; }
 .prose-figure .picture-open { display: inline-block; max-width: 100%; vertical-align: top; }
 .picture-drawn { display: block; max-width: 100%; height: auto; border-radius: calc(6px * var(--round)); background: #fff; }
+/* A video as wide as it was made, at most the column; before its size is read, as wide as the column. A sound's player a
+ * line of its own. */
+.picture-video { display: block; width: 100%; max-width: 100%; height: auto; border-radius: calc(6px * var(--round)); background: #000; }
+.picture-sound { display: block; width: min(100%, 480px); }
+.prose-picture .picture-video, .prose-picture .picture-sound { display: inline-block; vertical-align: middle; }
+/* In a table's cell, never too small to press Play and see what plays: the table scrolls sideways where it has to. */
+td .picture-video, th .picture-video { min-width: min(200px, 60vw); }
+td .picture-sound, th .picture-sound { min-width: min(240px, 70vw); }
 .prose-figure.drawn-view { border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg1); overflow: hidden; }
 .prose-figure.drawn-view figcaption { margin: 0; padding: 5px 10px; border-top: 1px solid var(--line); }
 .prose-figure.drawn-view.place-side { width: min(48%, 420px); }
@@ -45,12 +53,6 @@
 /* Under a finger, a finger's size. */
 @media (hover: none) { .diagram-code { height: max(calc(32px * var(--tall)), 36px); padding: 0 12px; } }
 
-/* As narrow as a phone, nothing stands beside the words. */
-@media (max-width: 760px) {
-  .prose-figure.place-side, .prose-figure.drawn-view.place-side { float: none; width: auto; margin: 8px 0; }
-  .writer-picture[data-place="side"] { float: none; width: auto; margin: 8px 0; }
-}
-
 /* ---- in the block editor ---------------------------------------------- */
 
 .writer-picture { position: relative; display: block; max-width: 100%; margin: 4px 0; border-radius: calc(8px * var(--round)); outline: 2px solid transparent; outline-offset: 2px; }
@@ -65,6 +67,13 @@
 .writer-chooser { display: none; }
 .topic-reply-picture { padding: 0 8px; }
 .topic-reply-arriving { align-self: center; font-size: calc(12.5px * var(--size)); }
+
+/* As narrow as a phone, nothing stands beside the words: after the rules above, the editor's among them, which it
+ * overrides (before them, a picture at the side in the editor stayed at the side on a phone). */
+@media (max-width: 760px) {
+  .prose-figure.place-side, .prose-figure.drawn-view.place-side { float: none; width: auto; margin: 8px 0; }
+  .writer-picture[data-place="side"] { float: none; width: auto; margin: 8px 0; }
+}
 
 /* ---- full screen (`views/fullscreen.tsx`) ------------------------------ */
 

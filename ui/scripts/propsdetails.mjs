@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { drawerAtRest, sideSettled } from './drawer.mjs';
+import { drawerAtRest, pageRowKept, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -171,6 +171,8 @@ try {
   });
   expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && Math.abs(attached.level) <= 0.5 && attached.rowOver > 0 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
   await desk.screenshot({ path: `${out}/propsdetails-2-details-${scheme}.png` });
+  // The page keeps its own row beside its Details, none of it in the drawer's head (card 1241).
+  await pageRowKept(desk, 'with its Details open beside it');
 
   // No name of its own in the drawer's head beside the page that says it (the owner): the Title in Details, changed there
   // as the breadcrumb changes it, and the breadcrumb following.
@@ -230,6 +232,7 @@ try {
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.tap();
   // On a phone the drawer lies over the whole page, and says what it is of.
   expect('the drawer named in its head on a phone', (await drawerAtRest(phone).locator('.drawer-head h2').innerText()) === 'Opening hours');
+  await pageRowKept(phone, 'with its Details over it on a phone');
   const switched = prop(phone, 'public').getByRole('switch', { name: 'Public' });
   await switched.waitFor();
   await written(phone, () => switched.tap());

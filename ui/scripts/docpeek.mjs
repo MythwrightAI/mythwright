@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
-import { drawerAtRest } from './drawer.mjs';
+import { drawerAtRest, pageRowKept } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -120,6 +120,8 @@ try {
   const firstProp = peek.locator('.doc-peek-props .doc-prop').first();
   expect(`Title the first of its properties, got ${await firstProp.getAttribute('data-prop')}`, (await firstProp.getAttribute('data-prop')) === 'title' && (await firstProp.innerText()).includes('Opening hours'));
   await page.screenshot({ path: `${out}/docpeek-1-peek-${scheme}.png` });
+  // The library keeps its own head's buttons beside the peek, the peek its own row in the drawer's head (card 1241).
+  await pageRowKept(page, 'with a document peeked at beside the library');
 
   // ── Written in there: a property, its title, its text ──────────────────
   const publicSwitch = peek.locator('.doc-peek-props [data-prop="public"]').getByRole('switch', { name: 'Public' });

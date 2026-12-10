@@ -1113,9 +1113,20 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   of an attachment of the record the text is of, which `Prose` is given as `attached` (a topic's
   post, summary, answer and replies). `views/pictured.tsx` draws it by what that record's
   attachments say it is (read once per record for the page, followed by `record.attached` and
-  `record.detached`): a picture or an SVG as an `<img>`, a page as a `ViewFrame`, another file
-  as a link to save. An address of anything else is a link and is never fetched; one that cannot
-  be read is a line saying so.
+  `record.detached`): a picture or an SVG as an `<img>`, a page as a `ViewFrame`, a video or a
+  sound (the kinds `mediaKind` in `context.ts` plays in a channel: `played` in `pictures.ts`) as
+  the browser's `<video>` or `<audio>` with `controls` and `preload="metadata"`, another file as
+  a link to save. An address of anything else is a link and is never fetched; one that cannot be
+  read is a line saying so. What failed is kept with what it was tried as (`tried`): an
+  attachment is tried as a picture until the record's list is read, and a film is no picture,
+  so a failure as one must not make the film missing once the list says what it is. In the
+  editor a player's own events are its own (`stopEvent`), so Play and its bar work; it is
+  chosen by its caption or the keyboard. The daemon hands an attachment over a part at a time
+  where a `Range` is asked (`served::attachments::file_of`, reading a kept copy only as far as
+  that part), which is what lets a player seek a long film: without it a browser's `seekable` is
+  empty and setting `currentTime` goes back to the start. A page's Details list what is attached
+  to it (`PageAttached` in `topicdrawer.tsx`, the card's `AttachedPanel`), each opened in the
+  `Carousel`, which plays a film or a sound. `ui/scripts/pagevideo.mjs` checks it.
 - The block editor draws a picture with the same component (`write/pictured.ts`, a node view of
   the Markdown image node), and offers Side, Across and the caption in a bar over a picture
   chosen; it takes pictures pasted, dropped or chosen from the `/` menu only where it is given
@@ -1464,12 +1475,20 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   than the page's ground in every theme, dark and light (`themes.css`, `listOf` in `themes.ts`,
   its words' contrast held by `themes.test.ts`). Its head is its first row: the » and Open in new
   tab at its left, where what it holds is or its name after them, and at its right what it
-  offers (a link's Properties and Open in browser) and an action row (`drawerband.ts`): a page's
-  own drawer (its Details, from its gear) carries that page's row there, which it covers, each
-  button acting on the page and the gear putting it away (`drawertop.ts` says when); a document
-  peeked at has its own row there, its Aa the size of what is read in the drawer alone
-  (`drawerread.ts`, `appearance.css`); any other drawer leaves the page's row in the part left in
-  sight. On a phone it has the screen and its head is as it was. This supersedes card 995 (the
+  offers of what it shows (a link's Properties and Open in browser; a document peeked at, its own
+  row, its Aa the size of what is read in the drawer alone: `drawerband.ts`, `drawerread.ts`,
+  `appearance.css`). **The page beside it keeps its own row** (card 1241; the owner, 2026-12-09:
+  "i think id like to see these right hand action buttons (Settings, pin, etc) just get resized
+  with the page its on rather than duplicated onto the sideview like that"): whatever the drawer
+  holds, its Details, Comments and History among it, the page's Source, Aa, Copy link, Pin and
+  gear stay in the page's own top row, ending at its right edge as it narrows, and are never drawn
+  in the drawer. Where the drawer lies over the page instead (a workbench narrower than 800 px, a
+  split's narrow right group), that page's top row and head keep as much free at their right
+  (`--drawer-over`, `data-over`, `overBy` in `drawerband.ts`, said by `cramped.ts`), so that the
+  row ends where the drawer begins, a head's buttons wrapping onto a line under where they do not
+  fit, as a page's top row's do. Card 1218 had carried a page's own row into its drawer's head,
+  measured to hold the gear still (card 1166): the gear now moves with the page's edge, on its
+  line. On a phone it has the screen and its head is as it was. This supersedes card 995 (the
   drawer begun under the page's action row, so that row stayed in sight: "make the drawer's top
   to be aligned below where the right hand action bars are located, then those actions are also
   in view") and card 1013 (that row carried over the drawer in a band of its own); the clash with
@@ -1484,7 +1503,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   over the page, which keeps its own width.
 - **A page's own drawer says no name of its own** (the owner, 2026-12-03): beside the page that
   says it (a page's or document's Details, a file's, a live page's, the API's: whatever
-  `openPageDrawer` opened), its head holds the close control and the page's own row (card 1218), and the name is the drawer's
+  `openPageDrawer` opened), its head holds the close control alone, the page keeping its row (card 1241), and the name is the drawer's
   `aria-label`, which checks read. A page's Details have it as their first property, Title,
   changed in place as the breadcrumb renames it (`views/titleline.tsx`). Every other drawer (a
   card, a row, a person, a run) shows a thing the page behind it does not, and keeps its heading;

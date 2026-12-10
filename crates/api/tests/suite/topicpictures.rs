@@ -138,3 +138,79 @@ async fn a_picture_named_in_a_topics_text_is_still_named_and_read_after_revision
         fetched(&rig, &rig.token, &format!("/api/attachments/{svg}"), "content-type").await;
     assert_eq!((status, kind.as_str()), (StatusCode::OK, "image/svg+xml"));
 }
+
+/// What `path` answers `token` when the part `range` is asked for: its status, the headers named, and its bytes.
+async fn part(
+    rig: &Rig,
+    token: &str,
+    path: &str,
+    range: &str,
+    headers: &[&str],
+) -> (StatusCode, Vec<String>, Vec<u8>) {
+    let answer = rig
+        .client
+        .get(format!("{}{path}", rig.url))
+        .bearer_auth(token)
+        .header("range", range)
+        .send()
+        .await
+        .unwrap();
+    let said = headers
+        .iter()
+        .map(|name| {
+            answer.headers().get(*name).and_then(|value| value.to_str().ok()).unwrap_or_default().to_string()
+        })
+        .collect();
+    (answer.status(), said, answer.bytes().await.unwrap().to_vec())
+}
+
+#[tokio::test]
+async fn a_film_or_a_sound_on_a_page_is_played_in_place_and_handed_over_a_part_at_a_time_to_whoever_may_read_it()
+ {
+    let rig = Rig::new().await;
+    let made = rig.send("/api/pages", json!({ "title": "Promo films" })).await;
+    let topic = made["id"].as_str().unwrap().to_string();
+    // Sent saying nothing of what it is, as the command line sends a file: known by its name.
+    let film =
+        attached(&rig, &topic, "telemetry-v1.webm", "application/octet-stream", b"\x1aE\xdf\xa3 the film")
+            .await;
+    let chime = attached(&rig, &topic, "chime.wav", "application/octet-stream", b"RIFF the chime").await;
+    let listed = rig.read(&format!("/api/records/{topic}/attachments")).await;
+    let kinds: Vec<&str> =
+        listed["attachments"].as_array().unwrap().iter().filter_map(|one| one["media"].as_str()).collect();
+    assert_eq!(kinds, ["video/webm", "audio/wav"], "{listed}");
+
+    let reader = key(&rig, &["records:read"]).await;
+    let asked = ["content-type", "content-disposition", "accept-ranges", "content-range"];
+    // Whole, to be played where it is named, and saying a part of it may be asked for.
+    let (status, said, bytes) = part(&rig, &reader, &format!("/api/attachments/{film}"), "", &asked).await;
+    assert_eq!((status, bytes.as_slice()), (StatusCode::OK, b"\x1aE\xdf\xa3 the film".as_slice()));
+    assert_eq!(said[0], "video/webm");
+    assert!(said[1].starts_with("inline"), "{said:?}");
+    assert_eq!(said[2], "bytes");
+    // A part, as a player asks while it starts a long film or plays it from the middle.
+    let (status, said, bytes) =
+        part(&rig, &reader, &format!("/api/attachments/{film}"), "bytes=5-7", &asked).await;
+    assert_eq!((status, bytes.as_slice()), (StatusCode::PARTIAL_CONTENT, b"the".as_slice()));
+    assert_eq!(said[3], "bytes 5-7/13");
+    let (status, said, bytes) =
+        part(&rig, &reader, &format!("/api/attachments/{film}"), "bytes=-4", &asked).await;
+    assert_eq!(
+        (status, bytes.as_slice(), said[3].as_str()),
+        (StatusCode::PARTIAL_CONTENT, b"film".as_slice(), "bytes 9-12/13")
+    );
+    // A part past its end is not one: the whole is handed over.
+    let (status, _, bytes) =
+        part(&rig, &reader, &format!("/api/attachments/{film}"), "bytes=40-", &asked).await;
+    assert_eq!((status, bytes.len()), (StatusCode::OK, 13));
+    // A sound is played in place too.
+    let (status, said, _) =
+        part(&rig, &reader, &format!("/api/attachments/{chime}"), "bytes=0-3", &asked).await;
+    assert_eq!((status, said[0].as_str()), (StatusCode::PARTIAL_CONTENT, "audio/wav"));
+
+    // Whoever may not read the page reads no part of it either.
+    let outside = key(&rig, &["channels:read"]).await;
+    let (status, _, bytes) =
+        part(&rig, &outside, &format!("/api/attachments/{film}"), "bytes=0-3", &asked).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{}", String::from_utf8_lossy(&bytes));
+}

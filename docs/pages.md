@@ -67,7 +67,13 @@ told who can.
 
 A page's discussion is switched on or off in its **Details** (the gear at
 the end of its top row, or `mw page discussion <page> on|off`, or
-`record set <page> discussion=false`). Switched off, nothing is said,
+`record set <page> discussion=false`). While it is off, the same switch is
+in its **Comments** too, beside the sentence that says so, for whoever may
+change the page: switched on there, Comments are the discussion at once,
+with the box to reply to the page, and the switch stays where it was
+until the tab is left. Somebody who may only read is told it is off, and
+offered no switch. The two switches show the same, a change in one shown
+in the other as it is made. Switched off, nothing is said,
 answered or followed there: replies to the page as a whole, an answer and
 following it are refused, each in a sentence that says how to switch it on;
 what was said is kept, and comes back as it was once it is switched on
@@ -282,8 +288,14 @@ each:
   when; who follows it.
 - **Comments**, with how many replies it has (`Comments (3)`): the reply
   that answered it first while it stands answered, then a box that begins
-  a new chain, then the replies as a tree. Only an article's drawer has
-  Comments: a thread's replies are the page itself.
+  a new chain, then the replies as a tree; with its discussion off, the
+  sentence that says so and, for whoever may change the page, the switch
+  to turn it on. Only an article's drawer has Comments: a thread's replies
+  are the page itself. A reply posted is drawn at once where it will
+  land, faint and saying *Sending…* in place of its time, the box emptied
+  and its button saying *Posting…*, until the daemon has kept it; one it
+  refuses is taken back out, its words back in the box with what the daemon
+  said under it.
 - **History**, with how many revisions it has (`History (12)`): each
   revision of what it says.
 - **Visual**, where it has any: the moving pictures agents made of it.
@@ -462,6 +474,23 @@ across.
 
 - PNG, JPEG, GIF, WebP and SVG are drawn, at most as wide as the column;
   pressed, a picture opens whole in a tab of its own.
+- **A video or a sound plays where it is written**, put in the same way
+  (pasted, dropped or chosen, or written by hand as
+  `![The first film](attachment:ratt_…)`): a WebM, MP4 or Ogg film in
+  the browser's own player, as wide as the column (or at the side, with
+  `"side"`, as a picture stands; in a table's cell never too small to
+  press Play), its caption under it, and an MP3, WAV,
+  Ogg, M4A or FLAC sound in a player a line long. Nothing plays until it
+  is pressed; until then only what says how long it is is read. The
+  factory hands a film over a part at a time as the player asks, so a long
+  one starts at once and plays from anywhere in it. A QuickTime film
+  (`.mov`) is not one a browser says it plays: it is a link to save it.
+- Everything attached to a page is listed under **Attachments** in its
+  Details (the gear at the right of its head): each with its name, how
+  big, who added it and when, **Save** and **Remove**; pressed, it opens
+  over the page, a film or a sound played there, the others a step away.
+  A file dropped there, or chosen with **Choose a file**, is attached
+  without being put in the text.
 - **A `mermaid` block of code is drawn as a diagram**, in the post, a
   reply or an agent's answer alike: write the block between ```` ```mermaid ````
   and ```` ``` ````. It is made smaller to fit the column only while its
@@ -496,7 +525,10 @@ across.
 
 From a terminal, a file is attached with `mw record attach <topic> <file>`,
 which prints its id, and the line above is written into the text with
-`mw record set` or a reply.
+`mw record set` or a reply. A film is the same:
+`mw record attach @-topics-12 promo-v3.webm` prints its id, and the line
+`![Promo, third version](attachment:<id>)` plays it there. The most a file
+attached may be is 32 MB.
 
 ## Blocks of code and hidden tests
 

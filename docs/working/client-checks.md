@@ -61,7 +61,8 @@ are in `client.md`.
 - `where.ts` (`saysWhere`: reads the address the daemon prints), `started.ts` (each daemon gets
   settings of its own), `built.ts`, `windowed.ts`, `looked.ts`, `ends.mjs` (`endsWithThis`: the
   daemon is stopped however the check exits, and leftover processes fail it).
-- `drawer.mjs` (`drawerAtRest`, `toolsAtRest`, `sideAtRest`, `watchLeaving`), `entering.mjs`
+- `drawer.mjs` (`drawerAtRest`, `toolsAtRest`, `sideAtRest`, `watchLeaving`, `pageRowKept`: the page beside an open
+  drawer keeping its own row, by element boxes, card 1241), `entering.mjs`
   (`beforeEntering`), `gear.mjs` (`gearLine`, which says what the page held and how long its thread was held where
   the menu was not put away in time, `tablesRead`; and for the Details of a table, a library or a board,
   `openDetails` (the panel at its list), `openPart` (a line of it that opens a part), `openLayout`, `openProperties`, `openGroup` and `openTypes` (those parts: such a page's head has no Layout button), `detailLine`, `detailGroups`, `detailLines`, `detailTables`, `closeTools` (from a part too)), `topicdrawer.mjs` (`openPane`,
@@ -322,9 +323,11 @@ part of itself; that one is not run alone.
   its notes, the way to support only where one is written; the workspace menu, System, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
-- `gearstill.mjs`: a page's gear and Aa hold still as its Details drawer opens and closes (card 1166): a short page and
-  a long one whose scrollbar is drawn (the browser told not to hide it), each box within 0.5 px drawer closed, open by
-  the gear (carried into the drawer's head, card 1218) and closed again where the pointer is. At 1280, and at 390 where the drawer lies over the page.
+- `gearstill.mjs`: a page's gear and Aa keep their line and their place at the page's right edge as its Details drawer
+  opens and closes (cards 1166, 1241): a short page and a long one whose scrollbar is drawn (the browser told not to
+  hide it), opened by the gear: each as tall, as wide, on the same line and as far from the page's right edge within
+  0.5 px, staying in the page as it narrows; closed again by the gear where it is then, each where it was. At 1280, and
+  at 390 where the drawer lies over the page and they do not move at all.
 - `panelkey.mjs`: Search this panel (card 1165): the Channels box says `Alt /`; Alt and / from a page's text, and from a
   board with the panel folded away, put the keyboard in the Channels box, showing the panel; with Pages shown, in its
   box; Ctrl K still opens the search of everything. At 1280, and at 390 where the panel starts put away.
@@ -382,23 +385,31 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
-- `drawerseam.mjs` (cards 1218, 1215): a library's document, long enough to scroll, in its own tab with its Details open
-  at 1280: the drawer at the workbench's top over the page's top row, on a ground other than the page's, the » first
-  in its head and the page's Source, Aa, Copy link, Pin and gear carried to its right, each pressed where it is drawn,
-  nothing of the row left under the drawer; Source showing the page's Markdown and back, Aa's whole menu the page's (its
-  Text read larger, then usual), the gear putting the drawer away; at rest neither scroll bar drawing a thumb in the seam
+- `drawerseam.mjs` (cards 1218, 1215, 1241): a library's document, long enough to scroll, in its own tab with its
+  Details open at 1280: the drawer at the workbench's top, on a ground other than the page's, the » first in its head
+  and nothing of the page's there; the page's Source, Aa, Copy link, Pin and gear in its own row at its right edge,
+  clear of the drawer, each pressed where it is drawn; Source showing the page's Markdown and back, Aa's whole menu the
+  page's (its Text read larger, then usual), the gear putting the drawer away; at rest neither scroll bar drawing a thumb in the seam
   and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the same, the
   », Open in new tab and its path (its title whole), its own Source, Aa, Copy link, Pin and gear at the right, the
-  library's row left in sight; its Aa offering Text alone, which chosen larger reads larger in the drawer and not in the
+  library's row in the library, clear of the drawer; its Aa offering Text alone, which chosen larger reads larger in the drawer and not in the
   library, nothing put on the page's root; its gear opening it in a tab (`drawerseam-*.png`).
-- `tabrow.mjs` (card 1218, in place of cards 995 and 971): the desktop window where the client draws its own buttons,
-  twelve pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the right edge
-  reaching the window's buttons over the drawer, Help and the bell above it; the drawer from just under the row of tabs
-  to the foot with a rule at its left, the page's top row carried into its head and ending at the window's end, every
-  button of it pressed where it is drawn; the chosen tab on its page's ground with nothing between; split in two at
-  1400, where the right group would be left a strip, the drawer over the page under the row and a tab of the right row
-  clear of Help and the bell (`cramped.ts`), and at 1960 the left row over its own column and the right page's top row
-  in the drawer's head; put away, the row reaching the window's buttons (`tabrow-*.png`).
+- `pagebuttons.mjs` (card 1241): a page's buttons stay on the page while a drawer is open beside it: a wiki page's
+  Details, Comments and History, a document peeked at beside its library and a link opened beside a day's note, at
+  1280, 900 and 390 across (no peek at 390, where its line opens the page), by element boxes: the page's own row in
+  the page, inside its column, its last button at its right edge; at 1280 and 900 clear of the drawer and each pressed
+  where it is drawn (at 900 the drawer lies over the page, and the row ends where it begins); nothing of the page's
+  row in the drawer's head, which holds the », a peeked page's own row or a link's Open in browser; the page's gear
+  drawn once at most and never in the drawer (`pagebuttons-<width>-<kind>.png`).
+- `tabrow.mjs` (cards 1218, 1241, in place of cards 995 and 971): the desktop window where the client draws its own
+  buttons, twelve pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the
+  right edge reaching the window's buttons over the drawer, Help and the bell above it; the drawer from just under the
+  row of tabs to the foot with a rule at its left, the page's top row in the page, ending at its right edge beside the
+  drawer with nothing of it in the drawer's head, every button of it pressed where it is drawn; the chosen tab on its page's ground with nothing between; split in two at
+  1400, where the right group would be left a strip, the drawer over the page under the row, a tab of the right row
+  clear of Help and the bell (`cramped.ts`) and the right page's top row ending where the drawer begins, each button
+  pressed where it is drawn (`--drawer-over`), and at 1960 the left row over its own column and the right page's top
+  row at that page's right edge; put away, the row reaching the window's buttons (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
   the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
@@ -879,8 +890,8 @@ part of itself; that one is not run alone.
   pressed (closed at first, cards 1212 and 1214) and then the framed page; the drawer taller than it shows; the frame
   as tall as the drawer shows, and scrolled to the end filling it to within a few pixels of its head and its foot;
   Properties pressed again closing them, the frame then up under the head at the same height, and still closed for
-  the next link opened, until Properties opens them; at 1280 and 390
-  across (`linkpanel-*-<width>-<scheme>.png`).
+  the next link opened, until Properties opens them; the note keeping its own row beside the link at each picture
+  (`pageRowKept`, card 1241); at 1280 and 390 across (`linkpanel-*-<width>-<scheme>.png`).
 - `linkrow.mjs` (card 1048): the row a link is, at the top of the drawer it is read beside: a day's note bookmarking a
   row's address of a table of articles (a rating of 1 to 5 and why), a private table's row and a page that is no row's;
   opened beside, the drawer at the workbench's top on a ground of its own (card 1218), its head one line, the » and
@@ -891,7 +902,8 @@ part of itself; that one is not run alone.
   again after a reload; a rating chosen and why written there, the row holding both and each change said once;
   Properties pressed again closing them; nothing over a page that is no row's and no Properties; the private row to the owner and nothing of it to a member who may not read its
   table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
-  nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
+  nothing under the pointer that draws a label of its own once the drawer is open; the note keeping its own row beside
+  the link at each picture (`pageRowKept`, card 1241); at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
   name and of the drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves
   nothing; dragged below Notes it is put after it, saved once, each grip then beside its own line
   (`linkrow-1b-moved-1280-*.png`).
@@ -1041,7 +1053,8 @@ part of itself; that one is not run alone.
   moments are taken with its strokes held at those times of its own timeline, not by the clock (card 986).
 - `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
   the library beside it and never under it, its line marked, the drawer's head with no name of its own, the » and Open
-  in new tab first and its path after them (card 1218), no gear of the page's in the page; Public switched on there kept, its title changed in its path the library's line's, words
+  in new tab first and its path after them (card 1218), no gear of the page's in the page, the library's head keeping
+  its own buttons, clear of the drawer (`pageRowKept`, card 1241); Public switched on there kept, its title changed in its path the library's line's, words
   typed in its text kept in its file; the arrows from its line taking the drawer to the next document and back,
   another line pressed taking it there; Open in new tab opening the document's tab, the drawer put away; Ctrl and the
   middle button on a line opening the tab at once; laid out as a table, Open in the row's own words (not in capitals)
@@ -1082,7 +1095,7 @@ part of itself; that one is not run alone.
 - `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
   by the gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big
   as tall; the panel's on the page title's line, the drawer's level with it over the page's top row and its » at its
-  left, card 1218); a
+  left, card 1218), the table's head keeping its buttons beside a row's drawer (`pageRowKept`, card 1241); a
   channel's gear (`oneside-*-<scheme>.png`).
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone, New the table's beside its
   filter, sort and search (card 1100); the gear's panel View settings, Pipelines (New pipeline that fills a table, Smart
@@ -1123,7 +1136,8 @@ part of itself; that one is not run alone.
   the screen's edge and the drawer the screen's width.
 - `handled.mjs`: the handle beside a document block (a Markdown file of no library, whose heading is a block): `+`,
   grip, menu, carry, keyboard; a block's Comment on a page is `onepage.mjs`'s.
-- `docprops.mjs`: a document's properties in its drawer's Details (card 840): Public and Tags each a row, Tags Empty and
+- `docprops.mjs`: a document's properties in its drawer's Details (card 840), the document keeping its own row beside
+  it (`pageRowKept`, card 1241): Public and Tags each a row, Tags Empty and
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
   putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
   by the heading after its mark; the library grouped by tags under its Tools panel's Group line (a
@@ -1610,7 +1624,7 @@ part of itself; that one is not run alone.
 - `namedchart.mjs` (card 886): a linked series as a small chart in a row's drawer: Samples naming their Build, twelve of Build 1 taken five seconds apart; from the Build column's menu Show on Builds, then Shown as (List at first), A chart, first guessed as Lines along At up Cpu and Memory and kept on the column; Build 1's form with Samples drawn under its label the form's whole width, a panel for Cpu and one for Memory, a point for every sample, the leftmost Sample 1 at 0 said pointed at; a sample added from the terminal coming in as a point; a point pressed opening its sample; Points and Memory left out from the menu, one panel of points, kept; at 390 px the chart inside the drawer and nothing over anything or sideways; A list again putting the chips back and keeping nothing of the chart. Run it with `SCHEME=light` too (`namedchart-*-<scheme>.png`).
 - `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840), a group under a quiet
   Properties heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
-  drawer attached, flush right from the page's top, over its top row on that side, to the foot with the row of tabs across the top over it (card 1218), square, no shadow, a rule at its left, the page beside it; at a desk's width
+  drawer attached, flush right from the page's top, over its top row on that side, to the foot with the row of tabs across the top over it (card 1218), square, no shadow, a rule at its left, the page beside it keeping its own row, clear of the drawer, and at a phone's width under it (`pageRowKept`, card 1241); at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
   (nothing typed) opening the drawer at Details with no heading of its own, Title, Public and Tags its first lines
   above Discussion, Public said once, Title changed there (Enter keeps, Escape does not) and the breadcrumb following,
@@ -1656,6 +1670,8 @@ part of itself; that one is not run alone.
 - `topics.mjs`: the Pages panel on the rail, its list, search, folds, New discussion; a status chosen in the drawer's Details and taken away from the badge by the title; a thread, a summary added and emptied, Write an article making it an article, its reply in Comments, the drawer there again after a reload by `#comments`.
 - `pageaddress.mjs`: a page's address (card 1236): opened by its title whole, the bar says its title's words and its number (`/page/card-1225-a-film-studio-package-spec-<n>`) with no step of history; the Copy link of its top row and `mw resource page:<id>` say the same; renamed in place the bar follows, and the link copied before still opens it, said as it is now; its number alone, its id and `/topic/<id>` open it; a page of a wiki by its wiki and title is said in the flat form, and a title that ends in digits opens by its title; the same at a phone's width. Pictures of what the bar says are drawn over the page (`pageaddress-*-bar-*.png`), a headless browser having no bar. `UI` serves another client build.
 - `pagediscussion.mjs`: pages and a page's discussion (card 733): Pages on the rail and at the panel's head; the head's `+` offering New page and New discussion; New page made with its discussion off (Details' Discussion switch off, no Status or Followers, no Follow at its head, the terminal reading it off, its address `/page/<title's words>-<number>`), switched on and off again in Details; New discussion made on; a reply kept, and with it off the Comments saying so with no reply to the page as a whole and no box, the terminal refused with how to switch it on, and the reply back once it is on; the switch at a phone's width.
+- `discussionswitch.mjs`: a page's discussion switched from its Comments (card 1242): with it off, Comments say so and hold the switch Details have, for whoever may change the page; reached by Tab and switched on by Space, the box to reply to the page there at once and the switch where it was; off again from Comments; on from a terminal while Comments are open, followed; Details agreeing, and switched off there, Comments saying so with the reply kept away; at a phone's width; somebody who may only read told it is off with no switch, at 1280 and 390.
+- `replysending.mjs`: a page's reply on its way (card 1243): with the daemon's answer held by the check's interception, Post draws the reply at once where it lands, faint with Sending… in its time's place, the box emptied and Post saying Posting…; let go, the reply read back takes its place with never none nor two of it and its words where they were; under a reply the same, its box away while it is sent; refused, it is taken back out, its words back in the box and the daemon's sentence under it, and posted again it is kept; at 1280 and 390.
 - `wikis.mjs`: the Pages panel as a tree of wikis: pages made, renamed, moved, trashed; a status shown and cleared; a page made opening as its article, its reply counted in the drawer's Comments.
 - `wikidrag.mjs`: a wiki's pages carried to another place in its tree.
 - `pageblocks.mjs` (card 905): a page's sub-pages as blocks of its body, given by the keeper and drawn by their titles as they are now (renamed from a terminal, drawn so with nothing read again); a block chosen by pressing it and deleted, the bar saying the page is still a page, Put it back, deleted again and listed after the body with the note of who took it out, its × clearing it; a table block drawn as the table's rows, and a reader who may not read records told nothing of it (`pageblocks-*-<scheme>.png`).
@@ -1683,6 +1699,7 @@ part of itself; that one is not run alone.
 - `cited.mjs`: links between pages and sources: `[[` in the post's editor and a reply's box (in the drawer's Comments, the topic being an article), the link followed, Linked from on the page linked to, a link kept through a rename and a move, footnotes as raised numbers with their source on hover and focus, References at the article's end, a link to a page that is not there drawn without its words; a link's card on hover and from the keyboard (title, wiki, summary or article read once, Escape), a reply link's card, none for a page one cannot open, the card on a phone's width and a tap that opens with no card. Run it with `SCHEME=light` too.
 - `decide.mjs`: a page's questions answered where they are written (card 1237): a page of two questions, each with a `decide` block under it, drawn as its choices (one segmented control), nothing chosen; Yes chosen and marked with who chose it, then changed to No, History saying two answers and the first; a comment said in the box Comment opens (which takes the keyboard) and listed under the choices; a choice made by the keyboard alone (focus and Space); every answer kept as left after the page is read again, the page's words untouched and the terminal's `page show` saying each answer; nothing of a block over anything else at 1280 and at 390, where every choice is inside the screen and is what a finger on its middle meets (the editor's unseen Edit as text kept clear of the choices).
 - `boxes.mjs`: an article's boxes: an info box with its picture, a series of three pages and a note at the top, read on a wide window (the boxes at the text's right by their boxes, the note over both in italics, the post drawing none of them again, the page it is on marked in the series) and on a phone (the note, then the boxes, above the text); an article with four headings, a note and boxes, by its boxes at 1440 (Contents left, text, boxes right, none over another), 1100 (Contents folded above, boxes beside the text), 900 and a phone's width (note, boxes, folded Contents, text), its Contents listing none of what a box says; a series' link followed to its page, which says it is linked from the first and has its series at its end; a broken info box as its code with its line; for whoever may write, after Edit, the boxes beside the editor and `/info` putting in a starter; nothing fetched elsewhere. Run it with `LOOK="size=largest density=compact"` and `SCHEME=light` too.
+- `pagevideo.mjs` (card 1240): videos and sounds attached to a page played on it: a film recorded in the browser (a canvas as WebM) and a WAV attached from the terminal and named in the page's text, read by its writer (the editor) and by somebody who may only read, at 1280 and 390: each film a `<video>` of the attachment's own address with its controls, `preload="metadata"` and nothing playing by itself, no wider than the column, its caption under it, at the side beside the words on a wide window and across on a phone, its length read (readyState of 1 or more) and played muted, its time going on; a film in a table's cell at least 200px wide (or 60% of a phone's width), the table scrolling sideways where it must; the chime an `<audio>` of its address; one never there the line a missing picture is, once brought into view; in the page's Details the Attachments group listing them, nothing over anything, the film pressed opening over the page and playing there; last, a film pasted into the editor attached and played where it was put, captioned by its name; every ask the player made for the film answered with a part (206); nothing fetched elsewhere (`pagevideo-*.png`). `WIDTHS=390` draws the phone's first.
 - `pictures.mjs`: pictures in a topic's post and replies (in the drawer's Comments, the topic being an article): pasted, captioned, Side by its box on a wide window and across on a phone, an SVG, a view, a `mermaid` block drawn as an SVG inside the column (drawn again in the other light, Code showing its source, a wide one scrolling sideways in its box at a phone's width) and a broken one as its code with the error line under it, nothing fetched elsewhere. Run it with `SCHEME=light` too.
 - `reading.mjs`: a long article read as a paper, at 1440 and a phone's width: a table (headings, rules, right-aligned figures, a pipe and bold in cells, a footnote marker, its link to a page followed), five diagrams (a wide flowchart, a state diagram laid sideways, a gantt of eight weeks, a pie, a mind map of seven branches) each inside its column with its words at 10.5px or more, the gantt scrolling in its box with the edge that has more marked and opened whole by Open and by pressing it, the pie's slices told apart and from the page, the mind map's box fitted to it; Contents in view after 3000px, the section marked; Linked from with the three pages of a series gathered into one folded line that unfolds; Edit and Save after a letter typed and taken back keeping the post byte for byte, the table in the editor as its text; Aa's Typeface Serif on the article's words and headings, kept after a reload and on the phone, Sans again; nothing over anything else, nothing fetched elsewhere. Run it with `LOOK` and `SCHEME=light` too.
 - `charts.mjs`: a table seen as a chart by whoever reads it: a topic's table of four ways to share load (Throughput, p99 and Dropped % in three units) shows its Chart button only on pointing at it; pressed, the chart takes the table's place, a panel per unit and a legend of three, the bars of Dropped % as tall as 0.52, 0.65, 0.08 and 0.08 are to each other on one baseline (by their boxes), and pointing at one says `0.52` as written; as lines a line in each panel; on a log scale the points as far apart as their logarithms, ruled at powers of ten; in full screen the same controls change it to bars there, taller, the box the window's height; Table puts the table back and the choice holds over Chart again and a reload, nothing written into the topic; at a phone's width the chart inside the screen; a document being written has the button under its table and draws a bar per aisle there, its file unchanged; and the stock table's Tools panel has a Chart line with a bar per choice in its declared order, as tall as how many rows chose it, which changes as a row is changed beside it (`charts-*.png`).

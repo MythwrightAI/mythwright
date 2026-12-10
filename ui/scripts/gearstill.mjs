@@ -1,15 +1,19 @@
-// A page's gear and Aa hold still as its Details drawer opens and closes (card 1166; the owner, 2026-12-08: with the
-// drawer open both sat a few pixels left of and a little above where they were, so the gear pressed to close it again
-// was not under the pointer).
+// A page's gear and Aa keep their line and their place at the page's right edge as its Details drawer opens and closes
+// (card 1166; the owner, 2026-12-08: with the drawer open both sat a few pixels left of and a little above where they
+// were). Since card 1241 (the owner, 2026-12-09: "i think id like to see these right hand action buttons (Settings, pin,
+// etc) just get resized with the page its on rather than duplicated onto the sideview like that") they stay in the
+// page, which narrows beside the drawer: they move with its right edge, and nothing else of them moves.
 //
 //   DAEMON=../target/debug/factory node scripts/gearstill.mjs [out-dir]
 //
 // Ada has two pages: Handbook, short, and Ledger, long enough that the page scrolls, its scrollbar drawn (a headless
 // browser hides them unless told). Each is opened at 1280 and at 390
 // wide; its gear (Details, comments and history) and its Aa are measured with the drawer closed, then open (opened by
-// the gear), then closed again (by the gear, where the pointer still is): each box within 0.5 px of where it was
-// closed. Pictures are `gearstill-<width>-<page>-<closed|open>.png`. The environment variables are those of
-// walkthrough.mjs; several may run at once.
+// the gear), then closed again (by the gear where it is then, or Escape on a phone): open, each as tall, as wide, on
+// the same line and as far from the page's right edge as closed, within 0.5 px, at 1280 beside the drawer (on a phone
+// the drawer has the screen and they do not move at all); closed again, each where it was. Pictures are
+// `gearstill-<width>-<page>-<closed|open>.png`. The environment variables are those of walkthrough.mjs; several may
+// run at once.
 
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -38,15 +42,20 @@ endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 
-/** The gear's box and Aa's, of the page showing, where they are drawn now (in its top row, or over the drawer). */
+/**
+ * The gear's box and Aa's, of the page showing, where they are drawn now (in its top row), each with how far its right
+ * is from the page's right edge (`end`).
+ */
 const boxes = (page) =>
   page.evaluate(() => {
+    const view = document.querySelector('.view:not([data-away])');
+    const edge = view.getBoundingClientRect().right;
     const at = (el) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { left: r.left, top: r.top, width: r.width, height: r.height };
+      return { left: r.left, top: r.top, width: r.width, height: r.height, end: edge - r.right };
     };
-    return { gear: at(document.querySelector('.topic-drawer-open')), aa: at(document.querySelector('.appearance-button')) };
+    return { gear: at(view.querySelector('.page-top .topic-drawer-open')), aa: at(view.querySelector('.page-top .appearance-button')) };
   });
 
 /** The boxes once they have come to rest: the same two frames running, the drawer's slide done. */
@@ -61,7 +70,9 @@ const settled = async (page) => {
   return now;
 };
 
-const moved = (a, b) => Math.max(...['left', 'top', 'width', 'height'].map((side) => Math.abs(a[side] - b[side])));
+const moved = (a, b, sides = ['left', 'top', 'width', 'height']) => Math.max(...sides.map((side) => Math.abs(a[side] - b[side])));
+/** Beside the drawer the page narrows: what holds is the line, the size and the room to the page's right edge. */
+const BESIDE = ['top', 'width', 'height', 'end'];
 
 let failed = null;
 let browser = null;
@@ -124,18 +135,19 @@ try {
       const closed = await settled(page);
       expect(`the gear and Aa on ${title} at ${width}, got ${JSON.stringify(closed)}`, closed.gear && closed.aa);
       await page.screenshot({ path: `${out}/gearstill-${name}-closed.png` });
-      // Pressed where it is, as a person would, and pressed again there to put the drawer away.
-      const middle = { x: closed.gear.left + closed.gear.width / 2, y: closed.gear.top + closed.gear.height / 2 };
-      await page.mouse.click(middle.x, middle.y);
+      // Pressed where it is, as a person would, and pressed again where it is then to put the drawer away.
+      const middle = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+      await page.mouse.click(middle(closed.gear).x, middle(closed.gear).y);
       await page.locator('aside.drawer').waitFor();
       const open = await settled(page);
       await page.screenshot({ path: `${out}/gearstill-${name}-open.png` });
       const said = `on ${title} at ${width}, closed ${JSON.stringify(closed)}, open ${JSON.stringify(open)}`;
-      if (!open.gear || moved(open.gear, closed.gear) > 0.5) missed.push(`the gear's box within 0.5 px with the drawer open, ${said}`);
-      if (!open.aa || moved(open.aa, closed.aa) > 0.5) missed.push(`Aa's box within 0.5 px with the drawer open, ${said}`);
+      const sides = phone ? undefined : BESIDE;
+      if (!open.gear || moved(open.gear, closed.gear, sides) > 0.5) missed.push(`the gear on its line and as far from the page's edge, within 0.5 px, with the drawer open, ${said}`);
+      if (!open.aa || moved(open.aa, closed.aa, sides) > 0.5) missed.push(`Aa on its line and as far from the page's edge, within 0.5 px, with the drawer open, ${said}`);
       // The drawer lies over the page on a phone: put away by Escape there, as a person does, and by the gear on a wide window.
       if (phone) await page.keyboard.press('Escape');
-      else await page.mouse.click(middle.x, middle.y);
+      else if (open.gear) await page.mouse.click(middle(open.gear).x, middle(open.gear).y);
       await page.locator('aside.drawer').waitFor({ state: 'detached' });
       const again = await settled(page);
       if (moved(again.gear, closed.gear) > 0.5 || moved(again.aa, closed.aa) > 0.5) missed.push(`the gear and Aa back where they were once the drawer is put away, on ${title} at ${width}, got ${JSON.stringify(again)}`);

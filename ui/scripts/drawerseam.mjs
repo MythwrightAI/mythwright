@@ -4,10 +4,12 @@
 // pops up in the middle between the side view and the main view"). Days's library has Opening hours, long enough to
 // scroll, and Price list. At 1280 across:
 //
-// - Opening hours in its own tab, its gear pressed: its Details rise to the workbench's top, over the page's top row on
-//   their side, on a ground lighter than the page's; the drawer's head is its first row, the » at its left, and at its
-//   right the page's own row carried there (Source, Aa, Copy link, Pin and the gear), each pressed where it is drawn and
-//   acting on the page: Source shows the page's Markdown, Aa's Text the page's size; the gear closes the drawer.
+// - Opening hours in its own tab, its gear pressed: its Details rise to the workbench's top on a ground lighter than the
+//   page's; the drawer's head is its first row, the » at its left and nothing of the page's in it. The page keeps its own
+//   row (card 1241; the owner, 2026-12-09: "i think id like to see these right hand action buttons (Settings, pin, etc)
+//   just get resized with the page its on rather than duplicated onto the sideview like that"): Source, Aa, Copy link,
+//   Pin and the gear at the page's right edge, clear of the drawer, each pressed where it is drawn: Source shows the
+//   page's Markdown, Aa's Text the page's size; the gear closes the drawer.
 // - The library with Price list's line pressed: the document peeked at rises the same, on the same ground, its head the
 //   », Open in new tab and its path, and at its right its own Source, Aa, Copy link, Pin and gear, while the library
 //   keeps its own row in what is left in sight. Its Aa offers the Text of what is read in the drawer alone: chosen
@@ -26,7 +28,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { DRAWER_AT_REST } from './drawer.mjs';
+import { DRAWER_AT_REST, pageRowKept } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -89,23 +91,26 @@ try {
       const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
       const drawn = document.querySelector('.main > .drawer');
       const view = [...document.querySelectorAll('.panes .view:not([data-away])')].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
-      const named = (pattern) => [...drawn.querySelectorAll('.drawer-head button')].find((one) => pattern.test(one.getAttribute('aria-label') || one.textContent.trim()));
-      const buttons = Object.fromEntries(
-        [['away', /^Close$/], ['out', /^Open in new tab$/], ['source', /^Source$/], ['aa', /^Appearance$/], ['link', /^Copy link$/], ['pin', /^(Pin|Unpin)$/], ['gear', /details/i]].map(([name, pattern]) => {
-          const one = named(pattern);
-          const at = box(one);
-          // Pressed where it is drawn: what is under its middle is it.
-          const under = at && document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
-          return [name, at && { ...at, pressed: Boolean(under && one.contains(under)) }];
-        }),
-      );
+      const NAMES = [['away', /^Close$/], ['out', /^Open in new tab$/], ['source', /^Source$/], ['aa', /^Appearance$/], ['link', /^Copy link$/], ['pin', /^(Pin|Unpin)$/], ['gear', /details/i]];
+      /** Each button of `within` by what it is, its box, and whether it is pressed where it is drawn: what is under its middle is it. */
+      const each = (within) =>
+        Object.fromEntries(
+          NAMES.map(([name, pattern]) => {
+            const one = within ? [...within.querySelectorAll('button')].find((button) => pattern.test(button.getAttribute('aria-label') || button.textContent.trim())) : null;
+            const at = box(one);
+            const under = at && document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
+            return [name, at && { ...at, pressed: Boolean(under && one.contains(under)) }];
+          }),
+        );
+      const buttons = each(drawn.querySelector('.drawer-head'));
       return {
         drawer: box(drawn),
         head: box(drawn.querySelector('.drawer-head')),
         view: box(view),
         ground: { drawer: getComputedStyle(drawn).backgroundColor, page: getComputedStyle(view).backgroundColor },
         buttons,
-        pageRow: [...view.querySelectorAll('.page-top .topic-head-acts button, .view-head .head-acts button')].map((one) => one.getAttribute('aria-label') || one.textContent.trim()),
+        // The page's own row, in its top row (card 1241).
+        inPage: each(view.querySelector('.page-top .topic-head-acts')),
       };
     });
   /** That the drawer rises to the workbench's top on a ground of its own, its » first in its head. */
@@ -115,7 +120,16 @@ try {
     expect(`the drawer on a ground other than the page's, ${said}`, at.ground.drawer !== at.ground.page && !/rgba\(0, 0, 0, 0\)/.test(at.ground.drawer));
     expect(`the » first in its head, at its left, ${said}`, at.buttons.away && at.buttons.away.left - at.drawer.left <= 20 && at.buttons.away.pressed);
   };
-  /** That each of the page's buttons is in the drawer's head, at its right, pressed where it is drawn. */
+  /** That each of the page's buttons is in its own row, at its right edge, clear of the drawer, pressed where it is drawn; and none in the drawer's head (card 1241). */
+  const kept = (at, what) => {
+    for (const name of ['source', 'aa', 'link', 'pin', 'gear']) {
+      const one = at.inPage[name];
+      expect(`${name} in the page's own row, inside the page and clear of the drawer, pressed where it is drawn, ${what}: ${JSON.stringify(at.inPage)}`, one && one.pressed && one.left >= at.view.left - 0.5 && one.right <= at.view.right + 0.5 && one.right <= at.drawer.left + 0.5);
+      expect(`${name} not in the drawer's head, ${what}: ${JSON.stringify(at.buttons)}`, at.buttons[name] === null);
+    }
+    expect(`the page's gear at the page's right edge, ${what}: ${JSON.stringify(at)}`, at.view.right - at.inPage.gear.right <= 40);
+  };
+  /** That each of a peeked page's own buttons is in the drawer's head, at its right, pressed where it is drawn. */
   const carried = (at, what) => {
     for (const name of ['source', 'aa', 'link', 'pin', 'gear']) {
       const one = at.buttons[name];
@@ -125,7 +139,7 @@ try {
   /** The size of the text of the page read in `where`. */
   const sizeIn = (where) => page.evaluate((selector) => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize), where);
 
-  // ---- a page's own Details: risen, the page's row in their head, each acting on the page -----------------------------
+  // ---- a page's own Details: risen, the page keeping its own row, each acting on the page ----------------------------
   await page.goto(`${url}/days/docs/hours.md`);
   await page.locator('.topic-page .ProseMirror p', { hasText: 'Week 40' }).waitFor();
   await page.locator('.topic-top .topic-drawer-open').click();
@@ -135,8 +149,7 @@ try {
   let at = await laid();
   await page.screenshot({ path: join(out, `drawerseam-1-details-${scheme}.png`) });
   risen(at, 'its Details');
-  carried(at, 'its Details');
-  expect(`nothing of the row left under the drawer, ${JSON.stringify(at.pageRow)}`, at.pageRow.length === 0);
+  kept(at, 'its Details');
   // ---- nothing standing in the seam while nothing is pointed at; a thumb as the pointer is over the page -------------
   const thumbs = () =>
     page.evaluate(() => {
@@ -154,28 +167,29 @@ try {
   await page.mouse.move(at.view.left + at.view.width / 2, at.view.top + 300);
   expect(`the page's thumb as the pointer is over it, got ${JSON.stringify(await thumbs())}`, !hidden((await thumbs()).page));
   await page.mouse.move(5, 850);
-  // Source, in the drawer's head, shows the page's Markdown, and back.
-  await head.getByRole('button', { name: 'Source', exact: true }).click();
+  // Source, in the page's row, shows the page's Markdown, and back, the drawer still open.
+  const row = page.locator('.view:not([data-away]) .page-top .topic-head-acts');
+  await row.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor();
-  await head.getByRole('button', { name: 'Source', exact: true }).click();
+  await row.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor({ state: 'detached' });
-  // Aa, in the drawer's head, is the page's: its Text read larger there.
+  // Aa, in the page's row, is the page's: its Text read larger there.
   const before = await sizeIn('.view:not([data-away]) .topic-page .ProseMirror p');
-  await head.getByRole('button', { name: 'Appearance' }).click();
+  await row.getByRole('button', { name: 'Appearance' }).click();
   const menu = page.getByRole('menu', { name: 'Appearance' });
   expect('the whole of Appearance offered for the page', (await menu.getByRole('group', { name: 'Width' }).count()) === 1);
   await menu.locator('[data-appearance^="text="]').last().click();
   await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) > was, before);
   await menu.waitFor({ state: 'detached' });
-  await head.getByRole('button', { name: 'Appearance' }).click();
+  await row.getByRole('button', { name: 'Appearance' }).click();
   await menu.locator('[data-appearance="text=usual"]').click();
   await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) === was, before);
-  // The gear, carried into the head, puts the drawer away; the row is the page's again.
-  await head.locator('.topic-drawer-open').click();
+  // The gear, in the page's row, puts the drawer away.
+  expect('the drawer still open beside the page', (await page.locator('.main > .drawer').count()) === 1);
+  await row.locator('.topic-drawer-open').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
-  await page.locator('.view:not([data-away]) .topic-top .topic-drawer-open').waitFor();
 
   // ---- a document peeked at beside its library: risen, its own buttons in its head, its Aa its own -----------------
   await page.goto(`${url}/days/docs`);
@@ -187,6 +201,7 @@ try {
   at = await laid();
   await page.screenshot({ path: join(out, `drawerseam-2-peek-${scheme}.png`) });
   risen(at, 'a document peeked at');
+  await pageRowKept(page, 'with a document peeked at beside the library');
   carried(at, 'a document peeked at');
   expect(`Open in new tab beside the », ${JSON.stringify(at.buttons)}`, at.buttons.out && at.buttons.out.left >= at.buttons.away.right - 0.5 && at.buttons.out.left - at.buttons.away.right <= 12);
   const path = await page.evaluate(() => {
@@ -209,7 +224,7 @@ try {
   await head.locator('.topic-drawer-open').click();
   await page.locator('.view:not([data-away]) .topic-page:not([data-peek]) .topic-path-title', { hasText: 'Price list' }).waitFor();
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log("drawerseam: a page's Details and a document peeked at each rise to the workbench's top on a ground of their own, the » first, the page's Source, Aa, link, pin and gear in the head acting on the page it is of, the peeked page's Aa its own, and no scroll bar in the seam at rest, at 1280");
+  console.log("drawerseam: a page's Details and a document peeked at each rise to the workbench's top on a ground of their own, the » first, the page's Source, Aa, link, pin and gear kept in its own row at its right edge and acting on it, the peeked page's own row in the drawer's head and its Aa its own, and no scroll bar in the seam at rest, at 1280");
 } catch (err) {
   failed = err;
 } finally {

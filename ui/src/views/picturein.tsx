@@ -60,7 +60,7 @@ async function attachedAll(record: string, files: File[]): Promise<Attached[]> {
   const taken: Attached[] = [];
   const pictures = files.filter((file) => {
     if (takenIn(mediaOf(file))) return true;
-    toast(`${file.name || 'That file'} is not a picture or a page, so it is not put in the text.`, true);
+    toast(`${file.name || 'That file'} is not a picture, a page, a video or a sound, so it is not put in the text.`, true);
     return false;
   });
   // Any too large named in one line, and many asked about first, as everywhere files are attached (card 1184).
@@ -115,7 +115,7 @@ export function usePicturesIn(record: string, text: string, onText: (text: strin
       event.preventDefault();
       void take(files);
     },
-    /** The button that chooses a picture, an SVG or a page from the device, and the chooser it opens. */
+    /** The button that chooses a picture, an SVG, a page, a video or a sound from the device, and the chooser it opens. */
     chooseButton: (
       <>
         <input
@@ -130,7 +130,7 @@ export function usePicturesIn(record: string, text: string, onText: (text: strin
             void take(files);
           }}
         />
-        <button type="button" class="ghost topic-reply-picture" title="Put in a picture, a diagram as SVG, or a page" aria-label="Attach a picture or a page" onClick={() => chooser.current?.click()}>
+        <button type="button" class="ghost topic-reply-picture" title="Put in a picture, a diagram as SVG, a page, a video or a sound" aria-label="Attach a picture, a page, a video or a sound" onClick={() => chooser.current?.click()}>
           <Clip />
         </button>
       </>

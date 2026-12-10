@@ -13,13 +13,16 @@
 // An address somewhere else (`https://…`) is never fetched: the factory
 // sends nothing anywhere unasked, so such a picture is drawn as a link
 // with its caption. An attached page (`.html`) put in the same way is
-// drawn as channels draw a view, and an SVG is how a diagram is shown.
+// drawn as channels draw a view, and an SVG is how a diagram is shown. A
+// video or a sound put in the same way is played in place, in the
+// browser's own player, by the kind a channel plays (`mediaKind`).
 //
 // In a document of a library, a picture is a file of the project, named
 // by its path from the document as Markdown names one (`![](install/map.png)`,
 // `brought.ts`), and drawn as the file it is.
 
 import { fileFrom, shownOf } from './brought.ts';
+import { mediaKind } from './context.ts';
 import type { Shown } from './brought.ts';
 
 /** Where a picture stands: at the side of the words, or across the column. */
@@ -82,11 +85,17 @@ export const DRAWN_PICTURES = ['image/png', 'image/jpeg', 'image/gif', 'image/we
 /** What is a view: a page attached, drawn in a box of its own. */
 export const VIEW_MEDIA = 'text/html';
 
-/** What a chooser of files to put in a text offers: pictures, SVG and pages. */
-export const CHOSEN = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.svg,text/html,.html,.htm';
+/** What a chooser of files to put in a text offers: pictures, SVG, pages, videos and sounds. */
+export const CHOSEN = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.svg,text/html,.html,.htm,video/mp4,video/webm,video/ogg,.mp4,.webm,.ogv,audio/*';
 
-/** Whether a file of this kind is put in the text where it is pasted or dropped: a picture, an SVG, or a page. */
-export const takenIn = (media: string) => [...DRAWN_PICTURES, VIEW_MEDIA].includes(media.split(';')[0]!.trim().toLowerCase());
+/** Whether a file of this kind is played in place: a video or a sound, as a channel plays one. */
+export const played = (media: string): 'video' | 'sound' | null => {
+  const kind = mediaKind(media.split(';')[0]!.trim().toLowerCase());
+  return kind === 'video' || kind === 'sound' ? kind : null;
+};
+
+/** Whether a file of this kind is put in the text where it is pasted or dropped: a picture, an SVG, a page, a video or a sound. */
+export const takenIn = (media: string) => [...DRAWN_PICTURES, VIEW_MEDIA].includes(media.split(';')[0]!.trim().toLowerCase()) || played(media) !== null;
 
 /** What a picture is drawn as. */
 export type Drawn =
@@ -94,6 +103,8 @@ export type Drawn =
   | { as: 'picture'; id: string }
   // An attached page, drawn as a view.
   | { as: 'view'; id: string }
+  // A video or a sound, played in place in the browser's own player.
+  | { as: 'video' | 'sound'; id: string }
   // Another kind of file, by its name, to be saved.
   | { as: 'file'; id: string; name: string }
   // An address somewhere else on the web, which is not fetched: a link.
@@ -119,6 +130,8 @@ export function drawnAs(picture: Picture, attached: { id: string; name: string; 
   const media = one?.media.split(';')[0]!.trim().toLowerCase();
   if (!one || DRAWN_PICTURES.includes(media!)) return { as: 'picture', id };
   if (media === VIEW_MEDIA) return { as: 'view', id };
+  const plays = played(media!);
+  if (plays) return { as: plays, id };
   return { as: 'file', id, name: one.name };
 }
 
@@ -136,9 +149,9 @@ export function elsewhereSaid(picture: Picture): { words: string; title: string 
   };
 }
 
-/** A picture's caption to begin with, from the name of the file it is: none for a picture pasted, whose name says nothing. */
+/** A picture's caption to begin with, from the name of the file it is: none for a picture pasted, whose name says nothing; a page's, a video's or a sound's name. */
 export function captionOf(name: string, media: string): string {
-  if (!media.startsWith(VIEW_MEDIA)) return '';
+  if (!media.startsWith(VIEW_MEDIA) && played(media) === null) return '';
   return name.replace(/\.[^.]+$/, '');
 }
 
@@ -147,6 +160,7 @@ export function mediaOf(file: { name: string; type: string }): string {
   if (file.type) return file.type;
   if (/\.svg$/i.test(file.name)) return 'image/svg+xml';
   if (/\.html?$/i.test(file.name)) return VIEW_MEDIA;
+  if (/\.ogv$/i.test(file.name)) return 'video/ogg';
   return '';
 }
 

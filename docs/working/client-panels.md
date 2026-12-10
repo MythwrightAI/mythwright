@@ -1008,12 +1008,12 @@ checks in `client-checks.md`.
   open). The gear opens the shared drawer (`openPageDrawer`, which `pageOfDrawer` answers for)
   with a tab each (`DrawerTabs`, the card drawer's tabs, a count after a name where it says one);
   the page says what it has to its drawer as it is drawn (`saidTo`), and which tab was last open
-  is kept by the page's tab. The drawer rises over the row on its side (card 1218, *The drawer* in
-  `client.md`): while the page's own drawer is open, the row's buttons are carried into the drawer's
-  head, the same elements by a portal (`drawerband.ts`), Source, Aa, Copy link, Pin and the gear
-  each pressed there and acting on the page, the gear putting the drawer away; its path stays at
-  the left of the part left in sight. A document peeked at in the drawer has its own row in the
-  drawer's head (`PageTop`'s `inHead`), its Aa the Text of what is read there alone
+  is kept by the page's tab. While a drawer is open beside the page, the page narrows and its row
+  stays its own (card 1241, *The drawer* in `client.md`): its path at the left and Source, Aa, Copy
+  link, Pin and the gear at the page's right edge, the gear putting the drawer away; never drawn in
+  the drawer. Where the drawer lies over the page, the row ends where the drawer begins
+  (`--drawer-over`). A document peeked at in the drawer has its own row in the drawer's head
+  (`PageTop`'s `inHead`, `drawerband.ts`), its Aa the Text of what is read there alone
   (`drawerread.ts`).
 - **A library's document** is a page (card 735): its file tab draws `DocumentPage` (in
   `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's

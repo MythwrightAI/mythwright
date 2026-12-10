@@ -34,7 +34,7 @@ export const BLOCKS: Block[] = [
   // A question's choices, answered where it is written, under the words above it (`decide.ts`, card 1237).
   { id: 'decide', label: 'Choices to decide', hint: 'Yes or no, answered on the page', also: 'decide question choice vote poll yes no' },
   // Offered only where the document takes pictures (a topic's): it asks for a file and puts it in.
-  { id: 'picture', label: 'Picture or page', hint: 'A picture, a diagram as SVG, or a page', also: 'image figure diagram svg view attach file' },
+  { id: 'picture', label: 'Picture or page', hint: 'A picture, a diagram as SVG, a page, a video or a sound', also: 'image figure diagram svg view attach file video film movie sound audio' },
   // Offered only where the document may ask the factory for a page (card 1217): it asks for an address and makes it a card.
   { id: 'bookmark', label: 'Bookmark', hint: 'A card of a page on the web', also: 'link url web address card' },
   // Offered only where the document links to pages (a topic's): each is a block of code to be filled in (`boxes.ts`).

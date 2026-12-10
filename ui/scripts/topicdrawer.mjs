@@ -3,16 +3,13 @@
 // History on an article; Details and History on a thread), and the one
 // showing, found once the drawer is at rest (`drawer.mjs`).
 
-import { BAND, DRAWER_AT_REST } from './drawer.mjs';
+import { DRAWER_AT_REST } from './drawer.mjs';
 
 /** The Page a locator is of, or the page itself. */
 const pageOf = (on) => (typeof on.page === 'function' ? on.page() : on);
 
-/**
- * The gear at the right of a topic's page's head, which opens its drawer and puts it away: in the band over the drawer
- * while the drawer is open beside the page (card 1013, `drawer.mjs`).
- */
-export const drawerGear = (on) => on.locator('.topic-top .topic-drawer-open').or(pageOf(on).locator(`${BAND} .topic-drawer-open`));
+/** The gear at the right of a topic's page's head, which opens its drawer and puts it away: in the page's top row, drawer open or not (card 1241). */
+export const drawerGear = (on) => on.locator('.topic-top .topic-drawer-open');
 
 /** A tab of the open drawer of a topic's page, by what the tab is (`details`, `comments`, `history`). */
 export const paneTab = (on, pane) => pageOf(on).locator(`.drawer .topic-drawer [role="tab"][data-tab="${pane}"]`);
