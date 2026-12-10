@@ -11,8 +11,9 @@
 // properties' grips stand clear of their names and of the drawer's edge; a press on Rating's grip moves nothing, a drag
 // puts it after Notes, saved once, each grip then beside its own line (cards 1210, 1211). The one that is no row's
 // shows nothing over the page and no Properties. Theo, a member who may not read the private table, opens its link
-// beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across. Each bookmark is pressed once its box is
-// still, and each side view waits for its own link's row (card 1248). A wait for the row that times out says
+// beside: nothing of the row; Ada sees it, and sees it again when its read is dropped twice as the network changed,
+// asked again by the drawer. At 1280 and at a phone's 390 across. Each bookmark is pressed once its box is still, and
+// each side view waits for its own link's row (card 1248). A wait for the row that times out says
 // what the drawer holds, what the page asked of the link's row and the project's tables and what each answered, and
 // what the daemon answers now (`showing`).
 //
@@ -423,6 +424,21 @@ try {
     drawer = await beside(ada, 1);
     await showing(ada, drawer.locator('.linked-row', { hasText: 'Kept plans' }), `the row of the private table over the page, to Ada, at ${width}`);
     await close(ada);
+    if (width === 1280) {
+      // ---- opened again, its row's read dropped twice as the network changed (card 1248): asked again, and the row comes --
+      let dropped = 0;
+      const reads = /\/rowed\?url=/;
+      await ada.route(reads, (route) => {
+        if (dropped >= 2 || !new URL(route.request().url()).searchParams.get('url').endsWith('/secret')) return route.continue();
+        dropped += 1;
+        return route.abort('internetdisconnected');
+      });
+      drawer = await beside(ada, 1);
+      await showing(ada, drawer.locator('.linked-row', { hasText: 'Kept plans' }), `the row over the page once its read, dropped twice, was asked again, at ${width}`);
+      expect(`its read dropped twice before it was answered, got ${dropped}`, dropped === 2);
+      await ada.unroute(reads);
+      await close(ada);
+    }
     // ---- Theo, who may not read the private table, sees nothing of its row ------------------------------------------
     const theo = await signedIn('theo@example.com', width);
     drawer = await beside(theo, 1);
@@ -440,7 +456,7 @@ try {
     await ada.context().close();
   }
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log("linkrow: the row a link is over the page beside its note, the drawer's head one line with Properties, Open in browser and », Properties closed at first, opening and closing them and kept after a reload, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the frame filling the drawer, at 1280 and 390");
+  console.log("linkrow: the row a link is over the page beside its note, the drawer's head one line with Properties, Open in browser and », Properties closed at first, opening and closing them and kept after a reload, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the row read again where its read was dropped twice, the frame filling the drawer, at 1280 and 390");
 } catch (err) {
   failed = err;
 } finally {

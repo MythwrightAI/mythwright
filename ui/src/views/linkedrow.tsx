@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { linkedRows, linkedShown, otherRows, severalSaid, shownFields } from '../linkedrows.ts';
 import type { LinkedRows } from '../linkedrows.ts';
 import { collections, refreshCollections } from '../store.ts';
+import { againAfter } from '../tablesread.ts';
 import { tableCalled } from '../called.ts';
 import { titleField } from '../table.ts';
 import { rowTitle } from '../newest.ts';
@@ -81,14 +82,46 @@ export function LinkedProperties({ url, page }: { url: string; page: string }) {
   );
 }
 
+/** What the reads of one link's rows share while it is open: whether it is gone, how many failed in a row, and the one asked again. */
+interface Reading {
+  gone: boolean;
+  failed: number;
+  again?: ReturnType<typeof setTimeout>;
+}
+
 export function LinkedRow({ url, page }: { url: string; page: string }) {
   const [found, setFound] = useState<LinkedRows | null>(null);
-  const read = () =>
+  // A read the browser dropped (twice, as the network changed, `sent.ts`) is asked again a few times, as a project's tables
+  // are (`tablesread.ts`), then at the next row written or the stream coming back, and what was shown stays meanwhile:
+  // before, one dropped left the drawer with no row until a row of the project was written (card 1248). Nothing is asked
+  // for a link no longer open (a read coalesced as it was put away), and nothing that comes for one is drawn.
+  const reading = useRef<Reading>({ gone: false, failed: 0 });
+  const read = () => {
+    const at = reading.current;
+    if (at.gone) return;
+    clearTimeout(at.again);
     void linkedRows(page, url).then(
-      (now) => setFound((was) => (otherRows(was, now) ? now : was)),
-      () => setFound(null),
+      (now) => {
+        if (at.gone) return;
+        at.failed = 0;
+        setFound((was) => (otherRows(was, now) ? now : was));
+      },
+      () => {
+        if (at.gone) return;
+        at.failed += 1;
+        const wait = againAfter(at.failed);
+        if (wait !== null) at.again = setTimeout(() => latest.current(), wait);
+      },
     );
-  useEffect(read, [page, url]);
+  };
+  useEffect(() => {
+    const at: Reading = (reading.current = { gone: false, failed: 0 });
+    read();
+    return () => {
+      at.gone = true;
+      clearTimeout(at.again);
+    };
+  }, [page, url]);
   // Said to the drawer's head, whose Properties is drawn from it.
   useEffect(() => {
     lastRead.value = { key: keyOf(page, url), found };
@@ -101,7 +134,13 @@ export function LinkedRow({ url, page }: { url: string; page: string }) {
   useEffect(() => {
     if (project && !(project in collections.value)) void refreshCollections(project);
   }, [project]);
-  useEvents(['record.created', 'record.updated', 'record.deleted', 'record.restored'], (event) => project !== null && event.data?.project === project && again(), [project, page, url]);
+  // Unread, any row written asks again, as does the stream coming back (what was written meanwhile was not heard).
+  useEvents(
+    ['record.created', 'record.updated', 'record.deleted', 'record.restored'],
+    (event) => (reading.current.failed > 0 || (project !== null && event.data?.project === project)) && again(),
+    [project, page, url],
+    () => again(),
+  );
   const shown = linkedShown(found);
   if (!found || !project || shown === 'none') return null;
   if (shown === 'several') {
