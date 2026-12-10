@@ -86,6 +86,30 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.4 to 0.5
+
+A factory 0.4.0 or 0.4.1 made is taken up by 0.5.0 as it starts, with its
+work in hand. It was played on a factory 0.4.1 itself made, with a
+fleet's five cards in hand on stand-ins for agents' programs: stopped,
+and started by 0.5.0 on its data, it finished every card and none
+failed.
+
+- **Before anything, copy the data folder** with the daemon stopped, or
+  `mw apply std/snapshot --param to=<folder>`. Once 0.5.0 has started on
+  it, 0.4.0 and 0.4.1 refuse it, saying its tables are at a version newer
+  than that build understands, and the copy is the way back.
+- Nothing is to be applied, and no setting is to be changed. An agent
+  of no project from before keeps working in its own folder, as it did.
+- **What the factory starts begins from a clean environment.** A step's
+  command (a pipeline's, a fleet's, a deploy's, a builder's), a service
+  and its health check no longer inherit the environment of the shell
+  that started the factory, even with no wall. A command that read a
+  variable from there is to be handed it by its project's environment, or
+  a secret marked for it (`mw help environment`, `mw help secret`). A
+  package's own program is given only the variables its manifest
+  declares (decision 0027).
+- The release notes ([releases.md](releases.md), *0.5.0*) say what is new.
+
 ## From 0.3 to 0.4
 
 A factory 0.3.0 or 0.3.1 made is taken up by 0.4.0 as it starts, with its
