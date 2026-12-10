@@ -33,6 +33,7 @@ import { ChannelSaid } from './channelsaid.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
+import { useKeptAtFoot } from '../atfoot.ts';
 import { Receipts } from './receipt.tsx';
 import { DiscussionHead, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
@@ -105,28 +106,12 @@ export function ChannelView({ id }: { id: string }) {
     if (target) target.scrollIntoView({ block: 'center' });
     else if (pinned.current) toFoot(box);
   }, [list?.length, flash]);
-  // What is out of sight is not laid out (`inview.ts`): what comes into sight at another height than it stood by leaves the
-  // channel at its newest message, if that is where the reader was.
-  useKeptSizes(
-    scroller,
-    () => {
-      const box = scroller.current;
-      if (box && pinned.current && !flash && !steady.current) toFoot(box);
-    },
-    [!!channel],
-  );
-  // Made shorter by the box under it growing (card 1128), the list keeps its newest message in sight if the reader was there.
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box) return;
-    let tall = box.clientHeight;
-    const told = new ResizeObserver(() => {
-      if (box.clientHeight < tall && pinned.current && !flash && !steady.current) toFoot(box);
-      tall = box.clientHeight;
-    });
-    told.observe(box);
-    return () => told.disconnect();
-  }, [!!channel, flash]);
+  // What is out of sight is not laid out while an edge is held, and stands as tall as it last was (`inview.ts`).
+  useKeptSizes(scroller, [!!channel]);
+  // Whatever grows in it (reactions coming under a message, a picture loading, what comes into sight at another height
+  // than it stood by) or makes it shorter (the box under it growing, card 1128) leaves it at its newest message if the
+  // reader was there (`atfoot.ts`, card 1273).
+  useKeptAtFoot(scroller, () => pinned.current && !flash && !steady.current, toFoot, [!!channel, flash]);
   // What was shown or folded under the pointer leaves the press where it was: what came before it is drawn over it.
   useLayoutEffect(() => {
     const held = steady.current;
@@ -358,9 +343,13 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [said?.length]);
-  useKeptSizes(scroller, () => {
-    if (scroller.current && atFoot.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-  });
+  useKeptSizes(scroller);
+  // Whatever grows in it, or makes it shorter, leaves it at what was said last if the reader was there (`atfoot.ts`).
+  useKeptAtFoot(
+    scroller,
+    () => atFoot.current,
+    (box) => (box.scrollTop = box.scrollHeight),
+  );
   return (
     <div class="thread">
       <DiscussionHead channel={channel} root={root.id} />

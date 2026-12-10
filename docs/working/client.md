@@ -108,6 +108,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   what it is beside (`Floating` in `views/offered.tsx`, over `offeredAt` in
   `ui/src/mentions.ts`): the names a composer offers after `@`, its tools' menus, the names
   offered on a record. `offered.mjs` (run by `carried.mjs` and `toolscard.mjs`) checks it.
+- In such a list chosen from by the arrows of what it is offered for (`role="listbox"`), the one
+  marked is kept wholly in sight, the list scrolled by as little as that takes and only as it would
+  go past an edge (`inSight` in `views/offered.tsx`; only the list scrolls, never the page under
+  it), and where it was scrolled to is kept as it is placed again at every drawing, which let its
+  height go and put it back at its top (card 1278). `reactions.mjs` holds it.
 - Nothing appears or moves under the pointer when a drag begins. Where something can be dropped
   is there before the drag. A channel leaves its group by being dropped on the Channels panel's
   head (outlined while one is over it), or among the channels in no group, listed above the
@@ -1851,11 +1856,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   reading comes, a table, a list, a gallery and a calendar draw what is in hand, and the order by
   what comes first, worked out of every card, says it is reading the board. See
   `board.md`, *A board read a column's window at a time*.
-- A list kept at its foot (a channel, a thread) is put back there whenever what comes into sight
-  lays out at another height (`contentvisibilityautostatechange`, a `ResizeObserver` on visible
-  items); a scroll the list made itself is never taken for the reader's (`putAt` in
+- A list kept at its foot (a channel, a thread) is put back there whenever anything in it lays out
+  at another size or its own box does (`ui/src/atfoot.ts`, card 1273: a `ResizeObserver` on the
+  list and on each of its children, the new ones added as a `MutationObserver` on its children says
+  they came; no timer): reactions coming under a message, a picture loading, a message's late parts,
+  what comes into sight at another height, the box under it growing. Before, only what came into
+  sight while an edge was held was followed, and an agent's 👍 and ⏳ under what it was asked cut the
+  newest message off at the list's foot. A reader scrolled up is not at the foot and is left where
+  they are. A scroll the list made itself is never taken for the reader's (`putAt` in
   `views/channel.tsx`). The newest are always laid out because otherwise a burst of new messages
-  drifts the list away from its foot.
+  drifts the list away from its foot. `atfoot.mjs` holds it.
 - What lays out only in sight clips at its edges, so a message that is hovered, focused, or has
   something open over it is laid out normally (the rule in `style.css`). Something new drawn
   over a message from inside it is a case of that rule.

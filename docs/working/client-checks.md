@@ -1476,6 +1476,17 @@ part of itself; that one is not run alone.
   reacts with it, which Ada hears. Ada removes `:shipit:` from the picker's foot: Moved to Trash, and the message
   and the reaction read `:shipit:` as text for both at once; Undo draws the picture again; `mw emoji list` lists
   both. The pictures are drawn by the check as PNGs, nothing fetched.
+  screen, the reactions inside it and nothing scrolling sideways. In a channel of twelve agents the arrows go down
+  through who can be named after @ to the last and back up to the first, and through the shortcodes offered for
+  `:fa` (card 1278, `arrowsKeepInSight` in `offered.mjs`): after each key the one marked is wholly inside the list's
+  room, and where it was in sight already the list has not scrolled (before, it was marked out of sight under the
+  list's foot). The headless browser here has no colour emoji font: the pictures draw each emoji as a box.
+- `atfoot.mjs`: a channel and a thread kept at their foot as what is in them grows (card 1273): at 1280 and at
+  390, Ada sends from the channel's composer and Nell puts eight reactions on it one at a time from a terminal;
+  after each, drawn and two frames on, the newest message's box ends within the list's room (before the fix it
+  was cut off by the reactions' row, as an agent's 👍 and ⏳ had cut it). Scrolled up 360px, a reaction
+  under a message below what is read moves neither the list's scroll nor a message in sight. The same in the
+  thread in the Tools panel, replying from its box. Crowded with `crowd-ui.sh`.
 - `agentreactions.mjs`: an agent's own reactions (card 1177): a stand-in held by the check, asked in a channel
   with it open, shows its 👍 and ⏳ under the message, named as its, with no line saying it is on it; let go, its
   answer comes and the ⏳ goes, the 👍 staying.
