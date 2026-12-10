@@ -494,8 +494,11 @@ impl Node {
         // Everybody there was before membership is given their rows, once, now that every workspace and slot is
         // there (decision 0012): so a factory from before opens to each what it did.
         studio.identity.upgrade_members().await?;
-        // And every topic is somewhere there is (`topics::Topics::settle`).
-        topics::Topics::new(journal.clone(), studio.clone(), None).settle(None).await?;
+        // And every topic is somewhere there is (`topics::Topics::settle`), the topics table's own columns first
+        // called as it calls them: a column somebody added under one of their names, called something else.
+        let pages = topics::Topics::new(journal.clone(), studio.clone(), None);
+        pages.room_for_parts().await?;
+        pages.settle(None).await?;
         // Whether a run holds a go-ahead to start something under an
         // environment, asked where it is started: before anything is taken up.
         engine.environments().answers(told::goes::GoAheads(journal.clone()));
