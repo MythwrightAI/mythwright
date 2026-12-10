@@ -65,7 +65,11 @@ const lines = (page) =>
           .filter((one) => one.getBoundingClientRect().height > 0)
           .map((one) => ({ what: one.getAttribute('aria-label') || one.className.split(' ').slice(-1)[0] || one.tagName, middle: middle(one) }))
       : [];
-    return { gear: gear ? middle(gear) : null, fold: head?.querySelector('.drawer-fold') ? middle(head.querySelector('.drawer-fold')) : null, parts };
+    // Where a drawer lies over the page and leaves its top row too little room, the page's title takes a line of its own
+    // and its buttons go under it (card 1263): the row's top line is then the title's.
+    const title = view.querySelector('.page-top .topic-top > .topic-path');
+    const over = document.querySelector('.panes[data-over]') !== null;
+    return { gear: gear ? middle(gear) : null, top: over && title ? middle(title) : null, fold: head?.querySelector('.drawer-fold') ? middle(head.querySelector('.drawer-fold')) : null, parts };
   });
 
 /** The lines once they have come to rest: the same two frames running, the drawer's slide done. */
@@ -110,9 +114,14 @@ try {
   // What the lines miss is gathered, so that every width and drawer is pictured before the check fails.
   const missed = [];
   const held = (said, closed, open) => {
-    if (closed !== null && Math.abs(open.gear - closed) > 0.5) missed.push(`${said}: the page's gear on the line it had, ${closed}, got ${open.gear}`);
+    // The title on a line of its own over the buttons, where a drawer lying over the page leaves the row too little room
+    // (card 1263): the gear goes under it, and the drawer's head keeps to the row's top line, the title's (card 1257).
+    const wrapped = open.top !== null && open.gear - open.top > 8;
+    const line = wrapped ? open.top : open.gear;
+    if (closed !== null && !wrapped && Math.abs(open.gear - closed) > 0.5) missed.push(`${said}: the page's gear on the line it had, ${closed}, got ${open.gear}`);
+    if (closed !== null && wrapped && Math.abs(open.top - closed) > 0.5) missed.push(`${said}: the page's title on the row's line it had, ${closed}, got ${open.top}`);
     if (open.fold === null) return missed.push(`${said}: the drawer's » drawn, got ${JSON.stringify(open)}`);
-    for (const part of open.parts) if (Math.abs(part.middle - open.gear) > 1) missed.push(`${said}: ${part.what} in the drawer's head on the gear's line ${open.gear}, within 1 px, got ${part.middle}`);
+    for (const part of open.parts) if (Math.abs(part.middle - line) > 1) missed.push(`${said}: ${part.what} in the drawer's head on the ${wrapped ? "title's" : "gear's"} line ${line}, within 1 px, got ${part.middle}`);
   };
   for (const where of ['browser', 'window']) {
     for (const width of [1280, 900]) {
