@@ -6,7 +6,7 @@ pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
         "grant" | "grants" => format!(
-            "{cli} grant give <agent> --channel C --to <member> [--days N | --forever] [--uses N] [--why WORDS]
+            "{cli} grant give <agent> --channel C --to <member> [--days N | --forever] [--uses N] [--ends-when R:F=V] [--why WORDS]
 {cli} grant list [--agent NAME]
 {cli} grant show <id>
 {cli} grant withdraw <id>
@@ -22,7 +22,9 @@ and never through the bot. You may write in the channel, the agent is in
 it, and `--to` names a member of it. It is said in the channel by its
 speaker. It lasts seven days unless you say (`--days N`, any number), or
 until it is withdrawn (`--forever`); `--uses N` ends it after that many
-messages. How long one lasts where nothing is said is the factory's to
+messages, and `--ends-when shop-12:status=done` once that card (or a
+record you may read) holds that value in that field: as it is reached, and
+it stays ended if the card goes back. How long one lasts where nothing is said is the factory's to
 say, by whoever manages it (`PUT /api/grants/usual`, `{{\"days\": null}}`
 for never).
 

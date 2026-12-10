@@ -618,8 +618,13 @@ Settings › Grants).
 - **How long:** seven days unless said (`grants.usual_days` in `kv`,
   `PUT /api/grants/usual`, nought for never), any length, or no end. Nothing
   caps it, on the owner's word. A grant also ends after its uses, or when its
-  giver, agent or channel goes: worked out where it is read
-  (`api::granted::settled`), and latched in `ended`.
+  giver, agent or channel goes, or a card or record it names reaches a value
+  (`ends_when`, which the giver may read as they give it). Each is worked
+  out where the grant is read (`api::granted::settled`), and a condition
+  also as its card or record changes (`api::granted::watch`, following
+  `record.updated` and the board's items), and latched in `ended`: a card
+  done ends it, and back from done it stays ended. The agent is told only
+  "by its condition", never what the condition was.
 - **Used** by its agent alone, with its own credential, naming the grant in
   `x-grant` on `POST /api/channels/{id}/messages` and nothing else. One layer
   in front of every route, beside the one that elevates a request and

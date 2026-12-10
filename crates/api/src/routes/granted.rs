@@ -148,7 +148,7 @@ async fn give(
         why: text(&body, "why").unwrap_or_default().to_string(),
         lasts,
         uses: body.get("uses").and_then(Value::as_i64),
-        ends_when: None,
+        ends_when: crate::granted::ends_when(&app, &body, &who).await?,
     };
     let grant = app.studio.grants.give(&who, asked).await?;
     // Made known in the channel by its speaker, as the owner asked: who may say what there, for whom, and until when.

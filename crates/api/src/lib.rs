@@ -622,6 +622,8 @@ impl Node {
         tasks.push(
             tokio::spawn(channelled::followers::told(&routes::channels(&app)).notices()).abort_handle(),
         );
+        // A grant that ends when a card or a record reaches a value ends as it is reached, latched (decision 0029).
+        tasks.push(tokio::spawn(granted::watch(app.clone())).abort_handle());
         let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, &app.engine);
         if config.removes {
             tasks.push(tokio::spawn(removed.keep()).abort_handle());

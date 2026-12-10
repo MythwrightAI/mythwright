@@ -489,6 +489,22 @@ impl Grants {
         wrote.await?.0.ok_or_else(|| no_grant(&lookup))
     }
 
+    /// The live grants that end when the card or record `record` reaches a value.
+    pub async fn ending_at(&self, record: &str) -> Result<Vec<Grant>> {
+        let record = record.to_string();
+        self.journal
+            .db()
+            .call(move |connection| {
+                let mut statement = connection.prepare(&format!(
+                    "SELECT {GRANT} FROM grants WHERE ended IS NULL AND withdrawn IS NULL AND ends_when IS NOT NULL \
+                     AND json_extract(ends_when, '$.record') = ?1"
+                ))?;
+                let rows = statement.query_map([record], read)?;
+                rows.collect()
+            })
+            .await
+    }
+
     /// Holds `grant` for one request, where no other request holds it.
     pub fn hold(&self, grant: &str) -> Option<Busy> {
         let mut busy = self.busy.lock().expect("grants lock");

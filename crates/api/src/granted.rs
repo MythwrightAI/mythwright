@@ -23,9 +23,10 @@ use axum::extract::{Request, State};
 use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use kernel::{Error, PrincipalKind};
+use kernel::{Error, Principal, PrincipalKind};
 use people::Grant;
 use people::granted::{Busy, HEADER, Voucher};
+use serde_json::{Value, json};
 
 use crate::http::ApiError;
 use crate::state::App;
@@ -139,5 +140,56 @@ async fn gone(app: &App, grant: &Grant) -> Option<String> {
     if app.studio.channels.get(&reader, &grant.channel).await.is_err() {
         return Some("its channel went".into());
     }
+    if let Some(when) = &grant.ends_when
+        && reached(app, when).await
+    {
+        // Said so to the agent, never what the condition was: the record may be one it cannot read.
+        return Some("its condition".into());
+    }
     None
+}
+
+/// Whether the card or record a grant's `ends_when` names holds the value it says in its field now.
+async fn reached(app: &App, when: &Value) -> bool {
+    let (Some(record), Some(field)) = (when["record"].as_str(), when["field"].as_str()) else { return false };
+    match app.studio.collections.record(record).await {
+        Ok((_, found)) => found.data.get(field) == Some(&when["value"]),
+        Err(_) => false,
+    }
+}
+
+/// What a grant is said to end at, as its giver gives it: `{ "record", "field", "value" }`, a card or a record they
+/// may read, one of its fields, and the value that ends it once reached. Nothing, where nothing is said.
+pub(crate) async fn ends_when(app: &App, body: &Value, by: &Principal) -> Result<Option<Value>, Error> {
+    let Some(said) = body.get("ends_when").filter(|said| !said.is_null()) else { return Ok(None) };
+    let wrong = || {
+        Error::invalid(
+            "`ends_when` is a card or a record, a field of it and a value: `{ \"record\": \"shop-1\", \"field\": \"status\", \"value\": \"done\" }`",
+        )
+    };
+    let (Some(record), Some(field), Some(value)) =
+        (said["record"].as_str(), said["field"].as_str(), said.get("value"))
+    else {
+        return Err(wrong());
+    };
+    let (table, found) = app.studio.collections.record(record).await?;
+    table.may_read_row(record, &found.data, by)?;
+    if !table.fields.iter().any(|one| one.name == field) && !found.data.contains_key(field) {
+        return Err(Error::invalid(format!("`{record}` has no field `{field}` to end a grant at")));
+    }
+    Ok(Some(json!({ "record": found.id, "field": field, "value": value })))
+}
+
+/// Ends each live grant whose `ends_when` a card or a record just reached, as it is changed: so a grant ended by its
+/// condition stays ended, latched, even where the record goes back before anybody reads the grant (G5).
+pub(crate) async fn watch(app: App) {
+    let mut heard =
+        app.journal.follow_every(app.journal.now(), "record.updated,board.item.updated,board.item.moved");
+    while let Ok(event) = heard.next().await {
+        let Some(id) = event.data["id"].as_str() else { continue };
+        let Ok(live) = app.studio.grants.ending_at(id).await else { continue };
+        for grant in live {
+            settled(&app, grant).await;
+        }
+    }
 }

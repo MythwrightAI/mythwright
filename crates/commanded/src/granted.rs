@@ -53,7 +53,7 @@ fn line(grant: &Value) -> String {
     )
 }
 
-/// `grant give <agent> --channel C --to <member> [--days N | --forever] [--uses N] [--why WORDS]`.
+/// `grant give <agent> --channel C --to <member> [--days N | --forever] [--uses N] [--ends-when R:F=V] [--why WORDS]`.
 async fn give(client: &Client, args: &Args) -> Result<(), String> {
     let agent = args.need(2, "the agent it is given to")?;
     let channel = args.value("channel").ok_or("say the channel it is for: `--channel <name>`")?;
@@ -73,6 +73,19 @@ async fn give(client: &Client, args: &Args) -> Result<(), String> {
     }
     if let Some(uses) = number("uses")? {
         body["uses"] = json!(uses);
+    }
+    // Ends once a card or a record reaches a value: `shop-12:status=done`.
+    if let Some(said) = args.value("ends-when") {
+        // The card or record, then after its colon the field and the value.
+        let (record, rest) = said.split_at(said.find(':').unwrap_or(said.len()));
+        let rest = rest.get(1..).unwrap_or_default();
+        let (field, value) = rest.split_once('=').unwrap_or_default();
+        if record.is_empty() || field.is_empty() {
+            return Err(format!(
+                "`--ends-when` is a card or a record, a field of it and a value: `shop-12:status=done`, not `{said}`"
+            ));
+        }
+        body["ends_when"] = json!({ "record": record, "field": field, "value": value });
     }
     let given = client.post("/api/grants", body).await?;
     show(client, &given, || {

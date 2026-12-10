@@ -229,3 +229,36 @@ async fn a_message_under_a_grant_is_refused_once_its_giver_may_no_longer_write_i
     assert!(told(&refused).contains("Grace may not write in #shop now"), "{refused}");
     assert_eq!(read(&rig, theirs).await["grant"]["used"], 0, "nothing counted");
 }
+
+#[tokio::test]
+async fn a_grant_that_ends_when_a_card_is_done_ends_as_it_is_done_and_stays_ended_when_it_goes_back() {
+    let (rig, helper, _, _) = shop(json!({})).await;
+    rig.board("shop").await;
+    let card = rig.send("/api/board/shop/items", json!({ "title": "Glaze the mugs" })).await;
+    let card = card["id"].as_str().unwrap().to_string();
+    // Said of a field the card has not got, it is refused.
+    let wrong = json!({ "agent": "helper", "channel": "shop", "to": "grace",
+        "ends_when": { "record": card, "field": "nothing", "value": "done" } });
+    let (status, refused) = rig.call(Method::POST, "/api/grants", Some(&rig.token), Some(wrong)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let asked = json!({ "agent": "helper", "channel": "shop", "to": "grace",
+        "ends_when": { "record": card, "field": "status", "value": "done" } });
+    let grant = rig.send("/api/grants", asked).await["id"].as_str().unwrap().to_string();
+    let (status, first) = said(&rig, &helper, &grant, json!({ "body": "@grace is it glazed?" })).await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+
+    crate::lanes::move_card(&rig, &card, "done", None).await;
+    let ended = rig.event("grant.ended", |event| event.data["grant"] == grant.as_str()).await;
+    assert_eq!(ended.data["why"], "its condition");
+    // Back from done, it stays ended.
+    crate::lanes::move_card(&rig, &card, "doing", None).await;
+    let read = read(&rig, &grant).await;
+    assert_eq!(read["grant"]["ended_why"], "its condition", "{read}");
+    let (status, refused) = said(&rig, &helper, &grant, json!({ "body": "@grace and now?" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    // The agent is told it ended by its condition, and nothing of what the condition was.
+    assert!(
+        told(&refused).contains("ended by its condition") && !told(&refused).contains("status"),
+        "{refused}"
+    );
+}

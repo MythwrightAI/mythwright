@@ -156,6 +156,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/granted.rs",
+        "app.journal.follow_every(app.journal.now(), \"record.updated,board.item.updated,board.item.moved\");",
+        1,
+        "what ends a grant whose card or record reached a value (decision 0029): it hears only which record changed, \
+         reads it as the daemon, and hands nothing on: the grant's end is said to its giver, its agent and `admin`, \
+         and never what the record holds",
+    ),
+    (
         "crates/paging/src/iconed.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,

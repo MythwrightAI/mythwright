@@ -102,3 +102,53 @@ async fn an_agent_posts_under_a_grant_from_the_terminal_and_read_says_whom_it_wa
         "{shown}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_grant_given_from_the_terminal_ends_when_its_card_reaches_a_value() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["board", "add", "shop", "Mugs"]).await.ok();
+    rig.run(&["channel", "create", "orchard", "--project", "shop"]).await.ok();
+    for name in ["helper", "reviewer"] {
+        let body = format!(r#"{{"name": "{name}", "project": "shop", "channel": "orchard"}}"#);
+        rig.run(&["api", "POST", "/api/agents", "--body", &body]).await.ok();
+    }
+    let wrong = rig
+        .run(&[
+            "grant",
+            "give",
+            "helper",
+            "--channel",
+            "orchard",
+            "--to",
+            "reviewer",
+            "--ends-when",
+            "shop-1",
+        ])
+        .await;
+    assert!(wrong.code != 0 && wrong.err.contains("`shop-12:status=done`"), "{}", wrong.err);
+    let given = rig
+        .run(&[
+            "grant",
+            "give",
+            "helper",
+            "--channel",
+            "orchard",
+            "--to",
+            "reviewer",
+            "--ends-when",
+            "shop-1:status=done",
+            "--json",
+        ])
+        .await
+        .ok();
+    let given: serde_json::Value = serde_json::from_str(&given).unwrap();
+    assert_eq!(
+        given["ends_when"],
+        serde_json::json!({ "record": "shop-1", "field": "status", "value": "done" })
+    );
+    rig.run(&["board", "move", "shop-1", "done"]).await.ok();
+    let id = given["id"].as_str().unwrap();
+    let shown = rig.run(&["grant", "show", id]).await.ok();
+    assert!(shown.contains("ended: its condition"), "{shown}");
+}

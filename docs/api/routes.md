@@ -712,7 +712,7 @@ A person's leave to an agent to post words in one channel, addressed to one memb
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/grants` | anybody signed in | The grants one gave and those given to one, or every one for `admin`, each settled: one past its date, its uses, or whose giver, agent or channel went is ended then. `?agent=` lists one agent's. |
-| `POST /api/grants` | a person in their own session, who may write in the channel | Gives one: `agent`, `channel`, `to` (a member of the channel), `days` or `forever`, `uses`, `why`. Said in the channel by its speaker. |
+| `POST /api/grants` | a person in their own session, who may write in the channel | Gives one: `agent`, `channel`, `to` (a member of the channel), `days` or `forever`, `uses`, `ends_when` (`record`, `field`, `value`: a card or record the giver may read), `why`. Said in the channel by its speaker. |
 | `GET /api/grants/usual` | anybody signed in | How many days a grant lasts where its giver says nothing: `days`, `null` for never. |
 | `PUT /api/grants/usual` | `admin` | Sets that: `days`, or `null` for never. |
 | `GET /api/grants/{id}` | its giver, its agent, `admin` | One grant, settled, with its `uses`: each message posted under it, and each refused. |
