@@ -505,6 +505,21 @@ impl Grants {
             .await
     }
 
+    /// Every card or record a live grant ends at once it reaches a value.
+    pub async fn ending_at_any(&self) -> Result<Vec<String>> {
+        self.journal
+            .db()
+            .call(|connection| {
+                let mut statement = connection.prepare(
+                    "SELECT DISTINCT json_extract(ends_when, '$.record') FROM grants \
+                     WHERE ended IS NULL AND withdrawn IS NULL AND ends_when IS NOT NULL",
+                )?;
+                let rows = statement.query_map([], |row| row.get::<_, Option<String>>(0))?;
+                rows.filter_map(|row| row.transpose()).collect()
+            })
+            .await
+    }
+
     /// Holds `grant` for one request, where no other request holds it.
     pub fn hold(&self, grant: &str) -> Option<Busy> {
         let mut busy = self.busy.lock().expect("grants lock");

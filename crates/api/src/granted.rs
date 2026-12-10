@@ -181,13 +181,26 @@ pub(crate) async fn ends_when(app: &App, body: &Value, by: &Principal) -> Result
 }
 
 /// Ends each live grant whose `ends_when` a card or a record just reached, as it is changed: so a grant ended by its
-/// condition stays ended, latched, even where the record goes back before anybody reads the grant (G5).
+/// condition stays ended, latched, even where the record goes back before anybody reads the grant (G5). Which records
+/// a live grant names is kept in memory, read once as the daemon starts and added to as grants are given, so that a
+/// change of any other record asks nothing of the database (what a card costs is held to its budget).
 pub(crate) async fn watch(app: App) {
-    let mut heard =
-        app.journal.follow_every(app.journal.now(), "record.updated,board.item.updated,board.item.moved");
+    let topics = "record.updated,board.item.updated,board.item.moved,grant.given";
+    let mut heard = app.journal.follow_every(app.journal.now(), topics);
+    let mut named: std::collections::HashSet<String> =
+        app.studio.grants.ending_at_any().await.unwrap_or_default().into_iter().collect();
     while let Ok(event) = heard.next().await {
-        let Some(id) = event.data["id"].as_str() else { continue };
+        if event.topic == "grant.given" {
+            if let Some(record) = event.data["ends_when"]["record"].as_str() {
+                named.insert(record.to_string());
+            }
+            continue;
+        }
+        let Some(id) = event.data["id"].as_str().filter(|id| named.contains(*id)) else { continue };
         let Ok(live) = app.studio.grants.ending_at(id).await else { continue };
+        if live.is_empty() {
+            named.remove(id);
+        }
         for grant in live {
             settled(&app, grant).await;
         }
