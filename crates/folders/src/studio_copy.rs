@@ -65,6 +65,7 @@ pub const KNOWS: &[(&str, usize)] = &[
     ("collections", ::windowed::tables::COLLECTIONS.len()),
     ("board", studio::board::LEGACY.len()),
     ("workspaces", studio::workspaces::SCHEMA.len()),
+    emojis::KNOWS,
 ];
 
 /// The tables this crate keeps, each of which goes into a copy as it is or
@@ -123,6 +124,8 @@ pub const TABLES: &[&str] = &[
     "page_views",
     "automation_acts",
     "form_sent",
+    // The factory's own emoji, their pictures in their rows (`emojis`).
+    "emoji",
 ];
 
 /// The small durable state that does go into a copy, by its namespace: the columns of a board from before

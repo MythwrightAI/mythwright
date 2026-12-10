@@ -6,7 +6,7 @@
 
 import { call } from './api.ts';
 
-export type Kind = 'record' | 'file' | 'project' | 'channel' | 'attachment' | 'table' | 'runs' | 'posted';
+export type Kind = 'record' | 'file' | 'project' | 'channel' | 'attachment' | 'table' | 'runs' | 'posted' | 'emoji';
 
 /** Something in the Trash, as the daemon hands it. */
 export interface Trashed {
@@ -56,6 +56,7 @@ export const KINDS: { kind: Kind; heading: string }[] = [
   { kind: 'table', heading: 'Tables' },
   { kind: 'runs', heading: 'Runs deleted' },
   { kind: 'posted', heading: 'Taken off messages' },
+  { kind: 'emoji', heading: 'Custom emoji' },
 ];
 
 /** What is in the Trash, by kind, each kind the latest first; a kind with nothing is left out. */
@@ -115,6 +116,8 @@ export function whereSaid(one: Pick<Trashed, 'kind' | 'project' | 'table' | 'thi
       return `runs of ${one.project ? project : 'the factory'} deleted on ${one.thing}, seen by you alone`;
     case 'posted':
       return 'taken off a message, given back to it from here';
+    case 'emoji':
+      return 'a custom emoji, read as its name where it is written until it is given back';
   }
 }
 

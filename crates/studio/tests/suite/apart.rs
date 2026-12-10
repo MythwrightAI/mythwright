@@ -67,6 +67,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "automation_acts" => "kept.act",
         // Each time a form was sent, by which form.
         "form_sent" => "kept.form",
+        // One of the factory's own emoji, by its name (card 1253).
+        "emoji" => "kept.name",
         _ => "kept.id",
     };
     let mut found = Vec::new();

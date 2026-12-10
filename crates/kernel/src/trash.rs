@@ -140,6 +140,9 @@ pub enum Kind {
     /// the attachment's id is what it is known by, and the message keeps a
     /// line saying it was taken off.
     Posted,
+    /// One of the factory's own emoji, removed: its row stays, marked, and
+    /// its name is held while it is here (`emojis`).
+    Emoji,
 }
 
 impl Kind {
@@ -153,6 +156,7 @@ impl Kind {
             Kind::Table => "table",
             Kind::Runs => "runs",
             Kind::Posted => "posted",
+            Kind::Emoji => "emoji",
         }
     }
 
@@ -165,6 +169,7 @@ impl Kind {
             "table" => Kind::Table,
             "runs" => Kind::Runs,
             "posted" => Kind::Posted,
+            "emoji" => Kind::Emoji,
             _ => Kind::Record,
         }
     }
@@ -241,7 +246,7 @@ impl Trashed {
     /// factory's, as its row is, and so is a channel's.
     pub fn about(&self) -> Value {
         let mut data = json!({ "id": self.id, "kind": self.kind, "thing": self.thing });
-        if !matches!(self.kind, Kind::Project | Kind::Channel | Kind::Posted) {
+        if !matches!(self.kind, Kind::Project | Kind::Channel | Kind::Posted | Kind::Emoji) {
             data["project"] = json!(self.project);
         }
         data

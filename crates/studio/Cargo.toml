@@ -17,6 +17,7 @@ test = false
 doctest = false
 
 [dependencies]
+emojis = { workspace = true }
 stored = { workspace = true }
 link = { workspace = true }
 behaviour = { workspace = true }

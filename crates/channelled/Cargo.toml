@@ -15,6 +15,7 @@ test = false
 doctest = false
 
 [dependencies]
+emojis = { workspace = true }
 agents = { workspace = true }
 axum = { workspace = true }
 brand = { workspace = true }

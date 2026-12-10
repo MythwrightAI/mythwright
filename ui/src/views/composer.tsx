@@ -28,6 +28,7 @@ import { Attaching, Clip, pasted } from './attaching.tsx';
 import { asMessages, toAttach, useAttachQueue } from './attachmany.tsx';
 import { DiscussSend, useAsksToDiscuss } from './discussing.tsx';
 import { Offered } from './offered.tsx';
+import { EmojiShown } from './ownemoji.tsx';
 import { chosenEmoji, colonTyping, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../reactions.ts';
 import { EmojiButton } from './reactions.tsx';
 
@@ -319,7 +320,9 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
                   }}
                   onMouseEnter={() => setMarked(index)}
                 >
-                  <span class="emoji-offered">{emoji}</span>
+                  <span class="emoji-offered">
+                    <EmojiShown emoji={emoji} />
+                  </span>
                   <span class="asked-words">
                     <strong class="asked-name">:{shortcodeOf(emoji)}:</strong>
                   </span>

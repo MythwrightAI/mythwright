@@ -94,7 +94,7 @@ impl Comments {
     /// reactions are a field of its line, so the lines of what was said that
     /// name the actor are read in each journal and their reactions asked.
     pub async fn marked(&self, actor: &str, emoji: &str, reader: &Principal) -> Result<Vec<Marked>> {
-        let emoji = kernel::emoji::reaction(emoji).map_err(Error::invalid)?;
+        let emoji = kernel::emoji::reacted(emoji).map_err(Error::invalid)?;
         let mut places: Vec<String> = vec![kernel::place::FACTORY.to_string()];
         places.extend(self.studio().projects.list().await?.into_iter().map(|project| project.id));
         let mut read = std::collections::BTreeSet::new();
@@ -140,7 +140,11 @@ impl Comments {
         on: bool,
         by: &Principal,
     ) -> Result<(bool, Vec<Reaction>)> {
-        let emoji = kernel::emoji::reaction(emoji).map_err(Error::invalid)?;
+        let emoji = kernel::emoji::reacted(emoji).map_err(Error::invalid)?;
+        // One of the factory's own is put on while the factory has it (`emojis`).
+        if on {
+            self.studio().emojis.usable(&emoji).await?;
+        }
         // Read as whoever reacts may read it: a row they may not read is not there.
         let record = self.studio().records.get(id, by).await?;
         let (collection, _) = self.owner(&record.id, by).await?;

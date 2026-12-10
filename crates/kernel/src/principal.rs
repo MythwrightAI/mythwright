@@ -111,6 +111,14 @@ pub const SCOPES: &[(&str, &str)] = &[
          whoever may write in a channel, or say something on a record, reacts there without it",
     ),
     (
+        "emoji:read",
+        "see the factory's own emoji, those people added beside the built-in ones, and their pictures",
+    ),
+    (
+        "emoji:write",
+        "add one of the factory's own emoji, and remove one added oneself; removing another's takes `admin` too",
+    ),
+    (
         "environments:secrets",
         "set, replace, take away and mark for agents the secrets of a project's environments, without ever being \
          shown one; the factory's owner holds it without being given it",
@@ -304,6 +312,7 @@ pub const MEMBER_SCOPES: &[&str] = &[
     "agents",
     "fleet",
     "search",
+    "emoji",
     "secrets:use",
     "emit",
     "extensions",

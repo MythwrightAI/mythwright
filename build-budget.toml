@@ -386,7 +386,10 @@ test_run_s = 575
 # And to 548 on 2026-12-09 for card 1245: `requested`, the factory's Agent
 # requests, a crate of the workspace's own beside `studio` (`agents` was 110
 # lines under its ceiling); nothing new is fetched.
-packages = 548
+# And to 549 on 2026-12-09 for card 1253: `emojis`, the factory's own emoji, a
+# crate of the workspace's own below `talk` (`talk` is 35 lines under its
+# ceiling, and reactions there ask it in their write); nothing new is fetched.
+packages = 549
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
