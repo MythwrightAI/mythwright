@@ -197,8 +197,16 @@ pub(crate) async fn comment(rig: &Rig, card: &str, body: &str) -> u64 {
     })
     .await;
     rig.event("run.finished", |event| event.seq > mark && event.data["flow"] == "on.heard").await;
-    let lines = said(rig, card, 1).await;
-    seq(lines.iter().rev().find(|line| line["data"]["body"] == body).unwrap())
+    // The card's history is written after the comment, so the second comment's line may not be there yet when the
+    // first is (train 176's offline gate, under load): waited for by its own words, not by a count already met.
+    loop {
+        let before = rig.mark();
+        let lines = said(rig, card, 1).await;
+        if let Some(line) = lines.iter().rev().find(|line| line["data"]["body"] == body) {
+            return seq(line);
+        }
+        rig.event("collection.history", |event| event.seq > before).await;
+    }
 }
 
 /// The runs whose page shows `words`.

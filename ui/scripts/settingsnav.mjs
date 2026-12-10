@@ -76,7 +76,7 @@ try {
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   // Each with its mark (card 1108), drawn as a side panel line's is.
-  const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
+  const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', grants: 'link', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
   const marked = await nav.locator('.settings-nav-item').evaluateAll((all) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--faint)';
@@ -146,9 +146,9 @@ try {
   expect('down to the next', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'secrets');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
-  expect('up past where it began', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'elevated');
+  expect('up past where it began', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'grants');
   await page.keyboard.press('Enter');
-  await page.locator('.settings-shown[data-section="elevated"]').waitFor();
+  await page.locator('.settings-shown[data-section="grants"]').waitFor();
 
   // ── The Workspace section ends with its removal ──
   await nav.locator('[data-section="workspace"]').click();
