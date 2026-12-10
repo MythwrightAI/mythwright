@@ -11,7 +11,8 @@
 // column is where it was; nothing of the composer's bar is past the window, and attaching, Bold, Link, Bulleted list
 // and Send are on its one line, with "…" (More tools) beside them; the box where one writes is as wide as the composer.
 // "…" pressed opens a menu wholly on the screen of what is off the bar, in the bar's own order, and each tool pressed
-// from it does to words chosen in the box what its button does (`format.ts`); moving the box into the panel, where it
+// from it does to words chosen in the box what its button does (`format.ts`), Emoji there opening its picker on the
+// screen and putting what is chosen where the caret was; moving the box into the panel, where it
 // is offered, moves it, and the way back brings it back. By the keys: Tab from the box reaches "…", Enter opens it with
 // the keyboard on its first line, the arrows go down it and Enter uses the tool, and Escape puts it away with the
 // keyboard back on "…". The environment variables are those of walkthrough.mjs (`SCHEME` among them).

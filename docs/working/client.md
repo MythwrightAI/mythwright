@@ -733,9 +733,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **The bar is one line at any width** (card 1071; the owner, 2026-12-07, of #lifeos at a phone's width, where it was
   cut off: "make sure we make the composer bar responsive"). Attach, Bold, Link, Bulleted list and Send are always on
   it; the rest drop off as the room narrows (the block of code first, then code, quotation, numbered list, the kind of
-  line, strikethrough, underline, moving the box into the panel and italic last: `COMPOSER_DROPS` in `toolsfold.ts`,
-  with cases) into "…" (More tools), which offers them in the bar's own order, the kind of line as Text and each
-  heading, by the keys as by a press (`views/composerfold.tsx` over `views/foldrow.tsx`, as a page's tools are). It is
+  line, strikethrough, underline, moving the box into the panel, italic, and the emoji picker's button last: `COMPOSER_DROPS`
+  in `toolsfold.ts`, with cases) into "…" (More tools), which offers them in the bar's own order, the kind of line as
+  Text and each heading, Emoji opening the same picker beside "…" (card 1168 put its button on the bar where it could not
+  fold, and with Ask them to discuss Send was past the composer's end at 390 wide), by the keys as by a press (`views/composerfold.tsx` over `views/foldrow.tsx`, as a page's tools are). It is
   measured by its parts' boxes (`spills`), not by how far it scrolls, which the tips drawn over its tools would count;
   folded anew as the box moves into the panel and back and as it is emptied. The formatting row never shrinks (it was a
   shrinking flex item, its tools drawn over "…"), and in a panel the box may be narrower than its tools
@@ -1486,7 +1487,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   split's narrow right group), that page's top row and head keep as much free at their right
   (`--drawer-over`, `data-over`, `overBy` in `drawerband.ts`, said by `cramped.ts`), so that the
   row ends where the drawer begins, a head's buttons wrapping onto a line under where they do not
-  fit, as a page's top row's do. Card 1218 had carried a page's own row into its drawer's head,
+  fit, as a page's top row's do: there the top row goes onto lines as on a phone, where the page is
+  keeping a few words' room (`min(100%, 10em)`), since as a size container it was given none and its
+  title lay under Source (card 1263); and a page's head has no padding of its own for the drawer, which
+  on top of `--over` left its writing tools no room (card 1269). Card 1218 had carried a page's own row into its drawer's head,
   measured to hold the gear still (card 1166): the gear now moves with the page's edge, on its
   line. On a phone it has the screen and its head is as it was. This supersedes card 995 (the
   drawer begun under the page's action row, so that row stayed in sight: "make the drawer's top
