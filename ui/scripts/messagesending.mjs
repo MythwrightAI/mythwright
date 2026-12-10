@@ -22,7 +22,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { drawerAtRest } from './drawer.mjs';
+import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -217,6 +217,8 @@ try {
     // ── A reply in its thread ──────────────────────────────────────────────
     await message.hover();
     await message.getByRole('button', { name: 'Reply in thread' }).click();
+    // The panel the thread is read in slides in: looked at once it is where it will be.
+    await toolsAtRest(page).waitFor();
     const thread = '.thread .messages';
     const threadComposer = page.locator('.thread .composer');
     const threadBox = threadComposer.locator('textarea').first();
