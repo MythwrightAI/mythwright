@@ -1567,6 +1567,26 @@ environment deployment)". Nothing is in both.
   agent the factory starts is asked and given no line. Its reply boxes are
   `TagBox` with `among: 'topic'` (`topical`): every person, and every agent,
   one the factory starts and runs said to answer when named (`offeredUnder`).
+- **A library's document asks as a page does** (card 1244): what is said on a
+  document opened as a page, a reply or a comment on its words, is heard by
+  `agents::topical` as a topic's reply is (its table a library,
+  `Store::Documents`), and an agent named there answers under what asked it,
+  in the document's thread (the API suite's `docasked.rs`, stopped anywhere in
+  the asking too). Before, only the factory's topics and a board's cards were
+  heard, and a document's Comments offered agents that nothing asked.
+- **Nobody asks into nothing**: an agent named on a page that is not asked
+  (it may not read the page, `Agents::not_asked_on`: a place it does not open
+  or a library kept from it; or whoever names it does not open all it opens)
+  is said so under what named it, once, by the factory (`<name> was not
+  asked: <why>`), as on a card. The box says the same before anything is
+  sent: `GET /api/pages/<id>/agents` (`Agents::askable_on`, for whoever holds
+  `agents:read` and may read the page) lists each agent the factory starts
+  with `asked: false` and `why` where it would not be asked, a stopped or
+  leaving one among them; `TagBox` reads it as an `@` is begun on a page and
+  says why under an agent offered (`offeredUnder`'s `unasked`) and over the
+  box once one is named (`namedUnasked`, `.tagbox-unasked`). A comment on a
+  document's words is a page's box too (`isDocumentId`). `docasked.mjs`
+  checks it.
 - A name said is drawn as a mention wherever somebody's words are drawn
   (`Prose`, and a record's comments through `PathsIn`/`Written` with
   `named`): `withMentions` in `views/mentioned.tsx` over `saidIn` and

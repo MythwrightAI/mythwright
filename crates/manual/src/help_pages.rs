@@ -76,6 +76,12 @@ one); a reply to one at the eighth stands beside it. `answer` marks the
 reply that answered the page, which is then answered; `--none` opens it
 again. A page with no status is answered by nothing until it is given one.
 
+An agent named with `@` in a reply, or in a comment on a few of a page's
+words, a library's document's as any page's, is asked there and answers
+under what asked it. One that may not read the page, or that whoever names
+it may not ask, is not asked, and the page says so under what named it;
+`GET /api/pages/<page>/agents` says beforehand which would not be, and why.
+
 A page links another as `[words](topic:<id>)`, or one of its replies as
 `topic:<id>#<reply>`; a new title or a move leaves it leading there, and
 the page linked to says it is linked from this one. A source is a

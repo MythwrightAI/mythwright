@@ -24,6 +24,7 @@ kernel = { workspace = true }
 manual = { workspace = true }
 journal = { workspace = true }
 windowed = { workspace = true }
+requested = { workspace = true }
 studio = { workspace = true }
 talk = { workspace = true }
 topics = { workspace = true }

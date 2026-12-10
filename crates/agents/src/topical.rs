@@ -42,12 +42,25 @@ fn of_a_topic(event: &Event) -> bool {
         && event.data.get("collection").and_then(Value::as_str) == Some(TOPICS)
 }
 
+/// The project and table an event says something was said in, where it is a project's: of a library's document,
+/// if that table is a library.
+fn of_a_project(event: &Event) -> Option<(&str, &str)> {
+    let said = |key: &str| event.data.get(key).and_then(Value::as_str).filter(|one| !one.is_empty());
+    let project = said("project").filter(|project| *project != kernel::place::FACTORY)?;
+    Some((project, said("collection")?))
+}
+
 impl Agents {
     /// Decides which agents, if any, something said in a topic is for,
     /// and queues a turn for each.
     pub(crate) async fn topical(&self, event: &Event) {
+        // A library's document is a page as a topic is, and what is said on it asks as a reply does (card 1244).
         if !of_a_topic(event) {
-            return;
+            let Some((project, table)) = of_a_project(event) else { return };
+            match self.inner.studio.collections.get(project, table).await {
+                Ok(table) if table.store == studio::Store::Documents => {}
+                _ => return,
+            }
         }
         let text = |key: &str| event.data.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let (id, body, author) = (text("id"), text("body"), text("by"));
@@ -71,12 +84,17 @@ impl Agents {
         let parent = event.data.get("parent").and_then(Value::as_u64);
         replies.push((event.seq, parent, author.clone(), body.clone()));
         let tree: Vec<(u64, Option<u64>)> = replies.iter().map(|(seq, parent, ..)| (*seq, *parent)).collect();
+        let saying = self.named_on_page(event, &record, (&id, &body, &author)).await;
         let chain = kernel::topics::chain(&tree, event.seq);
         let Ok(slots) = self.slots().await else { return };
         let up = |slot: &&Slot| slot.active && !slot.leaving && !slot.external();
         let named = studio::channels::mentions(&body);
         let mut targets: Vec<&Slot> =
             slots.iter().filter(up).filter(|slot| named.contains(&slot.name)).collect();
+        // One a person names that is not up to be asked is said so, and why (card 1245).
+        if author.starts_with("user:") {
+            self.named_not_up(&slots, &saying).await;
+        }
         let said_by = |by: &str, slot: &Slot| by == slot.name || by == format!("agent:{}", slot.name);
         // A person's reply to what an agent said asks it as naming it would (card 1169).
         let replied = parent.and_then(|parent| replies.iter().find(|reply| reply.0 == parent));
@@ -99,16 +117,26 @@ impl Agents {
         // one another are held to so many turns an hour, which nothing
         // holds in a topic yet, and two that named each other would go on.
         if author.starts_with("agent:") {
+            for slot in targets.iter().filter(|slot| named.contains(&slot.name)) {
+                self.say_not_asked(&saying, slot, "what an agent says on a page asks no other agent").await;
+            }
             return;
         }
-        // A page is handed to an agent as what it is asked about only where it opens the page's place, and only by
-        // whoever opens all it opens (decision 0012, §3).
+        // A page is handed to an agent as what it is asked about only where it opens the page's place and may read
+        // its table (a library may be kept private), and only by whoever opens all it opens (decision 0012, §3).
+        // One named that is not asked is said so under what named it, once, as on a card: nobody asks into nothing.
         if let Ok((table, row)) = self.inner.studio.collections.record(&id).await {
             let mut kept = Vec::new();
             for slot in targets {
-                let opens = self.principal_of(slot).opens.row_opened(&table.project, &table.name, &row.data);
-                if opens && self.may_be_asked(slot, &author).await.is_ok() {
-                    kept.push(slot);
+                match self.not_asked_on(slot, &author, &table, &row.data).await {
+                    None => kept.push(slot),
+                    Some(why) => {
+                        if named.contains(&slot.name) {
+                            let note = format!("{} was not asked: {}", slot.name, why.trim_end_matches('.'));
+                            let _ = self.say_once(&id, event.seq, &Principal::system(), &note, true).await;
+                        }
+                        self.say_not_asked(&saying, slot, &why).await;
+                    }
                 }
             }
             targets = kept;
@@ -164,8 +192,97 @@ impl Agents {
                 asked_by: None,
                 place: project.clone(),
             };
-            let _ = self.enqueue(request).await;
+            if let Err(refused) = self.enqueue_named(request, &saying).await {
+                self.say_not_asked(&saying, slot, &refused.message).await;
+            }
         }
+    }
+
+    /// What is said of the agents a reply or comment on a page names (`crate::named`): a page of the factory's, or a
+    /// library's document, held to where it is.
+    async fn named_on_page(
+        &self,
+        event: &Event,
+        record: &studio::Record,
+        (id, body, author): (&str, &str, &str),
+    ) -> crate::named::Named {
+        let topic = record.project == kernel::place::FACTORY;
+        let (project, workspace) = match kernel::topics::Place::of(&record.data) {
+            _ if !topic => (Some(record.project.clone()), None),
+            Some(kernel::topics::Place::Project(project)) => (Some(project), None),
+            Some(kernel::topics::Place::Workspace(workspace)) => (None, Some(workspace)),
+            None => (None, None),
+        };
+        let table = event.data.get("collection").and_then(Value::as_str).unwrap_or_default();
+        crate::named::Named {
+            by: author.to_string(),
+            from: if topic { "page" } else { "document" },
+            place: if topic {
+                format!("page:{id}")
+            } else {
+                format!("record:{}/{table}/{id}", record.project)
+            },
+            at: format!("{id}#{}", event.seq),
+            words: body.to_string(),
+            said: event.seq,
+            said_in: Some(record.project.clone()),
+            project,
+            workspace,
+            takes: event.source.takes.clone(),
+        }
+    }
+
+    /// Why `slot` is not asked on the page whose row is `data` of `table` by `asker`, where it is not: it may not
+    /// read the page (its place is not one it opens, or its table is kept from it), or `asker` does not open all it
+    /// opens. What the box a page is written in says of an agent as it is named, and what the page says of one named.
+    pub(crate) async fn not_asked_on(
+        &self,
+        slot: &Slot,
+        asker: &str,
+        table: &studio::Collection,
+        data: &serde_json::Map<String, Value>,
+    ) -> Option<String> {
+        if let Err(refused) = self.may_be_asked(slot, asker).await {
+            return Some(refused.message);
+        }
+        let agent = self.principal_of(slot);
+        // What it holds is not asked here: one that may not change records answers all the same, said for it by the
+        // factory. Only where the page is, and whether its table is kept from it.
+        if !agent.opens.row_opened(&table.project, &table.name, data) {
+            return Some("it may not read this page, which is of a place it does not open".to_string());
+        }
+        table
+            .open_to(&agent)
+            .err()
+            .map(|refused| format!("it may not read this page: {}", refused.message.trim_end_matches('.')))
+    }
+
+    /// Each agent the factory starts that may be named on the page `id`, and why one would not be asked there by
+    /// `asker`, where it would not: what the box a page's comments are written in offers (card 1244). Only for
+    /// whoever may read the page and the agents.
+    pub async fn askable_on(
+        &self,
+        id: &str,
+        asker: &Principal,
+    ) -> kernel::Result<Vec<(String, Option<String>)>> {
+        asker.require("agents:read")?;
+        let (table, row) = self.inner.studio.collections.record(id).await?;
+        table.may_read_row(id, &row.data, asker)?;
+        let mut said = Vec::new();
+        for slot in self.slots().await? {
+            if slot.external()
+                || !asker.opens.project_opened(slot.project.as_deref().unwrap_or(kernel::place::FACTORY))
+            {
+                continue;
+            }
+            let why = match (slot.active, slot.leaving) {
+                (false, _) => Some("it is stopped".to_string()),
+                (_, true) => Some("it is leaving, and takes no more".to_string()),
+                _ => self.not_asked_on(&slot, &asker.actor(), &table, &row.data).await,
+            };
+            said.push((slot.name.clone(), why));
+        }
+        Ok(said)
     }
 
     /// Says a turn's answer in the topic it was asked in, as its agent,

@@ -270,6 +270,8 @@ impl Node {
         studio.identity.hashes(config.hashing);
         // Every write of a topic writes what goes with it, from before anything is written.
         topics::Topics::open(&journal, &studio).await?;
+        // Every factory keeps its Agent requests, from its first start (card 1245).
+        requested::Requested::new(journal.clone(), studio.clone()).open().await?;
         phases.mark("studio");
         let hosting = Hosting::new(journal.clone(), logs.clone(), data.join("run")).await?;
         hosting.answers_at(own_url(addr));
@@ -393,6 +395,7 @@ impl Node {
         registry.emits(behaviours::events::events());
         registry.emits(resources::events::events());
         registry.emits(paging::events::events());
+        registry.emits(requested::events::events());
         registry.emits(events::events()).emits_no_more();
         // What comes and goes with a package is asked of the engine's
         // registry as it is then, held weakly. The journal holds what
@@ -600,6 +603,8 @@ impl Node {
         tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_visuals()).abort_handle());
+        let asks = requested::Requested::new(app.journal.clone(), app.studio.clone());
+        tasks.push(tokio::spawn(asks.follow()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_parts()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_placing()).abort_handle());
         tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());

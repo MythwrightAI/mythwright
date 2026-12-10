@@ -278,7 +278,7 @@ list, never those after it (the `layers` gate):
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
+`told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
 `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 
@@ -316,6 +316,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `trash`: reading, restoring and emptying the Trash.
 - `places`: a piece of work's git worktree and branch; a repository as the Git page reads it.
 - `told`: what a told inbox line shows and does; approvals.
+- `requested`: the factory's Agent requests: a row for each ask of an agent, and each name that asked nobody, kept from the events that say so as they come, and trimmed to the days the factory keeps them.
 - `outline`: how a project's things are arranged in the side panel.
 - `topics`: the factory's pages (the code's topics) and their discussions, a project's library as pages, and a workspace's graph of its pages, documents, cards and records.
 - `sources`: where a table's rows come from beside an event: a file of a project read as rows, and smart connect, which makes one a table from a contract an agent proposes and a person approves, once or kept in sync (a round by its key each Sync now, and by itself on a timer, at a time of day or as the file changes).

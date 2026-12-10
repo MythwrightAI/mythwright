@@ -61,15 +61,20 @@ impl Collection {
         reader: &Principal,
     ) -> Result<Vec<windowed::window::Held>> {
         let kernel::Opens::Only { projects, workspaces } = &reader.opens else { return Ok(Vec::new()) };
-        if self.project != kernel::place::FACTORY || self.name != kernel::topics::TOPICS {
+        if !self.held_by_place(reader) {
             return Ok(Vec::new());
         }
+        // An ask of an agent is held to the agent's project too (card 1245): nothing there is an agent of none.
+        let agent =
+            (self.name == kernel::place::AGENT_REQUESTS).then_some((kernel::place::AGENT_PROJECT, projects));
         [("project", projects), ("workspace", workspaces)]
             .into_iter()
+            .chain(agent)
             .map(|(name, opened)| {
                 let column = columns.iter().find(|column| column.name == name).cloned().ok_or_else(|| {
                     Error::internal(format!(
-                        "the pages' table has no `{name}`, by which a page is held to its place"
+                        "`{}` has no `{name}`, by which a row is held to its place",
+                        self.name
                     ))
                 })?;
                 let test = windowed::window::filter::Test::Any {
@@ -81,10 +86,11 @@ impl Collection {
             .collect()
     }
 
-    /// Whether this table's rows are each held to their place for `by`: the pages', to whoever opens less than
-    /// everything (decision 0012, D5).
+    /// Whether this table's rows are each held to their place for `by`: the pages', and the asks of agents (card 1245),
+    /// to whoever opens less than everything (decision 0012, D5).
     pub fn held_by_place(&self, by: &Principal) -> bool {
-        self.project == kernel::place::FACTORY && self.name == kernel::topics::TOPICS && !by.opens.every()
+        let held = [kernel::topics::TOPICS, kernel::place::AGENT_REQUESTS].contains(&self.name.as_str());
+        self.project == kernel::place::FACTORY && held && !by.opens.every()
     }
 
     /// Of `records` of this, the ids `by` does not open by where each is.

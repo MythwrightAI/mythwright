@@ -126,6 +126,8 @@ impl Topics {
     pub async fn about(&self, record: &Record) -> About {
         let topic = Topic::read(&record.data);
         let place = match Place::of(&record.data) {
+            // A library's document is its project's, whatever its row says (card 1244).
+            _ if record.project != kernel::place::FACTORY => format!("the project {}", record.project),
             Some(Place::Project(project)) => format!("the project {project}"),
             Some(Place::Workspace(workspace)) => format!("the workspace {workspace}"),
             None => "the factory".to_string(),

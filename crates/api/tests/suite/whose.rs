@@ -46,6 +46,12 @@ async fn whose(rig: &Rig) -> BTreeMap<String, BTreeSet<String>> {
         if event.source.instance.as_ref().is_some_and(|one| factorys.contains(one)) {
             continue;
         }
+        // The factory's Agent requests are a table of the factory's own (card 1245), whose rows of the shop's asks are
+        // told by their place (`Journal::whose`) and heard by any project's handlers as what is nobody's.
+        let asks = |key: &str| event.data[key] == kernel::place::AGENT_REQUESTS;
+        if event.data["project"] == kernel::place::FACTORY && (asks("collection") || asks("name")) {
+            continue;
+        }
         let whose = app.engine.whose(&event).await.unwrap_or_else(|| "nobody".to_string());
         all.entry(event.topic.clone()).or_default().insert(whose);
     }

@@ -40,8 +40,8 @@ export type Tab =
   | { kind: 'api' }
   /**
    * Everybody in the factory, a tab each for the people, the agents and the bots: the factory's page, under Resources. `at`
-   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `bots`), said where it was opened at the agents (a tab kept
-   * from when they were a page of their own) or by an address of the bots, and no part of what the tab is known by.
+   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `requests`, `bots`), said where it was opened at the agents (a tab kept
+   * from when they were a page of their own) or by an address of the bots or the agent requests, and no part of what the tab is known by.
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
@@ -314,7 +314,7 @@ export function fromKept(hash: string): Tab | null {
   }
   const [kind, first, ...rest] = parts;
   // So is the Members page, which has no word of its own a project could not take (`addressOf`).
-  if (kind === 'members') return !first ? { kind } : first === 'bots' && rest.length === 0 ? { kind, at: 'bots' } : null;
+  if (kind === 'members') return !first ? { kind } : (first === 'bots' || first === 'requests') && rest.length === 0 ? { kind, at: first } : null;
   if (!first || rest.some((one) => one === '')) return null;
   const more = rest.join('/');
   switch (kind) {
@@ -594,7 +594,7 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
   // taken, and are said as a thing is said whose word a project took (`/#/...`).
   if (tab.kind === 'members') {
     const part = shown.part ?? tab.at;
-    return part === 'agents' ? '/agents' : part === 'bots' ? '/#/members/bots' : '/#/members';
+    return part === 'agents' ? '/agents' : part === 'bots' || part === 'requests' ? `/#/members/${part}` : '/#/members';
   }
   // Settings at the section it shows, as a path and not after a `#`: `/settings/secrets` (card 984).
   if (tab.kind === 'settings') return pathOf({ kind: 'settings', at: shown.part ?? tab.at }, known);

@@ -64,6 +64,7 @@ pub mod lead;
 mod letgo;
 pub use slotted::moved;
 mod moving;
+mod named;
 mod oncard;
 use slotted::own;
 mod path;

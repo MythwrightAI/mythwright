@@ -179,8 +179,11 @@ impl Records {
     pub fn about(record: &Record) -> Value {
         let mut about =
             json!({ "id": record.id, "project": record.project, "collection": record.collection });
-        // A page says its place, by which what is said of it is told (decision 0012, D6).
-        if record.project == kernel::place::FACTORY && record.collection == kernel::topics::TOPICS {
+        // A page says its place, by which what is said of it is told (decision 0012, D6), and so does an ask of an agent
+        // (card 1245).
+        let placed =
+            [kernel::topics::TOPICS, kernel::place::AGENT_REQUESTS].contains(&record.collection.as_str());
+        if record.project == kernel::place::FACTORY && placed {
             about["place"] = json!({
                 "project": record.data.get("project").cloned().unwrap_or(Value::Null),
                 "workspace": record.data.get("workspace").cloned().unwrap_or(Value::Null),

@@ -190,6 +190,11 @@ export function isTopicId(named: string): boolean {
   return /^@-topics-[0-9]+$/.test(named);
 }
 
+/** Whether a record's id is a library's document's, which is a page as a topic is: its library's id, `:`, and where it is (`shop-docs:guides:install`). */
+export function isDocumentId(named: string): boolean {
+  return /^[^:@\s]+:[^\s]+$/.test(named);
+}
+
 /** The topic a name means, of those listed: by its id, or by its title whatever its capitals; nothing where none, or several, are. */
 export function named(lines: readonly TopicLine[], name: string): TopicLine | null {
   if (isTopicId(name)) return lines.find((line) => line.id === name) ?? null;

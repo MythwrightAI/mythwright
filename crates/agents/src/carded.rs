@@ -210,6 +210,22 @@ impl Agents {
         let up: Vec<&Slot> =
             slots.iter().filter(|slot| slot.active && !slot.leaving && !slot.external()).collect();
         let names: Vec<String> = up.iter().map(|slot| slot.name.clone()).collect();
+        let saying = crate::named::Named {
+            by: newest.by.clone(),
+            from: "card",
+            place: format!("record:{}/{}/{id}", card.project, studio::board::BOARD),
+            at: format!("{id}#{}", event.seq),
+            words: newest.body.clone(),
+            said: event.seq,
+            said_in: Some(card.project.clone()),
+            project: Some(card.project.clone()),
+            workspace: None,
+            takes: event.source.takes.clone(),
+        };
+        // One a person names that is not up to be asked is said so, and why (card 1245).
+        if speaker == Speaker::Person {
+            self.named_not_up(&slots, &saying).await;
+        }
         let said = self.comments(&id, &card.project, event.seq).await;
         let mut all = said.clone();
         all.push(newest.clone());
@@ -254,12 +270,14 @@ impl Agents {
             // Past what its Members allow it here, it is asked nothing, and that is said once.
             if let Some((_, why)) = self.stops_on(name, &format!("{THREAD}{id}")).await {
                 self.say_stopped(&id, &why).await;
+                self.say_not_asked(&saying, slot, &why).await;
                 continue;
             }
             let agent = self.holding_now(slot).await;
             if let Some(why) = self.not_asked(&card.project, &agent, &asker).await {
                 let note = format!("{name} was not asked: {why}");
                 let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                self.say_not_asked(&saying, slot, &why).await;
                 continue;
             }
             let shown = match &prompt {
@@ -276,6 +294,7 @@ impl Agents {
                 Err(why) => {
                     let note = format!("{name} was not asked: {why}");
                     let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                    self.say_not_asked(&saying, slot, &why).await;
                     continue;
                 }
             };
@@ -297,9 +316,10 @@ impl Agents {
                 asked_by: None,
                 place: Some(card.project.clone()),
             };
-            if let Err(refused) = self.enqueue(request).await {
+            if let Err(refused) = self.enqueue_named(request, &saying).await {
                 let note = format!("{name} was not asked: {}", refused.message);
                 let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                self.say_not_asked(&saying, slot, &refused.message).await;
             }
         }
     }

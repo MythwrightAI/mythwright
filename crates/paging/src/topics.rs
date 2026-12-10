@@ -35,6 +35,7 @@ pub fn routes() -> Router<App> {
         .route("/pages/{id}/visuals/pick", post(pick_visuals))
         .route("/projects/{id}/visuals", get(written).put(set_written))
         .route("/pages/{id}/linked", get(linked))
+        .route("/pages/{id}/agents", get(askable))
         .route("/workspaces/{id}/graph", get(graph))
 }
 
@@ -328,6 +329,20 @@ async fn revisions(
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(json!({ "revisions": keeper(&app).revisions(&id, &who).await? })))
+}
+
+/// `{ "agents": [...] }`: each agent the factory starts that may be named on the page, by `name`, with `asked: false`
+/// and `why` where naming it there would not ask it (card 1244): what its comment box says of one as it is named.
+async fn askable(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let said = app.agents.askable_on(&id, &who).await?;
+    let agents: Vec<Value> = said
+        .into_iter()
+        .map(|(name, why)| match why {
+            Some(why) => json!({ "name": name, "asked": false, "why": why }),
+            None => json!({ "name": name, "asked": true }),
+        })
+        .collect();
+    Ok(Json(json!({ "agents": agents })))
 }
 
 /// `{ "linked": [...] }`: the pages that link to it, each its id, its title and the wiki it is in, by title.

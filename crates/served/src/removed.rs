@@ -11,6 +11,7 @@
 //! - the two events that carried the words, where the journal that keeps
 //!   them is not the one that keeps the line;
 //! - the inbox lines of a comment that is deleted;
+//! - the words of the agent requests it asked (`requested`, card 1245);
 //! - what a run the comment set off, or one that waited for it, kept of
 //!   it, with what that run said and whatever that set off. A run is found
 //!   by the number of what it heard, or by a run found before that said it,
@@ -378,6 +379,9 @@ impl Removed {
             self.owe(removal).await?;
         }
         events.write(move |writing| clear_events(writing, seq)).await?;
+        // Nor is it kept among the agent requests it asked (card 1245), which read it from there.
+        let requests = requested::Requested::new(self.journal.clone(), self.studio.clone());
+        requests.forget_words(requested::SAID_AT, &format!("{}#{seq}", removal.record)).await?;
         if removal.deleted {
             if stop.here() {
                 return Ok(None);
