@@ -395,6 +395,30 @@ packages = 549
 # again for the history to mean anything.
 remeasure_after_growth_percent = 10
 
+# What one crate may cost, held by the `budget` gate to the last run of
+# docs/crate-history.csv (`cargo xtask crate-costs`, card 1283). The ceiling
+# on a crate's lines was raised from 15,000 to 25,000 on 2026-12-10, and the
+# owner asked for measurements that say what a raise does; these two are the
+# tripwires of it, not a cap on growth: a crate that passes one is looked
+# into (what grew, how many crates are built on it), and the figure raised
+# with the reason where what it bought is worth it. The gate also fails once
+# the ceiling is changed until a run is measured under the new one.
+#
+# PROVISIONAL. Set from the first run, 2026-12-10 at 65a2db7b4, on a busy
+# machine (load 12.96 on 32 processors, 8 jobs, in a lane of 8): a fair
+# baseline is a run on a quiet machine, which is still to be taken.
+#
+# The program built again after a change to one crate's file, the worst of
+# the largest twelve it is built from: 17.8 s (`runs`, 45 crates built on it;
+# `kernel` 15.9 s, 55). The lower of two rounds is kept, and one round was
+# 28.9 s on the same machine within the hour: hence the room.
+crate_rebuild_s = 25
+
+# The compiler's most memory for one crate's library, program or build
+# script in a build from nothing: 3,761 MB (`api`, the next 1,163 MB for
+# `channelled`). Its test program took 6,369 MB, which is not held here.
+crate_peak_mb = 4500
+
 # What one card costs the factory, by the journal's own counts: the test
 # `what_a_card_costs_the_factory_is_held_to_its_budget` (the API suite's
 # `costed.rs`) works cards through the fleet that ships with stand-ins,

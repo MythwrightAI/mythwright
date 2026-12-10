@@ -1,0 +1,189 @@
+# A row for each crate each time `cargo xtask crate-costs --emit` measures it (`crate.measured`): its lines
+# against the ceiling in force, how many crates rebuild when it changes, what it takes of a build from nothing,
+# the program built again after a change to it, and the compiler's peak memory. Said again (`--emit --last`),
+# the same row is changed: a row is known by its run and its crate (`measure`).
+name = "Crate costs"
+fills = "crate-costs"
+
+[source]
+kind = "event"
+topic = "crate.measured"
+
+[sync]
+when = "each"
+key = "measure"
+deletes = "trash"
+history = true
+
+[[views]]
+name = "Latest"
+sort = "src_lines"
+down = true
+
+# The ceiling is a column of every row, so its line steps up on the day it was raised, beside each crate's lines.
+[[views]]
+name = "Lines and the ceiling"
+layout = "chart"
+chart = { kind = "lines", x = "at", y = ["src_lines", "ceiling"], colour = "crate" }
+
+[[views]]
+name = "Rebuild after a change"
+layout = "chart"
+chart = { kind = "lines", x = "at", y = ["rebuild_seconds"], colour = "crate" }
+
+[[views]]
+name = "Compiler's peak memory"
+layout = "chart"
+chart = { kind = "lines", x = "at", y = ["peak_mb"], colour = "crate" }
+
+[[fields]]
+from = "measure"
+to = "measure"
+kind = "text"
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "crate"
+to = "crate"
+kind = "text"
+
+[[fields]]
+from = "date"
+to = "date"
+kind = "date"
+
+[[fields]]
+from = "at"
+to = "at"
+kind = "date"
+description = "When the run began (UTC); every row of a run says the same."
+
+[[fields]]
+from = "commit"
+to = "commit"
+kind = "text"
+
+[[fields]]
+from = "ceiling"
+to = "ceiling"
+kind = "number"
+description = "The ceiling on a crate's lines in force when it was measured (MAX_CRATE_LINES)."
+
+[[fields]]
+from = "src_lines"
+to = "src_lines"
+kind = "number"
+description = "Its lines under src/, as the ceiling counts them."
+
+[[fields]]
+from = "test_lines"
+to = "test_lines"
+kind = "number"
+
+[[fields]]
+from = "files"
+to = "files"
+kind = "number"
+
+[[fields]]
+from = "largest_file"
+to = "largest_file"
+kind = "text"
+
+[[fields]]
+from = "largest_lines"
+to = "largest_lines"
+kind = "number"
+
+[[fields]]
+from = "dependents"
+to = "dependents"
+kind = "number"
+description = "How many crates of the workspace are built on it, near or far: what rebuilds when it changes."
+
+[[fields]]
+from = "in_factory"
+to = "in_factory"
+kind = "choice"
+of = ["yes", "no"]
+description = "Whether the program is built from it."
+
+[[fields]]
+from = "clean_ms"
+to = "clean_seconds"
+kind = "number"
+change = "seconds-from-ms"
+description = "What its units took of a build from nothing."
+
+[[fields]]
+from = "longest_path"
+to = "longest_path"
+kind = "choice"
+of = ["yes", "no"]
+colours = { yes = "orange", no = "grey" }
+description = "Whether the build from nothing waited on it: it is on the chain of waits to the last unit."
+
+[[fields]]
+from = "peak_mb"
+to = "peak_mb"
+kind = "number"
+description = "The most memory the compiler held for its library, program or build script; empty where not measured."
+
+[[fields]]
+from = "rebuild_ms"
+to = "rebuild_seconds"
+kind = "number"
+change = "seconds-from-ms"
+description = "The program built again after a change to a file of it; empty outside the largest the run built again for."
+
+[[fields]]
+from = "rebuild_top"
+to = "rebuild_top"
+kind = "number"
+description = "How many of the largest crates the program was built again for, in this run."
+
+[[fields]]
+from = "test_build_ms"
+to = "test_build_seconds"
+kind = "number"
+change = "seconds-from-ms"
+
+[[fields]]
+from = "test_peak_mb"
+to = "test_peak_mb"
+kind = "number"
+
+[[fields]]
+from = "tests_ms"
+to = "tests_seconds"
+kind = "number"
+change = "seconds-from-ms"
+description = "What its tests took to run, from the last line of docs/build-history.csv; empty under a second."
+
+[[fields]]
+from = "jobs"
+to = "jobs"
+kind = "text"
+
+[[fields]]
+from = "cpus"
+to = "cpus"
+kind = "number"
+
+[[fields]]
+from = "load"
+to = "load"
+kind = "number"
+description = "The load average as the run began."
+
+[[fields]]
+from = "quiet"
+to = "quiet"
+kind = "choice"
+of = ["yes", "no"]
+colours = { yes = "green", no = "yellow" }
+description = "Whether the load as it began was at most an eighth a processor: rows of a busy machine are not alike to a quiet one's."

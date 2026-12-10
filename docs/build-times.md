@@ -238,6 +238,94 @@ beside the times, and `timings` shows it: for each crate, and beside each
 of the slowest tests. A program run by anybody else is told nothing and
 writes nothing.
 
+## What each crate costs
+
+The ceiling on a crate's lines (`MAX_CRATE_LINES` in `xtask/src/gates.rs`)
+was raised from 15,000 to 25,000 on 2026-12-10, and may be raised again.
+The owner asked, with it, for measurements that tell what a raise did to
+the codebase, kept so that they tell that story over time (card 1283).
+`build-times` measures the whole workspace; a crate's lines are one side
+of a raise, and what the crate costs is the other. So each crate is
+measured on its own, a row a crate a run, kept with the source:
+
+```sh
+cargo xtask crate-costs                    # a row per crate in docs/crate-history.csv
+cargo xtask crate-costs --rebuild-top 20   # the program built again for the 20 largest, not 12
+cargo xtask crate-costs --emit             # each row also said as crate.measured, for a factory's table
+cargo xtask crate-costs --emit --last      # the last run said again, measuring nothing
+```
+
+What a row says, and where it is read from:
+
+| Column | What it is | Read from |
+|---|---|---|
+| `src_lines`, `files`, `largest_file`, `largest_lines` | its source under `src/`, counted as the ceiling counts it | the files git lists, by the `size` gate's own rule |
+| `test_lines` | its Rust under `tests/` | the same |
+| `dependents` | how many crates of the workspace are built on it, near or far: what rebuilds when it changes (normal and build dependencies; not those only tests use) | `cargo metadata --offline --no-deps` |
+| `in_factory` | whether the program (`factory`) is built from it | the same |
+| `clean_ms` | what its units took of a build from nothing, compiling it and running its build script | cargo's timings report of that build |
+| `longest_path` | whether that build waited on it: it is on the chain from the last unit to finish back through the unit each was last waiting for | the same (`unblocked_units`, `unblocked_rmeta_units`) |
+| `peak_mb` | the most memory the compiler held for its library, program or build script in that build | a wrapper (below) |
+| `rebuild_ms` | the program built again after a change to a file of it (its `lib.rs` or `main.rs` made to look changed, as `build-times` does, and given its time back after); twice, the second time in the other order, the lower kept | timed, for the `rebuild_top` largest crates the program is built from; empty for the rest |
+| `test_build_ms`, `test_peak_mb` | its test program compiled, on top of that build, and the compiler's peak for it | the timings report and the wrapper, of `cargo test --no-run` |
+| `tests_ms` | what its tests took to run | the last line of `docs/build-history.csv` (not run twice); empty for a crate under a second there |
+| `date`, `at`, `commit`, `ceiling` | when the run began (UTC), the commit (`+` where the tree differed), and the ceiling in force | `MAX_CRATE_LINES` itself, never a copy |
+| `jobs`, `cpus`, `load`, `quiet` | `CARGO_BUILD_JOBS`, the processors, the load average as the run began, and whether that was at most an eighth a processor (4 on 32) | `/proc/loadavg` |
+
+Everything is built in a target of its own (`target/crate-costs`),
+emptied before and after, so that nobody's build is thrown away and the
+build from nothing is one. Cargo 1.98 writes its timings as a page only
+(`--timings=json` asks for nightly), so the units are read from the data
+in that page's script (`xtask/src/costs.rs`). The compiler's peak memory
+is read by `xtask` itself, set as `RUSTC_WORKSPACE_WRAPPER`: it starts the
+compiler and reads its high-water mark (`VmHWM` of `/proc/<pid>/status`)
+every hundredth of a second, since the standard library offers no
+`wait4`. What it held in its last hundredth is missed, which is when it
+lets memory go, and the linker it starts is not counted. On Linux only;
+elsewhere the column is empty and the table says not measured.
+
+**How to read a raise's effect.** Each row carries the ceiling it was
+measured under, so the history splits itself at a raise. Set the rows of a
+crate before and after: lines that climb past the old ceiling, and with
+them `rebuild_ms`, `peak_mb` and `clean_ms`, are what the raise let in;
+`dependents` says how many crates pay for each change to it, and
+`longest_path` whether a build from nothing waits on it. Set quiet rows
+beside quiet rows only: one measured on a busy machine says what the
+other builds cost as much as this one. A factory keeps the rows as a table
+and charts each crate's lines with the ceiling as a step, its rebuild
+time and its peak memory over time
+([examples/insights](../examples/insights/README.md), *What each crate
+costs*).
+
+The `budget` gate holds the last run to `crate_rebuild_s` (the worst
+rebuild after a change to one crate) and `crate_peak_mb` (the compiler's
+worst peak for one crate) in `build-budget.toml`, tripwires as the rest
+are, and fails where the ceiling in force is not the one the last run was
+measured under, so that a raise is measured once it is made. Its passing
+line names the worst of each and its crate.
+
+First run, 2026-12-10 at 65a2db7b4, under the 25,000 ceiling, on a busy
+machine (load 12.96 on 32 processors, 8 jobs in a lane of 8), eleven
+minutes in all, of which 227 s the build from nothing. The six largest
+crates were within 1,000 lines of the old 15,000. What they cost:
+
+| Crate | Lines | Built on it | From nothing | Rebuild | Peak | Its tests' build |
+|---|---|---|---|---|---|---|
+| `deciding` | 14,997 | 14 | 6.0 s | 15.5 s | 505 MB | 6.2 s |
+| `talk` | 14,978 | 34 | 7.3 s, on the path | 10.0 s | 535 MB | 7.8 s |
+| `agents` | 14,899 | 11 | 11.1 s, on the path | 11.3 s | 755 MB | 22.0 s |
+| `runner` | 14,372 | 41 | 41.5 s, on the path | 15.7 s | 673 MB | 22.9 s |
+| `api` | 14,081 | 2 | 75.8 s, on the path | 5.9 s | 3,761 MB | 105.7 s, 6,369 MB |
+| `kernel` | 13,605 | 55 | 14.0 s | 15.9 s | 405 MB | 12.2 s |
+| `runs` | 12,881 | 45 | 13.5 s, on the path | 17.8 s | 436 MB | 17.5 s |
+
+A crate's lines say little of its cost by themselves: `api`, with fewer
+lines than `deciding`, takes twelve times its part of a build from nothing
+and seven times its memory, and `deciding`, with the most lines, is off
+the path. A rebuild after a change is shortest for the crates few are
+built on (`api` 5.9 s with 2, `cli` 2.7 s with none) whatever their
+lines. Those are the figures a raise is set beside.
+
 ## The rules
 
 ### Debug info is line tables only

@@ -797,6 +797,12 @@ ceilings, one test binary per crate) are at the end.
   empty now. When a crate nears its ceiling, move out what is a function
   of plain values (to `kernel`, `behaviour` or `runs`) or a
   part that needs nothing of the rest, into a crate below it.
+  What each crate costs (its dependents, its part of a build from
+  nothing, the program built again after a change to it, the compiler's
+  peak memory) is measured by `cargo xtask crate-costs` and kept a row a
+  crate a run in `docs/crate-history.csv`, so that what a raise of the
+  ceiling did can be read: *What each crate costs* in
+  [build-times.md](../build-times.md).
 - **Every dependency is declared once**, in the root `Cargo.toml`, with
   its features. Member crates say `{ workspace = true }` and nothing
   more. After adding, updating or removing a dependency (a client
