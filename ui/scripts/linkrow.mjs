@@ -11,7 +11,11 @@
 // properties' grips stand clear of their names and of the drawer's edge; a press on Rating's grip moves nothing, a drag
 // puts it after Notes, saved once, each grip then beside its own line (cards 1210, 1211). The one that is no row's
 // shows nothing over the page and no Properties. Theo, a member who may not read the private table, opens its link
-// beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across.
+// beside: nothing of the row; Ada sees it, and sees it again when its read is dropped twice as the network changed,
+// asked again by the drawer. At 1280 and at a phone's 390 across. Each bookmark is pressed once its box is still, and
+// each side view waits for its own link's row (card 1248). A wait for the row that times out says
+// what the drawer holds, what the page asked of the link's row and the project's tables and what each answered, and
+// what the daemon answers now (`showing`).
 //
 //   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
 //
@@ -142,6 +146,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
     page.on('pageerror', (err) => problems.push(`${email}: ${err.message}`));
+    heard(page);
     await page.goto(url);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill('correct horse');
@@ -153,17 +158,88 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.ProseMirror .bookmark:not(.plain)').length === 3);
     return page;
   };
+  /**
+   * What the page asked the daemon of a link's rows and of the project's tables, and what each answered, kept by page, so
+   * that a wait for the row that times out says what was asked and answered (card 1248) rather than only that it waited.
+   */
+  const asked = new Map();
+  const heard = (page) => {
+    const kept = [];
+    asked.set(page, kept);
+    const started = Date.now();
+    const of = (request) => /\/rowed\?url=|\/collections\?/.test(request.url());
+    const said = (request) => `${request.method()} ${decodeURIComponent(new URL(request.url()).pathname + new URL(request.url()).search)}`;
+    page.on('request', (request) => of(request) && kept.push({ at: Date.now() - started, asked: said(request), answered: 'nothing yet' }));
+    const answered = async (request, what) => {
+      const one = kept.findLast((each) => each.asked === said(request) && each.answered === 'nothing yet');
+      if (one) one.answered = `${what} after ${Date.now() - started - one.at} ms`;
+    };
+    page.on('requestfailed', (request) => of(request) && answered(request, `failed: ${request.failure()?.errorText}`));
+    page.on('requestfinished', async (request) => {
+      if (!of(request)) return;
+      const response = await request.response();
+      let body = '';
+      try {
+        const read = await response.json();
+        body = read.rows ? `rows ${JSON.stringify(read.rows.map((one) => `${one.table}:${one.row?.data?.title}`))}, project ${read.project}` : read.collections ? `tables ${read.collections.map((one) => one.name).join(' ')}` : JSON.stringify(read).slice(0, 200);
+      } catch (err) {
+        body = `unread: ${err.message}`;
+      }
+      await answered(request, `${response.status()} ${body}`);
+    });
+  };
+  /**
+   * Waits for `waited` (a locator to show, or what is awaited, as an answer); where it does not come, says what the drawer
+   * holds, what was asked and answered, and what the daemon answers now.
+   */
+  const showing = async (page, waited, what) => {
+    try {
+      return await (typeof waited.waitFor === 'function' ? waited.waitFor() : waited);
+    } catch (err) {
+      const drawn = await page
+        .evaluate(() => {
+          const drawer = document.querySelector('.main > .drawer');
+          if (!drawer) return 'no drawer';
+          const body = drawer.querySelector('.drawer-body');
+          return {
+            label: drawer.getAttribute('aria-label'),
+            classes: drawer.className,
+            head: [...drawer.querySelectorAll('.drawer-head button')].map((one) => `${one.textContent.trim() || one.getAttribute('aria-label')}${one.hasAttribute('aria-expanded') ? ` (expanded ${one.getAttribute('aria-expanded')})` : ''}`),
+            body: body ? [...body.querySelectorAll('*')].slice(0, 30).map((one) => `${one.tagName.toLowerCase()}.${[...one.classList].join('.')}`) : null,
+            frame: drawer.querySelector('iframe.beside-frame')?.getAttribute('src') ?? null,
+            folded: localStorage.getItem('client.linked.folded'),
+            row: drawer.querySelector('.linked-row')?.textContent ?? null,
+            drawers: document.querySelectorAll('.drawer').length,
+          };
+        })
+        .catch((failed) => `unread: ${failed.message}`);
+      const kept = asked.get(page) ?? [];
+      if (typeof drawn === 'object' && drawn.frame) drawn.frame = new URL(drawn.frame, url).searchParams.get('url');
+      const rowed = kept.findLast((one) => one.asked.includes('/rowed?url='));
+      const now = rowed ? await (await asking(rowed.asked.replace(/^GET \/api/, ''))).text().catch((failed) => failed.message) : 'never asked';
+      const tables = await (await asking('/collections?project=lifeos')).json().then((read) => read.collections.map((one) => one.name).join(' '), (failed) => failed.message);
+      throw new Error(
+        `expected ${what}: ${err.message.split('\n')[0]}\n  the drawer: ${JSON.stringify(drawn)}\n  asked by the page, and answered:\n${kept.slice(-12).map((one) => `    at ${one.at} ms ${one.asked}: ${one.answered}`).join('\n')}\n  the daemon now, of the last row asked: ${now.slice(0, 400)}\n  the project's tables now: ${tables}`,
+      );
+    }
+  };
   /** The bookmark `nth` opened beside the note, its page framed in the drawer, and the drawer's row asked and answered. */
   const beside = async (page, nth) => {
-    const answered = page.waitForResponse((answer) => answer.url().includes('/rowed?url='));
     const card = page.locator('.ProseMirror .writer-drawn[data-drawn="bookmark"] .bookmark').nth(nth);
-    const title = await card.locator('.bookmark-title').boundingBox();
-    await page.mouse.click(title.x + 10, title.y + title.height / 2);
+    // Its own link's row, answered: never another's, read again as its drawer was put away (card 1248).
+    const link = await card.getAttribute('data-bookmark');
+    const answered = page.waitForResponse((answer) => answer.url().includes('/rowed?url=') && new URL(answer.url()).searchParams.get('url') === link);
+    // Pressed where its title is once its box is still, and only where the press lands on it (card 1248): a drawer just put
+    // away widens the page, and the feed is laid out in two columns again a frame later (`write/bookmarked.ts`), so a box
+    // read in between was where the next card stood by the time the press came, and the drawer framed that card's page.
+    const title = card.locator('.bookmark-title');
+    await title.click({ position: { x: 10, y: (await title.boundingBox()).height / 2 } });
     const item = await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).boundingBox();
     const [x, y] = [item.x + item.width / 2, item.y + item.height / 2];
     await page.mouse.click(x, y);
-    await page.locator('.drawer iframe.beside-frame').waitFor();
-    expect('the row a link is asked as it is opened beside', (await answered).status() === 200);
+    const framed = new URL(await page.locator('.drawer iframe.beside-frame').getAttribute('src'), url).searchParams.get('url');
+    expect(`the drawer to frame the link opened, ${link}, got ${framed}`, framed === link);
+    expect('the row a link is asked as it is opened beside', (await showing(page, answered, `its own link's row answered (${link})`)).status() === 200);
     // The pointer stays where it pressed: nothing under it now draws a label of its own over the drawer.
     await settled(page);
     const labelled = await page.evaluate(([x, y]) => {
@@ -257,14 +333,14 @@ try {
     expect('nothing kept of the choice before one is made', (await ada.evaluate(() => localStorage.getItem('client.linked.folded'))) === null);
     await shot(ada, '0-closed', width);
     await properties.click();
-    await prop('rating').waitFor();
+    await showing(ada, prop('rating'), `the row's properties once Properties is pressed, at ${width}`);
     expect(`the row's table and name over its properties (${await linked.locator('.linked-head').innerText()})`, (await linked.locator('.linked-head').innerText()).includes('Queues and their tails'));
     expect('Properties open, and kept so in this browser', (await properties.getAttribute('aria-expanded')) === 'true' && (await ada.evaluate(() => localStorage.getItem('client.linked.folded'))) === '0');
     await close(ada);
     await ada.reload();
     await ada.waitForFunction(() => document.querySelectorAll('.ProseMirror .bookmark:not(.plain)').length === 3);
     drawer = await beside(ada, 0);
-    await prop('rating').waitFor();
+    await showing(ada, prop('rating'), `the row's properties open again after a reload, at ${width}`);
     expect('still open after a reload', (await properties.getAttribute('aria-expanded')) === 'true');
     const named = (await linked.locator('dt').allInnerTexts()).map((one) => one.trim());
     expect(`its rating and why, and not its link or its name, got ${JSON.stringify(named)}`, JSON.stringify([...named].sort()) === '["Notes","Rating"]');
@@ -346,8 +422,23 @@ try {
     await fills(ada, width);
     await close(ada);
     drawer = await beside(ada, 1);
-    await drawer.locator('.linked-row', { hasText: 'Kept plans' }).waitFor();
+    await showing(ada, drawer.locator('.linked-row', { hasText: 'Kept plans' }), `the row of the private table over the page, to Ada, at ${width}`);
     await close(ada);
+    if (width === 1280) {
+      // ---- opened again, its row's read dropped twice as the network changed (card 1248): asked again, and the row comes --
+      let dropped = 0;
+      const reads = /\/rowed\?url=/;
+      await ada.route(reads, (route) => {
+        if (dropped >= 2 || !new URL(route.request().url()).searchParams.get('url').endsWith('/secret')) return route.continue();
+        dropped += 1;
+        return route.abort('internetdisconnected');
+      });
+      drawer = await beside(ada, 1);
+      await showing(ada, drawer.locator('.linked-row', { hasText: 'Kept plans' }), `the row over the page once its read, dropped twice, was asked again, at ${width}`);
+      expect(`its read dropped twice before it was answered, got ${dropped}`, dropped === 2);
+      await ada.unroute(reads);
+      await close(ada);
+    }
     // ---- Theo, who may not read the private table, sees nothing of its row ------------------------------------------
     const theo = await signedIn('theo@example.com', width);
     drawer = await beside(theo, 1);
@@ -365,7 +456,7 @@ try {
     await ada.context().close();
   }
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log("linkrow: the row a link is over the page beside its note, the drawer's head one line with Properties, Open in browser and », Properties closed at first, opening and closing them and kept after a reload, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the frame filling the drawer, at 1280 and 390");
+  console.log("linkrow: the row a link is over the page beside its note, the drawer's head one line with Properties, Open in browser and », Properties closed at first, opening and closing them and kept after a reload, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the row read again where its read was dropped twice, the frame filling the drawer, at 1280 and 390");
 } catch (err) {
   failed = err;
 } finally {
