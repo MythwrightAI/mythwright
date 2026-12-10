@@ -317,6 +317,8 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   // Sent, they are part of the message: the pictures shown, the others by name, to be saved.
   await area.fill('the board as it is');
   await page.keyboard.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const sent = inChannel.filter({ hasText: 'the board as it is' });
   await sent.locator('.attached-picture img').first().waitFor();
   await page.waitForFunction(() => document.querySelector('.channel > .split .attached-picture img')?.naturalWidth === 1);
@@ -341,6 +343,8 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   await file('notes.txt').waitFor();
   let said = await inChannel.count();
   await composer.getByRole('button', { name: 'Send' }).click();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   await page.waitForFunction((before) => document.querySelectorAll('.channel > .split .message').length > before, said);
   const silent = inChannel.last();
   expect('a message that is only what is attached', (await silent.locator('.attached-file').count()) === 1 && (await silent.locator('.body').count()) === 0);
@@ -348,6 +352,8 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   await composer.locator('.attaching-picture').waitFor();
   said = await inChannel.count();
   await area.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   await page.waitForFunction((before) => document.querySelectorAll('.channel > .split .message').length > before, said);
   const only = inChannel.last();
   await only.locator('.attached-picture img').waitFor();

@@ -21,6 +21,9 @@ import { usePeople } from '../peopleknown.ts';
 import { placesFor } from '../phone.ts';
 import { workspaces } from '../spaces.ts';
 import { agents, attempt, me } from '../store.ts';
+import { commentsOnWay } from '../onway.ts';
+import { wordsBack } from '../sending.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 import { useEvents } from '../ui.tsx';
 import { assignedWords } from './assignee.tsx';
 import { TagBox } from './tagbox.tsx';
@@ -64,13 +67,14 @@ export function CardActs({ card, project, onOpen }: { card: string; project: str
   const change = async (body: { status?: string; assignee?: string | null }) => {
     if (await attempt(() => api.changeItem(card, body))) read();
   };
+  // Its button busy while it is on its way, wherever the card's comments are drawn; refused, its words back (`onway.ts`).
+  const sender = useSender(commentsOnWay);
   const sayIt = async () => {
     const words = saying.trim();
-    if (!words) return;
-    if (await attempt(() => api.say(card, words, false))) {
-      setSaying('');
-      setSaid(true);
-    }
+    if (!words || sender.busy) return;
+    setSaying('');
+    setSaid(false);
+    if (await sender.send({ place: card, parent: null, body: words }, () => api.say(card, words, false).then(() => null), (body) => setSaying((now) => wordsBack(body, now)))) setSaid(true);
   };
   const has = item?.assignee ?? null;
   return (
@@ -122,16 +126,17 @@ export function CardActs({ card, project, onOpen }: { card: string; project: str
             }}
           />
           <div class="row">
-            {said && (
+            {(said || sender.busy) && (
               <span class="faint inbox-card-said" role="status">
-                Said on the card.
+                {sender.busy ? 'Sending…' : 'Said on the card.'}
               </span>
             )}
             <span class="grow" />
-            <button type="button" class="primary" disabled={!saying.trim()} onClick={() => void sayIt()}>
-              Answer
+            <button type="button" class="primary" disabled={!saying.trim() || sender.busy} aria-busy={sender.busy || undefined} onClick={() => void sayIt()}>
+              {sender.busy ? 'Answering…' : 'Answer'}
             </button>
           </div>
+          <Refused failed={sender.failed} />
         </div>
       )}
     </section>

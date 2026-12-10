@@ -11,7 +11,8 @@
 // column is where it was; nothing of the composer's bar is past the window, and attaching, Bold, Link, Bulleted list
 // and Send are on its one line, with "…" (More tools) beside them; the box where one writes is as wide as the composer.
 // "…" pressed opens a menu wholly on the screen of what is off the bar, in the bar's own order, and each tool pressed
-// from it does to words chosen in the box what its button does (`format.ts`); moving the box into the panel, where it
+// from it does to words chosen in the box what its button does (`format.ts`), Emoji there opening its picker on the
+// screen and putting what is chosen where the caret was; moving the box into the panel, where it
 // is offered, moves it, and the way back brings it back. By the keys: Tab from the box reaches "…", Enter opens it with
 // the keyboard on its first line, the arrows go down it and Enter uses the tool, and Escape puts it away with the
 // keyboard back on "…". The environment variables are those of walkthrough.mjs (`SCHEME` among them).
@@ -56,7 +57,7 @@ const WIDE = [
 ].join('\n');
 const PAIRS = ['Two columns:', '', '| Word | Meaning |', '|------|---------|', '| Marginalia | Notes written in the margins of a book |', '| Palimpsest | A page written over what was scraped off it |'].join('\n');
 /** The bar's things in the order a person sees them, between attaching and Send (as `toolsfold.ts` names them). */
-const BAR = ['bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'widen'];
+const BAR = ['emoji', 'bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'widen'];
 /** What the box's tools are called, as their buttons are: those always on the bar. */
 const KEPT = ['Attach a file', 'Bold', 'Link', 'Bulleted list', 'Send'];
 
@@ -219,6 +220,24 @@ try {
     const madeBy = (tool) => format(tool, { text: startOf(tool), from: 0, to: startOf(tool).length }).text;
     for (const tool of offered) {
       if (tool === 'widen') continue;
+      if (tool === 'emoji') {
+        // The emoji picker, under "…" where the bar has no room for its button: opened on the screen, and what is
+        // chosen in it put in where the caret was.
+        await chosen('word');
+        await area.evaluate((box) => box.setSelectionRange(box.value.length, box.value.length));
+        await more.tap();
+        await menu.locator('[data-tool="emoji"]').tap();
+        const picker = phone.getByRole('dialog', { name: 'Emoji' });
+        await picker.waitFor();
+        const pickerOn = await offScreen(phone, picker, 'the emoji picker opened from "…"');
+        expect(pickerOn.join('; ') || 'the emoji picker on the screen', pickerOn.length === 0);
+        const first = picker.getByRole('option').first();
+        const emoji = await first.getAttribute('data-emoji');
+        await first.tap();
+        await picker.waitFor({ state: 'detached' });
+        expect(`the emoji chosen from "…" at ${width} put in after the word, got ${JSON.stringify(await area.inputValue())}`, (await area.inputValue()) === `word${emoji}`);
+        continue;
+      }
       await chosen(startOf(tool));
       await more.tap();
       await menu.locator(`[data-tool="${tool}"]`).scrollIntoViewIfNeeded();

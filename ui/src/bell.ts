@@ -1,38 +1,25 @@
-// The bell at the top right of the window: whoever is signed in told,
-// from wherever they are, what happened that they may want to know of,
-// and a log of it that drops down under the bell without taking them
-// anywhere.
+// The notifications of whoever is signed in, as plain values (the code's
+// bell: `inbox.bell`, `noticed.ts`): what happened that they may want to
+// know of, from wherever they are, listed in a part of their inbox's panel
+// (`views/noticesside.tsx`; card 1255 took the bell from the top right).
 //
 // What it lists is news, one short line each (`noticed.ts`): a card
 // added to a board of a project they work in, a card come to Review or
 // Done, a deployment ready or failed, a card a train landed, a page they
 // follow changed, a message that names them. Not the inbox's lines again:
 // the inbox keeps what waits on them (an approval, a review asked, a
-// question put to them), and its place on the rail counts that. Each line
-// says what happened and when; pressing one opens what it is of.
-// Beside what the box holds it says how many wait unread in channels of
-// another workspace than the one the side panel is of, which the foot of
-// the side panel used to say: a line for each such workspace, which shows
-// it.
+// question put to them). Each line says what happened and when; pressing
+// one opens what it is of. Beside them it says how many wait unread in
+// channels of another workspace than the one the side panel is of: a line
+// for each such workspace, which shows it.
 //
-// Here is what is worked out with no page: what the bell says, which lines
-// are listed, what a line says happened, where the list drops to, and where
-// the keyboard goes in it. What draws it is `views/bell.tsx`.
+// Here is what is worked out with no page: which lines are listed, what a
+// line says happened, where a list dropped down under a button goes (the
+// marks' menu uses it, `views/marked.tsx`), and where the keyboard goes in
+// a list.
 
-import { signal } from '@preact/signals';
 import { asListed, ofConversation, whereOf } from './inbox.ts';
 import type { Line } from './inbox.ts';
-
-/** Whether the log under the bell is down. */
-export const bellOpen = signal(false);
-
-
-/** What the bell is called, for whoever hears it read out or points at it: that something waits unread on it, as its dot says (no number), and how many in channels of other workspaces. */
-export function bellCalled(unread: number, elsewhere: number): string {
-  const box = unread > 0 ? ', unread' : '';
-  const away = elsewhere > 0 ? `, and ${elsewhere} unread in ${elsewhere === 1 ? 'a channel' : 'channels'} of another workspace` : '';
-  return `Notifications${box}${away}`;
-}
 
 /**
  * The lines the log lists, the latest told first, as the bell gives them, a

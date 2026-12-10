@@ -42,7 +42,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: calc(13px * var(--size)); min-width: 0; }
 .topic-reply-who { overflow-wrap: anywhere; }
 .topic-reply-head time { font-size: calc(12px * var(--size)); }
-/* A reply on its way (`replysending.ts`): faint where it will land, Sending… in its time's place, until it is read back. */
+/* A reply on its way (`onway.ts`, `sending.ts`): faint where it will land, Sending… in its time's place, until it is read back. */
 .topic-reply.sending { opacity: 0.55; }
 .topic-reply-sending { font-size: calc(12px * var(--size)); }
 .topic-answered-mark { color: var(--ok); font-size: calc(12px * var(--size)); }
@@ -197,12 +197,9 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 /* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
 .topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
 /* Where the workbench has no room for the drawer beside the page (under 800 px, `drawer.css`) it lies over the page's
-   right, its head too: while it is open, the head's tools are left in the part of it the drawer leaves in sight. */
-@media (min-width: 761px) {
-  @container main (max-width: 799px) {
-    .main:has(> aside.drawer) .topic-page-head.is-writing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
-  }
-}
+   right, its head too: the head, a `.view-head`, keeps as much free at its right as the drawer covers (`--over`,
+   `drawer.css`, card 1241), so its tools are left in the part of it the drawer leaves in sight. A padding of its own
+   for the drawer, kept here from before, came on top of that and left the tools no room at all. */
 /* Where a save and a change made elsewhere changed the same lines differently (views/topicchoose.tsx): over the document,
    each such place with both sides, a side chosen by a press on it. */
 .topic-choose { display: grid; gap: calc(10px * var(--density)); margin: 0 0 calc(12px * var(--density)); padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(13px * var(--size)); }

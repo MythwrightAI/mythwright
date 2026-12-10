@@ -133,6 +133,8 @@ try {
   const box = page.locator('.composer textarea').first();
   await box.fill('@review look at the branch shop-12');
   await box.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const asked = page.locator('.message', { hasText: '@review look at the branch shop-12' }).first();
   await asked.waitFor();
   // The thread under it opens from what is said of its replies.

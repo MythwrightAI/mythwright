@@ -13,7 +13,11 @@
 // a page's reply are reacted to from their Add reaction, and a card's
 // comment box takes `:rocket` as the composer does. At a phone's width a
 // touch brings the message's actions up, and Add reaction's picker is
-// wholly in the screen.
+// wholly in the screen. In a channel with more who can be named than the
+// list offered after @ has room for, and through the shortcodes offered for
+// `:fa`, the arrows down to the last and back up to the first keep the one
+// marked inside the list, scrolling it only as one goes past its edge
+// (card 1278: it was marked out of sight under the list's foot).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -23,6 +27,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
+import { arrowsKeepInSight } from './offered.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -62,6 +67,9 @@ try {
   await cli('record', 'comment', 'shop-1', 'Celadon or tenmoku?');
   const page = JSON.parse((await cli('page', 'make', '--discussion', 'Glazes', '--body', 'Which glaze for the mugs.\n', '--project', 'shop', '--json')).stdout).id;
   await cli('page', 'reply', page, 'celadon, then');
+  // A channel with more who can be named than the list offered after @ has room for (card 1278).
+  await cli('channel', 'create', 'crowded');
+  for (const name of ['amber', 'basalt', 'cobalt', 'dune', 'ember', 'flint', 'garnet', 'heron', 'iris', 'jade', 'kestrel', 'lichen']) await cli('agent', 'add', name, '--adapter', 'builtin', '--project', 'shop', '--channel', 'crowded', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -140,6 +148,18 @@ try {
   const listed = (await cli('reactions', agreed)).stdout;
   expect(`the terminal to list the same: ${listed}`, listed.includes('👍 2 (Nell, Ada)') && listed.includes('🎉 1 (Ada)'));
 
+  // ── Who can be named after @, more than its list has room for: the arrows keep the one marked in sight (card 1278) ──
+  await row(ada, 'crowded').locator('.nav-item').first().click();
+  const crowded = ada.locator('.channel > .split .composer').getByRole('textbox', { name: 'Message' });
+  await crowded.click();
+  await ada.keyboard.type('@');
+  await ada.getByRole('listbox', { name: 'Mention' }).waitFor();
+  const mentioned = await arrowsKeepInSight(ada, expect, '.mentions.offered[aria-label="Mention"]', 'who can be named after @ at 1280', false, `${out}/reactions-5-mention-arrows.png`);
+  await ada.keyboard.press('Escape');
+  await crowded.fill('');
+  await row(ada, 'general').locator('.nav-item').first().click();
+  await hers1.waitFor();
+
   // ── The composer: `:tad`, `:thumbs_up:`, and the bar's picker, recent first ──
   const box = ada.getByRole('textbox', { name: 'Message' });
   await box.click();
@@ -163,6 +183,14 @@ try {
   await until('❤️ put where the caret was', () => box.inputValue(), 'nice 🎉 👍❤️');
   await ada.keyboard.press('Enter');
   await message(ada, 'nice 🎉 👍❤️').waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await ada.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
+  // The arrows through the shortcodes offered, where there are more than the list has room for (card 1278).
+  await box.pressSequentially(' :fa');
+  await offered.waitFor();
+  const faces = await arrowsKeepInSight(ada, expect, '.mentions.offered[aria-label="Emoji"]', 'the shortcodes offered for :fa', true);
+  await ada.keyboard.press('Escape');
+  await box.fill('');
   const read = (await cli('read', 'general')).stdout;
   expect(`what was sent read as itself: ${read}`, read.includes('nice 🎉 👍❤️'));
 
@@ -223,6 +251,7 @@ try {
   expect('the page not scrolling sideways', await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await phone.screenshot({ path: `${out}/reactions-4-phone.png` });
 
+  console.log(`the arrows through ${mentioned.count} who can be named kept the one marked in sight, ${mentioned.moved} keys scrolling the list; through the shortcodes ${faces ? `${faces.count}, ${faces.moved} scrolling` : 'all in room'}`);
   console.log("reactions: counted with who, added and taken back by a press, from the picker and a terminal and heard live; :shortcodes: and the bar's picker in the composer and a comment's box; a card's comment and a page's reply; at a phone's width");
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

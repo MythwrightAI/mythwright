@@ -63,10 +63,14 @@ export interface Folded {
   keys?: string;
 }
 
-/** "…" at a row's end, and the menu it opens of what is off the row (`offered`), in the row's order; `press` does one. */
-export function FoldMenu({ offered, press, label = 'More tools', class: named }: { offered: Folded[]; press: (key: string) => void; label?: string; class?: string }) {
+/**
+ * "…" at a row's end, and the menu it opens of what is off the row (`offered`), in the row's order; `press` does one.
+ * `button` is given "…" itself, for what a press opens beside it (the composer's emoji picker).
+ */
+export function FoldMenu({ offered, press, label = 'More tools', class: named, button }: { offered: Folded[]; press: (key: string) => void; label?: string; class?: string; button?: RefObject<HTMLButtonElement | null> }) {
   const [open, setOpen] = useState(false);
-  const more = useRef<HTMLButtonElement>(null);
+  const own = useRef<HTMLButtonElement>(null);
+  const more = button ?? own;
   const menu = useRef<HTMLDivElement>(null);
   useMenuKeys(menu, open, () => setOpen(false), more);
   // A press anywhere else puts it away, as the kind of line's menu is.

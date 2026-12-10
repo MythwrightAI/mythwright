@@ -1,7 +1,7 @@
 // What the reader saved of what was said, to come back to (card 707): a
 // list of their own (`savedmessages.ts`), shown in the inbox's side panel
-// in place of the box. A line at the head of the inbox (`SavedEntry`) and
-// one in the bell's log (`BellSaved`) lead to it, and its head leads back.
+// in place of the box. A line at the head of the inbox (`SavedEntry`)
+// leads to it, and its head leads back.
 //
 // A line is where the message was said, who said it and when, and its
 // words; pressed, it opens the message where it was said, in its thread
@@ -13,11 +13,11 @@
 // not listed: the daemon does not hand it.
 
 import { ago, classes } from '../util.ts';
-import { isInboxLine, lineOf, savedCalled, savedCount, savedIdOf, whereSaved } from '../marking.ts';
+import { isInboxLine, lineOf, savedCalled, savedIdOf, whereSaved } from '../marking.ts';
 import type { SavedMessage, SavedOfInbox } from '../marking.ts';
 import { fromOf, lineCalled, whereOf, wordsOf } from '../inbox.ts';
 import { moreSaved, savedIds, savedLines, savedMore, savedOnce, savedOpen, toggleSaved } from '../savedmessages.ts';
-import { attempt, showSide } from '../store.ts';
+import { attempt } from '../store.ts';
 import { grab } from '../titlebar.tsx';
 import { SideFold } from '../ui.tsx';
 import { openMessage } from './marked.tsx';
@@ -36,29 +36,6 @@ export function SavedEntry() {
       <span class="glyph">{signs.bookmark(count > 0)}</span>
       <span class="truncate grow">Saved</span>
       {count > 0 && <span class="hint">{count}</span>}
-    </button>
-  );
-}
-
-/** In the bell's log: the way to what was saved, which shows the inbox's panel at it. */
-export function BellSaved({ onGo }: { onGo: () => void }) {
-  savedOnce();
-  const count = savedIds.value.size;
-  return (
-    <button
-      class="bell-saved"
-      aria-label={savedCalled(count)}
-      onClick={() => {
-        onGo();
-        savedOpen.value = true;
-        showSide('inbox', false);
-      }}
-    >
-      <span class="bell-mark" aria-hidden="true">
-        {signs.bookmark()}
-      </span>
-      <span class="bell-what truncate">Saved</span>
-      <span class="bell-go faint">{savedCount(count)}</span>
     </button>
   );
 }

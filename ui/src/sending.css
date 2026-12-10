@@ -1,0 +1,12 @@
+/* What is on its way (`onway.ts`): drawn faint where it lands, Sending… in its time's place, until it is read back. A
+   channel's message and a thread's (`views/channel.tsx`), what is said on a card or a row (`views/journey.tsx`) and on
+   a mockup, a pin of a design or a few words of a document (`views/comments.tsx`). A page's replies are
+   `topicpage.css`'s. */
+.message.sending, .journey li.journey-spoken.sending, .comment.sending { opacity: 0.55; }
+.message.sending .when.sending-said, .journey-sending, .comment-sending { font-style: normal; }
+/* What the daemon said of what it refused, under the box its words went back into (`views/sendingbox.tsx`). */
+.sent-refused { margin: 4px 0 0; font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
+.composer > .sent-refused { padding: 0 2px; }
+/* A message on its way that carries on from the last says so at the top right of itself, over its first line's end,
+   taking no room: it has no line of its own for it, and any room taken would move it as it is kept. */
+.message.sending > .sending-over { position: absolute; top: calc(7px * var(--density)); right: var(--said-pad); margin: 0; padding: 0 0 0 8px; background: var(--said-ground); }

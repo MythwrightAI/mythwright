@@ -154,15 +154,12 @@ try {
   await list.locator('.saved-line', { hasText: 'under the ledger' }).locator('.inbox-open').click();
   await panel(theirs).locator('.thread .message', { hasText: 'under the ledger' }).waitFor();
   expect('the Thread tab in front', (await panel(theirs).getByRole('tab', { name: /Thread/ }).getAttribute('aria-selected')) === 'true');
-  // Back to the box, and back again from the bell's log.
+  // Back to the box, and back again from its head (the bell's log had a Saved line too until card 1255).
   await list.getByRole('button', { name: 'Back to the inbox' }).click();
   await theirs.getByRole('navigation', { name: 'Inbox' }).waitFor();
-  await theirs.locator('button.bell').click();
-  const bellSaved = theirs.locator('.bell-log .bell-saved');
-  await until('the bell\'s Saved line', () => bellSaved.innerText().then((text) => text.replace(/\s+/g, ' ').trim()), 'Saved 3 items');
-  await bellSaved.click();
+  expect('no bell, and no Saved line of its own', (await theirs.locator('.bell, .bell-saved').count()) === 0);
+  await entry.click();
   await list.waitFor();
-  expect('the log put away', (await theirs.locator('.bell-log').count()) === 0);
   // Taken off from the list.
   await list.getByRole('button', { name: /^Remove from saved: Nell in #general: the quince ledger/ }).click();
   await until('the Saved list after one is taken off', words, 'under the ledger | the medlar count');
@@ -242,7 +239,7 @@ try {
   expect('Pinned at the head inside the screen', headBox && headBox.x >= 0 && headBox.x + headBox.width <= 390.5);
   await phone.screenshot({ path: `${out}/savedpinned-5-phone.png` });
 
-  console.log('savedpinned: messages saved from their hover, by keys and from a terminal, listed under Saved from the inbox and the bell and opened in their thread; pinned by the channel\'s manager, listed at its head and in its Tools panel, seen by a member who cannot unpin; at a phone\'s width');
+  console.log('savedpinned: messages saved from their hover, by keys and from a terminal, listed under Saved from the inbox and opened in their thread; pinned by the channel\'s manager, listed at its head and in its Tools panel, seen by a member who cannot unpin; at a phone\'s width');
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

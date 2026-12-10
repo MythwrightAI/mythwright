@@ -178,6 +178,8 @@ try {
   await page.keyboard.type('Slower than yesterday.');
   await drawer.getByRole('button', { name: 'Say', exact: true }).click();
   await drawer.locator('.journey-spoken', { hasText: 'Slower than yesterday.' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   await page.screenshot({ path: `${out}/credited-2-said-${scheme}.png` });
   await drawer.getByRole('button', { name: 'Close', exact: true }).first().click();
   await drawer.waitFor({ state: 'hidden' });

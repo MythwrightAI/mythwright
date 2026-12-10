@@ -26,6 +26,9 @@ import { closedWhy, keptSaid, offered } from '../byhand.ts';
 import { coalesce } from '../events.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
+import { commentsOnWay } from '../onway.ts';
+import { wordsBack } from '../sending.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 import { tableCalled } from '../called.ts';
 import { TableTitle } from './tabletitle.tsx';
 import { columns as columnsOf, filled, keptIn, knownBy, titleField } from '../table.ts';
@@ -625,19 +628,24 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
     setSaying(text);
     keepDraft(unsaid, text.trim() ? { text, base: '' } : null);
   };
+  // Drawn where it lands at once, faint, and the box emptied; refused, its words back in it (`onway.ts`).
+  const sender = useSender(commentsOnWay);
   const say = async () => {
     const words = saying.trim();
-    if (words && (await attempt(() => api.say(row.id, words)))) write('');
+    if (!words || sender.busy) return;
+    write('');
+    await sender.send({ place: row.id, parent: null, body: words }, () => api.say(row.id, words).then(() => null), (body) => write(wordsBack(body, draftOf(unsaid)?.text ?? '')));
   };
   const box = (
     <div class="card-say">
       <TagBox rows={2} value={saying} label={`Say something on this ${what}`} placeholder={`Say something on this ${what}. Name somebody with @ and they are told in their inbox.`} onInput={write} />
       <div class="row">
         <span class="grow" />
-        <button type="button" disabled={!saying.trim()} onClick={() => void say()}>
-          Say
+        <button type="button" disabled={!saying.trim() || sender.busy} aria-busy={sender.busy || undefined} onClick={() => void say()}>
+          {sender.busy ? 'Saying…' : 'Say'}
         </button>
       </div>
+      <Refused failed={sender.failed} />
     </div>
   );
   const table = (collections.value[project] ?? []).find((each) => each.name === props.name);

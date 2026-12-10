@@ -327,7 +327,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   `seen_all`). `mw channel pin <channel> message:<id>` pins one for everybody with or without `--everyone`.
 - Client: the pins of the kind are no tabs (`isMessagePin`, `pinnable`); the Tools panel gathers them into one tab,
   **Pinned**, first of the channel's, while it pins any, hidden by nobody (`panelTabs`, `PINNED_MESSAGES`), and the
-  channel's head has a Pinned button with their count that drops the same list down as the bell's log
+  channel's head has a Pinned button with their count that drops the same list down under it
   (`PinnedHead`, `PinnedList` in `views/marked.tsx`); each line opens the message where it was said, in its
   thread where it was said in one (`openMessage`), and a manager unpins it there. A pinned message says Pinned by
   Ada over its words (`PinnedMark`). Checked by `ui/scripts/savedpinned.mjs` and the API suite's `savedpinned.rs`.
@@ -345,7 +345,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 
 ## Reactions and emoji (card 1168)
 
-- An emoji is written as the characters themselves, from the picker on the composer's bar (`EmojiButton`,
+- An emoji is written as the characters themselves, from the picker on the composer's bar, or under its "…" where the bar has no room (`EmojiButton`, `ComposerMore`,
   `views/emojipicker.tsx`: found by the words of `ui/src/emoji.ts`, the reader's recent first, kept in the browser)
   or after `:` as a shortcode offered as it is typed, the first of an emoji's words with `_` for its spaces
   (`:thumbs_up:`), closed with its colon made the emoji at once (`ui/src/reactions.ts`, `views/composer.tsx`, which

@@ -162,6 +162,8 @@ try {
   // ── Sent: the posted text file opens the same, with Save a copy ────────
   await composer.getByLabel('Message').fill('The figures for the board');
   await composer.getByRole('button', { name: 'Send' }).click();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const sent = page.locator('.channel > .split .message', { hasText: 'The figures for the board' });
   await sent.locator('.attached-file', { hasText: 'notes.txt' }).click();
   await dialog.locator('.peek-lines li').first().waitFor();

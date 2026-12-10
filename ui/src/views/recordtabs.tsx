@@ -176,7 +176,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, acts, may =
       {current === COMMENTS && (
         <div class="journey talked">
           {head}
-          {said(<SaidPanel lines={lines} box={box} at={held} reply={reply} asking={{ thread: `card:${record}`, again: (words) => attempt(() => api.say(record, words)) }} />)}
+          {said(<SaidPanel record={record} lines={lines} box={box} at={held} reply={reply} asking={{ thread: `card:${record}`, again: (words) => attempt(() => api.say(record, words)) }} />)}
         </div>
       )}
       {current === HISTORY && (

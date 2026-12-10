@@ -23,6 +23,16 @@ import { appearance } from './appearancekept.ts';
 export const LONG_FORM = '.writer.page [contenteditable="true"], .panes > .view .cm-content[contenteditable="true"]';
 /** What, while it is open, keeps everything in sight: a dialog, a menu, a picker. */
 export const OVER = '.scrim, [role="menu"], [role="dialog"], [role="alertdialog"]';
+
+/**
+ * Whether any of what `OVER` found is open. One kept on the page while it is hidden, itself or within something hidden
+ * (the Paste as menu waits beside every page's writer so, card 1217; a view not shown), keeps nothing in sight: counted,
+ * a page with such a menu would never go quiet. Read by the attribute, so a key typed asks for no layout.
+ */
+export const overOpen = (found: Iterable<{ closest(selector: string): unknown }>): boolean => {
+  for (const one of found) if (one.closest('[hidden]') === null) return true;
+  return false;
+};
 /** How far the pointer is moved, from where it was as they went, before they come back: not a hand resting on it. */
 export const STIRRED = 4;
 
@@ -81,7 +91,7 @@ export function followWriting(): () => void {
   };
   const inWriter = (at: EventTarget | null) => at instanceof Element && at.closest(LONG_FORM) !== null;
   const typed = (event: Event) =>
-    go({ kind: 'typed', writer: inWriter(event.target), fades: appearance.peek().writing === 'fades', over: document.querySelector(OVER) !== null });
+    go({ kind: 'typed', writer: inWriter(event.target), fades: appearance.peek().writing === 'fades', over: overOpen(document.querySelectorAll(OVER)) });
   const moved = (event: PointerEvent) => go({ kind: 'moved', x: event.clientX, y: event.clientY });
   const woken = () => go({ kind: 'woken' });
   const keyed = (event: KeyboardEvent) => event.key === 'Escape' && woken();

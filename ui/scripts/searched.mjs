@@ -8,7 +8,7 @@
 // and F opens the search over the page, in the middle of it across, with
 // the caret in its box, and leaves it open pressed again; Escape closes
 // it. What is typed finds, each with its kind and where it is: a page of
-// the wiki under the wiki, which opens its page at what matched, in view far down it; the reply, which opens its
+// the wiki under the wiki, which opens its page (by its title's words and its number) at what matched, in view far down it; the reply, which opens its
 // page with its drawer at Comments, the reply marked there and in view; a row of a table, which opens in its
 // form in the drawer; a document of the library, under its library and
 // folder, which opens its page at the line that matched; the channel, which opens it; and Nell, who
@@ -27,6 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
+import { pageWords } from '../src/pageaddress.ts';
 import { inPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
@@ -172,7 +173,8 @@ try {
 
   // A page of the wiki, under the wiki, opens its page.
   await choose('quince', 'page | Rolling back | Handbook');
-  await until(() => decodeURIComponent(location.pathname).includes('Rolling back'), 'the page of the wiki to be opened', () => desk.evaluate(() => decodeURIComponent(location.pathname)));
+  // By its address: its title's words and its number, its wiki no part of them (card 1236).
+  await until((said) => location.pathname === said, 'the page of the wiki to be opened', () => desk.evaluate(() => decodeURIComponent(location.pathname)), `/page/${pageWords(page.id, 'Rolling back')}`);
   // At what matched, under its heading, in view far down the page.
   const inView = (words) => `(() => { const one = [...document.querySelectorAll('.view[data-focused="true"] p')].find((each) => each.textContent.includes(${JSON.stringify(words)})); if (!one) return 'none'; const { top, bottom } = one.getBoundingClientRect(); return top >= 0 && bottom <= window.innerHeight ? 'in view' : 'at ' + Math.round(top); })()`;
   await until(`${inView('quince snapshot')} === 'in view'`, 'what matched on the page of the wiki to be in view', () => desk.evaluate(inView('quince snapshot')));

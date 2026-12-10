@@ -8,7 +8,9 @@
 // sees it, and again on every drawing, as the window changes and as
 // anything scrolls; it moves nothing, being on no part of the page. The
 // keys are those of what it is offered for: nothing here takes the
-// keyboard.
+// keyboard. In a list the one they mark is kept in sight, scrolled to only
+// as it would go past an edge, and where it was scrolled to is kept as it
+// is placed again (card 1278: the arrows marked one past its foot).
 
 import type { ComponentChildren, RefObject } from 'preact';
 import { createPortal } from 'preact';
@@ -92,6 +94,9 @@ export function Floating({ beside, own, class: named, role, label, children }: F
       const shown = held.current;
       const at = beside();
       if (!shown || !at) return;
+      // Where it was scrolled to is kept: measuring it with its height let go put it back at its top at every drawing,
+      // and so at every arrow key moving through it.
+      const scrolled = shown.scrollTop;
       const window = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
       // What is fixed at the window's top (the desktop window's own bar) is not to be lain under.
       const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 0;
@@ -101,8 +106,12 @@ export function Floating({ beside, own, class: named, role, label, children }: F
       const tall = Math.min(shown.scrollHeight + shown.offsetHeight - shown.clientHeight, parseFloat(getComputedStyle(shown).maxHeight) || Infinity);
       const put = offeredAt(at, { width: shown.offsetWidth, height: tall }, { ...window, top: bar });
       Object.assign(shown.style, { left: `${put.left}px`, top: `${put.top}px`, maxHeight: put.most === null ? '' : `${put.most}px`, visibility: '' });
+      shown.scrollTop = scrolled;
     };
     place();
+    // In a list chosen from by the arrows of what it is offered for, the one marked is kept in sight as they move it.
+    const marked = role === 'listbox' ? held.current?.querySelector('[aria-selected="true"]') : null;
+    if (held.current && marked) inSight(held.current, marked);
     // Placed again as what it is beside scrolls, but not as it scrolls itself: placing it lets its height go, which
     // put a long one (the composer's "…" on a short phone) back at its top at every turn of the wheel or finger.
     const scrolled = (event: Event) => !held.current?.contains(event.target as Node) && place();
@@ -131,6 +140,20 @@ interface OfferedProps {
   class: string;
   label: string;
   children: ComponentChildren;
+}
+
+/**
+ * Scrolls `list` by as little as brings `one` wholly into its room, and not at all where it is there already: the one
+ * the arrows marked was marked past the list's foot, out of sight (card 1278). Only the list scrolls, never the page
+ * or the composer under it, as the browser's own `scrollIntoView` might.
+ */
+export function inSight(list: HTMLElement, one: Element): void {
+  const room = list.getBoundingClientRect();
+  const top = room.top + list.clientTop;
+  const bottom = top + list.clientHeight;
+  const box = one.getBoundingClientRect();
+  if (box.top < top) list.scrollTop -= top - box.top;
+  else if (box.bottom > bottom) list.scrollTop += Math.min(box.bottom - bottom, box.top - top);
 }
 
 /** What the composer offers as it is written: over the box and over whatever stands there already; written at length, beside the caret's line. */

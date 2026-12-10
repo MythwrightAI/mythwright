@@ -148,6 +148,8 @@ try {
   await page.keyboard.type('what is left to decide here?');
   await drawer.getByRole('button', { name: 'Say', exact: true }).click();
   await drawer.locator('.journey-spoken', { hasText: 'what is left to decide here?' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
 
   // ── It works: the typing line, then its answer as its own comment ────────
   const typing = drawer.locator('.card-talk .typing-line', { hasText: 'assistant is typing…' });
@@ -195,6 +197,8 @@ try {
   expect('the assistant\'s answer under what asked it', (await first.locator('.comment-replies .journey-spoken', { hasText: 'Two things are left' }).count()) === 1);
   await box.fill('The mugs need a box.');
   await drawer.getByRole('button', { name: 'Say', exact: true }).click();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   const boxed = threadOf('The mugs need a box.');
   await boxed.waitFor();
   const reply = async (words, named) => {

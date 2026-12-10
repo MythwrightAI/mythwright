@@ -181,6 +181,13 @@
 .drawer-head .drawer-band > .topic-head-acts { flex-wrap: nowrap; margin-left: 0; }
 /* Beside a page the » and Open in new tab stand first, at its left, the rest after them. */
 .drawer-head-beside { gap: 2px; }
+/* Beside a page read in place, whose top row is a page's (`.page-top`, 8 px over a line of buttons, where a table's head
+   is 14 px over its title's line), the drawer's head is on that row's line: its », its title and its buttons centred
+   where the page's gear is, the head as tall as before (card 1257; the owner, 2026-12-09: "the article title on the right
+   with the collapse button should be up just a bit", the page's buttons left where they are). */
+.main:has(> .panes > .view:not([data-away]) .page-top) > .drawer > .drawer-head-beside {
+  padding-top: calc(8px * var(--density)); padding-bottom: calc(14px * var(--density));
+}
 .drawer-head-beside > .drawer-out { margin-right: 4px; }
 /* Where the drawer lies over the page at the workbench's right edge (a workbench narrower than 800 px, a split's narrow
    right group), that page's top row keeps as much free at its right (`--over`, from `--drawer-over`, `cramped.ts`), so
@@ -190,6 +197,15 @@
 /* In what is left, a head's buttons wrap onto a line under where they would not fit, ending at the right, as a page's top
    row's do, rather than run on under the drawer. */
 .panes[data-over] > .view .view-head .head-acts { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+/* And a page's top row goes onto lines as it does on a phone (topicpage.css): where it is is a box of its own size
+   (`container`, pagewhere.css), as wide as nothing until it is given room, so with the buttons wider than what is left it
+   was given none and its title lay under Source (card 1263). It keeps a few words' room, a line of its own where the
+   buttons leave it less, and they go under it, ending at the right. */
+.panes[data-over] > .view .topic-top { flex-wrap: wrap; }
+.panes[data-over] > .view .topic-top > .topic-path { flex: 1 1 0; min-width: min(100%, 10em); }
+/* Its line as tall as the buttons' it came off, so the title keeps the row's middle and the drawer's head, on that line
+   (card 1257), lines up with it: alone it was 3 px higher. */
+.panes[data-over] > .view .topic-top > .topic-path { min-height: calc(28px * var(--tall)); align-items: center; }
 
 /* A document peeked at says where it is in the drawer's head, across from its buttons (`whereSlot`, `drawerband.ts`). */
 .drawer-head .drawer-where { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }

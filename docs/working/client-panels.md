@@ -416,7 +416,7 @@ checks in `client-checks.md`.
   rows, and the Factory's lines.
 - The line showing (`.nav-row.current`, a line's `aria-current`) is the client's grey of a thing chosen
   (`--bg3`, as a chosen line of a list is), and so is the rail's sliding mark (the words' colour): never the
-  accent, which the owner keeps out of the chrome but for the bell's dot (card 809).
+  accent, which the owner keeps out of the chrome but for the notification dot (card 809; the bell's until card 1255).
 - A mark is a letter its tab is drawn with too (`MARKS`), or one of the client's drawn signs where a
   letter says the wrong thing: Pipelines is `signs.pipeline` (two steps joined by the way work goes
   from one to the next, card 809; it was ▶, which read as Play), on its line, its tab, its page's
@@ -516,9 +516,10 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the bell at the top right says them (a dot where nothing rings on the bell, and its
-  name), and its log has a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
-  `elsewhereOf` in `ui/src/bell.ts`), the most first, which shows that workspace. Each workspace in
+  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox's
+  Notifications have a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
+  `elsewhereOf` in `ui/src/bell.ts`, `views/noticesside.tsx`), the most first, which shows that
+  workspace; the bell at the top right said them before card 1255. Each workspace in
   the menu shows its count too.
 - The foot's menu is `RowMenu` (`views/rowmenu.tsx`, from `views/grouped.tsx`, handed `up`, `wide`,
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
@@ -743,8 +744,9 @@ checks in `client-checks.md`.
   the system, the data folder, the extensions installed and whether each came with this version,
   what to say in a report), then What's new (the latest releases, View all releases) and the guides
   (the Setup Guide, each public guide opening the About page at it, and the support link where one
-  is written). The top right holds the program's mark and the bell (`views/bell.tsx`) and the
-  window's own buttons after them; the palette's Open System at Version (`system.version`) opens it.
+  is written). The program's mark is at the top of the rail, over Channels, and opens the About
+  page, with its name as its tip (card 1255; at the top right, beside the bell, from card 1020);
+  the bell's notifications are the inbox's (`views/noticesside.tsx`). The palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address
@@ -778,7 +780,7 @@ checks in `client-checks.md`.
   where every font has it: a channel's `#`, a design's text `T`. Something new with a mark of its own
   is a name of `Drawn` and a drawing beside the others. `glyphless.mjs` checks it.
 - Something new in either menu that leads outside the daemon is an address from `brand.toml`, or it
-  is not drawn. `foot.mjs` checks it, and `bell.mjs` that no Help stands beside the bell.
+  is not drawn. `foot.mjs` checks it.
 
 ## Rows and heads of the side panel
 

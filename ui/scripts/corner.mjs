@@ -1,6 +1,7 @@
 // The top right corner of the desktop app's window as the side panel's edge
-// is dragged and the window is resized: Help and the bell at the end of the
-// first row of tabs (`.tabs-tail`) stay where they are, against the room kept
+// is dragged and the window is resized: the end of the first row of tabs
+// (the tail: its right edge, where the mark and the bell stood until card
+// 1255, and the + stays as the tabs scroll) stays where it is, against the room kept
 // for the window's buttons (`.tabs-corner`, `titlebar.tsx`), never under the
 // buttons, and nothing there moves by more than a pixel at any frame.
 //
@@ -82,7 +83,7 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
   await sideAtRest(page).waitFor();
-  await page.locator('.tabs .tabs-tail').waitFor();
+  await page.locator('.panes > .tabs').first().waitFor();
 
   /** The boxes in the corner, as drawn now. */
   const boxes = () =>
@@ -91,7 +92,7 @@ try {
         const box = document.querySelector(selector)?.getBoundingClientRect();
         return box ? { left: box.left, right: box.right, top: box.top } : null;
       };
-      return { tail: of('.tabs .tabs-tail'), corner: of('.tabs-corner'), buttons: of('.window-controls'), row: of('.tabs:has(> .tabs-tail)'), wide: innerWidth };
+      return { tail: of('.panes > .tabs'), corner: of('.tabs-corner'), buttons: of('.window-controls'), row: of('.panes > .tabs'), wide: innerWidth };
     });
   /** Starts reading the boxes at every frame; `watched` stops and hands them back. */
   const watch = () =>
@@ -103,7 +104,7 @@ try {
         return box ? { left: box.left, right: box.right } : null;
       };
       const tick = () => {
-        seen.rows.push({ tail: of('.tabs .tabs-tail'), corner: of('.tabs-corner'), buttons: of('.window-controls'), row: of('.tabs:has(> .tabs-tail)'), wide: innerWidth });
+        seen.rows.push({ tail: of('.panes > .tabs'), corner: of('.tabs-corner'), buttons: of('.window-controls'), row: of('.panes > .tabs'), wide: innerWidth });
         if (seen.going) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);

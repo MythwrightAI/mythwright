@@ -5,9 +5,11 @@
 // part of how wide it is.
 
 import type { RefObject } from 'preact';
+import { useRef, useState } from 'preact/hooks';
 import type { Tool } from '../format.ts';
 import { COMPOSER_DROPS, COMPOSER_ORDER, DISCUSS, droppable, droppedOf, moreOf } from '../toolsfold.ts';
 import { FoldMenu, useFolding } from './foldrow.tsx';
+import { EmojiPicker } from './emojipicker.tsx';
 import { runTool, toolSaid } from './formatting.tsx';
 
 /** The kinds the kind of line's menu offers in the composer, said one by one under "…". */
@@ -37,16 +39,38 @@ export function useComposerFold(bar: RefObject<HTMLElement | null>, room: RefObj
   return droppedOf(count, has, COMPOSER_DROPS);
 }
 
-/** "…" on the composer's bar, offering what is off it (`dropped`): a tool used on the box `area`, and moving the box into the panel and back (`onWide`). */
-export function ComposerMore({ dropped, area, wide, onWide }: { dropped: string[]; area: RefObject<HTMLTextAreaElement | null>; wide?: boolean; onWide?: () => void }) {
+/**
+ * "…" on the composer's bar, offering what is off it (`dropped`): a tool used on the box `area`, the emoji picker, opened
+ * beside "…" as it is beside its own button and putting what is chosen in with `onEmoji`, and moving the box into the
+ * panel and back (`onWide`).
+ */
+export function ComposerMore({ dropped, area, wide, onWide, onEmoji }: { dropped: string[]; area: RefObject<HTMLTextAreaElement | null>; wide?: boolean; onWide?: () => void; onEmoji?: (emoji: string) => void }) {
+  const more = useRef<HTMLButtonElement>(null);
+  const [picking, setPicking] = useState(false);
   if (dropped.length === 0) return null;
   const offered = moreOf(dropped, COMPOSER_ORDER, KINDS).map((one) => ({
     key: one,
-    ...(one === 'widen' ? { name: wide ? 'Write under the channel again' : 'Write in the panel' } : toolSaid(one as Tool)),
+    ...(one === 'widen' ? { name: wide ? 'Write under the channel again' : 'Write in the panel' } : one === 'emoji' ? { name: 'Emoji' } : toolSaid(one as Tool)),
   }));
   const press = (one: string) => {
     if (one === 'widen') return onWide?.();
+    if (one === 'emoji') return setPicking(true);
     if (area.current) runTool(area.current, one as Tool);
   };
-  return <FoldMenu offered={offered} press={press} class="composer-more" />;
+  return (
+    <>
+      <FoldMenu offered={offered} press={press} class="composer-more" button={more} />
+      {picking && (
+        <EmojiPicker
+          opener={more}
+          label="Emoji"
+          onChoose={(emoji) => {
+            setPicking(false);
+            onEmoji?.(emoji);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </>
+  );
 }

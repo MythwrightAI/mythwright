@@ -51,7 +51,7 @@
 // gives way at the narrowest panel before any name is cut to nothing.
 // The environment variables are those of walkthrough.mjs, with `LOOK`.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -284,7 +284,10 @@ try {
   // Everything is unfolded but the project's files, whose folder was never looked at.
   // The board's cards were never read: they are left folded.
   // A Factory line's parts are unfolded too: Activity's tabs, Measurements' charts, the API's areas, the kinds in the Trash.
-  const everything = "−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Processes Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, processes and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Extensions − Trash Rows and cards Files Projects Channels Attachments Tables Runs deleted Taken off messages";
+  // The API's areas are the headings of the guide to its routes, in its order: the guide is renamed on purpose (its
+  // inbox's area says pages since topics became pages), and the panel is to follow it.
+  const areas = (await readFile(join(repo, 'docs/api/routes.md'), 'utf8')).match(/^## .+$/gm).map((heading) => heading.slice(3)).join(' ');
+  const everything = `−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Processes Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests ${areas} − Members Ada conductor − Extensions − Trash Rows and cards Files Projects Channels Attachments Tables Runs deleted Taken off messages Custom emoji`;
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the board's cards and the files that were not read, got ${JSON.stringify(shut)}`, shut.length === 2);

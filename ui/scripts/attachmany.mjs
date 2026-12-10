@@ -251,6 +251,8 @@ try {
       await composer.locator('.attaching-item:not(.attaching-waiting)').nth(11).waitFor();
       await area.fill('Twelve of them');
       await composer.getByRole('button', { name: 'Send' }).click();
+      // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+      await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
       const mine = page.locator('.channel > .split .message .attached');
       await mine.nth(1).waitFor();
       const counts = await mine.evaluateAll((all) => all.map((one) => one.querySelectorAll('.attached-picture').length));

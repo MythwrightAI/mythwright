@@ -32,6 +32,14 @@ test('the composer\'s "…" offers what dropped in the bar\'s own order, moving 
   assert.deepEqual(moreOf(droppedOf(9, COMPOSER_ORDER, COMPOSER_DROPS), COMPOSER_ORDER, ['text', 'h1', 'h2', 'h3']), ['italic', 'underline', 'strike', 'text', 'h1', 'h2', 'h3', 'numbers', 'quote', 'code', 'block', 'widen']);
 });
 
+test('the composer\'s emoji button drops after the marks and before Ask them to discuss is said short, and is offered first under "…"', () => {
+  const bar = [...COMPOSER_ORDER, DISCUSS];
+  const emoji = droppedOf(droppable(bar, COMPOSER_DROPS), bar, COMPOSER_DROPS).indexOf('emoji');
+  assert.deepEqual(droppedOf(emoji + 1, bar, COMPOSER_DROPS).slice(-2), ['italic', 'emoji']);
+  assert.ok(!droppedOf(emoji + 1, bar, COMPOSER_DROPS).includes(DISCUSS), 'with the button off the bar, Ask them to discuss may still be said whole');
+  assert.deepEqual(moreOf(droppedOf(emoji + 1, bar, COMPOSER_DROPS), COMPOSER_ORDER, ['text']).slice(0, 2), ['emoji', 'italic']);
+});
+
 test('Ask them to discuss is the last of the composer\'s bar to go, where the bar has it, and is offered under "…" never', () => {
   const bar = [...COMPOSER_ORDER, DISCUSS];
   const all = droppable(bar, COMPOSER_DROPS);

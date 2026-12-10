@@ -55,6 +55,48 @@ export interface Read {
   whole: boolean;
 }
 
+/**
+ * A file of `size` bytes read as the browser hands it over, kept to `most` bytes however it is handed: in many small
+ * pieces, or (on a busy machine, the page slow to take them) the whole file in one. Kept to whole pieces, a file
+ * handed over in one was drawn to its last line, past the most, and said nothing of being read in part (card 1249).
+ */
+export class Reading {
+  readonly size: number;
+  readonly most: number;
+  private decoder = new TextDecoder();
+  private text = '';
+  private bytes = 0;
+  private whole = false;
+
+  constructor(size: number, most: number) {
+    this.size = size;
+    this.most = most;
+  }
+
+  /** Takes in a piece of the file, as far as `most` reaches; whether nothing more is to be read. */
+  heard(piece: Uint8Array): boolean {
+    const kept = piece.subarray(0, Math.max(0, this.most - this.bytes));
+    this.bytes += kept.byteLength;
+    // A letter cut in two where `most` falls is held back, and left out where the file is not read to its end.
+    this.text += this.decoder.decode(kept, { stream: true });
+    // All of it read, it is whole, whether or not the end was yet said.
+    if (this.bytes >= this.size) this.ended();
+    return this.whole || this.bytes >= this.most;
+  }
+
+  /** The end of the file, said. */
+  ended() {
+    if (this.whole) return;
+    this.whole = true;
+    this.text += this.decoder.decode();
+  }
+
+  /** What is read so far. */
+  read(): Read {
+    return { text: this.text, bytes: this.bytes, whole: this.whole };
+  }
+}
+
 /** Whether enough of a table has been read to show its rows: a few lines past them, a cell may hold a line's end. */
 export function enoughOfTable(text: string): boolean {
   let lines = 0;

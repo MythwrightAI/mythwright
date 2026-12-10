@@ -108,6 +108,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   what it is beside (`Floating` in `views/offered.tsx`, over `offeredAt` in
   `ui/src/mentions.ts`): the names a composer offers after `@`, its tools' menus, the names
   offered on a record. `offered.mjs` (run by `carried.mjs` and `toolscard.mjs`) checks it.
+- In such a list chosen from by the arrows of what it is offered for (`role="listbox"`), the one
+  marked is kept wholly in sight, the list scrolled by as little as that takes and only as it would
+  go past an edge (`inSight` in `views/offered.tsx`; only the list scrolls, never the page under
+  it), and where it was scrolled to is kept as it is placed again at every drawing, which let its
+  height go and put it back at its top (card 1278). `reactions.mjs` holds it.
 - Nothing appears or moves under the pointer when a drag begins. Where something can be dropped
   is there before the drag. A channel leaves its group by being dropped on the Channels panel's
   head (outlined while one is over it), or among the channels in no group, listed above the
@@ -128,7 +133,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   the page has not yet taken is drawn as its ground (a shadow of it), and the shell cuts off
   what is moved past the window (`overflow: clip`). What is at the window's top right is not moved
   with the page: the row of tabs there is laid out the narrower by as much as the page was moved
-  (`--side-slid`, set on that row and on `.tabs-corner` only), so the mark and the bell at its end stay
+  (`--side-slid`, set on that row and on `.tabs-corner` only), so its end stays
   against the window's buttons, and the room kept for those is moved back; while it slides the
   page does not cut off what reaches past it, so they are drawn where the page has not yet come.
   Moved with the page, they once slid under the desktop window's buttons as the panel was made
@@ -394,7 +399,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 - **In a browser, the browser's tabs are the tabs** (`ui/src/inplace.ts`, with its cases): one
   thing shows at a time, in place. Only the desktop window keeps tabs of the client's own, split
-  into groups, one set per workspace. Which one the page is in is what the window says as it
+  into groups, one set per workspace; there the row of tabs is also the window's title bar, with
+  its buttons, and stays as it was. **In a browser nothing is drawn over the page** (card 1255; the
+  owner, 2026-12-09: "remove that grey nav bar on web", as a web app such as Notion's has none):
+  no row of tabs, no bar, no bell; the page's own head row is the top of the page. The program's
+  mark is at the top of the rail, over Channels, in the window too, and the bell's notifications
+  are a part of the inbox (`inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
+  width, the window's by telling a page it is the window as the window does. Which one the page is in is what the window says as it
   loads it (`window.desktop` with `window.ipc`, `desktop.ts`); `inPlace` is that and nothing
   else.
 - **The seam is `openTab`** in the store. In the window it opens a tab; in a browser it shows
@@ -426,9 +437,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   it was shown in, as a tab is of its set; it is shown as anything is opened, with an entry of the
   browser's history, and an address the page is read at still shows what it names. Where the panel is
   put on a workspace by what is being opened (the activity of a project, `narrowed.ts`: `hold` with
-  `follows`), that shows, and no last place is shown before it. A bar over what shows (`PlaceBar`) is always drawn, holding the mark and the bell at its
-  right (`barShown`, handed that it holds them), and what brings the side panel back while it is
-  folded away. It says what shows as its tab would, but for a project's board, table, library,
+  `follows`), that shows, and no last place is shown before it. A bar over what shows (`PlaceBar`) is drawn only where
+  nothing else brings the side panel back (`barShown`): on a phone, whose rail goes with the panel, and where the rail
+  was hidden by its key (`rail.fold`) with the panel folded away. It holds what brings the panel back, with a dot while
+  anything waits that the rail's dots would say (a channel, the inbox, a notification: `somethingWaits`), and no mark
+  and no bell. It says what shows as its tab would, but for a project's board, table, library,
   mockups, repo and Git, whose page names them in its head: over those it says where they are, the
   project with its mark (`placeOf` in `ui/src/placesaid.ts`, card 1015), so that a library's name is
   not said twice.
@@ -477,8 +490,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
-  others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
-  (`.tabs-tail`) holds the program's mark and the bell (`client-panels.md`, *The foot, and what Help said*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
+  others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right holds the + alone, the
+  window's buttons after it: the program's mark and the bell that stood there (cards 1020, 706) are the rail's mark
+  and the inbox's Notifications since card 1255. The browser tab's title says what shows (`titleShowing`).
+- **A tab's keys are the window's** (card 1255): `tab.next`, `tab.prev`, `tab.close` and `tab.split` are offered in
+  the desktop window alone (`offered` in `commandlist.ts`); in a browser the keys go on to the browser, whose tabs are
+  the tabs, and the palette does not list them. `tab.new` there opens the start page in a new tab of the browser's.
 - **A new tab, as a browser's** (card 746, `ui/src/blanktab.ts`): the + right after the last tab of each row
   (`.tabs-new`) and the command `tab.new` (New tab; Ctrl or ⌘ and T, bound in the desktop window alone, a browser keeping
   those keys) open a tab at the end of that group's row at the start page, its search taking the keyboard (`searchAsked`,
@@ -506,8 +523,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
   palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
   page), so there is no window of no tab there. `startscreen.mjs` checks it.
-- The + is sticky at the row's end, against the mark and the bell where the row has them (`right: var(--tail)`, the row
-  telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
+- The + is sticky at the row's end (`right: 0`), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
 - **The + sits snug beside the last tab, on the row's middle** (card 831; the owner, 2026-12-03: "move the + button to the
@@ -668,7 +684,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   was shown of what it took out of the journal. Each is read once a return: what the daemon
   says first of what came before the stream came back (`behind` with `at_start`) is not read a
   second time. Channels read and their threads are read again by `readSaidAgain`
-  (`ui/src/said.ts`); the inbox and the bell read again on every return as they did
+  (`ui/src/said.ts`); the inbox and its notifications read again on every return as they did
   (`onStatus`). `streamback.mjs` holds it.
 
 ## What an agent is doing, and who is typing
@@ -726,16 +742,19 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `sandbox`ed, which a browser may refuse a PDF under; Save a copy opens it then), and anything else its name, kind and
   size and that it cannot be shown here. Its head has the name, kind and size, and Close (Esc). It is read from the
   daemon's copy (`api.attachmentUrl`) and only as far as is shown (`TABLE_ROWS`, `TEXT_MOST`): how many more rows is
-  exact where the file was read to its end, and reckoned from its size where it was not. A file posted that is no
+  exact where the file was read to its end, and reckoned from its size where it was not. What is kept is cut at the
+  most however the browser hands the file over (`Reading`, card 1249): on a busy machine it may hand a whole file in
+  one piece, which was then drawn to its last line, past the most. A file posted that is no
   picture and no page (`attached.tsx`) opens the same, with Save a copy, on a press; pressed with Ctrl (or ⌘, Shift,
   Alt) it is saved at once, as a link is. It is put on the page's body, over the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
 - **The bar is one line at any width** (card 1071; the owner, 2026-12-07, of #lifeos at a phone's width, where it was
   cut off: "make sure we make the composer bar responsive"). Attach, Bold, Link, Bulleted list and Send are always on
   it; the rest drop off as the room narrows (the block of code first, then code, quotation, numbered list, the kind of
-  line, strikethrough, underline, moving the box into the panel and italic last: `COMPOSER_DROPS` in `toolsfold.ts`,
-  with cases) into "…" (More tools), which offers them in the bar's own order, the kind of line as Text and each
-  heading, by the keys as by a press (`views/composerfold.tsx` over `views/foldrow.tsx`, as a page's tools are). It is
+  line, strikethrough, underline, moving the box into the panel, italic, and the emoji picker's button last: `COMPOSER_DROPS`
+  in `toolsfold.ts`, with cases) into "…" (More tools), which offers them in the bar's own order, the kind of line as
+  Text and each heading, Emoji opening the same picker beside "…" (card 1168 put its button on the bar where it could not
+  fold, and with Ask them to discuss Send was past the composer's end at 390 wide), by the keys as by a press (`views/composerfold.tsx` over `views/foldrow.tsx`, as a page's tools are). It is
   measured by its parts' boxes (`spills`), not by how far it scrolls, which the tips drawn over its tools would count;
   folded anew as the box moves into the panel and back and as it is emptied. The formatting row never shrinks (it was a
   shrinking flex item, its tools drawn over "…"), and in a panel the box may be narrower than its tools
@@ -779,6 +798,31 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A change drawn at once, before it is answered, stays drawn while it is on its way: whatever is
   said of the thing meanwhile is drawn with the changes not yet answered made over it (the side
   panel's arrangement: `drawnOver` in `ui/src/arranged.ts`).
+
+## What is sent, on its way
+
+- **Something sent is drawn where it lands at once, and never twice** (cards 1243 and 1247; the owner: an indicator "so
+  people don't just think a false send was made"). A page's reply, a channel's message, a thread's, and what is said on a
+  card, a row, a mockup, a design's pin or a few words of a document are each handed, as they are sent, to the one place
+  that holds what is on its way (`OnWay` in `ui/src/onway.ts`: `repliesOnWay`, `messagesOnWay`, `commentsOnWay`), and
+  drawn faint where they will land, saying *Sending…* where their time will be (over the end of the first line of a
+  message that carries on from the last, which has no line of its own: `.sending-over`), until what is read there holds
+  them. Which read thing is which one on its way is `ui/src/sending.ts`, with its cases: by the id the daemon answered
+  with, or before that answer (the reading may come on the event first) by who said it, under what and in which words,
+  kept after the last thing read there as it was sent; each thing read is taken for at most one, so the same words sent
+  twice are two. What draws a place asks `still(place, read)` as it draws and tells `seen(place, read)` once it has read
+  (`useJourney` does it for a record's history), and the one read back takes the place of the one on its way, in the same
+  place, in the same drawing. How each kind is drawn is `messagesending.ts` and `commentsending.ts`.
+- **A box that sends holds its button busy and takes refusals back** (`useSender` and `Refused` in
+  `views/sendingbox.tsx`): Send, Post, Say, Reply, Answer and Comment say so (`aria-busy`, and their words where they
+  have words) and send nothing more while it is on its way; the box is emptied at once; one the daemon refuses is taken
+  back out, its words back in the box before anything written there since (`wordsBack`), with what the daemon said under
+  it until the next is sent. A box gone meanwhile (another channel shown) keeps the words as what is being written there,
+  and the sentence is told as any failure is. Who is here on a card counts whoever is saying something on it from the
+  moment it is sent (`CardHere`), so that its line coming does not move what is under it.
+- A check that sends something and then reads it waits for nothing to be on its way first (`.message.sending`,
+  `.journey-spoken.sending, .comment.sending`, `.topic-reply.sending` detached): found by its words, the one on its way
+  is taken, and goes as it is kept. `messagesending.mjs` and `replysending.mjs` hold the rest.
 
 ## Running things and step output
 
@@ -1170,14 +1214,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A theme somebody makes is eight colours; its full list of colours is derived from them
   (`listOf` in `ui/src/themes.ts`), and a test checks that list against `themes.css`. A new
   theme colour is added to both and to `people::themes::COLOURS`. A token derived and not chosen
-  is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
-  it (card 760, the owner's one exception to no orange accents), set in each list that ships,
+  is added to both alone: `--unread`, the orange of the dot on the inbox's place of the rail (and on
+  Notifications at the inbox's head) while a notification waits unread (card 760, the owner's one
+  exception to no orange accents; the bell's dot until card 1255 took the bell away), set in each list that ships,
   light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
   `--warn`, the same way: an amber, apart from the words and from an error's red and never the
   accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
-  which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
+  which is the inbox's notification dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
   `propsdetails.mjs` reads it by its computed colour.
 - Every link of the client is the words' colour with a quiet line under it (`--line-strong`), darker as it is
   pointed at, as Notion draws them: `a` in `links.css`, `button.link` in `style.css`, and each class of a link drawn otherwise
@@ -1486,7 +1531,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   split's narrow right group), that page's top row and head keep as much free at their right
   (`--drawer-over`, `data-over`, `overBy` in `drawerband.ts`, said by `cramped.ts`), so that the
   row ends where the drawer begins, a head's buttons wrapping onto a line under where they do not
-  fit, as a page's top row's do. Card 1218 had carried a page's own row into its drawer's head,
+  fit, as a page's top row's do: there the top row goes onto lines as on a phone, where the page is
+  keeping a few words' room (`min(100%, 10em)`), since as a size container it was given none and its
+  title lay under Source (card 1263); and a page's head has no padding of its own for the drawer, which
+  on top of `--over` left its writing tools no room (card 1269). Card 1218 had carried a page's own row into its drawer's head,
   measured to hold the gear still (card 1166): the gear now moves with the page's edge, on its
   line. On a phone it has the screen and its head is as it was. This supersedes card 995 (the
   drawer begun under the page's action row, so that row stayed in sight: "make the drawer's top
@@ -1545,7 +1593,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   somebody puts it away. `oneside.mjs` checks it.
 - **Every one has one head** (`PanelHead` in `views/panelhead.tsx`, `.panel-top` in `drawer.css`, card 881): the drawer
   and a table's, a library's, a board's and the Pipelines page's Tools panel, as tall, the title in one size and weight
-  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. A
+  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. Beside a
+  page read in place, whose top row is a page's (`.page-top`: 8 px over its line of buttons, where a table's head is
+  14 px over its title), the drawer's head stands on that row's line: its », its title, where a peeked page is and its
+  buttons centred on the page's gear, the head as tall as before (card 1257; the owner: "the article title on the right
+  with the collapse button should be up just a bit", the page's buttons left where they are). `headalign.mjs` holds it
+  in a browser and in the window, at 1280 and 900, for a page's drawer at each of its tabs and a document peeked at. A
   channel's Tools panel has no title: its head is its row of tabs, the » first in it (card 873).
 - Put away, it leaves the page at once. What slides out is a still copy
   (`ui/src/drawerleaves.ts`; `stillOf` and `goesOut` in `ui/src/still.ts`): same boxes and
@@ -1803,11 +1856,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   reading comes, a table, a list, a gallery and a calendar draw what is in hand, and the order by
   what comes first, worked out of every card, says it is reading the board. See
   `board.md`, *A board read a column's window at a time*.
-- A list kept at its foot (a channel, a thread) is put back there whenever what comes into sight
-  lays out at another height (`contentvisibilityautostatechange`, a `ResizeObserver` on visible
-  items); a scroll the list made itself is never taken for the reader's (`putAt` in
+- A list kept at its foot (a channel, a thread) is put back there whenever anything in it lays out
+  at another size or its own box does (`ui/src/atfoot.ts`, card 1273: a `ResizeObserver` on the
+  list and on each of its children, the new ones added as a `MutationObserver` on its children says
+  they came; no timer): reactions coming under a message, a picture loading, a message's late parts,
+  what comes into sight at another height, the box under it growing. Before, only what came into
+  sight while an edge was held was followed, and an agent's 👍 and ⏳ under what it was asked cut the
+  newest message off at the list's foot. A reader scrolled up is not at the foot and is left where
+  they are. A scroll the list made itself is never taken for the reader's (`putAt` in
   `views/channel.tsx`). The newest are always laid out because otherwise a burst of new messages
-  drifts the list away from its foot.
+  drifts the list away from its foot. `atfoot.mjs` holds it.
 - What lays out only in sight clips at its edges, so a message that is hovered, focused, or has
   something open over it is laid out normally (the rule in `style.css`). Something new drawn
   over a message from inside it is a case of that rule.

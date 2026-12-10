@@ -18,7 +18,7 @@ import type { Viewed } from '../carousel.ts';
 import { besideMarked, chooseMdShown, drawnBeside, isMarkdown, ledTo, linkNowhereSaid, mdShown, pictureNowhereSaid } from '../mdshown.ts';
 import type { Own } from '../prosedrawn.ts';
 import { kindOf } from '../filekind.ts';
-import { enoughOfTable, linesOf, moreSaid, peekKind, TABLE_MOST, tableOf, tabbed, TEXT_MOST } from '../peeked.ts';
+import { enoughOfTable, linesOf, moreSaid, peekKind, Reading, TABLE_MOST, tableOf, tabbed, TEXT_MOST } from '../peeked.ts';
 import type { Read } from '../peeked.ts';
 import { Headed, Modal, Pills, Prose } from '../ui.tsx';
 import { fileSize } from '../util.ts';
@@ -28,26 +28,19 @@ async function readSome(one: Attachment, most: number, enough: (text: string) =>
   const response = await fetch(api.attachmentUrl(one.id), { credentials: 'same-origin', headers: pageKey() }).catch(() => null);
   if (!response?.ok || !response.body) throw new Error(`${one.name} could not be read.`);
   const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let [text, bytes, whole] = ['', 0, false];
+  const reading = new Reading(one.size, most);
   for (;;) {
     const { done, value } = await reader.read();
     if (done) {
-      whole = true;
-      text += decoder.decode();
+      reading.ended();
       break;
     }
-    bytes += value.byteLength;
-    text += decoder.decode(value, { stream: true });
-    // All of it read, it is whole, whether or not the end was yet said.
-    if (bytes >= one.size) whole = true;
-    if (whole || bytes >= most || enough(text)) {
+    if (reading.heard(value) || enough(reading.read().text)) {
       void reader.cancel().catch(() => undefined);
-      if (whole) text += decoder.decode();
       break;
     }
   }
-  return { text, bytes, whole };
+  return reading.read();
 }
 
 /** What a file waiting or posted shows of itself, in a dialog with its name, its size and Close; `saves` offers a copy of it to be saved. */

@@ -4,15 +4,16 @@
 //
 // Two people: Ada, who owns the factory and says things from a terminal,
 // and Nell, on a page that is never read again. The inbox is what waits
-// on her; what is only news (a message that names her) is on her bell,
-// and never in the box. The inbox is a place of the rail, directly below
+// on her; what is only news (a message that names her) is among her
+// notifications (the bell's, until card 1255), and never in the box.
+// The inbox is a place of the rail, directly below
 // Resources, by the boxes, with nothing of it left at the head of any
 // side panel. With nothing addressed to her it has no dot and the box
 // says that it is empty. Written to in conversations, one raised in a
 // thread, she is told on the rail that something waits (a grey dot, no
 // number, its name saying how many), whichever panel shows, with nothing
-// on the rail moved by the dot; named in a channel, her
-// bell counts it and the box does not. Pressed, the side panel is the
+// on the rail moved by the dot; named in a channel, the dot is orange and
+// her notifications count it, and the box does not. Pressed, the side panel is the
 // box, as the rail's other places make it theirs, and another place
 // pressed makes it that place's; pressed again it puts the panel away, as
 // they do; and a page read again shows the box where it was left
@@ -22,7 +23,7 @@
 // its head. A line pressed shows its conversation at the message and is
 // read by its coming into view; one raised in a thread opens the thread
 // beside it. A line is put away, and all of them read at once, which reads
-// nothing of the bell. On a phone the rail comes with the side panel, as
+// nothing of the notifications. On a phone the rail comes with the side panel, as
 // it does for Resources and Channels, the inbox is pressed there and the
 // box has the screen as the side panel does. The owner's own page shows
 // nothing of any of it. The environment variables are those
@@ -34,6 +35,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
+import { boxCounted, inboxSaid, ringing } from './notified.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
 
@@ -98,23 +100,32 @@ try {
   page.on('load', () => (loads += 1));
 
   // The inbox's place on the rail says how many wait: it is called by that, for whoever hears it read out.
-  const tray = (on, unread) => on.locator('.rail .rail-inbox').and(on.getByRole('button', { name: unread ? `Inbox, ${unread} unread` : 'Inbox', exact: true }));
+  const tray = (on, unread) => on.locator('.rail .rail-inbox').and(on.getByRole('button', { name: boxCounted(unread) }));
   const waits = async (on, unread, why) => {
     await tray(on, unread)
       .waitFor({ timeout: 8000 })
       .catch(async () => {
         throw new Error(`expected the rail's inbox to say ${unread} unread ${why}, got "${await on.locator('.rail .rail-inbox').getAttribute('aria-label')}"`);
       });
-    // No number on the rail: a grey dot while anything waits (its name says how many), never the accent.
+    // No number on the rail: a grey dot while anything waits (its name says how many), never the accent; orange, the
+    // notifications' own (`--unread`), while one of them waits too.
+    const rings = /notifications unread/.test(await inboxSaid(on));
     const dot = await on.locator('.rail .rail-inbox .inbox-dot').evaluateAll((all) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--accent)';
-      document.body.append(probe);
-      const accent = getComputedStyle(probe).color;
-      probe.remove();
-      return all.map((one) => ({ ground: getComputedStyle(one).backgroundColor, accent, words: one.textContent }));
+      const colour = (said) => {
+        const probe = document.createElement('span');
+        probe.style.color = said;
+        document.body.append(probe);
+        const drawn = getComputedStyle(probe).color;
+        probe.remove();
+        return drawn;
+      };
+      const [accent, unread] = [colour('var(--accent)'), colour('var(--unread)')];
+      return all.map((one) => ({ ground: getComputedStyle(one).backgroundColor, accent, unread, words: one.textContent }));
     });
-    expect(`the rail's grey dot ${unread ? 'there' : 'not there'} ${why}, got ${JSON.stringify(dot)}`, dot.length === (unread ? 1 : 0) && dot.every((one) => one.ground !== one.accent && one.words === ''));
+    expect(
+      `the rail's dot ${unread || rings ? 'there' : 'not there'}, ${rings ? 'orange' : 'grey'}, ${why}, got ${JSON.stringify(dot)}`,
+      dot.length === (unread || rings ? 1 : 0) && dot.every((one) => one.ground !== one.accent && (one.ground === one.unread) === rings && one.words === ''),
+    );
     expect('no count on the rail', (await on.locator('.rail .rail-inbox .inbox-count').count()) === 0);
     expect('nothing of the inbox at the head of a side panel', (await on.locator('.sidebar .brand .rail-inbox, .sidebar .brand .inbox-count, .sidebar .brand .inbox-tray').count()) === 0);
   };
@@ -129,12 +140,13 @@ try {
       const counted = count ? count.getBoundingClientRect() : null;
       return { strip: { left: strip.left, right: strip.right }, places, counted };
     });
-    const names = found.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
+    const names = found.places.map((one) => (one.name.startsWith('Inbox') ? 'Inbox' : one.name));
     const at = (name) => found.places[names.indexOf(name)];
     expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
     // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
+    // Over them the program's mark (card 1255), which opens the page about it.
     const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Extensions'];
-    expect(`${what}: the rail's places to be ${order.join(', ')}, got ${JSON.stringify(names)}`, JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
+    expect(`${what}: the rail's places to be the mark and then ${order.join(', ')}, got ${JSON.stringify(names)}`, names[0].startsWith('About ') && JSON.stringify(names.slice(1, order.length + 1)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
       expect(`${what}: ${name} to stand under ${order[nth]}, as big as it is and inside the rail, got ${JSON.stringify({ up, down })}`, down.top >= up.bottom - 0.5 && Math.abs(down.left - up.left) < 0.5 && Math.abs(down.width - up.width) < 0.5 && Math.abs(down.height - up.height) < 0.5 && down.left >= found.strip.left - 0.5 && down.right <= found.strip.right + 0.5);
@@ -235,10 +247,10 @@ try {
   await cli('post', quince, '--thread', await said(quince, 'quince'), 'and', 'the', 'greengage');
   await written('Damson', 'a', 'damson', 'with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way');
   await written('Sloe', 'the', 'sloe');
-  // What names her in a channel is news, on her bell, and not in her box; what names nobody puts nothing anywhere.
+  // What names her in a channel is news, among her notifications, and not in her box; what names nobody puts nothing anywhere.
   await cli('post', 'general', 'nobody', 'is', 'named');
   await cli('post', 'general', '@nell', 'the', 'medlar', 'is', 'news');
-  await page.locator('button.bell[aria-label="Notifications, unread"] .bell-unread').waitFor();
+  await ringing(page);
   await waits(page, 3, 'once three conversations wait');
   await rail(page, 'Resources').click();
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
@@ -326,8 +338,8 @@ try {
   await waits(page, 0, 'once all of it was read');
   await lists(page, 'the rowan | the sloe | and the greengage', 'with nothing waiting');
   expect('nothing to read once nothing waits', await box.getByRole('button', { name: 'Mark all as read' }).isDisabled());
-  // Mark all as read read nothing of the bell: what named her is news, and waits there.
-  expect(`the bell's dot still to say what named her waits, got "${await page.locator('button.bell').getAttribute('aria-label')}"`, (await page.locator('button.bell .bell-unread').count()) === 1 && (await page.locator('button.bell').getAttribute('aria-label')) === 'Notifications, unread');
+  // Mark all as read read nothing of the notifications: what named her is news, and waits there, its dot orange.
+  expect(`the inbox's place still to say what named her waits, got "${await inboxSaid(page)}"`, (await inboxSaid(page)) === 'Inbox, notifications unread' && (await page.locator('.rail .rail-inbox .inbox-dot.rings').count()) === 1);
   await laidOut(page, 'with everything read');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
@@ -343,8 +355,8 @@ try {
 
   // ── A phone's width ─────────────────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  // The side panel starts put away there, and the rail with it: that news waits is the bell's dot, at the top right.
-  await phone.locator('button.bell .bell-unread').waitFor();
+  // The side panel starts put away there, and the rail with it: that something waits is a dot on what brings them back.
+  await phone.locator('.tabs-side-waiting').waitFor();
   expect('no rail while the panel is away on a phone', !(await phone.locator('.rail').isVisible()));
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
