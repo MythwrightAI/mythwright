@@ -258,6 +258,7 @@ mod merging;
 mod mirrored;
 mod mockups;
 mod modelblock;
+mod modelreported;
 mod models;
 mod moment;
 mod moved;

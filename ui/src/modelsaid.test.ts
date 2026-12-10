@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { knownBy, listedAs, modelSaid, readable, reportedNow } from './modelsaid.ts';
+import { knownBy, listedAs, modelOrDefault, modelSaid, readable, reportedNow } from './modelsaid.ts';
 
 const LISTS = { reasoner: [{ id: 'maker-big-5-5', label: 'Big 5.5' }, { id: 'quick', label: '' }] };
 
@@ -96,4 +96,9 @@ test('a model typed by its id is said by the name its provider lists it as, wher
   const typed = { adapter: 'reasoner', model: 'maker-otter-5-5', model_name: 'maker-otter-5-5' };
   assert.equal(modelSaid('maker-otter-5-5', typed, { reasoner: list }, null), 'Otter 5.5');
   assert.equal(knownBy('maker-otter-5-5', typed, { reasoner: list }), true);
+});
+
+test('a model nothing names yet is said to be its program\'s default, not reported yet, and a named one by its name', () => {
+  assert.equal(modelOrDefault(null), "the program's default (not reported yet)");
+  assert.equal(modelOrDefault('Otter 5.5'), 'Otter 5.5');
 });

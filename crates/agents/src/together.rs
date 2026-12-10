@@ -405,6 +405,11 @@ impl Agents {
             self.say_answer(turn, &answer, found).await;
         }
         let slot = self.slot(&turn.slot).await.ok();
+        // Which model its program said it used, on every turn and not only one that answers in a channel: what an
+        // agent left to its program's default runs on is known by that (card 1280).
+        if let (Some(said), Some(slot)) = (&answer.reply.model, &slot) {
+            self.note_model(&slot.name, said).await;
+        }
         // An agent edits files directly; this is when to notice.
         if let Some(project) = slot.as_ref().and_then(|slot| slot.project.as_ref()) {
             let _ = self.inner.studio.projects.scan(project).await;
