@@ -102,6 +102,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("saved_messages", Told::Factory),
     // Reactions on what was said: the message's, kept with the channel (card 1168).
     ("message_reactions", Told::Factory),
+    // The factory's own emoji, with their pictures: everybody's, whatever project (card 1253).
+    ("emoji", Told::Factory),
     // What a channel offers of discussions, and each one: the channel's.
     ("discussing", Told::Factory),
     ("discussions", Told::Factory),
