@@ -1557,7 +1557,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   somebody puts it away. `oneside.mjs` checks it.
 - **Every one has one head** (`PanelHead` in `views/panelhead.tsx`, `.panel-top` in `drawer.css`, card 881): the drawer
   and a table's, a library's, a board's and the Pipelines page's Tools panel, as tall, the title in one size and weight
-  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. A
+  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. Beside a
+  page read in place, whose top row is a page's (`.page-top`: 8 px over its line of buttons, where a table's head is
+  14 px over its title), the drawer's head stands on that row's line: its », its title, where a peeked page is and its
+  buttons centred on the page's gear, the head as tall as before (card 1257; the owner: "the article title on the right
+  with the collapse button should be up just a bit", the page's buttons left where they are). `headalign.mjs` holds it
+  in a browser and in the window, at 1280 and 900, for a page's drawer at each of its tabs and a document peeked at. A
   channel's Tools panel has no title: its head is its row of tabs, the » first in it (card 873).
 - Put away, it leaves the page at once. What slides out is a still copy
   (`ui/src/drawerleaves.ts`; `stillOf` and `goesOut` in `ui/src/still.ts`): same boxes and

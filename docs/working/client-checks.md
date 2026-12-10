@@ -188,6 +188,10 @@ part of itself; that one is not run alone.
   Back/Forward, new browser tabs; nothing over what shows (card 1255: no bar, no mark, no bell, the page at the top of
   its place) with the side panel there and folded away, a bar that brings the panel back where the rail is hidden by
   its key and at a phone's width, holding no mark and no bell.
+- `headalign.mjs` (card 1257): the drawer's head on the line of the page's top row beside it, in a browser and in a page
+  told it is the window, at 1280 and 900: a page's gear on the line it had with the drawer closed, within 0.5 px, and
+  the drawer's », title, path and buttons centred on it within 1 px, at Details, Comments and History; and a library's
+  document peeked at, its drawer's head on the library's title's line (`headalign-*.png`).
 - `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
   bell, the page's own head at the top of its place; the program's mark the rail's first place, over Channels, as wide
   as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation and a
