@@ -187,6 +187,8 @@ try {
   await page.keyboard.type('Which step is the second?');
   await page.keyboard.press('Enter');
   await card.locator('.comment-words', { hasText: 'Which step is the second?' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   await marks.first().waitFor();
   expect(`the mark over the words, reading "${await marks.first().textContent()}"`, (await marks.first().textContent()) === 'the second step');
   const marked = await marks.first().evaluate((one) => one.closest('p').textContent);
@@ -202,6 +204,8 @@ try {
   await card.waitFor({ state: 'detached' });
   await marks.first().click();
   await card.locator('.comment-words', { hasText: 'Which step is the second?' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
 
   // ---- one said from a terminal, on a page that is not read again ---------------------------
   await cli('record', 'comment', RECORD, '--on', 'no more', '--before', 'minute, ', '--under', 'On Linux', 'Is', 'it', 'really?');
@@ -290,6 +294,8 @@ try {
   await page.keyboard.type('Which installer?');
   await page.keyboard.press('Enter');
   await tools.locator('.words-thread .comment-words', { hasText: 'Which installer?' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   await crowded('with a comment begun in the drawer of a narrow window');
   await page.screenshot({ path: `${out}/selected-5-narrow.png` });
   await putAway();

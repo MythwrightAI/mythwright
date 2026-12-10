@@ -150,6 +150,8 @@ try {
     await box.fill(`Which ${words}?`);
     await box.press('Enter');
     await shown(card.locator('.comment', { hasText: `Which ${words}?` }), `the comment said on ${what}, in its card`);
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
     const [margin, text] = await page.evaluate(() => [document.querySelector('.topic-margin-card.active')?.getBoundingClientRect().left ?? 0, document.querySelector('.topic-page:not([hidden]) .topic-post .ProseMirror')?.getBoundingClientRect().right ?? 0]);
     expect(`the card of ${what} at the right of its text, at ${margin} past ${text}`, margin >= text);
     await page.keyboard.press('Escape');

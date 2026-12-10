@@ -130,6 +130,8 @@ try {
     await box.fill(words);
     await box.press('Enter');
     await shown(card(page).locator('.comment', { hasText: words }), `“${words}” said`);
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   };
   const until = async (page, what, ok) => {
     await page.waitForFunction(ok, null, { timeout: 15000 }).catch(() => {
