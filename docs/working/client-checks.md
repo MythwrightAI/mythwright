@@ -901,7 +901,10 @@ part of itself; that one is not run alone.
   and its two fields over the framed page, each Empty, what the notes are for said where it is pointed at, and open
   again after a reload; a rating chosen and why written there, the row holding both and each change said once;
   Properties pressed again closing them; nothing over a page that is no row's and no Properties; the private row to the owner and nothing of it to a member who may not read its
-  table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
+  table; each bookmark pressed once its box is still (a drawer put away widens the page and the feed is laid out in two
+  columns a frame later: a box read in between pressed the next card, card 1248), the drawer framing the link pressed
+  and its own link's row answered; a wait for the row that times out says what the drawer holds, what the page asked of
+  the row and the tables and what each answered, and what the daemon answers now; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
   nothing under the pointer that draws a label of its own once the drawer is open; the note keeping its own row beside
   the link at each picture (`pageRowKept`, card 1241); at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its
   name and of the drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves
