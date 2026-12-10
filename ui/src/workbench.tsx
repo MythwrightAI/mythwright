@@ -69,9 +69,10 @@ import { Away } from './away.ts';
 import type { AwayOf } from './away.ts';
 import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
-import { lineSentence, lineTitle } from './inboxed.ts';
-import { Bell } from './views/bell.tsx';
-import { ProgramMark } from './views/help.tsx';
+import { lineSentence, lineTitle, waiting as boxWaits } from './inboxed.ts';
+import { ringing } from './noticed.ts';
+import { outOfSight } from './chosen.ts';
+import { railHidden } from './railshown.ts';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
@@ -322,9 +323,10 @@ export function Workbench() {
   // empty window does. In a browser something always shows: the start page at `/`.
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
 
-  // In a browser the bar over what is shown is drawn only where it holds something (`barShown`); where it is not, nothing is over it.
-  // The mark and the bell are always at its right, so it is always drawn.
-  const bar = !inPlace || barShown(side.value !== null, phone.value, true);
+  // In a browser there is no bar over what is shown, the page's own head being the top of the page (card 1255), but where
+  // nothing else brings the side panel back (`barShown`): on a phone, whose rail goes with the panel, and where the rail
+  // was hidden by its key with the panel folded away.
+  const bar = !inPlace || barShown(side.value !== null, phone.value, !railHidden.value);
   return (
     <div
       class={classes('panes', dragging && 'dragging', inPlace && 'in-place', inPlace && !bar && 'barless')}
@@ -392,15 +394,15 @@ export function Workbench() {
 }
 
 /**
- * In a browser, the bar over the one thing that shows: what brings the side panel back while it is folded away, and
- * what is shown, said as its tab would say it, or where it is where its page names it (`placesaid.ts`). It is no row
- * of tabs: there is nothing in it to choose or close.
+ * In a browser, where nothing else brings the side panel back (`barShown`), the bar over the one thing that shows: what
+ * brings it back, and what is shown, said as its tab would say it, or where it is where its page names it
+ * (`placesaid.ts`). It is no row of tabs: there is nothing in it to choose or close, and no mark and no bell (card 1255).
  */
 function PlaceBar({ shown }: { shown: Tab | undefined }) {
   const at = shown ? placeOf(shown) : null;
   const said = !shown ? null : at === null ? tabTitle(shown) : { glyph: kindSign('mark', 12), title: projectName(at) };
-  // With the panel away so is the rail, on a phone, and with it the mark that something waits in a channel: it is here instead.
-  const waiting = phone.value && channelsWait(channels.value, unread.value);
+  // With the panel away so is the rail, on a phone, and with it the dots that say something waits: it is here instead.
+  const waiting = phone.value && somethingWaits();
   return (
     <div class="placebar">
       {side.value === null && <SideFold class={classes('tabs-side', waiting && 'tabs-side-waiting')} />}
@@ -411,14 +413,12 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
           {edited.value.has(tabKey(shown!)) && <span class="tab-edited" role="img" aria-label="not saved" title="Not saved" />}
         </span>
       )}
-      <span class="grow" />
-      <span class="tabs-tail">
-        {!phone.value && <ProgramMark />}
-        <Bell />
-      </span>
     </div>
   );
 }
+
+/** Whether anything waits that the rail's dots say: in a channel, in the inbox or a channel out of sight, or a notification. */
+const somethingWaits = (): boolean => channelsWait(channels.value, unread.value) || boxWaits.value > 0 || ringing.value > 0 || outOfSight.value > 0;
 
 // In a browser the browser's tab says what it shows, after the factory's profile and before the product (`titleShowing`).
 if (inPlace)
@@ -445,7 +445,7 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // empty parts move the window, and the row that reaches the right-hand
   // corner stops short of the window's buttons.
   const top = cornered && box.y < EDGE;
-  // The mark and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
+  // The row of the group at the top right of the window stops short of the window's own buttons.
   const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
   // That row ends where the window's buttons begin, or at the window's edge. While the side panel's edge is held the panel
   // is drawn over the page, which stays where it is (`views/sideedge.tsx`, card 1055), so the row's end does not move.
@@ -457,26 +457,13 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
   const narrow = phone.value;
-  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + and of the mark and the bell at its end.
+  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + at its end.
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>('.tab[aria-selected="true"]');
-    const end = ['.tabs-tail', '.tabs-new'].reduce((sum, part) => sum + (strip?.querySelector<HTMLElement>(part)?.offsetWidth ?? 0), 0);
+    const end = strip?.querySelector<HTMLElement>('.tabs-new')?.offsetWidth ?? 0;
     if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - end, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
   }, [entry.active, entry.tabs.length, narrow]);
-  // The + stays in sight against the mark and the bell, which stay at the row's end: the stylesheet is told how wide they
-  // are (`--tail`), as they are drawn, the bell being the wider while it has a count.
-  useLayoutEffect(() => {
-    const strip = row.current;
-    const tail = strip?.querySelector<HTMLElement>('.tabs-tail');
-    if (!strip) return;
-    if (!tail) return void strip.style.removeProperty('--tail');
-    const said = () => strip.style.setProperty('--tail', `${tail.getBoundingClientRect().width}px`);
-    said();
-    const sized = new ResizeObserver(said);
-    sized.observe(tail);
-    return () => sized.disconnect();
-  }, [topRight]);
   useUnderPlus(row, [entry.active, entry.tabs.length]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
@@ -490,9 +477,8 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     strip.addEventListener('wheel', turned, { passive: false });
     return () => strip.removeEventListener('wheel', turned);
   }, []);
-  // With the panel away so is the rail, on a phone, and with it the mark that something unread is waiting in a channel: it is here instead. What
-  // waits in the inbox is on the bell.
-  const waiting = narrow && channelsWait(channels.value, unread.value);
+  // With the panel away so is the rail, on a phone, and with it the dots that say something waits: it is here instead.
+  const waiting = narrow && somethingWaits();
   return (
     <div
       class={classes('tabs', focused.value === entry.id && 'focused')}
@@ -578,14 +564,6 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
         {signs.plus()}
       </button>
       <span class="tabs-end" />
-      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: the program's mark and the
-          bell. The ? that stood between them is System › Version now (card 1116). */}
-      {topRight && (
-        <span class="tabs-tail">
-          {!phone.value && <ProgramMark />}
-          <Bell />
-        </span>
-      )}
     </div>
   );
 }

@@ -104,8 +104,9 @@ try {
         row: box(row),
         clips: getComputedStyle(row).overflowX !== 'visible',
         tabs: [...row.querySelectorAll('.tab')].map(box).filter((one) => one.right > one.left),
-        tail: box(row.querySelector('.tabs-tail')),
-        // The drawings of New tab, the mark and the bell at the row's end, which are read as one line (card 1011).
+        // What stays at the row's end as its tabs scroll: New tab alone since the mark and the bell went (card 1255).
+        tail: box(row.querySelector('.tabs-new')),
+        // The drawings at the row's end, which are read as one line (card 1011): New tab, and nothing of a mark or a bell.
         signs: ['.tabs-new', '.tabs-about', '.bell'].map((at) => ({ at, ...box(row.querySelector(`${at} svg`)) })).filter((one) => one.right > one.left),
         chosen: (() => {
           const tab = row.querySelector('.tab[aria-selected="true"]');
@@ -165,11 +166,8 @@ try {
     for (const one of at.rows) {
       if (one === right) {
         expect(`${what}: the row of ${one.group} reaching the window's buttons, over the drawer, got ${JSON.stringify(one.row)} and ${JSON.stringify(at.buttons)}`, reaches(at, one.row) && one.row.bottom <= drawer.top + 0.5);
-        if (one.tail) expect(`${what}: Help and the bell above the drawer, got ${JSON.stringify(one.tail)}`, one.tail.bottom <= drawer.top + 0.5);
-        if (one.signs.length > 1) {
-          const middles = one.signs.map((sign) => sign.middle);
-          expect(`${what}: New tab, the mark, Help and the bell drawn on one line, got ${JSON.stringify(one.signs)}`, Math.max(...middles) - Math.min(...middles) <= 1);
-        }
+        if (one.tail) expect(`${what}: New tab above the drawer, got ${JSON.stringify(one.tail)}`, one.tail.bottom <= drawer.top + 0.5);
+        expect(`${what}: New tab alone at the row's end, no mark and no bell, got ${JSON.stringify(one.signs)}`, one.signs.every((sign) => sign.at === '.tabs-new'));
       } else expect(`${what}: the row of ${one.group} over its own column, got ${JSON.stringify(one.row)} and the page ${JSON.stringify(one.view)}`, one.view && one.row.right <= one.view.right + 0.5 && one.row.left >= one.view.left - 0.5);
       const chosen = one.chosen;
       if (chosen) {
@@ -200,14 +198,14 @@ try {
   await page.locator('.main > .drawer[data-rest]').waitFor();
   // At this width the right group would be left a strip beside the drawer: the drawer lies over the page under the
   // row instead (`cramped.ts`), as where the whole workbench is too narrow for both, and the row reaches the window's
-  // buttons with every tab of it clear of Help and the bell.
+  // buttons with a tab of it clear of New tab at its end.
   const cramped = await boxes();
   const said = JSON.stringify(cramped);
   const rightmost = cramped.rows.reduce((one, other) => (other.row.right > one.row.right ? other : one));
   expect(`a narrow split: the drawer under the row, got ${said}`, Math.abs(cramped.drawer.top - rightmost.row.bottom) <= 1);
   expect(`a narrow split: the right row reaching the window's buttons, got ${said}`, cramped.buttons ? Math.abs(rightmost.row.right - cramped.buttons.left) <= 42 && rightmost.row.right <= cramped.buttons.left + 0.5 : Math.abs(rightmost.row.right - cramped.width) <= 0.5);
   const tabs = rightmost.tabs.filter((tab) => tab.left < rightmost.row.right - 0.5);
-  expect(`a narrow split: a tab of the right row clear of Help and the bell, got ${said}`, tabs.some((tab) => tab.right <= rightmost.tail.left + 0.5 && tab.left >= rightmost.row.left - 0.5));
+  expect(`a narrow split: a tab of the right row clear of New tab at its end, got ${said}`, tabs.some((tab) => tab.right <= rightmost.tail.left + 0.5 && tab.left >= rightmost.row.left - 0.5));
   // The drawer over the right page: that page's action row ends where the drawer begins, in sight (card 1241).
   const hiddenNarrow = cramped.pressed.filter((one) => !one.there).map((one) => one.said);
   expect(`a narrow split: the right page's action row ending where the drawer begins, each thing in it pressed where it is drawn, got ${said}`, !cramped.banded && cramped.actsEnd !== null && cramped.actsEnd <= cramped.drawer.left + 0.5 && cramped.drawer.left - cramped.actsEnd <= 40 && cramped.pressed.length > 0 && hiddenNarrow.length === 0);

@@ -52,6 +52,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { inPane } from './topicdrawer.mjs';
+import { boxCounted, showNotifications } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -122,7 +123,7 @@ try {
   // By the id it was made with: Shop's parts' rows may be numbered before it (card 905, B3).
   const deploying = (await cli('page', 'make', '--discussion', 'Deploying')).stdout.match(/@-topics-\d+/)[0];
   await nell('page', 'follow', 'Deploying');
-  // A page she follows rings her bell once she chooses it (card 760).
+  // A page she follows is among her notifications once she chooses it (card 760).
   await nell('notices', 'on', 'followed');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -158,7 +159,7 @@ try {
 
   // Nell's page is opened once, and is never read again from here to the end.
   const theirs = await signedIn('nell@example.com');
-  const tray = (unread) => theirs.locator('.rail .rail-inbox').and(theirs.getByRole('button', { name: unread ? `Inbox, ${unread} unread` : 'Inbox', exact: true }));
+  const tray = (unread) => theirs.locator('.rail .rail-inbox').and(theirs.getByRole('button', { name: boxCounted(unread) }));
   await tray(0).waitFor();
   let loads = 0;
   theirs.on('load', () => (loads += 1));
@@ -322,15 +323,14 @@ try {
   expect('her page never read again', loads === 0);
 
   // ── A page she follows ──────────────────────────────────────────
-  // Changed by Ada, the page she follows is one line of her bell (news, and nothing of it in her inbox), saying
+  // Changed by Ada, the page she follows is one line of her notifications (news, and nothing of it in her inbox), saying
   // who, on what and what the change did; changed again it is the same line, raised; pressed, it opens the page.
   for (const body of ['Tag, then push.', 'Tag, then push, then watch.']) await cli('record', 'set', deploying, `body=${body}`);
   await theirs.mouse.move(640, 500);
-  await theirs.locator('button.bell').click();
-  const follows = theirs.locator('.bell-log .bell-line', { hasText: 'Deploying' });
+  const follows = (await showNotifications(theirs)).locator('.notice-line', { hasText: 'Deploying' });
   await follows.filter({ hasText: 'Revised the page' }).waitFor();
-  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.bell-what', { hasText: 'Ada changed Deploying' }).count()) === 1);
-  const wrongFollowed = await pageCrowded(theirs, '.bell-log');
+  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.notice-what', { hasText: 'Ada changed Deploying' }).count()) === 1);
+  const wrongFollowed = await pageCrowded(theirs, 'nav.notices-side');
   expect(`nothing of a followed page's line over anything else${looked}, got ${wrongFollowed.join('; ')}`, wrongFollowed.length === 0);
   await theirs.screenshot({ path: `${out}/tagged-6a-followed${looked}.png` });
   await follows.click();

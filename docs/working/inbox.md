@@ -5,7 +5,7 @@ their kinds of line (somebody named in a message, a conversation, a line a
 blueprint told, somebody named in a comment on a record, a page somebody
 follows, anything else somebody follows and a digest, a notice said from an
 event), which of them wait on their owner (the inbox) and which are news (the
-bell), the kinds of notice and who chooses them, conversations and
+bell, which the client calls Notifications and shows at the inbox's head), the kinds of notice and who chooses them, conversations and
 direct messages, the Members line of the side panel, and the parts a told
 line shows beside its words. Read it before changing `crates/topics`,
 `talk::inbox`, `talk::conversed`, `told`, or the client's inbox, topic and
@@ -1159,10 +1159,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 - The box is the reader's own in every workspace (`ui/src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
-  with a grey dot while anything waits (no number: the owner's word, the one
-  orange being the bell's dot; its name says how many), from events, hidden for
-  somebody with no box; pressed, the side
-  panel is the box (`side` is `'inbox'`; Alt and 3).
+  with a dot while anything waits (no number; its name says how many,
+  `inboxCalled`), from events, hidden for somebody with no box: grey while
+  anything waits in the box or in a channel of another workspace, and orange
+  (`--unread`, `.inbox-dot.rings`) while a notification waits unread, the dot
+  the bell had (card 1255: the inbox's place takes the bell's role, and the
+  client's one orange of the kind). Pressed, the side panel is the box (`side`
+  is `'inbox'`; Alt and 3).
 - It is read one read at a time and again per line told; the list holds still
   while pointed at, counting arrivals at its head. A channel coming into view
   marks its lines read (`readBySeeing`, `POST /api/inbox/read` with `place`).
@@ -1211,32 +1214,25 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
-- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706; what it lists since card 741 is
-  the bell's lines, *The bell and the inbox* below, read by `ui/src/noticed.ts`) is at the top
-  right of the window after the program's mark (`client-panels.md`, *The foot, and what Help said*), for whoever reads an
-  inbox. While anything waits unread on the bell (`ringing`, from `notices` of `inbox.*`) an orange
-  dot lies over its corner (`bell-unread`), with no number (the owner's word, card 760: "don't show
-  the number just put an orange dot on it"), and its name says so (`bellCalled`: "Notifications,
-  unread"); the log's head still says how many. The orange is the theme's `--unread`, light and
-  dark, in each theme's list and in one somebody makes (`listOf`), and the client's one orange
-  besides a theme's own accent: nothing else wears it. With nothing ringing, a grey dot says
-  something waits in a channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it
-  drops a log down under itself on the page's body (`placed`: right edge at the bell's, inside the
-  window with an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The
-  log lists the bell's lines, the latest first, a window at a time (`WINDOW`, 40; Show more reads
-  the next, `moreOfNotices`): a notice as its own words (`bell-said`, two lines at most), and a
-  line of something said or followed as who it is from and what happened (`happened`), when, and
-  its words; under its head a line per other workspace where something waits, which shows it. It
-  takes the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one,
-  Escape puts it away and gives the keyboard back; a press outside puts it away. A line pressed is
-  read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`,
-  a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
-  environments, a channel, the notes of the releases; any other line as the inbox's, `openLine`); Mark all read reads the
-  bell (`POST /api/notices/read`); Choose what rings shows System at Notifications
-  (`showSettings` `notifications`: `/system/notifications`); Open the inbox shows the box in the side panel. It holds still
-  while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
-  bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`; routes by `inbox.rs` and `notices.rs` (API
+- **Notifications** (`views/noticesside.tsx` over `ui/src/bell.ts`; the bell at the top right of the window from card
+  706 to card 1255, when the owner took it away with the bar it stood in: "lets remove the notification button"). What it
+  lists since card 741 is the bell's lines (*The bell and the inbox* below, read by `ui/src/noticed.ts`), for whoever
+  reads an inbox. A line at the head of the inbox, over Saved (`NoticesEntry`), leads to them, with the orange dot while
+  anything waits unread there (`ringing`, from `notices` of `inbox.*`), no number (card 760: "don't show the number just
+  put an orange dot on it"); the inbox's place on the rail has the same dot (above). Pressed, or `notifications.show`
+  (Alt, Shift and N; pressed again where they show, the panel is put away), the inbox's panel lists them in place of the
+  box as Saved is (`noticesOpen`; the panel left for any other, the inbox shown again is the box), its head leading back to
+  the box: how many wait and Mark all read (`POST
+  /api/notices/read`), a line per other workspace where something waits in a channel, which shows it, then the lines,
+  the latest first, a window at a time (`WINDOW`, 40; Show more reads the next, `moreOfNotices`): a notice as its own
+  words (`notice-said`, two lines at most), a line of something said or followed as who it is from and what happened
+  (`happened`), when, and its words; Choose what rings at its foot shows System at Notifications (`showSettings`
+  `notifications`: `/system/notifications`). The arrows, Home and End go between the lines (`stepTo`). A line pressed is
+  read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`, a card on its board in
+  its drawer, a row in its form, a page, a run, a project, a project's environments, a channel, the notes of the
+  releases; any other line as the inbox's, `openLine`). The list holds still while pointed at (`heldStill`) and is read
+  once more as it is shown; a line told on the bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
+- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
 ## The bell and the inbox
@@ -1355,7 +1351,7 @@ environment deployment)". Nothing is in both.
   merges, pages you follow: each is off until you turn it on."). Each kind, what it is said from, a
   box that says whether it rings for whoever reads (Yours where they chose, As usual to take that
   back), `In` a project or every project, and for whoever manages projects Everybody, the project's
-  own; re-read on `inbox.kind` and `inbox.chosen`. The bell's log with nothing in it says what rings
+  own; re-read on `inbox.kind` and `inbox.chosen`. Notifications with nothing in them say what rings
   as it ships and that the rest rings once chosen, over Choose what rings at its foot.
 - Checked by the API suite's `notices.rs` (a card added by somebody else rings the bell of a member
   who turned it on once and nobody else's, across a restart; the work's news rings only once turned
@@ -1388,8 +1384,8 @@ environment deployment)". Nothing is in both.
   taking `member:own:<owner>`: heard by its owner alone. Saved again or unsaved where it is not, nothing is written.
 - Client (`ui/src/savedmessages.ts`, read once something asks and again on `inbox.saved` and as channels are kept,
   joined or left; pure parts in `marking.ts`): the bookmark on a message's actions (`views/marked.tsx`); a Saved line
-  at the head of the inbox (`SavedEntry`) and one over the bell's foot (`BellSaved`), each showing the inbox's
-  panel as the Saved list (`SavedSide` in `views/savedside.tsx`, `savedOpen`), with its way back. A line opens the
+  at the head of the inbox (`SavedEntry`, under Notifications; one over the bell's foot until card 1255), showing the
+  inbox's panel as the Saved list (`SavedSide` in `views/savedside.tsx`, `savedOpen`), with its way back. A line opens the
   message where it was said, in its thread where it was said in one (`openMessage`), and its bookmark takes it off.
   Checked by `ui/scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
   reader's own and said to them alone, a message no longer readable hidden and back, with its channel in the Trash)

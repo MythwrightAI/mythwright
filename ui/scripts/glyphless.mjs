@@ -15,14 +15,15 @@
 // Her workspace's tree links a table, a record, a library, a channel, an agent,
 // a page, a repository, a process and a project. In a browser at 1280 and 390,
 // with Resources unfolded whole, Channels with Mill's members, Pages, the tree,
-// the bar over a library's page with the panel folded, and in the desktop
+// the bar over a library's page with the panel folded and the rail hidden
+// (where a browser draws one since card 1255), and in the desktop
 // app's window with a tab of each kind open: every element that stands for a
 // thing's mark holds a drawing (an svg), or else only letters of ASCII (a
 // channel's `#`); a page's own emoji is its own and is let be. A page whose
 // icon names no drawing of the set is drawn as a page. Every line of the side
 // panel is as tall as one with no mark at all (27px, 40 on a phone).
 //
-// A library's page with the side panel folded says its name once (card 1015):
+// A library's page with the side panel folded (and the rail hidden) says its name once (card 1015):
 // the bar over it says where it is, its project with the project's mark, and
 // the page's own head its name.
 //
@@ -300,9 +301,12 @@ try {
   void treeMarks;
   await page.screenshot({ path: join(out, `glyphless-tree-1280-${scheme}.png`), clip: { x: 0, y: 0, width: 420, height: 1400 } });
 
-  // A library's page, the side panel folded: the bar over it says where it is, and its name is said once, in its head.
+  // A library's page, the side panel folded and the rail hidden by its key, where a bar is drawn over the page in a
+  // browser (card 1255: nowhere else): it says where it is, and the library's name is said once, in its head.
   await resourcesOf(page).locator('[data-project="shop"] .nav-item', { has: page.locator('.truncate:text-is("Docs")') }).first().click();
   await page.locator('.view .library-file, .view .rows-line').first().waitFor();
+  await page.keyboard.press('Control+Alt+Backslash');
+  await page.locator('.shell.rail-hidden').waitFor();
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   const bar = page.locator('.placebar-shown');
@@ -316,8 +320,12 @@ try {
   // A page of a wiki, so: the bar says where it is, the page's head its name.
   await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
+  await page.keyboard.press('Control+Alt+Backslash');
+  await page.locator('.shell:not(.rail-hidden) > .rail').waitFor();
   await showPanel(page, 'Pages');
   await page.locator('.sidebar .nav-item', { has: page.locator('.truncate:text-is("Odd one")') }).first().click();
+  await page.keyboard.press('Control+Alt+Backslash');
+  await page.locator('.shell.rail-hidden').waitFor();
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await bar.waitFor();

@@ -125,10 +125,14 @@ export function counted(unread: number): string {
   return unread > MOST ? `${MOST}+` : String(unread);
 }
 
-/** What the inbox's place on the rail is called, for whoever hears it read out. */
-export function inboxCalled(unread: number): string {
-  if (unread <= 0) return 'Inbox';
-  return `Inbox, ${unread} unread`;
+/** What the inbox's place on the rail is called, for whoever hears it read out: how many wait in the box, whether a notification waits unread (its orange dot), and how many in channels of another workspace. */
+export function inboxCalled(unread: number, notices = 0, elsewhere = 0): string {
+  const said = [
+    ...(unread > 0 ? [`${unread} unread`] : []),
+    ...(notices > 0 ? ['notifications unread'] : []),
+    ...(elsewhere > 0 ? [`${elsewhere} unread in ${elsewhere === 1 ? 'a channel' : 'channels'} of another workspace`] : []),
+  ];
+  return said.length ? `Inbox, ${said.join(', ')}` : 'Inbox';
 }
 
 /** Whether a line is of a conversation: what it is about is then its subject, and it says who is in it. */

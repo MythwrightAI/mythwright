@@ -1,5 +1,5 @@
 // The page about the program, opened from its mark
-// on the rail: the mark at the rail's foot over who is signed in, by the
+// on the rail: the mark at the rail's top over Channels (card 1255), by the
 // boxes beside the rail's other places, drawn by the mark's own two
 // strokes in the colour of the rest; pressed, a tab called after what the
 // daemon says the program is called, opening on What is <name>, the page
@@ -92,26 +92,33 @@ try {
   await signIn(page, 'ada@example.com');
   await page.locator('.rail').waitFor();
 
-  // ---- the row of tabs: the mark at its end, just before Help (card 1020), and no longer at the rail's foot -----------
-  const mark = page.locator('.tabs-tail').getByRole('button', { name: `About ${NAME}`, exact: true });
+  // ---- the rail: the mark at its top, over Channels (card 1255; at the end of the row of tabs from card 1020) ----------
+  const mark = page.locator('.rail').getByRole('button', { name: `About ${NAME}`, exact: true });
   await mark.waitFor();
   const rail = await page.evaluate(() => {
-    const tail = document.querySelector('.tabs-tail');
-    const parts = [...tail.children].map((one) => one.getAttribute('aria-label') ?? one.className);
-    const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => one.getAttribute('aria-label'));
-    const drawn = tail.querySelector('.tabs-about svg');
+    const strip = document.querySelector('.rail');
+    const places = [...strip.querySelectorAll(':scope > .rail-button')];
+    const drawn = strip.querySelector('.rail-about svg');
     const box = (one) => one.getBoundingClientRect().toJSON();
-    return { parts, places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: box(drawn), about: box(tail.querySelector('.tabs-about')), bell: box(tail.querySelector('.bell')), bellSign: box(tail.querySelector('.bell svg')) };
+    const channels = places.find((one) => one.getAttribute('aria-label') === 'Channels');
+    return {
+      places: places.map((one) => one.getAttribute('aria-label')),
+      paths: drawn.querySelectorAll('path').length,
+      fill: drawn.getAttribute('fill'),
+      drawn: box(drawn),
+      about: box(strip.querySelector('.rail-about')),
+      channels: box(channels),
+      channelsSign: box(channels.querySelector('svg')),
+      elsewhere: document.querySelectorAll('.tabs-about, .tabs-tail').length,
+    };
   });
-  // The ? that stood between them is System › Version (card 1116).
-  expect(`the mark just before the bell at the row's end, got ${rail.parts.join(', ')}`, rail.parts[0] === `About ${NAME}` && /bell|^Notifications/.test(rail.parts[1]));
-  expect(`the mark no longer on the rail, got ${rail.places.join(', ')}`, !rail.places.includes(`About ${NAME}`));
   const told = JSON.stringify(rail);
-  expect(`the mark as tall as the bell, beside it and on its line: ${told}`, Math.abs(rail.about.height - rail.bell.height) < 0.5 && rail.about.right <= rail.bell.left + 0.5 && Math.abs((rail.drawn.top + rail.drawn.bottom) / 2 - (rail.bellSign.top + rail.bellSign.bottom) / 2) <= 1);
-  expect(`the mark drawn by its own two strokes, got ${told}`, rail.paths === 2 && rail.fill === 'currentColor' && rail.drawn.width >= 14 && rail.drawn.width <= 20);
-  await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: Math.max(0, rail.about.left - 200), y: 0, width: 360, height: 60 } });
+  expect(`the mark the rail's first place and Channels the next, and nowhere else: ${told}`, rail.places[0] === `About ${NAME}` && rail.places[1] === 'Channels' && rail.elsewhere === 0);
+  expect(`the mark as big as Channels, over it and on its line: ${told}`, Math.abs(rail.about.height - rail.channels.height) < 0.5 && Math.abs(rail.about.width - rail.channels.width) < 0.5 && rail.about.bottom <= rail.channels.top + 0.5 && Math.abs((rail.drawn.left + rail.drawn.right) / 2 - (rail.channelsSign.left + rail.channelsSign.right) / 2) <= 1);
+  expect(`the mark drawn by its own two strokes, got ${told}`, rail.paths === 2 && rail.fill === 'currentColor' && rail.drawn.width >= 14 && rail.drawn.width <= 22);
+  await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: 0, y: 0, width: 300, height: 140 } });
   await mark.hover();
-  await page.screenshot({ path: `${out}/about-1-rail-pointed.png`, clip: { x: Math.max(0, rail.about.left - 200), y: 0, width: 360, height: 60 } });
+  await page.screenshot({ path: `${out}/about-1-rail-pointed.png`, clip: { x: 0, y: 0, width: 300, height: 140 } });
 
   // ---- pressed: one tab, on What is <name> ------------------------------------------------------------------------
   const aboutPage = page.locator('.about-page');

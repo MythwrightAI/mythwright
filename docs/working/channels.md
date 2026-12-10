@@ -327,7 +327,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   `seen_all`). `mw channel pin <channel> message:<id>` pins one for everybody with or without `--everyone`.
 - Client: the pins of the kind are no tabs (`isMessagePin`, `pinnable`); the Tools panel gathers them into one tab,
   **Pinned**, first of the channel's, while it pins any, hidden by nobody (`panelTabs`, `PINNED_MESSAGES`), and the
-  channel's head has a Pinned button with their count that drops the same list down as the bell's log
+  channel's head has a Pinned button with their count that drops the same list down under it
   (`PinnedHead`, `PinnedList` in `views/marked.tsx`); each line opens the message where it was said, in its
   thread where it was said in one (`openMessage`), and a manager unpins it there. A pinned message says Pinned by
   Ada over its words (`PinnedMark`). Checked by `ui/scripts/savedpinned.mjs` and the API suite's `savedpinned.rs`.

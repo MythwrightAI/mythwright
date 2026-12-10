@@ -57,8 +57,7 @@ lists it: one of something said is saved as its message, and any other
 a page you follow) as itself, listed with who told it and its words, and
 still listed once you put it away. One you are no longer shown (of a
 record or a channel kept from you since) is not listed until you are.
-In the client the list is Saved, at the head of your inbox and in the
-bell's log; a message is saved from its bookmark, and a line of the inbox
+In the client the list is Saved, at the head of your inbox; a message is saved from its bookmark, and a line of the inbox
 from the bookmark beside its Put away (or s, with the keyboard on it)."
         ),
         "react" | "unreact" | "reactions" => format!(

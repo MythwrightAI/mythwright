@@ -48,7 +48,7 @@ import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
 import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
-import { toggleBell } from './views/bell.tsx';
+import { showNotices } from './views/noticesside.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
 import { SHOWN_VIEW } from './away.ts';
@@ -255,7 +255,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },
   'side.inbox': { run: sideShown('inbox'), offered: readsInbox },
-  'notifications.show': { run: () => toggleBell(), offered: readsInbox },
+  'notifications.show': { run: () => showNotices(), offered: readsInbox },
   'side.packages': { run: sideShown('extensions') },
   'side.topics': { run: sideShown('topics') },
   'graph.open': { run: () => (openTab({ kind: 'graph' }), true) },
@@ -272,9 +272,10 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'start.open': { run: () => Boolean(me.value) && (openTab({ kind: 'home' }), true) },
   // The menu of workspaces at the side panel's foot, as pressing it opens it; each workspace is a command of its own too.
   'workspace.choose': { run: () => askSpace() },
-  'tab.next': { run: () => turnTabs(1) },
-  'tab.prev': { run: () => turnTabs(-1) },
-  'tab.close': { run: () => closeShown() },
+  // In the desktop window only, as Split: in a browser the browser's tabs are the tabs, and its own keys go through them (card 1255).
+  'tab.next': { run: () => turnTabs(1), offered: () => !inPlace },
+  'tab.prev': { run: () => turnTabs(-1), offered: () => !inPlace },
+  'tab.close': { run: () => closeShown(), offered: () => !inPlace },
   // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.
   'tab.split': { run: splitTab, offered: () => !inPlace },
   'page.down': { run: () => movePage(1) },

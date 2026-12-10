@@ -37,11 +37,11 @@ test('what a line says it opens is read back as that thing, and anything else as
   for (const said of [null, undefined, '', 'board:shop', '{"project":"shop"}', '[1]', '7', '{']) assert.equal(named(said), null, String(said));
 });
 
-test('the bar over what is shown in a browser is there while the side panel is folded away, always on a phone, and wherever it holds Help and the bell', () => {
-  assert.equal(barShown(true, false), false);
-  assert.equal(barShown(false, false), true);
-  assert.equal(barShown(true, true), true);
-  assert.equal(barShown(false, true), true);
-  assert.equal(barShown(true, false, true), true, 'Help and the bell at its right');
+test('the bar over what is shown in a browser is there only where nothing else brings the side panel back: on a phone, or with the rail hidden and the panel away', () => {
+  assert.equal(barShown(true, false), false, 'the side panel there: the page is the top');
+  assert.equal(barShown(false, false), false, 'the panel folded away, the rail brings it back');
+  assert.equal(barShown(false, false, false), true, 'the panel folded away and the rail hidden');
   assert.equal(barShown(true, false, false), false);
+  assert.equal(barShown(true, true), true, 'a phone, whose rail goes with the panel');
+  assert.equal(barShown(false, true), true);
 });

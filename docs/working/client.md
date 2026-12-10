@@ -128,7 +128,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   the page has not yet taken is drawn as its ground (a shadow of it), and the shell cuts off
   what is moved past the window (`overflow: clip`). What is at the window's top right is not moved
   with the page: the row of tabs there is laid out the narrower by as much as the page was moved
-  (`--side-slid`, set on that row and on `.tabs-corner` only), so the mark and the bell at its end stay
+  (`--side-slid`, set on that row and on `.tabs-corner` only), so its end stays
   against the window's buttons, and the room kept for those is moved back; while it slides the
   page does not cut off what reaches past it, so they are drawn where the page has not yet come.
   Moved with the page, they once slid under the desktop window's buttons as the panel was made
@@ -394,7 +394,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 - **In a browser, the browser's tabs are the tabs** (`ui/src/inplace.ts`, with its cases): one
   thing shows at a time, in place. Only the desktop window keeps tabs of the client's own, split
-  into groups, one set per workspace. Which one the page is in is what the window says as it
+  into groups, one set per workspace; there the row of tabs is also the window's title bar, with
+  its buttons, and stays as it was. **In a browser nothing is drawn over the page** (card 1255; the
+  owner, 2026-12-09: "remove that grey nav bar on web", as a web app such as Notion's has none):
+  no row of tabs, no bar, no bell; the page's own head row is the top of the page. The program's
+  mark is at the top of the rail, over Channels, in the window too, and the bell's notifications
+  are a part of the inbox (`inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
+  width, the window's by telling a page it is the window as the window does. Which one the page is in is what the window says as it
   loads it (`window.desktop` with `window.ipc`, `desktop.ts`); `inPlace` is that and nothing
   else.
 - **The seam is `openTab`** in the store. In the window it opens a tab; in a browser it shows
@@ -426,9 +432,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   it was shown in, as a tab is of its set; it is shown as anything is opened, with an entry of the
   browser's history, and an address the page is read at still shows what it names. Where the panel is
   put on a workspace by what is being opened (the activity of a project, `narrowed.ts`: `hold` with
-  `follows`), that shows, and no last place is shown before it. A bar over what shows (`PlaceBar`) is always drawn, holding the mark and the bell at its
-  right (`barShown`, handed that it holds them), and what brings the side panel back while it is
-  folded away. It says what shows as its tab would, but for a project's board, table, library,
+  `follows`), that shows, and no last place is shown before it. A bar over what shows (`PlaceBar`) is drawn only where
+  nothing else brings the side panel back (`barShown`): on a phone, whose rail goes with the panel, and where the rail
+  was hidden by its key (`rail.fold`) with the panel folded away. It holds what brings the panel back, with a dot while
+  anything waits that the rail's dots would say (a channel, the inbox, a notification: `somethingWaits`), and no mark
+  and no bell. It says what shows as its tab would, but for a project's board, table, library,
   mockups, repo and Git, whose page names them in its head: over those it says where they are, the
   project with its mark (`placeOf` in `ui/src/placesaid.ts`, card 1015), so that a library's name is
   not said twice.
@@ -477,8 +485,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
-  others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
-  (`.tabs-tail`) holds the program's mark and the bell (`client-panels.md`, *The foot, and what Help said*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
+  others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right holds the + alone, the
+  window's buttons after it: the program's mark and the bell that stood there (cards 1020, 706) are the rail's mark
+  and the inbox's Notifications since card 1255. The browser tab's title says what shows (`titleShowing`).
+- **A tab's keys are the window's** (card 1255): `tab.next`, `tab.prev`, `tab.close` and `tab.split` are offered in
+  the desktop window alone (`offered` in `commandlist.ts`); in a browser the keys go on to the browser, whose tabs are
+  the tabs, and the palette does not list them. `tab.new` there opens the start page in a new tab of the browser's.
 - **A new tab, as a browser's** (card 746, `ui/src/blanktab.ts`): the + right after the last tab of each row
   (`.tabs-new`) and the command `tab.new` (New tab; Ctrl or ⌘ and T, bound in the desktop window alone, a browser keeping
   those keys) open a tab at the end of that group's row at the start page, its search taking the keyboard (`searchAsked`,
@@ -506,8 +518,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
   palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
   page), so there is no window of no tab there. `startscreen.mjs` checks it.
-- The + is sticky at the row's end, against the mark and the bell where the row has them (`right: var(--tail)`, the row
-  telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
+- The + is sticky at the row's end (`right: 0`), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
 - **The + sits snug beside the last tab, on the row's middle** (card 831; the owner, 2026-12-03: "move the + button to the
@@ -668,7 +679,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   was shown of what it took out of the journal. Each is read once a return: what the daemon
   says first of what came before the stream came back (`behind` with `at_start`) is not read a
   second time. Channels read and their threads are read again by `readSaidAgain`
-  (`ui/src/said.ts`); the inbox and the bell read again on every return as they did
+  (`ui/src/said.ts`); the inbox and its notifications read again on every return as they did
   (`onStatus`). `streamback.mjs` holds it.
 
 ## What an agent is doing, and who is typing
@@ -1170,14 +1181,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A theme somebody makes is eight colours; its full list of colours is derived from them
   (`listOf` in `ui/src/themes.ts`), and a test checks that list against `themes.css`. A new
   theme colour is added to both and to `people::themes::COLOURS`. A token derived and not chosen
-  is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
-  it (card 760, the owner's one exception to no orange accents), set in each list that ships,
+  is added to both alone: `--unread`, the orange of the dot on the inbox's place of the rail (and on
+  Notifications at the inbox's head) while a notification waits unread (card 760, the owner's one
+  exception to no orange accents; the bell's dot until card 1255 took the bell away), set in each list that ships,
   light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
   `--warn`, the same way: an amber, apart from the words and from an error's red and never the
   accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
-  which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
+  which is the inbox's notification dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
   `propsdetails.mjs` reads it by its computed colour.
 - Every link of the client is the words' colour with a quiet line under it (`--line-strong`), darker as it is
   pointed at, as Notion draws them: `a` in `links.css`, `button.link` in `style.css`, and each class of a link drawn otherwise
@@ -1545,7 +1557,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   somebody puts it away. `oneside.mjs` checks it.
 - **Every one has one head** (`PanelHead` in `views/panelhead.tsx`, `.panel-top` in `drawer.css`, card 881): the drawer
   and a table's, a library's, a board's and the Pipelines page's Tools panel, as tall, the title in one size and weight
-  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. A
+  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. Beside a
+  page read in place, whose top row is a page's (`.page-top`: 8 px over its line of buttons, where a table's head is
+  14 px over its title), the drawer's head stands on that row's line: its », its title, where a peeked page is and its
+  buttons centred on the page's gear, the head as tall as before (card 1257; the owner: "the article title on the right
+  with the collapse button should be up just a bit", the page's buttons left where they are). `headalign.mjs` holds it
+  in a browser and in the window, at 1280 and 900, for a page's drawer at each of its tabs and a document peeked at. A
   channel's Tools panel has no title: its head is its row of tabs, the » first in it (card 873).
 - Put away, it leaves the page at once. What slides out is a still copy
   (`ui/src/drawerleaves.ts`; `stillOf` and `goesOut` in `ui/src/still.ts`): same boxes and
