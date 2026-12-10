@@ -122,6 +122,29 @@ export function moved(marked: number, key: string, columns: number, count: numbe
 }
 
 /**
+ * Where the arrow `key` moves the mark from `marked` among things laid out
+ * in rows that need not be whole (the picker's sections, card 1253), each
+ * by where its box begins: along its row by one, or to the nearest of the
+ * row above or below. A row further than there is one leaves it where it is.
+ */
+export function movedAmong(boxes: readonly { top: number; left: number }[], marked: number, key: string): number {
+  if (boxes.length === 0) return 0;
+  const at = Math.min(Math.max(0, marked), boxes.length - 1);
+  if (key === 'ArrowLeft') return Math.max(0, at - 1);
+  if (key === 'ArrowRight') return Math.min(boxes.length - 1, at + 1);
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return at;
+  const here = boxes[at]!;
+  const rows = [...new Set(boxes.map((box) => box.top))].sort((one, other) => one - other);
+  const row = rows[rows.indexOf(here.top) + (key === 'ArrowDown' ? 1 : -1)];
+  if (row === undefined) return at;
+  let best = at;
+  boxes.forEach((box, nth) => {
+    if (box.top === row && (best === at || Math.abs(box.left - here.left) < Math.abs(boxes[best]!.left - here.left))) best = nth;
+  });
+  return best;
+}
+
+/**
  * Where a panel of a size is put so that it is under what opened it and
  * wholly in the window: under it, or over it where there is no room
  * under, and never past an edge by less than `room`.

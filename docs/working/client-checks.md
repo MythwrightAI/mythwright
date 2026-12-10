@@ -1450,6 +1450,14 @@ part of itself; that one is not run alone.
   card's comment box takes `:rock`; at a phone's width a touch brings Add reaction up, its picker wholly in the
   screen, the reactions inside it and nothing scrolling sideways. The headless browser here has no colour emoji
   font: the pictures draw each emoji as a box.
+- `ownemoji.mjs`: the factory's own emoji (card 1253): Ada at 1280 opens the composer's picker, finds Custom
+  before Emoji with Add emoji, adds `:shipit:` from a chosen picture (its name made from the file's, changed by
+  hand, how it will look shown before Add), finds it marked and Enter puts it in; the message sent draws it as its
+  picture, loaded; she reacts with it found by "ship" (and "zzqx" finds nothing). Nell at a phone's width sees both
+  with nothing read again, adds `:lgtm:` from Add reaction's picker (it and its form wholly in the screen) and
+  reacts with it, which Ada hears. Ada removes `:shipit:` from the picker's foot: Moved to Trash, and the message
+  and the reaction read `:shipit:` as text for both at once; Undo draws the picture again; `mw emoji list` lists
+  both. The pictures are drawn by the check as PNGs, nothing fetched.
 - `agentreactions.mjs`: an agent's own reactions (card 1177): a stand-in held by the check, asked in a channel
   with it open, shows its 👍 and ⏳ under the message, named as its, with no line saying it is on it; let go, its
   answer comes and the ⏳ goes, the 👍 staying.

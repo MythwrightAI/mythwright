@@ -88,3 +88,54 @@ fn drawn_unmarked(one: char) -> bool {
         | '\u{274c}' | '\u{274e}' | '\u{2753}'..='\u{2755}' | '\u{2757}' | '\u{2795}'..='\u{2797}'
         | '\u{27b0}' | '\u{27bf}' | '\u{2b1b}' | '\u{2b1c}' | '\u{2b50}' | '\u{2b55}')
 }
+
+/// The fewest and the most characters the name of one of the factory's own
+/// emoji is (`shipit`): two, as a shortcode is offered after two typed,
+/// and thirty-two.
+pub const NAMED: (usize, usize) = (2, 32);
+
+/// What the name `typed` of one of the factory's own emoji is kept as, its
+/// colons taken off where it was written with them (`:shipit:`), or the
+/// sentence it is refused in: lower-case letters, digits, `-` and `_`, and
+/// never what one of `shipped` (the built-in emoji's shortcodes) is called.
+pub fn own_name<'a>(typed: &str, mut shipped: impl Iterator<Item = &'a str>) -> Result<String, String> {
+    let said = typed.trim();
+    let name = said.strip_prefix(':').and_then(|rest| rest.strip_suffix(':')).unwrap_or(said);
+    let (fewest, most) = NAMED;
+    if name.chars().count() < fewest || name.chars().count() > most {
+        return Err(format!("an emoji's name is {fewest} to {most} characters long; `{name}` is not"));
+    }
+    if let Some(other) = name.chars().find(|one| !matches!(one, 'a'..='z' | '0'..='9' | '-' | '_')) {
+        return Err(format!(
+            "an emoji's name is written in lower-case letters, digits, `-` and `_`; `{name}` has `{other}`"
+        ));
+    }
+    if shipped.any(|one| one == name) {
+        return Err(format!(
+            "`:{name}:` is a built-in emoji's name already; give yours another, as `{name}-2` or `our-{name}`"
+        ));
+    }
+    Ok(name.to_string())
+}
+
+/// What a reaction `typed` is kept as where it may also be one of the
+/// factory's own emoji, written by its name between colons (`:shipit:`):
+/// the name as it was written, whose being one the factory keeps is asked
+/// by whoever keeps them, or one emoji as [`reaction`] takes it.
+pub fn reacted(typed: &str) -> Result<String, String> {
+    match own_of(typed) {
+        Some(name) => Ok(format!(":{name}:")),
+        None => reaction(typed),
+    }
+}
+
+/// The name of one of the factory's own emoji a reaction is written as
+/// (`shipit` of `:shipit:`), where it is written so; nothing for an emoji
+/// written as itself or for anything else.
+pub fn own_of(typed: &str) -> Option<&str> {
+    let name = typed.trim().strip_prefix(':')?.strip_suffix(':')?;
+    let (fewest, most) = NAMED;
+    let fits = (fewest..=most).contains(&name.chars().count())
+        && name.chars().all(|one| matches!(one, 'a'..='z' | '0'..='9' | '-' | '_'));
+    fits.then_some(name)
+}

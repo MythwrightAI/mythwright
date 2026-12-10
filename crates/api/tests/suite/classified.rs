@@ -69,6 +69,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/channel-limits", Factory(MANAGED)),
     ("/api/metrics", Factory("the daemon's own measurements, by route and kind, held to `admin`")),
     ("/api/people", Factory("shows people, never membership (L13)")),
+    ("/api/emoji", Factory("the factory's own emoji, kept for everybody who may see them, of no project")),
     ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),
     ("/api/projects", Door("D8: the list, of the projects opened; one made is its maker's")),
     (

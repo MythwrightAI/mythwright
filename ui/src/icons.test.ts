@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calledIcon, drawingOf, found, iconOf, mayChoose, moved, placed, wantsIcons } from './icons.ts';
+import { calledIcon, drawingOf, found, iconOf, mayChoose, moved, movedAmong, placed, wantsIcons } from './icons.ts';
 import type { IconNode, IconSet } from './icons.ts';
 
 const line = (d: string): IconNode[] => [['path', { d }]];
@@ -140,4 +140,25 @@ test('the panel is put under what opened it and kept wholly in the window', () =
   const there = placed({ left: 250, top: 120, bottom: 159 }, { width: 320, height: 364 }, phone);
   assert.deepEqual(there, { left: 62, top: 163 });
   assert.ok(there.left >= 8 && there.left + 320 <= phone.width - 8);
+});
+
+test('the arrows move among rows that are not whole to the nearest of the row above or below', () => {
+  // Two custom emoji in a row of their own, then a section of four to a row.
+  const boxes = [
+    { top: 0, left: 0 },
+    { top: 0, left: 34 },
+    { top: 60, left: 0 },
+    { top: 60, left: 34 },
+    { top: 60, left: 68 },
+    { top: 60, left: 102 },
+    { top: 94, left: 0 },
+  ];
+  assert.equal(movedAmong(boxes, 1, 'ArrowDown'), 3);
+  assert.equal(movedAmong(boxes, 5, 'ArrowUp'), 1, 'the nearest of a shorter row above');
+  assert.equal(movedAmong(boxes, 4, 'ArrowDown'), 6, 'the last row, short, is reached');
+  assert.equal(movedAmong(boxes, 0, 'ArrowUp'), 0, 'no row above: where it was');
+  assert.equal(movedAmong(boxes, 6, 'ArrowDown'), 6);
+  assert.equal(movedAmong(boxes, 1, 'ArrowRight'), 2, 'along, into the next section');
+  assert.equal(movedAmong(boxes, 0, 'ArrowLeft'), 0);
+  assert.equal(movedAmong([], 3, 'ArrowDown'), 0);
 });

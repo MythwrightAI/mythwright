@@ -268,6 +268,7 @@ page commands/down.md
 page commands/elevate.md
 page commands/elevations.md
 page commands/emit.md
+page commands/emoji.md
 page commands/events.md
 page commands/example.md
 page commands/file.md
@@ -479,6 +480,9 @@ page events/device.unjoined.md
 page events/device.unproven.md
 page events/document.moved.md
 page events/drafted.kept.md
+page events/emoji.added.md
+page events/emoji.removed.md
+page events/emoji.restored.md
 page events/form.senders.md
 page events/form.sent.md
 page events/frames.measured.md
@@ -767,6 +771,7 @@ page help/docs.md
 page help/down.md
 page help/elevate.md
 page help/emit.md
+page help/emoji.md
 page help/environment.md
 page help/events.md
 page help/example.md

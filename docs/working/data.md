@@ -843,6 +843,12 @@ table, pinned as `name@version`.
   message (`Channels::may_put_back`); given back, the mark goes in one write
   with `channel.attachment.restored` (`Channels::put_back_posted`). A file of a
   project taken off a message goes nowhere: only the message's naming of it.
+- **One of the factory's own emoji** (`Kind::Emoji`, card 1253; `emojis`, `DELETE /api/emoji/{name}`, `mw emoji
+  remove`, Remove in the emoji picker). Its row stays, marked (`removed`, `removed_by`, `trash`), its picture in it,
+  so its name is held while it is in the Trash; the mark, the Trash's row (`studio::trash::put_in`, handed in) and
+  `emoji.removed` are one write. Seen by whoever holds `emoji:read`; given back or deleted for good by whoever added
+  it or holds `admin`, with `emoji:write` (`Emojis::may_put_back`): given back, the mark goes in one write with
+  `emoji.restored`; deleted for good, its row goes in the write that takes its Trash row out (`emojis::forget_in`).
 - **A table, a library or mockups** is removed whole (`Kind::Table`, card 825;
   `trash::tabled`, `DELETE /api/collections/{project}/{name}`, `mw table remove`,
   Remove… in the client). Its own row of `collections` goes into the Trash

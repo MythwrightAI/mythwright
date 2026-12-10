@@ -67,7 +67,7 @@ fn source(entry: &Trashed, by: &str) -> Source {
 
 /// Writes `entry` into the Trash in `writing`, and says so.
 pub fn put_in(writing: &mut Writing<'_>, entry: &Trashed) -> rusqlite::Result<()> {
-    let project = if matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted) {
+    let project = if matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted | Kind::Emoji) {
         String::new()
     } else {
         entry.project.clone()

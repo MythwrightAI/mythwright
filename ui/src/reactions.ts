@@ -20,11 +20,14 @@ import { signal } from '@preact/signals';
 import { call } from './api.ts';
 import type { Message, Reaction } from './api.ts';
 import { EMOJI, emojiFound } from './emoji.ts';
+import { ownFound, ownNamed, ownWritten } from './ownemoji.ts';
 import { stream } from './events.ts';
 import { messages, threads } from './said.ts';
 
-/** The shortcode an emoji is written as after `:`: the first of its words, spaces written `_`; none for one not offered. */
+/** The shortcode an emoji is written as after `:`: the first of its words, spaces written `_`, or the name of one of the factory's own (`:shipit:`, `ownemoji.ts`); none for one not offered. */
 export function shortcodeOf(emoji: string): string | null {
+  const own = /^:([a-z0-9_-]{2,32}):$/.exec(emoji);
+  if (own) return own[1]!;
   const words = EMOJI.find(([one]) => one === emoji)?.[1];
   return words ? words.split(',')[0]!.trim().replace(/\s+/g, '_') : null;
 }
@@ -37,9 +40,9 @@ export function colonTyping(text: string, caret: number): { from: number; typed:
   return { from: caret - found[2]!.length, typed: found[3]!.toLowerCase() };
 }
 
-/** The emoji a shortcode being typed finds: those whose words begin with it first. */
+/** The emoji a shortcode being typed finds: the factory's own whose name holds it first, then those whose words begin with it. */
 export function shortcodeFound(typed: string, most = 8): string[] {
-  return emojiFound(typed.replace(/_/g, ' ')).slice(0, most);
+  return [...ownFound(typed).map(ownWritten), ...emojiFound(typed.replace(/_/g, ' '))].slice(0, most);
 }
 
 /** The emoji a finished shortcode (`:tada:`, its two colons typed) is, where one is called exactly that. */
@@ -47,6 +50,8 @@ export function shortcodeWhole(text: string, caret: number): { from: number; emo
   const found = /(^|[\s(]):([a-z0-9_+-]{2,}):$/i.exec(text.slice(0, caret));
   if (!found) return null;
   const code = found[2]!.toLowerCase();
+  // One of the factory's own is written as its name, as it was typed: no built-in that is also found by that word takes its place.
+  if (ownNamed(code)) return null;
   const one = EMOJI.find(([, words]) => words.split(',').some((word) => word.trim().replace(/\s+/g, '_') === code));
   return one ? { from: caret - code.length - 2, emoji: one[0] } : null;
 }

@@ -40,6 +40,7 @@ behaviour = { path = "crates/behaviour" }
 runs = { path = "crates/runs" }
 environments = { path = "crates/environments" }
 people = { path = "crates/people" }
+emojis = { path = "crates/emojis" }
 manual = { path = "crates/manual" }
 windowed = { path = "crates/windowed" }
 runner = { path = "crates/runner" }
