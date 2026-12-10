@@ -37,9 +37,10 @@
    lighter than the page's (card 1218; the owner, 2026-12-09: "I want the drawer to still pop out and cover that top line
    but make the page a different background colour (maybe a lighter grey from the main page's black)"), so that the two
    read as two pages side by side, as a side peek does. Its head is its first row: the » and Open in new tab at its left,
-   and at its right what it offers and the action row of the page it shows, or of the page under it where it is that
-   page's own (`drawertop.ts`, `drawerband.ts`). Card 995 had its top under the page's action row, which stayed in sight
-   over it, and card 1013 that row in a band over it: this replaced both. On a phone it has the screen, as before. */
+   and at its right what it offers, with the action row of a document it shows (`drawerband.ts`). The page beside it
+   keeps its own row at its own right edge, never carried here (card 1241). Card 995 had its top under the page's action
+   row, which stayed in sight over it, and card 1013 that row in a band over it: this replaced both. On a phone it has
+   the screen, as before. */
 @container main (min-width: 800px) {
   .drawer, .drawer-leaving { --ground: var(--beside); }
 }
@@ -172,26 +173,23 @@
 .doc-peek > .topic-page { min-width: 0; }
 .doc-peek-props { padding: 0 calc(var(--page-pad, 20px)) calc(10px * var(--density)); }
 
-/* The place in the drawer's head for a page's action row (`drawerband.ts`, card 1218): at its right, before what the
-   drawer says of itself, the row on one line as it was in its page. */
+/* The place in the drawer's head for the action row of a document peeked at in it (`drawerband.ts`, card 1218): at its
+   right, before what the drawer says of itself, the row on one line as it was in its page. The page beside the drawer
+   keeps its own row, which is never drawn here (card 1241). */
 .drawer-head .drawer-band { display: flex; flex: none; align-items: center; min-width: 0; }
 .drawer-head .drawer-band:empty { display: none; }
 .drawer-head .drawer-band > .topic-head-acts { flex-wrap: nowrap; margin-left: 0; }
-/* Holding the page's row, the head has that row's middle and its end where they were in the page (`--row-middle` and
-   `--band-end`, measured by `drawertop.ts`), so that the gear and Aa hold still as the drawer opens and closes under
-   the pointer that pressed them (card 1166). */
-.main > .drawer > .drawer-head-beside:has(> .drawer-band:not(:empty)) {
-  padding-top: 0; padding-bottom: 0; height: calc(var(--row-middle, 26px) * 2); padding-right: var(--band-end, 10px);
-}
 /* Beside a page the » and Open in new tab stand first, at its left, the rest after them. */
 .drawer-head-beside { gap: 2px; }
 .drawer-head-beside > .drawer-out { margin-right: 4px; }
-/* The mark a row leaves where it stands in its page: no room, on the row's middle. In a page's top row it is as tall as
-   a button, so that the row keeps its height and its line with its buttons carried into the drawer's head, and the
-   head, measured from it, holds them where they stood (card 1166). Not in a page peeked at, whose row is all gone up
-   into the drawer's head and is nothing tall, for what stays in sight as it is written to be flush with its top. */
-.acts-mark { flex: none; align-self: center; width: 0; height: 0; }
-.page-top:not(.is-headless) > .acts-mark { height: calc(28px * var(--tall)); }
+/* Where the drawer lies over the page at the workbench's right edge (a workbench narrower than 800 px, a split's narrow
+   right group), that page's top row keeps as much free at its right (`--over`, from `--drawer-over`, `cramped.ts`), so
+   that its buttons end where the drawer begins and stay in sight, as they end at the page's edge where the page
+   narrows beside it (card 1241). Nothing where it lies beside the page, or on a phone, where it has the screen. */
+.panes[data-over] > .view :is(.page-top, .view-head) { margin-right: var(--over, 0px); }
+/* In what is left, a head's buttons wrap onto a line under where they would not fit, ending at the right, as a page's top
+   row's do, rather than run on under the drawer. */
+.panes[data-over] > .view .view-head .head-acts { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
 
 /* A document peeked at says where it is in the drawer's head, across from its buttons (`whereSlot`, `drawerband.ts`). */
 .drawer-head .drawer-where { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }

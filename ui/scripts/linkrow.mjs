@@ -24,6 +24,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
+import { pageRowKept } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { gripsAstray, middleOf, placings } from './grips.mjs';
 import { saysWhere } from './where.ts';
@@ -230,6 +231,8 @@ try {
     expect(`the frame's foot within a few pixels of the drawer's at ${width} (${Math.round(gap)} px apart: ${JSON.stringify([frame, body])})`, gap >= 0 && gap <= 8);
   };
   const shot = async (page, name, width) => {
+    // The note keeps its own row beside the link, none of it in the drawer's head (card 1241).
+    await pageRowKept(page, `with a link opened beside it (${name}) at ${width}`);
     const box = await page.locator('.drawer').boundingBox();
     await page.screenshot({ path: `${out}/linkrow-${name}-${width}-${scheme}.png`, clip: { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, width - Math.max(0, box.x)), height: box.height } });
   };

@@ -31,13 +31,6 @@
 .live-settings .pills { flex-wrap: wrap; }
 .live-details code { overflow-wrap: anywhere; }
 
-/* The drawer lies over the right of the workbench, the top of the page too: while it is open on a wide window, what the
-   row offers is left in the part of it the drawer leaves in sight, the gear that puts it away among it. Narrower, the
-   drawer lies over it as it does over a topic's, and is put away by its own arrow or Escape. */
-@media (min-width: 1200px) {
-  .main:has(> aside.drawer) :is(.split, .api-page) > .page-top { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
-}
-
 @media (max-width: 760px) {
   /* Where it is has a line of its own, its name whole however long, and what the page offers the line under it. */
   .split > .page-top { flex-wrap: wrap; }

@@ -23,7 +23,6 @@
 // has no gear: what else is done with it is that panel's Details
 // (`tabledetails.tsx`), and its head ends in the panel's button (`tool`).
 
-import { createPortal } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { linkTo } from '../address.ts';
@@ -48,7 +47,6 @@ import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
 import { analysedOf } from '../analytics.ts';
 import { placeFrom, placing } from './sametab.tsx';
-import { MARK, useBanded } from '../drawerband.ts';
 
 /** How wide what the gear and Share open is. */
 const WIDE = 252;
@@ -297,9 +295,6 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   const analysed = analysedOf(tab);
   // Shown in the place of the page it is of, with the way back over it (`sametab.tsx`); a line of a gear's menu likewise.
   const openAnalytics = () => analysed && placeFrom({ kind: 'analytics', project: analysed.project, name: analysed.name });
-  // Over the drawer, at the window's end, while one is open beside this page (`drawerband.ts`, card 1013).
-  const [mark, setMark] = useState<HTMLSpanElement | null>(null);
-  const band = useBanded(mark);
   const row = (
       <div class="head-acts">
         {said && (
@@ -338,8 +333,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   );
   return (
     <>
-      <span ref={setMark} class={MARK} aria-hidden="true" />
-      {band ? createPortal(row, band) : row}
+      {row}
       {!last && <span class="head-break" />}
       {!last && <span class="grow" />}
     </>

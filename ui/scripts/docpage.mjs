@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { actsOf, sideSettled } from './drawer.mjs';
+import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -164,7 +164,7 @@ try {
 
   // ---- The gear: the drawer, at Details, all a file of no library has.
   // Its action row is over the drawer while the drawer is open beside it (card 1013): found in either.
-  const row = actsOf(page, top);
+  const row = top;
   const gear = row.getByRole('button', { name: 'Details', exact: true });
   await gear.click();
   const drawer = page.locator('.drawer[data-rest]');

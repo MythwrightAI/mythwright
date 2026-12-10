@@ -28,7 +28,7 @@ import type { Drawer } from '../store.ts';
 import { countSaid } from '../tabcounts.ts';
 import { signs } from './signs.tsx';
 import { SlideMark } from './slidemark.tsx';
-import { bandSlot, MARK, useBanded, whereSlot } from '../drawerband.ts';
+import { bandSlot, whereSlot } from '../drawerband.ts';
 
 /** The nearest of `from` and what holds it that scrolls up and down, which a sticky row sticks in. */
 function scrolling(from: HTMLElement): HTMLElement | null {
@@ -64,12 +64,9 @@ export function PageTop({ where, children, class: kind, inHead = false }: { wher
       page.style.removeProperty('--top-pad');
     };
   }, [row]);
-  // What it offers is drawn in the head of this page's own drawer while it is open beside the page, which covers this
-  // row on its side (`drawerband.ts`, card 1218); where it is stays at the left.
-  const [mark, setMark] = useState<HTMLSpanElement | null>(null);
-  // Peeked at in the drawer, its row goes up into the drawer's head, at its right (card 1218).
-  const banded = useBanded(mark);
-  const band = inHead ? bandSlot.value : banded;
+  // What it offers stays in this row while a drawer is open beside the page, ending at the page's right edge as the page
+  // narrows (card 1241). Peeked at in the drawer, it goes up into the drawer's head, at its right (card 1218).
+  const band = inHead ? bandSlot.value : null;
   const acts = <div class="topic-head-acts">{children}</div>;
   // Peeked at in the drawer (`inHead`), where it is goes up into the drawer's head, and the row stays, empty, for what
   // is measured of it.
@@ -77,7 +74,6 @@ export function PageTop({ where, children, class: kind, inHead = false }: { wher
   return (
     <div ref={setRow} class={classes('topic-top page-top', kind, head && 'is-headless')}>
       {head ? createPortal(where, head) : where}
-      <span ref={setMark} class={MARK} aria-hidden="true" />
       {band ? createPortal(acts, band) : acts}
     </div>
   );
