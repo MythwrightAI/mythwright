@@ -19,7 +19,7 @@ import { comments } from '../journey.ts';
 import { toast } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { AddComment, CommentList } from './comments.tsx';
+import { AddComment, CommentList, comingOf } from './comments.tsx';
 import { useJourney } from './journey.tsx';
 import { rowsOf } from './within.tsx';
 import { TagBox } from './tagbox.tsx';
@@ -116,6 +116,8 @@ export function PinThread({ project, pin, at, writes, onClose }: { project: stri
   const lines = useJourney(pin.id);
   const said = comments(lines ?? []);
   const first = said[0]?.line.seq;
+  // What was said here and is on its way, drawn after the rest until it is read back.
+  const coming = lines ? comingOf(pin.id, said) : [];
   const [asked, setAsked] = useState(1);
   useEffect(() => setAsked((was) => was + 1), [pin.id]);
   const stand = async (resolved: boolean) => {
@@ -144,7 +146,7 @@ export function PinThread({ project, pin, at, writes, onClose }: { project: stri
       </div>
       {at.gone && <p class="faint canvas-thread-gone">Its node was taken away: it stays where it last was.</p>}
       {pin.resolved && <p class="faint">Resolved.</p>}
-      {said.length > 0 && <CommentList list={said} record={pin.id} />}
+      {(said.length > 0 || coming.length > 0) && <CommentList list={said} record={pin.id} coming={coming} />}
       {writes && <AddComment record={pin.id} asked={asked} parent={first} />}
     </section>
   );

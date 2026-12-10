@@ -11,20 +11,22 @@
 // them, pressed to be brought to them, or says they are no longer there;
 // whoever may reply resolves it, or opens it again. A reply posted is
 // drawn faint where it will land at once, saying Sending… in place of its
-// time, until the topic read again holds it (`replysending.ts`); one the
+// time, until the topic read again holds it (`onway.ts`); one the
 // daemon refuses is taken back out, its words back in the box.
 
 import type { Ref } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { chainOf, counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
 import type { Node, Reply } from '../replies.ts';
 import { api } from '../api.ts';
 import type { Anchor } from '../anchors.ts';
-import { attempt, me } from '../store.ts';
-import { sendingUnder, sentAndRead, stillSending } from '../replysending.ts';
-import type { Sending } from '../replysending.ts';
+import { attempt } from '../store.ts';
+import { sendingUnder, wordsBack } from '../sending.ts';
+import type { Read, Sending } from '../sending.ts';
+import { repliesOnWay } from '../onway.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 import { topicsApi } from '../topicsread.ts';
 import { Prose } from '../ui.tsx';
 import { classes, when } from '../util.ts';
@@ -38,11 +40,8 @@ import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
 import { CommentReactions } from './reactions.tsx';
 
-/** The replies on their way, of every topic: each drawn where it will land until its topic read again holds it. */
-const sending = signal<Sending[]>([]);
-let sendingKey = 0;
-/** The largest number of each topic's replies as they were last drawn: a reply posted now is said after it. */
-const readUpTo = new Map<string, number>();
+/** As much of a reply read as tells whether it is one on its way. */
+const readOf = (replies: readonly Reply[]): Read[] => replies.map((reply) => ({ id: reply.seq, parent: reply.parent, by: reply.by, body: reply.body }));
 
 /** A box a reply is written in, under what it answers (`parent`), or for a new chain of the topic's own. */
 /** `asked` counts the times it was asked for by name (Comment on the page's tools): each time, it takes the keyboard. */
@@ -52,9 +51,8 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
     if (props.asked) box.current?.focus();
   }, [props.asked]);
   const [draft, setDraft] = useKept<string>(`reply:${props.parent ?? 'topic'}`, '');
-  const [busy, setBusy] = useState(false);
-  // What the daemon said where it refused the last one, under the box, its words back in it.
-  const [failed, setFailed] = useState<string | null>(null);
+  // Busy while it is on its way; what the daemon said where it refused the last one, under the box, its words back in it.
+  const { busy, failed, send: sendIt } = useSender(repliesOnWay);
   // A reply to the page as a whole begun elsewhere (a block's Comment): taken up here, after what was being written.
   const begun = props.parent === null ? replyBegun.value : null;
   useEffect(() => {
@@ -73,34 +71,15 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
     event.preventDefault();
     if (draft.trim() === '' || busy || pictures.arriving) return;
     const body = draft;
-    const mine: Sending = {
-      key: ++sendingKey,
-      topic: props.topic,
-      parent: props.parent,
-      body,
-      by: me.value?.actor ?? '',
-      who: me.value?.account?.name || 'You',
-      after: readUpTo.get(props.topic) ?? 0,
-      seq: null,
-    };
     // Drawn where it will land and the box emptied at once: what was written never leaves the page while it is sent.
-    sending.value = [...sending.value, mine];
     setDraft('');
-    setFailed(null);
-    setBusy(true);
-    try {
-      const sent = await topicsApi.reply(props.topic, body, props.parent);
-      // Known by its number from now: the reply read back takes its place, and it is drawn once.
-      sending.value = sending.value.map((one) => (one.key === mine.key ? { ...one, seq: sent.seq } : one));
-      setBusy(false);
-      props.onDone();
-    } catch (error) {
-      sending.value = sending.value.filter((one) => one.key !== mine.key);
+    const kept = await sendIt(
+      { place: props.topic, parent: props.parent, body },
+      async () => (await topicsApi.reply(props.topic, body, props.parent)).seq,
       // Its words back in the box, before anything written there since.
-      setDraft((now) => (now.trim() === '' ? body : `${body}\n\n${now}`));
-      setFailed(error instanceof Error ? error.message : String(error));
-      setBusy(false);
-    }
+      (words) => setDraft((now) => wordsBack(words, now)),
+    );
+    if (kept) props.onDone();
   };
   return (
     // A reply under another is drawn where it lands, which is where its box was: the box is away while it is sent, and back
@@ -137,11 +116,7 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
           {busy ? (props.parent === null ? 'Posting…' : 'Replying…') : props.parent === null ? 'Post' : 'Reply'}
         </button>
       </div>
-      {failed && (
-        <p class="error-text topic-reply-failed" role="alert">
-          {failed}
-        </p>
-      )}
+      <Refused failed={failed} class="topic-reply-failed" />
     </form>
   );
 }
@@ -184,7 +159,7 @@ function SendingOne({ one }: { one: Sending }) {
           <span class="faint topic-reply-sending">Sending…</span>
         </header>
         <div class="topic-reply-words">
-          <Prose text={one.body} attached={one.topic} />
+          <Prose text={one.body} attached={one.place} />
         </div>
       </article>
     </li>
@@ -386,13 +361,9 @@ export function Replies(props: Props) {
   const folded = new Set([...first].filter((seq) => !turned.includes(seq)));
   const turn = (seq: number) => setTurned((was) => (was.includes(seq) ? was.filter((one) => one !== seq) : [...was, seq]));
   // Those on their way, until the replies as read hold them; those they now hold are done with.
-  const onWay = stillSending(sending.value, props.topic, props.replies);
+  const onWay = repliesOnWay.still(props.topic, readOf(props.replies));
   const listed = new Set(props.replies.map((reply) => reply.seq));
-  readUpTo.set(props.topic, Math.max(0, ...listed));
-  useEffect(() => {
-    const read = sentAndRead(sending.peek(), props.topic, props.replies);
-    if (read.length > 0) sending.value = sending.peek().filter((one) => !read.includes(one));
-  }, [props.replies]);
+  useEffect(() => repliesOnWay.seen(props.topic, readOf(props.replies)), [props.replies]);
   const atTop = sendingUnder(onWay, null, listed);
   if (top.length === 0 && atTop.length === 0) return <p class="faint topic-replies-none">Nobody has replied yet.</p>;
   return (

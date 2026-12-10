@@ -31,6 +31,9 @@ import { Offered } from './offered.tsx';
 import { EmojiShown } from './ownemoji.tsx';
 import { chosenEmoji, colonTyping, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../reactions.ts';
 import { EmojiButton } from './reactions.tsx';
+import { messagesOnWay } from '../onway.ts';
+import { lastOf, wordsBack } from '../sending.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 
 /**
  * What is being written in each channel and thread, and what is attached
@@ -220,10 +223,20 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
     };
   }, [ask]);
 
+  // A message sent is drawn where it lands at once, faint, until it is read back; Send is busy meanwhile, and one refused
+  // is taken back out, its words and what went with it back in the box, and what the daemon said under it (`onway.ts`).
+  const sender = useSender(messagesOnWay);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   const send = async (mark?: string) => {
     const body = text.trim();
     // With something attached a message need say nothing; while something is still arriving it waits.
-    if ((!body && attached.length === 0) || arriving > 0) return;
+    if ((!body && attached.length === 0) || arriving > 0 || sender.busy) return;
     const with_ = attached;
     sentWriting(channel, thread ?? null);
     setText('');
@@ -238,12 +251,21 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
     if (box.current) box.current.style.height = 'auto';
     // More than a message carries go as several, the words with the first.
     const [first = [], ...more] = asMessages(with_);
-    const sent = await attempt(() => api.post(channel, body, thread, first.map((one) => one.id), mark));
-    if (!sent) {
-      setText(body);
-      setAttached(with_);
-      return;
-    }
+    // Kept after the last read where it lands; where nothing was read there, after nothing.
+    const after = lastOf(((thread ? threads.value[thread] : messages.value[channel]) ?? []).map((one) => one.id));
+    const back = (words: string) => {
+      // Gone from the page meanwhile (another channel shown), it is kept as what is being written there.
+      if (!mounted.current) {
+        const now = written.get(kept);
+        written.set(kept, { text: wordsBack(words, now?.text ?? ''), attached: [...with_, ...(now?.attached ?? [])] });
+        keepWritten();
+        return;
+      }
+      setText((now) => wordsBack(words, now));
+      setAttached((now) => [...with_, ...now]);
+    };
+    const said = { place: channel, parent: thread ?? null, body, with: { attachments: first, ...(mark ? { mark } : {}) } };
+    if (!(await sender.send(said, async () => (await api.post(channel, body, thread, first.map((one) => one.id), mark)).id, back, after))) return;
     for (const [nth, next] of more.entries())
       if (!(await attempt(() => api.post(channel, '', thread, next.map((one) => one.id))))) return setAttached(more.slice(nth).flat());
     // A long message that has been sent is done with: the next is written under the channel again.
@@ -539,8 +561,9 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
         <button
           class="primary icon send"
           aria-label="Send"
-          data-tip={wide ? 'Send (Ctrl+Enter)' : 'Send (Enter)'}
-          disabled={(!text.trim() && attached.length === 0) || arriving > 0}
+          data-tip={sender.busy ? 'Sending…' : wide ? 'Send (Ctrl+Enter)' : 'Send (Enter)'}
+          aria-busy={sender.busy || undefined}
+          disabled={(!text.trim() && attached.length === 0) || arriving > 0 || sender.busy}
           // Under a finger the caret stays in the box when this is pressed: taking it would put the keyboard away after every message.
           onMouseDown={touched ? (event) => event.preventDefault() : undefined}
           onClick={() => void send()}
@@ -556,6 +579,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
           </div>
         )}
       </div>
+      <Refused failed={sender.failed} />
     </div>
   );
 }

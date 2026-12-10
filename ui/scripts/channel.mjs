@@ -273,6 +273,8 @@ try {
   await thread.locator('.thread-count', { hasText: '0 replies' }).waitFor();
   await thread.getByLabel('Reply').fill('and once more, without your name');
   await page.keyboard.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   await thread.locator('.message .who.agent', { hasText: 'reviewer' }).waitFor();
   await thread.locator('.thread-count', { hasText: '2 replies' }).waitFor();
   expect('what was said in the thread to stay out of the channel', (await inChannel.count()) === before);
@@ -385,6 +387,8 @@ try {
   await composer.locator('.attaching-one[title^="build-times.html ("]').waitFor();
   await composer.getByLabel('Message').fill('build times this week');
   await page.keyboard.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const shown = inChannel.filter({ hasText: 'build times this week' }).locator('iframe.view-frame');
   await shown.waitFor();
   expect('the view to be in a box with no origin of its own, where only scripts are allowed', (await shown.getAttribute('sandbox')) === 'allow-scripts');
@@ -498,6 +502,8 @@ try {
     // What was written with them is drawn in the channel as what it means.
     await ask.fill('## The plan\n**ship it** and _then_ ++rest++, ~~not~~ `now`\n- one\n- two\n  1. inside\n> as was said\nsee [the docs](https://example.com/docs) or https://example.com/more.');
     await page.keyboard.press('Enter');
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
     const said = inChannel.filter({ hasText: 'The plan' }).locator('.body');
     await said.waitFor();
     const drawn = await said.evaluate((body) => ({

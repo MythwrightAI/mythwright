@@ -15,7 +15,7 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { onWords, standsResolved, threadOf } from '../anchored.ts';
+import { keyOf, onWords, standsResolved, threadOf } from '../anchored.ts';
 import type { OnWords, Shown, Thread } from '../anchored.ts';
 import { aboutOf, blocksOfMarkdown, found } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
@@ -23,7 +23,7 @@ import { comments } from '../journey.ts';
 import { attempt } from '../store.ts';
 import { classes } from '../util.ts';
 import type { Placed } from '../write/writer.tsx';
-import { AddComment } from './comments.tsx';
+import { AddComment, CommentList, comingOf } from './comments.tsx';
 import { FoldedComments } from './threadfolded.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
 import { isTopicId } from '../topicpage.ts';
@@ -33,7 +33,10 @@ import { useJourney } from './journey.tsx';
 /** `quiet`: one among others in a page's margin, which is not being written in (`topicmargin.tsx`): no box to answer in. */
 export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { record: string; thread: Thread; asked: number; onClose?: () => void; aside?: boolean; quiet?: boolean }) {
   const lines = useJourney(record);
-  const list = threadOf(comments(lines ?? []), thread);
+  const all = comments(lines ?? []);
+  const list = threadOf(all, thread);
+  // What was said on these words and is on its way: drawn after the rest until it is read back.
+  const coming = lines ? comingOf(record, all, (one) => one.said.on !== undefined && keyOf(one.said.on) === keyOf(thread.anchor)) : [];
   const resolved = standsResolved(list);
   // Said in reply to the first of it, so that a topic's Comments draws it in that chain.
   const first = list[0]?.line.seq;
@@ -57,7 +60,15 @@ export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { r
         )}
       </div>
       {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
-      {list.length > 0 && <FoldedComments list={list} record={record} />}
+      {list.length > 0 ? (
+        <FoldedComments list={list} record={record} coming={coming} />
+      ) : (
+        coming.length > 0 && (
+          <div class="thread-folded">
+            <CommentList list={[]} coming={coming} />
+          </div>
+        )
+      )}
       {/* How an agent asked here stands: a topic's thread of comments on words is its conversation. */}
       {first !== undefined && isTopicId(record) && (
         <TurnsUnder

@@ -163,6 +163,8 @@ try {
   await until('❤️ put where the caret was', () => box.inputValue(), 'nice 🎉 👍❤️');
   await ada.keyboard.press('Enter');
   await message(ada, 'nice 🎉 👍❤️').waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await ada.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const read = (await cli('read', 'general')).stdout;
   expect(`what was sent read as itself: ${read}`, read.includes('nice 🎉 👍❤️'));
 

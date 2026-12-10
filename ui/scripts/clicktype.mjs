@@ -144,6 +144,8 @@ try {
   await box.fill('A comment on it.');
   await page.keyboard.press('Enter');
   await shown(page.locator('.topic-margin-card .comment', { hasText: 'A comment on it.' }), 'the comment said');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   await page.keyboard.press('Escape');
   await pressAndType('Paragraph 5 of', 'Three.');
   body = await kept((now) => now.includes('Paragraph 5 of the ledger, which is long enough to scroll.\n\nThree.'), 'the words typed where she pressed after the card was put away');

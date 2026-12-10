@@ -293,6 +293,8 @@ try {
   // drawer, the answer is in the history, and the mark is off the card.
   await drawer.getByRole('button', { name: 'Answer', exact: true }).click();
   await drawer.locator('.journey-spoken', { hasText: 'Without tax.' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   await drawer.getByRole('tab', { name: /^Details/ }).click();
   await waiting.waitFor({ state: 'detached' });
   await drawer.getByRole('tab', { name: /^Comments/ }).click();
@@ -308,6 +310,8 @@ try {
   await remark.fill('Thanks.');
   await drawer.getByRole('button', { name: 'Say', exact: true }).click();
   await drawer.locator('.journey-spoken', { hasText: 'Thanks.' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   expect(`what was said to be said, got "${await spokenLines.last().innerText()}"`, (await spokenLines.last().innerText()).includes('Ada said'));
   expect('the box to be empty again', (await remark.inputValue()) === '');
   await spokenLines.last().scrollIntoViewIfNeeded();
@@ -342,6 +346,8 @@ try {
   await drawer.getByRole('button', { name: 'Say', exact: true }).click();
   const told = drawer.locator('.journey-spoken', { hasText: 'It ships on Friday.' });
   await told.waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   await told.locator('.journey-public').waitFor();
   expect('what was only said not to be marked', (await drawer.locator('.journey-spoken', { hasText: 'Thanks.' }).locator('.journey-public').count()) === 0);
   expect('the box to be empty again', (await remark.inputValue()) === '');

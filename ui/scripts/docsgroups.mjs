@@ -86,6 +86,8 @@ try {
   await composer.getByLabel('Message').fill('what we have');
   await page.keyboard.press('Enter');
   await page.locator('.channel > .split .message', { hasText: 'what we have' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
 
   // ── Docs: its groups, each only where it holds something ───────────────
   const panel = page.getByRole('complementary', { name: 'Tools' });

@@ -792,6 +792,31 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   said of the thing meanwhile is drawn with the changes not yet answered made over it (the side
   panel's arrangement: `drawnOver` in `ui/src/arranged.ts`).
 
+## What is sent, on its way
+
+- **Something sent is drawn where it lands at once, and never twice** (cards 1243 and 1247; the owner: an indicator "so
+  people don't just think a false send was made"). A page's reply, a channel's message, a thread's, and what is said on a
+  card, a row, a mockup, a design's pin or a few words of a document are each handed, as they are sent, to the one place
+  that holds what is on its way (`OnWay` in `ui/src/onway.ts`: `repliesOnWay`, `messagesOnWay`, `commentsOnWay`), and
+  drawn faint where they will land, saying *Sending…* where their time will be (over the end of the first line of a
+  message that carries on from the last, which has no line of its own: `.sending-over`), until what is read there holds
+  them. Which read thing is which one on its way is `ui/src/sending.ts`, with its cases: by the id the daemon answered
+  with, or before that answer (the reading may come on the event first) by who said it, under what and in which words,
+  kept after the last thing read there as it was sent; each thing read is taken for at most one, so the same words sent
+  twice are two. What draws a place asks `still(place, read)` as it draws and tells `seen(place, read)` once it has read
+  (`useJourney` does it for a record's history), and the one read back takes the place of the one on its way, in the same
+  place, in the same drawing. How each kind is drawn is `messagesending.ts` and `commentsending.ts`.
+- **A box that sends holds its button busy and takes refusals back** (`useSender` and `Refused` in
+  `views/sendingbox.tsx`): Send, Post, Say, Reply, Answer and Comment say so (`aria-busy`, and their words where they
+  have words) and send nothing more while it is on its way; the box is emptied at once; one the daemon refuses is taken
+  back out, its words back in the box before anything written there since (`wordsBack`), with what the daemon said under
+  it until the next is sent. A box gone meanwhile (another channel shown) keeps the words as what is being written there,
+  and the sentence is told as any failure is. Who is here on a card counts whoever is saying something on it from the
+  moment it is sent (`CardHere`), so that its line coming does not move what is under it.
+- A check that sends something and then reads it waits for nothing to be on its way first (`.message.sending`,
+  `.journey-spoken.sending, .comment.sending`, `.topic-reply.sending` detached): found by its words, the one on its way
+  is taken, and goes as it is kept. `messagesending.mjs` and `replysending.mjs` hold the rest.
+
 ## Running things and step output
 
 - The id of something running (`in_…`) is drawn by one component wherever the client writes one

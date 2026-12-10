@@ -161,6 +161,8 @@ try {
     await box.fill(words);
     await on.keyboard.press('Enter');
     await on.locator('.channel > .split .message', { hasText: words }).waitFor();
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await on.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   };
   const head = (on) => on.locator('.view[data-focused="true"] .channel .view-head');
 

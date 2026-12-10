@@ -10,6 +10,9 @@ import type { Board, Item } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { covers } from '../holds.ts';
 import { agents, attempt, draftOf, keepDraft, me, speaker } from '../store.ts';
+import { commentsOnWay } from '../onway.ts';
+import { wordsBack } from '../sending.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 import { leftFor } from '../left.ts';
 import type { Filled } from '../newcard.ts';
 import { RENAMING, asks, extras, flagColumn, inUse, names, planned, renames, sentBack, waitsFor } from '../table.ts';
@@ -197,15 +200,23 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
     setOpen(marked);
     keep(saying, marked);
   };
+  // Drawn where it lands at once, faint, and the box emptied; refused, its words and its mark back (`onway.ts`).
+  const sender = useSender(commentsOnWay);
   const sayIt = async () => {
     const words = saying.trim();
-    if (!words) return;
-    if (await attempt(() => api.say(item.id, words, open))) {
-      setSaying('');
-      setOpen(false);
-      keepDraft(unsaid, null);
-      onChanged();
-    }
+    if (!words || sender.busy) return;
+    const marked = open;
+    setSaying('');
+    setOpen(false);
+    keepDraft(unsaid, null);
+    const back = (body: string) => {
+      const text = wordsBack(body, draftOf(unsaid)?.text ?? '');
+      setSaying(text);
+      setOpen(marked);
+      keep(text, marked);
+    };
+    const kept = await sender.send({ place: item.id, parent: null, body: words, with: { public: marked } }, () => api.say(item.id, words, marked).then(() => null), back);
+    if (kept) onChanged();
   };
   const sayBox = (
     // Where what is asked on the card is answered, outlined in the accent while it waits on one.
@@ -225,10 +236,11 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
           Public
         </label>
         <span class="grow" />
-        <button type="button" disabled={!saying.trim()} onClick={sayIt}>
-          {asked ? 'Answer' : 'Say'}
+        <button type="button" disabled={!saying.trim() || sender.busy} aria-busy={sender.busy || undefined} onClick={sayIt}>
+          {sender.busy ? (asked ? 'Answering…' : 'Saying…') : asked ? 'Answer' : 'Say'}
         </button>
       </div>
+      <Refused failed={sender.failed} />
       {/* Who is writing an answer here, and which agents follow what is said (`cardtalk.tsx`). */}
       <CardTalk id={item.id} may onSaid={onChanged} />
     </div>

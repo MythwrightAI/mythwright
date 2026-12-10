@@ -21,6 +21,9 @@ import { Assignee, useAssigned } from './assignee.tsx';
 import { useTalking } from './cardtalk.tsx';
 import { Face, FacesMenu, peopleFirst } from './participants.tsx';
 import { readAbout } from './seen.tsx';
+import { readOfComments } from '../commentsending.ts';
+import { comments } from '../journey.ts';
+import { commentsOnWay } from '../onway.ts';
 
 /** An actor's name as the page knows it now: who is signed in, or a person with an account here. Agents are their names. */
 function useNameOf(): (actor: string) => string | null {
@@ -42,7 +45,9 @@ function kindOf(one: Present): string {
 export function CardHere({ card, lines }: { card: string; lines: HistoryLine[] | null }) {
   const talking = useTalking(card);
   const nameOf = useNameOf();
-  const here = presentOn(talkersIn(lines ?? []), talking?.following ?? [], typingOn(working.value, card), nameOf);
+  // Whoever is saying something on it is here from the moment it is sent, not once it is kept: nothing under moves then.
+  const sending = lines ? commentsOnWay.still(card, readOfComments(comments(lines))).map((one) => ({ topic: 'record.commented', actor: one.by, who: one.who })) : [];
+  const here = presentOn(talkersIn([...(lines ?? []), ...sending]), talking?.following ?? [], typingOn(working.value, card), nameOf);
   if (here.length === 0) return null;
   // Each pressed opens them, as a name pressed in the card's Comments does, and the way back returns here.
   return <FacesMenu people={here.map((one) => ({ actor: one.actor, name: one.name, kind: kindOf(one) }))} after={hereAfter} label="Members here" class="card-here" pick={(one) => readAbout(one.actor, one.name)} />;
