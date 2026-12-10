@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AWAKE, STIRRED, stirred } from './quietwriting.ts';
+import { AWAKE, STIRRED, overOpen, stirred } from './quietwriting.ts';
 import type { Quiet, Stir } from './quietwriting.ts';
 import { railHiddenOf } from './railshown.ts';
 
@@ -16,6 +16,15 @@ test('typing in a long-form writer quiets the frame, from where the pointer was'
 
 test('typing anywhere else, with the setting kept as stays, or with a dialog or a menu open, quiets nothing', () => {
   for (const one of [typed({ writer: false }), typed({ fades: false }), typed({ over: true })]) assert.deepEqual(stirred(AWAKE, one), AWAKE, JSON.stringify(one));
+});
+
+test('a menu or a dialog kept on the page while hidden keeps nothing in sight; one shown does', () => {
+  // Stands in for an element: `closest('[hidden]')` finds itself or an ancestor marked hidden.
+  const element = (hidden: boolean) => ({ closest: (selector: string) => (selector === '[hidden]' && hidden ? {} : null) });
+  assert.equal(overOpen([]), false, 'nothing found');
+  assert.equal(overOpen([element(true)]), false, 'the Paste as menu waiting, hidden, beside the writer');
+  assert.equal(overOpen([element(true), element(false)]), true, 'a hidden menu and a dialog shown');
+  assert.equal(overOpen([element(false)]), true, 'a menu shown');
 });
 
 test('more typing keeps it quiet, and from where it went quiet', () => {
