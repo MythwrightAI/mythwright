@@ -29,3 +29,8 @@
   .tagbox > .tagbox-emoji { width: 36px; height: 36px; }
   .tagbox > textarea { padding-right: 40px; }
 }
+
+/* One of the factory's own emoji (card 1253), drawn as its picture at the size of the words around it, wherever words
+   are drawn, in a reaction and in what is offered for a shortcode; an emoji that moves goes on moving. */
+img.own-emoji { display: inline-block; width: auto; height: 1.3em; max-width: 2.6em; vertical-align: -0.28em; object-fit: contain; }
+.reaction-emoji img.own-emoji { height: 18px; vertical-align: -3px; }

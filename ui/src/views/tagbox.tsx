@@ -36,6 +36,7 @@ import { treeOfLines } from '../wikipage.ts';
 import { agents, me, working } from '../store.ts';
 import { agentState, classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
+import { EmojiShown } from './ownemoji.tsx';
 import { chosenEmoji, colonTyping, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../reactions.ts';
 import { EmojiButton } from './reactions.tsx';
 import { TopicIcon } from './pageicon.tsx';
@@ -282,7 +283,9 @@ export function TagBox({
                 }}
                 onMouseEnter={() => setMarked(nth)}
               >
-                <span class="emoji-offered">{emoji}</span>
+                <span class="emoji-offered">
+                    <EmojiShown emoji={emoji} />
+                  </span>
                 <span class="asked-words">
                   <strong class="asked-name">:{shortcodeOf(emoji)}:</strong>
                 </span>

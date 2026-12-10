@@ -364,6 +364,37 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   `mw reactions --mine <emoji>` (`GET /api/reactions`) lists what somebody marked with an emoji and has not taken
   back, messages and comments together.
 
+### The factory's own emoji (card 1253, decision 0029)
+
+- Beside the built-in emoji the factory keeps its own, people's: a row each of `emoji` in the factory's own
+  database (`crates/emojis`), its name (2 to 32 lower-case letters, digits, `-` and `_`, never a built-in's
+  shortcode, which `emojis::shipped` reads from `ui/src/emoji.ts`, the one list), its picture in the row (a PNG, GIF,
+  WebP or SVG told by its bytes, 256 KB at most, `emojis::kind_of`), and who added it and when. Kept factory-wide, as
+  the themes offered to everybody are: one name means one picture in every channel, conversation, card and page.
+- Written by name, `:shipit:`, and kept as those characters; the client draws it as its picture wherever words are
+  drawn (`withOwnEmoji` in `views/ownemoji.tsx`, used by `Prose` in `ui.tsx` and `PathsIn` for a card's comments),
+  in a reaction (`EmojiShown`) and in what a shortcode typed offers (`shortcodeFound`, the factory's own first; one
+  typed whole with its colons stays as typed, not taken by a built-in found by that word). Whoever cannot see them
+  (no `emoji:read`, a published site's reader, `mw read`) and everybody after one was removed reads the name.
+- A reaction may be one of them, kept as `:shipit:` (`kernel::emoji::reacted`); put on only while the factory has
+  it, asked in the write that puts it on a message (`emojis::refused_in`) and before the write on a comment
+  (`Emojis::usable`). Taken back always.
+- Seeing them takes `emoji:read`, adding one `emoji:write`; removing one is for whoever added it, or `admin`, with
+  `emoji:write`. A member holds the area, an agent nothing of it until given it. Routes (`channelled/src/emojied.rs`):
+  `GET /api/emoji` (each with `may_remove`, and `may_add`, `most_bytes`), `GET /api/emoji/{name}` (the picture, inert
+  opened by itself: `nosniff` and a sandbox that loads nothing, and fetched by the page's own address with `by`,
+  `served::carried`), `POST /api/emoji?name=` (the picture the body), `DELETE /api/emoji/{name}`. `mw emoji list |
+  add <name> <file> | remove <name>`.
+- Removed into the Trash (`Kind::Emoji`): the row stays, marked with its Trash row in the same write
+  (`emoji.removed`), its name held while it is there; given back by whoever could have removed it
+  (`emoji.restored`); deleted for good with its row of the Trash (`emojis::forget_in`). Each event is heard by
+  `emoji:read`, and the client reads the list once and again as it is told (`ui/src/ownemoji.ts`).
+- Client: the picker's Custom section first, found by the same search, with Add emoji at its head for whoever may
+  (the small form `AddEmoji`: a picture chosen, pasted or dropped, its name made from the file's, how it will look,
+  Add), and Remove in the foot while the keys are at one the reader may remove (Moved to Trash, with Undo). The
+  arrows move among rows that need not be whole (`movedAmong`). Tests: the API suite's `ownemoji.rs`, the command
+  line's `ownemoji.rs`, `ui/src/ownemoji.test.ts`, `ui/scripts/ownemoji.mjs`.
+
 ## The Channel tab of the Tools panel
 
 - What is set on a channel is under the Tools panel's Channel tab (`MEMBERS`

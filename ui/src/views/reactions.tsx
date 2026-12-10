@@ -12,6 +12,7 @@ import { changeMessage, mine, reactToComment, reactToMessage, whoReacted } from 
 import { attempt, me } from '../store.ts';
 import { classes } from '../util.ts';
 import { EmojiPicker } from './emojipicker.tsx';
+import { EmojiShown } from './ownemoji.tsx';
 import { signs } from './signs.tsx';
 
 /** A button that opens the emoji picker by itself, `label` what it says; the emoji chosen is handed to `onChoose`. */
@@ -69,7 +70,9 @@ export function Reactions({ reactions, onToggle }: { reactions: readonly Reactio
             data-emoji={one.emoji}
             onClick={() => onToggle(one.emoji, !pressed)}
           >
-            <span class="reaction-emoji">{one.emoji}</span>
+            <span class="reaction-emoji">
+              <EmojiShown emoji={one.emoji} />
+            </span>
             <span class="reaction-count">{one.by.length}</span>
           </button>
         );

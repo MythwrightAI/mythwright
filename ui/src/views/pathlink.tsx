@@ -22,6 +22,7 @@ import { ask, knownFor } from '../pathsknown.ts';
 import { usePeople } from '../peopleknown.ts';
 import { openTab, projects } from '../store.ts';
 import { addressOf, asOpened } from '../tab.ts';
+import { withOwnEmoji } from './ownemoji.tsx';
 import { withMentions } from './mentioned.tsx';
 
 /** The project the words drawn under it are of; none where they are of no project. */
@@ -106,7 +107,8 @@ export function PathsIn({ text, named }: { text: string; named?: boolean }) {
   // Who a name is, read once for the page.
   usePeople();
   useAskedCommits(text);
-  return <>{withPaths(text, useContext(WordsOf), named ? (words) => withMentions(words) : undefined)}</>;
+  // One of the factory's own emoji written by its name is its picture where somebody's words are (card 1253).
+  return <>{withPaths(text, useContext(WordsOf), named ? (words) => withOwnEmoji(words, (rest) => withMentions(rest)) : undefined)}</>;
 }
 
 /**

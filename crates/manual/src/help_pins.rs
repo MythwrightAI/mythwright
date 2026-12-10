@@ -91,6 +91,30 @@ otherwise: `{cli} help activates`): so `{cli} reactions --by <agent> ⏳` is
 what it began and has not finished. What waits for an agent that is
 stopped and handed to another of its role carries that one's 👍 instead."
         ),
+        "emoji" => format!(
+            "{cli} emoji list
+{cli} emoji add <name> <file>
+{cli} emoji remove <name>
+
+The factory's own emoji, beside the built-in ones: each a name and a
+small picture (a PNG, a GIF that may move, a WebP or an SVG, 256 KB at
+most), kept for everybody. `list` says each with who added it; `add` adds
+one called <name> with the picture in <file>; `remove` removes one into
+the Trash, from which `{cli} trash restore` gives it back.
+
+A name is 2 to 32 lower-case letters, digits, `-` and `_`, and never a
+built-in emoji's (`thumbs_up`). Written between colons (`:shipit:`) in a
+message, a reply, a comment or a page, it is drawn as its picture at the
+size of the words around it; `{cli} react <message> :shipit:` reacts with
+it. Whoever may not see the factory's emoji, or reads it after one was
+removed, reads the name as it was written.
+
+Seeing them takes `emoji:read`, adding one `emoji:write`: a member holds
+both, and an agent neither until it is given them (`{cli} give`, or an
+agent's `--scope`); an agent writes one by its name either way. Removing
+one is for whoever added it, or whoever holds `admin`. The client offers
+them first in the emoji picker, under Custom, with Add emoji."
+        ),
         _ => return None,
     })
 }

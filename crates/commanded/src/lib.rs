@@ -26,6 +26,7 @@ pub mod compare;
 pub mod designed;
 pub mod devices;
 pub mod elevated;
+pub mod emojied;
 pub mod environs;
 pub mod extensions;
 pub mod external;

@@ -18,6 +18,7 @@ test = false
 doctest = false
 
 [dependencies]
+emojis = { workspace = true }
 projects = { workspace = true }
 blocks = { workspace = true }
 behaviour = { workspace = true }

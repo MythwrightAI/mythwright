@@ -137,6 +137,8 @@ pub struct Studio {
     pub records: Records,
     pub search: Search,
     pub workspaces: Workspaces,
+    /// The factory's own emoji, kept for everybody (`emojis`).
+    pub emojis: emojis::Emojis,
     journal: Journal,
     /// What keeps the histories of records ([`Collections::keep_history`]).
     keeper: Arc<tokio::task::AbortHandle>,
@@ -227,6 +229,7 @@ impl Studio {
             records,
             search,
             workspaces,
+            emojis: emojis::Emojis::open(journal.clone()).await?,
             journal,
             keeper,
             _records: held,

@@ -15,8 +15,8 @@ use manual::args;
 // ask through (`commanded::client`) and what they print with (`commanded::shown`), and are offered here under the
 // names they had.
 use commanded::{
-    behaved, channels, client, compare, designed, devices, elevated, environs, extensions, external, flagged,
-    follows, inbox, noticed, profiled, ran, reacted, signins, topics, workspaces,
+    behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions, external,
+    flagged, follows, inbox, noticed, profiled, ran, reacted, signins, topics, workspaces,
 };
 mod asked;
 mod attached;
@@ -268,6 +268,7 @@ async fn act(args: &Args) -> ExitCode {
         "react" => reacted::react(&client, args, true).await,
         "unreact" => reacted::react(&client, args, false).await,
         "reactions" => reacted::reactions(&client, args).await,
+        "emoji" => emojied::emoji(&client, args).await,
         "notices" | "notice" => noticed::notices(&client, args).await,
         "ask" => asked::ask(&client, args).await,
         "asked" => asked::asked(&client, args).await,

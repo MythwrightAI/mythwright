@@ -20,6 +20,7 @@ import { Cite, NotesList } from './views/cited.tsx';
 import { BoxesApart } from './views/boxes.tsx';
 import { CodeBlock } from './views/codeblock.tsx';
 import { withMentions } from './views/mentioned.tsx';
+import { withOwnEmoji } from './views/ownemoji.tsx';
 import { PageLink } from './views/pagelink.tsx';
 import { ProseTable } from './views/prosetable.tsx';
 import { HeldApart } from './views/heldapart.tsx';
@@ -303,8 +304,9 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
   // The projects that have a board: a card is one of theirs.
   const boards = projects.value.filter((project) => hasBoard(project.id)).map((project) => project.id);
   const cards = (text: string) => cardsIn(text, boards).map((part) => (typeof part === 'string' ? part : <CardLink {...part}>{part.card}</CardLink>));
-  // Somebody named with `@` is drawn as who it names, and the words around them as the rest are.
-  const named = (text: string) => withMentions(text, cards);
+  // Somebody named with `@` is drawn as who it names, and the words around them as the rest are; one of the factory's
+  // own emoji written by its name (`:shipit:`) is its picture, where the reader sees it (`ownemoji.ts`).
+  const named = (text: string) => withOwnEmoji(text, (words) => withMentions(words, cards));
   return {
     words: (text) => withPaths(text, own, named),
     code: (text) => {
