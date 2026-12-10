@@ -56,7 +56,7 @@ const WIDE = [
 ].join('\n');
 const PAIRS = ['Two columns:', '', '| Word | Meaning |', '|------|---------|', '| Marginalia | Notes written in the margins of a book |', '| Palimpsest | A page written over what was scraped off it |'].join('\n');
 /** The bar's things in the order a person sees them, between attaching and Send (as `toolsfold.ts` names them). */
-const BAR = ['bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'widen'];
+const BAR = ['emoji', 'bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'widen'];
 /** What the box's tools are called, as their buttons are: those always on the bar. */
 const KEPT = ['Attach a file', 'Bold', 'Link', 'Bulleted list', 'Send'];
 
@@ -219,6 +219,24 @@ try {
     const madeBy = (tool) => format(tool, { text: startOf(tool), from: 0, to: startOf(tool).length }).text;
     for (const tool of offered) {
       if (tool === 'widen') continue;
+      if (tool === 'emoji') {
+        // The emoji picker, under "…" where the bar has no room for its button: opened on the screen, and what is
+        // chosen in it put in where the caret was.
+        await chosen('word');
+        await area.evaluate((box) => box.setSelectionRange(box.value.length, box.value.length));
+        await more.tap();
+        await menu.locator('[data-tool="emoji"]').tap();
+        const picker = phone.getByRole('dialog', { name: 'Emoji' });
+        await picker.waitFor();
+        const pickerOn = await offScreen(phone, picker, 'the emoji picker opened from "…"');
+        expect(pickerOn.join('; ') || 'the emoji picker on the screen', pickerOn.length === 0);
+        const first = picker.getByRole('option').first();
+        const emoji = await first.getAttribute('data-emoji');
+        await first.tap();
+        await picker.waitFor({ state: 'detached' });
+        expect(`the emoji chosen from "…" at ${width} put in after the word, got ${JSON.stringify(await area.inputValue())}`, (await area.inputValue()) === `word${emoji}`);
+        continue;
+      }
       await chosen(startOf(tool));
       await more.tap();
       await menu.locator(`[data-tool="${tool}"]`).scrollIntoViewIfNeeded();

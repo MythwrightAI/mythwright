@@ -182,6 +182,19 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await inside("at a phone's width");
   await page.screenshot({ path: `${out}/discussed-5-ask.png` });
+  // What made room for Send is still to be had: the emoji picker's button on the bar, or under "…" (card 1168 put it on
+  // the bar, where it could not go, and Send was past the composer's end).
+  const composerBox = page.locator('.composer-box').first();
+  if ((await composerBox.getByRole('button', { name: 'Emoji', exact: true }).count()) === 0) {
+    // By the keys: the toast that says the discussion was set up lies over the bar's foot at this width a while yet.
+    await composerBox.getByRole('button', { name: 'More tools', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    const offered = page.getByRole('menu', { name: 'More tools' });
+    await offered.waitFor();
+    expect(`at a phone's width: Emoji under "…" when it is off the bar, got ${await offered.innerText()}`, (await offered.locator('[data-tool="emoji"]').count()) === 1);
+    await page.keyboard.press('Escape');
+    await offered.waitFor({ state: 'detached' });
+  }
   await page.setViewportSize({ width: 1280, height: 860 });
   await box.fill('');
 

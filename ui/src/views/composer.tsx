@@ -513,9 +513,10 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
         </button>
-        <EmojiButton label="Emoji" act="emoji" tip="Put an emoji in: or type : and its name" onChoose={putIn} />
+        {/* Under "…" where the bar has no room for it, as the tools after it are (`toolsfold.ts`). */}
+        {!folded.includes('emoji') && <EmojiButton label="Emoji" act="emoji" tip="Put an emoji in: or type : and its name" onChoose={putIn} />}
         <Formatting area={box} hide={folded} />
-        <ComposerMore dropped={folded} area={box} wide={wide} onWide={onWide} />
+        <ComposerMore dropped={folded} area={box} wide={wide} onWide={onWide} onEmoji={putIn} />
         {/* Sending is the last of them, after a rule: beside the other tools, not off by itself at the far edge. */}
         <span class="format-rule" />
         {onWide && !folded.includes('widen') && (
