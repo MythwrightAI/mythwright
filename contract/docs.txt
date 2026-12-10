@@ -346,8 +346,10 @@ page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
 page events/after.again.md
+page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
+page events/agent.requests.expired.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md
 page events/agent.signin.released.md
@@ -809,6 +811,7 @@ page help/record.md
 page help/register.md
 page help/releases.md
 page help/repack.md
+page help/requests.md
 page help/resource.md
 page help/rules.md
 page help/saved.md

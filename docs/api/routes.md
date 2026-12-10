@@ -461,6 +461,8 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
 | `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | An agent's last fifty turns. |
 | `POST /api/turns/{id}/stop` | `agents:read`, and `agents:write` or having asked it | Calls off one turn, its agent and its queue kept: one in hand is stopped where it is and ends saying who called it off, one waiting is ended where it waits (card 715). |
+| `GET /api/agents/requests/kept` | `agents:read` | How many days the factory keeps its Agent requests (`days`, and the `most` that may be said); the rows are the table `@/agent-requests` (card 1245). |
+| `PUT /api/agents/requests/kept` | `agents:write` | Says how many days the Agent requests are kept (`{ "days": N }`, 1 to 3,650), and sends those asked before then to the Trash at once. |
 | `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`, `template`. A new one told no `scopes` and no template holds its own `inbox` alone. |
 | `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
 | `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
@@ -593,6 +595,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/pages/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did; refused where its discussion is off. |
 | `POST /api/pages/{id}/follow` | `inbox`, `records`, a person or a key | Follows a page's discussion or stops: `follows`, `pages`, `often`; following is refused where its discussion is off. |
 | `GET /api/pages/{id}/linked` | `records:read` | The pages that link to a page. |
+| `GET /api/pages/{id}/agents` | `agents:read`, and reading the page | Each agent the factory starts that may be named on a page, with `asked: false` and `why` where naming it there would not ask it: what its comment box says of one as it is named (card 1244). |
 | `GET /api/workspaces/{id}/graph` | `records:read` or `board:read`; each thing as reading it takes | A workspace's pages, documents, cards and records (`nodes`: `id`, `kind`, `title`, `project`, `links_in`, `links_out`) and what links them (`edges`: `from`, `to`, `via`), narrowed by `project` and `kind`. |
 | `GET /api/pages/{id}/revisions` | `records:read` | What a page said before, oldest first. |
 | `POST /api/pages/{id}/move` | `records:write` | Moves a page among its own project's (or workspace's) pages: `under`, `before`. Under another owner's page it is refused. |

@@ -84,12 +84,17 @@ impl Agents {
         let parent = event.data.get("parent").and_then(Value::as_u64);
         replies.push((event.seq, parent, author.clone(), body.clone()));
         let tree: Vec<(u64, Option<u64>)> = replies.iter().map(|(seq, parent, ..)| (*seq, *parent)).collect();
+        let saying = self.named_on_page(event, &record, (&id, &body, &author)).await;
         let chain = kernel::topics::chain(&tree, event.seq);
         let Ok(slots) = self.slots().await else { return };
         let up = |slot: &&Slot| slot.active && !slot.leaving && !slot.external();
         let named = studio::channels::mentions(&body);
         let mut targets: Vec<&Slot> =
             slots.iter().filter(up).filter(|slot| named.contains(&slot.name)).collect();
+        // One a person names that is not up to be asked is said so, and why (card 1245).
+        if author.starts_with("user:") {
+            self.named_not_up(&slots, &saying).await;
+        }
         let said_by = |by: &str, slot: &Slot| by == slot.name || by == format!("agent:{}", slot.name);
         // A person's reply to what an agent said asks it as naming it would (card 1169).
         let replied = parent.and_then(|parent| replies.iter().find(|reply| reply.0 == parent));
@@ -112,6 +117,9 @@ impl Agents {
         // one another are held to so many turns an hour, which nothing
         // holds in a topic yet, and two that named each other would go on.
         if author.starts_with("agent:") {
+            for slot in targets.iter().filter(|slot| named.contains(&slot.name)) {
+                self.say_not_asked(&saying, slot, "what an agent says on a page asks no other agent").await;
+            }
             return;
         }
         // A page is handed to an agent as what it is asked about only where it opens the page's place and may read
@@ -122,11 +130,13 @@ impl Agents {
             for slot in targets {
                 match self.not_asked_on(slot, &author, &table, &row.data).await {
                     None => kept.push(slot),
-                    Some(why) if named.contains(&slot.name) => {
-                        let note = format!("{} was not asked: {}", slot.name, why.trim_end_matches('.'));
-                        let _ = self.say_once(&id, event.seq, &Principal::system(), &note, true).await;
+                    Some(why) => {
+                        if named.contains(&slot.name) {
+                            let note = format!("{} was not asked: {}", slot.name, why.trim_end_matches('.'));
+                            let _ = self.say_once(&id, event.seq, &Principal::system(), &note, true).await;
+                        }
+                        self.say_not_asked(&saying, slot, &why).await;
                     }
-                    Some(_) => {}
                 }
             }
             targets = kept;
@@ -182,7 +192,43 @@ impl Agents {
                 asked_by: None,
                 place: project.clone(),
             };
-            let _ = self.enqueue(request).await;
+            if let Err(refused) = self.enqueue_named(request, &saying).await {
+                self.say_not_asked(&saying, slot, &refused.message).await;
+            }
+        }
+    }
+
+    /// What is said of the agents a reply or comment on a page names (`crate::named`): a page of the factory's, or a
+    /// library's document, held to where it is.
+    async fn named_on_page(
+        &self,
+        event: &Event,
+        record: &studio::Record,
+        (id, body, author): (&str, &str, &str),
+    ) -> crate::named::Named {
+        let topic = record.project == kernel::place::FACTORY;
+        let (project, workspace) = match kernel::topics::Place::of(&record.data) {
+            _ if !topic => (Some(record.project.clone()), None),
+            Some(kernel::topics::Place::Project(project)) => (Some(project), None),
+            Some(kernel::topics::Place::Workspace(workspace)) => (None, Some(workspace)),
+            None => (None, None),
+        };
+        let table = event.data.get("collection").and_then(Value::as_str).unwrap_or_default();
+        crate::named::Named {
+            by: author.to_string(),
+            from: if topic { "page" } else { "document" },
+            place: if topic {
+                format!("page:{id}")
+            } else {
+                format!("record:{}/{table}/{id}", record.project)
+            },
+            at: format!("{id}#{}", event.seq),
+            words: body.to_string(),
+            said: event.seq,
+            said_in: Some(record.project.clone()),
+            project,
+            workspace,
+            takes: event.source.takes.clone(),
         }
     }
 

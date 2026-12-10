@@ -123,6 +123,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("crates/agents/src/heard.rs", 7, HEARD_BY_HANDLE),
     ("crates/agents/src/holding.rs", 2, NOT_AN_ACTOR),
+    (
+        "crates/agents/src/named.rs",
+        1,
+        "only a person's comment on a row of a table that asks nobody is said to have named an agent that was not \
+         asked (card 1245): a conductor's, as an agent's or a bot's, is said of nobody",
+    ),
     ("crates/agents/src/kept.rs", 1, NO_AGENT),
     ("crates/agents/src/lead.rs", 1, NO_AGENT),
     ("crates/agents/src/lib.rs", 2, NO_AGENT),
@@ -130,9 +136,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/agents/src/removed.rs", 1, NO_AGENT),
     (
         "crates/agents/src/topical.rs",
-        3,
+        4,
         "a person's words ask the agent that spoke last, or whose reply they answer, an agent's ask \
-         nobody; anybody else's ask only the agents they name",
+         nobody; anybody else's ask only the agents they name; only a person's naming one that is not up is said \
+         not to have asked it (card 1245), so a conductor's is said of nobody",
     ),
     ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
@@ -538,6 +545,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "a discussion is begun by a person and carried by agents; any other author begins and \
          carries none (the third line splits a form's `name: what for`)",
     ),
+    ("crates/requested/src/rows.rs", 3, NOT_AN_ACTOR),
 ];
 
 fn top() -> PathBuf {

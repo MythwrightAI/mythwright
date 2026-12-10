@@ -67,6 +67,7 @@ dependencies = [
  "kernel",
  "link",
  "places",
+ "requested",
  "runner",
  "runs",
  "rusqlite",
@@ -152,6 +153,7 @@ dependencies = [
  "projects",
  "ran",
  "received",
+ "requested",
  "requests",
  "reqwest",
  "resources",
@@ -3711,6 +3713,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
 
 [[package]]
+name = "requested"
+version = "0.4.0"
+dependencies = [
+ "behaviour",
+ "journal",
+ "kernel",
+ "rusqlite",
+ "serde_json",
+ "studio",
+ "tokio",
+]
+
+[[package]]
 name = "requests"
 version = "0.4.0"
 dependencies = [
@@ -3785,6 +3800,7 @@ dependencies = [
  "kernel",
  "people",
  "received",
+ "requested",
  "runner",
  "serde",
  "serde_json",
@@ -4173,6 +4189,7 @@ dependencies = [
  "kernel",
  "manual",
  "people",
+ "requested",
  "runner",
  "runs",
  "rusqlite",

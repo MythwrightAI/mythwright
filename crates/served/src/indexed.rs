@@ -29,8 +29,11 @@ struct Tables {
 
 /// Whether a table's rows are found as rows: a board's are found as cards,
 /// a library's as the documents they are, and mockups are pages.
+/// The factory's Agent requests are found where each was asked, and not again as a row of what the factory keeps of
+/// them (card 1245).
 fn held(table: &Collection) -> bool {
-    table.name != BOARD && !matches!(table.store, Store::Documents | Store::Mockups)
+    let asks = table.project == FACTORY && table.name == kernel::place::AGENT_REQUESTS;
+    table.name != BOARD && !asks && !matches!(table.store, Store::Documents | Store::Mockups)
 }
 
 fn is_topics(table: &Collection) -> bool {

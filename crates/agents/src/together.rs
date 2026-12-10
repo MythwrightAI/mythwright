@@ -36,16 +36,18 @@ pub(crate) use slotted::together::{Answer, Unbegun, say};
 
 impl Agents {
     /// Writes a turn down as queued, in the journal that keeps the turns
-    /// of its agent's project, and says so. Which turn it is of all
+    /// of its agent's project, and says so, with the name that asked it
+    /// where one did. Which turn it is of all
     /// there ever were (`crate::filed`).
     pub(crate) async fn queue(
         &self,
         id: &str,
         request: TurnRequest,
         slot: &Slot,
-        kept: Option<String>,
+        (kept, named): (Option<String>, Option<crate::named::Named>),
     ) -> Result<i64> {
         let (id, now, outlives) = (id.to_string(), self.inner.journal.now_ms(), slot.outlives);
+        let asked = slot.clone();
         let journal = self.turns_of(slot.project.as_deref());
         // A project's own journal holds no list of agents to read whose the turn is from: it is that project's, which
         // is why it is kept there. In the factory's own it is its slot's project as the rows say it in this write
@@ -90,7 +92,10 @@ impl Agents {
             )?;
             // The conversation it is part of, as its beginning says it: what waits for an agent on a card is known as
             // it is queued.
-            let mut data = json!({ "slot": request.slot, "turn": id });
+            let mut data = json!({ "slot": request.slot, "turn": id, "kind": request.kind });
+            if let Some(asking) = &request.asking {
+                data["asking"] = json!(asking);
+            }
             if !request.thread.is_empty() {
                 data["thread"] = json!(request.thread);
             }
@@ -100,6 +105,10 @@ impl Agents {
             }
             if let Some(message) = &request.reply_to {
                 data["reply_to"] = json!(message);
+            }
+            // The name that asked it, first: whatever keeps what came of a name finds it before the turn it gave.
+            if let Some(named) = &named {
+                named.asked(writing, &asked, &id)?;
             }
             say(writing, (&id, &request.slot, kept.as_deref()), "agent.turn.queued", data)?;
             Ok(nth)

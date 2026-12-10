@@ -17,6 +17,14 @@
 /// The factory's own place for tables: no project's id is this.
 pub const FACTORY: &str = "@";
 
+/// The factory's table of every ask of an agent (card 1245): each row held to whoever opens both where the agent was
+/// asked (its `project` or `workspace`, as a page's are) and the agent's own project (`agent_project`, nothing for an
+/// agent of none), as [`crate::Opens::row_opened`] reads it.
+pub const AGENT_REQUESTS: &str = "agent-requests";
+
+/// The cell of a row of [`AGENT_REQUESTS`] that says the project of the agent asked.
+pub const AGENT_PROJECT: &str = "agent_project";
+
 /// Whether `place` is the factory's own and no project's.
 pub fn is_factory(place: &str) -> bool {
     place == FACTORY

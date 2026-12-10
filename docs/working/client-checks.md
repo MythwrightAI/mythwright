@@ -1858,6 +1858,9 @@ part of itself; that one is not run alone.
   offered with its default chosen; changing the program offers the other's modes and keeps the nearest that does no more
   (`look` to `peek` and back, `tidy` to `peek`) (`modes-*.png`).
 - `modelpick.mjs`: an agent's model from a stand-in's list whose usual one names a model: the dialog's first line, as it opened, saved as that model's id; its setup showing it chosen again, and again after being put on another program and back, with nothing to save; one given no model showing Default; a list of nine showing five, See more and Another model, See more showing the rest in place with the line chosen staying chosen, and one chosen further down kept in sight beside the five.
+- `agentrequests.mjs`: the Members page's Agent requests (card 1245): its tabs People, Agents, Agent requests and
+  Bots, the tab at `/#/members/requests`, an agent named in a channel a row answered and a stopped one a row not asked
+  with why, no New, how long they are kept changed in place, nothing over anything else at 1280 and 390.
 - `agents.mjs`: the Members page's Agents tab: bands, permissions, history in the drawer, removal; runs
   `agentmenu.mjs`.
 - `teamrow.mjs`: a project's team (card 1050): listed as Team in the side panel and opened as a table; its rows at the

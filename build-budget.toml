@@ -383,7 +383,10 @@ test_run_s = 575
 # 15,000-line ceiling for the months ahead: `paged`, `commanded`, `paging`,
 # `slotted` and `stored`, each code moved out of a crate at its ceiling, using
 # only crates already here; nothing new is fetched.
-packages = 547
+# And to 548 on 2026-12-09 for card 1245: `requested`, the factory's Agent
+# requests, a crate of the workspace's own beside `studio` (`agents` was 110
+# lines under its ceiling); nothing new is fetched.
+packages = 548
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -564,17 +567,23 @@ remeasure_after_growth_percent = 10
 # before: `plain_decided` 30820, `command_decided` 36600, `behaved_decided`
 # 30890; the council card stayed under its own.
 [card]
-plain_events = 233
-plain_stored = 65
+# Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
+# round gives an agent is a row of the factory's table of every ask, made as it is
+# queued and changed as it is begun and ended (a row of `stored`, three writes and
+# their events a turn), kept from the turns' events by `requested`. A plain card came
+# to 239 events, 68 stored, 648 done and 218 writes; one with a command to 243 and 70;
+# the council's to 95 stored and 928 done; the reviewed card to 239, 68 and 219.
+plain_events = 243
+plain_stored = 70
 plain_instances = 9
 plain_runs = 27
-plain_done = 620
-plain_writes = 215
-plain_commits = 215
+plain_done = 665
+plain_writes = 222
+plain_commits = 222
 plain_frames = 1041
 plain_decided = 30820
-command_events = 240
-command_stored = 67
+command_events = 248
+command_stored = 72
 command_instances = 11
 command_runs = 29
 command_done = 669
@@ -583,10 +592,10 @@ command_commits = 225
 command_frames = 1036
 command_decided = 36600
 council_events = 350
-council_stored = 87
+council_stored = 98
 council_instances = 11
 council_runs = 34
-council_done = 892
+council_done = 950
 council_writes = 311
 council_commits = 311
 council_frames = 1394
@@ -607,13 +616,13 @@ council_decided = 47890
 # alone, and to 950 once in the gate on four processors.
 # Raised to 1020 on 2026-12-07 (card 1040), for the index `plain_frames`
 # was raised for: the reviewed card came to 997 to 1003 in four runs.
-behaved_events = 235
-behaved_stored = 65
+behaved_events = 243
+behaved_stored = 70
 behaved_instances = 9
 behaved_runs = 27
 behaved_done = 648
-behaved_writes = 215
-behaved_commits = 215
+behaved_writes = 223
+behaved_commits = 223
 behaved_frames = 1077
 behaved_decided = 30890
 

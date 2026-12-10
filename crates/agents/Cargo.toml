@@ -28,6 +28,7 @@ blocks = { workspace = true }
 environments = { workspace = true }
 hosting = { workspace = true }
 link = { workspace = true }
+requested = { workspace = true }
 studio = { workspace = true }
 deciding = { workspace = true }
 topics = { workspace = true }

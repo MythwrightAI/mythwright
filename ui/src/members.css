@@ -91,3 +91,8 @@
 .invite-where-choices select { max-width: 70%; }
 .members-project > label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
 .members-project > label > input { margin: 0; }
+/* The agent requests (card 1245): the factory's table of them, and how long they are kept under it. */
+.agent-requests-page { display: grid; gap: 12px; min-width: 0; }
+.agent-requests-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--dim); }
+.agent-requests-kept label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; }
+.agent-requests-kept input { width: 6em; }

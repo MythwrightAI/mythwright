@@ -63,6 +63,7 @@ mod posted;
 mod profiles;
 mod recordfiles;
 mod releases;
+mod requested;
 pub(crate) mod resourced;
 mod reviewed;
 mod routed;
@@ -119,6 +120,7 @@ pub fn router(app: App) -> Router {
         .merge(collab::routes())
         .merge(agented::routes())
         .merge(calledoff::routes())
+        .merge(requested::routes())
         .merge(batched::routes())
         .merge(byhand::routes())
         .merge(routed::routes())

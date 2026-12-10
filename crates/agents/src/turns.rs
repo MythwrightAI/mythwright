@@ -101,6 +101,15 @@ impl Agents {
     /// The same, for whoever holds `choosing` already: having chosen who
     /// the work goes to, and not let go since.
     pub(crate) async fn enqueue_chosen(&self, request: TurnRequest) -> Result<String> {
+        self.enqueue_saying(request, None).await
+    }
+
+    /// The same, saying in the write that queues it that a name said asked it, where one did (`crate::named`).
+    pub(crate) async fn enqueue_saying(
+        &self,
+        request: TurnRequest,
+        named: Option<crate::named::Named>,
+    ) -> Result<String> {
         let slot = self.slot(&request.slot).await?;
         // No turn is ever queued for one this factory does not start: a turn is a program started.
         if slot.external() {
@@ -153,7 +162,7 @@ impl Agents {
         }
         let (id, thread) = (self.inner.journal.new_id("turn"), request.thread.clone());
         let slot = self.placed(slot, request.place.as_deref());
-        let nth = self.queue(&id, request, &slot, kept).await?;
+        let nth = self.queue(&id, request, &slot, (kept, named)).await?;
         self.was_given(&slot.name, nth);
         self.kept_promise(&thread, &slot.name);
         self.wake(&slot.name);
@@ -777,6 +786,8 @@ impl Agents {
                     _ => {
                         agents.topical(&event).await;
                         agents.carded(&event).await;
+                        // And on a row of any other table, which asks nobody: that is said of each agent named.
+                        agents.named_on_a_row(&event).await;
                     }
                 }
                 let _ = journal.kv_set("agents", "cursor", &follow.places().kept()).await;

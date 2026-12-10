@@ -92,6 +92,7 @@ pub const DECLARED_IN_RUST: &[&str] = &[
     typed::BOARD,
     behaviours::board::KINDS,
     behaviours::board::RELEASES,
+    requested::TABLE,
 ];
 
 /// Every name a type may not take: the shipped things' words, the outline's keys, each table a shipped behaviour

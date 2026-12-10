@@ -6,6 +6,30 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "requests" | "agent-requests" => format!(
+            "{cli} record list @ agent-requests
+{cli} api GET /api/agents/requests/kept
+{cli} api PUT /api/agents/requests/kept --body '{{\"days\": 30}}'
+
+Every factory keeps its Agent requests, a table of its own beside the agents
+(Members, Agent requests): a row each time an agent was asked, wherever
+from (a channel's message, a reply, a card, a page or a document, a
+council's seat, a blueprint's step), and each time a name of one was said
+and asked nobody, with why (it is stopped, may not read where it was named,
+and so on). Each says the agent, who asked, where from and where (to open),
+the first line of what was asked, when it was asked, picked up and ended,
+how it stands (not asked, waiting, working, answered, failed, called off or
+handed to another agent), how long it waited and worked, and where it was
+answered. The factory writes them as it hears what happened, and nobody
+else; they are read, filtered, gathered and kept in views as any table is,
+by whoever may read the agents, each only by whoever may read both where it
+was asked and its agent. What was said in a channel kept to its members, or
+on a table kept private, is not among them.
+
+Rows are kept 90 days unless the factory says otherwise (1 to 3,650, by
+whoever may change the agents); older ones go to the Trash as new ones are
+written."
+        ),
         "ask" | "asked" | "approve" | "decline" => format!(
             "{cli} ask <record> <field=value>... [--to WHO] [--why WORDS] [--channel C [--thread M]]
 {cli} asked [<ask>]

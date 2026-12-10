@@ -1170,6 +1170,50 @@ external agent is in a kept channel as a person is.
   that embed somebody's words hand them separately. Checked by
   `ui/scripts/agents.mjs`.
 
+## Agent requests (card 1245)
+
+- **Every ask of an agent is a row** of the factory's own table `@/agent-requests` (`kernel::place::AGENT_REQUESTS`,
+  the crate `requested`), declared as every node starts (`Requested::open`, again where an earlier program declared
+  it, `DECLARED`), so a new factory has it and one from before is given it as it starts: a channel's message, a reply
+  that named nobody and asked the agent it answers, a card's comment, a page's or a document's reply or comment, a
+  council's seat and a blueprint's step. Its rows are the factory's (`by_hand: false`, written as the system), read
+  by whoever holds `agents:read` (`reads`), and each held to whoever opens both where it was asked (its `project` or
+  `workspace`) and the agent's own project (`agent_project`; an agent of none is everybody's): `Opens::row_opened`
+  and `Collection::placed`, as a page is held to its place (decision 0012, D5).
+- **A name said is an event** (`agent.named`, `agents::named`): asked, with its turn, said in the write that queues
+  the turn (`Agents::enqueue_named`, `queue`'s `named`), before `agent.turn.queued`; not asked, with why
+  (`say_not_asked`): stopped, leaving or from outside (`not_up`), may not read the place (`not_asked_on`, the card's
+  `not_asked`), past what a card's Members allow, not in a channel kept to its members, held back as agents that
+  answer one another are, refused by the queue, an agent's words on a page, or said on a row of a table that asks
+  nobody (`named_on_a_row`). Heard by whoever may read the agents and open the place; one of a kept channel or a
+  private table takes what hearing it there takes.
+- **Kept from events as they come** (`Requested::follow`, its cursor `agent-requests`/`cursor` in the factory's kv):
+  `agent.named`, `agent.turn.queued` (which says its `kind` and `asking` since), `.started`, `.finished`,
+  `.called_off`, `.handed` and `.again`. What each comes to is `requested::rows::of`, of the row its key finds (a
+  turn's id; `named:<agent>:<where>` for a name that asked nobody), a window read held to the key; its rows are laid
+  down with where the following got to in one write (`Records::lay` and its `also`), so a daemon stopped anywhere
+  writes each once (the API suite's `agentrequests.rs` stops it anywhere in the asking). Status goes `waiting` →
+  `working` → `answered`, `failed` or `called-off`; `not-asked`; `handed` ends a row and begins the next agent's. A
+  turn no name asked is from `blueprint`, or `council` where its asking says a seat; where it was is read from its
+  conversation (`rows::given_in`). `where` and `answer` are the client's `/resource/<address>`.
+- **Words are read, not carried**: `agent.named` says what said the name (`said`, the event's number, and `said_in`,
+  the project whose journal keeps it), and the keeper reads the first line from there as it makes the row
+  (`Requested::words_of`); so a comment redacted or deleted takes its words out of the rows it made
+  (`served::removed` asks `forget_words` by `said_at`, `<record>#<number>`) and a channel taken away out of its rows
+  (`Agents::forget_channel`, by `where`), each said as `(removed with what said it)`. The field is `quiet`, so no
+  change of it carries what it said, and the rows are not in the search index (`served::indexed`'s `held`): each ask
+  is found where it was asked.
+- **Left out**: what was said in a channel kept to its members, or on a table kept private (an event with `takes`):
+  who may read it is the members or the holders of a scope, which no table's rows are held to.
+- **How long rows are kept** is the factory's setting, 90 days unless said (`GET`/`PUT /api/agents/requests/kept`,
+  `agents:read` and `agents:write`; 1 to 3,650): as a row is added, at most once an hour, rows last written before
+  then go to the Trash a window of a thousand at a time (`Collections::expire`), said `agent.requests.expired`. No
+  timer: a factory nobody asks anything keeps its old rows until the next ask.
+- **In the client** it is the Members page's third tab, Agent requests (`views/agentrequests.tsx`, `/#/members/requests`),
+  the factory's table drawn by `RecordsView` (filter, sort, group, saved views; read only, `byhand.ts`), its views All and
+  By agent, and how long rows are kept under it, changed in place by whoever may change the agents.
+  `agentrequests.mjs` checks it.
+
 ## The built-in assistant
 
 - An agent on the built-in assistant is told the one command that gives it a
