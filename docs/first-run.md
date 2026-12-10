@@ -174,6 +174,12 @@ drawn in the channel as a page, which is how an agent shows a chart or a
 diagram ([views.md](views.md)). Ctrl, Shift and `/` list the keyboard
 shortcuts.
 
+What you send is drawn where it lands at once, faint and saying
+*Sending…*, until the factory has kept it; Send waits meanwhile. One the
+factory refuses is taken back out, its words back in the box with what
+the factory said under it. A reply in a thread, and what you say on a card
+or a row, are drawn the same way.
+
 ## 7. A card, taken by an agent
 
 Add a card to the project's **Board** and drag it to *ready*. The fleet

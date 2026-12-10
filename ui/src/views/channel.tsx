@@ -41,6 +41,8 @@ import { TurnsUnder } from './turnsunder.tsx';
 import { MessageActs, PinnedHead, PinnedMark } from './marked.tsx';
 import { Composer } from './composer.tsx';
 import { MessageReactions } from './reactions.tsx';
+import { isSendingMessage, readOfMessages, withMessagesComing } from '../messagesending.ts';
+import { messagesOnWay } from '../onway.ts';
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
 const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
 effect(() => keepContext('threads', JSON.stringify(openThread.value)));
@@ -67,7 +69,12 @@ effect(() => keepContext('writing', writingWide.value ?? ''));
 
 export function ChannelView({ id }: { id: string }) {
   const channel = channels.value.find((entry) => entry.id === id);
-  const list = messages.value[id];
+  const read = messages.value[id];
+  // What was sent here and is on its way, drawn after what was read until a reading holds it (`onway.ts`).
+  const list = read && withMessagesComing(read, messagesOnWay.still(id, readOfMessages(read)), null);
+  useEffect(() => {
+    if (read) messagesOnWay.seen(id, readOfMessages(read));
+  }, [id, read]);
   const [adding, setAdding] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   // Whether it was at its newest message when it was last drawn: kept by its tab, so that it is shown again where it was left.
@@ -158,7 +165,7 @@ export function ChannelView({ id }: { id: string }) {
   // And how it is given words to begin with, as they are.
   const say = useRef<((words: string) => void) | null>(null);
   const under = openThread.value[id];
-  const root = under ? list?.find((message) => message.id === under) : undefined;
+  const root = under ? read?.find((message) => message.id === under) : undefined;
   const open = (message: string | null) => {
     const { [id]: _was, ...rest } = openThread.value;
     openThread.value = message ? { ...rest, [id]: message } : rest;
@@ -307,7 +314,7 @@ export function ChannelView({ id }: { id: string }) {
       <Context
         channel={channel}
         coming={slid.coming}
-        messages={list ?? []}
+        messages={read ?? []}
         thread={root ? <Thread channel={id} root={root} members={members} /> : null}
         writing={wide && !channel.archived ? <Composer key={id} channel={id} members={members} ask={ask} say={say} hint={hint} wide onWide={writeWide} /> : null}
         onCloseWriting={() => {
@@ -337,7 +344,12 @@ export function ChannelView({ id }: { id: string }) {
  */
 function Thread(props: { channel: string; root: Message; members: Member[] }) {
   const { channel, root } = props;
-  const said = threads.value[root.id];
+  const read = threads.value[root.id];
+  // What was sent under it and is on its way, after what was read until a reading holds it (`onway.ts`).
+  const said = read && withMessagesComing(read, messagesOnWay.still(channel, readOfMessages(read)), root.id);
+  useEffect(() => {
+    if (read) messagesOnWay.seen(channel, readOfMessages(read));
+  }, [channel, read]);
   const archivedHere = channels.value.find((one) => one.id === channel && one.archived);
   const scroller = useRef<HTMLDivElement>(null);
   // Whether the reader is at what was said last, where the thread is kept as what is in sight comes to be laid out.
@@ -361,7 +373,7 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
         }}
       >
         <MessageRow message={root} flash={false} />
-        <div class="thread-count faint">{said ? (said.length === 1 ? '1 reply' : `${said.length} replies`) : 'Reading the thread'}</div>
+        <div class="thread-count faint">{read ? (read.length === 1 ? '1 reply' : `${read.length} replies`) : 'Reading the thread'}</div>
         {said?.map((message, index) => (
           <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} stop={index === said.length - 1} />
         ))}
@@ -426,11 +438,15 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   const about = aboutShown(message, channelProject, (id) => projects.value.find((one) => one.id === id)?.name);
   // What can be done with the message, shown while it is pointed at or has the keyboard (`marked.tsx`). One that has
   // replies already has the way into its thread: their count.
-  const actions = <MessageActs message={message} continued={!!continued} onThread={onThread} used={() => (picked.value = null)} />;
+  // One on its way (`onway.ts`) is drawn faint, saying Sending… where its time will be, with nothing to do with it yet.
+  const sending = isSendingMessage(message);
+  const actions = sending ? null : <MessageActs message={message} continued={!!continued} onThread={onThread} used={() => (picked.value = null)} />;
   return (
     <div
-      class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', picked.value === message.id && 'picked')}
-      data-id={message.id}
+      class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', picked.value === message.id && 'picked', sending && 'sending')}
+      data-id={sending ? undefined : message.id}
+      data-sending={sending ? message.id.slice(message.id.indexOf(':') + 1) : undefined}
+      aria-busy={sending || undefined}
       // The keyboard goes from message to message by the keys of a message (`messagekeys.ts`); Tab comes to the newest.
       tabIndex={props.stop ? 0 : -1}
       // Out of sight it is not laid out, and stands as tall as it was last laid out (`inview.ts`).
@@ -476,12 +492,12 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
                 {about}
               </span>
             )}
-            <span class="when">{when(message.created)}</span>
+            {sending ? <span class="when sending-said">Sending…</span> : <span class="when">{when(message.created)}</span>}
             {/* After who said it and when, on their line: further along under a long name than a short one. */}
             {actions}
           </div>
         )}
-        <PinnedMark message={message} />
+        {!sending && <PinnedMark message={message} />}
         <MarkTag mark={message.mark} />
         {message.body && (
           <div class="body">
@@ -495,8 +511,8 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
         )}
         {((message.attachments?.length ?? 0) > 0 || (message.removed?.length ?? 0) > 0) && <Attached attachments={message.attachments ?? []} channel={message.channel} removed={message.removed} />}
         {(message.offers?.length ?? 0) > 0 && <Offers message={message} />}
-        <MessageReactions message={message} />
-        <Receipts message={message.id} />
+        {!sending && <MessageReactions message={message} />}
+        {!sending && <Receipts message={message.id} />}
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
         {more && (
           <button class="ghost link said-more" aria-expanded={opened} onClick={() => setOpened(!opened)}>
@@ -528,6 +544,8 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
       </div>
       {/* One that carries on from the last has no such line: there it is on the message's upper edge, where its words start. */}
       {continued && actions}
+      {/* And one on its way says so there, over the end of its first line, taking no room. */}
+      {continued && sending && <span class="when sending-said sending-over">Sending…</span>}
     </div>
   );
 }

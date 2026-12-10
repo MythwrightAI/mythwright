@@ -22,7 +22,13 @@ import { commentedOn, Latest, markCalled, WRITTEN } from '../commented.ts';
 import { coalesce } from '../events.ts';
 import { comments, happened } from '../journey.ts';
 import type { Comment } from '../journey.ts';
-import { attempt, draftOf, keepDraft } from '../store.ts';
+import { draftOf, keepDraft } from '../store.ts';
+import { asComments, isSending, readOfComments } from '../commentsending.ts';
+import { commentsOnWay } from '../onway.ts';
+import { wordsBack } from '../sending.ts';
+import { Refused, useSender } from './sendingbox.tsx';
+import type { Sender } from './sendingbox.tsx';
+import type { Carried } from '../commentsending.ts';
 import { OfRecord } from './pathlink.tsx';
 import { Prose, useEvents } from '../ui.tsx';
 import { isDocumentId, isTopicId } from '../topicpage.ts';
@@ -90,7 +96,7 @@ export function CommentMark({ count, title, onOpen }: { count: number; title: st
 /** Where what is being written of a comment is kept, by its record and the words it is on. */
 export const saidAs = (record: string, on?: Anchor): string => (on ? `say:${record}@${keyOf(on)}` : `say:${record}`);
 
-function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { saying: string; write: (text: string) => void; say: () => Promise<void> } {
+function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { saying: string; write: (text: string) => void; say: () => Promise<void>; sender: Sender<number, Carried> } {
   const unsaid = saidAs(record, on);
   const [saying, setSaying] = useState(draftOf(unsaid)?.text ?? '');
   // Another record shown where this one was has its own; and asked for, what was being written may have been begun
@@ -100,14 +106,20 @@ function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { s
     setSaying(text);
     keepDraft(unsaid, text.trim() ? { text, base: '' } : null);
   };
+  // Drawn where it lands at once, faint, and the box emptied; refused, its words back in it (`onway.ts`).
+  const sender = useSender(commentsOnWay);
   const say = async () => {
     const words = saying.trim();
-    if (!words) return;
-    if (await attempt(() => api.say(record, words, false, on, parent))) {
-      write('');
-    }
+    if (!words || sender.busy) return;
+    write('');
+    const back = (body: string) => {
+      const text = wordsBack(body, draftOf(unsaid)?.text ?? '');
+      keepDraft(unsaid, { text, base: '' });
+      setSaying(text);
+    };
+    await sender.send({ place: record, parent: parent ?? null, body: words, ...(on ? { with: { on } } : {}) }, () => api.say(record, words, false, on, parent).then(() => null), back);
   };
-  return { saying, write, say };
+  return { saying, write, say, sender };
 }
 
 /**
@@ -120,7 +132,7 @@ function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { s
  * offers its pages.
  */
 export function AddComment({ record, asked, on, parent }: { record: string; asked?: number; on?: Anchor; parent?: number }) {
-  const { saying, write, say } = useSaying(record, asked, on, parent);
+  const { saying, write, say, sender } = useSaying(record, asked, on, parent);
   const box = useRef<HTMLTextAreaElement>(null);
   // A library's document is a page as a topic is: an agent named on its words is asked there (card 1244).
   const topic = isTopicId(record) || isDocumentId(record);
@@ -156,9 +168,10 @@ export function AddComment({ record, asked, on, parent }: { record: string; aske
           void say();
         }}
       />
-      <button type="button" disabled={!saying.trim()} onClick={() => void say()}>
-        Comment
+      <button type="button" disabled={!saying.trim() || sender.busy} aria-busy={sender.busy || undefined} onClick={() => void say()}>
+        {sender.busy ? 'Commenting…' : 'Comment'}
       </button>
+      <Refused failed={sender.failed} class="comment-add-refused" />
     </div>
   );
 }
@@ -167,28 +180,42 @@ export function AddComment({ record, asked, on, parent }: { record: string; aske
  * Comments as they are read: who, when, whether it was marked public, and the words. One on a few words of a
  * document says what they were where it is shown away from them (`onWords`: whether they are still in the text).
  */
-export function CommentList({ list, onWords, record }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean; record?: string }) {
+/** `coming`: those on their way, drawn after the rest, faint (`comingOf`). */
+export function CommentList({ list, onWords, record, coming = [] }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean; record?: string; coming?: Comment[] }) {
   return (
     <ol class="comment-list">
       {list.map((one) => (
         <CommentLine key={one.line.seq} comment={one} onWords={onWords} record={record} />
       ))}
+      {coming.map((one) => (
+        <CommentLine key={one.line.seq} comment={one} onWords={onWords} />
+      ))}
     </ol>
   );
+}
+
+/**
+ * Those said on `record` that are on their way, as comments drawn after the comments read (`said`, all of the
+ * record's): of them, those `of` takes (on a few words, say), until the record's history read again holds them.
+ */
+export function comingOf(record: string, said: Comment[], of: (one: Comment) => boolean = () => true): Comment[] {
+  return asComments(commentsOnWay.still(record, readOfComments(said))).filter(of);
 }
 
 /** One comment of a list: what it is on, who said it and when, and its words, which `words` may draw otherwise (folded). */
 export function CommentLine({ comment, onWords, record, words }: { comment: Comment; onWords?: (anchor: Anchor) => boolean; record?: string; words?: (drawn: ComponentChildren) => ComponentChildren }) {
   const { line, said } = comment;
   const of = changedOf(comment);
+  // One on its way: faint, Sending… where its time will be, and nothing to press.
+  const sending = isSending(comment);
   // Drawn as a channel's message is: links (to pages too), code, emphasis, and names as mentions.
   const drawn = <Prose text={said.words} {...(record ? { attached: record } : {})} />;
   return (
-    <li class="comment" data-seq={line.seq}>
+    <li class={classes('comment', sending && 'sending')} data-seq={sending ? undefined : line.seq} data-sending={sending ? -line.seq : undefined} aria-busy={sending || undefined}>
       {said.on && onWords && <span class={classes('comment-on', !onWords(said.on) && 'gone')}>{saidOn(said.on, onWords(said.on))}</span>}
       <span class="comment-by faint">
         <strong class="comment-who">{said.who}</strong>
-        {said.asks ? ' asked' : ''} · <time dateTime={new Date(line.ts).toISOString()}>{when(line.ts)}</time>
+        {said.asks ? ' asked' : ''} · {sending ? <span class="comment-sending">Sending…</span> : <time dateTime={new Date(line.ts).toISOString()}>{when(line.ts)}</time>}
         {said.public && (
           <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
             public
@@ -213,6 +240,7 @@ export function CommentLine({ comment, onWords, record, words }: { comment: Comm
 export function Commented({ record, path, empty }: { record: string; path: string; empty: string }) {
   const lines = useJourney(record);
   const said = comments(lines ?? []);
+  const coming = lines ? comingOf(record, said) : [];
   const rest: HistoryLine[] | null = lines && happened(lines);
   return (
     <div class="stack">
@@ -220,10 +248,10 @@ export function Commented({ record, path, empty }: { record: string; path: strin
       <section class="comments in-drawer" aria-label="Comments">
         <h3>Comments</h3>
         {lines === null && <p class="faint">Reading</p>}
-        {lines !== null && said.length === 0 && <p class="faint">Nobody has commented on it yet.</p>}
-        {said.length > 0 && (
+        {lines !== null && said.length === 0 && coming.length === 0 && <p class="faint">Nobody has commented on it yet.</p>}
+        {(said.length > 0 || coming.length > 0) && (
           <OfRecord record={record}>
-            <CommentList list={said} record={record} />
+            <CommentList list={said} record={record} coming={coming} />
           </OfRecord>
         )}
         <AddComment record={record} />

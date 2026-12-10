@@ -68,6 +68,7 @@ import './machinefile.css';
 import './stamps.css';
 import './ticks.css';
 import './comments.css';
+import './sending.css';
 import './handle.css';
 import './mockups.css';
 import './livepage.css';
