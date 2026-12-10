@@ -200,6 +200,10 @@ export interface Message {
   mark?: string | null;
   /** The project it is about, where whoever said it works for one: a fleet's bot or agents, in a channel several share (`fleetchannel.ts`). */
   about?: string | null;
+  /** Said by an agent for a person under a grant they gave (decision 0029): that person as an actor and by name. */
+  for?: string;
+  for_name?: string;
+  grant?: string;
   created: number;
 }
 /** An emoji put on a message or a comment, with who put it there, in the order they did (`talk::reacted`). */

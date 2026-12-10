@@ -420,7 +420,13 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   // Consecutive messages from one author within five minutes read as one,
   // unless a different model wrote the second, as each is said.
   const continued =
-    follows && follows.author === message.author && message.created - follows.created < 300_000 && said(follows) === model && sameAbout(follows, message);
+    follows &&
+    follows.author === message.author &&
+    // Said for somebody under a grant is never one with what was said for nobody, or for another.
+    follows.for === message.for &&
+    message.created - follows.created < 300_000 &&
+    said(follows) === model &&
+    sameAbout(follows, message);
   // Of which project, where the channel is not that project's own (`fleetchannel.ts`).
   const channelProject = channels.value.find((one) => one.id === message.channel)?.project ?? null;
   const about = aboutShown(message, channelProject, (id) => projects.value.find((one) => one.id === id)?.name);
@@ -456,7 +462,15 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
         {!continued && (
           <div>
             {/* Words, and nothing to point at or press: who somebody is, is the card over their picture beside this. */}
-            <span class={classes('who', kind)}>{message.author_name}</span>
+            {message.for_name ? (
+              // Said for a person under a grant they gave: that person first, through the agent that said it.
+              <span class="said-for" title={`Said by ${message.author_name} for ${message.for_name}, under a grant they gave`}>
+                <span class="who user">{message.for_name}</span>
+                <span class="when through"> · through {message.author_name}</span>
+              </span>
+            ) : (
+              <span class={classes('who', kind)}>{message.author_name}</span>
+            )}
             {kind === 'agent' && (
               <span class="when">
                 agent

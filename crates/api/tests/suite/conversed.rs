@@ -489,11 +489,11 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
     // a conversation, nor one that says it is archived, no documents kept
     // to hand, no mark on a message nor discussions, no word of whether
     // a member listens or manages, no project a message is about, and the
-    // channels' steps fifteen fewer (two of them rewrite what a message from
+    // channels' steps sixteen fewer (two of them rewrite what a message from
     // before said, and one a tab pinned as a page run live was before
     // card 734, which find nothing to do again), no tab a channel pins,
     // nothing of what a channel's agents are held to, nothing saved,
-    // nothing a message offers, and no reaction on one.
+    // nothing a message offers, no reaction on one, and nobody a message was said for.
     let file = rig.dir.join("data/journal.db");
     let database = rusqlite::Connection::open(&file).unwrap();
     let steps: i64 = database
@@ -501,7 +501,8 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
         .unwrap();
     database
         .execute_batch(&format!(
-            "DROP TABLE message_reactions;
+            "ALTER TABLE messages DROP COLUMN vouched;
+             DROP TABLE message_reactions;
              ALTER TABLE messages DROP COLUMN offers;
              DROP TABLE saved_messages;
              DROP TABLE channel_pins;
@@ -517,7 +518,7 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 15
+            steps - 16
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

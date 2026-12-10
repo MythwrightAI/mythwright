@@ -27,6 +27,7 @@ mod renamed;
 mod taking;
 pub mod trashed;
 mod unattached;
+mod vouched;
 pub mod waiting;
 
 use agents::Agents;

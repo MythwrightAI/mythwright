@@ -188,9 +188,12 @@ impl Journal {
     fn tells<A: AsRef<str>>(&self, event: &Event, held: &[String], actor: impl FnOnce() -> A) -> bool {
         let Some(takes) = event.source.takes.as_deref() else { return true };
         match kept_to(takes) {
-            // One actor's alone: theirs to hear and nobody else's, which
-            // asks nothing of whoever keeps who is of what.
-            Some(of) if of.starts_with(OWN) => of[OWN.len()..] == *actor().as_ref(),
+            // One actor's alone, or a few actors' and whoever holds a scope it
+            // names: theirs to hear and nobody else's, which asks nothing of
+            // whoever keeps who is of what.
+            Some(of) if of.starts_with(OWN) => {
+                kernel::principal::owns(&of[OWN.len()..], actor().as_ref(), held)
+            }
             Some(of) => {
                 self.inner.told.members.get().is_some_and(|(members, _)| members(of, actor().as_ref(), held))
             }

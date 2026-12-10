@@ -13,9 +13,11 @@ lets the run go on (*A run that waits for a go-ahead*, below).
 
 Two rules hold throughout:
 
-- **An agent never acts on behalf of a person.** An approved change is
+- **An agent never acts as a person.** An approved change is
   made as the agent who asked, and credited to it. The approver lends
-  their authority to that one write and to nothing else.
+  their authority to that one write and to nothing else. (An agent may
+  say something *for* a person under a grant they give, which is the
+  agent's act shown as for them: *Approvals and grants*, below.)
 - **Asking never widens what the asker holds.** Its credential, its slot
   and its scopes stay as they were before, during and after an approval.
 
@@ -354,11 +356,19 @@ A table whose blueprint says nothing of them keeps no line of them.
 
 ## How it works
 
-**There is no standing grant.** Approving gives, checks and spends the
-grant in one call, inside the daemon. Nothing is handed to the agent: no
-token, no scope, nothing in its session or its slot. There is nothing it
-could carry to another change, and nothing that could be spent twice or
-never.
+**An approval is no standing grant.** Approving gives, checks and spends
+the approver's leave in one call, inside the daemon. Nothing is handed to
+the agent: no token, no scope, nothing in its session or its slot. There
+is nothing it could carry to another change, and nothing that could be
+spent twice or never.
+
+**Approvals and grants.** A *grant* is another thing, and the one leave
+that stands (decision 0029, `mw help grant`): a person gives an agent
+leave to post words in one channel, addressed to one member there, for
+them, for as long as they say. The message is the agent's, shown as
+"Ada · through claude-code"; the giver's authority is asked at each use,
+and the grant reaches nothing else. It changes no record and decides no
+ask: an ask is still decided by a person who could make the change.
 
 **The change is fixed before anybody is asked.** The ask keeps the
 record's id, each cell's value before and after, and when the record was

@@ -204,7 +204,7 @@ impl Channels {
                      FROM messages WHERE id IN (SELECT message FROM saved_messages WHERE owner = ?1)
                      ORDER BY saved DESC, rowid DESC"
                 ))?;
-                let rows = statement.query_map([&asked], |row| Ok((read_message(row)?, row.get(14)?)))?;
+                let rows = statement.query_map([&asked], |row| Ok((read_message(row)?, row.get(15)?)))?;
                 rows.collect()
             })
             .await?;

@@ -45,6 +45,7 @@ mod fleet;
 mod fleetheld;
 mod forms;
 pub mod git;
+mod granted;
 mod grouped;
 mod holding;
 mod keymap;
@@ -154,6 +155,7 @@ pub fn router(app: App) -> Router {
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(keymap::routes())
+        .merge(granted::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())
@@ -218,6 +220,8 @@ pub fn router(app: App) -> Router {
         // What changes anything waits while the daemon takes up what it
         // was doing; the rest is answered at once (`resuming`).
         .layer(middleware::from_fn_with_state(app.clone(), holds))
+        // A request under a grant is let on with its voucher, or refused, before any route (decision 0029, `granted`).
+        .layer(middleware::from_fn_with_state(app.clone(), crate::granted::layer))
         // Who did what while elevated is written down after it is
         // answered, and one request may be elevated by itself (`elevated`).
         .layer(middleware::from_fn_with_state(app.clone(), elevated::layer))

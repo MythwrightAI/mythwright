@@ -45,6 +45,7 @@ mod fleets;
 mod folders;
 mod followed;
 mod formed;
+mod granted;
 mod guarded;
 mod hearing;
 mod histories;

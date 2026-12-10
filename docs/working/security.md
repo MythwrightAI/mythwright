@@ -616,6 +616,58 @@ said here.
   drafts) is the later answer for hosted teams, where the machine's holder
   is not the people whose things are kept. It is not built.
 
+## Grants: an agent says something for a person
+
+Decision 0029 (card 1192). A person gives an agent a **grant**: leave to
+post words in one channel, addressed to one member of it, for them, for
+as long as they say (`people::granted`, `api::routes::granted`, `mw grant`,
+Settings › Grants).
+
+- **Given** only by a person signed in themselves (`granted::not_given_by`:
+  never a key, an agent or a device) and never under `commands::Within`
+  (the bot, a saved request), who may write in the channel; its agent is a
+  member there and `naming` is another member. Said in the channel by its
+  speaker. **Withdrawn** by its giver or `admin`. Each is one write with its
+  event (`grant.given`, `.withdrawn`, `.ended`, `.used`), heard by the
+  giver, the agent and whoever holds `admin` alone
+  (`kernel::principal::own_by`, answered by `journal::told` with
+  `principal::owns`), and read by the same three.
+- **How long:** seven days unless said (`grants.usual_days` in `kv`,
+  `PUT /api/grants/usual`, nought for never), any length, or no end. Nothing
+  caps it, on the owner's word. A grant also ends after its uses, or when its
+  giver, agent or channel goes, or a card or record it names reaches a value
+  (`ends_when`, which the giver may read as they give it). Each is worked
+  out where the grant is read (`api::granted::settled`), and a condition
+  also as its card or record changes (`api::granted::watch`, following
+  `record.updated` and the board's items), and latched in `ended`: a card
+  done ends it, and back from done it stays ended. The agent is told only
+  "by its condition", never what the condition was.
+- **Used** by its agent alone, with its own credential, naming the grant in
+  `x-grant` on `POST /api/channels/{id}/messages` and nothing else. One layer
+  in front of every route, beside the one that elevates a request and
+  outside the doors (`api::granted::layer`), reads the header and the bearer
+  itself and refuses before any route: another path (a `route_service` or
+  `nest_service` one, or no route of the API, matched on the path as it
+  came), a session, a key or a device, a request the daemon asks of itself
+  (`commands::Within`: the bot, a saved request), `x-elevate`, a grant not
+  the agent's or no longer live, and a second request while one is under
+  way. It puts a `people::Voucher` on the request's extensions beside who
+  is asking, **never on the principal**: nothing that clones, narrows, keeps
+  or serializes a principal (what the bot hears, an instance's stored
+  principal) carries it, and every check that reads who someone is sees the
+  agent. The message route alone takes it (`channelled::vouched`), and lets
+  the message through only in the grant's channel, the agent a member
+  there, words alone, naming exactly `naming` by `talk::channels::mentions`
+  (so no bot or council beside it), the giver holding, at rest and now,
+  what writing there takes (`Identity::holder`). A use is counted then,
+  before the message is written, one write with `grant.used`; a refusal is
+  written down under the grant and not counted; a use cut by a stop is
+  closed `stopped` as grants open again, still counted.
+- **Read** as the agent's act: the message's author and its event's actor
+  are the agent; `vouched` (`for`, `for_name`, `grant`) on the message and
+  `for`, `for_name`, `grant`, `naming` on `channel.message` say for whom.
+  The client and `mw read` show the person first, "Ada · through helper".
+
 ## Commands run for somebody
 
 Cards 701 and 759. Everything the daemon starts runs as whoever runs it, and with

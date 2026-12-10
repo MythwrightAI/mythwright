@@ -65,6 +65,14 @@ mw apply std/council --key council-shop-review --param channel=shop \
   --param 'askers=["agent:shop-helper"]'
 ```
 
+An agent may also ask a council **for you**, under a grant you give it
+(`mw help grant`): `mw grant give shop-helper --channel shop --to @review`.
+What it posts under the grant names the council alone, and the council
+hears it as your ask, through the agent: the session is asked by you
+("Ada · through shop-helper"), and what it came to is told to you and said
+in the thread, which the agent reads. An agent that sits on the council
+is never heard so.
+
 An agent's seat works in its project's folder, as any of its turns in the
 channel does, so a branch, a commit or a file of the project's repository
 named in what you asked is there for it to read (`git log`, `git diff`,
