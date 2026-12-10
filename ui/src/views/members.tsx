@@ -1,7 +1,7 @@
 // Members: everybody in the factory, a page of its own under Factory in
 // the Resources panel, opened by the Members line's name (its arrow
-// unfolds the same people, agents and bots under it, `direct.tsx`). Three
-// tabs in its head, the people, the agents and the bots, as the members
+// unfolds the same people, agents and bots under it, `direct.tsx`). Four
+// tabs in its head, the people, the agents, what the agents were asked and the bots, as the members
 // of a workspace are set out in the settings of tools for working together.
 //
 // People is who has an account here, as the Members line lists them
@@ -21,6 +21,9 @@
 // Agents is what was the Agents page, moved (`agents.tsx`): its choice of
 // whose agents are shown stands in the page's head while the tab shows.
 //
+// Agent requests is every ask of an agent, in flight and done, as the factory's table of them (`agentrequests.tsx`,
+// card 1245).
+//
 // Bots is the factory's own bot and every bot of a channel (`bots.tsx`).
 //
 // Which tab shows is kept by the page's tab (`useKept`), so the tab shown
@@ -37,6 +40,7 @@ import { lineTitle } from '../direct.ts';
 import { MEMBERS_CALLED, MEMBERS_TABS, type MembersTab, membersAsked, membersTabOf, sayMembersShowing } from '../membersshown.ts';
 import { me, tabs } from '../store.ts';
 import { Empty } from '../ui.tsx';
+import { AgentRequestsTab } from './agentrequests.tsx';
 import { AgentsNarrow, AgentsTab } from './agents.tsx';
 import { BotsTab } from './bots.tsx';
 import { everybody, offeredFor, readPeople, waitingWith } from './direct.tsx';
@@ -91,7 +95,7 @@ export function MembersView({ at }: { at?: string }) {
         </div>
       </div>
       <div role="tabpanel" id={`members-panel-${tab}`} aria-label={MEMBERS_CALLED[tab]} class="members-panel" data-members-tab={tab}>
-        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : <BotsTab />}
+        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : tab === 'requests' ? <AgentRequestsTab /> : <BotsTab />}
       </div>
     </div>
   );

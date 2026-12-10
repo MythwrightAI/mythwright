@@ -60,8 +60,29 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("in_hand", Int, "how many turns it has yet to finish")
         .maybe("project", String, "the project its agent is in, where it is in one"),
+        slot(
+            "agent.named",
+            "A name said in words was taken to be an agent's (card 1245): in a channel's message, a page's or a \
+             document's reply or comment, or on a card. It says whether the agent was asked, with the turn it was \
+             given, which is said in the same write, or that it was not, and why. Heard by whoever may read the \
+             agents and open where it was said; of a channel kept to its members, by its members alone.",
+        )
+        .field("by", String, "who said it, as an actor")
+        .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document` or `row` (a comment on a row of another table, which asks nobody)")
+        .field("place", String, "what it was said on, as a resource's address (`record:shop/board/shop-3`)")
+        .field("at", String, "the message or comment that said it: its id, or `<record>#<number>`")
+        .field("said", Int, "the event that said it, by its number: what was said is read from there, and carried by nothing said of it")
+        .maybe("said_in", String, "the project whose journal keeps that event, where it is not the factory's")
+        .field("asked", Bool, "whether the agent was asked")
+        .maybe("turn", String, "the turn it was given, where it was asked")
+        .maybe("why", String, "why it was not asked, where it was not")
+        .maybe("project", String, "the project of where it was said, where it is a project's")
+        .maybe("workspace", String, "the workspace of where it was said, where it is a workspace's own")
+        .maybe("agent_project", String, "the project of the agent named, where it is in one"),
         turn("agent.turn.queued", "A turn was put in an agent's queue.")
             .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("kind", String, "what kind of turn: a message, a task, a consultation")
+            .maybe("asking", String, "what the asking is, in a word of the asker's own, where it says one (a council's seat is `<word>:<seat>`)")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .maybe("channel", String, "the channel it answers in")
             .maybe("reply_to", String, "the message it answers, where a message asked for it"),

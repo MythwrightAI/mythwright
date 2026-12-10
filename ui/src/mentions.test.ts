@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { command, commanding, complete, fixedWords, handleOf, matching, mention, mentionable, namedBy, offeredAt, offeredUnder, saidIn, taggable, taking, topical, typing, under, whoIs } from './mentions.ts';
+import { command, commanding, complete, fixedWords, handleOf, matching, mention, mentionable, namedBy, namedUnasked, offeredAt, offeredUnder, saidIn, taggable, taking, topical, typing, under, whoIs } from './mentions.ts';
 
 const members = [
   { actor: 'user:acc_1', name: 'Ada Lovelace' },
@@ -193,6 +193,15 @@ test('an agent the factory starts and runs is said to answer when named, and nob
   assert.equal(offeredUnder(builder, { state: 'idle', on: 'Echo', answers: true }), 'idle · Echo · answers when named');
   assert.equal(offeredUnder(builder, { state: 'stopped', on: 'Echo', answers: false }), 'not running · Echo');
   assert.equal(offeredUnder({ handle: 'ada', name: 'Ada', kind: 'user' }, { answers: true }), 'Ada');
+});
+
+test('an agent that would not be asked where it is named is said so as it is offered and as it is named', () => {
+  const shedder = { handle: 'shedder', name: 'shedder', kind: 'agent' } as const;
+  const why = 'it may not read this page, which is of a place it does not open';
+  assert.equal(offeredUnder(shedder, { state: 'idle', on: 'Echo', answers: true, unasked: why }), `idle · Echo · not asked here: ${why}`);
+  const unasked = new Map([['shedder', why]]);
+  assert.deepEqual(namedUnasked('@scout and @Shedder, then @shedder again', unasked), [{ name: 'shedder', why }]);
+  assert.deepEqual(namedUnasked('@scout alone', unasked), []);
 });
 
 test('words are split where an @ names somebody, as the daemon reads a name, and an address names nobody', () => {

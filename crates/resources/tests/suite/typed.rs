@@ -167,7 +167,9 @@ fn every_table_rust_declares_by_a_name_of_its_own_is_one_no_type_takes() {
             );
         }
     }
-    for name in ["command-wall", "page-visuals", "design-comments", "board", "kinds", "releases"] {
+    for name in
+        ["command-wall", "page-visuals", "design-comments", "board", "kinds", "releases", "agent-requests"]
+    {
         assert!(DECLARED_IN_RUST.contains(&name), "{name}");
     }
 }

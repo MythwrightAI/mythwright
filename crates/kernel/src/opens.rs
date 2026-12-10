@@ -71,7 +71,8 @@ impl Opens {
         }
     }
 
-    /// Whether it opens the row `data` of `table` at `project`: a page's by its place, anything else by its project.
+    /// Whether it opens the row `data` of `table` at `project`: a page's by its place, an ask of an agent by its place and
+    /// the agent's project, anything else by its project.
     pub fn row_opened(
         &self,
         project: &str,
@@ -80,6 +81,13 @@ impl Opens {
     ) -> bool {
         if project == crate::place::FACTORY && table == crate::topics::TOPICS {
             return self.place_opened(crate::topics::Place::of(data).as_ref());
+        }
+        // An ask of an agent: where it was asked, and the agent's own project (card 1245).
+        if project == crate::place::FACTORY && table == crate::place::AGENT_REQUESTS {
+            let agent =
+                data.get(crate::place::AGENT_PROJECT).and_then(serde_json::Value::as_str).unwrap_or_default();
+            return self.place_opened(crate::topics::Place::of(data).as_ref())
+                && (agent.is_empty() || self.project_opened(agent));
         }
         self.project_opened(project)
     }

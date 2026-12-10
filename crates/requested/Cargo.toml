@@ -1,0 +1,31 @@
+[package]
+name = "requested"
+description = "The factory's Agent requests (card 1245): a table every factory has, a row for each time an agent was asked or a name of one was dropped, wherever it came from, kept from the events that say so as they come, and trimmed to the days the factory keeps them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# What a row comes to of each event is this suite's, over the plain
+# reading (`rows`); the table kept from a running factory's events, and who
+# may read a row, are the API suite's (`agentrequests.rs`).
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+rusqlite = { workspace = true }
+serde_json = { workspace = true }
+studio = { workspace = true }
+tokio = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

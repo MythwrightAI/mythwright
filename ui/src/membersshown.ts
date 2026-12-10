@@ -7,17 +7,18 @@
 // The People tab is the page's address (`/#/members`); the Agents tab is
 // the address the Agents page had (`/agents`), so that a link, a bookmark
 // or a tab kept from before that says `agents` opens the agents where they
-// are now. The Bots tab is `/#/members/bots`. Nothing of the page is imported here, so that the store may ask
+// are now. The Bots tab is `/#/members/bots`, and the Agent requests beside the agents `/#/members/requests`
+// (card 1245). Nothing of the page is imported here, so that the store may ask
 // for the agents (`showAgent`) without the two needing each other.
 
 import { signal } from '@preact/signals';
 
 /** The Members page's tabs, in the order they are drawn. */
-export const MEMBERS_TABS = ['people', 'agents', 'bots'] as const;
+export const MEMBERS_TABS = ['people', 'agents', 'requests', 'bots'] as const;
 export type MembersTab = (typeof MEMBERS_TABS)[number];
 
 /** What each tab is called. */
-export const MEMBERS_CALLED: Record<MembersTab, string> = { people: 'People', agents: 'Agents', bots: 'Bots' };
+export const MEMBERS_CALLED: Record<MembersTab, string> = { people: 'People', agents: 'Agents', requests: 'Agent requests', bots: 'Bots' };
 
 /** Which tab what an address or a kept tab said is: the People tab for anything that is not another tab's. */
 export function membersTabOf(said: string | null | undefined): MembersTab {

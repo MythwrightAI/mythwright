@@ -8,7 +8,7 @@
 // #general, and a blueprint of hers adds a card to Shop's board, moves it
 // to ready and says something in #general as the factory's bot, and in
 // Shop's #counter, where the factory's bot is Shop's conductor (`Shop
-// conductor`, `conductor:shop`). The Members page has People, Agents and
+// conductor`, `conductor:shop`). The Members page has People, Agents, Agent requests and
 // Bots; Bots shows the factory's bot first, its face and name
 // (conductor), what it may ask by area and what it did lately; then,
 // under Conductors and before every other bot, the factory's conductor
@@ -131,7 +131,7 @@ try {
   const page = await signedIn({ viewport: { width: 1280, height: 860 } });
   const tab = await botsTab(page);
   const tabs = await page.locator('.members-tabs [role="tab"]').evaluateAll((all) => all.map((one) => (one.getAttribute('aria-selected') === 'true' ? '*' : '') + one.textContent.trim()).join(' '));
-  expect(`People, Agents and Bots, Bots showing, got "${tabs}"`, tabs === 'People Agents *Bots');
+  expect(`People, Agents, Agent requests and Bots, Bots showing, got "${tabs}"`, tabs === 'People Agents Agent requests *Bots');
   expect(`the address to say the Bots tab, got ${page.url()}`, page.url().endsWith('/#/members/bots'));
   const own = tab.locator('.bots-own');
   expect('the factory bot named with its face', (await own.locator('.bots-own-name').innerText()).trim() === 'conductor' && (await own.locator('.avatar.bot').count()) === 1);

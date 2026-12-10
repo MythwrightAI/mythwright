@@ -45,6 +45,7 @@ conducting = { workspace = true }
 requests = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }
+requested = { workspace = true }
 outline = { workspace = true }
 analytics = { workspace = true }
 topics = { workspace = true }

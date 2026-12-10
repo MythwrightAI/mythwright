@@ -1129,6 +1129,10 @@ part of itself; that one is not run alone.
 - `writing.mjs`: writing a document as blocks, saved by itself and on Ctrl and S, and seeing it as
   published and as its source; a table opened as blocks and kept as written, a document with raw
   HTML shown as its source.
+- `docasked.mjs`: an agent named on a library's document opened as a page (card 1244): in its Comments an
+  `@` offers an agent of no project said to answer when named and one of another project said not to be
+  asked there, with why (`GET /api/pages/<id>/agents`); named, the second is said over the box not to be
+  asked, and the first is not; nothing of the list or the drawer over anything else, at 1280 and 390.
 - `docpage.mjs`: a Markdown file of no library with a page's interface (`views/docpage.tsx`; a
   library's document is a page, `onepage.mjs`): its top row (where it is; the saved mark saying nothing and taking no
   room before anything is typed, while it saves and once saved, and a save refused saying Not saved in the row, in sight
@@ -1876,6 +1880,9 @@ part of itself; that one is not run alone.
   offered with its default chosen; changing the program offers the other's modes and keeps the nearest that does no more
   (`look` to `peek` and back, `tidy` to `peek`) (`modes-*.png`).
 - `modelpick.mjs`: an agent's model from a stand-in's list whose usual one names a model: the dialog's first line, as it opened, saved as that model's id; its setup showing it chosen again, and again after being put on another program and back, with nothing to save; one given no model showing Default; a list of nine showing five, See more and Another model, See more showing the rest in place with the line chosen staying chosen, and one chosen further down kept in sight beside the five.
+- `agentrequests.mjs`: the Members page's Agent requests (card 1245): its tabs People, Agents, Agent requests and
+  Bots, the tab at `/#/members/requests`, an agent named in a channel a row answered and a stopped one a row not asked
+  with why, no New, how long they are kept changed in place, nothing over anything else at 1280 and 390.
 - `agents.mjs`: the Members page's Agents tab: bands, permissions, history in the drawer, removal; runs
   `agentmenu.mjs`.
 - `teamrow.mjs`: a project's team (card 1050): listed as Team in the side panel and opened as a table; its rows at the

@@ -5,7 +5,9 @@
 // each person with an account and each agent the factory does not start;
 // in a topic's reply boxes (`among: 'topic'`, `topical`) and a card's
 // (`among: 'card'`) every agent as well, those the factory starts said to
-// answer when named.
+// answer when named; on a page, one that would not be asked there (it may
+// not read the page, or is stopped) said so with why, as offered and once
+// named, over the box (card 1244).
 // The daemon decides who a name is and whether they are told (only where
 // they may read the record): this is only the typing of one. The list lies
 // under the box, over what is under it, or over the box where the window
@@ -23,7 +25,8 @@
 
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { complete, matching, offeredUnder, taggable, topical, typing } from '../mentions.ts';
+import { call } from '../api.ts';
+import { complete, matching, namedUnasked, offeredUnder, taggable, topical, typing } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { completePage, pagesOffered, pageTyping } from '../pagelinks.ts';
 import type { Offered } from '../pagelinks.ts';
@@ -40,7 +43,7 @@ import { whoSign } from './signs.tsx';
 import { awayNow, reads, runsOn } from './who.tsx';
 
 /** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
-function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {
+function underOf(one: Mentionable, among: 'record' | 'topic' | 'card', unasked?: string): string {
   // An external agent with nothing connected is said to be away wherever it is offered: nothing answers for it yet.
   const away = one.kind === 'agent' && awayNow(one.handle);
   if (among === 'record') return one.kind === 'agent' ? `agent (external)${away ? ' · away' : ''}` : one.name;
@@ -48,7 +51,29 @@ function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {
   const outside = reads(one.handle);
   const slot = agents.value.find((agent) => agent.name === one.handle);
   const state = outside ? null : agentState(one.handle in working.value, slot);
-  return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), away, answers: !outside && state !== 'stopped' });
+  return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), away, answers: !outside && state !== 'stopped', unasked });
+}
+
+/**
+ * Which agents would not be asked on `page`, each by name with why, as the daemon says it (`GET /api/pages/<id>/agents`,
+ * card 1244): read as an `@` is begun in its box, so that an agent offered and named is never asked into nothing. Nothing
+ * for a box of no page.
+ */
+function useUnasked(page: string | null, naming: number | null): Map<string, string> {
+  const [unasked, setUnasked] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (page === null || naming === null) return;
+    let gone = false;
+    void call<{ agents: { name: string; asked: boolean; why?: string }[] }>('GET', `/pages/${encodeURIComponent(page)}/agents`)
+      .then((said) => {
+        if (!gone) setUnasked(new Map(said.agents.filter((one) => !one.asked).map((one) => [one.name, one.why ?? ''])));
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [page, naming]);
+  return unasked;
 }
 
 export function TagBox({
@@ -84,6 +109,8 @@ export function TagBox({
   const [marked, setMarked] = useState(0);
   const writer = me.value?.actor ?? null;
   const pages = among === 'topic';
+  const unasked = useUnasked(pages ? page : null, at?.from ?? null);
+  const unaskedNamed = pages ? namedUnasked(value, unasked) : [];
   useEffect(() => {
     if (pages) wantTopics();
   }, [pages]);
@@ -139,6 +166,12 @@ export function TagBox({
   };
   return (
     <div class="tagbox">
+      {unaskedNamed.length > 0 && (
+        // Named, and not to be asked here: said as it is named, so that nobody asks into nothing (card 1244).
+        <p class="tagbox-unasked" role="status">
+          {unaskedNamed.map((one) => `@${one.name} will not be asked: ${one.why}`).join(' · ')}
+        </p>
+      )}
       <textarea
         ref={box}
         rows={rows}
@@ -208,7 +241,7 @@ export function TagBox({
               <span class={classes('glyph', one.kind)}>{whoSign(one.kind)}</span>
               <span class="asked-words">
                 <strong class="asked-name">@{one.handle}</strong>
-                <span class="asked-under">{underOf(one, among)}</span>
+                <span class="asked-under">{underOf(one, among, unasked.get(one.handle))}</span>
               </span>
             </button>
           ))}

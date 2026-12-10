@@ -14,7 +14,7 @@ ceilings, one test binary per crate) are at the end.
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
+  `told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
@@ -399,6 +399,14 @@ ceilings, one test binary per crate) are at the end.
   (`routes/reviewed.rs`, `channelled/src/asked.rs`) and `mw ask`, `approve`,
   `decline` each call into it. Something new a told line's part results
   in, or does when pressed, goes here.
+- **`requested`**: the factory's Agent requests (card 1245): its table at
+  the factory's own place (`@/agent-requests`, declared as every node
+  starts, `Requested::open`), kept from `agent.named` and the turns' events
+  as they come (`Requested::follow`, each event's rows and where the
+  following got to in one write), what each event comes to a pure reading
+  (`rows`, its cases the crate's suite), and how long rows are kept
+  (`keep_for`, trimmed into the Trash as rows are written). Uses `studio`
+  and nothing of `agents`: what it needs of a turn its events say.
 - **`outline`**: the keeper of every project's side-panel outline
   (`Outlines`, event `project.arranged`). The plain values are
   `kernel::outline`.

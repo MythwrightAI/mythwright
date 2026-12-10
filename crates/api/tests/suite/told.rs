@@ -577,6 +577,35 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
         "saying what an event takes (`Source::taking`), which is not reading it",
     ),
     (
+        "crates/agents/src/named.rs",
+        "takes: event.source.takes.clone(),",
+        2,
+        "what says a name was said (`agent.named`, card 1245) keeping what hearing what was said took, so that the \
+         one question is asked of it as anybody is told: it hands nothing over itself",
+    ),
+    (
+        "crates/agents/src/carded.rs",
+        "takes: event.source.takes.clone(),",
+        1,
+        "what says a name was said on a card (`agent.named`, card 1245) keeping what hearing the comment took: it \
+         hands nothing over itself",
+    ),
+    (
+        "crates/agents/src/topical.rs",
+        "takes: event.source.takes.clone(),",
+        1,
+        "what says a name was said on a page (`agent.named`, card 1245) keeping what hearing the reply took: it \
+         hands nothing over itself",
+    ),
+    (
+        "crates/requested/src/lib.rs",
+        "if event.source.takes.is_some() {",
+        1,
+        "the keeper of the Agent requests making no row of what was kept (a channel kept to its members, a private \
+         table), whose rows are held to place and agent and to nothing narrower: it hands nothing over, and keeps \
+         back what no row could be held to",
+    ),
+    (
         "crates/runner/src/run.rs",
         "Ok(source) => source.takes,",
         1,

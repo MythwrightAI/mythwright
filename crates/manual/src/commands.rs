@@ -196,6 +196,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["bots", "bot"],
     &["conductor", "conductors", "offer", "offers", "tour", "begin"],
     &["ask", "asked", "approve", "decline"],
+    &["requests", "agent-requests"],
     &["names", "name"],
     &["git"],
     &["environment", "environments"],

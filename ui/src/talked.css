@@ -6,6 +6,10 @@
 .journey li.journey-spoken.journey-at { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .tagbox { position: relative; display: grid; min-width: 0; }
 .tagbox > textarea { resize: vertical; }
+/* An agent named that would not be asked where it is named, and why, over the box (card 1244), clear of the emoji's
+   button at its foot: a line of its own wherever the box lays its textarea beside something. */
+.tagbox:has(> .tagbox-unasked) { flex-wrap: wrap; }
+.tagbox > .tagbox-unasked { flex-basis: 100%; margin: 0 0 4px; color: var(--warn); font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
 
 /* Whoever a line is of, with their picture beside their name: the two one thing pressed, read about
    where anybody is. Inline in the line's words, so that what the line says reads as it did, the picture the size of
