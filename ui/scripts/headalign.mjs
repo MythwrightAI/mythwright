@@ -67,7 +67,7 @@ const lines = (page) =>
       : [];
     // Where a drawer lies over the page and leaves its top row too little room, the page's title takes a line of its own
     // and its buttons go under it (card 1263): the row's top line is then the title's.
-    const title = view.querySelector('.page-top .topic-top > .topic-path');
+    const title = view.querySelector('.topic-top.page-top > .topic-path');
     const over = document.querySelector('.panes[data-over]') !== null;
     return { gear: gear ? middle(gear) : null, top: over && title ? middle(title) : null, fold: head?.querySelector('.drawer-fold') ? middle(head.querySelector('.drawer-fold')) : null, parts };
   });
