@@ -3744,6 +3744,21 @@ where some are, or were); what differs is an ask from a listed agent, which
 same work to race them on. The API suite's `sat.rs` holds a listed agent
 heard and an unlisted one not.
 
+### A council asked for a person under a grant (card 1192)
+
+`std/council` 5 (decision 0029) hears a message an agent said for a person
+under a grant: one whose event says `for` and whose `naming` is the
+council's own name (the message route held it to naming that member and
+nobody else, by the rule `mentions` is said by), from an agent that sits on
+none of its seats. The session is asked by the person (`asker` is `for`,
+the row's `asked_by`), named "Ada · through helper" (`asker_name`), and
+what it comes to is told to them; `std/council-session` is unchanged. 4 is
+answered by 5 (`behaviours::WAS`). **Not raced**: with no `for` on what it
+hears, 5 decides what 4 decided, step for step; what differs is a message
+said under a grant, which 4 never heard and no program before could say,
+so there is no same work to race them on. The API suite's
+`councilgranted.rs` holds the three cases, and the name read by one rule.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:
