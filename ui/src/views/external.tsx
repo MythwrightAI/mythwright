@@ -35,6 +35,7 @@ import { Empty, Field, Modal, useEvents } from '../ui.tsx';
 import { clock, when } from '../util.ts';
 import { AgentHolds, HoldsTable } from './holds.tsx';
 import { GroupsPick } from './heldby.tsx';
+import { PrivateNote } from './privatenote.tsx';
 
 /** An agent as the daemon lists one that it does not start: with how it stands. */
 export type External = Slot & { external?: Standing | null };
@@ -336,6 +337,7 @@ export function ExternalSeen({ slot }: { slot: External }) {
         <dt>Added</dt>
         <dd class="muted">{when(slot.created)}</dd>
       </dl>
+      <PrivateNote actor={`agent:${slot.name}`} />
       <AgentHolds slot={slot} />
       <h3>Cards given to it</h3>
       {cards.length === 0 ? (

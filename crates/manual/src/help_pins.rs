@@ -1,6 +1,7 @@
 //! What the command line says of the tabs pinned to a channel's Tools
 //! panel, for oneself and for everybody in the channel; of a message
-//! pinned there for everybody; and of the messages one saved.
+//! pinned there for everybody; of the messages one saved; of reactions
+//! and the factory's own emoji; and of the private notes one keeps on members.
 
 /// Help for one of these topics, or `None` if it is not one of them.
 pub fn topic(name: &str) -> Option<String> {
@@ -113,6 +114,26 @@ both, and an agent neither until it is given them (`{cli} give`, or an
 agent's `--scope`); an agent writes one by its name either way. Removing
 one is for whoever added it, or whoever holds `admin`. The client offers
 them first in the emoji picker, under Custom, with Add emoji."
+        ),
+        "note" | "notes" => format!(
+            "{cli} note <who>
+{cli} note <who> <words...>
+{cli} note <who> --clear
+
+A private note on a member of the factory, a person or an agent, that
+only you see: not the member, not whoever manages the factory, not
+anybody else. <who> is a person's handle or email, an agent's name, or
+`user:<id>` or `agent:<name>`. `note <who>` says the note you keep on
+them; with words after it, they are kept as the note, in place of any
+before; `--clear` clears it, which deletes it (it is not put in the
+Trash). A note is 4,000 letters at most, and you keep one on a member.
+
+Keeping and reading notes takes `notes:write` and `notes:read`: a member
+holds both, and an agent neither until it is given them (`{cli} give`, or
+an agent's `--scope`); an agent's notes are its own alone the same way.
+Nothing said when a note changes carries its words, and only its writer
+hears it. The client shows it as Private note on a member's details,
+saved as you type."
         ),
         _ => return None,
     })

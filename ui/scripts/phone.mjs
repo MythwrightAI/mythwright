@@ -289,6 +289,9 @@ async function walk(browser, url, width, whole, problems) {
   await send.tap();
   const sent = said.filter({ hasText: mine });
   await sent.waitFor();
+  // Drawn at once as it goes, and again as it is kept (card 1247): what is measured is the one kept, not the one
+  // swapped out under the measuring (train 175: its box read as none).
+  await channel.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   expect('the box to be empty once it is sent', (await box.inputValue()) === '');
   expect('the caret to stay in the box once it is sent, so that the keyboard stays up for the next', await box.evaluate((area) => document.activeElement === area));
   await newestAboveBox('what was just sent');

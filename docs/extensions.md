@@ -528,10 +528,12 @@ Here each line the program prints is `line`: its JSON value, or for a
 line that is not JSON, its text.
 
 An agent is shown with the name its provider gives its model: the one
-chosen for it; else the one its program last said it was using; else the
-one marked `default`. Where a program does not say which model it uses
-when none is named, an agent left on the default is shown as running on
-the package, with no model named.
+chosen for it; else the one its program last said it was using, on any
+turn it took (a `model:` of its `output`), whether or not the turn said
+anything in a channel; else the one marked `default`. Where none of these
+names one yet, an agent left on the default is shown as running on its
+program's default, not reported yet: nothing runs its program to find
+out, and the first turn it takes says.
 
 ### `permissions`: what its program can be held to
 

@@ -158,6 +158,8 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
     ("crates/api/src/routes/membered.rs", 9, MEMBERED),
     ("crates/api/src/routes/members.rs", 1, NO_AGENT),
+    // A private note is on a person or an agent, and on nothing else (card 1279).
+    ("crates/api/src/routes/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/api/src/routes/fleetheld.rs",
         2,
@@ -237,6 +239,7 @@ const READERS: &[(&str, usize, &str)] = &[
          scope's area",
     ),
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
+    ("crates/people/src/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/people/src/membered.rs",
         5,

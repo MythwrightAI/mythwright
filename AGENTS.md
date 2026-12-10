@@ -293,7 +293,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
 - `runs`: the runner's tables, the definition an instance runs, what fills a hole, and the machinery that needs no engine (delivery, turns, held writes).
-- `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account.
+- `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account, and the private notes kept on members.
 - `emojis`: the factory's own emoji, a name and a small picture each, kept for everybody in the factory's own database, removed into the Trash.
 - `manual`: the command line's help, the public guides, pages written from them.
 - `windowed`: a table's rows read a window at a time.
@@ -419,7 +419,7 @@ When a gate fails it says why it exists.
   once; members say `license.workspace = true`. **One test binary per
   crate**: `tests/suite/main.rs` plus modules; libraries set `test = false`;
   no `#[cfg(test)]` in `src/` (`manifests`).
-- **Files stay under 1,000 lines, crates under 15,000** (`size`). Split
+- **Files stay under 1,000 lines, crates under 25,000** (`size`). Split
   before you add. Something new that is a pure function goes down to
   `kernel`, `behaviour` or `runs` first; see crates.md.
 - **Nothing leaves the machine unasked** (`offline`). No telemetry, no

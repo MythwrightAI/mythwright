@@ -32,6 +32,7 @@ import { AboutMark } from './aboutmark.tsx';
 import { offeredProjects, showSetup } from './agentedit.tsx';
 import type { Listed } from './agentedit.tsx';
 import { said as modelSaidOf, Sees } from './who.tsx';
+import { modelOrDefault } from '../modelsaid.ts';
 
 /** What a line is to be, as it is chosen in its place. */
 interface Draft {
@@ -163,7 +164,7 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
               'runs',
               <>
                 {provider?.title ?? slot.adapter}
-                {(model || !own) && <span class="muted"> · {model ?? 'its usual model'}</span>}
+                {(model || !own) && <span class="muted"> · {modelOrDefault(model)}</span>}
               </>,
             )
           )}

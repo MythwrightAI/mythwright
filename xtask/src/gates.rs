@@ -191,7 +191,8 @@ const LAYERS: &[&[&str]] = &[
 ];
 
 const MAX_FILE_LINES: usize = 1_000;
-const MAX_CRATE_LINES: usize = 15_000;
+// 25,000 since 2026-12-10, the owner's word (15,000 before, with `agents` 101 lines under it). A file's is unchanged.
+const MAX_CRATE_LINES: usize = 25_000;
 /// A crate that is let past the ceiling for a while, with how far and why.
 /// One that is here is owed a split, and is taken off this list by it.
 ///

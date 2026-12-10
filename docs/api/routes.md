@@ -702,6 +702,10 @@ Each of these is the person's own, and follows them to any browser.
 | `GET /api/clock` | person, `clock:read` | How a time is written for one: `zone`, `hours`. |
 | `PUT /api/clock` | person, `clock:write` | Sets that. |
 | `POST /api/clock/first` | person, `clock:write` | Sets that only where nothing is set yet. |
+| `GET /api/notes` | person or agent, `notes:read` | Every private note one keeps on a member: `notes`, each its `member`, `note`, `nth` and `changed`. Nobody else's, whoever asks. |
+| `GET /api/notes/{member}` | person or agent, `notes:read` | One's own note on a member (`user:<id>`, `agent:<name>`, a handle, an email or an agent's name): `note` is `null` where one keeps none, as it is where only somebody else keeps one. |
+| `PUT /api/notes/{member}` | person or agent, `notes:write` | Keeps one's own note on a member whole: `note`, 4,000 letters at most; nothing but spaces clears it. |
+| `DELETE /api/notes/{member}` | person or agent, `notes:write` | Clears one's own note on a member, deleting it (not into the Trash): `cleared`, whether there was one. |
 | `GET /api/me/views` | anybody signed in | Whether the factory keeps who looks at what (`kept`), whether one's own are (`own`), and whether one may say the first (`may`). |
 | `PUT /api/me/views` | person | Keeps what one looks at, and shows one among who looked, or not: `keep`. |
 | `POST /api/client/frames` | `emit:frames.measured` | What a page measured of its frames in the minute just gone (`pointer_frames`, `rest_p95`, `renders` and the like, and `engine`, `window`, `cause`), said as `frames.measured`. |

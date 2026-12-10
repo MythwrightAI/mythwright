@@ -1188,6 +1188,26 @@ session. So whoever could have a command run could be the owner.
   machine: the data folder holds every view and draft.
 - API suite `ownviews.rs`.
 
+## Private notes on members
+
+- A private note (`people::noted`, card 1279) is what a person or an agent keeps about a member, a
+  person or an agent: one row of the factory's own `notes` per writer and member, the writer being
+  `Principal::actor` of whoever asks (a key's maker for a key). No route names a writer: every one
+  (`/api/notes`, `/api/notes/{member}`, `mw note`) answers the asker's own, so nobody's scope reaches
+  another's note, `admin` and the factory's owner included, and the member is never told of it. One
+  that is not kept and one that is somebody else's are answered alike (`note: null`, `nth: 0`), so a
+  reader learns not even that one is there. Reading takes `notes:read`, keeping and clearing
+  `notes:write`: a member holds both, an agent neither until it is given them.
+- `note.kept` takes `member:own:<writer>` and carries the member and whether one is kept, never the
+  words, so the journal, which keeps events for days and goes into a copy, holds none of them.
+- Cleared, a note is deleted in the write and not put in the Trash: it is a field of the writer's
+  own saved as typed, as a draft of a view is, and a Trash row would keep its words where the Trash's
+  own rules, not the writer's alone, say who lists them. An agent taken away takes the notes it kept
+  and those kept on it (`noted::forget_actor`, in the write that removes it). A copy of the factory
+  keeps them, as it keeps accounts. Private means from the factory's other people, not from whoever
+  runs the machine: the data folder holds them.
+- API suite `privatenotes.rs`, CLI suite `privatenotes.rs`.
+
 ## Secrets
 
 - The installation's secret (`<data>/installation.secret`) is in no
