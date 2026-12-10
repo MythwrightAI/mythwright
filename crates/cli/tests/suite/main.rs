@@ -67,6 +67,7 @@ mod noticed;
 mod opened;
 mod outlined;
 mod outliving;
+mod ownemoji;
 mod packaged;
 mod packages;
 mod pathed;

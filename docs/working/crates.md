@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`, `emojis`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -128,6 +128,12 @@ ceilings, one test binary per crate) are at the end.
   `runner` re-exports it (`runner::ProcessInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
+- **`emojis`**: the factory's own emoji (card 1253, decision 0030): a row each of
+  `emoji` in the factory's own database with its picture in it, what a picture is
+  told by its bytes (`kind_of`), the built-in names none may take (`shipped`, read
+  from `ui/src/emoji.ts`), adding, removing into the Trash and giving back, each one
+  write with its event, and what a reaction asks of one in the write that puts it
+  (`refused_in`). Knows no channel, project or account but by their names as text.
 - **`people`**: accounts and sessions, invitations to register,
   credentials of keys, agents and devices, groups, given scopes, callers
   that sign what they send (`people::callers`), and what a person keeps

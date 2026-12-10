@@ -1,0 +1,25 @@
+[package]
+name = "emojis"
+description = "The factory's own emoji: a short name and a small picture each, added by people beside the built-in ones, kept for everybody, removed into the Trash."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# Its tests are the API suite's (`ownemoji.rs`) and the command line's, which
+# reach it as everybody does.
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+kernel = { workspace = true }
+journal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rusqlite = { workspace = true }

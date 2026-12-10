@@ -108,7 +108,7 @@ impl Channels {
         by: &Principal,
     ) -> Result<(bool, Vec<Reaction>)> {
         may_react(by, WRITE)?;
-        let emoji = kernel::emoji::reaction(emoji).map_err(Error::invalid)?;
+        let emoji = kernel::emoji::reacted(emoji).map_err(Error::invalid)?;
         let reader = self.may_read_message(id, by).await?;
         let message = self.message(&reader, id).await?;
         let channel = self.get(&reader, &message.channel).await?;
@@ -133,6 +133,10 @@ impl Channels {
             let transaction = writing.transaction();
             let changed = match on {
                 true => {
+                    // One of the factory's own is put on while it has it, asked in this write (`emojis`).
+                    if let Some(refused) = emojis::refused_in(transaction, &emoji)? {
+                        return Ok(Err(refused));
+                    }
                     let had = read(transaction, &message.id)?;
                     if had.len() >= MOST && !had.iter().any(|one| one.emoji == emoji) {
                         return Ok(Err(Error::conflict(format!(
@@ -176,7 +180,7 @@ impl Channels {
     /// found after a restart or in a loop (card 1177), by the index kept for
     /// it (`message_reactions_actor`).
     pub async fn marked(&self, actor: &str, emoji: &str, reader: &Principal) -> Result<Vec<Marked>> {
-        let emoji = kernel::emoji::reaction(emoji).map_err(Error::invalid)?;
+        let emoji = kernel::emoji::reacted(emoji).map_err(Error::invalid)?;
         let actor = actor.to_string();
         let found = move |connection: &mut rusqlite::Connection| {
             let mut statement = connection.prepare_cached(

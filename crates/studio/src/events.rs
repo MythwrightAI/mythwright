@@ -429,6 +429,8 @@ pub fn events() -> Vec<EventSpec> {
     );
     // And what the search says, described where it is said (`search`).
     all.extend(search::events::events());
+    // And what is said of the factory's own emoji (`emojis`).
+    all.extend(emojis::events::events());
     // What is said of accounts and keys, and of channels, is described
     // where each is said (`people`, `talk`), and is handed out with these
     // where it always was.

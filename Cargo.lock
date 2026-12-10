@@ -576,6 +576,7 @@ dependencies = [
  "agents",
  "axum",
  "brand",
+ "emojis",
  "hosting",
  "journal",
  "kernel",
@@ -1361,6 +1362,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
+name = "emojis"
+version = "0.4.0"
+dependencies = [
+ "behaviour",
+ "journal",
+ "kernel",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "environments"
 version = "0.4.0"
 dependencies = [
@@ -1474,6 +1487,7 @@ dependencies = [
  "blocks",
  "brand",
  "comparisons",
+ "emojis",
  "gateway",
  "hosting",
  "journal",
@@ -4511,6 +4525,7 @@ version = "0.4.0"
 dependencies = [
  "behaviour",
  "brand",
+ "emojis",
  "journal",
  "kernel",
  "link",
@@ -4625,6 +4640,7 @@ version = "0.4.0"
 dependencies = [
  "behaviour",
  "brand",
+ "emojis",
  "journal",
  "kernel",
  "runner",
@@ -5032,6 +5048,7 @@ version = "0.4.0"
 dependencies = [
  "behaviour",
  "brand",
+ "emojis",
  "hosting",
  "journal",
  "kernel",

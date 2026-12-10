@@ -207,6 +207,11 @@ with more authority than whoever asked for it.
   keeps a table private and reads it as somebody else gives that key the
   scope. What reads a kept channel one is not in is `elevated:read`,
   held only while elevated (*Elevated access*).
+- `emoji:read` and `emoji:write` (card 1253, decision 0030): seeing the factory's own emoji and their pictures, and
+  adding one and removing one's own; removing another's takes `admin` too. A member holds the area `emoji`; an
+  agent, a key made with scopes said and a published site's reader hold neither until given them. Written by name
+  (`:shipit:`) an emoji takes nothing, and reacting with one takes what reacting takes. A picture is served inert
+  (`nosniff`, a sandbox that loads and runs nothing), since an SVG may hold a script.
 - `records:arrange` (card 905, B1b) lets its holder reorder pages and move
   one under another page of its own project or workspace, and nothing
   that changes what a page says: no save, live step, rename, new page,
@@ -557,7 +562,19 @@ said here.
   sealed, and its daemon does what is owed as it starts, so lets it go too.
 - Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
   and the search index drops its words as they go (FTS5's `secure-delete`),
-  so removed words are in no file once the log is put away.
+  so removed words are in no file once the log is put away. SQLite's own
+  overwriting misses one place: a page rebuilt as its table grows keeps, in
+  its unused middle, the bytes of the rows it moved to the page beside it
+  (`rebuildPage`), so a row cleared later is still in the file as it was
+  before it moved. A removal has those copies written over before it is
+  settled (`journal::scrubbed`, read and written a page at a time through
+  `sqlite_dbpage`, which `LIBSQLITE3_FLAGS` builds in): every journal's
+  pages, where what no row uses holds a piece of its words, and in the
+  settling write the `kv` table's, where its owed row was. What a row says
+  stays. A journal of more than 2^25 pages (64 GB at 2 KB pages), or kept
+  with `auto_vacuum`, is passed over, since a page's first byte no longer
+  says for certain what it is; `words.scrubbed` is measured as failing then.
+  The search index's own file is not yet written over so.
 
 ### What the client and the terminal show
 

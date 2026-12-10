@@ -154,7 +154,7 @@ const LAYERS: &[&[&str]] = &[
     &["brand", "link", "work", "received", "paged"],
     &["kernel"],
     &["journal", "behaviour"],
-    &["runs", "people", "manual", "windowed"],
+    &["runs", "people", "manual", "windowed", "emojis"],
     &["environments"],
     &["runner", "projects"],
     &["blocks", "talk", "pages", "design"],

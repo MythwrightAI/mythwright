@@ -342,7 +342,20 @@ impl Removed {
     }
 
     /// Owes a removal no longer, and says so in the write that forgets it.
+    /// First what the databases kept of its words where no row is now is
+    /// written over (`journal::scrubbed`): a page rebuilt while a row held
+    /// them keeps a copy that no clearing of the row reaches. Its own row
+    /// is a row too until the write that forgets it, which writes over what
+    /// the `kv` table's pages kept of it meanwhile.
     async fn settle(&self, removal: &Removal) -> Result<()> {
+        let words = removal.erase.words.clone();
+        for journal in self.journal.every() {
+            let began = self.journal.now_ms();
+            let done = journal::scrubbed::scrub(journal.db(), &words).await;
+            let took = (self.journal.now_ms() - began) as f64;
+            self.journal.measure("words.scrubbed", &[], took, matches!(done, Ok(done) if !done.passed));
+            done?;
+        }
         let (key, seq) = (removal.key.clone(), removal.seq);
         let mut data = json!({
             "record": removal.record, "project": removal.project, "collection": removal.collection, "comment": seq,
@@ -359,6 +372,7 @@ impl Removed {
             .journal
             .write(move |writing| {
                 writing.forget(OWED, &key)?;
+                journal::scrubbed::scrub_table(writing.transaction(), "kv", &words)?;
                 writing.say(topics::comments::SETTLED, source, data)
             })
             .await?;

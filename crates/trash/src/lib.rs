@@ -53,6 +53,8 @@ pub struct Trash {
     clocked: studio::Clocked,
     channels: Channels,
     workspaces: Workspaces,
+    /// The factory's own emoji, one of which is given back or deleted for good here.
+    emojis: emojis::Emojis,
     /// The factory's secrets, where it keeps any: a project deleted for
     /// good takes its environments' with it.
     secrets: Option<hosting::secrets::Secrets>,
@@ -91,6 +93,7 @@ impl Trash {
             clocked: studio.clocked.clone(),
             channels: studio.channels.clone(),
             workspaces: studio.workspaces.clone(),
+            emojis: studio.emojis.clone(),
             secrets: None,
             engine: None,
             also: None,
@@ -202,7 +205,7 @@ impl Trash {
                 continue;
             }
             for entry in trash::rows(journal, None).await? {
-                let its = !matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted)
+                let its = !matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted | Kind::Emoji)
                     && entry.project == project;
                 if its {
                     Box::pin(self.gone(journal, &entry, &Principal::system(), "project")).await?;
@@ -245,6 +248,8 @@ impl Trash {
             Kind::Channel => self.channels.would_read(entry.reads.as_deref(), by),
             // A copy taken off a message: whoever reads the channel it was said in.
             Kind::Posted => self.channels.would_read(entry.reads.as_deref(), by),
+            // One of the factory's own emoji: whoever may see them.
+            Kind::Emoji => by.can(emojis::READ),
             // What is of a project that is not there is not listed: it is
             // given back with the project.
             _ if !kernel::place::is_factory(&entry.project)
@@ -275,6 +280,8 @@ impl Trash {
             Kind::Runs => by.require(deleted::TAKES),
             // Whoever may change the message it was taken off, as taking it off asked.
             Kind::Posted => self.channels.may_put_back(entry, by).await,
+            // Whoever added it, or manages the factory, as removing it asked.
+            Kind::Emoji => self.emojis.may_put_back(entry, by).await,
             Kind::Record | Kind::Attachment if entry.table.as_deref() == Some(BOARD) => {
                 by.require("board:write")
             }
@@ -390,6 +397,14 @@ impl Trash {
                 self.channels.put_back_posted(&entry, folder, by, out).await?;
                 entry.thing.clone()
             }
+            Kind::Emoji => {
+                let (row, actor) = (entry.clone(), by.actor());
+                let out = move |writing: &mut journal::Writing<'_>| {
+                    trash::take_out(writing, &row, "trash.restored", &actor, json!({}))
+                };
+                self.emojis.put_back(&entry, by, out).await?;
+                entry.thing.clone()
+            }
             Kind::Channel => {
                 let project = entry.kept["channels"][0]["project"].as_str();
                 let there = match project {
@@ -448,7 +463,12 @@ impl Trash {
             _ => Vec::new(),
         };
         // What the keeper of its table's model keeps beside each, in the write that deletes them.
-        let forgotten = match (entry.kind, &entry.table) {
+        let forgotten: Option<studio::factory::Forgotten> = match (entry.kind, &entry.table) {
+            // One of the factory's own emoji goes with its row of the Trash, its picture with it.
+            (Kind::Emoji, _) => {
+                let row = entry.clone();
+                Some(Box::new(move |writing: &mut journal::Writing<'_>| emojis::forget_in(writing, &row)))
+            }
             (Kind::Record, Some(table)) => match self.collections.get(&entry.project, table).await {
                 Ok(collection) => self.collections.forgotten_with(&collection, records.clone()),
                 Err(_) => None,
