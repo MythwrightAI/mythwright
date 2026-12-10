@@ -35,6 +35,7 @@ import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
 import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
+import { GrantsPanel } from './grants.tsx';
 import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
 import { Cardable } from './cardable.tsx';
@@ -173,6 +174,7 @@ export function System() {
     { key: 'plan', name: 'Plan', sign: 'diamond', group: 'Workspace', draw: () => <Plan admin={admin} /> },
     { key: 'experiments', name: 'Experiments', sign: 'flask', group: 'Workspace', draw: () => <ExperimentsPanel admin={admin} /> },
     { key: 'elevated', name: 'Elevated access', sign: 'shield', group: 'Security', draw: () => <ElevationPanel /> },
+    { key: 'grants', name: 'Grants', sign: 'link', group: 'Security', draw: () => <GrantsPanel /> },
     { key: 'devices', name: 'Devices', sign: 'device', group: 'Security', draw: () => <Devices admin={admin} /> },
     ...(admin ? [{ key: 'secrets', name: 'Secrets', sign: 'secret' as const, group: 'Security', draw: () => <Secrets /> }] : []),
     ...(admin

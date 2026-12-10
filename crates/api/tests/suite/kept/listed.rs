@@ -9,6 +9,13 @@
 /// or which piece of this work is to close it.
 pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/granted.rs",
+        "studio::Channels::daemon(\"whether the channel a grant is for is there\")",
+        1,
+        "whether the channel a grant names is still there, to end the grant if it went: nothing of the channel is \
+         read or handed to anybody, and a grant is read only by its giver, its agent and `admin`",
+    ),
+    (
         "crates/agents/src/discussing.rs",
         "studio::Channels::daemon(\"who a message said in a discussion's channel answers\")",
         1,
@@ -148,6 +155,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// Where this crate reads or follows what was said, and why nothing
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
+    (
+        "crates/api/src/granted.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
+        1,
+        "what ends a grant whose card or record reached a value (decision 0029): it hears only which record changed \
+         and which record a grant given names, reads the record as the daemon, and hands nothing on: the grant's end \
+         is said to its giver, its agent and `admin`, and never what the record holds",
+    ),
     (
         "crates/paging/src/iconed.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",

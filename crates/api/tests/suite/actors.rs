@@ -142,6 +142,18 @@ const READERS: &[(&str, usize, &str)] = &[
          not to have asked it (card 1245), so a conductor's is said of nobody",
     ),
     ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
+    (
+        "crates/api/src/granted.rs",
+        1,
+        "a grant's giver is a person (`user:`), whose account is asked after; a conductor gives none, and a giver that is \
+         no account is gone",
+    ),
+    (
+        "crates/api/src/routes/granted.rs",
+        1,
+        "the member a grant addresses: a person by their handle, any other (an agent, a council, a conductor) by what \
+         follows its kind",
+    ),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
     ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
     ("crates/api/src/routes/membered.rs", 9, MEMBERED),

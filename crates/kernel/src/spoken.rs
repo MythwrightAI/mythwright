@@ -154,3 +154,25 @@ fn blank(bytes: &mut [u8]) {
         *byte = b' ';
     }
 }
+
+/// Names mentioned as `@name` in `body`, lowercase, in order, without repeats.
+pub fn mentions(body: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut rest = body;
+    while let Some(at) = rest.find('@') {
+        let before = rest[..at].chars().next_back();
+        let name: String = rest[at + 1..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        // `user@example.com` is not a mention.
+        if !name.is_empty() && !before.is_some_and(|c| c.is_alphanumeric()) {
+            let name = name.to_lowercase();
+            if !found.contains(&name) {
+                found.push(name);
+            }
+        }
+        rest = &rest[at + 1..];
+    }
+    found
+}

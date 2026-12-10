@@ -447,7 +447,7 @@ what they held.",
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
-{cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss]
+{cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
 {cli} attachment remove <message> <id>
 
 `{cli} post` says something in a channel, with whatever is attached to it
@@ -458,6 +458,10 @@ while it is answering somebody in a thread of that channel, is said in
 that thread without being told so, as its answer is: `--top` says it in
 the channel itself. Anybody else, and an agent that is not answering
 there, posts in the channel unless a thread is said.
+An agent given a grant posts for whoever gave it with `--grant <id>`:
+words alone, addressed to the one member the grant names, and shown as
+theirs through the agent, as `{cli} read` prints it: `[Ada (through
+helper)]` (`{cli} help grant`).
 
 A file attached that is one of the channel's project's files, which you
 may read, is posted as that file and not as a copy: the message names

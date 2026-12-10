@@ -795,7 +795,8 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
     let database = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
     database
         .execute_batch(
-            "DROP TABLE message_reactions;
+            "ALTER TABLE messages DROP COLUMN vouched;
+             DROP TABLE message_reactions;
              ALTER TABLE messages DROP COLUMN offers;
              DROP TABLE saved_messages;
              DROP TABLE channel_pins;

@@ -199,4 +199,6 @@ pub(crate) const SCHEMA: &[&str] = &[
     CREATE INDEX message_reactions_channel ON message_reactions (channel);
     CREATE INDEX message_reactions_actor ON message_reactions (actor, emoji);
 ",
+    // Whom an agent said a message for, under which grant (decision 0029): `{ "for", "for_name", "grant" }`.
+    "ALTER TABLE messages ADD COLUMN vouched TEXT;",
 ];

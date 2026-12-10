@@ -169,9 +169,13 @@ happens when the daemon stops in the middle of any of this is in
   turn after across a restart; stopped between the two, the later one's
   place has not moved and it hears its event again, after the earlier one
   has begun to listen. A handler that hears two journals and waits with an
-  event of one gives it back when the other has something for it
-  (`Inboxes::elsewhere`, `put_back`), and takes it again after: one that
-  waited for it there may be what it waits for. A shipped blueprint rests
+  event of one gives it back when the other has something new for it, or
+  holds an event whose turn has come (`Inboxes::elsewhere`, `fronts`,
+  `put_back`), and takes it again after: one that waited for it there may
+  be what it waits for. What it gave back is not new: counted as new, two
+  events given back by turns were taken by turns with no wait between,
+  and held a runtime's one thread for as long as the handler they waited
+  for could not run on it (card 1250). A shipped blueprint rests
   on the order of two events: `std/cards` puts on a card what it waits for
   when its pool says it waits (`waits`, `pool.waiting`) and takes it off
   when its turn comes (`taken`, `card.taken`), each by the card; taken the

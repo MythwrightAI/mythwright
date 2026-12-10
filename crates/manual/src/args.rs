@@ -23,6 +23,11 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // How long a grant lasts and how many uses it holds (`grant give`), and the grant a post is made under (`post --grant`).
+    "days",
+    "uses",
+    "ends-when",
+    "grant",
     // The template an agent is made from, and what one saved is offered as (`agent add --template`, `agent template save --title`).
     "template",
     "title",

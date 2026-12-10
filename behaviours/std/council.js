@@ -11,6 +11,14 @@
 // before is asked only by a person as before). Set again, they hold from
 // the next session.
 //
+// Version 5 (decision 0029): a message an agent said for a person under a
+// grant they gave, which names this council alone (the message's `naming`
+// is its name, the route having held the message to naming that member and
+// nobody else), is that person's ask, through the agent: the session is
+// asked by them (`asker`), named "Ada · through helper", and what it comes
+// to is told to them, and said in the thread, which the agent reads. Never
+// where the agent sits on it. With no `for`, it decides as version 4.
+//
 //   mw apply std/council --key council-shop-review --param channel=shop \
 //       --param name=review --param 'seats=["agent:shop-architect", "agent:shop-reviewer"]'
 //
@@ -44,7 +52,7 @@ var SEATS = "review-council-seats";
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 4,
+  version: 5,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -157,6 +165,35 @@ var meta = {
         needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
         project: "shop", sessions: "review-councils", seats_table: "review-council-seats",
       } } }] },
+    },
+    {
+      name: "a message said for a person under a grant naming it alone is that person's ask, through the agent",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }],
+          tables: { project: "shop", sessions: "review-councils", seats: "review-council-seats", view: "@review" } },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "agent:cleo", author_kind: "agent", author_name: "cleo",
+          for: "user:u1", for_name: "Ada", grant: "grt_1", naming: "review", body: "@review look at shop-12" } },
+        done: [],
+      },
+      answer: { do: [{ key: "session", do: "start", with: { blueprint: "std/council-session", as: "council-review-m1", with: {
+        channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada · through cleo",
+        council: "review", seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict",
+        needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+        project: "shop", sessions: "review-councils", seats_table: "review-council-seats",
+      } } }] },
+    },
+    {
+      name: "a message said under a grant by an agent that sits on it is not heard",
+      view: { about: {}, kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }] },
+        heard: { data: { channel: "c1", mentions: ["review"], author: "agent:ann", author_kind: "agent", for: "user:u1", for_name: "Ada", naming: "review" } }, done: [] },
+      answer: { end: "on" },
+    },
+    {
+      name: "a message said under a grant that names another member is not heard",
+      view: { about: {}, kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }] },
+        heard: { data: { channel: "c1", mentions: ["review"], author: "agent:cleo", author_kind: "agent", for: "user:u1", for_name: "Ada", naming: "design" } }, done: [] },
+      answer: { end: "on" },
     },
     {
       name: "holds a session in the thread of what asked it",
@@ -379,7 +416,10 @@ function next(view) {
     // sits on it): what its seats say in its thread never asks it again.
     var named = (data.mentions || []).indexOf(kept.called) >= 0;
     var listed = data.author_kind === "agent" && (kept.askers || []).indexOf(data.author) >= 0;
-    if (data.channel !== kept.channel || !named || (data.author_kind !== "user" && !listed)) return { end: "on" };
+    // Said for a person under a grant that names it alone, by an agent that does not sit on it (version 5).
+    var vouched = data.author_kind === "agent" && typeof data["for"] === "string" && data.naming === kept.called &&
+      !(kept.seats || []).some(function (seat) { return seat.kind === "agent" && "agent:" + seat.who === data.author; });
+    if (data.channel !== kept.channel || !named || (data.author_kind !== "user" && !listed && !vouched)) return { end: "on" };
     // Applied before it kept tables, it declares them now, where its channel is a project's; and what it kept in
     // tables of its own before is carried into its project's tables of councils, where no session of it is under way.
     var tables = kept.tables || null;
@@ -398,8 +438,8 @@ function next(view) {
         // Asked in a thread, it is held in that thread.
         root: data.thread || data.id,
         asked: data.body,
-        asker: data.author,
-        asker_name: data.author_name,
+        asker: vouched ? data["for"] : data.author,
+        asker_name: vouched ? data.for_name + " · through " + data.author_name : data.author_name,
         council: kept.called,
         seats: kept.seats,
         mode: about.mode,

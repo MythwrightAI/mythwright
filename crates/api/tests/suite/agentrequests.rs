@@ -85,10 +85,36 @@ async fn went(rig: &Rig, id: &str) -> Vec<String> {
     went
 }
 
-// On threads of its own, as the daemon runs: on the one thread of a plain test, one run in six of a crowd held that
-// thread at its full while the agents' follower heard a page's reply as the keeper wrote, and nothing else ran.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+/// What the test waits on, said by a thread of its own where the test's one thread is held and never says it: a timer of
+/// the runtime is never come to while its one thread is held.
+static WAITING: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+fn waiting(on: impl Into<String>) {
+    *WAITING.lock().unwrap() = on.into();
+}
+
+/// Ends the test, saying what it waited on, where its thread has not come back within `limit`; told it came back by
+/// what this gives.
+fn bounded(limit: std::time::Duration) -> std::sync::mpsc::Sender<()> {
+    let (done, ended) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = ended.recv_timeout(limit) {
+            eprintln!(
+                "held: the test's one thread did not come back in {limit:?}, waiting on {}",
+                WAITING.lock().unwrap()
+            );
+            std::process::exit(101);
+        }
+    });
+    done
+}
+
+// On the one thread of a plain test, as a daemon's runtime may be held to one under load: one run in six of a crowd
+// held that thread at its full while a handler that hears two journals gave back the event of each by turns, waiting
+// for another of its instance that could not run on it (card 1250).
+#[tokio::test]
 async fn an_ask_in_a_channel_on_a_page_and_on_a_card_each_is_a_row_that_goes_waiting_working_and_answered() {
+    let done = bounded(std::time::Duration::from_secs(60));
     let rig = Rig::with("api-agentrequests", |config, _| {
         config.adapters.push(("echo".into(), crate::standin::argv(&["say", "Done."])));
     })
@@ -121,6 +147,7 @@ async fn an_ask_in_a_channel_on_a_page_and_on_a_card_each_is_a_row_that_goes_wai
         ("@scout is this right?", "page", format!("/resource/page:{page}")),
         ("@scout what is left here?", "card", format!("/resource/record:shop/board/{card}")),
     ] {
+        waiting(format!("the ask {words:?} answered"));
         let row = row_at(&rig, "answered", |row| row["words"] == words).await;
         assert_eq!((&row["agent"], &row["from"]), (&json!("agent:scout"), &json!(from)), "{row}");
         assert_eq!((&row["where"], &row["answer"]), (&json!(place), &json!(place)), "{row}");
@@ -133,6 +160,7 @@ async fn an_ask_in_a_channel_on_a_page_and_on_a_card_each_is_a_row_that_goes_wai
         assert_eq!(went(&rig, id).await, ["made", "working", "answered"], "{words}");
     }
     assert_eq!(rows_as(&rig, &rig.token).await.len(), 3, "one row for each ask, and none for an answer");
+    let _ = done.send(());
 }
 
 #[tokio::test]
