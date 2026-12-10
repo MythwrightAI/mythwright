@@ -616,11 +616,20 @@ council_decided = 47890
 # alone, and to 950 once in the gate on four processors.
 # Raised to 1020 on 2026-12-07 (card 1040), for the index `plain_frames`
 # was raised for: the reviewed card came to 997 to 1003 in four runs.
+# `behaved_done` raised from 648 to 665 on 2026-12-10, `plain_done`'s
+# figure: the reviewed card does the plain card's work to the piece (647
+# or 648 done in each of some 1,300 runs crowded on 2026-12-10, the plain
+# card 648 in every one), and 648 was the most seen, with nothing over it
+# where every other figure has some. Once in a crowd on a loaded machine
+# (train 172) it came to 661, thirteen reads more than its own with the
+# same events, runs and writes, which no run here has made again: the test
+# now names every piece of work of a card that is over, reads and writes
+# by whose, so the next one says whose they were.
 behaved_events = 243
 behaved_stored = 70
 behaved_instances = 9
 behaved_runs = 27
-behaved_done = 648
+behaved_done = 665
 behaved_writes = 223
 behaved_commits = 223
 behaved_frames = 1077
