@@ -404,19 +404,20 @@ remeasure_after_growth_percent = 10
 # with the reason where what it bought is worth it. The gate also fails once
 # the ceiling is changed until a run is measured under the new one.
 #
-# PROVISIONAL. Set from the first run, 2026-12-10 at 65a2db7b4, on a busy
-# machine (load 12.96 on 32 processors, 8 jobs, in a lane of 8): a fair
-# baseline is a run on a quiet machine, which is still to be taken.
+# Set from the quiet-machine baseline, 2026-12-10 at 92853aa76 (load 0.01 on
+# 32 processors, 8 jobs): the "before" of the raise, every crate under the old
+# 15,000. A first run on a busy machine (load 12.96) read the same crates up to
+# 3 s slower to rebuild, which is why only quiet rows are compared.
 #
 # The program built again after a change to one crate's file, the worst of
-# the largest twelve it is built from: 17.8 s (`runs`, 45 crates built on it;
-# `kernel` 15.9 s, 55). The lower of two rounds is kept, and one round was
-# 28.9 s on the same machine within the hour: hence the room.
-crate_rebuild_s = 25
+# the largest twelve it is built from: 14.5 s (`runs`, 45 crates built on it;
+# `kernel` 13.3 s, 55). The lower of two rounds is kept; the room is for the
+# spread between rounds, which reached 7 s on a busy machine.
+crate_rebuild_s = 20
 
 # The compiler's most memory for one crate's library, program or build
-# script in a build from nothing: 3,761 MB (`api`, the next 1,163 MB for
-# `channelled`). Its test program took 6,369 MB, which is not held here.
+# script in a build from nothing: 3,757 MB (`api`, the next 1,158 MB for
+# `channelled`). Its test program took 6,375 MB, which is not held here.
 crate_peak_mb = 4500
 
 # What one card costs the factory, by the journal's own counts: the test
