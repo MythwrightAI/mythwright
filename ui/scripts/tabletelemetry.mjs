@@ -287,6 +287,9 @@ try {
     const lines = (await listed.locator('li').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
     expect(`the tables that fill from it, each with what it keeps, got ${lines.join(' | ')}`, lines.some((one) => one.startsWith('Checkout errors Spans · 3 filters · 30 days')) && lines.some((one) => one.startsWith('Spans Spans · 1 filter · 7 days')));
     // The project's own section says who may send, and that each table keeps its own (T7).
+    // Read once what each signal may send is drawn: that part reads the project's setting on its own, after the rest,
+    // and is drawn only once it has it (crowded: 2 of 16 read the section before it, and missed what it says of logs).
+    await project.locator('.telemetry-setting .telemetry-levels').waitFor();
     const own = (await project.locator('.telemetry-settings').innerText()).replace(/\s+/g, ' ');
     expect(`the project's section narrowed to who may send, got ${own}`, own.includes("What each table keeps is set in that table's gear, at Telemetry") && !own.includes('A row not written for a week'));
     expect('how many tables a signal may fill said and changed here', (await project.locator('input[name="tables_per_signal"]').inputValue()) === '2');
