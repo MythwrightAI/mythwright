@@ -704,6 +704,20 @@ Each of these is the person's own, and follows them to any browser.
 | `GET /api/client/frames/kept` | `records:read` | Whether what pages measure is kept as rows of the application project's table Client frames, and where. |
 | `PUT /api/client/frames/kept` | `blueprints:run`, `records:write` | Keeps what pages measure as rows of Client frames (`on: true`), or stops (`on: false`): the pipeline set from its contract, or switched. |
 
+## Grants
+
+A person's leave to an agent to post words in one channel, addressed to one member there, for them (decision 0029,
+`mw help grant`). Read by its giver, its agent and whoever holds `admin`.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/grants` | anybody signed in | The grants one gave and those given to one, or every one for `admin`, each settled: one past its date, its uses, or whose giver, agent or channel went is ended then. `?agent=` lists one agent's. |
+| `POST /api/grants` | a person in their own session, who may write in the channel | Gives one: `agent`, `channel`, `to` (a member of the channel), `days` or `forever`, `uses`, `why`. Said in the channel by its speaker. |
+| `GET /api/grants/usual` | anybody signed in | How many days a grant lasts where its giver says nothing: `days`, `null` for never. |
+| `PUT /api/grants/usual` | `admin` | Sets that: `days`, or `null` for never. |
+| `GET /api/grants/{id}` | its giver, its agent, `admin` | One grant, settled, with its `uses`: each message posted under it, and each refused. |
+| `POST /api/grants/{id}/withdraw` | its giver, `admin` | Withdraws it: the next message under it is refused. |
+
 ## Served beside the API
 
 These are pages a browser opens by their address, not for a service.

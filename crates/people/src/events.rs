@@ -251,6 +251,62 @@ pub fn events() -> Vec<EventSpec> {
         .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links` and `attaching`, each a word")
         .field("nth", Int, "how many times it has been written, which grows with each write"),
         EventSpec::new(
+            "grant.given",
+            "A person gave an agent leave to post words in one channel, addressed to one member there, for them \
+             (decision 0029): heard by them, the agent and whoever manages the factory.",
+        )
+        .field("grant", String, "the grant's id")
+        .field("giver", String, "who gave it, as an actor")
+        .field("giver_name", String, "what they were called")
+        .field("agent", String, "the agent it was given to, by its name")
+        .field("channel", String, "the channel it is for, by its id")
+        .field("channel_name", String, "what that channel was called")
+        .field("naming", String, "whom a message under it addresses: the word after the `@`")
+        .field("why", String, "why it was given, as its giver said; empty where they said nothing")
+        .maybe("until", Int, "when it ends by itself, in milliseconds since the epoch; never, where there is none")
+        .maybe("uses", Int, "how many uses it holds; any number, where there is none")
+        .maybe("ends_when", Object, "a card or a record, and a field's value it ends at once that is reached"),
+        EventSpec::new(
+            "grant.withdrawn",
+            "A grant was withdrawn by its giver or by whoever manages the factory, and is used no more: heard by \
+             its giver, its agent and whoever manages the factory.",
+        )
+        .field("grant", String, "the grant's id")
+        .field("giver", String, "who gave it, as an actor")
+        .field("giver_name", String, "what they were called")
+        .field("agent", String, "the agent it was given to")
+        .field("channel", String, "the channel it was for")
+        .field("channel_name", String, "what that channel was called")
+        .field("naming", String, "whom it addressed")
+        .field("by", String, "who withdrew it, as an actor"),
+        EventSpec::new(
+            "grant.ended",
+            "A grant ended by itself, worked out where it was read: at its date, after its uses, at its \
+             condition, or because its giver, its agent or its channel went. Heard as a grant given is.",
+        )
+        .field("grant", String, "the grant's id")
+        .field("giver", String, "who gave it, as an actor")
+        .field("giver_name", String, "what they were called")
+        .field("agent", String, "the agent it was given to")
+        .field("channel", String, "the channel it was for")
+        .field("channel_name", String, "what that channel was called")
+        .field("naming", String, "whom it addressed")
+        .field("why", String, "why: `its date`, `its uses`, `its condition`, or what went"),
+        EventSpec::new(
+            "grant.used",
+            "An agent used a grant: a message it posts under it was let through and counted, before it is \
+             written. Heard as a grant given is.",
+        )
+        .field("grant", String, "the grant's id")
+        .field("giver", String, "who gave it, as an actor")
+        .field("giver_name", String, "what they were called")
+        .field("agent", String, "the agent that used it")
+        .field("channel", String, "the channel it is for")
+        .field("channel_name", String, "what that channel was called")
+        .field("naming", String, "whom the message addresses")
+        .field("use", String, "the use's id, which the grant's uses list")
+        .field("used", Int, "how many uses it has had, this one among them"),
+        EventSpec::new(
             "keymap.kept",
             "Somebody changed the keys they bound to the client's commands themselves, or turned Vim mode on or \
              off: heard by them alone.",
@@ -285,6 +341,8 @@ pub fn events() -> Vec<EventSpec> {
             ("clock", crate::clocked::READ),
             ("appearance", crate::appearance::READ),
             ("keymap", crate::keymap::READ),
+            // A grant's is heard by its giver, its agent and `admin` alone, by what each event takes.
+            ("grant", crate::granted::HEARS),
         ],
     )
 }

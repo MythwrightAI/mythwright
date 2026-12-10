@@ -22,6 +22,9 @@ use serde_json::{Value, json};
 
 use crate::args::{Args, Heed};
 
+/// The header a request under a grant names it in.
+pub const GRANT: &str = "x-grant";
+
 pub struct Client {
     pub url: String,
     token: Option<String>,
@@ -576,6 +579,13 @@ impl Client {
 
     pub async fn post(&self, path: &str, body: Value) -> Result<Value, String> {
         self.call(Method::POST, path, Some(body)).await
+    }
+
+    /// Posts as an agent under a grant it holds (decision 0029): the
+    /// request is its own, carrying the grant's id in `x-grant`.
+    pub async fn post_granted(&self, path: &str, body: Value, grant: &str) -> Result<Value, String> {
+        let request = self.http.post(format!("{}{path}", self.url)).header(GRANT, grant);
+        self.answer(request.json(&body)).await
     }
 
     /// Opens a long-lived response, such as the event stream.

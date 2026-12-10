@@ -32,6 +32,7 @@ pub mod external;
 pub mod flagged;
 pub mod followed;
 pub mod follows;
+pub mod granted;
 pub mod inbox;
 pub mod joined;
 pub mod noticed;

@@ -1,0 +1,155 @@
+// Settings › Grants (decision 0029): the leave a person gives an agent to post words in one channel, addressed to one
+// member there, for them. Listed as the daemon hands them out (those one gave and those given to one; every one for
+// whoever manages the factory), each settled where it was read, and withdrawn here by its giver or whoever manages
+// the factory. A grant is given here too, by a person signed in themselves: the daemon refuses anybody else.
+
+import { useEffect, useState } from 'preact/hooks';
+import { call } from '../api.ts';
+import { attempt, toast } from '../store.ts';
+import { Badge, Field, useEvents } from '../ui.tsx';
+import { ago } from '../util.ts';
+import { Cardable } from './cardable.tsx';
+
+/** One grant, as `/api/grants` hands it out. */
+export interface Grant {
+  id: string;
+  giver: string;
+  giver_name: string;
+  agent: string;
+  channel: string;
+  channel_name: string;
+  naming: string;
+  why: string;
+  given: number;
+  until: number | null;
+  uses: number | null;
+  used: number;
+  withdrawn: number | null;
+  ended: number | null;
+  ended_why: string | null;
+}
+
+/** How a grant stands, in a few words, and the badge it is drawn with. */
+export function standing(grant: Grant): { says: string; status: string } {
+  if (grant.withdrawn) return { says: 'withdrawn', status: 'stopped' };
+  if (grant.ended) return { says: `ended: ${grant.ended_why ?? ''}`, status: 'stopped' };
+  if (grant.until === null) return { says: 'until withdrawn', status: 'active' };
+  return { says: `until ${new Date(grant.until).toLocaleDateString()}`, status: 'active' };
+}
+
+export function GrantsPanel() {
+  const [grants, setGrants] = useState<Grant[]>([]);
+  const reload = () => void call<{ grants: Grant[] }>('GET', '/grants').then((said) => setGrants(said.grants), () => {});
+  useEffect(reload, []);
+  useEvents(['grant.*'], reload, []);
+  const withdraw = async (grant: Grant) => {
+    if (await attempt(() => call('POST', `/grants/${encodeURIComponent(grant.id)}/withdraw`, {}))) {
+      toast(`${grant.agent} may no longer say things for ${grant.giver_name} in #${grant.channel_name}.`);
+      reload();
+    }
+  };
+  const live = grants.filter((grant) => !grant.withdrawn && !grant.ended);
+  return (
+    <div class="panel grants-panel">
+      <div class="panel-head">
+        <h2>Grants</h2>
+        <span class="muted grow">an agent's leave to say something for a person, in one channel, to one member there</span>
+      </div>
+      <Give onGiven={reload} />
+      {grants.length === 0 ? (
+        <p class="faint grants-none" style="padding:8px 14px">
+          No grants. A message an agent posts under one is shown as yours, through the agent.
+        </p>
+      ) : (
+        <Cardable at={640}>
+          <table>
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Says to</th>
+                <th>In</th>
+                <th>For</th>
+                <th>Uses</th>
+                <th>Given</th>
+                <th />
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {grants.map((grant) => {
+                const stands = standing(grant);
+                return (
+                  <tr key={grant.id} data-grant={grant.id} title={grant.why || undefined}>
+                    <td>{grant.agent}</td>
+                    <td>@{grant.naming}</td>
+                    <td>#{grant.channel_name}</td>
+                    <td>{grant.giver_name}</td>
+                    <td class="muted">{grant.uses === null ? grant.used : `${grant.used} of ${grant.uses}`}</td>
+                    <td class="muted">{ago(grant.given)}</td>
+                    <td>
+                      <Badge status={stands.status}>{stands.says}</Badge>
+                    </td>
+                    <td>
+                      {live.includes(grant) && (
+                        <button class="small" onClick={() => void withdraw(grant)}>
+                          Withdraw
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Cardable>
+      )}
+    </div>
+  );
+}
+
+/** Giving a grant: the agent, the channel, the member it addresses, and how long. */
+function Give({ onGiven }: { onGiven: () => void }) {
+  const [agent, setAgent] = useState('');
+  const [channel, setChannel] = useState('');
+  const [to, setTo] = useState('');
+  const [days, setDays] = useState('7');
+  const [forever, setForever] = useState(false);
+  const [why, setWhy] = useState('');
+  const give = async (event: Event) => {
+    event.preventDefault();
+    const asked = { agent: agent.trim(), channel: channel.trim().replace(/^#/, ''), to: to.trim(), why: why.trim(), ...(forever ? { forever: true } : { days: Number(days) || 7 }) };
+    const given = await attempt(() => call<Grant>('POST', '/grants', asked));
+    if (!given) return;
+    toast(`${given.agent} may now say things to @${given.naming} in #${given.channel_name} for you.`);
+    setAgent('');
+    setTo('');
+    setWhy('');
+    onGiven();
+  };
+  return (
+    <form class="grants-give" onSubmit={(event) => void give(event)} style="display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:flex-end">
+      <Field label="Agent">
+        <input name="agent" aria-label="Agent" value={agent} onInput={(event) => setAgent(event.currentTarget.value)} placeholder="helper" />
+      </Field>
+      <Field label="Channel">
+        <input name="channel" aria-label="Channel" value={channel} onInput={(event) => setChannel(event.currentTarget.value)} placeholder="#general" />
+      </Field>
+      <Field label="Says to">
+        <input name="to" aria-label="Says to" value={to} onInput={(event) => setTo(event.currentTarget.value)} placeholder="@design" />
+      </Field>
+      <Field label="Days">
+        <input name="days" aria-label="Days" type="number" min="1" value={days} disabled={forever} onInput={(event) => setDays(event.currentTarget.value)} style="width:6em" />
+      </Field>
+      <label class="grants-forever" style="display:flex;gap:4px;align-items:center">
+        <input type="checkbox" checked={forever} onChange={(event) => setForever(event.currentTarget.checked)} />
+        No end
+      </label>
+      <Field label="Why">
+        <input name="why" aria-label="Why" value={why} onInput={(event) => setWhy(event.currentTarget.value)} placeholder="ask the council for me" />
+      </Field>
+      <button type="submit" disabled={!agent.trim() || !channel.trim() || !to.trim()}>
+        Give
+      </button>
+    </form>
+  );
+}

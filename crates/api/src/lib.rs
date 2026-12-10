@@ -16,6 +16,7 @@ mod documents;
 pub mod doors;
 pub mod events;
 mod filed;
+mod granted;
 mod handed;
 mod http;
 mod letgo;

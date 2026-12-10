@@ -92,6 +92,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_who.rs",
         "help_asked.rs",
         "help_elevated.rs",
+        "help_granted.rs",
         "help_folders.rs",
         "help_pins.rs",
         "help_board.rs",
@@ -400,6 +401,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("apply", "fleet"),
     ("board", "approve"),
     ("board", "give"),
+    // A grant given (`grant give`), beside giving a person a scope (`give`).
+    ("grant", "give"),
     ("board", "history"),
     ("channel", "docs"),
     ("channel", "open"),

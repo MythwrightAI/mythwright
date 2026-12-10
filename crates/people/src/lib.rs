@@ -16,7 +16,8 @@
 //! [`appearance`], [`drafted`]), and the keys they bound to the
 //! client's commands themselves ([`keymap`]): which it keeps
 //! as text and acts on none of; and who opens which project and workspace
-//! ([`membered`], decision 0012), which it knows by their ids alone. It
+//! ([`membered`], decision 0012), which it knows by their ids alone; and the grants a person gives an agent to say
+//! things for them, and their uses ([`granted`], decision 0029). It
 //! stands on the journal and on nothing above it, and knows no project's
 //! row, table or channel.
 //!
@@ -37,6 +38,7 @@ pub mod elevated;
 pub mod enrolled;
 pub mod events;
 pub mod given;
+pub mod granted;
 pub mod groups;
 pub mod handle;
 pub mod hashing;
@@ -56,6 +58,7 @@ pub use appearance::Appearance;
 pub use arranged::Arranged;
 pub use clocked::Clocked;
 pub use drafted::Drafted;
+pub use granted::{Grant, Grants, Voucher};
 pub use groups::{Group, Groups};
 pub use handle::{handle, held, named};
 pub use hashing::Hashing;
@@ -66,9 +69,9 @@ pub use membered::{Kept, Membered, Reach};
 pub use themes::Themes;
 
 /// The names the tables kept here are migrated under, each with how many
-/// steps this build knows of it: ten lines of `folders::studio_copy::KNOWS`,
+/// steps this build knows of it: eleven lines of `folders::studio_copy::KNOWS`,
 /// which is what a copy of a factory is held to.
-pub const KNOWS: [(&str, usize); 10] = [
+pub const KNOWS: [(&str, usize); 11] = [
     ("identity", identity::SCHEMA.len()),
     ("themes", themes::SCHEMA.len()),
     ("arranged", arranged::SCHEMA.len()),
@@ -79,4 +82,5 @@ pub const KNOWS: [(&str, usize); 10] = [
     ("keymaps", keymap::SCHEMA.len()),
     ("membered", membered::SCHEMA.len()),
     (membered::UPGRADE, membered::SEED.len()),
+    ("grants", granted::SCHEMA.len()),
 ];

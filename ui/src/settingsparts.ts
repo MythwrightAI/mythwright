@@ -21,6 +21,7 @@ export const SETTINGS_SECTIONS = [
   'plan',
   'experiments',
   'elevated',
+  'grants',
   'devices',
   'secrets',
   'credentials',

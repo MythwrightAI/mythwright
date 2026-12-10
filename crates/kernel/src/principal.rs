@@ -345,6 +345,25 @@ pub fn own(actor: &str) -> String {
     format!("{MEMBER}{OWN}{actor}")
 }
 
+/// What an event of something that is several actors' takes, heard too by
+/// whoever holds `scope` (a grant: its giver, its agent, and `admin`):
+/// `member:own:` and each actor, then the scope after a `+`, apart by
+/// spaces. Answered where `member:` is read, by [`owns`].
+pub fn own_by(actors: &[&str], scope: Option<&str>) -> String {
+    let scope = scope.map(|scope| format!("+{scope}"));
+    let all: Vec<&str> = actors.iter().copied().chain(scope.as_deref()).collect();
+    format!("{MEMBER}{OWN}{}", all.join(" "))
+}
+
+/// Whether `actor`, holding `held`, is of what follows `member:own:`
+/// ([`own`], [`own_by`]): one of its actors, or holding a scope it names.
+pub fn owns(of: &str, actor: &str, held: &[String]) -> bool {
+    of.split(' ').any(|one| match one.strip_prefix('+') {
+        Some(scope) => covers(held, scope),
+        None => one == actor,
+    })
+}
+
 /// Whether whoever holds `held` holds `scope`: the scope itself, the area
 /// it is of, or everything. The one rule, for a credential and for a
 /// list of scopes written down anywhere that is held against one.

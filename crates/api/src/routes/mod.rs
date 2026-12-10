@@ -45,6 +45,7 @@ mod fleet;
 mod fleetheld;
 mod forms;
 pub mod git;
+mod granted;
 mod grouped;
 mod holding;
 mod keymap;
@@ -154,6 +155,7 @@ pub fn router(app: App) -> Router {
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(keymap::routes())
+        .merge(granted::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())

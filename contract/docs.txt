@@ -279,6 +279,7 @@ page commands/following.md
 page commands/form.md
 page commands/git.md
 page commands/give.md
+page commands/grant.md
 page commands/group.md
 page commands/help.md
 page commands/history.md
@@ -482,6 +483,10 @@ page events/drafted.kept.md
 page events/form.senders.md
 page events/form.sent.md
 page events/frames.measured.md
+page events/grant.ended.md
+page events/grant.given.md
+page events/grant.used.md
+page events/grant.withdrawn.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
@@ -777,6 +782,7 @@ page help/folders.md
 page help/follow.md
 page help/form.md
 page help/git.md
+page help/grant.md
 page help/group.md
 page help/history.md
 page help/inbox.md

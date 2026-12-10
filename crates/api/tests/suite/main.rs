@@ -203,6 +203,7 @@ mod gitpage;
 mod given;
 mod given_back;
 mod goahead;
+mod granted;
 mod graphed;
 mod greeted;
 mod grouped;

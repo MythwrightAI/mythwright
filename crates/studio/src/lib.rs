@@ -130,6 +130,8 @@ pub struct Studio {
     pub clocked: Clocked,
     pub appearance: Appearance,
     pub keymaps: Keymaps,
+    /// The grants people give agents to say things for them (decision 0029).
+    pub grants: people::Grants,
     pub projects: Projects,
     pub channels: Channels,
     pub collections: Collections,
@@ -163,6 +165,7 @@ impl Studio {
         let clocked = Clocked::open(journal.clone()).await?;
         let appearance = Appearance::open(journal.clone()).await?;
         let keymaps = Keymaps::open(journal.clone()).await?;
+        let grants = people::Grants::open(journal.clone()).await?;
         let projects = Projects::open(journal.clone(), projects_root).await?;
         // A project's tables, and what a scan last saw of its files, are
         // kept in its own journal where that keeps them, and such a
@@ -220,6 +223,7 @@ impl Studio {
             clocked,
             appearance,
             keymaps,
+            grants,
             projects,
             channels,
             collections,

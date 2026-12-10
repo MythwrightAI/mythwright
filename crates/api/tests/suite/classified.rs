@@ -44,6 +44,11 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/auth", Factory(OWN)),
     ("/api/me", Factory(OWN)),
     ("/api/elevations", Factory(OWN)),
+    // A grant is its giver's, its agent's and `admin`'s to read (decision 0029), and names a channel, which giving it asks as the giver.
+    ("/api/grants", Factory(OWN)),
+    ("/api/grants/usual", Factory(MANAGED)),
+    ("/api/grants/{id}", Factory(OWN)),
+    ("/api/grants/{id}/withdraw", Factory(OWN)),
     ("/api/arranged", Door("D9: the side panel's things, each left out where it is not opened")),
     ("/api/appearance", Factory(OWN)),
     ("/api/clock", Factory(OWN)),

@@ -1,0 +1,66 @@
+//! Grants from the terminal (decision 0029): given to an agent in a channel,
+//! listed by its giver and by the agent, shown, and withdrawn; refused to
+//! the agent itself.
+
+use crate::Rig;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_grant_is_given_listed_shown_and_withdrawn_from_the_terminal_and_never_given_by_an_agent() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["channel", "create", "orchard"]).await.ok();
+    for name in ["helper", "reviewer"] {
+        let body = format!(r#"{{"name": "{name}"}}"#);
+        rig.run(&["api", "POST", "/api/channels/orchard/agents", "--body", &body]).await.ok();
+    }
+    let given = rig
+        .run(&[
+            "grant",
+            "give",
+            "helper",
+            "--channel",
+            "#orchard",
+            "--to",
+            "@reviewer",
+            "--days",
+            "3",
+            "--why",
+            "ask it",
+        ])
+        .await
+        .ok();
+    assert!(
+        given.starts_with("gave helper leave to post to @reviewer in #orchard, for you, until "),
+        "{given}"
+    );
+    let id = given.split("grant ").nth(1).unwrap().split_whitespace().next().unwrap().to_string();
+    assert!(id.starts_with("grt_"), "{given}");
+
+    let listed = rig.run(&["grant", "list"]).await.ok();
+    assert!(listed.starts_with(&format!("{id}  helper to @reviewer in #orchard, for ")), "{listed}");
+    assert!(listed.trim_end().ends_with("0 uses"), "{listed}");
+    let helper = std::fs::read_to_string(rig.dir.join("data/slots/helper/token")).unwrap();
+    let theirs = rig.run(&["grant", "list", "--token", helper.trim()]).await.ok();
+    assert!(theirs.starts_with(&id), "the agent lists the grant given to it: {theirs}");
+    let refused = rig
+        .run(&[
+            "grant",
+            "give",
+            "reviewer",
+            "--channel",
+            "orchard",
+            "--to",
+            "helper",
+            "--token",
+            helper.trim(),
+        ])
+        .await;
+    assert!(refused.code != 0 && refused.err.contains("never by an agent"), "{}", refused.err);
+
+    let shown = rig.run(&["grant", "show", &id]).await.ok();
+    assert!(shown.contains("why: ask it"), "{shown}");
+    let withdrawn = rig.run(&["grant", "withdraw", &id]).await.ok();
+    assert_eq!(withdrawn.trim_end(), format!("{id}: withdrawn"));
+    assert!(rig.run(&["grant", "list", "--agent", "helper"]).await.ok().contains("withdrawn"));
+    let told = rig.run(&["help", "grant"]).await.ok();
+    assert!(told.contains("grant give <agent> --channel C --to <member>"), "{told}");
+}

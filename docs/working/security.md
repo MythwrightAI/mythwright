@@ -599,6 +599,28 @@ said here.
   drafts) is the later answer for hosted teams, where the machine's holder
   is not the people whose things are kept. It is not built.
 
+## Grants: an agent says something for a person
+
+Decision 0029 (card 1192). A person gives an agent a **grant**: leave to
+post words in one channel, addressed to one member of it, for them, for
+as long as they say (`people::granted`, `api::routes::granted`, `mw grant`,
+Settings › Grants).
+
+- **Given** only by a person signed in themselves (`granted::not_given_by`:
+  never a key, an agent or a device) and never under `commands::Within`
+  (the bot, a saved request), who may write in the channel; its agent is a
+  member there and `naming` is another member. Said in the channel by its
+  speaker. **Withdrawn** by its giver or `admin`. Each is one write with its
+  event (`grant.given`, `.withdrawn`, `.ended`, `.used`), heard by the
+  giver, the agent and whoever holds `admin` alone
+  (`kernel::principal::own_by`, answered by `journal::told` with
+  `principal::owns`), and read by the same three.
+- **How long:** seven days unless said (`grants.usual_days` in `kv`,
+  `PUT /api/grants/usual`, nought for never), any length, or no end. Nothing
+  caps it, on the owner's word. A grant also ends after its uses, or when its
+  giver, agent or channel goes: worked out where it is read
+  (`api::granted::settled`), and latched in `ended`.
+
 ## Commands run for somebody
 
 Cards 701 and 759. Everything the daemon starts runs as whoever runs it, and with
