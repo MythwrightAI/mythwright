@@ -74,7 +74,7 @@ pub use themes::Themes;
 /// The names the tables kept here are migrated under, each with how many
 /// steps this build knows of it: eleven lines of `folders::studio_copy::KNOWS`,
 /// which is what a copy of a factory is held to.
-pub const KNOWS: [(&str, usize); 11] = [
+pub const KNOWS: [(&str, usize); 12] = [
     ("identity", identity::SCHEMA.len()),
     ("themes", themes::SCHEMA.len()),
     ("arranged", arranged::SCHEMA.len()),
