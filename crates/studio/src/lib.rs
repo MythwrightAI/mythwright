@@ -110,8 +110,8 @@ pub use workspaces::{Belongs, Settled, Workspace, Workspaces};
 // Who is who came out of this crate (`people`), and where people and
 // agents talk (`talk`): each is still offered under the names it had here.
 pub use people::{
-    Appearance, Arranged, Clocked, Drafted, Keymaps, Themes, appearance, arranged, clocked, drafted,
-    enrolled, groups, handle, identity, invited, keymap, membered, themes,
+    Appearance, Arranged, Clocked, Drafted, Keymaps, Noted, Themes, appearance, arranged, clocked, drafted,
+    enrolled, groups, handle, identity, invited, keymap, membered, noted, themes,
 };
 pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,
@@ -130,6 +130,8 @@ pub struct Studio {
     pub clocked: Clocked,
     pub appearance: Appearance,
     pub keymaps: Keymaps,
+    /// The private notes each keeps on members, read by their writer alone (`people::noted`).
+    pub noted: Noted,
     pub projects: Projects,
     pub channels: Channels,
     pub collections: Collections,
@@ -165,6 +167,7 @@ impl Studio {
         let clocked = Clocked::open(journal.clone()).await?;
         let appearance = Appearance::open(journal.clone()).await?;
         let keymaps = Keymaps::open(journal.clone()).await?;
+        let noted = Noted::open(journal.clone()).await?;
         let projects = Projects::open(journal.clone(), projects_root).await?;
         // A project's tables, and what a scan last saw of its files, are
         // kept in its own journal where that keeps them, and such a
@@ -222,6 +225,7 @@ impl Studio {
             clocked,
             appearance,
             keymaps,
+            noted,
             projects,
             channels,
             collections,

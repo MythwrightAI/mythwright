@@ -77,6 +77,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("appearance", Told::Factory),
     // The keys somebody bound to the client's commands: kept with their account.
     ("keymaps", Told::Factory),
+    // The private notes somebody keeps on members: kept with their writer.
+    ("notes", Told::Factory),
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),

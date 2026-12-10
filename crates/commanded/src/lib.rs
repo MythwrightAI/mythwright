@@ -35,6 +35,7 @@ pub mod followed;
 pub mod follows;
 pub mod inbox;
 pub mod joined;
+pub mod noted;
 pub mod noticed;
 pub mod pinned;
 pub mod profiled;

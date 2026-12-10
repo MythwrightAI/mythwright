@@ -1966,6 +1966,12 @@ part of itself; that one is not run alone.
 - `envbuilder.mjs`: an environment's Source and builder: a builder that is not there said missing with New offered, New's shapes moved through by the keyboard, a command made with the stand-in and run from a branch, a static site made and served by `site serve`, at three widths. Takes `STANDIN`.
 - `envmembers.mjs`: two people at once: no Members button, the page's settings from its head's gear (Details: who may do what, and the page's Members) and an environment's Members in its drawer's Details, the lock, an environment gone from the other's page, and the page refused to her with its line gone from her side panel.
 - `gitpage.mjs`: a project's Git page and its tabs, including a package's parts.
+- `privatenote.mjs`: a private note on a member (card 1279): Ada, at 1280 and at 390, presses Nell's
+  picture beside what Nell said and Nell's details have Private note with "Only you see this." under
+  it; what she writes is saved as she types ("Saved.") and is there after the page is read again (at
+  390, what she wrote at 1280 first). Nell, on her own page, has the field empty on her own details and
+  on Ada's, and nothing Ada wrote anywhere on her page. Cleared, it stays cleared. Nothing of it leaves
+  the Tools panel or scrolls sideways.
 - `commitlinks.mjs`: a commit named by its first letters in a card's comment becoming a link (a
   word of hex that is no commit staying words, both asked in one request), pressed opening the
   Git page at the commit's tab and address: its message as Markdown, author, branches, Open on

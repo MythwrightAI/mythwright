@@ -310,6 +310,7 @@ mod presence;
 mod pressed;
 mod prioritised;
 mod private;
+mod privatenotes;
 mod processes;
 mod processnamed;
 mod processopened;

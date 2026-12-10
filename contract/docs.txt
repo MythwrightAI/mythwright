@@ -297,6 +297,7 @@ page commands/measure.md
 page commands/member.md
 page commands/metrics.md
 page commands/names.md
+page commands/note.md
 page commands/notices.md
 page commands/offer.md
 page commands/open.md
@@ -541,6 +542,7 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/message.offer.taken.md
+page events/note.kept.md
 page events/otlp.captured.read.md
 page events/otlp.captured.trimmed.md
 page events/otlp.set.md
@@ -797,6 +799,7 @@ page help/measure.md
 page help/member.md
 page help/metrics.md
 page help/names.md
+page help/note.md
 page help/notices.md
 page help/open.md
 page help/otlp.md

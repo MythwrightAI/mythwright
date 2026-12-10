@@ -139,7 +139,8 @@ ceilings, one test binary per crate) are at the end.
   that sign what they send (`people::callers`), and what a person keeps
   with their account for the client (themes, side-panel arrangement,
   clock, what they changed of a view and keep to themselves until saved:
-  `drafted`), stored as text and never acted on; and who did something,
+  `drafted`), and the private notes a person or an agent keeps on
+  members, read by the writer alone (`noted`), stored as text and never acted on; and who did something,
   by name (`people::holders::who`, offered as `studio::history::who`).
   Knows no project, table or
   channel but by its name as text. Tables migrate under the name `identity` and are still

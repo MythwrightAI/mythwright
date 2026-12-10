@@ -8,7 +8,7 @@
 //! (the views of a table as whoever asks sees them), `clocked`
 //! (how a time is written for whoever asks), `appearance` (how what they
 //! read looks for them), `keymap` (the keys they bound to the client's
-//! commands themselves),
+//! commands themselves), `noted` (the private notes they keep on members),
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
@@ -55,6 +55,7 @@ mod live;
 mod machine;
 mod membered;
 mod members;
+mod noted;
 mod offered;
 pub(crate) mod otlp;
 mod outside;
@@ -154,6 +155,7 @@ pub fn router(app: App) -> Router {
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(keymap::routes())
+        .merge(noted::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())

@@ -194,6 +194,7 @@ import './marked.css';
 import './reactions.css';
 import './startsearch.css';
 import './startscreen.css';
+import './privatenote.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.
