@@ -957,7 +957,10 @@ table, pinned as `name@version`.
   the words has done with it (`Engine::handled`, waited for), the agents'
   dispatch has come past the comment, and no run under way as it was removed
   is at a step that may be a `wait`; until then each run and turn that ends
-  has it looked at again, and a start settles what a stop left. The admin is
+  has it looked at again, and a start settles what a stop left. Before it
+  settles, what the journals' pages keep of its words where no row is (a
+  page rebuilt as its table grew) is written over (`journal::scrubbed`,
+  security.md). The admin is
   told that whatever is still at work with the words is cleared as that work
   ends.
 - Left, and said to whoever removes (`topics::comments::STAYS`): copies made

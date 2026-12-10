@@ -562,7 +562,19 @@ said here.
   sealed, and its daemon does what is owed as it starts, so lets it go too.
 - Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
   and the search index drops its words as they go (FTS5's `secure-delete`),
-  so removed words are in no file once the log is put away.
+  so removed words are in no file once the log is put away. SQLite's own
+  overwriting misses one place: a page rebuilt as its table grows keeps, in
+  its unused middle, the bytes of the rows it moved to the page beside it
+  (`rebuildPage`), so a row cleared later is still in the file as it was
+  before it moved. A removal has those copies written over before it is
+  settled (`journal::scrubbed`, read and written a page at a time through
+  `sqlite_dbpage`, which `LIBSQLITE3_FLAGS` builds in): every journal's
+  pages, where what no row uses holds a piece of its words, and in the
+  settling write the `kv` table's, where its owed row was. What a row says
+  stays. A journal of more than 2^25 pages (64 GB at 2 KB pages), or kept
+  with `auto_vacuum`, is passed over, since a page's first byte no longer
+  says for certain what it is; `words.scrubbed` is measured as failing then.
+  The search index's own file is not yet written over so.
 
 ### What the client and the terminal show
 

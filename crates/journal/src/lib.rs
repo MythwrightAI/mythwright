@@ -30,6 +30,7 @@ pub mod numbered;
 mod order;
 pub mod prepared;
 pub mod rewrite;
+pub mod scrubbed;
 mod set;
 mod shut;
 pub mod steps;

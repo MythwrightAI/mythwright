@@ -17,5 +17,9 @@ xtask = "run --quiet -p xtask --"
 # that goes by it. It is said here because the library's own build reads
 # it from the environment: a test of the journal's suite fails where it
 # was built otherwise.
+#
+# And it is built able to read and write a page of a database as it is
+# (`sqlite_dbpage`): what a removal of words writes over where SQLite's
+# own overwriting leaves a copy of them (`journal::scrubbed`).
 [env]
-LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_MEMSTATUS=0"
+LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_ENABLE_DBPAGE_VTAB"
