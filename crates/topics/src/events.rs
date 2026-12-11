@@ -78,7 +78,23 @@ pub fn events() -> Vec<EventSpec> {
             "What a page says was changed (its title, its body or its summary): a revision of it, kept whole, \
              numbered from its first, which was its making.",
         )
-        .field("nth", Int, "which revision it is, the first being the page as it was made"),
+        .field("nth", Int, "which revision it is, the first being the page as it was made")
+        .maybe("branch", Object, "the branch it was chosen from (`id`, `name`), where a branch was chosen"),
+        topic(
+            "topic.branched",
+            "A branch of a page was made (card 1221): a concept of it, a page beside it with a name, a copy of what \
+             the page (or another of its branches) says and how it is drawn. Said of the page.",
+        )
+        .field("branch", String, "the branch made, by its id")
+        .field("name", String, "its name")
+        .field("from", String, "what it is a copy of: the page, or one of its branches, by its id"),
+        topic(
+            "topic.chosen",
+            "A branch of a page was chosen: its text and settings are the page's now, as the revision `nth`, which \
+             names it. Said of the page.",
+        )
+        .field("nth", Int, "the revision of the page it made")
+        .field("branch", Object, "the branch chosen: `id` and `name`"),
         topic("topic.answered", "A page was answered: a reply was marked as what answered it, or its status said so.")
             .maybe("answer", String, "the reply that answered it, by the number it was said at"),
         topic("topic.closed", "A page's discussion was closed."),

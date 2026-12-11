@@ -92,3 +92,38 @@ async fn a_pages_web_page_switch_is_turned_on_and_off_from_a_terminal() {
     let help = rig.run(&["help", "page"]).await.ok();
     assert!(help.contains("page web <page> on | off"), "{help}");
 }
+
+/// Card 1221, P7: `page branch` makes a branch of a page (from the page, or from another branch), lists them, and
+/// chooses one, the page's history naming it; `page show` says which a page has and whose a branch is.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pages_branches_are_made_listed_and_chosen_from_a_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["page", "make", "Shop", "--body", "The shop as it is."]).await.ok();
+    let none = rig.run(&["page", "branch", "Shop"]).await.ok();
+    assert!(none.contains("Shop has no branches"), "{none}");
+    let made = rig.run(&["page", "branch", "Shop", "make", "Calm"]).await.ok();
+    assert!(made.contains("made the branch Calm of Shop: @-topics-"), "{made}");
+    let calm = made.trim().rsplit(' ').next().unwrap().to_string();
+    rig.run(&["record", "set", &calm, "body=A calm shop."]).await.ok();
+    rig.run(&["page", "branch", "Shop", "make", "Bold", "--from", "Calm"]).await.ok();
+    let listed = rig.run(&["page", "branch", "Shop", "list"]).await.ok();
+    assert!(listed.contains("branches of Shop (2):"), "{listed}");
+    assert!(listed.contains(&format!("{calm}  Calm")) && listed.contains("  Bold"), "{listed}");
+    let shown = rig.run(&["page", "show", "Shop"]).await.ok();
+    assert!(shown.contains(&format!("branches: Calm ({calm}), Bold (")), "{shown}");
+    let shown = rig.run(&["page", "show", &calm]).await.ok();
+    assert!(shown.contains("a branch of Shop (@-topics-") && shown.contains("called Calm"), "{shown}");
+    let page_list = rig.run(&["page", "list"]).await.ok();
+    assert!(!page_list.contains(&calm), "{page_list}");
+
+    let chosen = rig.run(&["page", "branch", "Shop", "choose", "calm", "--trash-others"]).await.ok();
+    assert!(chosen.contains("chose Calm: Shop says what it says now"), "{chosen}");
+    assert!(chosen.contains("sent to the Trash: Bold"), "{chosen}");
+    let shown = rig.run(&["page", "show", "Shop"]).await.ok();
+    assert!(shown.contains("A calm shop."), "{shown}");
+    let again = rig.run(&["page", "branch", "Shop", "choose", "Calm"]).await.ok();
+    assert!(again.contains("Shop says what Calm says already: nothing changed"), "{again}");
+    let refused = rig.run(&["page", "branch", "Shop", "make", "calm"]).await;
+    assert_ne!(refused.code, 0);
+    assert!(refused.err.contains("has a branch called `calm` already"), "{}", refused.err);
+}

@@ -701,6 +701,8 @@ page events/theme.offered.md
 page events/theme.withdrawn.md
 page events/topic.answered.md
 page events/topic.blocks.kept.md
+page events/topic.branched.md
+page events/topic.chosen.md
 page events/topic.closed.md
 page events/topic.decided.md
 page events/topic.discussion.off.md

@@ -67,6 +67,7 @@ pub mod shown;
 pub mod stood;
 pub mod takes;
 pub mod through;
+pub mod topicrow;
 pub mod typedrule;
 pub mod views;
 pub mod when;

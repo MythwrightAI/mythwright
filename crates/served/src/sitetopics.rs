@@ -15,7 +15,7 @@ use design::publish::Design;
 use design::topical::{self, Drawer, Placed, Topic, Topics};
 use kernel::Principal;
 use kernel::place::FACTORY;
-use kernel::topics::{HOME, Line, PARENT, TOPICS, Tree};
+use kernel::topics::{HOME, Line, PARENT, TOPICS, Tree, branch};
 use serde_json::Value;
 use studio::Studio;
 
@@ -28,6 +28,12 @@ const PICTURES: &[&str] =
 /// The topic `id` as a site draws it, where `who` may read it.
 async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
     let record = studio.records.get(id, who).await.ok()?;
+    // A branch of a page is on no route of a site (card 1221, P7): a route that names one draws it as not there. Here is
+    // where a site would serve a branch in its page's place to some of its readers, once experiments are designed
+    // (card 1172): the route keeps naming the page, and what is drawn at it is chosen per reader.
+    if kernel::topics::branch::of(&record.data).is_some() {
+        return None;
+    }
     let text = |field: &str| record.data.get(field).and_then(Value::as_str).unwrap_or_default().to_string();
     let attached = studio.records.attachments(id, who).await.unwrap_or_default();
     let pictures = attached
@@ -69,7 +75,7 @@ async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Op
     if who.require("records:read").is_err() || table.may_read(who).is_err() {
         return Vec::new();
     }
-    let Ok(cells) = studio.collections.cells(&table, &["title", PARENT, HOME]).await else {
+    let Ok(cells) = studio.collections.cells(&table, &["title", PARENT, HOME, branch::OF]).await else {
         return Vec::new();
     };
     let said = |cells: &serde_json::Map<String, Value>, field: &str| {
@@ -82,7 +88,7 @@ async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Op
             parent: said(cells, PARENT),
             position: *position,
             owner: None,
-            home: said(cells, HOME),
+            home: branch::line_home(said(cells, HOME), said(cells, branch::OF).as_deref()),
         })
         .collect();
     let titles: BTreeMap<&str, String> =

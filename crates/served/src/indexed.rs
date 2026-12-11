@@ -219,8 +219,8 @@ impl studio::search::Rows for Tables {
                 let records = self.collections.records(table).await?;
                 let wiki = is_topics(table).then(|| Wiki::read(&records));
                 // A part's row is indexed nothing of: it holds no words, and is drawn nowhere (card 905, B3).
-                for record in records.iter().filter(|record| kernel::topics::home_of(&record.data).is_none())
-                {
+                // Nor of a branch of a page, which no reader finds (card 1221, P7).
+                for record in records.iter().filter(|record| !kernel::topics::branch::apart(&record.data)) {
                     let mut row = self.row(table, record, wiki.as_ref());
                     if row.topic {
                         row.replies = self.replies(&record.id).await?;
@@ -239,7 +239,7 @@ impl studio::search::Rows for Tables {
     fn row<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Row>> {
         Box::pin(async move {
             let (table, record) = self.collections.record(id).await?;
-            if !held(&table) || kernel::topics::home_of(&record.data).is_some() {
+            if !held(&table) || kernel::topics::branch::apart(&record.data) {
                 return Ok(Vec::new());
             }
             if !is_topics(&table) {

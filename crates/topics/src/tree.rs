@@ -43,6 +43,7 @@ const CELLS: &[&str] = &[
     "project",
     kernel::topics::HOME,
     kernel::topics::UNPLACED,
+    kernel::topics::branch::OF,
 ];
 
 /// A page as the tree reads it.
@@ -88,7 +89,10 @@ impl Topics {
                 parent: page.text(PARENT),
                 position: page.position,
                 owner: page.place().as_ref().map(said_place),
-                home: page.text(kernel::topics::HOME),
+                home: kernel::topics::branch::line_home(
+                    page.text(kernel::topics::HOME),
+                    page.text(kernel::topics::branch::OF).as_deref(),
+                ),
             })
             .collect();
         Ok((pages, lines))
@@ -297,6 +301,7 @@ impl Topics {
                 changes.entry(id.to_string()).or_default().place = Some(to.clone());
             }
         }
+        follow_pages(&pages, &mut changes);
         let mut moved = Vec::new();
         if let Some(above) = above {
             let one = changes.entry(page.clone()).or_default();
@@ -388,6 +393,7 @@ impl Topics {
                 }
             }
         }
+        follow_pages(&pages, &mut changes);
         let settled = changes.len();
         if settled > 0 {
             self.write(&table, changes, moved, &Principal::system()).await?;
@@ -533,9 +539,36 @@ fn last_of(lines: &[Line]) -> f64 {
     lines.iter().map(|line| line.position).fold(0.0_f64, f64::max)
 }
 
+/// Gives each branch the place its page is given by `changes` (card 1221, P7): a branch is of its page's place always,
+/// read by whoever reads the page.
+fn follow_pages(pages: &[Page], changes: &mut BTreeMap<String, Change>) {
+    for branch in pages {
+        let Some(page) = branch.text(kernel::topics::branch::OF) else { continue };
+        let Some(to) = changes.get(&page).and_then(|change| change.place.clone()) else { continue };
+        if branch.place().as_ref() != Some(&to) {
+            changes.entry(branch.id.clone()).or_default().place = Some(to);
+        }
+    }
+}
+
+/// Refuses a branch where a page of the tree is asked for (card 1221, P7): it stands beside its page, in no tree.
+fn not_a_branch(page: &Record, doing: &str) -> Result<()> {
+    match kernel::topics::branch::of(&page.data) {
+        None => Ok(()),
+        Some(of) => Err(Error::invalid(format!(
+            "`{}` is a branch of the page `{of}`, which stands beside it in no tree, and nothing is {doing}: \
+             `{} page branch {of} choose {}` makes it the page's",
+            studio::models::Topic::read(&page.data).title,
+            brand::CLI,
+            page.id
+        ))),
+    }
+}
+
 /// Refuses a part's row as the page another goes under, until its project's tree is drawn (card 905, B3): a page under
 /// one would be drawn nowhere.
 fn no_part_above(above: &Record) -> Result<()> {
+    not_a_branch(above, "made or moved under it")?;
     match kernel::topics::home_of(&above.data) {
         None => Ok(()),
         Some(_) => Err(Error::invalid(format!(
@@ -547,6 +580,7 @@ fn no_part_above(above: &Record) -> Result<()> {
 
 /// Refuses moving a part's row, or one before it, until its project's tree is drawn (card 905, B3).
 fn not_moved_part(page: &Record) -> Result<()> {
+    not_a_branch(page, "moved in the tree or put elsewhere but with its page")?;
     match kernel::topics::home_of(&page.data) {
         None => Ok(()),
         Some(_) => Err(Error::invalid(format!(

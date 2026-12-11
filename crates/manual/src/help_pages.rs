@@ -10,6 +10,7 @@ pub fn pages() -> String {
 {cli} page show <page>
 {cli} page discussion <page> on | off
 {cli} page web <page> on | off
+{cli} page branch <page> [list] | make <name...> [--from <branch>] | choose <branch> [--trash-others]
 {cli} page reply <page> <words...> [--to <reply>]
 {cli} page answer <page> <reply> | --none
 {cli} page decide <page> <block> [<choice>] [--comment TEXT]
@@ -218,6 +219,19 @@ Design panel's This page and in its Details' Page group). `off` draws it
 as a plain document again. It is the page's own, for everyone who reads
 it, saved as it is switched, as `{cli} record set <page> page_web=true`
 would; a site draws the page as a web page whatever it says.
+
+`branch <page> make Calm` makes a branch of a page: a concept of it, a
+page beside it called by its name, a copy of the page's text and settings
+(its template, width, cover, colours and Web page switch), or of another
+of its branches with `--from <branch>`. A branch is written together, has
+its own history and goes to the Trash as any page does, and with its page;
+it is in no page's tree, on no site's route and in no search. `branch
+<page>` lists them, each by its id, which `show` and `record set` take as
+any page's. `branch <page> choose Calm` makes Calm's text and settings
+the page's, as one revision of the page that names Calm (its history says
+so); the other branches are kept, or sent to the Trash with
+`--trash-others`. Making and choosing one takes writing the page; an agent
+drafts a concept on a branch of its own as it writes any page.
 
 The first page is made by whoever manages the factory: it sets the
 pages up, applying `std/topics`, which takes `admin`."
