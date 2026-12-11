@@ -85,6 +85,7 @@ mod batched;
 mod became;
 mod behaved;
 mod beyond;
+mod blind;
 mod blockids;
 mod boardactivity;
 mod boardwindows;
