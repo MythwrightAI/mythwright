@@ -2754,6 +2754,33 @@ the database takes them back to back: 31 ms alone. Asked together, the
 hundred reads of 25 such outlines' projects took 618 to 635 ms at a load
 of 16, the same as a hundred sent at once, which a browser cannot do.
 
+## A cached reload, 2026-12-11
+
+The owner asked why a reload feels slow in the desktop window and on the
+web: the loading screen stays up (card 1318, from the analyst's review of
+the reload). `ui/scripts/reload.mjs` plays it: the factory of the first
+load (25 projects across five workspaces, each with its fleet's two
+agents) and 20 idle agents more, the client opened at `/` once so that its
+files are cached, then reloaded five times at the machine's speed and at
+four times slower (Chromium's slowing of the page's processor, near what
+the desktop window's engine gives), held to `[reload]` of
+`build-budget.toml`. Measured at 4538cd5d2, the debug build, on a busy
+machine (a load of 22 to 36 of 32 processors), two runs:
+
+| | requests | rail drawn, ms | screen gone, ms | API first asked, ms |
+|---|---|---|---|---|
+| 1x | 36, 37 | 930, 468 | 1,258, 789 | 41, 34 |
+| 4x | 37, 37 | 1,104, 743 | 1,452, 1,084 | 303, 164 |
+
+Where the time went, by `LIST=1`: everything of the client came from the
+cache, and the first read of the API was asked 34 ms after the
+navigation (164 ms at 4x): the client's script is not what holds a cached
+reload on this engine. Of the four reads the page waited on before it drew
+anything, the projects, the channels and the speaker were in within 25 ms;
+`/api/agents` took 722 ms (455 at 4x), and the rail was drawn as it came.
+That read asks every instance alive twice, and then, for each agent, each
+file that keeps turns for those it has in hand: 70 agents and 28 files.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.

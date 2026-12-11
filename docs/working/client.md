@@ -701,7 +701,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   waits the link's time there and back: a hundred were seconds. A read that is slow to answer
   (a long list) is not gathered, since the rest would wait for it. What the page draws first
   waits for nothing it does not draw (`enter` in `ui/src/store.ts`); `firstload.mjs` holds the
-  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`.
+  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`, and
+  `reload.mjs` a reload with everything cached, at the machine's speed and four times slower, to
+  `[reload]` (card 1318).
 
 ## What an agent is doing, and who is typing
 

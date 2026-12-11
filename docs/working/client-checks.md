@@ -25,7 +25,7 @@ are in `client.md`.
 - A check is of the client built from the files beside it: build the client (`cd ui && npm run
   build`) and the daemon first, or the check fails at once saying so (`ui/scripts/built.ts`).
 - `cargo xtask walks` builds what they need and walks every check, in groups side by side and
-  the resting-rate ones and `firstload` alone after; `--changed-since REV` walks those changed since a commit
+  the resting-rate ones, `firstload` and `reload` alone after; `--changed-since REV` walks those changed since a commit
   (and those importing a changed helper) with the walkthrough, and `--only a,b` / `--except a,b`
   name them. What each printed is kept in `target/xtask/walks/<name>.out`; the last line names
   each that failed. `testing.md` (*The client's checks, walked*) says the rest.
@@ -862,6 +862,15 @@ part of itself; that one is not run alone.
   time only where the machine was quiet. `LIST=1` says each request before it was drawn with its
   bytes and encoding, `FRAMES=1` what the event stream said meanwhile, `SHOTS=1` keeps a picture of
   each address, `MEASURE=1` only says what it measured. Walked alone, as the resting-rate ones are.
+- `reload.mjs`: the client reloaded with its files in the browser's cache (card 1318): the same
+  factory as `firstload.mjs` with `AGENTS=` 20 idle agents more (70 with the fleets'), opened at
+  `PATH_AT=` `/` once, then reloaded `TIMES=` 5 times at each speed of `RATES=` 1,4 (Chromium's
+  slowing of the page's processor; 4x is near the desktop window's engine): the ms until the
+  rail was drawn, until the loading screen was gone from the page, the requests made until then
+  and the ms until the API was first asked, the middle of each held to `[reload]` of
+  `build-budget.toml`; the times only where the machine was quiet. `LIST=1` says each request
+  before the screen was gone with how long it took, `MEASURE=1` only says what it measured. Its
+  factory and its signed-in browser are `seeded.mjs`, which `firstload.mjs` shares. Walked alone.
 - `restrate.mjs`: a factory at rest, four projects with their fleets and stand-in agents and
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's

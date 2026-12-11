@@ -769,6 +769,49 @@ firstload_requests = 60
 firstload_kb = 1800
 # ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
 firstload_ms = 4000
+
+# Held by `ui/scripts/reload.mjs` (card 1318): the same 25 projects across
+# five workspaces (each with its fleet's two agents) and 20 idle agents
+# more, 70 in all, the client opened at `/` once so that its files are in
+# the browser's cache, then reloaded five times at each of two speeds of
+# the page's processor (Chromium's own slowing: 1x, and 4x, near what the
+# desktop window's engine gives), on the machine's own link, the middle of
+# each held. By the page's clock from its navigation: when the side
+# panel's rail was drawn, when the loading screen was gone from the page,
+# the requests made until it was, and when the first request of the API
+# was asked (the client's script read and run, from the cache). Requests
+# are held always; the times only where the machine was quiet
+# (`machine.mjs`), and said otherwise.
+#
+# Measured on 2026-12-11 at 4538cd5d2, the debug build, twice, on a busy
+# machine (a load of 22 to 36 of 32 processors, so neither run held its
+# times): 36 and 37 requests; at 1x the rail at 930 and 468 ms, the screen
+# gone at 1,258 and 789 ms, the API first asked at 41 and 34 ms; at 4x the
+# rail at 1,104 and 743 ms, gone at 1,452 and 1,084 ms, the API at 303 and
+# 164 ms. Of the requests, `/api/agents` took 722 ms at 1x and 455 at 4x,
+# and the page drew nothing until it was in: the rest of the first reads
+# were in within 25 ms. Each ceiling is room for the client to grow and no
+# more: requests a fifth over what was measured, a time half again over the
+# quieter run's, rounded up to 100 ms; a ceiling met is a read the start
+# waits on again, or more of the client run before it asks anything, to be
+# found by `LIST=1`.
+[reload]
+# Requests made before the loading screen was gone, at 1x (36, 37 measured).
+reload_1x_requests = 45
+# ms until the rail was drawn, at 1x (930, 468 measured).
+reload_1x_rail_ms = 800
+# ms until the loading screen was gone, at 1x (1,258, 789 measured).
+reload_1x_gone_ms = 1200
+# ms until the API was first asked, at 1x (41, 34 measured).
+reload_1x_first_api_ms = 100
+# The same at 4x (37, 37 measured).
+reload_4x_requests = 45
+# (1,104, 743 measured.)
+reload_4x_rail_ms = 1200
+# (1,452, 1,084 measured.)
+reload_4x_gone_ms = 1700
+# (303, 164 measured.)
+reload_4x_first_api_ms = 300
 # What a search takes (card 1299), held by the `budget` gate from the last
 # run of docs/search-history.csv (`cargo xtask search-costs`): the measuring
 # set of twenty queries in six groups, and two again by a reader who may
