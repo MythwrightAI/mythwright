@@ -57,6 +57,7 @@ mod aftermath;
 mod agented;
 mod agentreacted;
 mod agentrequests;
+mod agentslisted;
 mod agentsopened;
 mod allowed;
 mod alone;

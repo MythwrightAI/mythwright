@@ -783,34 +783,38 @@ firstload_ms = 4000
 # are held always; the times only where the machine was quiet
 # (`machine.mjs`), and said otherwise.
 #
-# Measured on 2026-12-11 at 4538cd5d2, the debug build, twice, on a busy
-# machine (a load of 22 to 36 of 32 processors, so neither run held its
-# times): 36 and 37 requests; at 1x the rail at 930 and 468 ms, the screen
-# gone at 1,258 and 789 ms, the API first asked at 41 and 34 ms; at 4x the
-# rail at 1,104 and 743 ms, gone at 1,452 and 1,084 ms, the API at 303 and
-# 164 ms. Of the requests, `/api/agents` took 722 ms at 1x and 455 at 4x,
-# and the page drew nothing until it was in: the rest of the first reads
-# were in within 25 ms. Each ceiling is room for the client to grow and no
-# more: requests a fifth over what was measured, a time half again over the
-# quieter run's, rounded up to 100 ms; a ceiling met is a read the start
-# waits on again, or more of the client run before it asks anything, to be
-# found by `LIST=1`.
+# Measured on 2026-12-11 at 4538cd5d2, the debug build, on a busy machine
+# (a load of 15 to 36 of 32 processors, so no run held its times): 36 to
+# 38 requests; at 1x the screen gone at 390 to 1,258 ms, at 4x at 855 to
+# 1,452 ms. `/api/agents` took 310 to 722 ms of it, and the page drew
+# nothing until it was in: the rest of the first reads were in within
+# 25 ms. After card 1319, which draws the page without waiting for the
+# agents and reads them with one question of each file that keeps turns
+# (50 to 91 ms), two runs at a load of 12 and 15: 36 and 37 requests; at
+# 1x the rail at 58 and 93 ms, the screen gone at 74 and 108 ms (never
+# shown: it comes at 400), the API first asked at 25 and 37 ms; at 4x the
+# rail at 341 and 301 ms, gone at 380 and 353 ms, the API at 168 and
+# 159 ms. Each ceiling is room for the client to grow and no more:
+# requests a fifth over what was measured, a time half again over the
+# quieter run's, rounded up to 100 ms. A ceiling met is a read the start
+# waits on again, or more of the client run before it asks anything, to
+# be found by `LIST=1`.
 [reload]
-# Requests made before the loading screen was gone, at 1x (36, 37 measured).
+# Requests made before the loading screen was gone, at 1x (36 measured).
 reload_1x_requests = 45
-# ms until the rail was drawn, at 1x (930, 468 measured).
-reload_1x_rail_ms = 800
-# ms until the loading screen was gone, at 1x (1,258, 789 measured).
-reload_1x_gone_ms = 1200
-# ms until the API was first asked, at 1x (41, 34 measured).
+# ms until the rail was drawn, at 1x (58 measured).
+reload_1x_rail_ms = 100
+# ms until the loading screen was gone, at 1x (74 measured).
+reload_1x_gone_ms = 200
+# ms until the API was first asked, at 1x (25 measured).
 reload_1x_first_api_ms = 100
-# The same at 4x (37, 37 measured).
+# The same at 4x (36 measured).
 reload_4x_requests = 45
-# (1,104, 743 measured.)
-reload_4x_rail_ms = 1200
-# (1,452, 1,084 measured.)
-reload_4x_gone_ms = 1700
-# (303, 164 measured.)
+# (341 measured.)
+reload_4x_rail_ms = 600
+# (380 measured.)
+reload_4x_gone_ms = 600
+# (168 measured.)
 reload_4x_first_api_ms = 300
 # What a search takes (card 1299), held by the `budget` gate from the last
 # run of docs/search-history.csv (`cargo xtask search-costs`): the measuring

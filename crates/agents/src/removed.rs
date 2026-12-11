@@ -66,7 +66,7 @@
 use std::collections::BTreeMap;
 
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
-use runner::{Engine, ProcessFilter};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use rusqlite::params;
 use serde_json::{Value, json};
 use studio::CredentialKind;
@@ -299,10 +299,15 @@ impl Agents {
     /// that holds one brings it up, as before agents had a text of their
     /// own, and is what counts.
     pub async fn bringing(&self, engine: &Engine) -> Result<BTreeMap<String, Brought>> {
-        let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
-        let live = engine.processes(filter).await?;
+        Ok(Self::bringing_of(&alive(engine).await?))
+    }
+
+    /// What brings each agent up, as [`Agents::bringing`] says, of the
+    /// instances `live` ([`alive`]): for whoever reads them once for
+    /// several things (`GET /api/agents`, card 1319).
+    pub fn bringing_of(live: &[ProcessInfo]) -> BTreeMap<String, Brought> {
         let mut brought = BTreeMap::new();
-        for one in &live {
+        for one in live {
             for name in one.holds.iter().filter_map(|hold| hold.strip_prefix("agent:")) {
                 let said = match (&one.parent, one.key == name) {
                     (_, false) => Brought::By(one.clone()),
@@ -318,7 +323,7 @@ impl Agents {
                 }
             }
         }
-        Ok(brought)
+        brought
     }
 
     /// Why `slot` cannot be taken away for the work it has in hand, if it
@@ -396,4 +401,11 @@ impl Agents {
     pub(crate) async fn since(&self, name: &str) -> i64 {
         self.find(name).await.ok().flatten().map_or(0, |slot| slot.since)
     }
+}
+
+/// Every instance alive, as what brings each agent up and what each
+/// activates are read from (`bringing`, `activating`): read once by
+/// whoever asks both.
+pub async fn alive(engine: &Engine) -> Result<Vec<ProcessInfo>> {
+    engine.processes(ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() }).await
 }

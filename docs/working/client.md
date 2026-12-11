@@ -700,7 +700,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   alone. A browser sends six requests at a time, and over a link between two machines each
   waits the link's time there and back: a hundred were seconds. A read that is slow to answer
   (a long list) is not gathered, since the rest would wait for it. What the page draws first
-  waits for nothing it does not draw (`enter` in `ui/src/store.ts`); `firstload.mjs` holds the
+  waits for nothing it does not draw (`enter` in `ui/src/store.ts`), the agents among them (card
+  1319: their reading was most of a reload); what says there are none, the Setup Guide's step and
+  an empty list of agents, waits for `agentsRead`. `firstload.mjs` holds the
   requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`, and
   `reload.mjs` a reload with everything cached, at the machine's speed and four times slower, to
   `[reload]` (card 1318).

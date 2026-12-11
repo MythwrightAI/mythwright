@@ -75,6 +75,8 @@ export const projectsFolder = signal<string | null>(null);
 export const entered = signal(false);
 export const channels = signal<Channel[]>([]);
 export const agents = signal<Slot[]>([]);
+/** Whether the agents were read since signing in: until they are, the page is drawn and an empty list says nothing of what there is (card 1319). */
+export const agentsRead = signal(false);
 export const adapters = signal<{ names: string[]; fallback: string }>({ names: [], fallback: '' });
 /** What an agent can run on here, with what a person choosing needs to know. */
 export const providers = signal<Provider[]>([]);
@@ -665,6 +667,7 @@ export async function refreshAgents(): Promise<void> {
   const heard = turnsHeard;
   const answer = await api.agents();
   agents.value = answer.agents;
+  agentsRead.value = true;
   // Who is at work and what waits, as the list says: what the events said before this page heard them. One heard while it
   // was on its way may be after it, and stands: it is read again.
   if (heard === turnsHeard) [working.value, waiting.value] = [workingFrom(answer.agents as Handed[], working.value), waitingFrom(answer.agents as Handed[])];
@@ -883,7 +886,9 @@ async function enter(): Promise<void> {
   // What runs where and how far search has indexed are filled in as they come: the page is not held for them (card 1296).
   void learnUsed();
   void api.searchStatus().then((now) => (indexing.value = now), () => (indexing.value = null));
-  await Promise.all([refreshProjects(), refreshChannels(), refreshAgents(), refreshSpeaker()]);
+  // And so are the agents (card 1319): their reading was most of a reload, and nothing drawn first needs it.
+  void refreshAgents().catch((err) => console.warn('the agents could not be read; they are read again as one changes', err));
+  await Promise.all([refreshProjects(), refreshChannels(), refreshSpeaker()]);
   await tabsKeeper.back();
   entered.value = true;
 }
@@ -924,6 +929,7 @@ function leave(): void {
   entered.value = false;
   channels.value = [];
   agents.value = [];
+  agentsRead.value = false;
   working.value = {};
   waiting.value = {};
   trees.value = {};

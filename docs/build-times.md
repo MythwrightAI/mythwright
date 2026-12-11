@@ -2779,7 +2779,38 @@ reload on this engine. Of the four reads the page waited on before it drew
 anything, the projects, the channels and the speaker were in within 25 ms;
 `/api/agents` took 722 ms (455 at 4x), and the rail was drawn as it came.
 That read asks every instance alive twice, and then, for each agent, each
-file that keeps turns for those it has in hand: 70 agents and 28 files.
+file that keeps turns for those it has in hand: 70 agents and up to 28
+files (the factory's own and each project's).
+
+Card 1319 took it out of the way. The page is drawn without waiting for
+the agents, as it already was for what runs where (`enter` in
+`ui/src/store.ts`): nothing drawn first needs them, and what says
+something of there being none (the Setup Guide's step, an empty list of
+agents) waits until they are read (`agentsRead`). And the read itself
+asks every instance alive once for both things it reads of them, and
+each file that keeps turns one question for every agent it may hold a
+turn of (`Agents::at_hand_of_each`), where it asked one for each agent:
+up to some 1,960 questions one after another for 70 agents, and now one
+a file. The API suite's `agentslisted.rs` holds that the list says of
+each agent what its own readings say, on 20 agents and 22 files, and that
+the reading at once takes at most half the time of one at a time (3 ms
+against 26 there). Measured again beside a run of the code before it at
+the same load (12 to 15):
+
+| | requests | rail drawn, ms | screen gone, ms | API first asked, ms |
+|---|---|---|---|---|
+| 1x before | 37 | 369 | 390 | 27 |
+| 1x after | 36, 36, 35 | 58, 93, 63 | 74, 108, 73 | 25, 37, 28 |
+| 4x before | 38 | 528 | 855 | 117 |
+| 4x after | 36, 37, 37 | 341, 301, 207 | 380, 353, 235 | 168, 159, 120 |
+
+`/api/agents` itself took 50 and 91 ms, against 310. At 1x the loading
+screen is now gone before it would have come (400 ms); before, a reload
+either just beat it (326 to 405 ms) or crossed it and waited for its fade
+(807 ms), the cliff the review named. At 4x what is left is mostly the
+client's own script: the API is first asked at 120 to 170 ms and the rail
+drawn some 150 ms after. The first load over a remote link
+(`firstload.mjs`) went from 2,911 to 2,440 ms beside it, 39 requests to 37.
 
 ## Tried on the old codebase, and not adopted
 

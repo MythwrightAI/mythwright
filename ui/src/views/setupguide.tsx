@@ -9,7 +9,7 @@ import { api } from '../api.ts';
 import { showAbout } from '../aboutshown.ts';
 import { agentsTable, hasRealAgent, whatNext } from '../next.ts';
 import type { Next } from '../next.ts';
-import { agents, asking, channels, collections, meta, openTab, projects, providers, side, toast, used } from '../store.ts';
+import { agents, agentsRead, asking, channels, collections, meta, openTab, projects, providers, side, toast, used } from '../store.ts';
 import { classes } from '../util.ts';
 import { giveBoard } from './giveboard.tsx';
 
@@ -25,6 +25,9 @@ export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null })
   // What runs in it, by name whatever version: kept current by what instances say, not by asking again on a timer.
   const runs = new Set(firstProject ? (used.value[firstProject.id]?.applied ?? []) : []);
   const [giving, setGiving] = useState(false);
+  // Until the agents are read (card 1319: the page is not held for them), whether one was added is not known: no step is
+  // the next, and what is worth doing next waits.
+  const known = agentsRead.value;
   const steps: { done: boolean; title: string; detail: string; go?: () => void; action?: string }[] = [
     ...(conducting
       ? [
@@ -74,7 +77,7 @@ export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null })
       action: 'Open the channel',
     },
   ];
-  const next = steps.findIndex((step) => !step.done);
+  const next = known ? steps.findIndex((step) => !step.done) : -2;
   // Once every step is done, what is worth doing next with the project they were done for.
   const cli = meta.value?.cli ?? '';
   const table = firstProject ? agentsTable(collections.value[firstProject.id] ?? []) : null;
