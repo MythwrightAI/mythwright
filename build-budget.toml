@@ -746,7 +746,10 @@ other_pages_wakes = 600
 # PROVISIONAL: set from the run of 2026-12-11 at b32799850, which began at a
 # load of 2.79 and ended at 4.72 (a train and two other workers on the
 # machine), so the run is said busy and these are not yet held; a quiet run
-# replaces them. Each ceiling is half again what was measured, and at least
+# replaces them. Card 1300 (ranks first, then reads) took every group's p95
+# from 109-415 ms to 2-23 ms warm, measured busy (a load of 19 to 20, before
+# and after back to back), so these stay as they were until a quiet run sets
+# them again. Each ceiling is half again what was measured, and at least
 # 5 ms more, rounded up to 5 ms: the spread between passes on a quiet
 # machine was within 5%, and between this run and one at a load of 22 a
 # third.
