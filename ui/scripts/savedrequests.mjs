@@ -12,8 +12,10 @@
 // dev; the Saved section lists it there. Sent, the daemon fills `{{card}}`
 // and the answer is the card; it is kept, the first of its kept answers.
 // The card is moved to Ready from the terminal, and it is sent again: two
-// answers kept, the newest first. Both chosen and compared, they are drawn
-// side by side, and among what differs is the card's status. Opened again
+// answers kept, the newest first. Both chosen and compared, what changed in
+// the body is drawn line by line as a code review draws a change, the
+// status line taken out; Side by side draws the two beside each other, and
+// among what differs is the card's status. Opened again
 // from the Saved section, Try is as it was saved, with both answers.
 // Pictures are taken of each. The environment variables are those of
 // walkthrough.mjs.
@@ -147,7 +149,17 @@ try {
   await drawer.getByRole('button', { name: 'Compare the two chosen', exact: true }).click();
   const comparedOne = drawer.locator('.try-compared');
   await comparedOne.waitFor();
+  // What changed in the body first, line by line as a code review draws a change (card 1281): the status taken out.
+  const bodyDiff = comparedOne.locator('.line-diff');
+  await bodyDiff.waitFor();
+  const changedLines = await bodyDiff.locator('.line-diff-line').evaluateAll((all) => all.map((one) => [one.dataset.kind, one.querySelector('.line-diff-text').textContent]));
+  expect(`the status line taken out, got ${JSON.stringify(changedLines.filter(([kind]) => kind !== 'same'))}`, changedLines.some(([kind, text]) => kind === 'removed' && text.includes('"status": "backlog"')) && changedLines.some(([kind]) => kind === 'added'));
+  expect('the body not twice beside it', (await comparedOne.locator('.try-side-one .json-fold, .try-side-one .try-text').count()) === 0);
+  await comparedOne.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${out}/savedrequests-3-changes.png` });
+  await comparedOne.locator('.diff-view').getByRole('tab', { name: 'Side by side', exact: true }).click();
   expect('two answers side by side', (await comparedOne.locator('.try-side-one').count()) === 2);
+  expect('each with its body', (await comparedOne.locator('.try-side-one .json-fold, .try-side-one .try-text').count()) === 2);
   const boxes = await comparedOne.locator('.try-side-one').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
   expect('the two beside each other', Math.abs(boxes[0].top - boxes[1].top) < 2 && boxes[0].right <= boxes[1].left + 1);
   const statusRow = comparedOne.locator('.try-diff tr', { hasText: '$.data.status' });

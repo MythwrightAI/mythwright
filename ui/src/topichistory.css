@@ -43,3 +43,5 @@ button.topic-history-open:hover { background: var(--bg2); }
 .earlier-head h3 { margin: 0; font-size: calc(14px * var(--size)); }
 .earlier-whole { white-space: pre-wrap; }
 .journey-earlier { margin-left: 6px; }
+.topic-history .diff-view { margin: 0 0 10px; }
+.diff-view .topic-history-legend { margin: 0; }

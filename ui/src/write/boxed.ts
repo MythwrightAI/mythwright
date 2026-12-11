@@ -21,6 +21,8 @@ import { EditorView } from 'prosemirror-view';
 import { answers } from '../answering.ts';
 import { toolFor } from '../format.ts';
 import type { Tool } from '../format.ts';
+import { drawnAsRead } from './drawn.ts';
+import type { Drawing } from './drawn.ts';
 import { kept } from './kept.ts';
 import type { Kept } from './kept.ts';
 import { schema } from './markdown.ts';
@@ -67,6 +69,8 @@ export function createBox(options: {
   onLink: () => void;
   /** Where the box takes pictures and files pasted and dropped: what they are attached to, and how. */
   picturing?: Picturing;
+  /** What of its blocks is drawn as the page read draws it while the caret is elsewhere (a block of code in the language `diff`, as a change). */
+  drawing?: Drawing;
   editable: boolean;
 }): Box {
   let keeping: Kept = kept(options.markdown);
@@ -106,6 +110,7 @@ export function createBox(options: {
   const plugins = [
     tools,
     ...(options.picturing ? [picturesTaken(options.picturing)] : []),
+    ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
     inputRules({ rules: [...blockRules, ...markRules, linkRule] }),
     keymap({
       'Mod-z': undo,
