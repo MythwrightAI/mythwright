@@ -783,6 +783,27 @@ to: /guide
 ````
 `````
 
+**A block's id.** Any layout block may say an id: a line `id: hero`
+among the `key: value` lines at its top (letters, digits, `-` and `_`,
+40 at most). It is what the Design panel, a blueprint and an agent point
+at that block by, and since it is the block's own text it stays the
+block's as the words in it change, as it is moved, as blocks are put
+before it, as it is opened as text and drawn again, and as several
+people write the page at once. It is written only where something must
+point at the block (the panel gives the block it chooses a short one,
+`id: k3f9qa`); a block that says none is no less a block. An agent that
+writes a block again keeps its `id:` line. Where two blocks say one id,
+as a block copied whole does, the first keeps it. In the factory and on
+the site a block is drawn marked with its id (`data-block`), and
+
+```
+mw page blocks @-topics-12
+```
+
+lists a page's layout blocks in the order they stand, each with its id,
+its kind and its first words, a block inside another under it
+(`GET /api/pages/{id}/blocks`).
+
 What the menu offers, and what each puts in, is the project's
 `design/blocks.json` (a new design library has the ones above), so a
 project can offer its own. In the factory they are drawn as the site

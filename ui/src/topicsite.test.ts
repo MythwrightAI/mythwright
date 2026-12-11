@@ -112,3 +112,11 @@ test("a library's document's picture kept beside its file is that file of its pr
   assert.equal(besideOf({ document: 'docs/install.md' }, 'attachment:ratt_1'), null);
   assert.equal(besideOf({ document: null }, 'shed.png'), null, "a page of a wiki's pictures are its attachments");
 });
+
+test('a layout block that says its id is marked with it on the site, the id no words or prop of it (card 1221)', () => {
+  const { html } = drawTopic(asked('```section\nid: hero\n# Who we are\n```\n\n```component\nname: card\nid: price\ntitle: Pro\n```\n\n```section\nWords.\n```'));
+  assert.match(html, /<section class="laid laid-section" data-layout="section" data-block="hero">/);
+  assert.match(html, /<div class="laid laid-component" data-layout="component" data-block="price" data-component="card">/);
+  assert.match(html, /<section class="laid laid-section" data-layout="section">/, 'one that says none is marked with none');
+  assert.doesNotMatch(html, /id: /);
+});

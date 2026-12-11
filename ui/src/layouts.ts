@@ -61,10 +61,15 @@
 //   submit: Send
 //   ```
 //
+// Any of them may say its id first, `id: hero` (`blockids.ts`): taken off
+// before the block is read as its language, so that it is no prop of a
+// component and no words of a column, and kept on what it is read as.
+//
 // Each reads back to what it was written from, line for line, where it was
 // written as `layoutText` writes it (`layouts.test.ts`); one that cannot be
 // read says what is wrong with it in a sentence, and is drawn as its code.
 
+import { namedOf } from './blockids.ts';
 import { figureOf, written } from './pictures.ts';
 import type { Picture } from './pictures.ts';
 
@@ -84,14 +89,18 @@ export interface FormField {
   options: string[];
 }
 
-export type Layout =
+export type Layout = (
   | { is: 'columns'; columns: string[] }
   | { is: 'section'; background: string | null; text: string }
   | { is: 'cards'; cards: string[] }
   | { is: 'button'; text: string; to: string; tone: 'primary' | 'secondary' }
   | { is: 'gallery'; pictures: Picture[] }
   | { is: 'component'; name: string; variant: string | null; props: [string, string][] }
-  | { is: 'form'; name: string; table: string | null; url: string | null; sent: string | null; fields: FormField[]; submit: string | null };
+  | { is: 'form'; name: string; table: string | null; url: string | null; sent: string | null; fields: FormField[]; submit: string | null }
+) & {
+  /** Its id, where it says one (`blockids.ts`). */
+  id?: string;
+};
 
 /** A block read as a layout, or what is wrong with it, in one line. */
 export type LayoutRead = { layout: Layout } | { wrong: string };
@@ -215,8 +224,16 @@ function partedOf(is: 'columns' | 'cards', text: string): LayoutRead {
   return { layout: is === 'columns' ? { is, columns: parts } : { is, cards: parts } };
 }
 
-/** A block in a layout's language, read as its layout, or what is wrong with it. */
+/** A block in a layout's language, read as its layout, or what is wrong with it: its id taken off first, and kept on it. */
 export function layoutOf(lang: LayoutLanguage, text: string): LayoutRead {
+  const named = namedOf(text);
+  if ('wrong' in named) return named;
+  const found = unnamedOf(lang, named.rest);
+  return named.id !== null && 'layout' in found ? { layout: { ...found.layout, id: named.id } } : found;
+}
+
+/** A block in a layout's language with no id, read as its layout, or what is wrong with it. */
+function unnamedOf(lang: LayoutLanguage, text: string): LayoutRead {
   if (lang === 'columns' || lang === 'cards') return partedOf(lang, text);
   if (lang === 'form') return formOf(text);
   if (lang === 'section') {
@@ -259,8 +276,13 @@ export function layoutOf(lang: LayoutLanguage, text: string): LayoutRead {
   return { layout: { is: 'component', name, variant: value('variant'), props } };
 }
 
-/** A layout as its block holds it: what `layoutOf` reads back to the same. */
+/** A layout as its block holds it, its id first where it has one: what `layoutOf` reads back to the same. */
 export function layoutText(layout: Layout): string {
+  const text = unnamedText(layout);
+  return layout.id === undefined ? text : `id: ${layout.id}\n${text}`;
+}
+
+function unnamedText(layout: Layout): string {
   switch (layout.is) {
     case 'columns':
       return layout.columns.join('\n---\n');

@@ -84,6 +84,7 @@ mod batched;
 mod became;
 mod behaved;
 mod beyond;
+mod blockids;
 mod boardactivity;
 mod boardwindows;
 mod bookmarkchosen;

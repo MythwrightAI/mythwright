@@ -81,7 +81,8 @@ export function layoutDrawn<N>(lang: LayoutLanguage, text: string, d: LayoutDraw
   const found = layoutOf(lang, text);
   if ('wrong' in found) return d.undrawn(lang, text, found.wrong);
   const layout = found.layout;
-  const marked = { class: `laid laid-${lang}`, 'data-layout': lang };
+  // Its id, where it says one, is how the Design panel finds it drawn, in the factory and on the site (`chosenblock.ts`).
+  const marked = { class: `laid laid-${lang}`, 'data-layout': lang, ...(layout.id === undefined ? {} : { 'data-block': layout.id }) };
   switch (layout.is) {
     case 'columns':
       return d.el('div', { ...marked, 'data-count': layout.columns.length }, layout.columns.map((column, at) => d.el('div', { class: 'laid-column', key: at }, [d.blocks(column)])));

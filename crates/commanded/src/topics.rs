@@ -17,7 +17,7 @@ fn usage() -> String {
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
          discussion <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
-         decide <page> <block> [<choice>] [--comment TEXT] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
+         decide <page> <block> [<choice>] [--comment TEXT] | blocks <page> [<id>] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
@@ -157,6 +157,28 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             let asked = json!({ "block": block, "choice": (!choice.is_empty()).then_some(choice), "comment": comment });
             let done = client.post(&format!("/api/pages/{}/decide", encode(named()?)), asked).await?;
             show(client, &done, || decided_line(&done["block"]));
+        }
+        Some("blocks") => {
+            let read = client.get(&format!("/api/pages/{}/blocks", encode(named()?))).await?;
+            let blocks = list(&read["blocks"]);
+            let lines = blocks_printed(blocks);
+            let printed = match args.word(3) {
+                None if lines.is_empty() => "it has no layout blocks".to_string(),
+                None => lines.join("\n"),
+                Some(id) => {
+                    let at = blocks.iter().position(|block| block["id"].as_str() == Some(id));
+                    let Some(at) = at else {
+                        return Err(format!(
+                            "{} has no block `{id}`: `{} page blocks {}` lists its blocks and their ids",
+                            text(&read, "page"),
+                            brand::CLI,
+                            text(&read, "page")
+                        ));
+                    };
+                    lines[at].trim_start().to_string()
+                }
+            };
+            show(client, &read, || printed.clone());
         }
         Some("reply") => {
             let words = args.rest(3);
@@ -388,6 +410,40 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
 
 /// A `decide` block as it is printed: its id, its question, its choices with the one chosen marked, who chose it and
 /// when, and each comment said on it.
+/// A page's layout blocks a line each: its place, its id (`-` where it says none), its kind and its first words, a
+/// block inside another two further in, and what is so of its id where something is.
+fn blocks_printed(blocks: &[Value]) -> Vec<String> {
+    let depth = |mut at: usize| {
+        let mut n = 0;
+        while let Some(up) = blocks.get(at).and_then(|block| block["in"].as_u64()) {
+            n += 1;
+            at = up as usize;
+        }
+        n
+    };
+    blocks
+        .iter()
+        .enumerate()
+        .map(|(at, block)| {
+            let id = block["id"].as_str().unwrap_or("-");
+            let mut line = format!(
+                "{:>3}  {}{id:<12} {:<10} {}",
+                at + 1,
+                "  ".repeat(depth(at)),
+                text(block, "kind"),
+                text(block, "words")
+            );
+            if block["again"] == json!(true) {
+                line.push_str("  (an earlier block says this id, and keeps it)");
+            }
+            if let Some(wrong) = block["wrong"].as_str() {
+                line.push_str(&format!("  ({wrong})"));
+            }
+            line.trim_end().to_string()
+        })
+        .collect()
+}
+
 fn decided_line(block: &Value) -> String {
     let answer = &block["answer"];
     let choices: Vec<String> = list(&block["choices"])
