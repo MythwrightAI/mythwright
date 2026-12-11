@@ -10,7 +10,8 @@
 // narrow window the list is a menu at the top, which shows a section as it is chosen. Each section of the list has its
 // mark before its name (card 1108; the owner: "lets add icons for these"), the one of its kind, in the side panel's muted
 // ink (the chosen one's in the words'), as wide as a side panel line's and as far from the words, every name beginning
-// at one line; at a phone's 390 the menu has the chosen section's mark beside it, inside the screen. Each laid out by
+// at one line; at a phone's 390 the menu has the chosen section's mark beside it, inside the screen. With the pointer
+// over another section, the chosen one stays marked the strongest (`--bg3` and bold; the one pointed at `--bg2`). Each laid out by
 // its boxes, with nothing over anything (`settingsnav-*-<scheme>.png`). The environment variables are those of
 // walkthrough.mjs.
 import { spawn } from 'node:child_process';
@@ -113,6 +114,31 @@ try {
   await page.waitForFunction(() => location.pathname === '/system/secrets');
   expect('the pressed one marked', (await nav.locator('[data-section="secrets"]').getAttribute('aria-current')) === 'page');
   await page.screenshot({ path: `${out}/settingsnav-2-secrets-${scheme}.png` });
+
+  // ── The pointer over another section: the chosen one stays marked the strongest (the client's grey of a thing chosen,
+  //    `--bg3`, and bold), the one pointed at a step lighter (`--bg2`), as the About page's list has it ──
+  await nav.locator('[data-section="devices"]').hover();
+  const marks = await nav.evaluate((list) => {
+    const drawn = (colour) => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = colour;
+      document.body.append(probe);
+      const said = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return said;
+    };
+    const of = (one) => ({ ground: getComputedStyle(one).backgroundColor, weight: Number(getComputedStyle(one).fontWeight), hovered: one.matches(':hover') });
+    return { chosen: of(list.querySelector('[data-section="secrets"]')), pointed: of(list.querySelector('[data-section="devices"]')), bg2: drawn('var(--bg2)'), bg3: drawn('var(--bg3)') };
+  });
+  expect(
+    `the chosen section marked stronger than the one pointed at, got ${JSON.stringify(marks)}`,
+    marks.pointed.hovered && marks.chosen.ground === marks.bg3 && marks.pointed.ground === marks.bg2 && marks.bg2 !== marks.bg3 && marks.chosen.weight >= 600 && marks.pointed.weight < 600,
+  );
+  await page.screenshot({ path: `${out}/settingsnav-2-pointed-${scheme}.png` });
+  // Pointed at itself, the chosen one is as it was.
+  await nav.locator('[data-section="secrets"]').hover();
+  const itself = await nav.locator('[data-section="secrets"]').evaluate((one) => getComputedStyle(one).backgroundColor);
+  expect(`the chosen one as it was with the pointer on it, got ${itself} for ${marks.bg3}`, itself === marks.bg3);
 
   // ── A long section scrolls by itself; the list and the title never move, and another section shows from its top
   //    (card 1056) ──

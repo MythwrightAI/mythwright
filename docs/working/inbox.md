@@ -1191,12 +1191,12 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
 
 - The box is the reader's own in every workspace (`ui/src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
-  with a dot while anything waits (no number; its name says how many,
-  `inboxCalled`), from events, hidden for somebody with no box: grey while
-  anything waits in the box or in a channel of another workspace, and orange
-  (`--unread`, `.inbox-dot.rings`) while a notification waits unread, the dot
-  the bell had (card 1255: the inbox's place takes the bell's role, and the
-  client's one orange of the kind). Pressed, the side panel is the box (`side`
+  with a grey dot while anything waits in the box or in a channel of another
+  workspace (no number; its name says how many, `inboxCalled`), from events,
+  hidden for somebody with no box. It says nothing of the notifications, by
+  its name or by a dot (card 1293, the owner: "remove notifications option
+  here"; from card 1255 it had worn the bell's orange dot and said
+  "notifications unread"). Pressed, the side panel is the box (`side`
   is `'inbox'`; Alt and 3).
 - It is read one read at a time and again per line told; the list holds still
   while pointed at, counting arrivals at its head. A channel coming into view
@@ -1249,12 +1249,12 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
 - **Notifications** (`views/noticesside.tsx` over `ui/src/bell.ts`; the bell at the top right of the window from card
   706 to card 1255, when the owner took it away with the bar it stood in: "lets remove the notification button"). What it
   lists since card 741 is the bell's lines (*The bell and the inbox* below, read by `ui/src/noticed.ts`), for whoever
-  reads an inbox. A line at the head of the inbox, over Saved (`NoticesEntry`), leads to them, with the orange dot while
-  anything waits unread there (`ringing`, from `notices` of `inbox.*`), no number (card 760: "don't show the number just
-  put an orange dot on it"); the inbox's place on the rail has the same dot (above). Pressed, or `notifications.show`
-  (Alt, Shift and N; pressed again where they show, the panel is put away), the inbox's panel lists them in place of the
+  reads an inbox. Nothing at the head of the inbox leads to them, and nothing on the rail says one waits (card 1293: the
+  owner took away the Notifications line that stood over Saved, with its orange dot, and with it what the inbox's place
+  said of them); they are shown by their command, `notifications.show` (Show notifications in the palette; Alt, Shift and
+  N, which pressed again where they show puts the panel away). Shown, the inbox's panel lists them in place of the
   box as Saved is (`noticesOpen`; the panel left for any other, the inbox shown again is the box), its head leading back to
-  the box: how many wait and Mark all read (`POST
+  the box: how many wait (`ringing`, from `notices` of `inbox.*`) and Mark all read (`POST
   /api/notices/read`), a line per other workspace where something waits in a channel, which shows it, then the lines,
   the latest first, a window at a time (`WINDOW`, 40; Show more reads the next, `moreOfNotices`): a notice as its own
   words (`notice-said`, two lines at most), a line of something said or followed as who it is from and what happened

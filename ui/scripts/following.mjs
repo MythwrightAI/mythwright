@@ -124,7 +124,7 @@ try {
   // ── A page under it changes: one line among her notifications, which is news, and nothing in her inbox ─────
   await cli('record', 'set', tree, 'body=They climb.');
   await ringing(page);
-  expect('nothing of it in her inbox', (await inboxSaid(page)) === 'Inbox, notifications unread');
+  expect('nothing of it in her inbox, whose place says nothing of the notifications (card 1293)', (await inboxSaid(page)) === 'Inbox');
   const line = (await showNotifications(page)).locator('.notice-line[data-line]');
   await line.first().waitFor();
   expect('one line of the wiki', (await line.count()) === 1);

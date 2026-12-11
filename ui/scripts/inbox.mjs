@@ -107,9 +107,9 @@ try {
       .catch(async () => {
         throw new Error(`expected the rail's inbox to say ${unread} unread ${why}, got "${await on.locator('.rail .rail-inbox').getAttribute('aria-label')}"`);
       });
-    // No number on the rail: a grey dot while anything waits (its name says how many), never the accent; orange, the
-    // notifications' own (`--unread`), while one of them waits too.
-    const rings = /notifications unread/.test(await inboxSaid(on));
+    // No number on the rail: a grey dot while anything waits (its name says how many), never the accent, and never the
+    // notifications' orange (`--unread`): the rail says nothing of them (card 1293).
+    expect(`the rail's inbox to say nothing of the notifications ${why}, got "${await inboxSaid(on)}"`, !/notification/i.test(await inboxSaid(on)));
     const dot = await on.locator('.rail .rail-inbox .inbox-dot').evaluateAll((all) => {
       const colour = (said) => {
         const probe = document.createElement('span');
@@ -123,8 +123,8 @@ try {
       return all.map((one) => ({ ground: getComputedStyle(one).backgroundColor, accent, unread, words: one.textContent }));
     });
     expect(
-      `the rail's dot ${unread || rings ? 'there' : 'not there'}, ${rings ? 'orange' : 'grey'}, ${why}, got ${JSON.stringify(dot)}`,
-      dot.length === (unread || rings ? 1 : 0) && dot.every((one) => one.ground !== one.accent && (one.ground === one.unread) === rings && one.words === ''),
+      `the rail's dot ${unread ? 'there' : 'not there'}, grey, ${why}, got ${JSON.stringify(dot)}`,
+      dot.length === (unread ? 1 : 0) && dot.every((one) => one.ground !== one.accent && one.ground !== one.unread && one.words === ''),
     );
     expect('no count on the rail', (await on.locator('.rail .rail-inbox .inbox-count').count()) === 0);
     expect('nothing of the inbox at the head of a side panel', (await on.locator('.sidebar .brand .rail-inbox, .sidebar .brand .inbox-count, .sidebar .brand .inbox-tray').count()) === 0);
@@ -143,10 +143,10 @@ try {
     const names = found.places.map((one) => (one.name.startsWith('Inbox') ? 'Inbox' : one.name));
     const at = (name) => found.places[names.indexOf(name)];
     expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
-    // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
-    // Over them the program's mark (card 1255), which opens the page about it.
+    // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next,
+    // beginning the rail. The program's mark, which opens the page about it, is its last item (card 1295; over them from 1255).
     const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Extensions'];
-    expect(`${what}: the rail's places to be the mark and then ${order.join(', ')}, got ${JSON.stringify(names)}`, names[0].startsWith('About ') && JSON.stringify(names.slice(1, order.length + 1)) === JSON.stringify(order));
+    expect(`${what}: the rail's places to be ${order.join(', ')} and the mark last, got ${JSON.stringify(names)}`, names.at(-1).startsWith('About ') && JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
       expect(`${what}: ${name} to stand under ${order[nth]}, as big as it is and inside the rail, got ${JSON.stringify({ up, down })}`, down.top >= up.bottom - 0.5 && Math.abs(down.left - up.left) < 0.5 && Math.abs(down.width - up.width) < 0.5 && Math.abs(down.height - up.height) < 0.5 && down.left >= found.strip.left - 0.5 && down.right <= found.strip.right + 0.5);
@@ -338,8 +338,10 @@ try {
   await waits(page, 0, 'once all of it was read');
   await lists(page, 'the rowan | the sloe | and the greengage', 'with nothing waiting');
   expect('nothing to read once nothing waits', await box.getByRole('button', { name: 'Mark all as read' }).isDisabled());
-  // Mark all as read read nothing of the notifications: what named her is news, and waits there, its dot orange.
-  expect(`the inbox's place still to say what named her waits, got "${await inboxSaid(page)}"`, (await inboxSaid(page)) === 'Inbox, notifications unread' && (await page.locator('.rail .rail-inbox .inbox-dot.rings').count()) === 1);
+  // Mark all as read read nothing of the notifications: what named her is news, and waits there, which the inbox's place
+  // says nothing of (card 1293), with no dot.
+  await ringing(page);
+  expect(`the inbox's place to say nothing waits, got "${await inboxSaid(page)}"`, (await inboxSaid(page)) === 'Inbox' && (await page.locator('.rail .rail-inbox .inbox-dot').count()) === 0);
   await laidOut(page, 'with everything read');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 

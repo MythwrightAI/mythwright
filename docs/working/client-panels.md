@@ -744,8 +744,9 @@ checks in `client-checks.md`.
   the system, the data folder, the extensions installed and whether each came with this version,
   what to say in a report), then What's new (the latest releases, View all releases) and the guides
   (the Setup Guide, each public guide opening the About page at it, and the support link where one
-  is written). The program's mark is at the top of the rail, over Channels, and opens the About
-  page, with its name as its tip (card 1255; at the top right, beside the bell, from card 1020);
+  is written). The program's mark is the rail's last item, under System's gear, and opens the About
+  page, with its name as its tip (card 1295; at the rail's top over Channels from card 1255; at the top right, beside the
+  bell, from card 1020);
   the bell's notifications are the inbox's (`views/noticesside.tsx`). The palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as

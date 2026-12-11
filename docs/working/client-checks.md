@@ -201,10 +201,10 @@ part of itself; that one is not run alone.
   the drawer's », title, path and buttons centred on it within 1 px, at Details, Comments and History; and a library's
   document peeked at, its drawer's head on the library's title's line (`headalign-*.png`).
 - `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
-  bell, the page's own head at the top of its place; the program's mark the rail's first place, over Channels, as wide
-  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation and a
-  notification wait, its one dot orange (`--unread`) over its own corner; Notifications at the inbox's head with the
-  dot, listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
+  bell, the page's own head at the top of its place; the program's mark the rail's last place, under System, as wide
+  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation waits
+  and nothing of the notification that waits too, its one dot grey over its own corner; no Notifications line at the
+  inbox's head, the notifications shown by their keys listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
   each in place of what showed, one view at its address; Ctrl-click opening a new browser page at the board's clean
   address, the first page unchanged; at 390 the side panel's button saying something waits and bringing the rail with
   the mark over Channels. Then a page told it is the desktop window as the window tells it: the row of tabs at the top
@@ -550,6 +550,7 @@ part of itself; that one is not run alone.
   `/agents` landing on Agents.
 - `aboutwide.mjs` (card 1297): the About page's Docs at 1920, 1280, 900 and 390, by the boxes: the guide's column out to the window's edge, its prose at the reading width and its code and tables wider, the long `mw apply std/docs` line of A library whole at 1280 and above, nothing of a guide (the fleet's tables too) past its column or scrolling the page sideways; the list a menu over the guide where the guide beside it would be under its reading width (1280 and 900 beside the side panel, a phone), beside it again at 1280 with the side panel put away; one guide marked as read with the pointer over others, the pointer's mark fainter and not bold; What is and Technical at the same widths (`aboutwide-*.png`).
 - `about.mjs`: the About page from the rail's mark, at the rail's top over Channels and as big as it (card 1255): its three tabs and what a member is shown.
+- `about.mjs`: the About page from the rail's mark, the rail's last item under System and as big as it (card 1295): its three tabs and what a member is shown.
 
 ### Page heads
 
@@ -1563,20 +1564,20 @@ part of itself; that one is not run alone.
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.
-- `inbox.mjs`: the inbox place on the rail, under the program's mark and Channels, Pages and Resources, its grey dot
-  while anything waits (no number, never the accent), orange while a notification waits; its lines (conversations
+- `inbox.mjs`: the inbox place on the rail, under Channels, Pages and Resources (the program's mark last on the rail), its grey dot
+  while anything waits (no number, never the accent), never orange and saying nothing of the notifications (card 1293); its lines (conversations
   written to her, one raised in a thread), counts and reading; what names her in a channel counted among her
   notifications and never in the box; Mark all as read reading nothing of the notifications.
 - `bell.mjs`: the notifications, a part of the inbox since card 1255 (the bell's log at the top right before): no bell,
-  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, its orange dot (the
-  theme's `--unread`, no number) and its name as two mentions arrive, and a told line counted in the box alone;
-  Notifications over Saved at the inbox's head with the same dot, pressed listing them in the box's place without
-  opening anything, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
+  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, saying nothing of two
+  mentions as they arrive (no orange dot, nothing in its name, card 1293), and a told line counted in the box alone
+  with a grey dot; Saved directly under the inbox's box and no Notifications line; the palette's Show notifications
+  listing them in the box's place without opening anything, their head saying how many wait, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
   panel away), the head back to the box; a line opening its channel and read; Mark all read; what waits in another
-  workspace said on the inbox's place and as a line that shows it; at a phone's width.
+  workspace said on the inbox's place and as a line that shows it; at a phone's width, the rail saying nothing of them.
 - `notices.mjs`: the notifications list notices, the inbox what waits: empty, saying what rings as it ships and that
   card moves ring once chosen; turned on from a terminal, a card added from a terminal one short line among the
-  notifications of whoever works in its project (the inbox's dot orange), pressed opening the card on its board in its
+  notifications of whoever works in its project (shown by their keys, nothing on the rail saying it), pressed opening the card on its board in its
   drawer; an approval in the inbox and nothing of it among the notifications; Choose what rings opening System at
   Notifications, what rings as it ships listed apart from what else she may choose, a kind turned off there (said so in
   the terminal) ringing nothing and another still ringing; the notifications and System at a phone's width.
@@ -1878,7 +1879,8 @@ part of itself; that one is not run alone.
 - `settingsnav.mjs` (card 984): System (Settings until card 1116) as Notion's Settings are: its sections listed down
   the left under Account, Workspace, Security, This machine and Version, the first shown alone at the right of the list
   by their boxes, and no row of links across the top; Secrets pressed shown alone and marked, the address
-  `/system/secrets`; `/settings/devices` opening there;
+  `/system/secrets`; the pointer over another section, the chosen one still marked the strongest (`--bg3` and bold, the
+  one pointed at `--bg2`); `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
   the list does not name; at 600 px the list put away for a menu over the section, choosing Hotkeys showing it, nothing
   scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the

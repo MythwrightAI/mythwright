@@ -6,7 +6,9 @@
 // A line is who it is from, where it was said and its words; one of a
 // conversation, what that is about and who else is in it, with the
 // latest thing said there. At the head is what writes one, and the way to
-// what the reader saved of what was said (`savedside.tsx`). Pressed,
+// what the reader saved of what was said (`savedside.tsx`); nothing there
+// leads to the notifications, which their command shows in the box's place
+// (`noticesside.tsx`; card 1293 took their line away). Pressed,
 // it shows its channel at the message, in the thread where it was said
 // in one, and has been read; beside it is what puts it away. A tab it
 // opens is opened where the reader is, as anything opened from a search
@@ -59,8 +61,7 @@ import { RowActs } from './rowacts.tsx';
 import { savedIds, savedOnce, savedOpen, toggleSaved } from '../savedmessages.ts';
 import { savedIdOfLine } from '../marking.ts';
 import { SavedEntry, SavedSide } from './savedside.tsx';
-import { NoticesEntry, NoticesSide, noticesOpen } from './noticesside.tsx';
-import { ringing } from '../noticed.ts';
+import { NoticesSide, noticesOpen } from './noticesside.tsx';
 import { outOfSight } from '../chosen.ts';
 
 /**
@@ -70,15 +71,15 @@ import { outOfSight } from '../chosen.ts';
  */
 export function InboxRail({ icon }: { icon: ComponentChildren }) {
   if (!readsInbox()) return null;
-  const [unread, rings, away] = [waiting.value, ringing.value, outOfSight.value];
-  const [label, on] = [inboxCalled(unread, rings, away), side.value === 'inbox'];
+  const [unread, away] = [waiting.value, outOfSight.value];
+  const [label, on] = [inboxCalled(unread, away), side.value === 'inbox'];
   return (
     <button class="rail-button rail-inbox" aria-label={label} aria-pressed={on} data-tip={on ? `${label} (click to hide)` : label} onClick={() => showSide('inbox')}>
       {icon}
-      {/* A dot over the place's corner, no number; its name says how many. Orange while a notification waits unread (the
-          dot the bell had, the client's one orange of the kind, card 1255), else grey while anything waits in the box or in
-          a channel of another workspace. Nothing on the rail moves as one comes. */}
-      {(rings > 0 || unread > 0 || away > 0) && <span class={classes('inbox-dot', rings > 0 && 'rings')} aria-hidden="true" />}
+      {/* A grey dot over the place's corner, no number, while anything waits in the box or in a channel of another workspace;
+          its name says how many. Nothing of the notifications (card 1293; from card 1255 an orange dot said one waited).
+          Nothing on the rail moves as one comes. */}
+      {(unread > 0 || away > 0) && <span class="inbox-dot" aria-hidden="true" />}
     </button>
   );
 }
@@ -241,8 +242,8 @@ export function InboxSide() {
   // Each is a panel of its own in the side panel's place: one put there is at rest as the panel the rail shows is once
   // it is drawn (`drawn`, which the shell asks only as the rail's place changes).
   useLayoutEffect(() => drawn(document.querySelector<HTMLElement>('.shell > .sidebar')), [notices, saved]);
-  // The notifications and what was saved are each shown in the box's place, from the lines at its head (`noticesside.tsx`,
-  // `savedside.tsx`).
+  // The notifications and what was saved are each shown in the box's place: the notifications by their command, what was
+  // saved from its line at the head (`noticesside.tsx`, `savedside.tsx`).
   if (noticesOpen.value) return <NoticesSide />;
   if (savedOpen.value) return <SavedSide />;
   return <TheBox />;
@@ -274,7 +275,6 @@ function TheBox() {
         </span>
       </div>
       <PanelSeek panel="inbox" />
-      <NoticesEntry />
       <SavedEntry />
       {/* Always there, at one height: what waits, what came while the list was held still, and reading all of it. */}
       <div class="inbox-head">

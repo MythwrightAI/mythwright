@@ -410,8 +410,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   its buttons, and stays as it was. **In a browser nothing is drawn over the page** (card 1255; the
   owner, 2026-12-09: "remove that grey nav bar on web", as a web app such as Notion's has none):
   no row of tabs, no bar, no bell; the page's own head row is the top of the page. The program's
-  mark is at the top of the rail, over Channels, in the window too, and the bell's notifications
-  are a part of the inbox (`inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
+  mark is the rail's last item, under System's gear (card 1295), in the window too, and the bell's notifications
+  are a part of the inbox, shown by their command (card 1293; `inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
   width, the window's by telling a page it is the window as the window does. Which one the page is in is what the window says as it
   loads it (`window.desktop` with `window.ipc`, `desktop.ts`); `inPlace` is that and nothing
   else.
@@ -2059,7 +2059,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 ## The program's About page
 
-- The program's own page opens from its mark at the foot of the rail, as a tab (`{ kind:
+- The program's own page opens from its mark at the foot of the rail, its last item under System (card 1295), as a tab (`{ kind:
   'about', at? }`, `views/about.tsx` over `ui/src/about.ts`, with cases, and
   `ui/src/aboutshown.ts`). It has no keyboard shortcut. The mark is two filled strokes in the
   rail's colour (`signs.mark`); the program's name is what `/api/meta` says, never written in

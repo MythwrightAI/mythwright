@@ -45,7 +45,8 @@ one never sets itself off. docs/automations.md says the rest."
 {cli} notices kind <kind> [--topic T] [--fits F] [--whom W] [--says S] [--opens O] [--label L] [--own|--not-own] [--on|--off]
 {cli} notices kind <kind> --remove
 
-Your bell (Notifications, at the head of your inbox in the client) is
+Your bell (Notifications, in your inbox's panel in the client, shown by
+Show notifications in the palette or Alt, Shift and N) is
 news: one short line for each thing that happened that you may want to
 know of, and asks nothing of you. Out of the box it rings for the
 factory's own news (a new version of the program running, a part of the

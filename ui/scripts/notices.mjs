@@ -8,8 +8,8 @@
 // opened once and never read again. Her notifications say, while empty,
 // what rings and that card moves ring once chosen; she turns on cards added
 // and come to Review from her terminal. Ada adds a card from her terminal:
-// the inbox's place on Nell's rail wears its orange dot and her
-// notifications list one line, "Ada added “Write the README” to the Shop
+// her notifications, shown by their command (nothing on the rail or at the
+// inbox's head says them since card 1293), list one line, "Ada added “Write the README” to the Shop
 // board"; pressed, it opens the card on its board, in the drawer, and is
 // read. Ada applies a blueprint that waits for somebody to let it go on:
 // the approval is in Nell's inbox, counted on the rail, and nothing of it
@@ -102,7 +102,7 @@ try {
   const log = notificationsOf(page);
   const notified = showNotifications;
   const putAway = async () => {
-    await page.locator('.rail .rail-inbox').click();
+    await page.keyboard.press('Alt+Shift+N');
     await log.waitFor({ state: 'detached' });
   };
   const said = async () => (await log.locator('.notice-line[data-line] .notice-said').allInnerTexts()).map((one) => one.trim()).join(' | ');

@@ -70,7 +70,6 @@ import type { AwayOf } from './away.ts';
 import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle, waiting as boxWaits } from './inboxed.ts';
-import { ringing } from './noticed.ts';
 import { outOfSight } from './chosen.ts';
 import { railHidden } from './railshown.ts';
 import { classes } from './util.ts';
@@ -417,8 +416,8 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
   );
 }
 
-/** Whether anything waits that the rail's dots say: in a channel, in the inbox or a channel out of sight, or a notification. */
-const somethingWaits = (): boolean => channelsWait(channels.value, unread.value) || boxWaits.value > 0 || ringing.value > 0 || outOfSight.value > 0;
+/** Whether anything waits that the rail's dots say: in a channel, in the inbox or a channel out of sight; nothing of the notifications (card 1293). */
+const somethingWaits = (): boolean => channelsWait(channels.value, unread.value) || boxWaits.value > 0 || outOfSight.value > 0;
 
 // In a browser the browser's tab says what it shows, after the factory's profile and before the product (`titleShowing`).
 if (inPlace)

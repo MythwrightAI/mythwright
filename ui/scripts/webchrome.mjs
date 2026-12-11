@@ -1,5 +1,5 @@
 // The top of the client in a browser (card 1255): no row of tabs and no
-// bar over the page, no bell, and the program's mark at the top of the rail.
+// bar over the page, no bell, and the program's mark the rail's last item.
 //
 //   DAEMON=../target/debug/factory node scripts/webchrome.mjs [out-dir]
 //
@@ -7,11 +7,12 @@
 // wide and at a phone's 390, and one more is told it is the desktop window,
 // as the window tells it (`window.desktop`, `src/desktop.ts`). In a browser
 // there is no row of tabs, no bar over what shows and no bell: the page's
-// own head is the top of the page. The mark stands at the top of the rail,
-// over Channels, and opens the About page as it did. The inbox's place on
-// the rail has the bell's orange dot while a notification waits, beside the
-// grey of what waits in the box, and the notifications are a part of the
-// inbox's panel, each line opening what it is of. What a line of the side
+// own head is the top of the page. The mark is the rail's last item, under
+// System's gear (card 1295; at its top from card 1255), and opens the About
+// page as it did. The inbox's place on
+// the rail has the grey dot of what waits in the box and says nothing of a
+// notification waiting (card 1293), and the notifications are a part of the
+// inbox's panel, shown by their command, each line opening what it is of. What a line of the side
 // panel opens shows in place of what showed; with Ctrl it opens in a new
 // tab of the browser's own at its address. At a phone's width the same
 // holds, the rail coming with the side panel by its button. In the window
@@ -29,6 +30,7 @@ import { endsWithThis } from './ends.mjs';
 import { unfold, unfoldAll } from './folded.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { ringing, showNotifications } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -130,8 +132,8 @@ try {
     if (width > 600) expect(`no bar over the page at ${width} wide: the page's own head is its top, got ${JSON.stringify(found)}`, found.bars.length === 0 && Math.abs(found.view.top - found.main.top) <= 0.5);
     else expect(`no mark and no bell over the page at ${width} wide, got ${JSON.stringify(found.bars)}`, found.bars.every((bar) => bar.marks === 0));
   };
-  // The mark at the top of the rail, over Channels: the rail's first place, as wide as the others and on their line.
-  const markOnTop = async (page, where) => {
+  // The mark the rail's last item, under System's gear (card 1295): as wide as the others and on their line, inside the rail.
+  const markLast = async (page, where) => {
     const called = await about(page);
     const found = await page.evaluate(() => {
       const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
@@ -142,24 +144,26 @@ try {
         names: places.map((one) => one.getAttribute('aria-label')),
         mark: box(strip.querySelector('.rail-about')),
         drawn: strip.querySelector('.rail-about svg')?.querySelectorAll('path').length ?? 0,
-        channels: box(places.find((one) => one.getAttribute('aria-label') === 'Channels')),
+        system: box(places.find((one) => one.getAttribute('aria-label') === 'System')),
         elsewhere: document.querySelectorAll('.tabs-about').length,
       };
     });
-    const { mark, channels, strip } = found;
-    expect(`${where}: the mark the rail's first place and Channels the next, got ${JSON.stringify(found.names)}`, found.names[0] === called && found.names[1] === 'Channels');
+    const { mark, system, strip } = found;
+    expect(`${where}: the mark the rail's last place and System the one before, got ${JSON.stringify(found.names)}`, found.names.at(-1) === called && found.names.at(-2) === 'System' && found.names[0] === 'Channels');
     expect(`${where}: the mark drawn, and nowhere else, got ${JSON.stringify(found)}`, found.drawn > 0 && found.elsewhere === 0);
     expect(
-      `${where}: the mark over Channels, as wide as it and on its line, inside the rail, got ${JSON.stringify({ mark, channels, strip })}`,
-      mark.bottom <= channels.top + 0.5 && mark.top >= strip.top - 0.5 && Math.abs(mark.left - channels.left) < 0.5 && Math.abs(mark.width - channels.width) < 0.5 && mark.left >= strip.left - 0.5 && mark.right <= strip.right + 0.5,
+      `${where}: the mark under System, as wide as it and on its line, inside the rail, got ${JSON.stringify({ mark, system, strip })}`,
+      mark.top >= system.bottom - 0.5 && mark.bottom <= strip.bottom + 0.5 && Math.abs(mark.left - system.left) < 0.5 && Math.abs(mark.width - system.width) < 0.5 && mark.left >= strip.left - 0.5 && mark.right <= strip.right + 0.5,
     );
     expect(`${where}: the mark's tip to say what it opens`, (await rail(page, called).getAttribute('data-tip')) === called);
   };
-  // The inbox's place on the rail: what waits in the box, and that a notification waits, by its name and its dot.
+  // The inbox's place on the rail: what waits in the box, by its name and its grey dot, and nothing of the notification
+  // that waits too (card 1293).
   const inboxDot = async (page, where) => {
     const tray = page.locator('.rail .rail-inbox');
-    await page.waitForFunction(() => /notifications unread/.test(document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? ''), null, { timeout: 8000 }).catch(async () => {
-      throw new Error(`${where}: expected the inbox's place to say a notification waits, got "${await tray.getAttribute('aria-label')}"`);
+    await ringing(page);
+    await page.waitForFunction(() => document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') === 'Inbox, 1 unread', null, { timeout: 8000 }).catch(async () => {
+      throw new Error(`${where}: expected the inbox's place to say one conversation waits and nothing more, got "${await tray.getAttribute('aria-label')}"`);
     });
     const dot = await tray.evaluate((place) => {
       const probe = document.createElement('span');
@@ -171,10 +175,9 @@ try {
       const dots = [...place.querySelectorAll('.inbox-dot')].map((one) => ({ ground: getComputedStyle(one).backgroundColor, box: one.getBoundingClientRect().toJSON() }));
       return { unread, box: box.toJSON(), dots, label: place.getAttribute('aria-label') };
     });
-    expect(`${where}: the inbox's place to say one conversation waits, got "${dot.label}"`, /^Inbox, 1 unread/.test(dot.label));
     expect(
-      `${where}: one orange dot over the inbox's own corner, as the bell had, got ${JSON.stringify(dot)}`,
-      dot.dots.length === 1 && dot.dots[0].ground === dot.unread && dot.dots[0].box.left >= dot.box.left - 0.5 && dot.dots[0].box.right <= dot.box.right + 0.5 && dot.dots[0].box.top < dot.box.top + dot.box.height / 2,
+      `${where}: one grey dot over the inbox's own corner, never the notifications' orange, got ${JSON.stringify(dot)}`,
+      dot.dots.length === 1 && dot.dots[0].ground !== dot.unread && dot.dots[0].box.left >= dot.box.left - 0.5 && dot.dots[0].box.right <= dot.box.right + 0.5 && dot.dots[0].box.top < dot.box.top + dot.box.height / 2,
     );
   };
   // What shows: the path of the address bar, and each view on the page by the key of what it is of.
@@ -193,7 +196,7 @@ try {
     expect("the page to be a browser's, told nothing of the window", await page.evaluate(() => window.desktop === undefined));
     await page.screenshot({ path: `${out}/webchrome-1-1280.png` });
     await bare(page, 1280);
-    await markOnTop(page, 'at 1280 wide');
+    await markLast(page, 'at 1280 wide');
     await inboxDot(page, 'at 1280 wide');
     expect(`nothing over anything else at 1280 wide: ${(await pageCrowded(page)).join('; ')}`, (await pageCrowded(page)).length === 0);
 
@@ -201,21 +204,20 @@ try {
     await rail(page, await about(page)).click();
     await showing(page, '/about', 'about', 'the mark pressed');
 
-    // The notifications are the inbox's: a part of its panel, with the orange dot while one waits, and each line opens what it is of.
+    // The notifications are the inbox's: a part of its panel, with no line at its head (card 1293), shown by their
+    // command, and each line opens what it is of.
     await page.locator('.rail .rail-inbox').click();
     const box = page.getByRole('navigation', { name: 'Inbox' });
     await box.waitFor();
-    const entry = box.locator('.notices-entry');
-    await entry.locator('.inbox-dot').waitFor();
+    expect('no Notifications line at the inbox\'s head', (await box.locator('.notices-entry').count()) === 0);
     await page.screenshot({ path: `${out}/webchrome-2-inbox.png` });
-    await entry.click();
-    const notices = page.getByRole('navigation', { name: 'Notifications' });
+    const notices = await showNotifications(page);
     const named = notices.locator('.notice-line.unread', { hasText: 'Nell' });
     await named.waitFor();
     await page.screenshot({ path: `${out}/webchrome-3-notifications.png` });
     await named.click();
     await page.waitForFunction(() => /^\/channels\//.test(location.pathname) && document.querySelectorAll('.panes > .view').length === 1, null, { timeout: 8000 });
-    await page.waitForFunction(() => !/notifications unread/.test(document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? ''), null, { timeout: 8000 });
+    await ringing(page, false);
 
     // Opened from the side panel, a thing shows in place of what showed: one view, at its address.
     await resourcesShown(page);
@@ -250,7 +252,7 @@ try {
     await page.locator('.tabs-side-waiting').waitFor();
     await menu.tap();
     await sideSettled(page);
-    await markOnTop(page, 'at a phone\'s width');
+    await markLast(page, 'at a phone\'s width');
     await inboxDot(page, 'at a phone\'s width');
     await page.screenshot({ path: `${out}/webchrome-6-390-rail.png` });
     await resourcesShown(page, 'tap');
@@ -282,7 +284,7 @@ try {
     });
     expect(`the row of tabs at the top of the window, with its +, got ${JSON.stringify(found)}`, Math.abs(found.row.top - found.main.top) <= 0.5 && found.row.height > 20 && found.plus && found.plus.width > 0);
     expect(`no bell and no mark in the row, got ${JSON.stringify(found)}`, found.bell === 0 && found.tail === 0);
-    await markOnTop(page, 'in the window');
+    await markLast(page, 'in the window');
     await inboxDot(page, 'in the window');
     const tabs = await row.locator('.tab').count();
     await resourcesShown(page);
