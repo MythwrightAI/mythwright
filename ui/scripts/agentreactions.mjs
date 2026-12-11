@@ -1,17 +1,17 @@
 // An agent's own reactions on what it was asked (card 1177): in place of a
-// line saying it is on it, the agent's 👍 as it takes a message and its ⏳
-// while it is at work, taken off when it has answered, live, with nothing
-// reloaded.
+// line saying it is on it, the agent's ⏳ while it is at work, taken off
+// when it has answered, live, with nothing reloaded; and no 👍 as it takes
+// the message (card 1312: none unless it is told one).
 //
 //   DAEMON=../target/debug/factory STANDIN=../target/debug/cli-standin node scripts/agentreactions.mjs [out-dir]
 //
 // Ada's project (Shop) has one stand-in agent, `maker` (`cli-standin`); no
 // agent's real program is started. It answers only when this check lets it
 // go (it waits at an address the check listens at). Ada asks it in the
-// shop's channel with the channel open: under her message come maker's 👍
-// and ⏳, and no line saying maker is on it (picture 1, the before of the
+// shop's channel with the channel open: under her message comes maker's ⏳
+// alone, and no line saying maker is on it (picture 1, the before of the
 // card's spec being that line). Let go, maker's answer comes and the ⏳
-// goes, the 👍 staying (picture 2). The environment variables are those of
+// goes, leaving nothing under her message (picture 2). The environment variables are those of
 // walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { access, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { execFile, spawn } from 'node:child_process';
@@ -114,22 +114,22 @@ try {
     .first()
     .click();
 
-  // ── Asked with the channel open: maker's 👍 and ⏳, and no line saying it is on it ──
+  // ── Asked with the channel open: maker's ⏳ alone, and no line saying it is on it ──
   const box = ada.getByRole('textbox', { name: 'Message' });
   await box.fill('@maker how many mugs are glazed?');
   await box.press('Enter');
   const asked = message(ada, 'how many mugs are glazed?');
   await asked.waitFor();
-  await until("maker's 👍 and ⏳ under Ada's message", async () => (await chips(asked)).split(' ').filter((_, at) => at % 2 === 0).sort().join(' '), ['👍', '⏳'].sort().join(' '));
+  await until("maker's ⏳ alone under Ada's message", () => chips(asked), '⏳ 1');
   const label = await asked.locator('.reaction', { has: ada.locator('.reaction-emoji', { hasText: '⏳' }) }).getAttribute('aria-label');
   expect(`the ⏳ said to be maker's, got "${label}"`, label?.includes('maker'));
   expect('no line saying maker is on it', (await ada.getByText('maker is on it').count()) === 0);
   await ada.screenshot({ path: `${out}/agentreactions-1-at-work${looked}.png` });
 
-  // ── Let go: its answer, and the ⏳ gone, the 👍 kept ──
+  // ── Let go: its answer, and the ⏳ gone, nothing left ──
   letGo();
   await message(ada, 'Twelve mugs, glazed.').waitFor({ timeout: 60_000 });
-  await until("only maker's 👍 under Ada's message once it has answered", () => chips(asked), '👍 1');
+  await until("nothing under Ada's message once maker has answered", () => chips(asked), '');
   await ada.screenshot({ path: `${out}/agentreactions-2-answered${looked}.png` });
 
   await browser.close();

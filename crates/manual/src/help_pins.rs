@@ -84,12 +84,14 @@ emoji at most.
 `reactions --mine ⏳` lists what you put ⏳ on and have not taken back,
 messages across channels and comments across cards and pages, of what you
 may read; `--by <who>` asks it of somebody else, an agent by its name. An
-agent puts its own 👍 on what it is asked as it takes it, and its ⏳ while
-it is at work, taken off when it is done (`std/agent-reactions`, which
-every agent the factory starts activates unless its `activates` says
-otherwise: `{cli} help activates`): so `{cli} reactions --by <agent> ⏳` is
-what it began and has not finished. What waits for an agent that is
-stopped and handed to another of its role carries that one's 👍 instead."
+agent puts its own ⏳ on what it is asked while it is at work, taken off
+when it is done, and nothing as it takes it unless it is told an emoji for
+that (`std/agent-reactions`, which every agent the factory starts
+activates unless its `activates` says otherwise; which emoji, for the
+factory or one agent: `{cli} help activates`): so `{cli} reactions --by
+<agent> ⏳` is what it began and has not finished. What waits for an agent
+that is stopped and handed to another of its role carries that one's
+emoji for taking it instead, where there is one."
         ),
         "emoji" => format!(
             "{cli} emoji list

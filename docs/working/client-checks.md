@@ -1586,8 +1586,8 @@ part of itself; that one is not run alone.
   under a message below what is read moves neither the list's scroll nor a message in sight. The same in the
   thread in the Tools panel, replying from its box. Crowded with `crowd-ui.sh`.
 - `agentreactions.mjs`: an agent's own reactions (card 1177): a stand-in held by the check, asked in a channel
-  with it open, shows its 👍 and ⏳ under the message, named as its, with no line saying it is on it; let go, its
-  answer comes and the ⏳ goes, the 👍 staying.
+  with it open, shows its ⏳ alone under the message, named as its, with no line saying it is on it and no 👍
+  (card 1312); let go, its answer comes and the ⏳ goes, nothing left.
 - `agentactivates.mjs`: which blueprints an agent's slot activates (card 1204): an agent added by hand's setup
   says, under What it activates, its box empty for the usual, what `usual` stands for with what each is for
   (`std/agent-reactions` and its sentence), `none`, and that it activates std/agent-reactions now; `none` saved,

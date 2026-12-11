@@ -337,9 +337,11 @@ the stand-in program (`crates/hosting/standin`).
   `slots`: what an instance holds is the truth, as whose an agent is is (`bringing`). Played by the API suite's
   `activating.rs`, the CLI's `activated.rs` and `ui/scripts/agentactivates.mjs`.
 - The one that ships is `std/agent-reactions` (`behaviours/std/agent-reactions.js`): as a turn of its
-  agent is queued for a message or a comment it puts the agent's 👍 there (`taken`), as the turn begins
-  its ⏳ (`working`), and as the turn ends, however it ends, it takes the ⏳ off; each a setting, none
-  where emptied. It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
+  agent begins on a message or a comment it puts the agent's ⏳ there (`working`), and as the turn ends,
+  however it ends, it takes the ⏳ off; as a turn is queued it puts the agent's `taken` emoji, none since
+  version 3 (card 1312; 👍 before). Each is a setting, none where emptied: the agent's own on its instance
+  (`mw apply --process`, kept as the agent is brought up again), else the factory's variables
+  `reactions_taken` and `reactions_working`, else none and ⏳ (`mw help activates`). It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
   agent of no project working anywhere), one run at a time in the order they were said, and passes by a
   turn that answers nothing (a card's round). `agent.turn.finished` says `reply_to` for it. Version 2 (card
   1204) also hears `agent.turn.handed` of its agent: a turn waiting for an agent stopped with `hand_on`, given to
