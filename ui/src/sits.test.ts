@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutOf, aboutThis, besideOf, counted, newSaid, oneOf, rowWords, sitsApart, sitsBeside } from './sits.ts';
+import { aboutOf, aboutThis, besideOf, counted, newNamed, newSaid, oneOf, rowWords, sitsApart, sitsBeside } from './sits.ts';
 import type { Sat, Sitting } from './sits.ts';
 import type { Field, Row } from './table.ts';
 
@@ -163,7 +163,7 @@ test('a table whose words end in no plural counts its rows as rows, and no word 
   assert.equal(counted({ name: 'bugs-found', title: 'Bugs found' }, []), 'no rows yet');
   assert.equal(counted({ name: 'stuff', title: 'Lost and found' }, rows(2)), '2 rows');
   assert.equal(counted({ name: 'inbox', title: 'Inbox' }, rows(2)), '2 rows');
-  assert.equal(newSaid(rowWords({ name: 'bugs-found', title: 'Bugs found' }).one), 'New');
+  assert.equal(newNamed(rowWords({ name: 'bugs-found', title: 'Bugs found' }).one), 'New row');
   // The last word of a name of several is what its rows are called, where it is a plural.
   assert.deepEqual(rowWords({ name: 'test-runs' }), { one: 'run', many: 'runs' });
   assert.deepEqual(rowWords({ name: 'work_weeks', title: 'Work weeks' }), { one: 'week', many: 'weeks' });
@@ -186,12 +186,14 @@ test('a table called as its project is, or whose rows would be called so, counts
   assert.deepEqual(rowWords({ name: 'shops' }, ['shops', 'Shops']), { one: 'row', many: 'rows' });
   // Another table of the project keeps its own words.
   assert.deepEqual(rowWords({ name: 'builds' }, nephilim), { one: 'build', many: 'builds' });
-  assert.equal(newSaid(rowWords({ name: 'nephilim', title: 'nephilim' }, nephilim).one), 'New');
+  assert.equal(newNamed(rowWords({ name: 'nephilim', title: 'nephilim' }, nephilim).one), 'New row');
 });
 
-test('a table\'s New button is named after its rows where it has a word for them, and is New where they are rows', () => {
-  assert.equal(newSaid(rowWords({ name: 'builds' }).one), 'New build');
-  assert.equal(newSaid(rowWords({ name: 'entries', title: 'A/B attempts' }).one), 'New attempt');
-  assert.equal(newSaid(rowWords({ name: 'staff' }).one), 'New');
-  assert.equal(newSaid('document'), 'New document');
+test('a table\'s New button says New, and is called after what it makes for whoever hears or points at it (card 1313)', () => {
+  assert.equal(newSaid(), 'New');
+  assert.equal(newNamed(rowWords({ name: 'builds' }).one), 'New build');
+  assert.equal(newNamed(rowWords({ name: 'tasks', title: 'Tasks' }).one), 'New task');
+  assert.equal(newNamed(rowWords({ name: 'entries', title: 'A/B attempts' }).one), 'New attempt');
+  assert.equal(newNamed(rowWords({ name: 'staff' }).one), 'New row');
+  assert.equal(newNamed('document'), 'New document');
 });

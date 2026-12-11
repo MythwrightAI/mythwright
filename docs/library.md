@@ -122,7 +122,7 @@ a file given back there has them again. You cannot change a document's
 In the client, the library's page lists the documents by folder. A
 document opens as a page ([pages.md](pages.md)): written in place, its
 Markdown under **Source**, and the page it would be published as under
-**Preview as published** in its Details. **New document** makes a file named after its
+**Preview as published** in its Details. **New** makes a file named after its
 title, in the folder you choose, with the title as its heading. A
 document with comments has a comment mark at the end of its line saying
 how many; the mark opens the document with its comments showing (see

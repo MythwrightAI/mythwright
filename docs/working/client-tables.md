@@ -650,8 +650,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
   across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
   `views/viewfind.tsx`, handed to `ViewsHead` as `onNew` and drawn by `TuneRow` as `adds`, the primary button as tall as
-  the row's tools. It is named after the table's rows where it has a word for them (`newSaid` in `sits.ts`: New build,
-  New document, New mockup; New where a row is all a row is called) and stands in every layout, at the same place: on
+  the row's tools. It says New, whatever a row is called (card 1313, the owner: `newSaid` in `sits.ts`), and is called
+  after the table's rows where it is read out or pointed at (`newNamed`: New build, New document, New mockup, New row
+  where a row is all a row is called; the drawer it may open keeps *New <row>* as its heading) and stands in every layout, at the same place: on
   a table it writes a row at the foot as `+ New` there does, elsewhere (a chart, a calendar, a board, a list, a gallery,
   a graph, a study) the new row's name is asked above what is laid out (`NewRow` in `laid.tsx`); Enter adds it, Escape
   gives it up. Only where people write the table's rows (`offered` of `byhand.ts`): a table its pipeline or blueprint

@@ -9,7 +9,8 @@
 // a calendar, a board), and a table, Runs, its blueprint keeps. Held here,
 // by what the page shows and by the boxes:
 //
-//   - Builds says New build on the row of its tools in every layout, its
+//   - Builds has New on the row of its tools in every layout (card 1313: it says
+//     New, and is called New build where it is read out or pointed at), its
 //     right end at the row's, on the line of Filter and Sort (their middles
 //     level) where the row has them (a chart's are on its own bar, card
 //     1060), at the same place in each; the head has no button of its own
@@ -122,6 +123,9 @@ try {
   const counted = (n) => head.locator('h1 + .muted', { hasText: new RegExp(`^${n} builds$`) }).waitFor();
   await page.locator('.split table.grid tbody tr[data-row]').nth(2).waitFor();
   expect('no button of the head for a new row but New build', (await head.getByRole('button', { name: /^Add an? build$/ }).count()) === 0 && (await head.getByRole('button', { name: 'New build', exact: true }).count()) === 1);
+  // It says New, whatever a row is called (card 1313); what it makes is in its name and where it is pointed at.
+  const says = await newBuild.evaluate((one) => ({ words: one.textContent.trim(), title: one.title }));
+  expect(`New build saying New, called New build when pointed at, got ${JSON.stringify(says)}`, says.words === 'New' && says.title.startsWith('New build'));
 
   /** Where New stands in the row of tools: its box, the row's, and Filter's. */
   const placed = () =>
@@ -209,7 +213,7 @@ try {
     };
   });
   expect(`the draft on one line, its words then Reset and Save for everyone, level and unwrapped, got ${JSON.stringify(line)}`, line.level && line.inOrder && line.oneLine && JSON.stringify(line.words) === JSON.stringify(['Reset', 'Save for everyone']));
-  expect(`New build the one orange button of the row, got ${JSON.stringify(line.orange)}`, JSON.stringify(line.orange) === JSON.stringify(['New build']));
+  expect(`New build the one orange button of the row, got ${JSON.stringify(line.orange)}`, JSON.stringify(line.orange) === JSON.stringify(['New']));
   // At 1024 with the Tools panel beside the table, nothing of the row wraps: the draft folds into a … beside New.
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.waitForFunction(() => innerWidth === 1024);

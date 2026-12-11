@@ -148,11 +148,19 @@ export function rowWords(table: Called, project: readonly string[] = []): { one:
 }
 
 /**
- * What a table's New button says (card 885, Notion's New): named after one of its rows where the table has a word for
- * them (`New build`, `New document`), and `New` alone where a row is all it is called.
+ * What a table's New button says (card 885, Notion's New): `New`, whatever its rows are called (card 1313, the owner,
+ * on LifeOS's Tasks, which said `New task`). What it makes is in its name (`newNamed`).
  */
-export function newSaid(one: string): string {
-  return one === 'row' ? 'New' : `New ${one}`;
+export function newSaid(): string {
+  return 'New';
+}
+
+/**
+ * What a table's New button is called where it is read out or pointed at: named after one of its rows (`New build`,
+ * `New document`, `New row` where a row is all it is called), so that a screen reader and a hover say what it makes.
+ */
+export function newNamed(one: string): string {
+  return `New ${one}`;
 }
 
 /** How many rows a table has, in its own words: `3 agents`, `1 stage`, `4 attempts`, `no segments yet`; nothing until they are read. */
