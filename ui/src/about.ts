@@ -148,3 +148,30 @@ export function packageSaid(one: Package, version?: string | null): string {
   if (one.stands === 'differs') return `Differs from the one that came ${that}`;
   return one.stands === 'came' ? `The one that came ${that}` : 'Installed from its own manifest';
 }
+
+/**
+ * Said in a page the About page reads (a guide, and What is), after the page's own style so that it holds: the page as
+ * wide as the room it is given, its prose held to the reading width every page has (`--column`, `page.css`) at the
+ * room's left, and its blocks of code and its tables as wide as they need beside that, up to the room's edge, scrolling
+ * in their own box only past it (card 1297; before, the whole page was the reading width, and a command a little longer
+ * than it was cut and scrolled). A table is a box of its own for that, its rows laid out within it (`border-collapse`
+ * is inherited), its cells' words never broken in the middle (as `break-word` lets a table's column be), so that its
+ * first column keeps its names whole and what is wider than the room scrolls in that box. A word of code in a line too
+ * long for a phone's breaks rather than being cut off by the frame, which never scrolls. Nothing of the page as it is
+ * published, or read anywhere else, changes.
+ */
+export const ROOMY = `<style data-roomy>
+.page > main { max-width: none; container-type: inline-size; }
+.page > main > :not(pre, table) { max-width: var(--column); }
+.page main pre { box-sizing: border-box; width: max-content; min-width: min(100%, var(--column)); max-width: 100cqw; }
+.page main li pre { max-width: calc(100cqw - 1.5em); }
+.page main li li pre { max-width: calc(100cqw - 3em); }
+.page main table { display: block; box-sizing: border-box; width: max-content; min-width: min(100%, var(--column)); max-width: 100cqw; overflow-x: auto; }
+.page main :is(th, td) { overflow-wrap: normal; }
+@media (max-width: 600px) { .page { padding-left: 16px; padding-right: 16px; } .page main :not(pre, th, td) > code { overflow-wrap: anywhere; } }
+</style>`;
+
+/** A page the About page reads, made as roomy as its room (`ROOMY`), said last in its head. */
+export function roomy(html: string): string {
+  return html.includes('</head>') ? html.replace('</head>', `${ROOMY}</head>`) : html + ROOMY;
+}
