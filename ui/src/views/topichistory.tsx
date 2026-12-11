@@ -3,9 +3,10 @@
 // first, with who made it, when, and what it changed; one revision shown as
 // it read then; two compared, part by part, a part of more than one line as a
 // code review draws a change (`linediff.tsx`), one of one line with the words
-// added and removed marked, and the two whole side by side a press away; and one restored by whoever may change the topic, which sets all
-// three back through the door any record is changed by and so becomes a
-// revision of its own. A tab of the drawer of a topic's page, an
+// added and removed marked, and the two whole side by side a press away; and
+// one restored by whoever may change the topic, which sets all three back
+// through the door any record is changed by and so becomes a revision of its
+// own. A tab of the drawer of a topic's page, an
 // article's or a thread's (`topicdrawer.tsx`).
 //
 // The drawer reads the revisions as it is drawn and again whenever the topic
