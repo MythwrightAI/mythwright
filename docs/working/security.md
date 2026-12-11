@@ -1146,6 +1146,18 @@ session. So whoever could have a command run could be the owner.
   blueprint of anybody's own (`balloted.rs`). A channel named to a step
   by its name is known by the message the step says it said there, which
   gives its channel's id (`channel.post`, found again after a stop too).
+- **Bringing an agent into a channel from a blueprint** (`channel.bring`,
+  card 1076 P3) takes `agents:write` of whoever applied it, as the route
+  that brings one in does (`Agents::bring_in`, `POST
+  /api/channels/{id}/agents`), beside writing the channel; asked as it
+  brings one in, so an applier without it is refused there in the words of
+  `Principal::require` (`blind.rs`). Into a kept channel only an agent
+  `may_be_in` lets in, never passed over in silence. A blind council's seat
+  channels are kept to whoever applied it, the seat's agent and the
+  project's conductor, which joins as it hands the ballot: no other seat's
+  agent reads one by any door, turns' words, events, runs or search
+  included, which `blind.rs` reads with a seat's own credential while it is
+  at work.
 - Every line of every crate but the runner's own (`runner`, `runs`)
   and of the desktop window that reads a run or a step's log from the
   runner (`engine.run(`, `engine.runs(`, `.recent_runs(`, `.wait_run(`,

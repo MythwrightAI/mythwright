@@ -6,12 +6,16 @@
 //! Stopped anywhere, no ballot is written or handed twice, no seat is asked
 //! twice, the one asked again is asked again once, nothing is said twice,
 //! and each ballot ends written what its seat came to.
+//!
+//! Blind (`std/council` 8, `std/council-session` 6; P3), its agents behind walls: each seat's ballot is handed in a
+//! channel of its own, made and its agent brought in as it is handed. Stopped anywhere, no seat channel is made twice,
+//! nobody is brought in twice, and each seat's channel holds its ballot, its answers and nothing of the other's.
 
 use serde_json::{Value, json};
 
 use kernel::Event;
 
-use crate::observed::{alive, asked, node_whose_writer, rows, under_way};
+use crate::observed::{alive, asked, node_whose_writer_walled, rows, under_way};
 use crate::simulation::{Came, Grain, Place, Play, Scenario, simulate};
 
 const SEATS: [&str; 2] = ["shop-ann", "shop-bo"];
@@ -47,8 +51,11 @@ async fn ballots(play: &Play) -> Value {
     json!(said)
 }
 
+/// A council that keeps ballots, open (its room) or blind (a channel each seat).
 #[derive(Clone)]
-pub(crate) struct Balloted;
+pub(crate) struct Balloted {
+    blind: bool,
+}
 
 /// A channel's id by its name, where it is there.
 async fn channel(play: &Play, name: &str) -> Option<String> {
@@ -82,11 +89,34 @@ async fn all_said(play: &Play, id: &str) -> Value {
     json!(said)
 }
 
+/// The seat channel of `seat`, as its applier reads the channels: its id, where it is there.
+async fn seat_channel(play: &Play, seat: &str) -> Option<String> {
+    let channels = play.rig.read("/api/channels").await;
+    let title = format!("@review in #shop · {seat}");
+    let found =
+        channels["channels"].as_array().into_iter().flatten().find(|one| one["title"] == title.as_str());
+    found.and_then(|one| one["id"].as_str()).map(str::to_string)
+}
+
+/// Who is in a channel, each by what they are: a person as such.
+async fn members(play: &Play, id: &str) -> Value {
+    let read = play.rig.read(&format!("/api/channels/{id}")).await;
+    let mut who: Vec<String> = read["members"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|one| one["actor"].as_str())
+        .map(|actor| if actor.starts_with("user:") { "a person".to_string() } else { actor.to_string() })
+        .collect();
+    who.sort();
+    json!(who)
+}
+
 impl Scenario for Balloted {
     const ACTS: usize = 1;
 
     async fn stage(&self) -> Play {
-        let (rig, at) = node_whose_writer("api-simulated", MISSES).await;
+        let (rig, at) = node_whose_writer_walled("api-simulated", MISSES, self.blind).await;
         rig.send("/api/projects", json!({ "name": "Shop" })).await;
         rig.post("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
         for (name, adapter) in SEATS.iter().zip(["writer", "critic"]) {
@@ -94,7 +124,8 @@ impl Scenario for Balloted {
             rig.send("/api/agents", agent).await;
         }
         let seats: Vec<String> = SEATS.iter().map(|name| format!("agent:{name}")).collect();
-        let params = json!({ "channel": "shop", "name": "review", "seats": seats });
+        let blind = if self.blind { "yes" } else { "no" };
+        let params = json!({ "channel": "shop", "name": "review", "seats": seats, "blind": blind });
         let applied = json!({ "blueprint": "std/council", "key": "council-shop-review", "params": params, "wait": true });
         let (_, answer) = rig.post("/api/apply", applied).await;
         assert!(answer["instance"].is_string(), "{answer}");
@@ -126,6 +157,20 @@ impl Scenario for Balloted {
             .with("the ballots", ballots(play).await)
             .with("alive", alive(&play.rig, None).await)
             .with("runs under way", under_way(&play.rig).await);
+        // Blind, what each seat's channel holds, and who is in it.
+        for seat in SEATS.iter().filter(|_| self.blind) {
+            let id = seat_channel(play, seat).await;
+            let said = match &id {
+                Some(id) => all_said(play, id).await,
+                None => json!(null),
+            };
+            came = came.with(&format!("what {seat}'s channel holds"), said);
+            let members = match &id {
+                Some(id) => members(play, id).await,
+                None => json!(null),
+            };
+            came = came.with(&format!("who is in {seat}'s channel"), members);
+        }
         came.asked = asked(&play.rig, &SEATS).await;
         came
     }
@@ -138,6 +183,10 @@ fn of_the_session(place: &Place) -> bool {
         "row",
         "ballot-row-1",
         "ballot-row-2",
+        "seat-channel-1",
+        "seat-channel-2",
+        "seat-in-1",
+        "seat-in-2",
         "ballot-1",
         "ballot-2",
         "seat-1",
@@ -160,5 +209,16 @@ fn of_the_session(place: &Place) -> bool {
 async fn a_council_that_keeps_ballots_writes_and_hands_each_once_and_asks_a_miss_again_once_wherever_it_is_stopped()
  {
     let grain = Grain::asked_or(Grain::Where(of_the_session));
-    simulate("a council asked once, its ballots kept, one asked again", Balloted, grain).await.holds();
+    simulate("a council asked once, its ballots kept, one asked again", Balloted { blind: false }, grain)
+        .await
+        .holds();
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_blind_council_makes_each_seat_channel_and_brings_each_agent_in_once_and_hands_and_asks_there_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(of_the_session));
+    let blind = Balloted { blind: true };
+    simulate("a blind council asked once, a channel each seat, one asked again", blind, grain).await.holds();
 }

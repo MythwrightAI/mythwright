@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
 import type { Bots } from '../bots.ts';
-import { appliedOf, lacks, roomOf, seatableOf, seatsIn, settingsSaid, tablesOf, tablesOffered } from '../council.ts';
+import { apartOf, appliedOf, lacks, roomOf, seatableOf, seatsIn, settingsSaid, tablesOf, tablesOffered } from '../council.ts';
 import type { CouncilForm, CouncilRoom, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
@@ -32,7 +32,7 @@ function seatable(channel: Channel): string[] {
 }
 
 export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onClose: () => void; focus: boolean }) {
-  const [form, setForm] = useState<CouncilForm>({ name: 'review', agents: [], mode: 'independent', outcome: 'verdict' });
+  const [form, setForm] = useState<CouncilForm>({ name: 'review', agents: [], mode: 'independent', outcome: 'verdict', blind: '' });
   const [wrong, setWrong] = useState('');
   const [busy, setBusy] = useState(false);
   // A new agent made from a template here, the council's form kept as it is until it is back (card 1076).
@@ -106,6 +106,14 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
         </select>
       </label>
       <label>
+        Where each answers
+        <select value={form.blind ?? ''} onChange={(event) => set({ blind: event.currentTarget.value as CouncilForm['blind'] })}>
+          <option value="">Apart where their walls allow it, else in its room</option>
+          <option value="yes">Apart: each in a channel of its own (blind)</option>
+          <option value="no">Together in its room, where anybody may read (open)</option>
+        </select>
+      </label>
+      <label>
         What it comes to
         <select value={form.outcome} onChange={(event) => set({ outcome: event.currentTarget.value as CouncilForm['outcome'] })}>
           <option value="verdict">A verdict: approved or not</option>
@@ -143,6 +151,7 @@ export function CouncilSeen({ member, channel }: { member: Member; channel?: Cha
   const [settings, setSettings] = useState<CouncilSettings | null>(null);
   const [tables, setTables] = useState<CouncilTables | null>(null);
   const [room, setRoom] = useState<CouncilRoom | null>(null);
+  const [apart, setApart] = useState<{ blind: boolean; because?: string } | null>(null);
   const id = channel?.id;
   useEffect(() => {
     void call<Bots>('GET', '/bots')
@@ -151,6 +160,7 @@ export function CouncilSeen({ member, channel }: { member: Member; channel?: Cha
         setSettings(found?.settings ?? null);
         setTables(tablesOf(found));
         setRoom(roomOf(found));
+        setApart(apartOf(found));
       })
       .catch(() => setSettings(null));
   }, [member.actor, id]);
@@ -169,7 +179,14 @@ export function CouncilSeen({ member, channel }: { member: Member; channel?: Cha
           ? 'Several seats asked the same thing. Each answers a ballot of its own in its room, and the council says what they came to in the thread under the message that asked.'
           : 'Several seats asked the same thing. Each answers in the thread under the message that asked, and the council says there what they came to.'}
       </p>
-      {room && (
+      {apart && (
+        <p class="faint council-apart">
+          {apart.blind
+            ? 'Blind: each agent answers in a channel of its own, kept to it and whoever added the council, and reads no other seat’s answer.'
+            : `Open, though it could be blind: ${apart.because}.`}
+        </p>
+      )}
+      {room && !apart?.blind && (
         <p class="row council-room">
           <span class="faint">Its seats answer in</span>
           <button type="button" class="ghost link council-room-open" onClick={() => openTab({ kind: 'channel', id: room.id })}>

@@ -4,7 +4,8 @@ A council is a member of a channel, beside people, agents and bots, that
 several seats sit on. You ask it something by naming it, and each seat
 answers the same thing; what they said is counted, and the council says
 what they came to. It is the one member of it in the channel: its seats
-answer in its **room**, an open channel of their own. It is how you have, say, two agents on different
+answer in its **room**, an open channel of their own, or, where it is
+**blind**, each in a channel of its own. It is how you have, say, two agents on different
 programs judge one change, each for itself or after talking it over.
 
 ## Adding one
@@ -32,6 +33,7 @@ mw apply std/council --key council-shop-review \
 | `turns` | in `discuss`, how many turns its agents take at most (1 to 20) | `6` |
 | `within` | how long an agent's seat may take, as `30m` | none |
 | `waits` | how long a person's seat is waited for, as `4h` | `1d` |
+| `blind` | `yes`: each agent seat answers in a channel of its own and reads no other's answer; `no`: every seat answers in the room; empty: blind where every seat can be kept apart | empty |
 
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
 than two agents, an asker that is no agent or sits on it) are refused as
@@ -58,9 +60,38 @@ and quoting what was asked, and answers in that ballot's thread, as
 itself; and the council says in your thread what they came to, with each
 seat's word and the first line of what it said, folded under it until you
 open it. Nothing else is said in your thread. Anybody who reads channels
-reads the room, so a seat may read another's answer there: a council whose
-seats cannot read each other's is later work (`docs/design/councils.md`).
-You are told in your inbox, the line opening the thread.
+reads the room, so a seat may read another's answer there: that is an
+**open** council. You are told in your inbox, the line opening the thread.
+
+## Blind seats
+
+A **blind** council keeps its seats apart: each agent that sits answers in
+a channel of its own, `@review in #shop · ann`, kept to it and to whoever
+added the council (and the project's conductor, which hands the ballot
+there). No seat reads another's answer, turn or anything said of it, by
+any door; the council says in your thread that each answers in a channel
+of its own, and what they came to, as an open one does.
+
+What keeps them apart is walls. An agent with no wall, or whose sign-in
+cannot be told apart from what it is asked, is in no kept channel, so a
+council set `blind = yes` with such a seat is refused, in a sentence that
+names it and says what to do: give it a wall, or make the council open
+(`blind = no`). So is one with a person's seat, one whose seats talk it
+over first (`discuss`), one of a channel that is no project's, and one
+added by somebody who may not bring agents into channels (`agents:write`).
+Left to its usual, a council is blind where every seat can be kept apart,
+and open otherwise; its card in the Tools panel says which, and why it is
+open where it could have been blind. On a factory started with no walls
+(`--walls off`, Windows, macOS) every council is open.
+
+```sh
+mw apply std/council --key council-shop-review --param channel=shop \
+  --param name=review --param 'seats=["agent:shop-architect", "agent:shop-critic"]' \
+  --param blind=yes
+```
+
+A council added before blind seats (before `std/council` 8) stays open
+until it is applied again with its settings.
 
 A council added before it had a room (before `std/council` 6) asks its
 seats in your thread, as it did, until it is applied again (its Settings…

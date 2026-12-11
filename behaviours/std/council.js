@@ -63,6 +63,22 @@
 // so, and goes on as it was. Its sessions are handed `ballots`
 // (`std/council-session` 5). The tables of version 3 are left as they are:
 // a council not applied again since goes on writing them.
+//
+// Version 8 (card 1076, P3): a council may be **blind** (`blind`): each
+// agent that sits answers in a channel of its project kept to it and whoever
+// applied the council, its seat channel (`@review in #shop · ann`), made and
+// the agent brought in to answer there by the session that hands it a
+// ballot (`std/council-session` 6), so no seat reads another's words, turns
+// or events. What keeps them apart is walls: an agent with no wall, or whose
+// sign-in cannot be told from what it is asked, is in no kept channel, so a
+// council set `blind = yes` with such a seat is refused, saying which and
+// what to do; and so is one with a person's seat, one that talks it over
+// first (`discuss`), one of a channel that is no project's, and one applied
+// by somebody who may not bring agents in (`agents:write`). Left to its
+// usual (`blind` empty), it is blind where every seat can be kept apart and
+// open otherwise, and keeps why (`open_because`). `blind = no` is open, as 7
+// was. A council of 7 not applied again since is open, and its sessions do
+// as 5 did.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
@@ -72,11 +88,13 @@ var SEATS = "review-council-seats";
 var KEPT_SESSIONS = "council-sessions";
 var BALLOTS = "council-ballots";
 var PRIVATE = "private:councils";
+// How a council that may be blind is open instead, set so or by its usual (version 8).
+var OPEN = "make the council open (`blind` = `no`)";
 
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 7,
+  version: 8,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -98,12 +116,16 @@ var meta = {
     { name: "turns", kind: "number", default: 6, says: "In `discuss`: how many turns its agents take before each answers, at most; from 1 to 20." },
     { name: "within", kind: "text", default: "", says: "How long an agent's seat may take, as `30m`; past it, it has not answered. None, if empty." },
     { name: "waits", kind: "text", default: "1d", says: "How long a person's seat is waited for, as `4h`; past it, they have not answered." },
+    {
+      name: "blind", kind: "text", default: "",
+      says: "`yes`: each agent that sits answers in a channel of its own, kept to it and whoever applied the council, and reads no other seat's answer; it takes walls, agents for every seat, `independent` answers and `agents:write`. `no`: every seat answers in the council's room, which anybody who reads channels reads. Empty: blind where every seat can be kept apart, else open.",
+    },
   ],
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.
   // And as the daemon starts, to carry what it kept before into its project's tables of councils (version 3).
   hears: [{ name: "asked", on: "channel.message", scope: "fleet" }, { name: "started", on: "system.started" }],
-  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure", "council.carried"],
+  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure", "council.carried", "channel.may_bring"],
   ends: ["on"],
   stops: [{ do: "channel.leave", with: { channel: "${state.channel}", name: "${params.name}", kind: "council" } }],
   cases: [
@@ -303,6 +325,7 @@ var meta = {
           { key: "sessions-table", status: "ended", output: {} },
           { key: "ballots-table", status: "ended", output: {} },
           { key: "carried", status: "ended", output: { carried: true } },
+          { key: "blind", status: "ended", output: { held: true, out: [] } },
         ],
       },
       answer: { do: [
@@ -313,9 +336,107 @@ var meta = {
         { key: "sessions-table", do: "collection.ensure", with: keptSessionsTable("shop") },
         { key: "ballots-table", do: "collection.ensure", with: ballotsTable("shop") },
         { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
+        { key: "blind", do: "channel.may_bring", with: { agents: ["ann"] } },
         { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }],
-          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" }, room: { id: "c2", name: "shop-review-room" }, ballots: true } },
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" }, room: { id: "c2", name: "shop-review-room" }, ballots: true, blind: true } },
       ] },
+    },
+    {
+      name: "left to its usual, a council whose seat cannot be kept apart is open, and keeps why",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, blind: "" },
+        done: [
+          { key: "seats", status: "ended", output: { seats: [{ kind: "agent", who: "ann" }] } },
+          { key: "channel", status: "ended", output: { id: "c1", name: "shop", project: "shop" } },
+          { key: "join", status: "ended", output: { called: "review" } },
+          { key: "room", status: "ended", output: { id: "c2", name: "shop-review-room" } },
+          { key: "sessions-table", status: "ended", output: {} },
+          { key: "ballots-table", status: "ended", output: {} },
+          { key: "carried", status: "ended", output: { carried: true } },
+          { key: "blind", status: "ended", output: { held: true, out: [{ agent: "ann", why: "`ann` works with no wall", rule: "an agent with no wall is in no channel kept to its members", way: "Give it a wall" }] } },
+        ],
+      },
+      answer: { do: [
+        { key: "seats", do: "council.seated", with: { seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 } },
+        { key: "channel", do: "channel.ensure", with: { name: "shop" } },
+        { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
+        { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each.", project: "shop" } },
+        { key: "sessions-table", do: "collection.ensure", with: keptSessionsTable("shop") },
+        { key: "ballots-table", do: "collection.ensure", with: ballotsTable("shop") },
+        { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
+        { key: "blind", do: "channel.may_bring", with: { agents: ["ann"] } },
+        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }],
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" }, room: { id: "c2", name: "shop-review-room" }, ballots: true,
+          open_because: "`ann` works with no wall, and an agent with no wall is in no channel kept to its members" } },
+      ] },
+    },
+    {
+      name: "set blind with a seat that cannot be kept apart, it is refused, saying which and what to do",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, blind: "yes" },
+        done: [
+          { key: "seats", status: "ended", output: { seats: [{ kind: "agent", who: "ann" }] } },
+          { key: "channel", status: "ended", output: { id: "c1", name: "shop", project: "shop" } },
+          { key: "join", status: "ended", output: { called: "review" } },
+          { key: "room", status: "ended", output: { id: "c2", name: "shop-review-room" } },
+          { key: "sessions-table", status: "ended", output: {} },
+          { key: "ballots-table", status: "ended", output: {} },
+          { key: "carried", status: "ended", output: { carried: true } },
+          { key: "blind", status: "ended", output: { held: true, out: [{ agent: "ann", why: "`ann` works with no wall", rule: "an agent with no wall is in no channel kept to its members", way: "Give it a wall" }] } },
+        ],
+      },
+      answer: { do: [
+        { key: "seats", do: "council.seated", with: { seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 } },
+        { key: "channel", do: "channel.ensure", with: { name: "shop" } },
+        { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
+        { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each.", project: "shop" } },
+        { key: "sessions-table", do: "collection.ensure", with: keptSessionsTable("shop") },
+        { key: "ballots-table", do: "collection.ensure", with: ballotsTable("shop") },
+        { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
+        { key: "blind", do: "channel.may_bring", with: { agents: ["ann"] } },
+        { key: "failed-for", do: "fail", with: { message: "@review is blind, each seat answering in a channel kept to it, and `ann` works with no wall, and an agent with no wall is in no channel kept to its members. Give it a wall; or make the council open (`blind` = `no`)" } },
+      ] },
+    },
+    {
+      name: "set blind with a person's seat, it is refused before it asks anything of its agents",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann", "person:ada"], mode: "independent", outcome: "verdict", needed: 0, blind: "yes" },
+        done: [
+          { key: "seats", status: "ended", output: { seats: [{ kind: "agent", who: "ann" }, { kind: "person", who: "ada" }] } },
+          { key: "channel", status: "ended", output: { id: "c1", name: "shop", project: "shop" } },
+          { key: "join", status: "ended", output: { called: "review" } },
+          { key: "room", status: "ended", output: { id: "c2", name: "shop-review-room" } },
+          { key: "sessions-table", status: "ended", output: {} },
+          { key: "ballots-table", status: "ended", output: {} },
+          { key: "carried", status: "ended", output: { carried: true } },
+        ],
+      },
+      answer: { do: [
+        { key: "seats", do: "council.seated", with: { seats: ["agent:ann", "person:ada"], mode: "independent", outcome: "verdict", needed: 0 } },
+        { key: "channel", do: "channel.ensure", with: { name: "shop" } },
+        { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
+        { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each.", project: "shop" } },
+        { key: "sessions-table", do: "collection.ensure", with: keptSessionsTable("shop") },
+        { key: "ballots-table", do: "collection.ensure", with: ballotsTable("shop") },
+        { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
+        { key: "failed-for", do: "fail", with: { message: "@review is blind, each seat answering in a channel kept to it, and a person cannot sit blind yet (@ada): take their seat away, or make the council open (`blind` = `no`)" } },
+      ] },
+    },
+    {
+      name: "when blind, a session is handed so",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], room: { id: "c2", name: "shop-review-room" }, ballots: true, blind: true,
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" } },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
+        done: [],
+      },
+      answer: { do: [{ key: "session", do: "start", with: { blueprint: "std/council-session", as: "council-review-m1", with: {
+        channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada",
+        council: "review", seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict",
+        needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+        project: "shop", sessions: "council-sessions", seats_table: "council-ballots", room: "c2", room_name: "shop-review-room", ballots: true, blind: true,
+      } } }] },
     },
     {
       name: "applied by somebody who does not hold private:councils, it says what applying it takes",
@@ -567,6 +688,36 @@ function current(tables) {
   return !!tables && (tables.sessions === SESSIONS || tables.sessions === KEPT_SESSIONS);
 }
 
+// What `blind` says (version 8): `yes`, `no`, or `usual` (blind where every seat can be kept apart); else nothing.
+function blindOf(said) {
+  if (said === true || said === "yes" || said === "true") return "yes";
+  if (said === false || said === "no" || said === "false") return "no";
+  if (said === undefined || said === null || said === "") return "usual";
+  return null;
+}
+
+// Whether a council may be blind (version 8), as `seats` and `about` say it and as it is applied: nothing where it
+// may, else why not (`why`, a sentence to go on from "@<name> is blind, each seat answering in a channel kept to
+// it, and "), and where blind was in reach of its usual, what kept it open (`because`). Each agent that sits is
+// asked whether it could be in a channel kept to its members, and whether whoever applies it may bring one in, only
+// once nothing else says no.
+function apart(s, about, seated, project, channel) {
+  var people = seated.filter(function (seat) { return seat.kind === "person"; });
+  if (people.length) {
+    return { why: "a person cannot sit blind yet (" + people.map(function (seat) { return "@" + seat.who; }).join(", ") + "): take their seat away, or " + OPEN };
+  }
+  if (about.mode === "discuss") return { why: "a council that talks it over first is open until blind seats can talk: answer each for itself (`mode` = `independent`), or " + OPEN };
+  if (!project) return { why: "#" + channel + " is no project's, whose seat channels would be of none: " + OPEN };
+  var agents = seated.filter(function (seat) { return seat.kind === "agent"; }).map(function (seat) { return seat.who; });
+  if (!agents.length) return { why: "it has no agent's seat to keep apart: " + OPEN };
+  var may = s.need("blind", "channel.may_bring", { agents: agents });
+  var out = (may.out || [])[0];
+  if (out) return { why: out.why + ", and " + out.rule + ". " + out.way + "; or " + OPEN, because: out.why + ", and " + out.rule };
+  var takes = "whoever applies it brings each seat's agent into its channel, which takes `agents:write`";
+  if (!may.held) return { why: takes + ": apply it as somebody who holds it, or " + OPEN, because: takes };
+  return null;
+}
+
 function steps(view) {
   var decided = [];
   var done = view.done || [];
@@ -604,6 +755,12 @@ function next(view) {
       var askers = about.askers || [];
       var setting = { seats: about.seats, mode: about.mode, outcome: about.outcome, needed: about.needed };
       if (askers.length) setting.askers = askers;
+      // What `blind` says is read first: a word it does not know is said before anything is made.
+      var blind = blindOf(about.blind);
+      if (!blind) {
+        s.decided.push({ key: "failed-for", do: "fail", with: { message: "`blind` is `yes`, `no`, or empty for its usual (blind where every seat can be kept apart); `" + about.blind + "` is none of them" } });
+        throw WAIT;
+      }
       var seats = s.need("seats", "council.seated", setting);
       var channel = s.need("channel", "channel.ensure", { name: about.channel });
       var join = s.need("join", "channel.join", { channel: channel.id, name: about.name, kind: "council" });
@@ -613,6 +770,19 @@ function next(view) {
       var tables = project ? privately(s, project, join.called) : null;
       var remembered = { channel: channel.id, called: join.called, seats: seats.seats, tables: tables, room: { id: room.id, name: room.name }, ballots: true };
       if (askers.length || kept.askers) remembered.askers = seats.askers || [];
+      // Blind where it is set so, or where its usual and every seat can be kept apart (version 8).
+      if (blind !== "no") {
+        var not = apart(s, about, seats.seats || [], project, channel.name);
+        if (not && blind === "yes") {
+          s.decided.push({ key: "failed-for", do: "fail", with: { message: "@" + join.called + " is blind, each seat answering in a channel kept to it, and " + not.why } });
+          throw WAIT;
+        }
+        if (!not) remembered.blind = true;
+        else if (not.because) remembered.open_because = not.because;
+      }
+      // What it kept is set, so a council set blind and then open, or open for a reason it no longer has, forgets it.
+      if (!remembered.blind && kept.blind) remembered.blind = false;
+      if (!remembered.open_because && kept.open_because) remembered.open_because = "";
       s.need("remember", "set", remembered);
       return { end: "on" };
     }
@@ -674,6 +844,8 @@ function next(view) {
     };
     // Kept from version 7: its seats' answers are ballots.
     if (kept.ballots) session.with.ballots = true;
+    // Kept from version 8: each agent that sits answers in a channel of its own.
+    if (kept.blind) session.with.blind = true;
     s.need("session", "start", session);
     return { end: "on" };
   } catch (e) {

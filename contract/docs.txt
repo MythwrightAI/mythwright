@@ -46,9 +46,11 @@ page actions/chain.decided.md
 page actions/chain.next.md
 page actions/chain.read.md
 page actions/channel.answer.md
+page actions/channel.bring.md
 page actions/channel.ensure.md
 page actions/channel.join.md
 page actions/channel.leave.md
+page actions/channel.may_bring.md
 page actions/channel.post.md
 page actions/collection.ensure.md
 page actions/collection.history.md

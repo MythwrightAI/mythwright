@@ -777,6 +777,36 @@ value said as `null` (`usual`) is said no more.
   simulation's `balloted.rs` (stopped at each of 88 places: nothing
   written, handed or asked twice) and `upgraded.rs` (two councils of one
   project, one left on 6 mid-session).
+- **Blind seats** (card 1076, P3 of `docs/design/councils.md`). `std/council`
+  8 takes `blind`: `yes`, `no`, or empty for its usual. Applied, it reads
+  what may keep it from being blind (`apart` in `council.js`): a person's
+  seat, `discuss`, a channel of no project, no agent's seat; then
+  `channel.may_bring` of its agent seats, which says each `kept_out`
+  (no wall, a factory with none, a sign-in not told apart) and whether the
+  applier holds `agents:write`. Set `yes`, any of those fails it, in a
+  sentence naming the seat and ending "or make the council open (`blind` =
+  `no`)"; left to its usual it is blind where none does (`kept.blind`), and
+  open otherwise, keeping why where blind was in reach (`kept.open_because`,
+  shown on its card); `no` is open, as 7 was. A council of 7 not applied
+  again since keeps no `blind` and is open. `std/council-session` 6, handed
+  `blind`, makes each agent seat's **seat channel** as its ballot is
+  handed (`seat-channel-<n>`, `channel.ensure` with `kept`, named `@review
+  in #shop · ann`, found again by that name among the project's kept
+  channels its applier is in), brings the agent in to answer there
+  (`seat-in-<n>`, `channel.bring`), has the project's conductor say the
+  ballot there (`ballot-<n>`; the conductor joins the channel as it says
+  it) and asks the agent in that ballot's thread, so the turn, its answer,
+  a miss asked again and what is emitted of them are the channel's
+  (`Agents::kept_of`): read by its members, its applier, its agent and the
+  conductor. The asking thread says "Each answers in a channel of its own";
+  the room holds nothing of the session; a seat channel is no conversation
+  and raises no inbox line. Bot seats run as before; person seats are
+  refused as it is applied. Checked by `blind.rs` (a seat at work reads
+  nothing of another by its own credential; the spike's open council, which
+  does; the refusals; the miss asked again in its channel; a person who is
+  not the owner making a seat channel; `channel.bring` taking
+  `agents:write`), the simulation's `balloted.rs` played blind, and
+  `upgraded.rs` (a council left on 7 asks in its room until taken onto 8).
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a

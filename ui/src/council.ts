@@ -23,6 +23,8 @@ export interface CouncilSettings {
   no?: string;
   scale?: number;
   turns?: number;
+  /** `yes`: each agent seat in a channel of its own; `no`: the room; empty: blind where every seat can be kept apart. */
+  blind?: string;
 }
 
 /** What is asked of whoever adds one. */
@@ -32,6 +34,8 @@ export interface CouncilForm {
   agents: string[];
   mode: 'independent' | 'discuss';
   outcome: 'verdict' | 'score' | 'summary';
+  /** Where each seat answers: its usual (empty), a channel of its own (`yes`), or the council's room (`no`). */
+  blind?: '' | 'yes' | 'no';
 }
 
 /** Names as a sentence lists them: `a`, `a and b`, `a, b and c`. */
@@ -54,6 +58,8 @@ export function settingsSaid(settings: CouncilSettings): string[] {
   const seats = settings.seats ?? [];
   const lines = [`${seats.length === 1 ? 'One seat' : `${seats.length} seats`}: ${listedSaid(seats.map(seatSaid))}.`];
   lines.push(settings.mode === 'discuss' ? `They talk it over first, ${settings.turns ?? 6} turns at most, then each answers.` : 'Each answers for itself.');
+  if (settings.blind === 'yes') lines.push('Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
+  if (settings.blind === 'no') lines.push('Open: every seat answers in the council’s room, which anybody who reads channels reads.');
   const needed = settings.needed && settings.needed > 0 ? `${settings.needed} of ${seats.length}` : 'more than half';
   if ((settings.outcome ?? 'verdict') === 'verdict') {
     lines.push(`A verdict: approved when ${needed} choose ${settings.yes ?? 'approve'}, not when one says ${settings.no ?? 'reject'}.`);
@@ -71,7 +77,15 @@ export function appliedOf(form: CouncilForm, channel: { name: string; project?: 
     blueprint: COUNCIL,
     key: `council-${channel.name}-${handle}`,
     project: channel.project ?? undefined,
-    params: { channel: channel.name, name: form.name.trim(), seats: form.agents.map((one) => `agent:${one}`), mode: form.mode, outcome: form.outcome },
+    params: {
+      channel: channel.name,
+      name: form.name.trim(),
+      seats: form.agents.map((one) => `agent:${one}`),
+      mode: form.mode,
+      outcome: form.outcome,
+      // Said only where somebody chose: its usual is the daemon's to work out, from the walls its seats have.
+      ...(form.blind ? { blind: form.blind } : {}),
+    },
   };
 }
 
@@ -81,6 +95,7 @@ export function lacks(form: CouncilForm, handle: string, taken: boolean): string
   if (taken) return `There is already an @${handle} in this channel.`;
   if (form.agents.length === 0) return 'Choose who sits on it.';
   if (form.mode === 'discuss' && form.agents.length < 2) return 'Talking it over takes two agents at least.';
+  if (form.mode === 'discuss' && form.blind === 'yes') return 'Blind seats answer each on their own.';
   return null;
 }
 
@@ -130,6 +145,18 @@ export interface CouncilRoom {
 export function roomOf(bot: Pick<Bot, 'instance'> | null | undefined): CouncilRoom | null {
   const kept = bot?.instance?.state?.room as Partial<CouncilRoom> | null | undefined;
   return kept && typeof kept.id === 'string' && kept.id && typeof kept.name === 'string' ? { id: kept.id, name: kept.name } : null;
+}
+
+/**
+ * Whether a council's seats are kept apart, as what runs it remembers it (`std/council` 8, card 1076 P3): blind, each
+ * agent answering in a channel of its own; open, and why where blind was in reach of its usual; nothing where it
+ * says neither (open, from before).
+ */
+export function apartOf(bot: Pick<Bot, 'instance'> | null | undefined): { blind: boolean; because?: string } | null {
+  const state = bot?.instance?.state;
+  if (state?.blind === true) return { blind: true };
+  const because = state?.open_because;
+  return typeof because === 'string' && because ? { blind: false, because } : null;
 }
 
 /** The agents that are members of a channel from before and sit on its council: each was brought in to answer there. */
