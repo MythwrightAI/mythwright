@@ -1358,7 +1358,7 @@ part of itself; that one is not run alone.
 - `designpanel.mjs`: a page's Design panel (card 1221, P1 and P3; `docs/pages.md`, *Design*), at 1280 and 390 wide,
   Ada and Grace each in a window of her own: Design where Aa stood in the page's top row (no Aa there); pressed, the
   panel in the drawer, its parts For you, This page, Blocks, The block chosen, Preview and Branches in that order, on
-  the right of the page (the whole phone at 390); pressed again (Alt, Shift and B on a phone, where it covers the
+  the right of the page (across the whole phone's width at 390); pressed again (Alt, Shift and B on a phone, where it covers the
   button) it closes; the keys open and close it; the command palette offers *Design this page* and runs it. For you's
   Serif worn by the page and kept with Ada's account, as Aa kept it. This page's Web page switch, its first row, draws
   the page as a web page (its sections wider, edge to edge, nothing scrolling sideways), says "Saved, live for
@@ -1367,6 +1367,16 @@ part of itself; that one is not run alone.
   Desktop as it is. At 1280 a block pressed on the page is chosen by its id, outlined and named in the panel; columns
   saying no id are given one, written into their own text and saved. Details' Page group has the switch first, on,
   and switched off there the page is a plain document again for both (`designpanel-*.png`).
+- `blockstyles.mjs`: a page's blocks styled by tokens from the Design panel (card 1221, P5; `docs/pages.md`, *Its
+  style*): at 1280, a page drawn as a web page, its hero chosen, The block chosen sets spacing, align, text and scheme
+  from the library's tokens (offered by name: Small, Body, Large, Display): drawn at once (64px above and below,
+  centred, 24px words, a dark ground and light words), "Saved, live for everyone", and the keys written into the
+  hero's own text. The columns' `background: color.nope` is shown in its sentence, and chosen anew it is drawn. Two to
+  a row, the columns stand side by side at the Preview's Phone 390; At Phone 1, one over another there, and side by
+  side again at a desktop's. Blocks puts the library's card after the columns. The Design page's Site, Preview the
+  page: the hero drawn with the same keys (64px, centred, 24px, dark), the columns side by side at 1280 and one over
+  another at 390. At 390 the panel is a sheet at the screen's foot, the hero above it pressed is chosen, and its align
+  set there (`blockstyles-*.png`).
 - `typedinplace.mjs`: a section's and a column's words typed in place (card 1221, P2; `docs/pages.md`, *Laying a page
   out*), at 1280 and 390 wide: a page holding a section, columns (a button in one) and cards opens with their words as
   words of the editor, no key in sight and only the button drawn as a block; a word typed in the section and one in a

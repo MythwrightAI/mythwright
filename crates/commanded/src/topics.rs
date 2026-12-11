@@ -431,7 +431,8 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
 /// A `decide` block as it is printed: its id, its question, its choices with the one chosen marked, who chose it and
 /// when, and each comment said on it.
 /// A page's layout blocks a line each: its place, its id (`-` where it says none), its kind and its first words, a
-/// block inside another two further in, and what is so of its id where something is.
+/// block inside another two further in, and what is so of its id where something is; under it each key of its style it
+/// says (card 1221), with what is wrong with one.
 fn blocks_printed(blocks: &[Value]) -> Vec<String> {
     let depth = |mut at: usize| {
         let mut n = 0;
@@ -459,7 +460,13 @@ fn blocks_printed(blocks: &[Value]) -> Vec<String> {
             if let Some(wrong) = block["wrong"].as_str() {
                 line.push_str(&format!("  ({wrong})"));
             }
-            line.trim_end().to_string()
+            let mut line = line.trim_end().to_string();
+            for key in list(&block["keys"]) {
+                let wrong = key["wrong"].as_str().map(|wrong| format!("  ({wrong})")).unwrap_or_default();
+                let said = format!("{}: {}", text(key, "key"), text(key, "value"));
+                line.push_str(&format!("\n     {}  {}{wrong}", "  ".repeat(depth(at)), said.trim_end()));
+            }
+            line
         })
         .collect()
 }

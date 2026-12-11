@@ -103,7 +103,7 @@ import { LinkButton } from './pagehead.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { forgetLive, openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
-import { DesignOf, PageTokens } from './layoutblocks.tsx';
+import { DesignOf, LaidSheet, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
 import { PageWhere } from './pagewhere.tsx';
 import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
@@ -598,6 +598,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         </div>
         {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
         <PageTokens project={topic.project} />
+        <LaidSheet project={topic.project} />
         <DesignOf.Provider value={topic.project}>
         {parts.article ? (
           <OnWordsOf.Provider value={mayChange ? onWords.words : null}>

@@ -1,0 +1,394 @@
+{
+  "library": {
+    "tokens": {
+      "color.accent": "color",
+      "color.surface-raised": "color",
+      "space.5": "dimension",
+      "space.8": "dimension",
+      "width.reading": "dimension",
+      "text.large": "typography",
+      "font.size.lg": "dimension",
+      "scheme.dark.background": "color",
+      "scheme.dark.text": "color",
+      "scheme.dark.muted": "color",
+      "scheme.half.background": "color",
+      "breakpoint.phone": "dimension",
+      "breakpoint.tablet": "dimension",
+      "breakpoint.desktop": "dimension"
+    },
+    "breakpoints": [
+      "phone",
+      "tablet",
+      "desktop"
+    ]
+  },
+  "keys": [
+    {
+      "says": "the spec's section reads whole: every key a token of the library, or a word where a word is wanted",
+      "lang": "section",
+      "keys": [
+        [
+          "background",
+          "color.surface-raised"
+        ],
+        [
+          "spacing",
+          "space.8"
+        ],
+        [
+          "align",
+          "centre"
+        ]
+      ],
+      "library": true,
+      "read": [
+        {
+          "key": "background",
+          "value": "color.surface-raised"
+        },
+        {
+          "key": "spacing",
+          "value": "space.8"
+        },
+        {
+          "key": "align",
+          "value": "centre"
+        }
+      ]
+    },
+    {
+      "says": "the spec's columns read, with an override at phone width",
+      "lang": "columns",
+      "keys": [
+        [
+          "columns",
+          "2"
+        ],
+        [
+          "at.phone.columns",
+          "1"
+        ]
+      ],
+      "library": true,
+      "read": [
+        {
+          "key": "columns",
+          "value": "2"
+        },
+        {
+          "key": "at.phone.columns",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "says": "a width is a token or full, a text size a typography or a dimension, a scheme a group saying background and text",
+      "lang": "cards",
+      "keys": [
+        [
+          "width",
+          "width.reading"
+        ],
+        [
+          "at.tablet.width",
+          "full"
+        ],
+        [
+          "text",
+          "text.large"
+        ],
+        [
+          "at.phone.text",
+          "font.size.lg"
+        ],
+        [
+          "scheme",
+          "scheme.dark"
+        ]
+      ],
+      "library": true,
+      "read": [
+        {
+          "key": "width",
+          "value": "width.reading"
+        },
+        {
+          "key": "at.tablet.width",
+          "value": "full"
+        },
+        {
+          "key": "text",
+          "value": "text.large"
+        },
+        {
+          "key": "at.phone.text",
+          "value": "font.size.lg"
+        },
+        {
+          "key": "scheme",
+          "value": "scheme.dark"
+        }
+      ]
+    },
+    {
+      "says": "a token the library does not have is said in a sentence, and so is one of another kind",
+      "lang": "section",
+      "keys": [
+        [
+          "background",
+          "color.nope"
+        ],
+        [
+          "spacing",
+          "color.accent"
+        ],
+        [
+          "text",
+          "space.5"
+        ],
+        [
+          "width",
+          "space.5x"
+        ]
+      ],
+      "library": true,
+      "read": [
+        {
+          "key": "background",
+          "value": "color.nope",
+          "wrong": "color.nope is no colour of the design library."
+        },
+        {
+          "key": "spacing",
+          "value": "color.accent",
+          "wrong": "color.accent is a color of the design library, not a space."
+        },
+        {
+          "key": "text",
+          "value": "space.5"
+        },
+        {
+          "key": "width",
+          "value": "space.5x",
+          "wrong": "space.5x is no width of the design library."
+        }
+      ]
+    },
+    {
+      "says": "a scheme that is no group of colours saying background and text is said in a sentence",
+      "lang": "section",
+      "keys": [
+        [
+          "scheme",
+          "scheme.half"
+        ],
+        [
+          "at.phone.scheme",
+          "color.accent"
+        ]
+      ],
+      "library": true,
+      "read": [
+        {
+          "key": "scheme",
+          "value": "scheme.half",
+          "wrong": "scheme.half is no colour scheme of the design library: a scheme is a group of colours saying background and text, as scheme.dark."
+        },
+        {
+          "key": "at.phone.scheme",
+          "value": "color.accent",
+          "wrong": "color.accent is no colour scheme of the design library: a scheme is a group of colours saying background and text, as scheme.dark."
+        }
+      ]
+    },
+    {
+      "says": "a width the library has not is said with the widths it has",
+      "lang": "columns",
+      "keys": [
+        [
+          "at.watch.columns",
+          "1"
+        ]
+      ],
+      "library": true,
+      "read": [
+        {
+          "key": "at.watch.columns",
+          "value": "1",
+          "wrong": "watch is no width of the design library: its widths are phone, tablet and desktop."
+        }
+      ]
+    },
+    {
+      "says": "what is wrong as it is written is said with no library at all, and what needs the library is not",
+      "lang": "columns",
+      "keys": [
+        [
+          "align",
+          "middle"
+        ],
+        [
+          "columns",
+          "4"
+        ],
+        [
+          "background",
+          "#ffffff"
+        ],
+        [
+          "spacing",
+          ""
+        ],
+        [
+          "at.phone.colour",
+          "red"
+        ],
+        [
+          "text",
+          "text.huge"
+        ],
+        [
+          "at.watch.columns",
+          "1"
+        ]
+      ],
+      "library": false,
+      "read": [
+        {
+          "key": "align",
+          "value": "middle",
+          "wrong": "middle is no alignment: say start, centre or end."
+        },
+        {
+          "key": "columns",
+          "value": "4",
+          "wrong": "4 is no number to a row: say 1 to 3."
+        },
+        {
+          "key": "background",
+          "value": "#ffffff",
+          "wrong": "#ffffff is no token: say a colour of the design library, as background: color.surface-raised."
+        },
+        {
+          "key": "spacing",
+          "value": "",
+          "wrong": "spacing says nothing: say a space of the design library, as spacing: space.5."
+        },
+        {
+          "key": "at.phone.colour",
+          "value": "red",
+          "wrong": "at.phone.colour is no key: a block says background, spacing, align, width, columns, text and scheme, each at a width as at.phone.columns."
+        },
+        {
+          "key": "text",
+          "value": "text.huge"
+        },
+        {
+          "key": "at.watch.columns",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "says": "cards are six to a row at most, and a section says no columns",
+      "lang": "cards",
+      "keys": [
+        [
+          "columns",
+          "6"
+        ],
+        [
+          "at.phone.columns",
+          "7"
+        ]
+      ],
+      "library": false,
+      "read": [
+        {
+          "key": "columns",
+          "value": "6"
+        },
+        {
+          "key": "at.phone.columns",
+          "value": "7",
+          "wrong": "7 is no number to a row: say 1 to 6."
+        }
+      ]
+    },
+    {
+      "says": "a section says no columns",
+      "lang": "section",
+      "keys": [
+        [
+          "columns",
+          "2"
+        ]
+      ],
+      "library": false,
+      "read": [
+        {
+          "key": "columns",
+          "value": "2",
+          "wrong": "A section says no columns: columns and cards say how many to a row."
+        }
+      ]
+    },
+    {
+      "says": "a library with no widths says so",
+      "lang": "section",
+      "keys": [
+        [
+          "at.phone.align",
+          "start"
+        ]
+      ],
+      "library": "none",
+      "read": [
+        {
+          "key": "at.phone.align",
+          "value": "start",
+          "wrong": "phone is no width of the design library: it has none, and a width is a token under breakpoint."
+        }
+      ]
+    }
+  ],
+  "sheets": [
+    {
+      "says": "the library that ships: phone, tablet and desktop",
+      "widths": [
+        [
+          "phone",
+          390
+        ],
+        [
+          "tablet",
+          768
+        ],
+        [
+          "desktop",
+          1280
+        ]
+      ],
+      "css": ".laid:not([data-keys~=\"background\"]) { --laid-bg: initial; }\n.laid:not([data-keys~=\"phone:background\"]) { --laid-bg-phone: initial; }\n.laid:not([data-keys~=\"tablet:background\"]) { --laid-bg-tablet: initial; }\n.laid:not([data-keys~=\"desktop:background\"]) { --laid-bg-desktop: initial; }\n.laid:not([data-keys~=\"spacing\"]) { --laid-space: initial; }\n.laid:not([data-keys~=\"phone:spacing\"]) { --laid-space-phone: initial; }\n.laid:not([data-keys~=\"tablet:spacing\"]) { --laid-space-tablet: initial; }\n.laid:not([data-keys~=\"desktop:spacing\"]) { --laid-space-desktop: initial; }\n.laid:not([data-keys~=\"align\"]) { --laid-align: initial; --laid-place: initial; }\n.laid:not([data-keys~=\"phone:align\"]) { --laid-align-phone: initial; --laid-place-phone: initial; }\n.laid:not([data-keys~=\"tablet:align\"]) { --laid-align-tablet: initial; --laid-place-tablet: initial; }\n.laid:not([data-keys~=\"desktop:align\"]) { --laid-align-desktop: initial; --laid-place-desktop: initial; }\n.laid:not([data-keys~=\"width\"]) { --laid-width: initial; }\n.laid:not([data-keys~=\"phone:width\"]) { --laid-width-phone: initial; }\n.laid:not([data-keys~=\"tablet:width\"]) { --laid-width-tablet: initial; }\n.laid:not([data-keys~=\"desktop:width\"]) { --laid-width-desktop: initial; }\n.laid:not([data-keys~=\"columns\"]) { --laid-columns: initial; --laid-least: initial; }\n.laid:not([data-keys~=\"phone:columns\"]) { --laid-columns-phone: initial; --laid-least-phone: initial; }\n.laid:not([data-keys~=\"tablet:columns\"]) { --laid-columns-tablet: initial; --laid-least-tablet: initial; }\n.laid:not([data-keys~=\"desktop:columns\"]) { --laid-columns-desktop: initial; --laid-least-desktop: initial; }\n.laid:not([data-keys~=\"text\"]) { --laid-text-size: initial; --laid-text-leading: initial; --laid-text-weight: initial; --laid-text-tracking: initial; }\n.laid:not([data-keys~=\"phone:text\"]) { --laid-text-size-phone: initial; --laid-text-leading-phone: initial; --laid-text-weight-phone: initial; --laid-text-tracking-phone: initial; }\n.laid:not([data-keys~=\"tablet:text\"]) { --laid-text-size-tablet: initial; --laid-text-leading-tablet: initial; --laid-text-weight-tablet: initial; --laid-text-tracking-tablet: initial; }\n.laid:not([data-keys~=\"desktop:text\"]) { --laid-text-size-desktop: initial; --laid-text-leading-desktop: initial; --laid-text-weight-desktop: initial; --laid-text-tracking-desktop: initial; }\n.laid:not([data-keys~=\"scheme\"]) { --laid-scheme-bg: initial; --laid-scheme-text: initial; --laid-scheme-muted: initial; --laid-scheme-accent: initial; --laid-scheme-on-accent: initial; --laid-scheme-border: initial; --laid-scheme-raised: initial; }\n.laid:not([data-keys~=\"phone:scheme\"]) { --laid-scheme-bg-phone: initial; --laid-scheme-text-phone: initial; --laid-scheme-muted-phone: initial; --laid-scheme-accent-phone: initial; --laid-scheme-on-accent-phone: initial; --laid-scheme-border-phone: initial; --laid-scheme-raised-phone: initial; }\n.laid:not([data-keys~=\"tablet:scheme\"]) { --laid-scheme-bg-tablet: initial; --laid-scheme-text-tablet: initial; --laid-scheme-muted-tablet: initial; --laid-scheme-accent-tablet: initial; --laid-scheme-on-accent-tablet: initial; --laid-scheme-border-tablet: initial; --laid-scheme-raised-tablet: initial; }\n.laid:not([data-keys~=\"desktop:scheme\"]) { --laid-scheme-bg-desktop: initial; --laid-scheme-text-desktop: initial; --laid-scheme-muted-desktop: initial; --laid-scheme-accent-desktop: initial; --laid-scheme-on-accent-desktop: initial; --laid-scheme-border-desktop: initial; --laid-scheme-raised-desktop: initial; }\n.laid { --laid-bg-now: var(--laid-bg-desktop, var(--laid-bg)); --laid-space-now: var(--laid-space-desktop, var(--laid-space)); --laid-align-now: var(--laid-align-desktop, var(--laid-align)); --laid-place-now: var(--laid-place-desktop, var(--laid-place)); --laid-width-now: var(--laid-width-desktop, var(--laid-width)); --laid-columns-now: var(--laid-columns-desktop, var(--laid-columns)); --laid-least-now: var(--laid-least-desktop, var(--laid-least)); --laid-text-size-now: var(--laid-text-size-desktop, var(--laid-text-size)); --laid-text-leading-now: var(--laid-text-leading-desktop, var(--laid-text-leading)); --laid-text-weight-now: var(--laid-text-weight-desktop, var(--laid-text-weight)); --laid-text-tracking-now: var(--laid-text-tracking-desktop, var(--laid-text-tracking)); --laid-scheme-bg-now: var(--laid-scheme-bg-desktop, var(--laid-scheme-bg)); --laid-scheme-text-now: var(--laid-scheme-text-desktop, var(--laid-scheme-text)); --laid-scheme-muted-now: var(--laid-scheme-muted-desktop, var(--laid-scheme-muted)); --laid-scheme-accent-now: var(--laid-scheme-accent-desktop, var(--laid-scheme-accent)); --laid-scheme-on-accent-now: var(--laid-scheme-on-accent-desktop, var(--laid-scheme-on-accent)); --laid-scheme-border-now: var(--laid-scheme-border-desktop, var(--laid-scheme-border)); --laid-scheme-raised-now: var(--laid-scheme-raised-desktop, var(--laid-scheme-raised)); }\n@media (max-width: 1279.98px) { .laid { --laid-bg-now: var(--laid-bg-tablet, var(--laid-bg-desktop, var(--laid-bg))); --laid-space-now: var(--laid-space-tablet, var(--laid-space-desktop, var(--laid-space))); --laid-align-now: var(--laid-align-tablet, var(--laid-align-desktop, var(--laid-align))); --laid-place-now: var(--laid-place-tablet, var(--laid-place-desktop, var(--laid-place))); --laid-width-now: var(--laid-width-tablet, var(--laid-width-desktop, var(--laid-width))); --laid-columns-now: var(--laid-columns-tablet, var(--laid-columns-desktop, var(--laid-columns))); --laid-least-now: var(--laid-least-tablet, var(--laid-least-desktop, var(--laid-least))); --laid-text-size-now: var(--laid-text-size-tablet, var(--laid-text-size-desktop, var(--laid-text-size))); --laid-text-leading-now: var(--laid-text-leading-tablet, var(--laid-text-leading-desktop, var(--laid-text-leading))); --laid-text-weight-now: var(--laid-text-weight-tablet, var(--laid-text-weight-desktop, var(--laid-text-weight))); --laid-text-tracking-now: var(--laid-text-tracking-tablet, var(--laid-text-tracking-desktop, var(--laid-text-tracking))); --laid-scheme-bg-now: var(--laid-scheme-bg-tablet, var(--laid-scheme-bg-desktop, var(--laid-scheme-bg))); --laid-scheme-text-now: var(--laid-scheme-text-tablet, var(--laid-scheme-text-desktop, var(--laid-scheme-text))); --laid-scheme-muted-now: var(--laid-scheme-muted-tablet, var(--laid-scheme-muted-desktop, var(--laid-scheme-muted))); --laid-scheme-accent-now: var(--laid-scheme-accent-tablet, var(--laid-scheme-accent-desktop, var(--laid-scheme-accent))); --laid-scheme-on-accent-now: var(--laid-scheme-on-accent-tablet, var(--laid-scheme-on-accent-desktop, var(--laid-scheme-on-accent))); --laid-scheme-border-now: var(--laid-scheme-border-tablet, var(--laid-scheme-border-desktop, var(--laid-scheme-border))); --laid-scheme-raised-now: var(--laid-scheme-raised-tablet, var(--laid-scheme-raised-desktop, var(--laid-scheme-raised))); } }\n@media (max-width: 767.98px) { .laid { --laid-bg-now: var(--laid-bg-phone, var(--laid-bg-tablet, var(--laid-bg-desktop, var(--laid-bg)))); --laid-space-now: var(--laid-space-phone, var(--laid-space-tablet, var(--laid-space-desktop, var(--laid-space)))); --laid-align-now: var(--laid-align-phone, var(--laid-align-tablet, var(--laid-align-desktop, var(--laid-align)))); --laid-place-now: var(--laid-place-phone, var(--laid-place-tablet, var(--laid-place-desktop, var(--laid-place)))); --laid-width-now: var(--laid-width-phone, var(--laid-width-tablet, var(--laid-width-desktop, var(--laid-width)))); --laid-columns-now: var(--laid-columns-phone, var(--laid-columns-tablet, var(--laid-columns-desktop, var(--laid-columns)))); --laid-least-now: var(--laid-least-phone, var(--laid-least-tablet, var(--laid-least-desktop, var(--laid-least)))); --laid-text-size-now: var(--laid-text-size-phone, var(--laid-text-size-tablet, var(--laid-text-size-desktop, var(--laid-text-size)))); --laid-text-leading-now: var(--laid-text-leading-phone, var(--laid-text-leading-tablet, var(--laid-text-leading-desktop, var(--laid-text-leading)))); --laid-text-weight-now: var(--laid-text-weight-phone, var(--laid-text-weight-tablet, var(--laid-text-weight-desktop, var(--laid-text-weight)))); --laid-text-tracking-now: var(--laid-text-tracking-phone, var(--laid-text-tracking-tablet, var(--laid-text-tracking-desktop, var(--laid-text-tracking)))); --laid-scheme-bg-now: var(--laid-scheme-bg-phone, var(--laid-scheme-bg-tablet, var(--laid-scheme-bg-desktop, var(--laid-scheme-bg)))); --laid-scheme-text-now: var(--laid-scheme-text-phone, var(--laid-scheme-text-tablet, var(--laid-scheme-text-desktop, var(--laid-scheme-text)))); --laid-scheme-muted-now: var(--laid-scheme-muted-phone, var(--laid-scheme-muted-tablet, var(--laid-scheme-muted-desktop, var(--laid-scheme-muted)))); --laid-scheme-accent-now: var(--laid-scheme-accent-phone, var(--laid-scheme-accent-tablet, var(--laid-scheme-accent-desktop, var(--laid-scheme-accent)))); --laid-scheme-on-accent-now: var(--laid-scheme-on-accent-phone, var(--laid-scheme-on-accent-tablet, var(--laid-scheme-on-accent-desktop, var(--laid-scheme-on-accent)))); --laid-scheme-border-now: var(--laid-scheme-border-phone, var(--laid-scheme-border-tablet, var(--laid-scheme-border-desktop, var(--laid-scheme-border)))); --laid-scheme-raised-now: var(--laid-scheme-raised-phone, var(--laid-scheme-raised-tablet, var(--laid-scheme-raised-desktop, var(--laid-scheme-raised)))); } }\n"
+    },
+    {
+      "says": "a library of two widths",
+      "widths": [
+        [
+          "narrow",
+          600
+        ],
+        [
+          "wide",
+          1200
+        ]
+      ],
+      "css": ".laid:not([data-keys~=\"background\"]) { --laid-bg: initial; }\n.laid:not([data-keys~=\"narrow:background\"]) { --laid-bg-narrow: initial; }\n.laid:not([data-keys~=\"wide:background\"]) { --laid-bg-wide: initial; }\n.laid:not([data-keys~=\"spacing\"]) { --laid-space: initial; }\n.laid:not([data-keys~=\"narrow:spacing\"]) { --laid-space-narrow: initial; }\n.laid:not([data-keys~=\"wide:spacing\"]) { --laid-space-wide: initial; }\n.laid:not([data-keys~=\"align\"]) { --laid-align: initial; --laid-place: initial; }\n.laid:not([data-keys~=\"narrow:align\"]) { --laid-align-narrow: initial; --laid-place-narrow: initial; }\n.laid:not([data-keys~=\"wide:align\"]) { --laid-align-wide: initial; --laid-place-wide: initial; }\n.laid:not([data-keys~=\"width\"]) { --laid-width: initial; }\n.laid:not([data-keys~=\"narrow:width\"]) { --laid-width-narrow: initial; }\n.laid:not([data-keys~=\"wide:width\"]) { --laid-width-wide: initial; }\n.laid:not([data-keys~=\"columns\"]) { --laid-columns: initial; --laid-least: initial; }\n.laid:not([data-keys~=\"narrow:columns\"]) { --laid-columns-narrow: initial; --laid-least-narrow: initial; }\n.laid:not([data-keys~=\"wide:columns\"]) { --laid-columns-wide: initial; --laid-least-wide: initial; }\n.laid:not([data-keys~=\"text\"]) { --laid-text-size: initial; --laid-text-leading: initial; --laid-text-weight: initial; --laid-text-tracking: initial; }\n.laid:not([data-keys~=\"narrow:text\"]) { --laid-text-size-narrow: initial; --laid-text-leading-narrow: initial; --laid-text-weight-narrow: initial; --laid-text-tracking-narrow: initial; }\n.laid:not([data-keys~=\"wide:text\"]) { --laid-text-size-wide: initial; --laid-text-leading-wide: initial; --laid-text-weight-wide: initial; --laid-text-tracking-wide: initial; }\n.laid:not([data-keys~=\"scheme\"]) { --laid-scheme-bg: initial; --laid-scheme-text: initial; --laid-scheme-muted: initial; --laid-scheme-accent: initial; --laid-scheme-on-accent: initial; --laid-scheme-border: initial; --laid-scheme-raised: initial; }\n.laid:not([data-keys~=\"narrow:scheme\"]) { --laid-scheme-bg-narrow: initial; --laid-scheme-text-narrow: initial; --laid-scheme-muted-narrow: initial; --laid-scheme-accent-narrow: initial; --laid-scheme-on-accent-narrow: initial; --laid-scheme-border-narrow: initial; --laid-scheme-raised-narrow: initial; }\n.laid:not([data-keys~=\"wide:scheme\"]) { --laid-scheme-bg-wide: initial; --laid-scheme-text-wide: initial; --laid-scheme-muted-wide: initial; --laid-scheme-accent-wide: initial; --laid-scheme-on-accent-wide: initial; --laid-scheme-border-wide: initial; --laid-scheme-raised-wide: initial; }\n.laid { --laid-bg-now: var(--laid-bg-wide, var(--laid-bg)); --laid-space-now: var(--laid-space-wide, var(--laid-space)); --laid-align-now: var(--laid-align-wide, var(--laid-align)); --laid-place-now: var(--laid-place-wide, var(--laid-place)); --laid-width-now: var(--laid-width-wide, var(--laid-width)); --laid-columns-now: var(--laid-columns-wide, var(--laid-columns)); --laid-least-now: var(--laid-least-wide, var(--laid-least)); --laid-text-size-now: var(--laid-text-size-wide, var(--laid-text-size)); --laid-text-leading-now: var(--laid-text-leading-wide, var(--laid-text-leading)); --laid-text-weight-now: var(--laid-text-weight-wide, var(--laid-text-weight)); --laid-text-tracking-now: var(--laid-text-tracking-wide, var(--laid-text-tracking)); --laid-scheme-bg-now: var(--laid-scheme-bg-wide, var(--laid-scheme-bg)); --laid-scheme-text-now: var(--laid-scheme-text-wide, var(--laid-scheme-text)); --laid-scheme-muted-now: var(--laid-scheme-muted-wide, var(--laid-scheme-muted)); --laid-scheme-accent-now: var(--laid-scheme-accent-wide, var(--laid-scheme-accent)); --laid-scheme-on-accent-now: var(--laid-scheme-on-accent-wide, var(--laid-scheme-on-accent)); --laid-scheme-border-now: var(--laid-scheme-border-wide, var(--laid-scheme-border)); --laid-scheme-raised-now: var(--laid-scheme-raised-wide, var(--laid-scheme-raised)); }\n@media (max-width: 1199.98px) { .laid { --laid-bg-now: var(--laid-bg-narrow, var(--laid-bg-wide, var(--laid-bg))); --laid-space-now: var(--laid-space-narrow, var(--laid-space-wide, var(--laid-space))); --laid-align-now: var(--laid-align-narrow, var(--laid-align-wide, var(--laid-align))); --laid-place-now: var(--laid-place-narrow, var(--laid-place-wide, var(--laid-place))); --laid-width-now: var(--laid-width-narrow, var(--laid-width-wide, var(--laid-width))); --laid-columns-now: var(--laid-columns-narrow, var(--laid-columns-wide, var(--laid-columns))); --laid-least-now: var(--laid-least-narrow, var(--laid-least-wide, var(--laid-least))); --laid-text-size-now: var(--laid-text-size-narrow, var(--laid-text-size-wide, var(--laid-text-size))); --laid-text-leading-now: var(--laid-text-leading-narrow, var(--laid-text-leading-wide, var(--laid-text-leading))); --laid-text-weight-now: var(--laid-text-weight-narrow, var(--laid-text-weight-wide, var(--laid-text-weight))); --laid-text-tracking-now: var(--laid-text-tracking-narrow, var(--laid-text-tracking-wide, var(--laid-text-tracking))); --laid-scheme-bg-now: var(--laid-scheme-bg-narrow, var(--laid-scheme-bg-wide, var(--laid-scheme-bg))); --laid-scheme-text-now: var(--laid-scheme-text-narrow, var(--laid-scheme-text-wide, var(--laid-scheme-text))); --laid-scheme-muted-now: var(--laid-scheme-muted-narrow, var(--laid-scheme-muted-wide, var(--laid-scheme-muted))); --laid-scheme-accent-now: var(--laid-scheme-accent-narrow, var(--laid-scheme-accent-wide, var(--laid-scheme-accent))); --laid-scheme-on-accent-now: var(--laid-scheme-on-accent-narrow, var(--laid-scheme-on-accent-wide, var(--laid-scheme-on-accent))); --laid-scheme-border-now: var(--laid-scheme-border-narrow, var(--laid-scheme-border-wide, var(--laid-scheme-border))); --laid-scheme-raised-now: var(--laid-scheme-raised-narrow, var(--laid-scheme-raised-wide, var(--laid-scheme-raised))); } }\n"
+    },
+    {
+      "says": "a library with no widths: the keys said everywhere hold",
+      "widths": [],
+      "css": ".laid:not([data-keys~=\"background\"]) { --laid-bg: initial; }\n.laid:not([data-keys~=\"spacing\"]) { --laid-space: initial; }\n.laid:not([data-keys~=\"align\"]) { --laid-align: initial; --laid-place: initial; }\n.laid:not([data-keys~=\"width\"]) { --laid-width: initial; }\n.laid:not([data-keys~=\"columns\"]) { --laid-columns: initial; --laid-least: initial; }\n.laid:not([data-keys~=\"text\"]) { --laid-text-size: initial; --laid-text-leading: initial; --laid-text-weight: initial; --laid-text-tracking: initial; }\n.laid:not([data-keys~=\"scheme\"]) { --laid-scheme-bg: initial; --laid-scheme-text: initial; --laid-scheme-muted: initial; --laid-scheme-accent: initial; --laid-scheme-on-accent: initial; --laid-scheme-border: initial; --laid-scheme-raised: initial; }\n.laid { --laid-bg-now: var(--laid-bg); --laid-space-now: var(--laid-space); --laid-align-now: var(--laid-align); --laid-place-now: var(--laid-place); --laid-width-now: var(--laid-width); --laid-columns-now: var(--laid-columns); --laid-least-now: var(--laid-least); --laid-text-size-now: var(--laid-text-size); --laid-text-leading-now: var(--laid-text-leading); --laid-text-weight-now: var(--laid-text-weight); --laid-text-tracking-now: var(--laid-text-tracking); --laid-scheme-bg-now: var(--laid-scheme-bg); --laid-scheme-text-now: var(--laid-scheme-text); --laid-scheme-muted-now: var(--laid-scheme-muted); --laid-scheme-accent-now: var(--laid-scheme-accent); --laid-scheme-on-accent-now: var(--laid-scheme-on-accent); --laid-scheme-border-now: var(--laid-scheme-border); --laid-scheme-raised-now: var(--laid-scheme-raised); }\n"
+    }
+  ]
+}

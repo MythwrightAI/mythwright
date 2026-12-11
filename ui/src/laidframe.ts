@@ -6,7 +6,7 @@
 // A block's text is its frame and its words:
 //
 //   ````columns                  the line that opens it, as written
-//   id: plans                    its keys (`HEAD_KEYS`, and `id:`), out of sight
+//   id: plans                    its keys (`isHeadKey`, and `id:`), out of sight
 //   ## Fast                      a part: typed in place
 //   Words.
 //   ---                          a line that parts two of them, as written
@@ -23,7 +23,7 @@
 // A function of plain text with nothing of the page in it (`laidframe.test.ts`).
 
 import { namedOf } from './blockids.ts';
-import { HEAD_KEYS, layoutOf, partLines } from './layouts.ts';
+import { isHeadKey, layoutOf, partLines } from './layouts.ts';
 
 /** The layout blocks whose words are typed in place: those that hold blocks. */
 export const TYPED_IN_PLACE = ['section', 'columns', 'cards'] as const;
@@ -52,12 +52,11 @@ const KEYED = /^([A-Za-z][\w.-]*)[ \t]*:(?:[ \t]+.*|[ \t]*)$/;
 export function insideOf(lang: TypedLanguage, inner: string): Inside | null {
   if ('wrong' in layoutOf(lang, inner)) return null;
   const lines = inner.split('\n');
-  const known = ['id', ...HEAD_KEYS[lang]];
   const keys: string[] = [];
   const said = new Set<string>();
   for (const line of lines) {
     const key = KEYED.exec(line.trim())?.[1];
-    if (key === undefined || !known.includes(key) || said.has(key)) break;
+    if (key === undefined || !(key === 'id' || isHeadKey(key)) || said.has(key)) break;
     said.add(key);
     keys.push(line);
   }

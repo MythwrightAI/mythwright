@@ -281,6 +281,7 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
         "frames": format!("{prefix}_frames/"), "pages": pages, "root": prefix,
         "cover": cover, "coverPosition": topic.cover_position,
         "hero": topic.settings.hero.as_deref().unwrap_or("band"),
+        "library": style_library(asking.library),
     });
     let drawn = match &asking.topics.drawer {
         Some(drawer) => drawer(&asked),
@@ -433,6 +434,29 @@ pub fn forms_of(topics: &Topics, library: &Library, topic: &str) -> Vec<render::
     }
     drawn_forms.forms
 }
+
+/// What a page's blocks' keys are held to of a library (`kernel::topics::styled`, the client's `blockstyles.ts`): each
+/// token's type by its path, and its widths, narrowest first; nothing where the library has no tokens that read.
+pub fn style_library(library: &Library) -> Value {
+    let Some(tokens) = &library.tokens else { return Value::Null };
+    let kinds: Map<String, Value> =
+        tokens.tokens.values().map(|token| (token.path.clone(), json!(token.kind.word()))).collect();
+    let widths: Vec<&str> = library.breakpoints.iter().map(|one| one.name.as_str()).collect();
+    json!({ "tokens": kinds, "breakpoints": widths })
+}
+
+/// The sheet a site lays its pages' blocks' keys out by at each of the library's widths (the shipped library's where it
+/// has no tokens): `kernel::topics::styled::sheet`, the text the client writes in the factory.
+pub fn keys_sheet(library: &Library) -> String {
+    let widths: Vec<(String, u32)> = match &library.tokens {
+        Some(_) => library.breakpoints.iter().map(|one| (one.name.clone(), one.width)).collect(),
+        None => SHIPPED_WIDTHS.iter().map(|(name, width)| (name.to_string(), *width)).collect(),
+    };
+    kernel::topics::styled::sheet(&widths)
+}
+
+/// The widths the library that ships has, narrowest first (`starter/tokens.json`, held to it by a test).
+pub const SHIPPED_WIDTHS: &[(&str, u32)] = &[("phone", 390), ("tablet", 768), ("desktop", 1280)];
 
 /// What lays a topic out on a site, beside the tokens: the client's
 /// classes for its blocks, in the tokens' variables (each with what it

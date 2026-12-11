@@ -17,6 +17,9 @@ fn shown(block: &Laid) -> Value {
     if let Some(wrong) = &block.wrong {
         said["wrong"] = json!(wrong);
     }
+    if !block.keys.is_empty() {
+        said["keys"] = Value::Array(block.keys.iter().map(|one| one.as_value()).collect());
+    }
     said
 }
 

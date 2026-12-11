@@ -386,7 +386,8 @@ keeps it while another tab is shown, or another tab of the client.
 **Cancel** leaves it, asking first where something typed would go.
 
 **Design** at the head of the page (where Aa was) opens its **Design
-panel** on the right, in its drawer (the whole screen on a phone), and
+panel** on the right, in its drawer (a sheet at the foot of the screen on a
+phone, the page above it to press a block on), and
 pressed again closes it; so do Alt, Shift and B, and the command palette's
 *Design this page*. Its first part, **For you**, is how the page reads for
 you, Aa's six: its text a size
@@ -416,9 +417,24 @@ place, its blocks laid out as they are there, and at a desktop's as it is;
 yours alone, and only while the panel is open. While it is open, a layout
 block pressed on the page is **the block chosen**: outlined, and named in
 the panel by its kind, its id and its first words; one that says no id is
-given one, a line `id:` written into its own text (*A block's id*). Its
-style from the library's tokens, the blocks to put on the page, and
-branches of the page are the panel's next parts.
+given one, a line `id:` written into its own text (*A block's id*).
+
+**The block chosen** shows a section's, columns' or cards' style (*Its
+style*, under *Laying a page out*) as choices of the library's tokens,
+called by their names (Background: Surface raised, Spacing: 8 · 64px,
+Text: Display, Scheme: Dark), Align and Columns as words; **Every width**,
+or one of the library's narrower widths (Tablet, Phone), where each says
+what holds there from a wider one (As wider). Each change is written into
+the block's own text where the page is written, live for everyone and
+undone as any change of the page is. A key that does not read is shown
+with its sentence under it, and one it has no row for (a section's
+`columns`, a width the library has not) under *Not drawn*, with **Take it
+out**. A library made before the text sizes and schemes shipped is offered
+**Add those that ship**, which puts them in its tokens.
+
+**Blocks** puts on the page what its `/` menu offers and each component of
+its design library: after the block chosen, or where the caret is.
+Branches of a page are the panel's next part.
 
 ## History
 
@@ -822,6 +838,43 @@ it away. A block that cannot be read as its layout, a tabs block, a box
 and the blocks of keys alone (a button, a gallery, a component, a form)
 are drawn and changed with Edit as text, as before. An agent writes the
 same text as ever.
+
+**Its style.** A section, columns and cards say how they are drawn in a
+few keys at their top, each a token of the project's design library (or
+of the library that ships, for a page of no project), never a number of
+pixels: `background` (a colour), `spacing` (the room above and below what
+it holds, and between columns or cards), `align` (`start`, `centre` or
+`end`), `width` (how wide what it holds is drawn: a width, or `full`),
+`columns` (how many to a row: 1 to 3, cards 1 to 6), `text` (a text size:
+`text.small`, `text.body`, `text.large`, `text.display`) and `scheme` (a
+colour scheme: `scheme.light`, `scheme.dark`, `scheme.accent`, each its
+ground, its words and what is drawn on it, in light and dark). Each may be
+said again at one of the library's widths, `at.phone.columns: 1`, which
+holds below the next wider width (`at.tablet` below a desktop's), the
+narrower over the wider:
+
+`````
+```section
+background: color.surface-raised
+spacing: space.8
+align: centre
+# Tuesday, 9 December
+```
+
+````columns
+columns: 2
+at.phone.columns: 1
+## Doing
+---
+## Noted
+````
+`````
+
+They are drawn the same in the factory and on the site. A key that does
+not read (a word where a token is wanted, a token the library has not,
+one of the wrong kind, a width the library does not have) is drawn as if
+it were not there and said in a sentence: in the Design panel beside it,
+under its block in `mw page blocks`, and among a publish's notes.
 
 **A block's id.** Any layout block may say an id: a line `id: hero`
 among the `key: value` lines at its top (letters, digits, `-` and `_`,

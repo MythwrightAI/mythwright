@@ -20,6 +20,7 @@ pub mod held;
 pub mod laid;
 pub mod linked;
 pub mod page;
+pub mod styled;
 pub mod tabled;
 pub mod tabs;
 pub mod tree;

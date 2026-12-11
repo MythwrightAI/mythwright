@@ -8,7 +8,13 @@
           "id": null,
           "kind": "section",
           "words": "Who we are",
-          "in": null
+          "in": null,
+          "keys": [
+            {
+              "key": "background",
+              "value": "color.surface-raised"
+            }
+          ]
         }
       ]
     },
@@ -20,7 +26,13 @@
           "id": "hero",
           "kind": "section",
           "words": "Tuesday, 9 December",
-          "in": null
+          "in": null,
+          "keys": [
+            {
+              "key": "background",
+              "value": "color.surface-raised"
+            }
+          ]
         }
       ]
     },
@@ -32,7 +44,13 @@
           "id": "band-2",
           "kind": "section",
           "words": "Words.",
-          "in": null
+          "in": null,
+          "keys": [
+            {
+              "key": "background",
+              "value": "color.accent"
+            }
+          ]
         }
       ]
     },
@@ -198,6 +216,49 @@
           "kind": "section",
           "words": "one two three four five six seven eight",
           "in": null
+        }
+      ]
+    },
+    {
+      "says": "a block's keys of style are listed with it as written, what is wrong with one said, and an id among them is read past a key said at a width",
+      "body": "```section\nbackground: color.surface-raised\nspacing: space.8\nalign: middle\n# Tuesday, 9 December\nThree things today.\n```\n\n````columns\ncolumns: 2\nat.phone.columns: 1\nid: days\n## Doing\n- [ ] Ship the councils design\n---\n## Noted\nThe owner asked for a page builder.\n````\n",
+      "blocks": [
+        {
+          "id": null,
+          "kind": "section",
+          "words": "Tuesday, 9 December",
+          "in": null,
+          "keys": [
+            {
+              "key": "background",
+              "value": "color.surface-raised"
+            },
+            {
+              "key": "spacing",
+              "value": "space.8"
+            },
+            {
+              "key": "align",
+              "value": "middle",
+              "wrong": "middle is no alignment: say start, centre or end."
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "kind": "columns",
+          "words": "Doing",
+          "in": null,
+          "keys": [
+            {
+              "key": "columns",
+              "value": "2"
+            },
+            {
+              "key": "at.phone.columns",
+              "value": "1"
+            }
+          ]
         }
       ]
     }

@@ -34,9 +34,10 @@
 .topic-page[data-web] .topic-article { font-family: var(--page-font-family-sans, inherit); }
 .topic-page[data-web] .topic-article .laid { margin-block: 0; }
 .topic-page[data-web] { --web-gutter: 20px; }
-.topic-page[data-web] .topic-article .laid-section { border-radius: 0; margin-inline: calc(-1 * var(--web-gutter)); padding: var(--page-space-7, 48px) calc(var(--web-gutter) + 20px); }
+.topic-page[data-web] .topic-article .laid-section { border-radius: 0; margin-inline: calc(-1 * var(--web-gutter)); padding: var(--laid-space-now, var(--page-space-7, 48px)) calc(var(--web-gutter) + 20px); }
 @media (max-width: 760px) { .topic-page[data-web] { --web-gutter: 12px; } }
-.topic-page[data-web] .topic-article .laid-columns { padding: var(--page-space-6, 32px) 0; gap: var(--page-space-5, 24px); }
+.topic-page[data-web] .topic-article .laid-columns { padding: var(--laid-space-now, var(--page-space-6, 32px)) 0; gap: var(--laid-space-now, var(--page-space-5, 24px)); }
+.topic-page[data-web] .topic-article .laid-columns:is([data-keys*="background"], [data-keys*="scheme"]) { padding-inline: 20px; }
 .topic-page[data-web] .topic-article .laid-columns > .laid-column { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--page-radius-lg, calc(12px * var(--round))); background: var(--page-color-surface-raised, var(--bg1)); }
 .topic-page[data-web] .topic-article .laid-button-link { border-radius: var(--page-radius-md, calc(8px * var(--round))); }
 
@@ -54,4 +55,30 @@
 /* Touched, each choice of For you and Preview is tall enough for a finger, as a menu's line is. */
 @media (pointer: coarse), (max-width: 760px) {
   .design-line .pills button { height: auto; min-height: 40px; }
+}
+
+/* The block chosen (`designchosen.tsx`): the widths its keys are said at, a key a line, a key that does not read in the
+   danger's colour with its sentence under it; and the blocks the panel puts on the page (`designblocks.tsx`). */
+.design-widths { margin: 0 0 8px; }
+.design-widths button { padding: 0 9px; height: calc(24px * var(--tall)); font-size: calc(12px * var(--size)); }
+.design-keyed { display: flex; flex-direction: column; gap: 2px; }
+.design-key-choice { flex: 1; min-width: 0; }
+.design-key-choice.is-wrong { border-color: var(--danger, #dc2626); }
+.design-key-wrong { margin: 0 0 0 calc(var(--detail-label, 92px) + 8px); color: var(--danger, #dc2626); font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
+.design-stray .design-key-wrong { margin-left: 0; }
+.design-stray .design-keyed { flex-direction: row; align-items: baseline; gap: 8px; }
+.design-scales { margin-top: 8px; }
+.design-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.design-blocks > .design-note { grid-column: 1 / -1; margin: 4px 0 0; }
+.design-block-put { min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; height: auto; padding: 6px 8px; text-align: left; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: var(--bg1); }
+.design-block-put > span:first-child { font-weight: 600; font-size: calc(12.5px * var(--size)); }
+.design-block-put > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.design-block-put > .faint { font-size: calc(11.5px * var(--size)); line-height: 1.3; }
+
+/* On a phone the panel is a sheet at the screen's foot, not the whole screen, so that a block of the page above it can
+   be pressed to be chosen; the page keeps room under its words to be read past it. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .main .drawer:has(.design-pane) { top: auto; height: min(52dvh, 480px); padding-top: 0; border-top: 1px solid var(--line-strong); border-radius: calc(14px * var(--round)) calc(14px * var(--round)) 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18); }
+  .topic-page[data-designing] .topic-article { padding-bottom: min(52dvh, 480px); }
+  .design-key-wrong { margin-left: 0; }
 }

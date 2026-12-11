@@ -33,7 +33,7 @@ import { openLink } from './linksopen.ts';
 import { siteOf } from './siteof.ts';
 import type { Bookmark } from './bookmarks.ts';
 import { pageOfLink } from './livepage.ts';
-import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
+import { DesignEmbed, LayoutUndrawn, tokenVariable } from './views/layoutblocks.tsx';
 import { PageBlock, subPagesOf } from './views/pageblock.tsx';
 import { TabsBlock } from './views/tabsblock.tsx';
 import { readPlaced } from './decide.ts';
@@ -361,7 +361,7 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     ),
     among: (page, nth) => <PageAmong key={nth} project={page.project} path={page.path} height={page.height} where={where} />,
     notes: (noted, drawn) => <NotesList notes={noted} drawn={drawn} />,
-    token: tokenDrawn,
+    variable: tokenVariable,
     // A route of a site leads nowhere here: the button says where it leads there.
     route: (to) => (to.startsWith('/') ? null : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
     embed: (embed) => <DesignEmbed embed={embed} record={record} />,

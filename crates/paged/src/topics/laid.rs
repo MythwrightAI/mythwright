@@ -41,6 +41,8 @@ pub struct Laid {
     pub again: bool,
     /// What is wrong with the line saying its id, where something is.
     pub wrong: Option<String>,
+    /// The keys of its style it says, as written, each with what is wrong with it ([`super::styled`]).
+    pub keys: Vec<super::styled::StyleKey>,
 }
 
 /// A line written `key: value`: its key and its value, trimmed.
@@ -52,7 +54,7 @@ fn keyed(line: &str) -> Option<(&str, &str)> {
     let key = key.trim_end_matches([' ', '\t']);
     let mut letters = key.chars();
     let first_ok = letters.next().is_some_and(|c| c.is_ascii_alphabetic());
-    let rest_ok = letters.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    let rest_ok = letters.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'));
     if !first_ok || !rest_ok || key.len() != key.trim_start().len() {
         return None;
     }
@@ -218,6 +220,23 @@ fn style_key(said: &str) -> bool {
         && key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-')
 }
 
+/// The keys of its style at the top of a block that holds blocks, as written: each line `key: value` saying
+/// one, up to the first that says none or says one again.
+pub fn head(text: &str) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for line in text.split('\n') {
+        match keyed(line) {
+            Some((key, value))
+                if super::styled::is_style_key(key) && !pairs.iter().any(|(said, _)| said == key) =>
+            {
+                pairs.push((key.to_string(), value.to_string()));
+            }
+            _ => break,
+        }
+    }
+    pairs
+}
+
 /// The fenced blocks of `text`, each what follows its marks in small letters and what it holds.
 fn fenced(text: &str) -> Vec<(String, String)> {
     let lines: Vec<&str> = text.split('\n').collect();
@@ -255,6 +274,10 @@ pub fn laid(text: &str) -> Vec<Laid> {
                 Err(wrong) => (None, inside.clone(), Some(wrong)),
             };
             let again = id.as_ref().is_some_and(|id| found.iter().any(|one| one.id.as_ref() == Some(id)));
+            let keys = match HOLDING.contains(&lang.as_str()) {
+                true => super::styled::read(&lang, &head(&rest), None),
+                false => Vec::new(),
+            };
             found.push(Laid {
                 id,
                 words: first_words(&lang, &rest),
@@ -262,6 +285,7 @@ pub fn laid(text: &str) -> Vec<Laid> {
                 within,
                 again,
                 wrong,
+                keys,
             });
             let at = found.len() - 1;
             if HOLDING.contains(&lang.as_str()) {

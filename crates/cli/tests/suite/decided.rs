@@ -79,6 +79,20 @@ async fn a_pages_layout_blocks_are_listed_by_their_ids_from_a_terminal() {
     let refused = rig.run(&["page", "blocks", "Shop", "nothing"]).await;
     assert_ne!(refused.code, 0);
     assert!(refused.err.contains("has no block `nothing`"), "{}", refused.err);
+    // Its keys of style under it, each as written, and what is wrong with one.
+    let styled = "```section\nid: band\nspacing: space.8\nalign: middle\n# Tuesday\n```\n";
+    rig.run(&["page", "make", "Day", "--body", styled]).await.ok();
+    let listed = rig.run(&["page", "blocks", "Day", "band"]).await.ok();
+    let lines: Vec<&str> = listed.lines().map(str::trim_end).collect();
+    assert_eq!(
+        lines,
+        [
+            "1  band         section    Tuesday",
+            "       spacing: space.8",
+            "       align: middle  (middle is no alignment: say start, centre or end.)",
+        ],
+        "{listed}"
+    );
 }
 
 /// Card 1221 (P3): `page web` switches a page's Web page on and off, as its Details and its Design panel do; `show` says
