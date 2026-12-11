@@ -106,6 +106,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_notices.rs",
         "help_measured.rs",
         "help_members.rs",
+        "help_desktop.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
@@ -306,8 +307,20 @@ fn takes_a_value(form: &str, flag: &str) -> bool {
 /// The commands that act where they are run, and are not run here to be
 /// asked what they read: they start a daemon, open a browser, or work on
 /// a factory's files.
-const ACT_HERE: &[&str] =
-    &["up", "serve", "open", "repack", "apart", "store", "site", "credential", "profiles", "docs"];
+const ACT_HERE: &[&str] = &[
+    "up",
+    "serve",
+    "open",
+    "desktop",
+    "install",
+    "repack",
+    "apart",
+    "store",
+    "site",
+    "credential",
+    "profiles",
+    "docs",
+];
 
 /// What `form` comes to typed with nothing it leaves to be said: its
 /// words, the first of each choice, `one` for each thing to be named, as

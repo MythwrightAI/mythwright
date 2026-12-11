@@ -399,6 +399,58 @@ fn a_nightly_is_not_made_without_its_day_or_its_commit() {
 }
 
 #[test]
+fn a_package_is_put_where_no_package_of_another_making_is_left_beside_it() {
+    let tree = Tree::new("another");
+    let arch = std::env::consts::ARCH;
+    let (ok, said) = tree.package(&["--nightly", "20261124"]);
+    assert!(ok, "{said}");
+    assert!(tree.out().join(format!("sample-nightly-linux-{arch}.tar.gz")).is_file(), "{said}");
+    // As a build folder kept between runs once held them (card 1306): an older version's sum, another product's
+    // package and a file the workflow wrote, beside the nightly's.
+    write(&tree.out().join("sample-1.2.2-windows-x86_64.zip.sha256"), "an older version's sum");
+    write(&tree.out().join("sampler-nightly-linux-x86_64.tar.gz"), "another product's");
+    write(&tree.out().join("release.md"), "what the release says");
+    let (ok, said) = tree.package(&[]);
+    assert!(ok, "{said}");
+    assert!(said.contains("a package of another making"), "{said}");
+    let mut left: Vec<String> = fs::read_dir(tree.out())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    left.sort();
+    let name = format!("{NAME}-{arch}");
+    let mut kept = vec![
+        name.clone(),
+        format!("{name}.tar.gz"),
+        format!("{name}.tar.gz.sha256"),
+        "release.md".to_string(),
+        "sampler-nightly-linux-x86_64.tar.gz".to_string(),
+    ];
+    kept.sort();
+    assert_eq!(left, kept, "{said}");
+}
+
+#[test]
+fn a_package_of_another_making_is_known_by_the_version_its_name_says() {
+    for (entry, another) in [
+        ("sample-nightly-linux-x86_64", true),
+        ("sample-nightly-windows-x86_64.zip.sha256", true),
+        ("sample-1.2.2-macos-aarch64.tar.gz", true),
+        ("sample-1.2.3-rc.1-linux-x86_64.tar.gz", true),
+        ("sample-1.2.3-linux-x86_64.tar.gz", false),
+        ("sample-1.2.3-windows-x86_64.zip.sha256", false),
+        ("sample-actions-1.2.2-linux-x86_64.tar.gz", false),
+        ("sampler-nightly-linux-x86_64.tar.gz", false),
+        ("release.md", false),
+        ("sample-1.2.2.tar.gz", false),
+    ] {
+        assert_eq!(package::of_another_making("sample", "1.2.3", entry), another, "{entry}");
+    }
+    assert!(package::of_another_making("sample", package::NIGHTLY, "sample-1.2.3-linux-x86_64.tar.gz"));
+    assert!(!package::of_another_making("sample", package::NIGHTLY, "sample-nightly-linux-x86_64.tar.gz"));
+}
+
+#[test]
 fn making_a_package_touches_nothing_but_where_the_package_is_put() {
     let tree = Tree::new("only");
     let elsewhere = tree.root.join("elsewhere");

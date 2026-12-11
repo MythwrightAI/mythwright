@@ -44,12 +44,12 @@ pub const SHOWN: &str = "by";
 /// address beside the cookie (`by`), where it is one that only reads and
 /// cannot carry the page's key: a file or a picture shown, something
 /// attached, the stream of events, a page of a library and what its links
-/// lead to, a mockup's or a page's own address. Said anywhere else, it is not heard:
+/// lead to, a mockup's, a page's or a project site's own address (card 1288). Said anywhere else, it is not heard:
 /// an address is no way to ask for anything that changes something.
 pub fn shown(parts: &Parts) -> Option<String> {
     // The kinds of address, each exactly: a project's file as it is,
     // something attached, the stream, a library's pages, a mockup's
-    // address, a page's address, a picture or font the factory's own
+    // address, a page's address, a project site's address, a picture or font the factory's own
     // stylesheet names, a file of this machine followed as it grows, a site's icon before a link, a bookmark's picture,
     // the page that frames a site beside a page, a window of a project's captured exports saved as a file, and the
     // picture of one of the factory's own emoji. Not anything that begins or ends as one of them
@@ -65,6 +65,7 @@ pub fn shown(parts: &Parts) -> Option<String> {
             | ["library", _, _, ..]
             | ["mockups", _]
             | ["pages", _, _, ..]
+            | ["sites", _]
             | ["parts", "style", "file"]
             | ["machine", "follow"]
             | ["icons", _]

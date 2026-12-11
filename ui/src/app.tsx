@@ -414,7 +414,8 @@ function Rail() {
       <InboxRail icon={icon(INBOX)} />
       {/* Under the inbox: the search of everything, in the side panel. Its keys open it as a dialog, which its tip says. */}
       {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
-      {view('extensions', 'Extensions', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
+      {/* A plug, the panel's own sign for Extensions (card 1311), drawn at the rail's size as Pages is. */}
+      {view('extensions', 'Extensions', signs.plug(20))}
       <span class="grow" />
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (

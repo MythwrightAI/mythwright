@@ -214,6 +214,7 @@ impl Agents {
             by: newest.by.clone(),
             from: "card",
             place: format!("record:{}/{}/{id}", card.project, studio::board::BOARD),
+            article: None,
             at: format!("{id}#{}", event.seq),
             words: newest.body.clone(),
             said: event.seq,

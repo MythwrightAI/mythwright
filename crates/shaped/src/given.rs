@@ -171,7 +171,9 @@ pub fn readme(name: &str) -> String {
          - `settings/`: what the blueprints that ship written in Rust are applied with where nothing else is \
          said.\n\
          - `start/screen.toml`: what every window shows where no tab is open: a header, buttons that run \
-         commands, what was lately opened or pinned, and the Setup Guide.\n\n\
+         commands, what was lately opened or pinned, and the Setup Guide.\n\
+         - `start/booting.txt`: what the loading screen says while the client starts, a line at a time. Anybody \
+         who opens the page reads it, signed in or not.\n\n\
          ## Upgrades\n\n\
          What each file was as {product} shipped it is kept beside this project. When {product} is upgraded, a \
          file you have not changed takes the new version quietly. A file you changed is never replaced without \

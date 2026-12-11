@@ -143,6 +143,19 @@ pub struct Found {
     pub text: Option<String>,
 }
 
+/// Something an index found and ranked, its passage and its text not yet
+/// read: what [`Index::rank`] gives and [`Index::read`] is handed back. Its
+/// hit says everything a reader is asked of and ranking weighs (what it is,
+/// whose, where it opens, when it changed); its snippet is empty.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Unread {
+    pub found: Found,
+    /// How the index is to read it, in the index's own words: for FTS5,
+    /// which of its indexes matched it, or that what it says is read for a
+    /// passage.
+    pub from: &'static str,
+}
+
 /// An index: what keeps entries and finds them.
 ///
 /// A second index of another kind (one that finds by meaning, from
@@ -160,6 +173,23 @@ pub trait Index: Send + Sync {
     fn take_out(&self, gone: Vec<Gone>) -> Asked<'_, ()>;
     /// What answers `asking`, the best first.
     fn find(&self, asking: Asking) -> Asked<'_, Vec<Found>>;
+    /// What answers `asking`, the best first, as [`Index::find`] finds it
+    /// but with no passage and no text read: what is ranked and held to
+    /// what a reader may read first, so that only what is kept is read
+    /// ([`Index::read`]). An index that has nothing cheaper finds.
+    fn rank(&self, asking: Asking) -> Asked<'_, Vec<Unread>> {
+        let finding = self.find(asking);
+        Box::pin(
+            async move { Ok(finding.await?.into_iter().map(|found| Unread { found, from: "" }).collect()) },
+        )
+    }
+    /// Of `unread`, what [`Index::rank`] gave for `asking`, each with its
+    /// passage and text read, in the order given: what [`Index::find`]
+    /// would have said of it. One taken out of the index between the two
+    /// is left out.
+    fn read(&self, _asking: Asking, unread: Vec<Unread>) -> Asked<'_, Vec<Found>> {
+        Box::pin(std::future::ready(Ok(unread.into_iter().map(|one| one.found).collect())))
+    }
     /// Every reference it holds, with its stamp.
     fn stamps(&self) -> Asked<'_, HashMap<String, String>>;
     /// How many entries it holds.

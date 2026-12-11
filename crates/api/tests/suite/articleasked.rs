@@ -2,8 +2,9 @@
 //! part of it that names the article (`article:` and its key, which `POST /api/articles` says), listed with the
 //! page's comments to whoever may read the page; an agent named there is asked as on any of the page's words, given
 //! the article as the factory keeps it, the words quoted and the thread, and none of the page's own words, answers
-//! in the thread, and the ask is a row of Agent requests; one that may not read the page is not asked and the page
-//! says why. The article's site answers on the machine's own loopback (`articled::site`).
+//! in the thread, and the ask is a row of Agent requests from the article, saying its address; one that may not read
+//! the page is not asked and the page says why. What is kept of the article is read again by the page and the article
+//! (card 1289). The article's site answers on the machine's own loopback (`articled::site`).
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -81,9 +82,10 @@ async fn an_agent_named_on_an_articles_words_is_given_the_article_and_answers_in
     }
     assert!(!said.contains(PAGE_ONLY), "it was given the page's own words: {said}");
     assert_eq!(rig.count_of("agent.turn.queued").await, 1, "asked once, and not by its own answer");
-    // The ask is a row of the factory's Agent requests, asked from the page.
+    // The ask is a row of the factory's Agent requests, asked from the article, which it says (card 1289).
     let row = row_at(&rig, "answered", |row| row["words"] == words).await;
-    assert_eq!((&row["agent"], &row["from"]), (&json!("agent:scout"), &json!("page")), "{row}");
+    assert_eq!((&row["agent"], &row["from"]), (&json!("agent:scout"), &json!("article")), "{row}");
+    assert_eq!(row["article"], json!(queues), "{row}");
 
     // A reply in the thread, naming it again, hands it the thread so far.
     let again = json!({ "body": "@scout and the second paragraph?", "anchor": on(&part), "parent": asked });
@@ -152,4 +154,47 @@ async fn an_agent_that_may_not_read_the_page_is_not_asked_on_its_articles_words_
     assert_eq!(rig.count_of("agent.turn.queued").await, 0);
     let row = row_at(&rig, "not-asked", |row| row["words"] == words).await;
     assert_eq!(row["agent"], json!("agent:shedder"), "{row}");
+}
+
+#[tokio::test]
+async fn an_article_a_page_links_is_read_again_by_the_page_and_its_address_key_or_part_fetching_nothing() {
+    let rig = Rig::new().await;
+    let (page, queues, part) = reading(&rig).await;
+    let key = part.strip_prefix(kernel::onarticle::PART).unwrap().to_string();
+    let address = queues.replace(':', "%3A").replace('/', "%2F");
+    let fetched = rig.count_of("article.kept").await;
+    for named in [&address, &key, &part] {
+        let read = rig.read(&format!("/api/pages/{page}/articles/{named}")).await;
+        assert_eq!((&read["url"], &read["part"]), (&json!(queues), &json!(part)), "{named}: {read}");
+        assert_eq!(read["said"], "read", "{read}");
+        let words = read["words"].as_str().unwrap_or_default();
+        assert!(words.contains("The slowest server sets the pace of a queue"), "{named}: {words}");
+    }
+    assert_eq!(rig.count_of("article.kept").await, fetched, "nothing fetched again");
+    // One the page does not link to, and one never opened, are not there; what names none is refused.
+    let call = |path: String, token: Option<String>| {
+        let rig = &rig;
+        async move { rig.call(Method::GET, &path, Some(token.as_deref().unwrap_or(&rig.token)), None).await }
+    };
+    let elsewhere = kernel::onarticle::part_of("https://example.com/elsewhere");
+    let (status, said) = call(format!("/api/pages/{page}/articles/{elsewhere}"), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    assert!(said.to_string().contains("has no link to an article"), "{said}");
+    // On the stand-in's own address: with links' pages fetched, a page's links are asked for their icons.
+    let (site, _) = site().await;
+    let unread = format!("{site}/unread");
+    let body = format!("See [it]({unread}).");
+    let other = rig.send("/api/pages", json!({ "title": "Unread", "body": body })).await;
+    let other = other["id"].as_str().unwrap();
+    let (status, said) =
+        call(format!("/api/pages/{other}/articles/{}", kernel::onarticle::part_of(&unread)), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    assert!(said.to_string().contains("is not kept"), "{said}");
+    let (status, said) = call(format!("/api/pages/{page}/articles/not-a-key"), None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    // Held to whoever may read the page.
+    let made = rig.send("/api/credentials", json!({ "name": "narrow", "scopes": ["agents:read"] })).await;
+    let narrow = made["token"].as_str().unwrap().to_string();
+    let (status, _) = call(format!("/api/pages/{page}/articles/{key}"), Some(narrow)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
 }

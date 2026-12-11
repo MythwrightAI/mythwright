@@ -3804,6 +3804,23 @@ stopped mid-session, each writing its own tables), and the simulation's
 `balloted.rs` stops at every place (88): nothing written, handed or asked
 twice, the miss asked again once.
 
+### Blind seats (card 1076, P3)
+
+`std/council` 8 takes `blind` and keeps `kept.blind` where its seats can be
+kept apart; `std/council-session` 6, handed `blind: true`, asks each agent
+seat in a channel of its own (`docs/working/channels.md`, *Blind seats*). 7
+is answered by 8 and 5 by 6 (`behaviours::WAS`), each as it decided: a
+council kept with no `blind` hands its sessions none, and a session handed
+none does as 5 did. **Raced** on the same work (`blind.rs`, the same seats
+answering the same, one session blind and one open): the same outcome and
+figures, each seat's answers in its own channel in the one and in the room
+in the other. Not through a comparison: what tells them apart is a param.
+The upgrade is played by `upgraded.rs` (walls held, a council left on 7
+asks in its room; taken onto 8 and applied again whole, `take` with
+`force`, it is blind: a take alone, with nothing changed, runs nothing again
+and leaves it open), and the simulation's `balloted.rs` plays the blind
+council at every place: no seat channel made twice, nobody brought in twice.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

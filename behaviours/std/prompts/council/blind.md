@@ -1,0 +1,1 @@
+Each seat answers for itself, in a channel of its own kept to it and whoever applied the council: no other seat reads your answer, and you read none of theirs. Your answer is said in your ballot's thread as yours, and counted with the others'.

@@ -8,6 +8,7 @@ mod approvals;
 mod article;
 mod became;
 mod bookmarks;
+mod booting;
 mod branches;
 mod brought;
 mod columns;

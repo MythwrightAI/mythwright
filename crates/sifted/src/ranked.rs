@@ -36,8 +36,23 @@ pub fn score(found: &Found, tuning: &Tuning, here: Option<&str>, now: i64) -> f6
 /// `found`, the best first; of two that count the same, in the order the
 /// index gave them.
 pub fn ranked(found: Vec<Found>, tuning: &Tuning, here: Option<&str>, now: i64) -> Vec<Found> {
-    let mut scored: Vec<(f64, usize, Found)> =
-        found.into_iter().enumerate().map(|(at, one)| (score(&one, tuning, here, now), at, one)).collect();
+    ranked_by(found, |one| one, tuning, here, now)
+}
+
+/// `items`, each counted by what `found` says of it, the best first; of two
+/// that count the same, in the order given.
+pub fn ranked_by<T>(
+    items: Vec<T>,
+    found: impl Fn(&T) -> &Found,
+    tuning: &Tuning,
+    here: Option<&str>,
+    now: i64,
+) -> Vec<T> {
+    let mut scored: Vec<(f64, usize, T)> = items
+        .into_iter()
+        .enumerate()
+        .map(|(at, one)| (score(found(&one), tuning, here, now), at, one))
+        .collect();
     scored.sort_by(|(one, at, _), (other, other_at, _)| other.total_cmp(one).then(at.cmp(other_at)));
     scored.into_iter().map(|(_, _, one)| one).collect()
 }

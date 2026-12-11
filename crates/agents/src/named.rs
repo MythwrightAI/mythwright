@@ -16,10 +16,12 @@ use crate::{Agents, Slot};
 pub(crate) struct Named {
     /// Who said it, as an actor.
     pub by: String,
-    /// `channel`, `reply`, `card`, `page` or `document`.
+    /// `channel`, `reply`, `card`, `page`, `document`, `article` or `row`.
     pub from: &'static str,
     /// What it was said on, as a resource's address.
     pub place: String,
+    /// The address of the article whose words it was said on, read beside the page that links it (card 1289).
+    pub article: Option<String>,
     /// The message or comment that said it.
     pub at: String,
     /// What was said, whole: read for whom it names, and carried by nothing said of it. Whatever keeps it reads it
@@ -43,6 +45,9 @@ impl Named {
             "slot": slot.name, "by": self.by, "from": self.from, "place": self.place, "at": self.at,
             "said": self.said, "asked": asked.is_ok(),
         });
+        if let Some(article) = self.article.as_deref().filter(|article| !article.is_empty()) {
+            data["article"] = json!(article);
+        }
         if let Some(said_in) = self.said_in.as_deref().filter(|said_in| *said_in != kernel::place::FACTORY) {
             data["said_in"] = json!(said_in);
         }
@@ -108,6 +113,7 @@ impl Agents {
             by,
             from: "row",
             place: format!("record:{project}/{table}/{id}"),
+            article: None,
             at: format!("{id}#{}", event.seq),
             words: body,
             said: event.seq,
@@ -141,6 +147,7 @@ impl Agents {
             by: text("author"),
             from: if reply { "reply" } else { "channel" },
             place: format!("channel:{}", channel.id),
+            article: None,
             at: text("id"),
             words: text("body"),
             said: event.seq,

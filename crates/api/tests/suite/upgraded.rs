@@ -718,7 +718,7 @@ async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_sess
             left += connection
                 .execute(
                     "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots'),
-                         behaviour = replace(behaviour, '@7', '@6'), source = replace(source, '@7', '@6')
+                         behaviour = replace(behaviour, '@8', '@6'), source = replace(source, '@8', '@6')
                      WHERE key = 'council-shop-design'",
                     [],
                 )
@@ -771,4 +771,76 @@ async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_sess
 
 async fn say_in(rig: &Rig, channel: &str, body: &str) {
     rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": body })).await;
+}
+
+/// Rewrites what the instance called `key` keeps in the stopped factory's journals: `edit`, an SQL `SET` of the
+/// `instances` table. How many it changed.
+#[cfg(unix)]
+fn left_as(rig: &Rig, key: &str, edit: &str) -> usize {
+    let mut left = 0;
+    let data = rig.config.data_dir.clone();
+    for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {
+        let connection = rusqlite::Connection::open(db).unwrap();
+        let has: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'instances'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        if has == 1 {
+            left +=
+                connection.execute(&format!("UPDATE instances SET {edit} WHERE key = ?1"), [key]).unwrap();
+        }
+    }
+    left
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where_walls_hold_until_it_is_applied_again()
+ {
+    // Card 1076, P3: walls held, `std/council` 8 left to its usual is blind; one applied under 7 and not since keeps no
+    // `blind`, and its sessions ask in its room as 7's did. Taken onto 8, it is blind.
+    let rig = Rig::with("api-upgraded-blind", |config, dir| {
+        config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+        let approves = ["read", "say", "Fine.", "say", "DECISION: approve"];
+        config.adapters.push(("ann".into(), crate::standin::argv(&approves)));
+    })
+    .await;
+    let mut rig = Rig::owned(rig).await;
+    let (_, channel) = crate::sat::shop(&rig, &["ann"]).await;
+    crate::sat::council(&rig, json!({ "seats": ["agent:ann"] })).await;
+    rig.stop().await;
+    let edit = "state = json_remove(state, '$.blind'), behaviour = replace(behaviour, '@8', '@7'), \
+                source = replace(source, '@8', '@7')";
+    assert_eq!(left_as(&rig, "council-shop-review", edit), 1, "the council is left on 7");
+    rig.start().await;
+
+    let asked = |body: &'static str| {
+        let (rig, channel) = (&rig, channel.clone());
+        async move {
+            let after = rig.mark();
+            let said = rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": body })).await;
+            let came = crate::sat::ended(rig, after).await;
+            assert_eq!(came["outputs"]["came"], "passed", "{came}");
+            crate::sat::thread(rig, &channel, said["id"].as_str().unwrap()).await
+        }
+    };
+    let said = asked("@review look at shop-12").await;
+    assert!(said.iter().any(|one| one.ends_with("Each answers in #shop-review-room.")), "{said:?}");
+    // Taken onto what ships now and applied again whole, as anything pinned is: taken alone, with nothing changed,
+    // its main is not run again, and it stays open.
+    let all = rig.read("/api/processes?limit=0").await;
+    let found =
+        all["instances"].as_array().unwrap().iter().find(|one| one["key"] == "council-shop-review").cloned();
+    let (id, was) = found.map(|one| (one["id"].clone(), one["blueprint"].clone())).unwrap_or_default();
+    assert_eq!(was, "std/council@7", "{all}");
+    rig.send(
+        &format!("/api/processes/{}/apply", id.as_str().unwrap()),
+        json!({ "take": true, "force": true, "wait": true }),
+    )
+    .await;
+    let said = asked("@review look at shop-12 again").await;
+    assert!(said.iter().any(|one| one.ends_with("Each answers in a channel of its own.")), "{said:?}");
 }

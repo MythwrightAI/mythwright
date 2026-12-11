@@ -139,3 +139,23 @@ fn a_turn_handed_to_another_agent_ends_its_row_as_handed_and_begins_one_of_the_a
         (&json!("agent:ranger"), &json!("waiting"), &json!("turn-5"))
     );
 }
+
+#[test]
+fn a_name_said_on_an_articles_words_is_a_row_from_an_article_that_says_its_address() {
+    let named = said(
+        "agent.named",
+        1_000,
+        json!({ "slot": "scout", "by": "user:ada", "from": "article", "place": "page:t-1", "at": "t-1#4",
+                "article": "https://example.com/post", "asked": true, "turn": "turn-9", "project": "shop" }),
+    );
+    let row = after(None, &of(&named, None));
+    assert_eq!(row["from"], "article");
+    assert!(requested::rows::FROM.contains(&"article"), "a choice of the table's `from`");
+    assert_eq!(row["article"], "https://example.com/post");
+    assert_eq!(row["where"], "/resource/page:t-1", "opened on the page that links it");
+    // One said on the page's own words says no article.
+    let mut on_page = named.clone();
+    on_page.data["from"] = json!("page");
+    on_page.data.as_object_mut().unwrap().remove("article");
+    assert_eq!(after(None, &of(&on_page, None)).get("article"), None);
+}
