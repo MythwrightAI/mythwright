@@ -944,6 +944,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   check.
 - Whoever may only read has the article read, with link marks beside its
   headings. `liveedit.mjs` checks it all.
+- **Typed in place** (card 1221, P2): a `section`'s, a `columns` block's and a `cards` block's words are blocks of
+  the editor, not a drawing (`write/laidread.ts` reads one, at the top of the text or of a part of one, closed, read as
+  its layout and its id among the keys it hides, as a `layout_block` holding a `layout_part` a section, column or card;
+  `laidframe.ts` says which and what of each is its frame). Its fence, language and keys are kept on the block, and
+  `kept.ts` writes one nobody changed as the text it was read from, and one that changed with that text's frame (its
+  opening and closing lines, its keys, the lines `---` between parts) and each part kept as a document is, only its
+  changed blocks written again; blocks of a part written whole are written close (a heading's words on the next line),
+  a rule in a column `***`. A block of code keeps its fence (`fence`), longer only where what it holds needs it
+  (`fenceFor`). Drawn by `write/laidview.ts` with the page's classes (`.laid`, `.laid-column`), its id worn as
+  `data-block`; Edit as text there is a box of its text as the page holds it (`blockTextAt`), Done replacing the block
+  with what it says as one change. `laidkept.test.ts` takes every layout block of `blockidcases.json` and the guides
+  through byte for byte; `typedinplace.mjs` types in a section and a column, and two people in one column.
 - **Drawn as read while it is written**, as Notion and Obsidian's live
   preview do (`write/drawn.ts`): a table, a diagram (`mermaid`) and a box
   are drawn in the editor as the page read draws them (the table by `Prose`,

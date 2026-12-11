@@ -120,14 +120,30 @@ try {
         throw new Error(`expected ${what} at ${width}: block ${id} (${words}) outlined ${drawn ? 'drawn' : 'as its text'}; outlined: ${JSON.stringify(now)}`);
       });
     };
-    /** Edit as text on the drawn block saying `words`, and its text shown. */
+    /**
+     * Edit as text on the block saying `words`, and its text shown: a section's or columns' (typed in place, card 1221 P2,
+     * `write/laidview.ts`) in a box of its own, a drawn block's in the editor (`write/drawn.ts`).
+     */
     const openAsText = async (words) => {
+      const typed = editor.locator('.writer-laid').filter({ hasText: words });
+      if (await typed.count()) {
+        const host = typed.last();
+        await host.hover().catch(() => {});
+        await host.locator(':scope > .writer-laid-edit').click();
+        await host.locator('.writer-laid-text').waitFor();
+        return;
+      }
       const host = editor.locator('.writer-drawn').filter({ hasText: words }).first();
       await host.hover().catch(() => {});
       await host.locator(':scope > .writer-drawn-edit').click();
       await editor.locator('.writer-drawn-head').waitFor();
     };
     const drawAgain = async () => {
+      if (await editor.locator('.writer-laid-text').count()) {
+        await editor.locator('.writer-laid-text').getByRole('button', { name: 'Done', exact: true }).click();
+        await editor.locator('.writer-laid-text').waitFor({ state: 'detached' });
+        return;
+      }
       await editor.locator('.writer-drawn-head .writer-drawn-done').click();
       await editor.locator('.writer-drawn-head').waitFor({ state: 'detached' });
     };

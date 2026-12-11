@@ -12,6 +12,9 @@
 import { fieldName, layoutOf } from './layouts.ts';
 import type { Layout, LayoutLanguage } from './layouts.ts';
 
+/** A colour token as a page of the factory draws it: the variable the project's tokens give it, or the theme's second ground. */
+export const tokenDrawn = (path: string): string => `var(--page-${path.replace(/\./g, '-')}, var(--bg1))`;
+
 /** A node of a design's tree, as its file holds one (`design.md`, The tree of nodes). */
 export type TreeNode = Record<string, unknown>;
 

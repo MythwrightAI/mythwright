@@ -22,6 +22,11 @@ import type { LaidBlock } from '../laidblocks.ts';
 import { fenced, isLayoutLanguage } from '../layouts.ts';
 import { TABS } from '../tabsblock.ts';
 import { drawingAt } from './drawn.ts';
+import { laidAt } from './laidview.ts';
+import { serializer } from './markdown.ts';
+
+/** A typed block's whole text, as it is written whole: what its ids and the blocks inside it are read from. */
+const laidText = (node: Doc): string => serializer.serialize(node.type.schema.node('doc', null, [node]));
 
 /** A layout block of the editor's document: as the page's text lists it, and where the block of code it is in begins. */
 export type EditorBlock = LaidBlock & { pos: number };
@@ -33,11 +38,13 @@ const langOf = (node: Doc): string | null => (node.type.name === 'code_block' &&
 export function editorBlocks(doc: Doc): EditorBlock[] {
   const found: EditorBlock[] = [];
   doc.descendants((node, pos) => {
-    if (node.type.name !== 'code_block') return true;
-    const lang = langOf(node);
-    if (lang === null || !(isLayoutLanguage(lang) || lang === TABS)) return false;
+    // A typed block (`laidview.ts`) is read as its text is, with those inside it.
+    const typed = node.type.name === 'layout_block';
+    if (node.type.name !== 'code_block' && !typed) return true;
+    const lang = typed ? null : langOf(node);
+    if (!typed && (lang === null || !(isLayoutLanguage(lang) || lang === TABS))) return false;
     const base = found.length;
-    for (const block of laidBlocks(fenced(lang, node.textContent))) {
+    for (const block of laidBlocks(typed ? laidText(node) : fenced(lang!, node.textContent))) {
       const { again: _again, ...one } = block;
       const again = one.id !== null && found.some((other) => other.id === one.id);
       found.push({ ...one, in: one.in === null ? null : base + one.in, pos, ...(again ? { again: true as const } : {}) });
@@ -58,6 +65,14 @@ export function editorBlockAt(doc: Doc, id: string): number | null {
  */
 export function namedAt(state: EditorState, pos: number, random?: () => number): { id: string; tr: Transaction | null } | null {
   const node = state.doc.nodeAt(pos);
+  // A typed block says its id among its keys, which the editor keeps on it: the line is put first there.
+  if (node?.type.name === 'layout_block') {
+    const own = laidBlocks(laidText(node))[0];
+    if (!own || own.wrong) return null;
+    if (own.id !== null) return { id: own.id, tr: null };
+    const id = newBlockId(editorBlocks(state.doc).flatMap((block) => (block.id === null ? [] : [block.id])), random);
+    return { id, tr: state.tr.setNodeMarkup(pos, null, { ...node.attrs, keys: withBlockId(String(node.attrs.keys ?? ''), id) }) };
+  }
   const lang = node ? langOf(node) : null;
   if (!node || lang === null || !isLayoutLanguage(lang)) return null;
   const own = laidBlocks(fenced(lang, node.textContent))[0];
@@ -82,6 +97,8 @@ function marksOf(doc: Doc, chosen: string | null): DecorationSet {
   for (const pos of new Set(blocks.map((block) => block.pos))) {
     const ids = blocks.filter((block) => block.pos === pos && block.id !== null && !block.again).map((block) => block.id!);
     const node = doc.nodeAt(pos)!;
+    // A typed block wears its id where it is drawn (`laidview.ts`), as a drawn one does.
+    if (node.type.name === 'layout_block') continue;
     if (ids.length === 0) continue;
     marks.push(Decoration.node(pos, pos + node.nodeSize, { 'data-block-text': ids.join(' '), ...(chosenAt === pos ? { 'data-chosen': '' } : {}) }));
   }
@@ -108,8 +125,10 @@ export function blocksById(page: string | null): Plugin<DecorationSet> {
       // A block drawn here asked for its id by the Design panel (`askBlockNamed`): its own, or one written into its text,
       // a change of the page as any is, where the page may be written.
       const named = (event: Event) => {
-        const host = (event.target as Element | null)?.closest<HTMLElement>('.writer-drawn');
-        const at = host && editor.dom.contains(host) ? drawingAt(host) : undefined;
+        const target = event.target as Element | null;
+        const host = target?.closest<HTMLElement>('.writer-drawn');
+        const laid = target?.closest<HTMLElement>('.writer-laid');
+        const at = host && editor.dom.contains(host) ? drawingAt(host) : laid && editor.dom.contains(laid) ? laidAt(laid) : undefined;
         if (at === undefined || !editor.editable) return;
         const found = namedAt(editor.state, at);
         if (!found) return;

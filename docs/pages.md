@@ -809,6 +809,20 @@ to: /guide
 ````
 `````
 
+**Typed in place.** A section's, each column's and each card's words are
+written where they are, as the rest of the page is: headings, lists, marks
+and links typed as anywhere else, live with whoever else has the page open,
+the block drawn as the page draws it. Its `key: value` lines are not shown
+(the Design panel changes them), and nothing of the block but the words
+typed changes: what is saved is the page's text with those words changed
+and every fence, key and line `---` as it was. **Edit as text**, at the
+block's top right, shows its text whole, keys first, to change what typing
+cannot (a key, a column more or less): **Done** writes it, **Cancel** puts
+it away. A block that cannot be read as its layout, a tabs block, a box
+and the blocks of keys alone (a button, a gallery, a component, a form)
+are drawn and changed with Edit as text, as before. An agent writes the
+same text as ever.
+
 **A block's id.** Any layout block may say an id: a line `id: hero`
 among the `key: value` lines at its top (letters, digits, `-` and `_`,
 40 at most). It is what the Design panel, a blueprint and an agent point
