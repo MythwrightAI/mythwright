@@ -35,6 +35,7 @@ import type { Bookmark } from './bookmarks.ts';
 import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
 import { PageBlock, subPagesOf } from './views/pageblock.tsx';
+import { TabsBlock } from './views/tabsblock.tsx';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -366,6 +367,8 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     held: (topic) => (record && subPagesOf(record).some((one) => one.id === topic) ? <PageBlock id={topic} /> : null),
     // Where the words are a page's (`where`), a paragraph that is only a link outside is a bookmark, drawn as a card.
     ...(where ? { feed: (marks: Bookmark[]) => <BookmarkFeed marks={marks} page={pageOf(where)} /> } : {}),
+    // A tabs block is a row of tabs, the one chosen last on the page by this reader open (card 1275).
+    tabs: (tabs, same) => <TabsBlock tabs={tabs} page={record ?? (where || null)} same={same} />,
   };
 }
 

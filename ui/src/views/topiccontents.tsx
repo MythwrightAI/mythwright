@@ -31,6 +31,7 @@ import { classes } from '../util.ts';
 import { copy } from './pagehead.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { signs } from './signs.tsx';
+import { revealTab } from './tabsblock.tsx';
 
 /** Where the article is asked to be taken: a heading, by its slug, and how many times it was asked, so that the same one asked again is taken again. */
 export interface Jump {
@@ -42,7 +43,11 @@ export interface Jump {
 export function sectionsIn(page: HTMLElement): { slug: string; at: HTMLElement }[] {
   const read = [...page.querySelectorAll<HTMLElement>('.topic-post [data-section]')];
   if (read.length > 0) return read.map((at) => ({ slug: at.dataset.section ?? '', at }));
-  const written = [...page.querySelectorAll<HTMLElement>('.topic-post .ProseMirror :is(h1, h2, h3)')];
+  // A tab of a tabs block drawn in the editor is the heading it is written as (card 1275), and the headings in its tab
+  // follow it, as they stand in the page's Contents; its heading printed is none.
+  const written = [...page.querySelectorAll<HTMLElement>('.topic-post .ProseMirror :is(h1, h2, h3, .tabs-tab)')].flatMap((at) =>
+    at.matches('.tabs-tab') ? [at, ...(document.getElementById(at.getAttribute('aria-controls') ?? '')?.querySelectorAll<HTMLElement>(':scope > [role="heading"]') ?? [])] : [at],
+  );
   const slugs = slugsOf(written.map((at) => at.textContent?.trim() ?? ''));
   return written.map((at, nth) => ({ slug: slugs[nth] ?? '', at }));
 }
@@ -75,7 +80,9 @@ export function useSections(body: string, onArticle: boolean, drawn: unknown[]) 
       const found = sectionsIn(at).find((one) => one.slug === jump.section);
       if (!found) return false;
       done.current = jump.nth;
-      found.at.scrollIntoView({ block: 'start' });
+      // A heading in a tab not shown has its tab chosen first, and is brought into view once that is drawn.
+      if (revealTab(found.at)) requestAnimationFrame(() => found.at.scrollIntoView({ block: 'start' }));
+      else found.at.scrollIntoView({ block: 'start' });
       return true;
     };
     if (take()) return;
@@ -160,7 +167,8 @@ export function Contents({ topic, headings, onJump }: { topic: string; headings:
       if (!page) return;
       const scroller = scrollerOf(page);
       const top = Math.max(scroller.getBoundingClientRect().top, 0);
-      const sections = sectionsIn(page);
+      // Only what shows is read at: of a tabs block, the tab open, and what is in it.
+      const sections = sectionsIn(page).filter((one) => one.at.getClientRects().length > 0 && one.at.getAttribute('aria-selected') !== 'false');
       const tops = sections.map((one) => one.at.getBoundingClientRect().top - top);
       const end = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2 ? scroller.clientHeight : undefined;
       setCurrent(sections[sectionAt(tops, Math.min(scroller.clientHeight / 3, 120), end)]?.slug ?? null);

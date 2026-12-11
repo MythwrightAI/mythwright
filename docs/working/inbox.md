@@ -1917,6 +1917,44 @@ environment deployment)". Nothing is in both.
   its choices with nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 
+## A page's tabs (card 1275)
+
+- **A `tabs` block** of a page's body (four marks round it where it holds blocks of code) is tabs, each `## `
+  heading one, holding what is under it to the next (`ui/src/tabsblock.ts`, `tabsIn`): words before the first,
+  or no such heading, is wrong, said under its code (`own.undrawn`).
+- **Its words are the page's.** Which lines of a page are code is read in one place on the daemon
+  (`paged::topics::tabs::seen`): a tabs block's lines are words, a block of code in it is code. So its headings
+  are found by `kernel::topics::visual::{headings, section}` (a section under a tab's heading ends with the block
+  at the latest), its links count in Linked from (`linked.rs`, a case in `ui/src/linkcases.json`), search says
+  the heading a passage stands under (`sought::heading_at`, which never minded blocks), and a library written out
+  as pages has every tab one after another (`pages::made`, `tabs::opened`). In the client `opened` makes its
+  blocks the page's for Contents (`headingsOf`) and sources (`notesOf`).
+- **Drawn** by `proseDrawn` (`tabbed`): each tab's heading counted among the article's (its slug on the tab,
+  `data-section`), what is under it drawn as the article's blocks; `Own.tabs` is `views/tabsblock.tsx`, a WAI-ARIA
+  tablist (arrows move, Enter or Space choose), every panel drawn and all but one `hidden`, each with its heading
+  `.tabs-printed`, shown only in print (`tabsblock.css`). Where no `tabs` is given (a page on a site,
+  `topicsite.ts`) every tab is drawn one after another under its heading. The tab chosen is kept per reader in
+  this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
+  names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
+  `/tabs` puts in three. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
+  (`revealTab`); the section being read is of what shows. In the editor, Contents (`sectionsIn`) reads each
+  tab's button followed by the headings of its panel (`[role=heading]`, not its printed heading), so an entry for
+  one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
+  beside the row (`.tabs-top`), its link the tab's slug, which `useSections` takes to the tab and chooses it.
+- **Two blocks of the same tabs in the editor** keep their choices apart as read mode does: the editor's drawing is
+  handed the block's `same` (`sameBefore`, counting top-level tabs blocks of the same names before its position)
+  in its text (`tabsPlaced`), which `RENDERERS.tabs` reads (`tabsPlacedOf`) and adds through `Prose`'s `shape`.
+- **A question in a tab** (`decide`) is the page's: the daemon reads a page's lines for its blocks through
+  `tabs::seen`, the tabs' marks an edge no question is read across (`decide.rs`, `TABS_EDGE`); the client's
+  `decidesIn` walks a tabs block's text as a document, each block found `within` it at the block's position, in
+  the page's order, so ids agree (cases in `decidecases.json`); in the editor `tabsDrawnText` puts each block's
+  reading in place of its words, so it is drawn answerable (`drawnOf`, placed). Checked by the API suite's
+  `decided.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/tabsblock.mjs`.
+- **Tabs inside a tab are refused, alike on both sides**: `tabs::seen` reads a tabs block opened inside another as
+  code (no heading, link or question of the page), and `proseDrawn` shows it as its code with why
+  (`own.undrawn`, `NESTED`). Refused rather than drawn nested: nested tabs would need a stack in `seen`, the
+  tabs' Contents and choices kept per depth and `revealTab` through each level, for a layout no page asked for.
+
 ## Blueprints telling somebody: `inbox.tell`
 
 - A blueprint tells somebody with a `told` line (`inbox.tell`,

@@ -19,6 +19,7 @@ import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { DECIDE, STARTER as DECIDE_STARTER } from '../decide.ts';
+import { STARTER as TABS_STARTER, TABS } from '../tabsblock.ts';
 import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
 import type { Offered } from '../layoutoffered.ts';
 import { pageLinks } from './linked.ts';
@@ -105,6 +106,15 @@ function turnInto(block: Block['id']): Command {
         const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: DECIDE }, schema.text(DECIDE_STARTER)));
         const start = $from.before() + 1;
         dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + DECIDE_STARTER.length)).scrollIntoView());
+        return true;
+      };
+    case 'tabs':
+      // Three tabs to be named, the first chosen to be written over; the block is drawn as its row of tabs once the caret leaves it.
+      return (state, dispatch) => {
+        const { $from } = state.selection;
+        const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: TABS }, schema.text(TABS_STARTER)));
+        const start = $from.before() + 1 + '## '.length;
+        dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + 'Notes'.length)).scrollIntoView());
         return true;
       };
     case 'divider':

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { completePage, linkWords, pageLinkOf, pagesOffered, pageTyping, writtenLink } from './pagelinks.ts';
 import { isBoxLanguage } from './boxes.ts';
 import { read, spans } from './prose.ts';
+import { opened } from './tabsblock.ts';
 import type { Span } from './prose.ts';
 import type { TopicLine } from './topicpage.ts';
 import { treeOfLines } from './wikipage.ts';
@@ -21,7 +22,8 @@ function pagesIn(spans: Span[], found: [string, number | null][]): void {
 test('the pages a text links to are read case for case as the daemon reads them', () => {
   for (const [text, wanted] of table.cases) {
     const found: [string, number | null][] = [];
-    for (const block of read(text)) {
+    // A tabs block's blocks are the page's (`tabsblock.ts`).
+    for (const block of opened(read(text))) {
       if (block.is === 'list') block.items.forEach((item) => pagesIn(item.spans, found));
       else if (block.is === 'table') [...block.head, ...block.rows.flat()].forEach((cell) => pagesIn(cell, found));
       else if ('spans' in block) pagesIn(block.spans, found);

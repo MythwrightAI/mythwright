@@ -93,4 +93,7 @@ fn a_passage_found_in_a_document_stands_under_the_heading_nearest_above_it() {
     );
     // A `#` that begins no heading is no heading.
     assert_eq!(heading_at("#tag\nwords", "[words]", MARKS), Some((2, None)));
+    // A heading of a tabs block is one a passage stands under, as any heading of the page (card 1275).
+    let day = "# Thursday\n\n````tabs\n## Notes\nA quiet day.\n## Markets\nShares rose.\n````\n";
+    assert_eq!(heading_at(day, "Shares [rose].", MARKS), Some((6, Some("Markets".into()))));
 }
