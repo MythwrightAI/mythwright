@@ -55,6 +55,12 @@
 //!                              step; what it cost the daemon, per step,
 //!                              kept as JSON (docs/build-times.md, *A day at
 //!                              30,000 merges*)
+//! cargo xtask walks [--changed-since REV] [--only a,b] [--except a,b]
+//!                   [--groups N] [--out DIR] [--rounds N] [--limit SECONDS]
+//!                              the client's checks of ui/scripts, built for
+//!                              and walked in groups side by side, the
+//!                              resting-rate ones alone after; what each
+//!                              printed kept under target/xtask/walks
 //! cargo xtask notices [--check]
 //!                              make THIRD-PARTY-NOTICES.md, the notices of
 //!                              what a package bundles, after a dependency
@@ -89,6 +95,7 @@ mod repo;
 mod suites;
 mod tls;
 mod unsafety;
+mod walking;
 mod waying;
 
 use std::process::ExitCode;
@@ -137,6 +144,11 @@ fn main() -> ExitCode {
             Ok(false) => ExitCode::FAILURE,
             Err(message) => fail(&message),
         },
+        Some("walks") => match walking::run(&repo, &args[1..]) {
+            Ok(true) => ExitCode::SUCCESS,
+            Ok(false) => ExitCode::FAILURE,
+            Err(message) => fail(&message),
+        },
         // Asked for by the `offline` gate, of itself, where there is no network.
         Some("run-tests") => suites::inside(&repo, &args[1..]),
         Some("build-times") => match buildtimes::run(&repo, &args[1..]) {
@@ -179,7 +191,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | walks [--changed-since REV] [--only a,b] [--except a,b] [--groups N] [--out DIR] [--rounds N] [--limit SECONDS] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }
