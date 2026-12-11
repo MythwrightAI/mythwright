@@ -19,16 +19,28 @@ export const overflows = (row: HTMLElement): boolean => row.scrollWidth > row.cl
  */
 export function useFolding(row: RefObject<HTMLElement | null>, room: () => HTMLElement | null, most: number, over: (row: HTMLElement) => boolean = overflows, again: unknown = null): number {
   const [count, setCount] = useState(0);
-  // As laid out: overflowing, one more drops, until it fits or nothing is left to drop.
+  const [tried, setTried] = useState(0);
+  // As laid out: overflowing, one more drops, until it fits or nothing is left to drop. Measured at once where what
+  // folds it changed (one more dropped, the room, `again`); drawn again for anything else (a key typed in the box beside
+  // the composer's bar), it is measured once the frame is laid out, which asks for no layout of its own: measured at
+  // every drawing, it laid out the page at every key (card 1277).
+  const measured = useRef<unknown[] | null>(null);
   useLayoutEffect(() => {
     const at = row.current;
-    if (at && count < most && over(at)) setCount(count + 1);
+    if (!at || count >= most) return;
+    const now = [count, tried, most, again];
+    if (measured.current === null || now.some((one, nth) => one !== measured.current![nth])) {
+      measured.current = now;
+      if (over(at)) setCount(count + 1);
+      return;
+    }
+    const frame = requestAnimationFrame(() => row.current && over(row.current) && setCount((was) => Math.min(was + 1, most)));
+    return () => cancelAnimationFrame(frame);
   });
   // As the room changes, the row is measured again (`tried`), and where it grew all are tried again. The room is what
   // the row is laid in, not the row, which is only as wide as what is on it and so does not grow as the room does.
   // Only a room that grew lets all back: one that is as wide as what is in it (a flex item's least width) narrows as
   // things drop, and letting them all back then would never end.
-  const [, setTried] = useState(0);
   const anew = () => {
     setCount(0);
     setTried((was) => was + 1);

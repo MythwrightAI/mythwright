@@ -784,6 +784,31 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `unbroken.mjs` a page's table of ids beside long sentences at 1280 and 390.
 - `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
 
+## A key typed lays the page out once
+
+- **A layout of the page is a whole channel's worth**, whatever changed: beside a long channel (two hundred messages
+  read, some with reactions and files) one took 2.3 ms with the browser slowed six times, beside a short one a third
+  of that, however few things changed (the trace says some thirteen), and agents' long messages make it more. So a key typed in the composer lays the
+  page out once, as the browser does to put the letter in, and nothing the client does at the key asks for another
+  (card 1277; the owner, 2026-12-10: "the typing experience seems oddly laggy on the composer for channels"). It used
+  to ask for two more, and two or three more with names or emoji offered over the box: slowed six times, a key
+  beside a long channel took 26 ms to be drawn on a quiet machine, and 46 to 77 with the machine busy.
+- **What reads a box does it once a frame, never at a key.** The box is fitted to what is written in an animation
+  frame, by reading first and writing its height only where the words took more (`fitted.ts`, with its cases);
+  letting the height go and reading it again is only where words were taken out or put in over others. The bar
+  (`useFolding` in `views/foldrow.tsx`) measures itself at once only where what folds it changed (one more dropped,
+  its room, its `again`), and drawn again for anything else, in the next frame, when the page is laid out already.
+  What floats over the box (`Floating` in `views/offered.tsx`) is written to and then read, once each: where its list
+  was scrolled to is kept from what its own scrolling says, and the one marked brought into sight only where it is not
+  the first of a list at its top.
+- **Nor does it search the page.** What the keymap asks of where the keyboard is (`contextsAt` in `keyed.ts`) keeps
+  the pane's boards and tables as the browser counts them, again only once the pane changed; whether a dialog or a
+  menu is open is asked only where typing would quiet the frame (`quietwriting.ts`); what the reader sent is gone
+  through only for Up and Down; the bar's formatting is drawn again only as what is off the bar changes.
+- `composerkeys.mjs` holds it: sixty keys typed at a quick typist's pace into a short channel, a long one, a thread
+  and the long one with names and with emoji offered, the browser slowed six times; each key's keydown to the frame
+  after it painted, held where the machine was quiet, and the layouts of the page a key, held always.
+
 ## Changes made in turn
 
 - A change to something the daemon keeps whole is computed from the thing as it is when the

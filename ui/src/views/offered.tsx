@@ -6,7 +6,8 @@
 // channel hid the top of its list under the panel's tabs, and
 // its menus the same way. It is placed before it is drawn where anybody
 // sees it, and again on every drawing, as the window changes and as
-// anything scrolls; it moves nothing, being on no part of the page. The
+// anything scrolls (written to and then read, once each, which lays the page
+// out once: card 1277); it moves nothing, being on no part of the page. The
 // keys are those of what it is offered for: nothing here takes the
 // keyboard. In a list the one they mark is kept in sight, scrolled to only
 // as it would go past an edge, and where it was scrolled to is kept as it
@@ -89,32 +90,49 @@ interface FloatingProps {
 export function Floating({ beside, own, class: named, role, label, children }: FloatingProps) {
   const mine = useRef<HTMLDivElement>(null);
   const held = own ?? mine;
+  // Where it was scrolled to, as its own scrolling says: read here, it would lay the page out before it is placed.
+  const scrolledTo = useRef(0);
   useLayoutEffect(() => {
+    // Written and then read, once each, as far as it can be: each read after a write lays the whole page out, and it is
+    // placed at every drawing, a key typed in the composer among them (card 1277: three layouts a key, a long channel's
+    // worth each, where one does).
     const place = () => {
       const shown = held.current;
+      if (!shown) return;
+      // Measured with nothing held, where it has the room to be as wide as it may be; as wide as before unless that changed.
+      Object.assign(shown.style, { left: '8px', top: '0px', maxHeight: '' });
       const at = beside();
-      if (!shown || !at) return;
-      // Where it was scrolled to is kept: measuring it with its height let go put it back at its top at every drawing,
-      // and so at every arrow key moving through it.
-      const scrolled = shown.scrollTop;
+      if (!at) return;
       const window = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
       // What is fixed at the window's top (the desktop window's own bar) is not to be lain under.
       const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 0;
-      // Measured with nothing held, as wide as it may be and where it has the room for that.
       const widths = at.across === undefined ? null : Math.min(WIDEST, Math.max(NARROWEST, at.across), window.width - 16);
-      Object.assign(shown.style, { left: '8px', top: '0px', maxHeight: '', ...(widths === null ? {} : { minWidth: `${Math.min(NARROWEST, widths)}px`, maxWidth: `${widths}px` }) });
+      if (widths !== null) {
+        const [least, most] = [`${Math.min(NARROWEST, widths)}px`, `${widths}px`];
+        if (shown.style.minWidth !== least || shown.style.maxWidth !== most) Object.assign(shown.style, { minWidth: least, maxWidth: most });
+      }
       const tall = Math.min(shown.scrollHeight + shown.offsetHeight - shown.clientHeight, parseFloat(getComputedStyle(shown).maxHeight) || Infinity);
       const put = offeredAt(at, { width: shown.offsetWidth, height: tall }, { ...window, top: bar });
       Object.assign(shown.style, { left: `${put.left}px`, top: `${put.top}px`, maxHeight: put.most === null ? '' : `${put.most}px`, visibility: '' });
-      shown.scrollTop = scrolled;
+      // Where it was scrolled to is kept: measuring it with its height let go put it back at its top at every drawing,
+      // and so at every arrow key moving through it.
+      if (scrolledTo.current > 0) shown.scrollTop = scrolledTo.current;
     };
     place();
-    // In a list chosen from by the arrows of what it is offered for, the one marked is kept in sight as they move it.
+    // In a list chosen from by the arrows of what it is offered for, the one marked is kept in sight as they move it:
+    // the first, with the list at its top, is in sight already.
     const marked = role === 'listbox' ? held.current?.querySelector('[aria-selected="true"]') : null;
-    if (held.current && marked) inSight(held.current, marked);
+    if (held.current && marked && (scrolledTo.current > 0 || marked !== held.current.querySelector('[role="option"]'))) {
+      inSight(held.current, marked);
+      // Kept at once: the browser says it scrolled only at the next frame, and it may be drawn again before that.
+      scrolledTo.current = held.current.scrollTop;
+    }
     // Placed again as what it is beside scrolls, but not as it scrolls itself: placing it lets its height go, which
     // put a long one (the composer's "…" on a short phone) back at its top at every turn of the wheel or finger.
-    const scrolled = (event: Event) => !held.current?.contains(event.target as Node) && place();
+    const scrolled = (event: Event) => {
+      if (!held.current?.contains(event.target as Node)) return place();
+      if (event.target === held.current) scrolledTo.current = held.current.scrollTop;
+    };
     window.addEventListener('resize', place);
     window.addEventListener('scroll', scrolled, true);
     return () => {

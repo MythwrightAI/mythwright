@@ -90,8 +90,13 @@ export function followWriting(): () => void {
     now = next;
   };
   const inWriter = (at: EventTarget | null) => at instanceof Element && at.closest(LONG_FORM) !== null;
-  const typed = (event: Event) =>
-    go({ kind: 'typed', writer: inWriter(event.target), fades: appearance.peek().writing === 'fades', over: overOpen(document.querySelectorAll(OVER)) });
+  // Whether a dialog or a menu is open is looked for only where it can matter: it is a search of the whole page, and was
+  // made at every key typed anywhere, a long channel's worth in its composer (card 1277).
+  const typed = (event: Event) => {
+    const writer = inWriter(event.target);
+    const fades = appearance.peek().writing === 'fades';
+    go({ kind: 'typed', writer, fades, over: !now.quiet && writer && fades && overOpen(document.querySelectorAll(OVER)) });
+  };
   const moved = (event: PointerEvent) => go({ kind: 'moved', x: event.clientX, y: event.clientY });
   const woken = () => go({ kind: 'woken' });
   const keyed = (event: KeyboardEvent) => event.key === 'Escape' && woken();
