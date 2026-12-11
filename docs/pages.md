@@ -386,7 +386,8 @@ keeps it while another tab is shown, or another tab of the client.
 **Cancel** leaves it, asking first where something typed would go.
 
 **Design** at the head of the page (where Aa was) opens its **Design
-panel** on the right, in its drawer (the whole screen on a phone), and
+panel** on the right, in its drawer (a sheet at the foot of the screen on a
+phone, the page above it to press a block on), and
 pressed again closes it; so do Alt, Shift and B, and the command palette's
 *Design this page*. Its first part, **For you**, is how the page reads for
 you, Aa's six: its text a size
@@ -416,9 +417,24 @@ place, its blocks laid out as they are there, and at a desktop's as it is;
 yours alone, and only while the panel is open. While it is open, a layout
 block pressed on the page is **the block chosen**: outlined, and named in
 the panel by its kind, its id and its first words; one that says no id is
-given one, a line `id:` written into its own text (*A block's id*). Its
-style from the library's tokens, the blocks to put on the page, and
-branches of the page are the panel's next parts.
+given one, a line `id:` written into its own text (*A block's id*).
+
+**The block chosen** shows a section's, columns' or cards' style (*Its
+style*, under *Laying a page out*) as choices of the library's tokens,
+called by their names (Background: Surface raised, Spacing: 8 · 64px,
+Text: Display, Scheme: Dark), Align and Columns as words; **Every width**,
+or one of the library's narrower widths (Tablet, Phone), where each says
+what holds there from a wider one (As wider). Each change is written into
+the block's own text where the page is written, live for everyone and
+undone as any change of the page is. A key that does not read is shown
+with its sentence under it, and one it has no row for (a section's
+`columns`, a width the library has not) under *Not drawn*, with **Take it
+out**. A library made before the text sizes and schemes shipped is offered
+**Add those that ship**, which puts them in its tokens.
+
+**Blocks** puts on the page what its `/` menu offers and each component of
+its design library: after the block chosen, or where the caret is.
+Branches of a page are the panel's next part.
 
 ## History
 

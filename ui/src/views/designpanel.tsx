@@ -9,9 +9,11 @@
 //   is changed (no Save for everyone, spec q6): the Web page switch first,
 //   then its template, width, cover and colours, the same rows as Details'
 //   Page group (`topicpagetab.tsx`).
-// - **Blocks**, **The block chosen** and **Branches** say what comes (P5,
-//   P7); a block pressed on the page is chosen already, by its id, outlined
-//   where it is drawn and named here.
+// - **Blocks**: what the `/` menu offers and the library's components, put
+//   on the page after the block chosen or at the caret (`designblocks.tsx`).
+// - **The block chosen**: a block pressed on the page, by its id, outlined
+//   where it is drawn, its keys of style as choices of the library's tokens
+//   at each width (`designchosen.tsx`). **Branches** says what comes (P7).
 // - **Preview**: the page at a phone's, a tablet's or a desktop's width, drawn
 //   in place; yours alone.
 //
@@ -24,18 +26,16 @@ import { useState } from 'preact/hooks';
 import { APPEARANCE, changed as appearanceChanged } from '../appearance.ts';
 import type { AppearanceSetting } from '../appearance.ts';
 import { appearance, keepAppearance, writesAppearance } from '../appearancekept.ts';
-import { chooseBlock, chosenBlock } from '../chosenblock.ts';
-import { laidBlocks } from '../laidblocks.ts';
+import { chooseBlock } from '../chosenblock.ts';
 import { blockPressed, DESIGN_ASKED, DESIGN_KEYS, previewAt, PREVIEWS, webWidth } from '../pagedesign.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { classes } from '../util.ts';
+import { DesignBlocks } from './designblocks.tsx';
+import { ChosenBlock } from './designchosen.tsx';
 import { PageRows } from './topicpagetab.tsx';
 
 type Setter = (fields: Record<string, unknown>) => Promise<boolean>;
-
-/** What each kind of layout block is called. */
-const KINDS: Record<string, string> = { section: 'Section', columns: 'Columns', cards: 'Cards', button: 'Button', gallery: 'Gallery', component: 'Component', form: 'Form' };
 
 /** A small mark saying whose a part is: yours alone, or the page's for everyone. */
 function Whose({ everyone }: { everyone: boolean }) {
@@ -72,26 +72,6 @@ function Pills({ label, value, options, onChoose, mark }: { label: string; value
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** The block chosen on the page, named: its kind, its id and its first words; or what to do to choose one. */
-function Chosen({ topic }: { topic: TopicWhole }) {
-  const chosen = chosenBlock.value;
-  const id = chosen && chosen.page === topic.id ? chosen.id : null;
-  if (id === null) return <p class="design-chosen-none">Choose a block on the page: press it, and it is outlined and named here.</p>;
-  // Named a moment ago, its id is in the editor before the page read again says it.
-  const block = laidBlocks(topic.body).find((one) => one.id === id && !one.again) ?? null;
-  return (
-    <div class="design-chosen" data-chosen-block={id}>
-      <p class="design-chosen-name">
-        <strong>{block ? (KINDS[block.kind] ?? block.kind) : 'Block'}</strong> <code>{id}</code>
-        {block?.words && <span class="faint"> {block.words}</span>}
-      </p>
-      <button type="button" class="ghost design-chosen-clear" onClick={() => chooseBlock(null, null)}>
-        Choose none
-      </button>
     </div>
   );
 }
@@ -140,10 +120,12 @@ export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayCh
         <PageRows topic={topic} mayChange={mayChange} set={saving} place="design" />
       </Part>
 
-      <Part name="Blocks" note="Next: the blocks and the components of the project's design library, to put on the page from here. Until then, type / where you write." />
+      <Part name="Blocks" whose note="The blocks the page's / offers and the components of its design library.">
+        <DesignBlocks topic={topic} mayChange={mayChange} onSaid={setSaid} />
+      </Part>
 
-      <Part name="The block chosen" whose note="Next: its layout and style from the library's tokens, written into its own text.">
-        <Chosen topic={topic} />
+      <Part name="The block chosen" whose note="Its style, from the design library's tokens, written into its own text.">
+        <ChosenBlock topic={topic} mayChange={mayChange} onSaid={setSaid} />
       </Part>
 
       <Part name="Preview" whose={false} note="The page at each width, drawn in place, as its site lays it out there.">

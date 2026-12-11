@@ -1358,7 +1358,7 @@ part of itself; that one is not run alone.
 - `designpanel.mjs`: a page's Design panel (card 1221, P1 and P3; `docs/pages.md`, *Design*), at 1280 and 390 wide,
   Ada and Grace each in a window of her own: Design where Aa stood in the page's top row (no Aa there); pressed, the
   panel in the drawer, its parts For you, This page, Blocks, The block chosen, Preview and Branches in that order, on
-  the right of the page (the whole phone at 390); pressed again (Alt, Shift and B on a phone, where it covers the
+  the right of the page (across the whole phone's width at 390); pressed again (Alt, Shift and B on a phone, where it covers the
   button) it closes; the keys open and close it; the command palette offers *Design this page* and runs it. For you's
   Serif worn by the page and kept with Ada's account, as Aa kept it. This page's Web page switch, its first row, draws
   the page as a web page (its sections wider, edge to edge, nothing scrolling sideways), says "Saved, live for
