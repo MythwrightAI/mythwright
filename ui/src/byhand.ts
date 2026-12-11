@@ -85,7 +85,7 @@ export const KEPT_WORDS = 'written by what keeps it';
 export const KEPT_SAID = 'Its rows are written by the commands and blueprints that keep it, and are read here: nothing here adds a row, changes one or changes its columns. What keeps it says so.';
 
 /** The same of a table somebody said so of, which its Details say back. */
-export const CHOSEN_SAID = 'Its rows are written by the commands and blueprints that keep it, and are read here: nothing here adds a row, changes one or changes its columns. Somebody said so in its Details, under Rows written by.';
+export const CHOSEN_SAID = 'Its rows are written by the commands and blueprints that keep it, and are read here: nothing here adds a row, changes one or changes its columns. Somebody said so in its Settings, under Rows written by.';
 
 /** Why nothing writes the rows of a table that is not written by hand, by what said so. */
 function why(table: Written | null | undefined): string {

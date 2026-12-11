@@ -1,13 +1,15 @@
 // What names a row, drawn on it (card 851, `namedhere.ts`): the relations
 // turned on to show on its table, each a property of the row whose value is
 // the rows that name it, a chip each that opens it, in Details of a page's
-// tool window (rows of its list, `topicdrawer.tsx`) and in a row's form
-// (`records.tsx`), or drawn there as a small chart where its column says so
+// tool window (rows of its list, `topicdrawer.tsx`) and among a row's
+// properties (`peekprops.tsx`, card 1131), or drawn there as a small chart where its column says so
 // (`shownchart.tsx`, card 886); and a page's Linked entries block, a small table of the
 // rows of one table that name the page, its columns chosen from the block.
 // Each is read once and again as rows of its project change, never polled.
 
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { openKey } from '../linkedopen.ts';
 import { api } from '../api.ts';
 import { tableCalled } from '../called.ts';
 import { rewrite, written } from '../drawnwords.ts';
@@ -17,7 +19,8 @@ import { pageRows } from '../pagerows.ts';
 import { collections } from '../store.ts';
 import { heading, knownBy, namedBy } from '../table.ts';
 import type { Field, Named, Row } from '../table.ts';
-import { useEvents } from '../ui.tsx';
+import { Twist, useEvents } from '../ui.tsx';
+import { isOpenHere, OpenedHere, toggleHere } from './linkedopen.tsx';
 import { openNamed, RelationLinks } from './relation.tsx';
 import { Shown } from './table.tsx';
 import { NamedChart } from './shownchart.tsx';
@@ -63,11 +66,8 @@ export function linkedHere(page: string): { title: string; says: string; also: s
   return linkedOffers(naming, calledIn(row.project), (table, field) => fieldsOf(row.project, table).find((one) => one.name === field));
 }
 
-/**
- * The relations shown on the row `record` of `project`, each a property: as rows of a list (`dl`) where `inList`,
- * else as lines of a row's form. Nothing where none is shown.
- */
-export function NamedLines({ record, project, inList = false }: { record: string; project: string; inList?: boolean }) {
+/** The relations shown on the row `record` of `project`, each a property, as rows of a list (`dl`). Nothing where none is shown. */
+export function NamedLines({ record, project }: { record: string; project: string }) {
   const read = useNamed(record, project);
   if (!read || read.length === 0) return null;
   const all: ShownRelation[] = read.map(({ table, field }) => ({ table, field }));
@@ -80,13 +80,14 @@ export function NamedLines({ record, project, inList = false }: { record: string
         // Drawn as a relation of several rows is: a chip each, by what each is called, pressed to open it.
         const field = { name: one.field, kind: 'records', of: [one.table], required: false } as Field;
         const others: Named = { [one.table]: { fields: fieldsOf(project, one.table), rows: one.rows } };
-        const value = one.rows.length ? <RelationLinks project={project} field={field} value={one.rows.map((row) => row.id)} others={others} /> : <span class="doc-prop-empty">Empty</span>;
+        // Each opened in place under the property, as under its line in a table (card 1185): the same is open in both.
+        const value = one.rows.length ? <NamedOpeners project={project} record={record} table={one.table} by={one.field} field={field} rows={one.rows} others={others} /> : <span class="doc-prop-empty">Empty</span>;
         const key = `${one.table}:${one.field}`;
         // Shown as a chart (card 886), the rows are drawn under the label the property's whole width.
         const chart = fieldOf(one.table, one.field)?.shown_chart;
         if (chart && one.rows.length > 0) {
           const drawn = <NamedChart fields={fieldsOf(project, one.table)} said={chart} rows={one.rows} label={label} onOpen={(row) => openNamed(project, one.table, row.id, one.rows)} />;
-          return inList ? (
+          return (
             <div key={key} class="doc-prop named-here named-charted" data-named={key}>
               {/* Its words alone say what it is on pointing at them: over the chart, only a mark says anything (card 879). */}
               <dt class="faint" title={tip}>
@@ -94,30 +95,51 @@ export function NamedLines({ record, project, inList = false }: { record: string
               </dt>
               <dd class="named-chart-room">{drawn}</dd>
             </div>
-          ) : (
-            <div key={key} class="field-read named-here named-charted" data-named={key} role="group" aria-label={label}>
-              <span class="field-read-name" title={tip}>
-                {label}
-              </span>
-              <div class="named-chart-room">{drawn}</div>
-            </div>
           );
         }
-        return inList ? (
-          <div key={key} class="doc-prop named-here" data-named={key}>
-            <dt class="faint" title={tip}>
-              {label}
-            </dt>
-            <dd>{value}</dd>
-          </div>
-        ) : (
-          <div key={key} class="field-read named-here" data-named={key} role="group" aria-label={label} title={tip}>
-            <span class="field-read-name">{label}</span>
-            <span class="field-read-value">{value}</span>
-          </div>
+        const table = (collections.value[project] ?? []).find((each) => each.name === one.table);
+        const open = table ? one.rows.filter((row) => isOpenHere(openKey(record, one.table, one.field, row.id))) : [];
+        return (
+          <Fragment key={key}>
+            <div class="doc-prop named-here" data-named={key}>
+              <dt class="faint" title={tip}>
+                {label}
+              </dt>
+              <dd>{value}</dd>
+            </div>
+            {open.length > 0 && (
+              <div class="named-opened" data-named-opened={key}>
+                {open.map((row) => (
+                  <OpenedHere key={row.id} project={project} table={table!} row={row} by={one.field} named />
+                ))}
+              </div>
+            )}
+          </Fragment>
         );
       })}
     </>
+  );
+}
+
+/** What names a row, a link each by what it is called, each with what opens it in place under the property. */
+function NamedOpeners({ project, record, table, by, field, rows, others }: { project: string; record: string; table: string; by: string; field: Field; rows: Row[]; others: Named }) {
+  const fields = fieldsOf(project, table);
+  return (
+    <span class="named-openers">
+      {rows.map((row) => {
+        const key = openKey(record, table, by, row.id);
+        const open = isOpenHere(key);
+        const words = knownBy(row, fields) || row.id;
+        return (
+          <span key={row.id} class="named-opener" data-row={row.id}>
+            <button type="button" class="within-turn" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} what is in ${words}`} title={open ? 'Close it here' : 'Open it here: its properties'} onClick={() => toggleHere(key)}>
+              <Twist open={open} />
+            </button>
+            <RelationLinks project={project} field={field} value={[row.id]} others={others} />
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

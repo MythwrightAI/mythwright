@@ -71,6 +71,14 @@ struct Watching {
     turns: BTreeSet<String>,
     /// The databases' own steps, counted only once `stepping` is asked.
     steps: Arc<AtomicU64>,
+    /// The pieces of work the test's own looks at what was under way did
+    /// where the factory, quiet, was not yet at rest: no card's, and taken
+    /// from what is counted (`under_way`). Counted in, what a card came to
+    /// went by whether it was looked at once or twice, which is how the
+    /// machine's work fell and nothing the card asked for.
+    looked: u64,
+    /// The cards heard moved to done, by title.
+    done: BTreeSet<String>,
 }
 
 impl Watching {
@@ -81,12 +89,16 @@ impl Watching {
             runs: BTreeSet::new(),
             turns: BTreeSet::new(),
             steps: Arc::default(),
+            looked: 0,
+            done: BTreeSet::new(),
         }
     }
 
-    /// What the databases have counted so far, their own steps with it.
+    /// What the databases have counted so far, their own steps with it, and
+    /// none of the test's own looking.
     fn counts(&self, rig: &Rig) -> Counts {
-        Counts { steps: self.steps.load(Ordering::Relaxed), ..counts(rig) }
+        let all = counts(rig);
+        Counts { steps: self.steps.load(Ordering::Relaxed), done: all.done - self.looked, ..all }
     }
 
     fn heard(&mut self, event: &kernel::Event) {
@@ -97,6 +109,9 @@ impl Watching {
             "run.finished" => self.runs.remove(&run),
             "agent.turn.queued" | "agent.turn.started" => self.turns.insert(turn),
             "agent.turn.finished" => self.turns.remove(&turn),
+            "board.item.moved" if event.data["to"] == "done" => {
+                self.done.insert(event.data["title"].as_str().unwrap_or_default().to_string())
+            }
             _ => false,
         };
     }
@@ -104,6 +119,14 @@ impl Watching {
     /// Waits for the factory to be at rest, and gives what the databases
     /// had counted then: before anything is asked to make sure of it.
     async fn rested(&mut self, rig: &Rig) -> Counts {
+        self.rested_with(rig, None).await
+    }
+
+    /// The same, and not before the card called `card` has been heard
+    /// moved to done, where one is named: what it waits for being done is
+    /// what says so. Taken to be at rest by quiet alone, the council's card
+    /// was found still in review once, in a gate at a load of 40.
+    async fn rested_with(&mut self, rig: &Rig, card: Option<&str>) -> Counts {
         let began = Instant::now();
         loop {
             let (mut quiet, mut done) = (Instant::now(), counts(rig).done);
@@ -122,19 +145,48 @@ impl Watching {
                 if now != done {
                     (done, quiet) = (now, Instant::now());
                 }
-                if quiet.elapsed() >= REST && self.runs.is_empty() && self.turns.is_empty() {
+                let card_done = card.is_none_or(|title| self.done.contains(title));
+                if quiet.elapsed() >= REST && self.runs.is_empty() && self.turns.is_empty() && card_done {
                     break;
                 }
             }
             let seen = self.counts(rig);
             // What was said says nothing of a run that has its place and
             // waits its turn to begin: the rows are asked, once quiet.
-            let (runs, turns, _) = crate::observed::at_work(rig).await;
+            let (runs, turns, asked) = under_way(rig).await;
             if runs == 0 && turns == 0 {
                 return seen;
             }
+            self.looked += asked;
+            println!(
+                "quiet, and not at rest: {runs} runs and {turns} turns under way, looked again ({asked} pieces of work)"
+            );
         }
     }
+}
+
+/// How many runs and turns are under way, by the rows that keep them in
+/// every file that keeps them (as `observed::at_work` reads them, and
+/// nothing more of each), with how many pieces of work that asked.
+async fn under_way(rig: &Rig) -> (u64, u64, u64) {
+    let journal = &rig.node().app.journal;
+    let (mut runs, mut turns, mut asked) = (0, 0, 0);
+    for kept in journal.every_keeping(journal::keeps::RUNS) {
+        let counted = kept.db().call(|connection| {
+            connection.query_row("SELECT count(*) FROM under_way", [], |row| row.get::<_, i64>(0))
+        });
+        runs += counted.await.unwrap_or_default() as u64;
+        asked += 1;
+    }
+    for kept in journal.every_keeping(journal::keeps::TURNS) {
+        let counted = kept.db().call(|connection| {
+            let sql = "SELECT count(*) FROM turns WHERE status IN ('running', 'answered')";
+            connection.query_row(sql, [], |row| row.get::<_, i64>(0))
+        });
+        turns += counted.await.unwrap_or_default() as u64;
+        asked += 1;
+    }
+    (runs, turns, asked)
 }
 
 /// What one card cost, by what the journal counts.
@@ -279,7 +331,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
         .unwrap()
         .to_string();
     move_card(rig, &id, "ready", None).await;
-    let after = watching.rested(rig).await;
+    let after = watching.rested_with(rig, Some(title)).await;
     let until = rig.mark();
 
     let board = rig.read("/api/board/shop").await;
@@ -347,6 +399,9 @@ struct Ran {
     kind: String,
     /// The whole of it, for saying which.
     said: String,
+    /// How many of the events said in the card's moment were said of it:
+    /// a run more than usual comes with so many events more.
+    events: usize,
 }
 
 /// The runs said to have started in `said`, each by what it is a run of
@@ -386,12 +441,31 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
             data.push('…');
         }
         let instance = event.source.instance.clone().unwrap_or_default();
+        let events = said.iter().filter(|one| one.source.run.as_deref() == Some(run.as_str())).count();
         ran.push(Ran {
             kind: format!("{behaviour} {flow}, set off by {topic}{when}"),
-            said: format!("{run} of {instance} ({behaviour} {flow}), set off by {topic}{when} {data}"),
+            said: format!(
+                "{run} of {instance} ({behaviour} {flow}), set off by {topic}{when}, {events} events {data}"
+            ),
+            events,
         });
     }
     ran
+}
+
+/// A card's runs by what they were runs of and what set them off, each
+/// kind with how many there were and the events said of each: kept with
+/// what the card cost, so that a card that came to a run more than usual
+/// says which (card 233: a council card once came to 321 events and 33
+/// runs where 316 and 32 are usual, and nothing said which run it was).
+fn ran_by_kind(runs: &[Ran]) -> String {
+    let mut by: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for run in runs {
+        by.entry(&run.kind).or_default().push(run.events);
+    }
+    let line =
+        |(kind, events): (&str, Vec<usize>)| format!("    {kind}: {}, of {events:?} events", events.len());
+    by.into_iter().map(line).collect::<Vec<_>>().join("\n")
 }
 
 /// What one card's runs had that the other's did not, by what they were
@@ -481,6 +555,12 @@ async fn whose_card(
         }
     }
     (cost, done, ran)
+}
+
+/// The pieces of work of `whose_card`, a line each: by database, by
+/// whether they wrote and by whose, with how many.
+fn worked(done: &BTreeMap<String, (u64, f64)>) -> String {
+    done.iter().map(|(who, (count, _))| format!("    {who}: {count}")).collect::<Vec<_>>().join("\n")
 }
 
 /// Cards added to the shop's board in a column, each a card nobody
@@ -733,38 +813,43 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
     card(&rig, &mut watching, "Warm the factory").await;
 
     let mut costs = Vec::new();
-    costs.push(("plain", "worked, reviewed and merged", card(&rig, &mut watching, "Add a cart").await));
+    costs.push(("plain", "worked, reviewed and merged", whose_card(&rig, &mut watching, "Add a cart").await));
     add_row(&rig, "segments", command()).await;
     watching.rested(&rig).await;
     costs.push((
         "command",
         "with a command laid into its round",
-        card(&rig, &mut watching, "Add a till").await,
+        whose_card(&rig, &mut watching, "Add a till").await,
     ));
     remove_row(&rig, "segments", "Check").await;
     add_row(&rig, "segments", council()).await;
     watching.rested(&rig).await;
-    let after = card(&rig, &mut watching, "Add a receipt").await;
+    let after = whose_card(&rig, &mut watching, "Add a receipt").await;
     costs.push(("council", "with a second review of two seats laid in", after));
     // Reviewed by the behaviour that ships as the review (every card above
     // was too), named by its version: held to figures of its own.
     remove_row(&rig, "segments", "Second look").await;
     change(&rig, "stages", "review", json!({ "review": "std/review@12" })).await;
     watching.rested(&rig).await;
-    let behaved = card(&rig, &mut watching, "Add a shelf").await;
+    let behaved = whose_card(&rig, &mut watching, "Add a shelf").await;
     costs.push(("behaved", "reviewed by the blueprint `std/review@12`", behaved));
 
     let allowed = budget();
     let mut over = Vec::new();
-    for (kind, what, (cost, whose, _)) in &costs {
+    for (kind, what, (cost, whose, ran)) in &costs {
         let bytes = cost.frames * FRAME_BYTES;
         println!("a card {what} ({kind}): {cost:?}, {bytes} bytes to the project's log");
+        let runs = ran_by_kind(ran);
+        println!("  its runs, by what they were of and what set them off:\n{runs}");
         println!(
             "  of what its steps were decided as, {} bytes kept, {} a run",
             cost.decided,
             cost.decided / cost.runs.max(1)
         );
-        println!("  pieces of work that wrote, by database and by whose: {whose:?}");
+        // Every piece of work, reading or writing, by whose it was: a card that came to a few more than
+        // usual says whose they were, where the writes alone said nothing (thirteen reads more, once).
+        let whose = worked(whose);
+        println!("  pieces of work, by database, by whether they wrote and by whose:\n{whose}");
         // What the factory does whichever card's moment it falls in is
         // counted apart (`Cost::own`), as beside many cards: with it a
         // card's writes came to as many as seven more or fewer from one
@@ -789,8 +874,8 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
             if now > most {
                 over.push(format!(
                     "a card {what} came to {now} {figure} where it may come to {most} ({}% more; `{key}` in \
-                     [card] of build-budget.toml). Of the writes, by database and by whose work they were: \
-                     {whose:?}",
+                     [card] of build-budget.toml). Its pieces of work, by database, by whether they wrote and by whose: \
+                     \n{whose}\nIts runs, by what they were of and what set them off:\n{runs}",
                     (now - most) * 100 / most.max(1)
                 ));
             }

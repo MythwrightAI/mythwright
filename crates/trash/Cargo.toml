@@ -17,12 +17,14 @@ test = false
 doctest = false
 
 [dependencies]
+emojis = { workspace = true }
 behaviour = { workspace = true }
 brand = { workspace = true }
 runner = { workspace = true }
 hosting = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
+received = { workspace = true }
 runs = { workspace = true }
 studio = { workspace = true }
 typed = { workspace = true }

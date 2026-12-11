@@ -22,6 +22,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { addingDialog, linesListed, pickLine } from './adding.mjs';
 import { toolsAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -128,6 +129,8 @@ try {
     await box.fill(words);
     await on.keyboard.press('Enter');
     await on.locator('.channel > .split .message', { hasText: words }).waitFor();
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await on.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   };
   // The boxes of what `selector` picks inside `within`: none lies over another, and each is inside `within`.
   const apart = async (within, selector, what) => {
@@ -221,27 +224,30 @@ try {
   expect('the only person in it to be told so', (await tools.getByText('You are the only person in it: add somebody before you leave.').count()) === 1);
   expect('no line to leave by for the last person in it', !(await offered(panel, 'Quince review')).includes('Leave'));
   await apart(tools.locator('.kept-members'), '.kept-said, .kept-add-member, p:not(.kept-said)', 'what is under the members');
+  // Add member under the members opens the same dialog as the channel's head (card 1072): what to add first, then its form.
   await tools.getByRole('button', { name: 'Add member', exact: true }).click();
-  const adding = page.getByRole('dialog');
-  await adding.getByText('Add to Quince review', { exact: true }).waitFor();
+  const adding = addingDialog(page);
+  await adding.getByRole('heading', { name: 'Add or invite channel member', exact: true }).waitFor();
   await adding.getByText('They will read everything said here so far.').waitFor();
-  const kindOf = async (name) => (await adding.locator('.kept-add', { has: page.getByRole('button', { name: `Add ${name}`, exact: true }) }).locator('.faint').innerText()).trim();
-  expect(`an agent the factory does not start offered as external, got "${await kindOf('outsider')}"`, (await kindOf('outsider')) === 'agent (external)');
-  expect(`an agent it starts offered as an agent, got "${await kindOf('helper')}"`, (await kindOf('helper')) === 'agent');
-  expect(`a person offered as a person, got "${await kindOf('Nell')}"`, (await kindOf('Nell')) === 'person');
-  await adding.getByRole('button', { name: 'Add helper', exact: true }).click();
-  const why = adding.getByRole('alert');
+  const lines = await linesListed(adding);
+  expect(`the head's lines, an agent's two ways and a person among them, got ${lines}`, ['An agent run here', 'An agent from outside', 'A person'].every((one) => lines.includes(one)));
+  await page.screenshot({ path: `${out}/kept-4-adding.png` });
+  // An agent the daemon will not have in it is said why, in its sentence, with the dialog staying.
+  await pickLine(adding, 'An agent run here');
+  await adding.getByLabel('Name').fill('helper');
+  await adding.getByRole('button', { name: 'Add agent', exact: true }).click();
+  const why = adding.locator('.fill-form:not([hidden]) .error-text');
   await why.waitFor();
   expect(`the daemon's sentence where the agent was added, got "${await why.innerText()}"`, (await why.innerText()).includes('an agent with no wall is in no channel kept to its members'));
+  // A person, chosen among those with an account here.
+  await pickLine(adding, 'A person');
+  await adding.getByRole('radio', { name: 'Nell', exact: true }).check();
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 });
-    await apart(adding, 'h2, .kept-add > *, .kept-note, .row button', `adding to a channel at ${width}`);
+    await apart(adding, 'h2, .fill-head > *, .add-member-kept, .add-person-line', `adding to a channel at ${width}`);
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.screenshot({ path: `${out}/kept-4-adding.png` });
   await adding.getByRole('button', { name: 'Add Nell', exact: true }).click();
-  await adding.getByRole('button', { name: 'Add Nell', exact: true }).waitFor({ state: 'detached' });
-  await adding.getByRole('button', { name: 'Done', exact: true }).click();
   await adding.waitFor({ state: 'detached' });
   // She sees it, on the page that was never read again, with what was said so far.
   await lists(other, 'general lobby lock:Quince review', "Nell's");

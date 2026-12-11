@@ -15,7 +15,7 @@
 // goes as it came where it cannot be drawn. Nothing is fetched: a picture
 // named only by an address somewhere else is said not to be there.
 
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Attachment } from '../api.ts';
 import { api } from '../api.ts';
 import { dataOf, drawnAgain, PICTURES, pasteOf, pasteSaid, pastedName } from '../pasted.ts';
@@ -23,6 +23,8 @@ import { fileSize } from '../util.ts';
 import { kindOf } from '../filekind.ts';
 import { endKept } from '../peeked.ts';
 import { Peek } from './peek.tsx';
+import { cameSaid, queueSaid } from '../attachmany.ts';
+import type { Waiting } from './attachmany.tsx';
 
 export function Clip() {
   return (
@@ -33,38 +35,44 @@ export function Clip() {
 }
 
 /**
- * What is waiting to go with the message, each a small square in a row over the box (card 896): a picture as a small
+ * What is waiting to go with the message, each a small square in a row in the box, under what is written (cards 896, 1128): a picture as a small
  * one of itself, anything else as its kind (`PDF`, `TXT`), each called by its name and size where it is pointed at and
  * to a screen reader, with what takes it off on its corner. Under each its name, on one line, cut short with its ending
  * kept (card 932). Pressed, or Enter on it, it opens to be looked at before it goes (`peek.tsx`). Several wrap, and
- * scroll in the row past three lines.
+ * scroll in the row past three lines. Every square is one size, a picture fitted inside it (card 1184).
+ *
+ * What is still on its way is a square at once, greyed, with how much of it has gone, and its x takes it out of the
+ * queue and stops its send; a line over them says which is going of how many (`attachmany.tsx`). With several, Remove
+ * all takes off what arrived and empties the queue.
  */
-export function Attaching({ attached, arriving, onRemove }: { attached: Attachment[]; arriving: number; onRemove: (one: Attachment) => void }) {
+export function Attaching({ attached, waiting = [], arrived = 0, onRemove, onRemoveWaiting, onRemoveAll }: { attached: Attachment[]; waiting?: Waiting[]; arrived?: number; onRemove: (one: Attachment) => void; onRemoveWaiting?: (key: number) => void; onRemoveAll?: () => void }) {
   const strip = useRef<HTMLDivElement>(null);
-  const shown = attached.length > 0 || arriving > 0;
+  const shown = attached.length > 0 || waiting.length > 0;
   const [looked, setLooked] = useState<string | null>(null);
   // Taken off while it is looked at, it is looked at no more.
   const lookedAt = attached.find((one) => one.id === looked) ?? null;
-  // How tall it is, said to what holds the composer, where the list it lies over gives itself as much room at its foot.
-  useLayoutEffect(() => {
-    const here = strip.current;
-    const holder = here?.closest('.composer:not(.wide)')?.parentElement;
-    if (!here || !holder) return;
-    const told = new ResizeObserver(() => holder.style.setProperty('--waiting', `${Math.ceil(here.getBoundingClientRect().height) + 4}px`));
-    told.observe(here);
-    return () => {
-      told.disconnect();
-      holder.style.removeProperty('--waiting');
-    };
-  }, [shown]);
   if (!shown) return null;
+  const all = waiting.length > 0 || attached.length > 2;
   return (
     <>
     <div class="attaching" aria-label="Attached" ref={strip}>
+      {all && (
+        <span class="attaching-line">
+          {waiting.length > 0 && (
+            <span class="faint attaching-said" role="status">
+              {queueSaid(arrived, arrived + waiting.length)}
+            </span>
+          )}
+          {onRemoveAll && (
+            <button type="button" class="ghost link attaching-all" onClick={onRemoveAll}>
+              Remove all
+            </button>
+          )}
+        </span>
+      )}
       {attached.map((one) => {
         const called = `${one.name} (${fileSize(one.size)})`;
         const picture = PICTURES.includes(one.media);
-        const [start, end] = endKept(one.name);
         return (
           <span key={one.id} class="attaching-item">
             <span class={picture ? 'attaching-tile attaching-picture' : 'attaching-tile attaching-one'} title={called}>
@@ -82,19 +90,45 @@ export function Attaching({ attached, arriving, onRemove }: { attached: Attachme
                 ×
               </button>
             </span>
-            {/* Its name, whole where it is pointed at; cut, it keeps its ending (`endKept`). */}
-            <span class="attaching-name" title={one.name} aria-hidden="true">
-              <span class="attaching-name-start">{start}</span>
-              {end && <span class="attaching-name-end">{end}</span>}
-            </span>
+            <Named name={one.name} />
           </span>
         );
       })}
-      {arriving > 0 && <span class="faint">{arriving === 1 ? 'Attaching a file' : `Attaching ${arriving} files`}</span>}
+      {waiting.map((one) => {
+        const came = cameSaid(one.sent, one.size, one.going);
+        return (
+          <span key={`waiting-${one.key}`} class="attaching-item attaching-waiting" data-going={one.going || undefined}>
+            <span class="attaching-tile attaching-queued">
+              <span class="attaching-kind" role="img" aria-label={`${one.name} (${fileSize(one.size)}): ${came}`}>
+                <FileMark />
+                <span class="attaching-kind-word">{kindOf(one.name, one.media)}</span>
+              </span>
+              <progress class="attaching-came" max={Math.max(one.size, 1)} value={one.sent} aria-hidden="true" />
+              {onRemoveWaiting && (
+                <button class="ghost icon attaching-off" aria-label={`Remove ${one.name}`} title={one.going ? 'Stop sending it' : 'Do not send it'} onClick={() => onRemoveWaiting(one.key)}>
+                  ×
+                </button>
+              )}
+            </span>
+            <Named name={one.name} />
+          </span>
+        );
+      })}
     </div>
     {/* Beside the strip and not in it, which scrolls and cuts off what is past its edge. */}
     {lookedAt && <Peek one={lookedAt} onClose={() => setLooked(null)} />}
     </>
+  );
+}
+
+/** Its name under its square, whole where it is pointed at; cut, it keeps its ending (`endKept`). */
+function Named({ name }: { name: string }) {
+  const [start, end] = endKept(name);
+  return (
+    <span class="attaching-name" title={name} aria-hidden="true">
+      <span class="attaching-name-start">{start}</span>
+      {end && <span class="attaching-name-end">{end}</span>}
+    </span>
   );
 }
 

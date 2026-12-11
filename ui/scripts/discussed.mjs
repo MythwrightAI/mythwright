@@ -169,6 +169,9 @@ try {
   const inside = async (what) => {
     const [button, composer] = await Promise.all([discuss.boundingBox(), page.locator('.composer-box').first().boundingBox()]);
     expect(`${what}: Ask them to discuss inside the composer`, button && composer && button.x >= composer.x - 0.5 && button.x + button.width <= composer.x + composer.width + 0.5);
+    // And Send beside it, inside too: on a phone the two were wider than the bar, and Send was past the screen's edge.
+    const sends = await page.locator('.composer-box').first().getByRole('button', { name: 'Send', exact: true }).boundingBox();
+    expect(`${what}: Send inside the composer beside it, got ${JSON.stringify(sends)} in ${JSON.stringify(composer)}`, sends && sends.x >= composer.x - 0.5 && sends.x + sends.width <= composer.x + composer.width + 0.5);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`${what}: nothing scrolling sideways, got ${sideways}px`, sideways <= 0);
   };
@@ -179,6 +182,19 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await inside("at a phone's width");
   await page.screenshot({ path: `${out}/discussed-5-ask.png` });
+  // What made room for Send is still to be had: the emoji picker's button on the bar, or under "…" (card 1168 put it on
+  // the bar, where it could not go, and Send was past the composer's end).
+  const composerBox = page.locator('.composer-box').first();
+  if ((await composerBox.getByRole('button', { name: 'Emoji', exact: true }).count()) === 0) {
+    // By the keys: the toast that says the discussion was set up lies over the bar's foot at this width a while yet.
+    await composerBox.getByRole('button', { name: 'More tools', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    const offered = page.getByRole('menu', { name: 'More tools' });
+    await offered.waitFor();
+    expect(`at a phone's width: Emoji under "…" when it is off the bar, got ${await offered.innerText()}`, (await offered.locator('[data-tool="emoji"]').count()) === 1);
+    await page.keyboard.press('Escape');
+    await offered.waitFor({ state: 'detached' });
+  }
   await page.setViewportSize({ width: 1280, height: 860 });
   await box.fill('');
 

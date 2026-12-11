@@ -8,7 +8,7 @@
 // nothing between, nothing of its properties on the page, and no toggle for
 // them in its top row. Alt, Shift and R (the keyboard in its text, nothing
 // typed) opens its drawer at Details, with no name of its own in its head
-// beside the page that says it: Title, Public and Tags its first lines, above
+// beside the page that says it: Title, Tags and Public its first lines (as declared, card 1057), above
 // Discussion, Under and Made, at the one label column and value column of the
 // rest. Title is changed there (Enter keeps, Escape does not) and followed by
 // the breadcrumb. A tag written there is kept. The keys again close the drawer, the
@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { drawerAtRest, sideSettled } from './drawer.mjs';
+import { drawerAtRest, pageRowKept, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -147,7 +147,7 @@ try {
   );
   const labels = lines.map((one) => one.label);
   expect(`Public said once, as a property, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
-  expect(`Title, then Public and Tags the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Title') === 0 && labels.indexOf('Public') === 1 && labels.indexOf('Tags') === 2 && labels.indexOf('Template') === 3 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
+  expect(`Title, then Tags and Public (as the library declares them, card 1057) the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Title') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Public') === 2 && labels.indexOf('Template') === 3 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
   // Each group under a quiet heading of its own, Properties then Page, apart from what follows by a rule (the owner).
   const groups = await details(desk).locator('.details-group').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), one.querySelector(':scope > .details-group-head')?.textContent ?? '', getComputedStyle(one).borderTopStyle]));
   expect(`Properties, Page and the rest, each after the first ruled off, got ${JSON.stringify(groups)}`, JSON.stringify(groups.map(([name, head]) => [name, head])) === JSON.stringify([['Properties', 'Properties'], ['Page', 'Page'], ['About it', '']]) && groups.slice(1).every(([, , rule]) => rule === 'solid') && groups[0][2] === 'none');
@@ -155,22 +155,24 @@ try {
   expect(`one label column and one value column, each label alike, ${JSON.stringify(lines)}`, lines.every((one) => Math.abs(one.left - first.left) <= 0.5 && Math.abs(one.valueLeft - first.valueLeft) <= 0.5 && one.size === first.size && one.colour === first.colour));
   expect(`each label's tip its whole name first, ${JSON.stringify(lines.map((one) => one.tip))}`, lines.every((one) => (one.tip ?? '').startsWith(one.label)));
   expect('each property a label and its value', (await prop(desk, 'public').getByRole('switch', { name: 'Public' }).count()) === 1 && (await prop(desk, 'tags').locator('.doc-prop-empty').innerText()) === 'Empty');
-  // The tool window attached (the owner): flush with the window's right edge from just under the page's top row, which
-  // stays in sight beside it with the row of tabs across the top over both (card 995), to the foot, square, no shadow,
-  // one rule at its left, and the page beside it, never under it.
+  // The tool window attached (the owner): flush with the window's right edge from the page's top, over its top row on
+  // that side, with the row of tabs across the top over both (card 1218), to the foot, square, no shadow, one rule at
+  // its left, and the page beside it, never under it.
   const attached = await desk.evaluate(() => {
     const drawer = document.querySelector('.drawer');
     const style = getComputedStyle(drawer);
     const [box, row, view] = [drawer.getBoundingClientRect(), document.querySelector('.tabs').getBoundingClientRect(), document.querySelector('.view[data-focused="true"]') ?? document.querySelector('.view')];
     const top = view.querySelector('.page-top').getBoundingClientRect();
     return {
-      right: window.innerWidth - box.right, bottom: window.innerHeight - box.bottom, under: box.top - top.bottom, rowOver: row.right - box.left,
+      right: window.innerWidth - box.right, bottom: window.innerHeight - box.bottom, level: box.top - top.top, rowOver: row.right - box.left,
       corners: style.borderTopLeftRadius, shadow: style.boxShadow, left: style.borderLeftStyle, others: [style.borderTopStyle, style.borderRightStyle, style.borderBottomStyle],
       page: view.getBoundingClientRect().right - box.left,
     };
   });
-  expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && attached.under >= -0.5 && attached.under <= 12 && attached.rowOver > 0 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
+  expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && Math.abs(attached.level) <= 0.5 && attached.rowOver > 0 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
   await desk.screenshot({ path: `${out}/propsdetails-2-details-${scheme}.png` });
+  // The page keeps its own row beside its Details, none of it in the drawer's head (card 1241).
+  await pageRowKept(desk, 'with its Details open beside it');
 
   // No name of its own in the drawer's head beside the page that says it (the owner): the Title in Details, changed there
   // as the breadcrumb changes it, and the breadcrumb following.
@@ -230,6 +232,7 @@ try {
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.tap();
   // On a phone the drawer lies over the whole page, and says what it is of.
   expect('the drawer named in its head on a phone', (await drawerAtRest(phone).locator('.drawer-head h2').innerText()) === 'Opening hours');
+  await pageRowKept(phone, 'with its Details over it on a phone');
   const switched = prop(phone, 'public').getByRole('switch', { name: 'Public' });
   await switched.waitFor();
   await written(phone, () => switched.tap());

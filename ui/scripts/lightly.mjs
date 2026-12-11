@@ -198,7 +198,7 @@ try {
   light('the table’s Tools panel opened', await noted(page, 'table', 'coming'));
   await page.locator('.table-tools[data-rest]').waitFor();
   await forget(page);
-  await page.locator('.table-tools').getByRole('button', { name: 'Close the tools panel' }).click();
+  await page.locator('.table-tools').getByRole('button', { name: 'Close settings' }).click();
   light('the table’s Tools panel put away', await noted(page, 'table', 'leaving'));
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
 
@@ -216,7 +216,7 @@ try {
   await pictured(page, '.table-tools', 'tools-coming');
   await page.locator('.table-tools[data-rest]').waitFor();
   await page.screenshot({ path: `${out}/lightly-tools-at-rest-${scheme}.png` });
-  await page.locator('.table-tools').getByRole('button', { name: 'Close the tools panel' }).click();
+  await page.locator('.table-tools').getByRole('button', { name: 'Close settings' }).click();
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
 
   // ── yard's Tools panel, by the channel's button ──

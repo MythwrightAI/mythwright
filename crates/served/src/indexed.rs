@@ -29,8 +29,11 @@ struct Tables {
 
 /// Whether a table's rows are found as rows: a board's are found as cards,
 /// a library's as the documents they are, and mockups are pages.
+/// The factory's Agent requests are found where each was asked, and not again as a row of what the factory keeps of
+/// them (card 1245).
 fn held(table: &Collection) -> bool {
-    table.name != BOARD && !matches!(table.store, Store::Documents | Store::Mockups)
+    let asks = table.project == FACTORY && table.name == kernel::place::AGENT_REQUESTS;
+    table.name != BOARD && !asks && !matches!(table.store, Store::Documents | Store::Mockups)
 }
 
 fn is_topics(table: &Collection) -> bool {
@@ -55,7 +58,9 @@ fn title_of(table: &Collection, record: &Record) -> String {
 
 /// What a row's fields of words say, but what it is called.
 fn text_of(table: &Collection, record: &Record, title: &str) -> String {
-    let words = table.fields.iter().filter(|field| matches!(field.kind.as_str(), "text" | "document"));
+    // A row's page among them (card 1114): it is found by what its page says.
+    let fields = table.fields_and_page();
+    let words = fields.iter().filter(|field| matches!(field.kind.as_str(), "text" | "document"));
     words
         .map(|field| said(&record.data, &field.name))
         .filter(|text| !text.is_empty() && *text != title)

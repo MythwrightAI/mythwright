@@ -10,7 +10,7 @@ a new event, follow events for the whole factory, write a row with its
 event, or change how the journal commits.
 
 Terms: a *write* is one transaction on a journal's database. A *play* is a
-scripted run in the conductor's suite or the simulation that is stopped at
+scripted run in the runner's suite or the simulation that is stopped at
 each point and restarted, then compared with a run never stopped.
 
 ## Several journals
@@ -117,6 +117,20 @@ each point and restarted, then compared with a run never stopped.
   check the card and its events share a journal (`one_write` in the API
   suite's `main.rs`); the journal suite checks every level (`kept.rs`).
 
+## A write is one journal's
+
+- A write is one transaction of one journal's database, on that
+  database's thread. Rows of two projects whose journals keep their
+  records are in two files, and nothing writes them as one: not even a
+  database attached to the connection, since in WAL each file of a
+  transaction is committed alone and a stop between them keeps one.
+- So nothing that must stay in step is stored on both sides of two
+  projects. A card waiting on a card of another board (card 1079) keeps
+  the link on the waiting card alone; the reverse is read as it is asked
+  for (`studio::across`), and what the other project is told of it is an
+  event said in its journal after the write is kept, with a look at start
+  behind it (`board.md`, *Waiting on a card of another board*).
+
 ## Event numbers
 
 - The journal numbers events itself (`journal::numbered`). An events table
@@ -178,7 +192,7 @@ each point and restarted, then compared with a run never stopped.
   nothing calls them on `app.journal`; do not add such a call.
 - A stored place is `Places::kept()`, read with `from_kept` (which accepts a
   bare number from an earlier version); a place handed outside is
-  `cursor::at` (`crates/api/src/cursor.rs`).
+  `cursor::at` (`crates/journal/src/cursor.rs`).
 - A `Places` becomes one journal's number only through `Journal::place_in`
   (over `journal::joined`; handlers use `Journal::joins`), never
   `Places::of`, or a journal that had events moved into it is re-read.
@@ -200,7 +214,11 @@ each point and restarted, then compared with a run never stopped.
   mark too, or a follower past it is never told. `/api/events` says
   `behind` with `"all": true` for `Taken`, and the client reads again
   everything that says how; the live table (`/api/live`) reads its view
-  again.
+  again. A `behind` said before anything else the connection hands on is
+  of what came before it began, and says `"at_start": true`; one said as
+  the stream fell behind further on does not. A page whose stream came
+  back after it was lost has read again everything it shows as it came
+  back, and reads nothing again for an `at_start` (card 1140).
 
 ## The runner across journals
 
@@ -236,8 +254,7 @@ each point and restarted, then compared with a run never stopped.
 - A conductor is called once it has taken up what it keeps (`standing`).
   Reaching another conductor goes through a door that waits while it starts
   or was halted (`Engine::of`, `elsewhere`, `elsewhere_run`, `keeper`,
-  `runner::routed`); row-only reads by key (`whose`, `alive_everywhere`)
-  never wait. `Engine::is_there` is awaited and answers from rows for a
+  `runner::routed`); row-only reads by key (`whose`) never wait. `Engine::is_there` is awaited and answers from rows for a
   conductor that is not up.
 - A start never waits on a conductor that starts after it. Conductors start
   in turn, the factory's first; a start's own work is marked
@@ -257,7 +274,7 @@ each point and restarted, then compared with a run never stopped.
   looks after it (`said_before`, `entry_said`). A rule watching a step stores
   its place wherever it emits, with which firing it was
   (`hooks::keep_watched`, never by writing the step's record), so it emits
-  once (`rule_said`; `elsewhere.rs`).
+  once (`rule_said`).
 
 ## What a conductor keeps beside its rows
 
@@ -268,15 +285,13 @@ each point and restarted, then compared with a run never stopped.
   (pinned texts by revision) or the factory's (text taking, profile
   variables, comparisons). The first three live in `self.inner.own`, the
   last in `self.inner.factory`. Tests fail for an unlisted key, a key in the
-  wrong file, or instance data away from its rows (runner suite `beside.rs`,
-  API suite `apart.rs`).
+  wrong file, or instance data away from its rows (API suite `apart.rs`).
 - A public method handed an instance asks its keeper first
   (`Engine::kept_by_another`); one that searches all trees goes over
-  `every()` (`text_at`). Texts are looked up in the own journal, then the
-  factory's (`text_of`). Outside the runner use `Engine::kept_beside` and
+  `every()`. Outside the runner use `Engine::kept_beside` and
   `Engine::own_journals()`.
 - Each conductor tidies its own keys on start; the factory's, starting
-  first, removes only what nothing alive anywhere uses (`alive_everywhere`).
+  first, removes only what nothing alive anywhere uses.
   An earlier version's journal may note that some of its keys are still in
   the factory's (`runs::beside::OWED`); the conductor brings them over once
   (`Engine::bring_over`) before taking anything up. Never tidy over less than
@@ -383,7 +398,15 @@ each point and restarted, then compared with a run never stopped.
   with how a row says whose it is (`runs::moved::tables`,
   `folders::studio_moved::tables`, `agents::moved::tables`) and say what blocks a
   move (`runs::moved::under_way`, `agents::moved::in_hand`; `answered`
-  counts as in hand). Anything new that can be mid-way with no run or turn is
+  counts as in hand). A conductor's own runs count as any run does: as a
+  project's conductor is applied, listens and hears `system.started`, each
+  run of it keeps the project's runs (`runs.keep`, applying `std/runs-kept`,
+  whose first steps run too), and ensures and adopts what it looks after,
+  which is work across journals a move does not cut. A factory stopped just
+  after it started may have one under way, and the move says so; started
+  again and let be a moment, it is at rest. A test that stops a factory to
+  move a project waits for those runs first (`settled` and
+  `conductor_at_rest` in the API suite's `moved.rs`). Anything new that can be mid-way with no run or turn is
   added where blockers are gathered (`looked` in
   `crates/folders/src/moved.rs`).
 - Conductor `kv` keys move in the same writes by their line
@@ -445,6 +468,24 @@ each point and restarted, then compared with a run never stopped.
   copy, and each read is released when its file is done.
 - In a copy, turns in hand are ended, and nothing is in hand in a factory
   started from it.
+- A copy is put away by `journal::copy::seal`: written out once more beside
+  itself without the pages nobody uses (`VACUUM INTO`) and moved into place,
+  one write of the file. Never a `VACUUM` in place: with a copy's rollback
+  journal that wrote the file three times over, and a start from a copy whose
+  project journal had grown to 15 GB of kept runs wrote 40 GB in ten minutes
+  without answering (2026-12-07). On arrival a journal is sealed only where
+  something was taken out of it on the way or it has an unused page
+  (`journal::copy::put_away`); one put away as the snapshot was made is left
+  as it came. What a copy's connection takes out is written over as it goes
+  (`secure_delete`). The API suite's `arriving.rs` holds a start from a copy
+  with a large project journal to writing about what the copy holds
+  (`Arrived::wrote`, what the thread putting it in place wrote, on Linux).
+- While a copy is put in place there is no database to answer from: the
+  node listens first and answers every request at once, 503 with how far it
+  has come (`served::arriving`, `arrival::Plan::how_far`), and a start asked
+  to stop meanwhile (`Config::asked_to_stop`, set by `serve` on a signal)
+  stops between pieces of what it copies; starting from the same copy again
+  finishes it.
 
 ## The database thread
 
@@ -510,6 +551,13 @@ each point and restarted, then compared with a run never stopped.
   itself says nothing; the journal suite uses `Db::open`, and only a waiting
   database counts a commit as on disk (`Db::kept_to_the_disk`). Anything that
   flushes a file itself (repack, moving apart, a copy) always waits.
+- A test's node may make each new database as a copy of one of its kind
+  made by the same steps (`journal::template`, `Db::open_made`,
+  `Config::made`): put into the new file through SQLite's backup before
+  anything opens it. A real daemon never does; its databases, and every
+  database opened with `Db::open` or `Db::open_unwaited`, are made by
+  their steps. A list of steps that reads another list's rows is found
+  by it: such a database is refused as a kind to copy.
 - SQLite is built without memory statistics (`LIBSQLITE3_FLAGS` in
   `.cargo/config.toml`), which are a global lock on every allocation. This
   applies to every cargo build here, packages included; SQLite's memory
@@ -545,7 +593,7 @@ each point and restarted, then compared with a run never stopped.
   instance is not in hand, or a conductor is starting), where comparisons
   count from (`Comparisons::counted_from`, via `api::letgo`), and skips runs
   under way. Tests expecting nothing held back wait for rest
-  (`simulation::rested`); the runner suite's `letgo.rs` covers the moment.
+  (`simulation::rested`).
 - A new runner step/run topic is a line of `TOPICS` if it is bookkeeping,
   and left off if anything reads it after the run. Anything owed events from
   a place `held_back` does not see passes it in like comparisons.

@@ -26,6 +26,11 @@ pub enum Scope {
     Crates(Vec<String>),
 }
 
+/// The gates a nightly release (`cargo xtask check --nightly`) reports without failing on: they keep the code in
+/// shape rather than keep anyone's data or the product sound, and a version is not released until they pass
+/// (decision 0020). Everything else holds a nightly as it holds a version.
+pub const HELD_FOR_VERSION: &[&str] = &["size", "budget"];
+
 pub const ALL: &[Gate] = &[
     Gate {
         name: "brand",
@@ -146,14 +151,15 @@ pub const ALL: &[Gate] = &[
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
-    &["brand", "link", "work", "received"],
+    &["brand", "link", "work", "received", "paged"],
     &["kernel"],
     &["journal", "behaviour"],
-    &["runs", "people", "manual", "windowed"],
+    &["runs", "people", "manual", "windowed", "emojis"],
     &["environments"],
     &["runner", "projects"],
     &["blocks", "talk", "pages", "design"],
     &["workspaces", "search", "typed"],
+    &["stored"],
     &["comparisons", "hosting", "studio"],
     &[
         "acting",
@@ -162,6 +168,7 @@ const LAYERS: &[&[&str]] = &[
         "trash",
         "places",
         "told",
+        "requested",
         "outline",
         "topics",
         "extensions",
@@ -169,6 +176,7 @@ const LAYERS: &[&[&str]] = &[
         "analytics",
         "sources",
     ],
+    &["slotted"],
     &["agents", "behaviours", "ran"],
     &["gateway"],
     &["folders", "precompiled"],
@@ -176,12 +184,15 @@ const LAYERS: &[&[&str]] = &[
     &["shaped"],
     &["resources"],
     &["channelled", "deployed"],
+    &["paging"],
     &["api", "mcp"],
+    &["commanded"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];
 
 const MAX_FILE_LINES: usize = 1_000;
-const MAX_CRATE_LINES: usize = 15_000;
+// 25,000 since 2026-12-10, the owner's word (15,000 before, with `agents` 101 lines under it). A file's is unchanged.
+const MAX_CRATE_LINES: usize = 25_000;
 /// A crate that is let past the ceiling for a while, with how far and why.
 /// One that is here is owed a split, and is taken off this list by it.
 ///

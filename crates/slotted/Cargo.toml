@@ -1,0 +1,30 @@
+[package]
+name = "slotted"
+description = "The agents' slots and turns as plain values and as their rows: what each is, how its row is read, whose it is, what a copy or a move carries of them; offered by agents under the names they always had."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# Its cases are in the agents' suite, which reads it as `agents::…`.
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+brand = { workspace = true }
+extensions = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+link = { workspace = true }
+runner = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+studio = { workspace = true }
+work = { workspace = true }

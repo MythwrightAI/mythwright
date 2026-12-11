@@ -18,10 +18,10 @@
 // kept here by what it is (a message's id), so that a list drawn again (a
 // tab shown again, a page that scrolls itself back to where it was) is as
 // tall as it was where its things were seen, and a place in it by pixels
-// is the same place: only what was never seen stands by a guess. And a
-// list kept at its foot (a channel at its newest message) is put back
-// there whenever what is in sight comes to be laid out at another height
-// than it stood by, which is told by the browser and never looked for.
+// is the same place: only what was never seen stands by a guess. A list
+// kept at its foot (a channel at its newest message) is put back there
+// whenever anything in it is laid out at another height, this among it
+// (`atfoot.ts`).
 
 import { useLayoutEffect } from 'preact/hooks';
 
@@ -48,27 +48,21 @@ function keep(id: string, height: number): void {
 
 /**
  * Keeps the size of each thing of `list` (each by its `data-id`) as it is
- * laid out, and calls `resized` when one in sight is laid out at another
- * height (a list kept at its foot puts itself back there). Only what is in
- * sight is watched: the browser says as each comes to be laid out and
- * stops being so (`contentvisibilityautostatechange`, heard on the list as
- * it goes down to the thing).
+ * laid out. Only what is in sight is watched: the browser says as each
+ * comes to be laid out and stops being so
+ * (`contentvisibilityautostatechange`, heard on the list as it goes down
+ * to the thing).
  */
-export function useKeptSizes(list: { current: HTMLElement | null }, resized?: () => void, again: unknown[] = []): void {
+export function useKeptSizes(list: { current: HTMLElement | null }, again: unknown[] = []): void {
   useLayoutEffect(() => {
     const box = list.current;
     if (!box) return;
     const watched = new ResizeObserver((entries) => {
-      let moved = false;
       for (const entry of entries) {
         const id = (entry.target as HTMLElement).dataset.id;
         const height = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
-        if (id && sizes.get(id) !== height) {
-          keep(id, height);
-          moved = true;
-        }
+        if (id && sizes.get(id) !== height) keep(id, height);
       }
-      if (moved) resized?.();
     });
     const told = (event: Event) => {
       const one = event.target as HTMLElement;

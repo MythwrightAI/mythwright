@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { command, commanding, complete, fixedWords, handleOf, matching, mention, mentionable, namedBy, offeredAt, offeredUnder, saidIn, taggable, taking, topical, typing, under, whoIs } from './mentions.ts';
+import { command, commanding, complete, fixedWords, handleOf, matching, mention, mentionable, namedBy, namedUnasked, offeredAt, offeredUnder, saidIn, taggable, taking, topical, typing, under, whoIs } from './mentions.ts';
 
 const members = [
   { actor: 'user:acc_1', name: 'Ada Lovelace' },
@@ -110,12 +110,16 @@ test('a command chosen is put where what was typed to the bot was, with room aft
   assert.deepEqual(command('@conductor st please', 13, 11, 'status'), { text: '@conductor status please', caret: 18 });
 });
 
-test('what is said under a name is whole and says how an agent stands, what it runs on, and what a bot is', () => {
+test('what is said under a name is whole and says how an agent stands, whether it is away, what it runs on, and what a bot is', () => {
   const [builder, , parrot, ada] = mentionable(members);
   assert.equal(under(builder!, { state: 'working', on: 'a model with a very long name indeed' }), 'working · a model with a very long name indeed');
   assert.equal(under(builder!, { state: 'idle', on: null }), 'idle');
   assert.equal(under(builder!, { state: 'stopped', on: 'slow' }), 'not running · slow');
   assert.equal(under(builder!), 'agent', 'one nothing is known of is still said to be an agent');
+  // An external agent with nothing connected is said to be away, before what it is, whatever else is said of it.
+  assert.equal(under(builder!, { on: 'external · reads what is said for itself', away: true }), 'away · external · reads what is said for itself');
+  assert.equal(under(builder!, { state: 'stopped', away: true }), 'away');
+  assert.equal(under(builder!, { on: 'external · reads what is said for itself', away: false }), 'agent · external · reads what is said for itself');
   assert.equal(under(parrot!, { takes: true }), 'bot · takes commands');
   assert.equal(under(parrot!), 'bot · answers by itself');
   assert.equal(under(ada!), 'Ada Lovelace');
@@ -189,6 +193,15 @@ test('an agent the factory starts and runs is said to answer when named, and nob
   assert.equal(offeredUnder(builder, { state: 'idle', on: 'Echo', answers: true }), 'idle · Echo · answers when named');
   assert.equal(offeredUnder(builder, { state: 'stopped', on: 'Echo', answers: false }), 'not running · Echo');
   assert.equal(offeredUnder({ handle: 'ada', name: 'Ada', kind: 'user' }, { answers: true }), 'Ada');
+});
+
+test('an agent that would not be asked where it is named is said so as it is offered and as it is named', () => {
+  const shedder = { handle: 'shedder', name: 'shedder', kind: 'agent' } as const;
+  const why = 'it may not read this page, which is of a place it does not open';
+  assert.equal(offeredUnder(shedder, { state: 'idle', on: 'Echo', answers: true, unasked: why }), `idle · Echo · not asked here: ${why}`);
+  const unasked = new Map([['shedder', why]]);
+  assert.deepEqual(namedUnasked('@scout and @Shedder, then @shedder again', unasked), [{ name: 'shedder', why }]);
+  assert.deepEqual(namedUnasked('@scout alone', unasked), []);
 });
 
 test('words are split where an @ names somebody, as the daemon reads a name, and an address names nobody', () => {

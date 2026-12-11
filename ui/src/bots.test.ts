@@ -101,3 +101,14 @@ test('the bots are read again as somebody comes into or leaves a channel, or som
   for (const topic of ['channel.joined', 'channel.left', 'instance.started', 'instance.finished']) assert.ok(heardOf(topic), topic);
   assert.ok(!heardOf('channel.message'));
 });
+
+test("a process changed or ended reads the bots again only where it runs one of them, and before any are read", () => {
+  const known = { bots: [{ instance: { id: 'in_bot' } }] } as unknown as Bots;
+  for (const topic of ['instance.updated', 'instance.finished']) {
+    assert.ok(heardOf(topic, 'in_bot', known), `${topic} of a bot's process`);
+    assert.ok(!heardOf(topic, 'in_kept', known), `${topic} of a process that runs no bot (a conductor keeping its runs)`);
+    assert.ok(heardOf(topic, 'in_kept', null), `${topic} with no bots read yet`);
+  }
+  assert.ok(heardOf('instance.started', 'in_new', known), 'a process applied may be a new bot');
+  assert.ok(heardOf('channel.joined', undefined, known));
+});

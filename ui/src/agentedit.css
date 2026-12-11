@@ -19,3 +19,18 @@ fieldset.field-closed { min-width: 0; margin: 0; padding: 0; border: 0; }
   margin: 0 -14px -14px; padding: 12px 14px 14px; background: var(--bg1); border-top: 1px solid var(--line);
 }
 .row-closed { margin: 0; }
+/* What its commands come to on its program and mode, said under the box (card 483); in the colour of what is wrong where saving would be refused. */
+.setup-commands > span { font-size: calc(12.5px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; }
+.setup-commands-bad { color: var(--bad); }
+
+/* What an agent's `activates` means and what runs for it (card 1204): a note under its box, or over its row. */
+.activates-about p,
+.activates-about ul {
+  margin: 0 0 0.35rem;
+}
+.activates-about ul {
+  padding-left: 1.2rem;
+}
+.activates-about code {
+  overflow-wrap: anywhere;
+}

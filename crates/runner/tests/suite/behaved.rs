@@ -172,6 +172,24 @@ fn carried(view: &View) -> Value {
     }
 }
 
+/// Stands, and for each `poke.said` waits at the gate it names (one kept
+/// across a restart), where it names one, then marks what it says.
+fn pokes(view: &View) -> Value {
+    if view.heard.is_null() {
+        return json!({ "end": "done" });
+    }
+    let said = &view.heard["data"];
+    if let Some(gate) = said["gate"].as_str()
+        && gave(view, "held").is_none()
+    {
+        return json!({ "do": [{ "key": "held", "do": "test.durable", "with": { "name": gate } }] });
+    }
+    match gave(view, "mark") {
+        Some(_) => json!({ "end": "done" }),
+        None => json!({ "do": [{ "key": "mark", "do": "test.mark", "with": { "key": said["mark"] } }] }),
+    }
+}
+
 /// Marks, and fails the run where the mark failed; otherwise ends.
 fn tolerates(view: &View) -> Value {
     match view.done("odd") {
@@ -291,6 +309,9 @@ pub fn behaviours() -> Shipped {
     // The same at the version after it, which one at the first is carried over to.
     said(Meta { version: "2".into(), ..carrying }, carried);
     said(meta("test/tolerates", &["test.fails"], &["done"]), tolerates);
+    let mut poked = meta("test/pokes", &["test.durable", "test.mark"], &["done"]);
+    poked.hears = vec![Hears { on: "poke.said".into(), ..Hears::default() }];
+    said(poked, pokes);
     said(meta("test/gated", &["test.gate"], &["done"]), gated);
     said(meta("test/nonsense", &[], &["done"]), nonsense);
     let mut marking = meta("test/marks", &["test.mark"], &["done"]);
@@ -577,4 +598,34 @@ async fn an_update_that_fails_after_one_that_failed_goes_back_to_what_is_running
     let worked = rig.run(&source("test/stands"), json!({ "to": "you" })).await;
     assert_eq!(worked.status, RunStatus::Ok, "{:?}", worked.error);
     assert_eq!(rig.engine.process(&id).await.unwrap().params["to"], "you");
+}
+
+#[tokio::test]
+async fn what_is_said_while_a_handler_takes_up_its_run_after_a_restart_is_waited_for_until_it_has_done_with_it()
+ {
+    let mut rig = Rig::new().await;
+    let pokes = rig.apply(&source("test/pokes"), json!({})).await.instance;
+    rig.event("instance.active", |event| event.source.instance.as_deref() == Some(pokes.as_str())).await;
+    let held = json!({ "gate": "taken-up", "mark": "first" });
+    rig.journal.emit("poke.said", kernel::Source::default(), held).await.unwrap();
+    rig.reached("taken-up").await;
+
+    // Started again with that run in hand: the handler takes it up, and
+    // waits at its gate, before it listens again. The instance is active,
+    // and what is said to it now is its: whoever waits for that to be done
+    // with is not answered while the handler has yet to come to it.
+    rig.restart().await;
+    let poke = json!({ "mark": "second" });
+    let said = rig.journal.emit("poke.said", kernel::Source::default(), poke).await.unwrap();
+    let handled = rig.engine.handled(&rig.journal, &said);
+    tokio::pin!(handled);
+    let answered = tokio::select! {
+        biased;
+        () = &mut handled => true,
+        () = std::future::ready(()) => false,
+    };
+    assert!(!answered, "answered with the handler not yet listening, and the poke not yet heard");
+    rig.open("taken-up");
+    rig.soon("what heard the poke to have done with it", handled).await;
+    assert_eq!((rig.shared.count("first"), rig.shared.count("second")), (1, 1));
 }

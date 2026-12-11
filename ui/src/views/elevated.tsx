@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { spaceAsked } from '../spaced.ts';
 import { asking, elevating, elevation as routes, endedSaid, indicated, lasts, now, provedSaid } from '../elevate.ts';
 import type { KeptElevation } from '../elevate.ts';
 import type { Asked } from '../elevate.ts';
@@ -192,18 +193,20 @@ export function ElevationPanel() {
   const [minutes, setMinutes] = useState<{ minutes: number; fewest: number; most: number } | null>(null);
   const [kept, setKept] = useState<KeptElevation[] | null>(null);
   const [all, setAll] = useState(admin);
+  const space = spaceAsked();
   const read = () => {
     void routes
       .minutes()
       .then(setMinutes)
       .catch(() => {});
+    // What was done of the current workspace's projects and of none (card 1058): the daemon answers those alone.
     void routes
-      .record(all)
+      .record(all, space)
       .then((said) => setKept(said.elevations))
       .catch(() => setKept([]));
   };
-  useEffect(read, [all]);
-  useEvents(['identity.elevation.began', 'identity.elevation.ended', 'identity.elevation.minutes'], read, [all]);
+  useEffect(read, [all, space]);
+  useEvents(['identity.elevation.began', 'identity.elevation.ended', 'identity.elevation.minutes'], read, [all, space]);
   const say = async (asked: number) => {
     if (!minutes || asked === minutes.minutes) return;
     if ((await attempt(() => routes.sayMinutes(asked))) !== undefined) read();

@@ -16,6 +16,7 @@ import { collections, meta, toast } from '../store.ts';
 import type { Taking } from '../editor/codemirror.ts';
 import type { Picturing } from '../write/pictured.ts';
 import { pasted } from './attaching.tsx';
+import { toAttach } from './attachmany.tsx';
 
 /** A file on its way. */
 interface Arriving {
@@ -35,7 +36,8 @@ const MOST_BEFORE = 32 * 1024 * 1024;
 export async function bring(project: string, folder: string, files: File[]): Promise<Brought[]> {
   const put: Brought[] = [];
   const most = meta.value?.most_file_bytes ?? MOST_BEFORE;
-  for (const file of files) {
+  // Any too large named in one line, and many asked about first, as everywhere files are attached (card 1184).
+  for (const file of await toAttach(files, most)) {
     const refused = refusedBefore(file, most);
     if (refused) {
       toast(refused, true);

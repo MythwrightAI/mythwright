@@ -90,7 +90,7 @@ pub(crate) fn read_process(row: &Row<'_>) -> rusqlite::Result<ProcessInfo> {
 }
 
 pub(crate) const RUN_COLUMNS: &str =
-    "id, instance, flow, revision, status, event, outputs, error, started, finished";
+    "id, instance, flow, revision, status, event, outputs, error, started, finished, archived";
 
 pub(crate) fn read_run(row: &Row<'_>) -> rusqlite::Result<RunInfo> {
     Ok(RunInfo {
@@ -105,6 +105,7 @@ pub(crate) fn read_run(row: &Row<'_>) -> rusqlite::Result<RunInfo> {
         started: row.get(8)?,
         finished: row.get(9)?,
         steps: Vec::new(),
+        archived: row.get::<_, Option<String>>(10)?.as_deref().and_then(crate::archive::Archived::at),
     })
 }
 

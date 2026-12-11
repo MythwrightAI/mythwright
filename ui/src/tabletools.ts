@@ -3,7 +3,8 @@
 // A table's page (a board, a library, any other table) has a panel beside
 // it, opened from a button at the end of its head as a document's comments
 // are. It takes room beside the table, so that the table stays in sight
-// and a change is seen as it is made. It is one list, Details, as Notion's
+// and a change is seen as it is made. It is one list, Settings (Details until
+// card 1106, when it was called what the gear's tip says), as Notion's
 // view settings are: how the view is looked at (its name, layout, which
 // properties it shows, its filter, sort, group and chart, a link to it),
 // then the table itself (what declares it, its properties, what acts on it
@@ -36,12 +37,16 @@ export const PARTS: { id: string; name: string }[] = [
   { id: 'edit', name: 'Edit properties' },
   { id: 'automations', name: 'Automations' },
   { id: 'archived', name: 'Archived rows' },
+  // Chat about this… (card 1105): the channels, and one of them shown in the panel at `chat/<channel>`.
+  { id: 'chat', name: 'Chat' },
+  // A project's Telemetry, in the Settings of its Pipelines page (card 1191, `views/telemetry.tsx`).
+  { id: 'telemetry', name: 'Telemetry' },
 ];
 
-/** What the panel's head says where it is: Details at the list, else the part's name. */
+/** What the panel's head says where it is: Settings at the list, as the gear that opens it is called, else the part's name. */
 export function headOf(at: ToolsAt): string {
   const first = at.split('/')[0];
-  return PARTS.find((one) => one.id === first)?.name ?? 'Details';
+  return PARTS.find((one) => one.id === first)?.name ?? 'Settings';
 }
 
 /** Where the way back goes from `at`: one step nearer the list. */
@@ -88,7 +93,7 @@ export function keptOf(saved: string | null | undefined): Record<string, ToolsKe
 }
 
 /**
- * The part a tab kept before the panel was one list was: Layout and Chart are parts, Details is the list, and a Filter
+ * The part a tab kept before the panel was one list was: Layout and Chart are parts, Details (now Settings) is the list, and a Filter
  * or Sort tab from before those dropped down under the view was Layout.
  */
 function tabWas(tab: unknown): unknown {

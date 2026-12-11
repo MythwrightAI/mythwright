@@ -25,7 +25,6 @@ import type { Line } from './inbox.ts';
 import { calledOf, hashed } from './kept.ts';
 import { keysOf, laidOut } from './outline.ts';
 import type { Laid, Outline } from './outline.ts';
-import { shown } from './shortcuts.ts';
 
 /** One thing a panel lists, with what is under it. */
 export interface Item {
@@ -339,7 +338,6 @@ export function channelItems<C extends Listed>(listed: ChannelsListed<C>): Item[
 export const ofTopics = {
   closed: 'topics:closed',
   topic: (id: string) => `topic:${id}`,
-  documents: 'topics:documents',
   project: (id: string) => `topics:project:${id}`,
 };
 
@@ -367,11 +365,10 @@ export interface DocumentsListed {
  * to which it carries its title, so that `deploying rolling` finds *Rolling
  * back* under *Deploying* and holds *Deploying* and its wiki open; the
  * wikis that are closed under a branch of their own, which carries nothing
- * (`closed` would find every one of them anyway). The projects' documents
- * are under Project documents, which is found by nothing of its own: `doc`
- * finds the documents that say it, and not every project's. A project with
- * one library is that library's line, found by the project's name and the
- * library's; one with several carries its name to each.
+ * (`closed` would find every one of them anyway). Each project's
+ * documents are a line of the panel's beside the wikis (card 1167): a
+ * project with one library is that library's line, found by the project's
+ * name and the library's; one with several carries its name to each.
  */
 export function topicItems(listed: { listed: TopicListed[]; closed: TopicListed[]; documents?: DocumentsListed[] }): Item[] {
   const topic = (one: TopicListed): Item => ({
@@ -384,7 +381,7 @@ export function topicItems(listed: { listed: TopicListed[]; closed: TopicListed[
   const documents = listed.documents ?? [];
   return [
     ...listed.listed.map(topic),
-    ...(documents.length > 0 ? [{ id: ofTopics.documents, says: [], under: documents.map(project) }] : []),
+    ...documents.map(project),
     ...(listed.closed.length > 0 ? [{ id: ofTopics.closed, says: ['Closed'], under: listed.closed.map(topic) }] : []),
   ];
 }
@@ -424,13 +421,15 @@ export function nothingFound(typed: string): string {
 
 /**
  * What a panel's box says at its right edge while nothing is typed in it:
- * the keys that search everything, pressed to do so. Nothing under a
- * finger, which holds no keys; nothing once something is typed, which is
- * then offered to be searched for everywhere instead (`everywhere`).
+ * the keys that put the keyboard in it, Search this panel's (`side.seek`,
+ * card 1165), as they are bound now, `keys` said as they are read (`Alt /`).
+ * Nothing under a finger, which holds no keys, nor where the command is bound
+ * to none; nothing once something is typed, which is then offered to be
+ * searched for everywhere instead (`everywhere`), with that search's keys.
  */
-export function seekHint(typed: string, touched: boolean, mac: boolean): string | null {
-  if (touched || typed !== '') return null;
-  return `${shown('Mod', mac)} K`;
+export function seekHint(typed: string, touched: boolean, keys: string | null): string | null {
+  if (touched || typed !== '' || !keys) return null;
+  return keys;
 }
 
 /** How many letters of what is typed the line that searches everything says whole: past that it is cut, and the search is still handed all of it. */

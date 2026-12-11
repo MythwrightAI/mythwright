@@ -1,12 +1,14 @@
-/* A panel attached to the right of the workbench, under its first row of tabs (under the action row of the page beside
-   it, below) and down to its foot, flush with the window's edge: square, with no shadow and one rule at its left, as the Tools panel beside a channel is. The page
+/* A panel attached to the right of the workbench, under its first row of tabs and down to its foot, over the top row of
+   the page beside it on its side (card 1218, below), flush with the window's edge: square, with no shadow and one rule at its left, as the Tools panel beside a channel is. The page
    beside it is narrower by as much (`--drawer-room`, which the workbench takes off whatever reaches its right edge),
    and is never under it while the workbench is wide enough for both (800 px, the drawer's usual 400 and as much
    again); narrower, as a tablet's beside the side panel, it lies over the page as it always did. Its width is as it
    always was, never wider than the workbench less 20 px. */
 .drawer, .drawer-leaving {
   position: absolute; top: 37px; right: 0; bottom: 0; width: var(--drawer-room);
-  background: var(--bg1); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  background: var(--ground); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  /* What is held at the top of a page in it (its path, the tools while it is written) is drawn on this ground too. */
+  --ground: var(--bg1);
   display: flex; flex-direction: column; overflow: hidden; z-index: 5;
 }
 .main { container: main / inline-size; --drawer-room: min(var(--drawer-width, 400px), calc(100% - 20px)); }
@@ -31,14 +33,16 @@
 .panel-top-title { flex: 1; min-width: 0; margin: 0; font-size: calc(15px * var(--size)); font-weight: 650; line-height: calc(29px * var(--size)); }
 /* A page shown in place, with no row of tabs (`barless`), has the drawer from its top. */
 .main:has(.panes.barless) > :is(.drawer, .drawer-leaving) { top: 0; }
-/* Beside the page, its top is just under the page's action row (card 995; the owner, 2026-12-05: "make the drawer's top
-   to be aligned below where the right hand action bars are located, then those actions are also in view"), which
-   stays in sight and is pressed where it is: when it was edited, Follow, its link, its pin, its gear. Where the page
-   has none, at the page's top. `--drawer-top` is measured on the main area (`drawertop.ts`); the row of tabs runs
-   across the whole top over both, the window's buttons at its end, as before card 971. Where the workbench has no room
-   for both, it lies over the page under the row as it always did. */
+/* Beside a page it rises to the workbench's top, over that page's top row on its side, on a ground of its own a step
+   lighter than the page's (card 1218; the owner, 2026-12-09: "I want the drawer to still pop out and cover that top line
+   but make the page a different background colour (maybe a lighter grey from the main page's black)"), so that the two
+   read as two pages side by side, as a side peek does. Its head is its first row: the » and Open in new tab at its left,
+   and at its right what it offers, with the action row of a document it shows (`drawerband.ts`). The page beside it
+   keeps its own row at its own right edge, never carried here (card 1241). Card 995 had its top under the page's action
+   row, which stayed in sight over it, and card 1013 that row in a band over it: this replaced both. On a phone it has
+   the screen, as before. */
 @container main (min-width: 800px) {
-  .main:has(> .panes:not([data-cramped])) > :is(.drawer, .drawer-leaving) { top: var(--drawer-top, 37px); }
+  .drawer, .drawer-leaving { --ground: var(--beside); }
 }
 /* The drawer comes in lightly (card 874; the owner, 2026-12-03: "i just want the transition to feel light and flowery"):
    a short way from the right, eased softly into its place, and faded in as it comes. It is moved by `transform` and
@@ -169,18 +173,48 @@
 .doc-peek > .topic-page { min-width: 0; }
 .doc-peek-props { padding: 0 calc(var(--page-pad, 20px)) calc(10px * var(--density)); }
 
-/* The band over a drawer beside the page (`drawerband.ts`, card 1013): the page's action row, carried out of the page,
-   at the window's right end over the drawer, on the line it stood on; the drawer begins under it (`--drawer-top`). It
-   takes no room and is pressed through where it holds nothing. */
-.drawer-band {
-  position: absolute; top: var(--band-top, 37px); right: 0; z-index: 5; min-width: var(--drawer-room); max-width: 100%;
-  display: flex; align-items: center; justify-content: flex-end; padding: 0 20px 0 14px; pointer-events: none;
+/* The place in the drawer's head for the action row of a document peeked at in it (`drawerband.ts`, card 1218): at its
+   right, before what the drawer says of itself, the row on one line as it was in its page. The page beside the drawer
+   keeps its own row, which is never drawn here (card 1241). */
+.drawer-head .drawer-band { display: flex; flex: none; align-items: center; min-width: 0; }
+.drawer-head .drawer-band:empty { display: none; }
+.drawer-head .drawer-band > .topic-head-acts { flex-wrap: nowrap; margin-left: 0; }
+/* Beside a page the » and Open in new tab stand first, at its left, the rest after them. */
+.drawer-head-beside { gap: 2px; }
+/* Beside a page read in place, whose top row is a page's (`.page-top`, 8 px over a line of buttons, where a table's head
+   is 14 px over its title's line), the drawer's head is on that row's line: its », its title and its buttons centred
+   where the page's gear is, the head as tall as before (card 1257; the owner, 2026-12-09: "the article title on the right
+   with the collapse button should be up just a bit", the page's buttons left where they are). */
+.main:has(> .panes > .view:not([data-away]) .page-top) > .drawer > .drawer-head-beside {
+  padding-top: calc(8px * var(--density)); padding-bottom: calc(14px * var(--density));
 }
-.drawer-band:empty { display: none; }
-.drawer-band > * { pointer-events: auto; margin-left: 0; }
-/* The row on one line, as it was in its page: one wider than the drawer reaches left over the page, which keeps that much
-   of its head free (its mark is made as wide, `drawertop.ts`). */
-.drawer-band > .topic-head-acts { flex-wrap: nowrap; }
-/* The mark a row leaves where it stands in its page: no room, on the row's middle. */
-.acts-mark { flex: none; align-self: center; width: 0; height: 0; }
+.drawer-head-beside > .drawer-out { margin-right: 4px; }
+/* Where the drawer lies over the page at the workbench's right edge (a workbench narrower than 800 px, a split's narrow
+   right group), that page's top row keeps as much free at its right (`--over`, from `--drawer-over`, `cramped.ts`), so
+   that its buttons end where the drawer begins and stay in sight, as they end at the page's edge where the page
+   narrows beside it (card 1241). Nothing where it lies beside the page, or on a phone, where it has the screen. */
+.panes[data-over] > .view :is(.page-top, .view-head) { margin-right: var(--over, 0px); }
+/* In what is left, a head's buttons wrap onto a line under where they would not fit, ending at the right, as a page's top
+   row's do, rather than run on under the drawer. */
+.panes[data-over] > .view .view-head .head-acts { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+/* And a page's top row goes onto lines as it does on a phone (topicpage.css): where it is is a box of its own size
+   (`container`, pagewhere.css), as wide as nothing until it is given room, so with the buttons wider than what is left it
+   was given none and its title lay under Source (card 1263). It keeps a few words' room, a line of its own where the
+   buttons leave it less, and they go under it, ending at the right. */
+.panes[data-over] > .view .topic-top { flex-wrap: wrap; }
+.panes[data-over] > .view .topic-top > .topic-path { flex: 1 1 0; min-width: min(100%, 10em); }
+/* Its line as tall as the buttons' it came off, so the title keeps the row's middle and the drawer's head, on that line
+   (card 1257), lines up with it: alone it was 3 px higher. */
+.panes[data-over] > .view .topic-top > .topic-path { min-height: calc(28px * var(--tall)); align-items: center; }
 
+/* A document peeked at says where it is in the drawer's head, across from its buttons (`whereSlot`, `drawerband.ts`). */
+.drawer-head .drawer-where { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }
+.drawer-head .drawer-where + .grow { display: none; }
+.drawer-head .drawer-where > .topic-path { flex: 1 1 auto; min-width: 0; padding: 0; flex-wrap: nowrap; }
+
+/* Neither the page's scrollbar nor the drawer's stands as a bar in the seam between them (card 1215: "the scrollbar
+   looks awkward the way it pops up in the middle between the side view and the main view"): at rest each is the ground
+   it is drawn on, and its thumb is shown, thin as everywhere, while the pointer is over what it scrolls, as it is while
+   that is scrolled by the wheel. It still takes the room it took, so nothing moves as it shows. */
+.view, .drawer-body { scrollbar-color: transparent transparent; }
+.view:hover, .drawer-body:hover { scrollbar-color: var(--line-strong) transparent; }

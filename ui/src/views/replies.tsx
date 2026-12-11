@@ -9,17 +9,24 @@
 // written in (`picturein.tsx`), and drawn in the reply (`pictured.tsx`).
 // A chain begun on a few words of an article (`topicwords.tsx`) quotes
 // them, pressed to be brought to them, or says they are no longer there;
-// whoever may reply resolves it, or opens it again.
+// whoever may reply resolves it, or opens it again. A reply posted is
+// drawn faint where it will land at once, saying Sending… in place of its
+// time, until the topic read again holds it (`onway.ts`); one the
+// daemon refuses is taken back out, its words back in the box.
 
 import type { Ref } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { chainOf, counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
 import type { Node, Reply } from '../replies.ts';
 import { api } from '../api.ts';
 import type { Anchor } from '../anchors.ts';
 import { attempt } from '../store.ts';
+import { sendingUnder, wordsBack } from '../sending.ts';
+import type { Read, Sending } from '../sending.ts';
+import { repliesOnWay } from '../onway.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 import { topicsApi } from '../topicsread.ts';
 import { Prose } from '../ui.tsx';
 import { classes, when } from '../util.ts';
@@ -31,6 +38,10 @@ import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '.
 import { isFolded, sawOpen, turnFold } from '../threadfoldkept.ts';
 import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+import { CommentReactions } from './reactions.tsx';
+
+/** As much of a reply read as tells whether it is one on its way. */
+const readOf = (replies: readonly Reply[]): Read[] => replies.map((reply) => ({ id: reply.seq, parent: reply.parent, by: reply.by, body: reply.body }));
 
 /** A box a reply is written in, under what it answers (`parent`), or for a new chain of the topic's own. */
 /** `asked` counts the times it was asked for by name (Comment on the page's tools): each time, it takes the keyboard. */
@@ -40,7 +51,8 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
     if (props.asked) box.current?.focus();
   }, [props.asked]);
   const [draft, setDraft] = useKept<string>(`reply:${props.parent ?? 'topic'}`, '');
-  const [busy, setBusy] = useState(false);
+  // Busy while it is on its way; what the daemon said where it refused the last one, under the box, its words back in it.
+  const { busy, failed, send: sendIt } = useSender(repliesOnWay);
   // A reply to the page as a whole begun elsewhere (a block's Comment): taken up here, after what was being written.
   const begun = props.parent === null ? replyBegun.value : null;
   useEffect(() => {
@@ -58,15 +70,21 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
   const send = async (event: Event) => {
     event.preventDefault();
     if (draft.trim() === '' || busy || pictures.arriving) return;
-    setBusy(true);
-    const sent = await attempt(() => topicsApi.reply(props.topic, draft, props.parent));
-    setBusy(false);
-    if (sent === undefined) return;
+    const body = draft;
+    // Drawn where it will land and the box emptied at once: what was written never leaves the page while it is sent.
     setDraft('');
-    props.onDone();
+    const kept = await sendIt(
+      { place: props.topic, parent: props.parent, body },
+      async () => (await topicsApi.reply(props.topic, body, props.parent)).seq,
+      // Its words back in the box, before anything written there since.
+      (words) => setDraft((now) => wordsBack(words, now)),
+    );
+    if (kept) props.onDone();
   };
   return (
-    <form class="topic-reply-box" ref={pictures.held as Ref<HTMLFormElement>} onSubmit={send} onPaste={pictures.onPaste} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
+    // A reply under another is drawn where it lands, which is where its box was: the box is away while it is sent, and back
+    // with its words should it be refused.
+    <form class={classes('topic-reply-box', busy && props.parent !== null && 'sent-away')} ref={pictures.held as Ref<HTMLFormElement>} onSubmit={send} onPaste={pictures.onPaste} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
       {/* Who may be named is offered as an `@` is typed, as on a card's comments; an agent named there answers under it. */}
       <TagBox
         boxRef={box}
@@ -94,10 +112,11 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
             Cancel
           </button>
         )}
-        <button class="primary" type="submit" disabled={draft.trim() === '' || busy || pictures.arriving}>
-          {busy ? 'Sending…' : props.parent === null ? 'Post' : 'Reply'}
+        <button class="primary" type="submit" disabled={draft.trim() === '' || busy || pictures.arriving} aria-busy={busy || undefined}>
+          {busy ? (props.parent === null ? 'Posting…' : 'Replying…') : props.parent === null ? 'Post' : 'Reply'}
         </button>
       </div>
+      <Refused failed={failed} class="topic-reply-failed" />
     </form>
   );
 }
@@ -130,11 +149,29 @@ export interface OnWordsSaid {
   about(anchor: Anchor): string;
 }
 
+/** A reply on its way: who says it, Sending… where its time will be, and its words, faint, with nothing to press. */
+function SendingOne({ one }: { one: Sending }) {
+  return (
+    <li class="topic-reply sending" data-sending={one.key} aria-busy="true">
+      <article class="topic-reply-body">
+        <header class="topic-reply-head">
+          <strong class="topic-reply-who">{one.who}</strong>
+          <span class="faint topic-reply-sending">Sending…</span>
+        </header>
+        <div class="topic-reply-words">
+          <Prose text={one.body} attached={one.place} />
+        </div>
+      </article>
+    </li>
+  );
+}
+
 /** One reply, what it answers being drawn around it, and what answers it under it. */
-function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: number) => void; open: number | null; setOpen: (seq: number | null) => void }) {
+function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: number) => void; open: number | null; setOpen: (seq: number | null) => void; coming: Sending[]; listed: Set<number> }) {
   const { node } = props;
   const reply = node.reply;
   const isAnswer = props.answer === reply.seq;
+  const answering = sendingUnder(props.coming, reply.seq, props.listed);
   const folded = props.folded.has(reply.seq);
   const asked = props.asked === reply.seq;
   const of = { seq: reply.seq, actor: reply.by, words: reply.body, through: false, changes: reply.changes ?? [], deleted: reply.deleted === true };
@@ -225,6 +262,7 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
           </Clamped>
         </ChangedWords>
         <footer class="topic-reply-acts">
+          <CommentReactions record={props.topic} seq={reply.seq} reactions={reply.reactions} adds={!of.deleted} then={props.onChanged} />
           {props.mayReply && (
             <button type="button" class="ghost" aria-expanded={props.open === reply.seq} onClick={() => props.setOpen(props.open === reply.seq ? null : reply.seq)}>
               Reply
@@ -276,8 +314,18 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
             {node.under.map((under) => (
               <One key={under.reply.seq} {...props} node={under} />
             ))}
+            {answering.map((one) => (
+              <SendingOne key={`sending:${one.key}`} one={one} />
+            ))}
           </ul>
         ))}
+      {node.under.length === 0 && answering.length > 0 && (
+        <ul class="topic-replies-under">
+          {answering.map((one) => (
+            <SendingOne key={`sending:${one.key}`} one={one} />
+          ))}
+        </ul>
+      )}
       {chainFolds && !chainFolded && (
         <button type="button" class="ghost thread-fold" aria-expanded="true" onClick={() => turnFold(chainKey, chainUsual)}>
           Fold
@@ -312,11 +360,19 @@ export function Replies(props: Props) {
   );
   const folded = new Set([...first].filter((seq) => !turned.includes(seq)));
   const turn = (seq: number) => setTurned((was) => (was.includes(seq) ? was.filter((one) => one !== seq) : [...was, seq]));
-  if (top.length === 0) return <p class="faint topic-replies-none">Nobody has replied yet.</p>;
+  // Those on their way, until the replies as read hold them; those they now hold are done with.
+  const onWay = repliesOnWay.still(props.topic, readOf(props.replies));
+  const listed = new Set(props.replies.map((reply) => reply.seq));
+  useEffect(() => repliesOnWay.seen(props.topic, readOf(props.replies)), [props.replies]);
+  const atTop = sendingUnder(onWay, null, listed);
+  if (top.length === 0 && atTop.length === 0) return <p class="faint topic-replies-none">Nobody has replied yet.</p>;
   return (
     <ul class="topic-replies">
       {top.map((node) => (
-        <One key={node.reply.seq} {...props} node={node} folded={folded} turn={turn} open={open} setOpen={setOpen} />
+        <One key={node.reply.seq} {...props} node={node} folded={folded} turn={turn} open={open} setOpen={setOpen} coming={onWay} listed={listed} />
+      ))}
+      {atTop.map((one) => (
+        <SendingOne key={`sending:${one.key}`} one={one} />
       ))}
     </ul>
   );

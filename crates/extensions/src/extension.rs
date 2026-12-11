@@ -57,6 +57,8 @@ pub struct Model {
 /// Arguments that are passed when their condition holds, or always.
 pub struct Args {
     pub when: Option<Cond>,
+    /// A list the arguments are passed once for each element of, as `item`.
+    pub each: Option<Template>,
     pub args: Vec<Value>,
 }
 
@@ -136,6 +138,9 @@ pub struct Extension {
     /// What the package has to say to someone who does not have the
     /// program: how it is got and made ready.
     pub install: String,
+    /// What its program may take of the environment of whoever runs the
+    /// daemon, run for its actions, beside what any is handed ([`crate::variables`]).
+    pub variables: Vec<String>,
     /// The manifest as written.
     pub source: String,
     /// Whether it brings an agent. One that does not brings actions,
@@ -163,11 +168,13 @@ pub struct Extension {
     /// How it runs a page's blocks of code, language by language
     /// ([`crate::runners`]): nothing where it runs none.
     pub runs: Option<crate::runners::Runners>,
-    args: Vec<Args>,
-    env: Vec<Env>,
+    pub(crate) args: Vec<Args>,
+    pub(crate) env: Vec<Env>,
     input: Option<Template>,
     output: Vec<Rule>,
     models: Models,
+    /// What its program makes of a slot's list of commands ([`crate::commands`]); `None` for a package of no agent.
+    pub(crate) commands: Option<crate::commands::Held>,
     /// The permission modes its program can be held to; `None` is all of them.
     pub(crate) permissions: Option<Vec<String>>,
     /// Its program's own approval modes, where its package says them ([`crate::modes`]).
@@ -212,6 +219,7 @@ struct Agent {
     models: Models,
     permissions: Option<Vec<String>>,
     modes: Option<Vec<crate::modes::Mode>>,
+    commands: Option<crate::commands::Held>,
     signin: Option<Handing>,
     wall: crate::walled::Needs,
     retry: Option<crate::retried::Retry>,
@@ -238,6 +246,7 @@ impl Extension {
             "description",
             "program",
             "install",
+            "variables",
             "agent",
             "actions",
             "blueprints",
@@ -269,7 +278,7 @@ impl Extension {
 
         let agent = match top.get("agent") {
             None | Some(Value::Null) => None,
-            Some(agent) => Self::agent(&mut check, agent),
+            Some(agent) => Self::agent(&mut check, agent, if title.is_empty() { &name } else { &title }),
         };
         let brings_agent = top.get("agent").is_some_and(|agent| !agent.is_null());
         let actions = crate::declared::read(&mut check, &name, top.get("actions"));
@@ -307,6 +316,7 @@ impl Extension {
             check.problem("program", "is needed: it is what the package's actions run");
         }
         let install = check.text("install", top.get("install"), false);
+        let variables = crate::variables::read(&mut check, top.get("variables"));
 
         if !check.problems.is_empty() {
             return Err(check.problems);
@@ -320,6 +330,7 @@ impl Extension {
             models: Models::Unknown,
             permissions: None,
             modes: None,
+            commands: None,
             signin: None,
             wall: Default::default(),
             retry: None,
@@ -330,6 +341,7 @@ impl Extension {
             description,
             program: agent.program,
             install,
+            variables,
             source: source.to_string(),
             agent: brings_agent,
             actions,
@@ -345,6 +357,7 @@ impl Extension {
             models: agent.models,
             permissions: agent.permissions,
             modes: agent.modes,
+            commands: agent.commands,
             signin: agent.signin,
             wall: agent.wall,
             retry: agent.retry,
@@ -352,8 +365,9 @@ impl Extension {
     }
 
     /// Reads what a manifest says under `agent`.
-    fn agent(check: &mut Check, agent: &Value) -> Option<Agent> {
+    fn agent(check: &mut Check, agent: &Value, title: &str) -> Option<Agent> {
         let known = [
+            "commands",
             "program",
             "args",
             "env",
@@ -465,7 +479,21 @@ impl Extension {
                 "is said by `agent.modes` where those are said: say the modes alone",
             );
         }
-        Some(Agent { program, args, env, input, output, models, permissions, modes, signin, wall, retry })
+        let commands = Some(crate::commands::read(check, title, agent));
+        Some(Agent {
+            program,
+            args,
+            env,
+            input,
+            output,
+            models,
+            permissions,
+            modes,
+            commands,
+            signin,
+            wall,
+            retry,
+        })
     }
 
     /// Reads what a manifest says under `agent.env`: a list, each entry
@@ -720,66 +748,6 @@ impl<'a> Reading<'a> {
 }
 
 impl Extension {
-    /// The arguments for one turn.
-    fn turn_args(&self, turn: &Value) -> Vec<String> {
-        let at = scope("turn", turn.clone());
-        let mut out = Vec::new();
-        for entry in self.args.iter().filter(|entry| holds(&entry.when, &at)) {
-            for arg in &entry.args {
-                out.push(template::render(arg, &at).map(|value| expr::display(&value)).unwrap_or_default());
-            }
-        }
-        out
-    }
-
-    /// What its program is started with for `turn`, as the package says:
-    /// its arguments, in order. A package's examples hold it to them.
-    pub fn started_with(&self, turn: &Turn) -> Vec<String> {
-        self.turn_args(&Self::turn_value(turn))
-    }
-
-    /// What a turn looks like to a manifest's expressions.
-    fn turn_value(turn: &Turn) -> Value {
-        json!({
-            "slot": turn.slot,
-            "system": turn.system,
-            "prompt": turn.prompt,
-            "session": turn.session,
-            "model": turn.model,
-            "permission": turn.permission_mode,
-            "workdir": turn.workdir.to_string_lossy(),
-            // The factory's own command: what it is called, and where it is
-            // for this program.
-            "cli": brand::CLI,
-            "cli_path": turn.cli.as_ref().map(|at| at.to_string_lossy()),
-            "web": turn.web,
-            // Whether its agent is asked to list its steps before it
-            // starts: where its program keeps such a list only when told
-            // to, its package says how it is told.
-            "steps": turn.steps,
-        })
-    }
-
-    /// The variables its program is started with for `turn` beside what
-    /// any is, as the package says.
-    fn turn_env(&self, turn: &Value) -> Vec<(String, String)> {
-        let at = scope("turn", turn.clone());
-        let mut out = Vec::new();
-        for entry in self.env.iter().filter(|entry| holds(&entry.when, &at)) {
-            for (name, holds) in &entry.set {
-                let said = holds.render(&at).map(|value| expr::display(&value)).unwrap_or_default();
-                out.push((name.clone(), said));
-            }
-        }
-        out
-    }
-
-    /// The variables its program is started with for `turn` beside what
-    /// any is, as the package says: its examples hold it to them.
-    pub fn started_with_env(&self, turn: &Turn) -> Vec<(String, String)> {
-        self.turn_env(&Self::turn_value(turn))
-    }
-
     /// Asks the program which models it offers, if the package says how.
     /// It is started as everything the daemon starts is (`hosting`), and
     /// signed in as whoever runs the daemon: no slot is asking.

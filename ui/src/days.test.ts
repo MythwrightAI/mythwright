@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayRead, daysAfter, dayWritten, isDay, monthGrid, monthsAfter, monthWritten, todayAt, weekOf } from './days.ts';
+import { dayRead, daysAfter, dayWritten, isDay, isMoment, monthGrid, monthsAfter, monthWritten, todayAt, weekOf } from './days.ts';
 
 test('a day is one the calendar has, as a date field keeps it', () => {
   assert.equal(isDay('2026-12-03'), true);
@@ -66,6 +66,16 @@ test('a day and a month are written as the reader reads them', () => {
   assert.equal(dayWritten('2026-12-03', 'en-US'), 'Dec 3, 2026');
   assert.equal(dayWritten('2026-12-03', 'en-GB'), '3 Dec 2026');
   assert.equal(dayWritten('soon', 'en-US'), 'soon', 'what is no day is said as it is');
+  // A day with its time is said with its time, in the reader's zone (card 1093).
+  const at = new Date(Date.parse('2026-12-07T18:17:00+01:00'));
+  const there = at.toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  assert.equal(dayWritten('2026-12-07T18:17:00+01:00', 'en-US'), there);
+  assert.match(there, /^Dec [67], 2026, \d{1,2}:\d{2}\s[AP]M$/);
   assert.equal(monthWritten(2026, 11, 'en-US'), 'December 2026');
   assert.equal(todayAt(new Date(2026, 11, 3, 23, 59)), '2026-12-03', "the reader's own day, not the zone's of the system");
+});
+
+test('a date with its time is a day, a T, the time and the zone where said', () => {
+  for (const kept of ['2026-12-07T18:17', '2026-12-07T18:17:05', '2026-12-07T18:17:05.250Z', '2026-12-07T18:17:00+01:00']) assert.equal(isMoment(kept), true, kept);
+  for (const refused of ['2026-12-07', 'Dec 7, 6:17 PM CET', '2026-12-07 18:17', '2026-02-30T10:00', '2026-12-07T25:00', null]) assert.equal(isMoment(refused), false, String(refused));
 });

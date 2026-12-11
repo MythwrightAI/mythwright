@@ -26,6 +26,7 @@ comparisons = { workspace = true }
 settings = { workspace = true }
 kernel = { workspace = true }
 api = { workspace = true }
+commanded = { workspace = true }
 hosting = { workspace = true }
 agents = { workspace = true }
 manual = { workspace = true }
@@ -33,6 +34,7 @@ mcp = { workspace = true }
 people = { workspace = true }
 resources = { workspace = true }
 search = { workspace = true }
+served = { workspace = true }
 told = { workspace = true }
 typed = { workspace = true }
 topics = { workspace = true }

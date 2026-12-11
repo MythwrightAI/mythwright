@@ -181,12 +181,13 @@ try {
   await laid(page, 'as it opens', 'Channels');
   await page.screenshot({ path: `${out}/topics-01-channels.png` });
 
+  // The mark over the places opens About and is no place of its own (card 1255), so it is left out of their order.
   // ── The rail: Topics just after Channels, as big as the rest; Alt and 2, and pressed again put away ──
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
-    return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
+    return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button:not(.rail-about)')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
   });
-  const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Packages'];
+  const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Extensions'];
   expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 6).map((one) => one.name).join() === order.join());
   rail.places.slice(1, 6).forEach((one, nth) => {
     const up = rail.places[nth].box;

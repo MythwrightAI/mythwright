@@ -23,13 +23,24 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // How long a grant lasts and how many uses it holds (`grant give`), and the grant a post is made under (`post --grant`).
+    "days",
+    "uses",
+    "ends-when",
+    "grant",
     // The template an agent is made from, and what one saved is offered as (`agent add --template`, `agent template save --title`).
     "template",
     "title",
     // What `table column` asks of a column: whether a relation shows on what it names, a dependency's start, a button's press.
     "show-on",
+    // Why a card moved to its board's last column was closed, and the card it duplicates (`board move --closed-as`).
+    "closed-as",
+    // A line in the syntax of issue trackers' search a board's cards are held to (`board <project> --query`).
+    "query",
+    "duplicate-of",
     "show-chart",
     "blocked-start",
+    "freed",
     "button",
     // What an option of a choice means and its longer name (`table column --describe c=... --option-label c=...`).
     "describe",
@@ -68,6 +79,8 @@ const TAKES_VALUE: &[&str] = &[
     "db",
     "listen",
     "note",
+    // What is said with an answer to a page's question (`page decide --comment`).
+    "comment",
     "attach",
     "out",
     "ui",
@@ -83,6 +96,8 @@ const TAKES_VALUE: &[&str] = &[
     "environment",
     "workspace",
     "reach",
+    // A group a new agent or an invited person is put in (`agent add --group`, `invite --group`).
+    "group",
     // Where keys are bound (`keymap set`).
     "context",
     "param",
@@ -159,6 +174,10 @@ const TAKES_VALUE: &[&str] = &[
     "received-kept",
     // How many times its usual time a step may take before it is said to be stuck (`logs --stuck-after`).
     "stuck-after",
+    // For how many days a run stays whole before its steps are packed into its project's archive (`logs --runs-whole`).
+    "runs-whole",
+    // After how many days a packed run is deleted, through the Trash (`logs --runs-deleted`).
+    "runs-deleted",
     "count",
     "prompt",
     "to",
@@ -196,6 +215,8 @@ const TAKES_VALUE: &[&str] = &[
     "queue",
     // Where an agent of no project works (`agent add --works own|asked`).
     "works",
+    // The blueprints an agent's slot activates (`agent add|set --activates`, card 1204).
+    "activates",
     // Who reads the files of a folder of this machine (`folders add --reader`).
     "reader",
     // When a file kept in sync is read again by itself (`connect --when every 1h`).

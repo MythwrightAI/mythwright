@@ -58,6 +58,37 @@ pub fn kept_nothing(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Str
     differs(usual, &came, again)
 }
 
+/// What stops itself in a step of its own cannot wait for that stop, which
+/// cuts the run the step is in: whether that run ended before the stop
+/// came to it is the machine's to say (`runner::meets::Ahead`). The stop is
+/// owed from the moment the step asks, and a conductor stopped while the
+/// step was under way finishes it as it starts, before it takes the run up:
+/// that run, and the step, are then cut, as cancelled, and nothing else
+/// differs. Held of the run of `test/quits` that hears it is told to quit.
+pub fn stopped_itself(
+    _: &Place,
+    usual: &Value,
+    came: &Value,
+    again: &BTreeMap<String, usize>,
+) -> Vec<String> {
+    let (of, flow) = ("test/quits@1[test/quits]", "on.told");
+    let mut came = came.clone();
+    let mut found = Vec::new();
+    let run = came["runs"][of][flow][0].clone();
+    if run["status"] == "cancelled" && usual["runs"][of][flow][0]["status"] == "ok" {
+        let step = &run["steps"]["quit"];
+        if !(step.is_null()
+            || step["status"] == "cancelled"
+            || *step == usual["runs"][of][flow][0]["steps"]["quit"])
+        {
+            found.push(format!("the step that stopped it came to {step}"));
+        }
+        came["runs"][of][flow][0] = usual["runs"][of][flow][0].clone();
+    }
+    found.extend(differs(usual, &came, again));
+    found
+}
+
 /// A run of a handler that the text its instance now runs no longer has
 /// cannot be carried on by a conductor that starts: nothing has its
 /// steps. It is ended as a run that was cancelled, saying why, and what

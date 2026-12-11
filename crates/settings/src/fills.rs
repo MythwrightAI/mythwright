@@ -22,6 +22,11 @@ use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 
+mod rounds;
+mod shown;
+pub mod telemetried;
+pub use rounds::WINDOW;
+
 /// The project's keeper of its pipelines that fill, and what runs each.
 pub const KEEPER: &str = "std/fills";
 pub const ENGINE: &str = "std/fill";
@@ -47,11 +52,18 @@ fn text(args: &Fields, key: &str) -> String {
 }
 
 /// What a contract's table is declared as where the project has none:
-/// its fields as the contract says them, kept by the pipeline alone.
+/// its fields as the contract says them, kept by the pipeline alone. A
+/// row is called by the contract's first field where that is text, as a
+/// file's table is (`sources::actions::declared`), so that the table's
+/// first column is what the contract puts first and not whichever words
+/// come first by their letters (card 1183: Spans opened at its Error).
 pub fn declared(contract: &Contract) -> Value {
     let mut fields = Map::new();
-    for field in &contract.fields {
+    for (at, field) in contract.fields.iter().enumerate() {
         let mut about = json!({ "type": field.kind });
+        if at == 0 && field.kind == "text" {
+            about["calls"] = json!(1);
+        }
         match field.kind.as_str() {
             "choice" => (about["of"], about["colours"]) = (json!(field.of), json!(field.colours)),
             "record" | "records" => about["of"] = json!(field.of.first()),
@@ -68,13 +80,13 @@ pub fn declared(contract: &Contract) -> Value {
         "description": format!("Filled by the pipeline {} from {}.", contract.name, contract.source.topic),
         "fields": fields,
         "by_hand": false,
-        "views": { "all": { "kind": "table" } },
+        "views": contract::looked::declared(contract),
         "history": typed::through::history(),
     })
 }
 
 /// The rows of a project's `fills`, read as `by`; none where it has no such table.
-async fn rows(studio: &Studio, project: &str, by: &Principal) -> Result<Vec<Record>> {
+pub(crate) async fn rows(studio: &Studio, project: &str, by: &Principal) -> Result<Vec<Record>> {
     match studio.collections.find(project, TABLE).await? {
         Some(table) if table.model.as_deref() == Some(contract::MODEL) => {
             studio.records.list(project, TABLE, by).await
@@ -128,7 +140,7 @@ async fn reads_table(studio: &Studio, project: &str, contract: &Contract, who: &
     }
 }
 
-fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
+pub(crate) fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
     let text = row.data.get(CONTRACT).and_then(Value::as_str).unwrap_or_default();
     contract::read(text).map_err(|wrong| wrong.join("; "))
 }
@@ -146,6 +158,30 @@ async fn unfit(studio: &Studio, project: &str, contract: &Contract, set: bool) -
         wrong.extend(contract::unwritten(contract, &table.fields));
     }
     Ok((!wrong.is_empty()).then(|| wrong.join("; ")))
+}
+
+/// A table kept by its pipelines alone (`by_hand: false`) given, as a
+/// contract that fills it is set, each column the contract writes and it
+/// lacks, and each column of words the contract now says is a date made one
+/// where every row's words are a date (card 1093): a sentence for each, and
+/// for each that stays words. One people write is left as it is, and the
+/// contract is held to it as before; so is any table where `by` may not
+/// change its columns.
+async fn grown(studio: &Studio, project: &str, contract: &Contract, by: &Principal) -> Result<Vec<String>> {
+    let name = kernel::text::slug(&contract.fills);
+    let Some(table) = studio.collections.find(project, &name).await? else { return Ok(Vec::new()) };
+    if table.shown.written_by_hand() || !by.can(kernel::added::SCOPE) {
+        return Ok(Vec::new());
+    }
+    let grown =
+        studio.collections.grow_told(project, &name, &declared(contract)["fields"], &by.actor()).await?;
+    let mut told: Vec<String> =
+        grown.given.iter().map(|field| format!("`{name}` was given `{field}`.")).collect();
+    told.extend(
+        grown.retyped.iter().map(|field| format!("`{field}` of `{name}`, once words, is now a date.")),
+    );
+    told.extend(grown.kept.iter().map(|(field, why)| format!("`{field}` of `{name}`: {why}.")));
+    Ok(told)
 }
 
 /// Leaves out of `shaped` each value the table it fills would refuse, as
@@ -305,6 +341,12 @@ impl Fills {
     /// Sets a pipeline's contract (`text`, as TOML): added where the project
     /// has none of its name, its next version where it has.
     pub async fn set(&self, project: &str, text: &str, by: &Principal) -> Result<Record> {
+        Ok(self.set_told(project, text, by).await?.0)
+    }
+
+    /// The same, with a sentence for each column its table was given or
+    /// made a date as it was set, and each it could not make one ([`grown`]).
+    pub async fn set_told(&self, project: &str, text: &str, by: &Principal) -> Result<(Record, Vec<String>)> {
         by.require("blueprints:run")?;
         by.require("records:write")?;
         self.studio.projects.get(project).await?;
@@ -344,9 +386,16 @@ impl Fills {
                 ),
             }));
         }
+        // What fills from telemetry is held to what the project lets fill from it (card 1206).
+        telemetried::held(self, project, &contract, was.as_ref(), by).await?;
+        // What its views draw and go by is held to its fields before anything is changed for it.
+        shown::declared(&contract)?;
+        let mut told = grown(&self.studio, project, &contract, by).await?;
         if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
+        told.extend(shown::shown(&self.studio, project, &contract, by).await?);
+        told.extend(telemetried::told(self, project, &contract).await?);
         self.ready(project, by).await?;
         let mut fields = Map::new();
         fields.insert(CONTRACT.into(), json!(text));
@@ -360,7 +409,7 @@ impl Fills {
             }
         };
         self.taken(project, before).await;
-        Ok(written)
+        Ok((written, told))
     }
 
     fn mark(&self, project: &str) -> u64 {

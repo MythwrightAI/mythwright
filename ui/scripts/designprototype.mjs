@@ -220,12 +220,21 @@ try {
   await saved(CANVAS, (value) => value.pages[0].flows?.[0]?.name === 'Sign in', 'with the flow named');
   await page.locator('.canvas-flow-start[data-flow-start="Sign in"]').waitFor();
 
-  // The connection's end dragged onto the menu's frame goes there instead; undone, back to the welcome screen.
+  // The connection's end dragged onto the menu's frame goes there instead; undone, back to the welcome screen. Half way,
+  // an agent saves the welcome screen and the canvas is drawn again with it, its links drawn anew: the drag goes on and
+  // its drop lands all the same (card 985: a walk once had the canvas drawn again so, by an echo of a save, and the drop
+  // did nothing).
   const end = await page.locator('.canvas-link[data-link="sign-in:submit:0"] [data-link-end]').boundingBox();
   const menuFrame = await page.locator('[data-frame="menu"] iframe').boundingBox();
   await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
   await page.mouse.down();
-  await page.mouse.move(menuFrame.x + menuFrame.width / 2, menuFrame.y + menuFrame.height / 2, { steps: 6 });
+  const halfway = { x: (end.x + end.width / 2 + menuFrame.x + menuFrame.width / 2) / 2, y: (end.y + end.height / 2 + menuFrame.y + menuFrame.height / 2) / 2 };
+  await page.mouse.move(halfway.x, halfway.y, { steps: 3 });
+  const saidMeanwhile = structuredClone(WELCOME);
+  find(saidMeanwhile.root, 'done').props.text = 'Done here';
+  await put('design/screens/welcome.json', saidMeanwhile);
+  await page.frameLocator('iframe[title="Welcome frame"]').getByText('Done here', { exact: true }).waitFor();
+  await page.mouse.move(menuFrame.x + menuFrame.width / 2, menuFrame.y + menuFrame.height / 2, { steps: 3 });
   await page.mouse.up();
   await submitActs((acts) => acts[0]?.to === 'menu', 'with the tap going to the menu');
   await pick('submit');

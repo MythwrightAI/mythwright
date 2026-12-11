@@ -43,6 +43,7 @@ mw project environment shop staging unset replicas
 mw project environment shop staging remove           # removed, with its variables and secrets
 mw secret set stripe --project shop --environment staging < key.txt
 mw secret agents stripe STRIPE_KEY --project shop --environment staging
+mw secret builder stripe STRIPE_KEY --project shop --environment staging   # handed by its builder (`--not` for none)
 mw secret list --project shop --environment staging
 mw secret remove stripe --project shop --environment staging
 ```
@@ -81,10 +82,14 @@ one.
 
 When you start something for a project that has environments, it is
 started under one of them, said as it is started (`mw apply <name>
---project P --environment E`), or it is refused naming them. Starting it
+--project P --environment E`), or it is refused naming them. A page's
+visual is made under the one named (`mw page visualise <page>
+--environment E`), else under the project's only one without asking;
+where it has several, Simulate asks which in the page's drawer, and is
+made under it from then on (Made under, beside the visual). Starting it
 again over something that already runs keeps the environment it runs
-under, and asks nothing. Activity and an
-instance's page show which environment something runs under, or
+under, and asks nothing. Activity and a
+process's page show which environment something runs under, or
 *under no environment* where its project has some.
 
 ## Who may do what
@@ -173,7 +178,7 @@ mw project environment shop dev builder --none
 ### New: a builder from a shape
 
 Beside the drawer's **Builder** picker, **New…** opens a small builder:
-choose what it does, fill in its few fields, name it, and **Make it**.
+choose what it does, fill in its few fields, name it, and **Create**.
 It is written as a JavaScript blueprint of the project's own, loaded as
 any of yours is (checked, its case run, kept as a version), and chosen as
 the environment's builder. It is yours to read and change afterwards
@@ -191,7 +196,17 @@ git worktree of the project's repository in `.builds/<environment>`,
 which git is told to leave out (`.builds/.gitignore`), and works there,
 so your own checkout is never switched. What you typed is written as the
 defaults of the blueprint's settings, never as code, so a run may be
-handed others. The same from a terminal:
+handed others.
+
+What it runs (its command, its build, the service it starts) is handed the
+environment's variables by their own names, each secret the environment
+marks for its builder as the variable it is marked with, and `BRANCH` and
+`COMMIT`, and nothing else of the factory's. A
+secret is marked so beside its mark for agents: **Hand by its builder** on
+its line in the drawer, or `mw secret builder <name> VAR`; one not marked is
+handed to nothing. A variable's name and a marked secret's are one thing:
+neither is taken twice. A builder made before this hands only `BRANCH` and
+`COMMIT` until it is made again. The same from a terminal:
 
 ```
 mw project environment shop dev builder new command tests 'command=npm test'
@@ -241,7 +256,7 @@ shown; it is never stored twice.
 
 What is kept is written once the apply has answered, so a daemon stopped
 between the two leaves it naming the run before. So when the newest run
-of the deploy (the instance under `deploy-<env>`) is newer than what is
+of the deploy (the process under `deploy-<env>`) is newer than what is
 kept, that run is shown, with the branch it was handed and its commit
 where its blueprint takes one. What is shown is never older than what
 ran.
@@ -266,7 +281,7 @@ order, it is:
 
 It never says that nothing ran while something runs under it. What is
 read for it is bounded like a list of runs: the project's latest 200 runs
-and the instances alive or recently made (500). A project with more says
+and the processes alive or recently made (500). A project with more says
 what it found among those, never "never run". Someone who may not see
 what runs (`blueprints:read`) is told only what was loaded through Run,
 or what the environment says of itself, and nothing of what was applied
@@ -279,8 +294,7 @@ runs).
 ### Run in the client
 
 In the client, the environments' table shows the sentence under **Last
-run**, but where nothing ran it says **Never**, or **Not in the last 200 runs**, and nothing for whoever is not told
-(card 939: a command in a table cell read oddly beside an environment just made). Whether a builder is chosen is said
+run**, but where nothing ran it says **Never**, or **Not in the last 200 runs**, and nothing for whoever is not told. Whether a builder is chosen is said
 at the top of the environment's drawer, in a line with **Load it from a branch…**, which takes the keyboard to the
 Builder. The environment's drawer has its **Source and builder**: the branch
 to choose (the last one run chosen first) with **Fetch**, the **Builder**
@@ -299,7 +313,7 @@ in git's own words.
 
 A load emits events any blueprint can hear. Each carries the
 project, the environment, the branch, the commit, the blueprint, the
-instance, and the run the load began:
+process, and the run the load began:
 
 - `project.environment.ready`: the run ended well. It says how long the
   load took (`took_ms`), where it can be reached (`address`: what the
@@ -377,14 +391,14 @@ mw apply deploy --project shop --environment prod
 
 - Naming none is refused, with a sentence listing the environments there
   are. A project with no environments runs as before.
-- An instance runs under the environment it was applied under for its
+- A process runs under the environment it was applied under for its
   whole life (`mw processes` shows which), and so does everything it
   starts: what a step calls or spawns, and what it applies for itself.
 - Applying it again under another environment is refused: stop it, or
   apply it under another key.
-- An instance applied before its project had environments goes on under
+- A process applied before its project had environments goes on under
   none.
-- What a project starts with (its board, fleet, library, features),
+- What a project starts with (its board, fleet, library and the rest),
   given when it is added or later, runs under no environment, and says
   so, even in a project that has some. It looks after the project's
   tables, which belong to the project whatever it deploys to.
@@ -393,6 +407,14 @@ What runs under an environment is told it:
 
 - Every program a decision starts gets `FACTORY_ENVIRONMENT`, the
   environment's name.
+- And nothing of the environment the factory itself was started in:
+  a command, a service, its health check, a pipeline's command and a
+  builder's start from a clean one (where things are, how text is
+  written, how the network is reached), are told what the application
+  tells every program (`FACTORY_URL`, `FACTORY_CLI`, `FACTORY_PROFILE`),
+  and then exactly what the decision and its environment hand them. A
+  token kept in the shell that started the factory reaches none of them;
+  what a program needs is given to it as a variable or a secret here.
 - `{ secret: "stripe" }` in a decision's `env` is the environment's `stripe` if it lists one,
   and the factory's otherwise. A secret name containing `/` is refused,
   so nothing can name another project's secret. What a program prints of
@@ -570,7 +592,7 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 | See the project's flags and what each says in each environment | `projects:read` and reading its records; an agent sees only what is marked for agents |
 | Set what a flag says in an environment, or remove its variable | `projects:write`, nothing more: a flag only ever says on, off, a percentage or a plain word. Turning one on or wider where the rule names approvers waits for one of them |
 | Start a percentage flag as a comparison | `blueprints:run` |
-| Set, replace, remove or mark a secret, or remove an environment that lists any | `environments:secrets`. The factory's owner holds it without being given it, and can give it to anyone (Settings, People; `mw give <email> environments:secrets`). Holding it never shows anyone a value |
+| Set, replace, remove or mark a secret, or remove an environment that lists any | `environments:secrets`. The factory's owner holds it without being given it, and can give it to anyone (System, People; `mw give <email> environments:secrets`). Holding it never shows anyone a value |
 
 ## Where it is kept
 

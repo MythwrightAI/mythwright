@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOST_COLOURS, plotted, tonesOf } from './charts.ts';
+import { MOST_COLOURS, passedOver, plotted, tonesOf } from './charts.ts';
 import type { Column } from './charts.ts';
 import { changedChart, chartColumns, chartGuess, choiceFor, heldFor, keptRange, latestFirst, saidOf } from './chartviews.ts';
 import { STAMPS } from './stamps.ts';
@@ -60,6 +60,31 @@ test('points coloured by a choice are a series of each value it has, in its decl
   assert.deepEqual(plain.panels[0]!.series.map((one) => [one.name, one.tone]), [['Seconds', undefined]]);
 });
 
+test('lines coloured by a column join each value’s own rows over time, passing over the others’ between them and broken only where one of its own says nothing', () => {
+  const rows = [
+    row(1, { title: 't1 daemon', date: '2026-12-01', seconds: 40, kind: 'build' }),
+    row(2, { title: 't1 page', date: '2026-12-01', began: '1:00', seconds: 90, kind: 'check' }),
+    row(3, { title: 't2 daemon', date: '2026-12-02', seconds: 42, kind: 'build' }),
+    row(4, { title: 't2 page', date: '2026-12-02', began: '1:00', kind: 'check' }),
+    row(5, { title: 't3 daemon', date: '2026-12-03', seconds: 39, kind: 'build' }),
+    row(6, { title: 't3 page', date: '2026-12-03', began: '1:00', seconds: 80, kind: 'check' }),
+  ];
+  const columns = chartColumns(FIELDS, rows, { x: 'date', time: 'began' });
+  const plot = plotted(columns, choiceFor({ kind: 'lines', x: 'date', time: 'began', y: ['seconds'], colour: 'kind' }, columns));
+  const [build, check] = plot.panels[0]!.series;
+  assert.deepEqual([build!.name, check!.name], ['build', 'check']);
+  assert.deepEqual(build!.values, [40, null, 42, null, 39, null]);
+  assert.deepEqual(build!.own, [true, false, true, false, true, false]);
+  // Each line goes on over the other's rows, and the check's is broken where its row of Dec 2 says nothing.
+  const joined = (one: typeof build) => one!.values.map((value, at) => (passedOver(one!, at) ? 'over' : value === null ? 'break' : 'point'));
+  assert.deepEqual(joined(build), ['point', 'over', 'point', 'over', 'point', 'over']);
+  assert.deepEqual(joined(check), ['over', 'point', 'over', 'break', 'over', 'point']);
+  // Coloured by nothing, a line is one series, and passes over nothing.
+  const plain = plotted(columns, choiceFor({ kind: 'lines', x: 'date', time: 'began', y: ['seconds'] }, columns)).panels[0]!.series[0]!;
+  assert.equal(plain.own, undefined);
+  assert.equal(passedOver(plain, 1), false);
+});
+
 test('a column of more values than there are colours gives the first their own and the rest are Other', () => {
   const texts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', ''];
   const column: Column = { name: 'Lane', texts, values: texts.map(() => null), numeric: false, unit: '' };
@@ -70,6 +95,26 @@ test('a column of more values than there are colours gives the first their own a
   assert.deepEqual(texts.map((_, row) => tones.of(row)), [0, 1, 2, 3, 4, 5, 6, 6, 6, 6]);
   const few = tonesOf({ ...column, texts: ['b', '', 'a', 'b'], order: ['a', 'b', 'z'] });
   assert.deepEqual(few.names, ['a', 'b', '(none)'], 'declared first, none chosen left out, what says nothing last');
+});
+
+test('a value of words keeps its colour however its rows come, the declared first and the rest in the order of their words', () => {
+  const column = (texts: string[], order?: string[]): Column => ({ name: 'Service', texts, values: texts.map(() => null), numeric: false, unit: '', ...(order ? { order } : {}) });
+  // The same rows read newest first, one way and the other (card 1198): each value the same place, so the same colour.
+  const one = tonesOf(column(['web', 'api', 'web', 'api']));
+  const other = tonesOf(column(['api', 'web', 'api', 'web']));
+  assert.deepEqual(one.names, ['api', 'web']);
+  assert.deepEqual(other.names, ['api', 'web']);
+  assert.deepEqual([one.of(0), one.of(1)], [1, 0]);
+  assert.deepEqual([other.of(0), other.of(1)], [0, 1]);
+  // Numbers in words by their value, case alike, and what says nothing last, however they come.
+  assert.deepEqual(tonesOf(column(['t10', '', 't9', 'T1', 't2'])).names, ['T1', 't2', 't9', 't10', '(none)']);
+  assert.deepEqual(tonesOf(column(['b', 'B', 'a'])).names, tonesOf(column(['a', 'B', 'b'])).names, 'words alike but for their case in one order either way');
+  // A choice's options in the order it declares them, a value it does not declare after them in the order of its words.
+  assert.deepEqual(tonesOf(column(['zeta', 'beta', 'stray', 'alpha', 'other'], ['zeta', 'alpha', 'beta'])).names, ['zeta', 'alpha', 'beta', 'other', 'stray']);
+  // Past the colours, those first in order are named, whichever came first.
+  const many = ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+  assert.deepEqual(tonesOf(column(many)).names, ['a', 'b', 'c', 'd', 'e', 'f', 'Other']);
+  assert.deepEqual(tonesOf(column([...many].reverse())).names, tonesOf(column(many)).names);
 });
 
 test('a chart view that says nothing is first drawn as points of a number over its date, coloured by its first choice', () => {
@@ -114,4 +159,15 @@ test('a held range is drawn by the times its rows are placed at, and a zoom kept
   assert.deepEqual(heldFor({ x_from: '2026-11-22', x_to: '2026-11-25T18:00' }), { x: { lo: Date.UTC(2026, 10, 22), hi: Date.UTC(2026, 10, 25, 18) } });
   assert.deepEqual(keptRange({ y: { lo: 74.99999, hi: 150.0001 }, x: { lo: Date.UTC(2026, 10, 22, 9, 30), hi: Date.UTC(2026, 10, 23) } }, true), { y_from: 75, y_to: 150, x_from: '2026-11-22T09:30', x_to: '2026-11-23' });
   assert.deepEqual(keptRange({ x: { lo: 1.23456, hi: 9 } }, false), { x_from: 1.235, x_to: 9 });
+});
+
+test('bars counted by a choice are drawn in the order of their value where the view says so, and back by the axis', () => {
+  const said = changedChart({ kind: 'bars', x: 'kind', count: true }, FIELDS, { order: 'value' });
+  assert.equal(said.order, 'value');
+  const columns = chartColumns(FIELDS, [...ROWS, row(5, { title: 'build docs', kind: 'build' })], said);
+  assert.deepEqual(plotted(columns, choiceFor(said, columns)).labels, ['build', 'check', 'install']);
+  const checks = chartColumns(FIELDS, [...ROWS, row(5, { title: 'check docs', kind: 'check' }), row(6, { title: 'check ui', kind: 'check' })], said);
+  assert.deepEqual(plotted(checks, choiceFor(said, checks)).labels, ['check', 'build', 'install'], 'the most first');
+  assert.deepEqual(plotted(checks, choiceFor({ kind: 'bars', x: 'kind', count: true }, checks)).labels, ['build', 'check', 'install'], 'as the choice declares them');
+  assert.equal(changedChart(said, FIELDS, { order: 'axis' }).order, undefined, 'by the axis is saying none');
 });

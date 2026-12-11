@@ -29,12 +29,34 @@ the bot, or the client's channel views. How agents behave in channels is in
 - A row may name something gone: it is skipped when read, and whatever
   removes a channel reports it (`forgot_channel`). What keeps something of a
   channel by its project follows `channel.placed` (the search index rewrites
-  messages under the new project, `place_said_in`).
+  messages under the new project, `said_in` in `crates/search/src/said.rs`).
 - A kept channel is left out of what a workspace lists for somebody who does
   not read it (`Workspaces::shown_to`); that is the channel's rule.
 - The side panel's two lists are pure functions of what was read and of the
   panel's workspace (`listed` and `gathered` in `ui/src/workspaces.ts`;
-  reading and following is `ui/src/spaces.ts`).
+  reading and following is `ui/src/spaces.ts`). Choosing another workspace
+  switches what shows beside the panel too: its set of tabs in the desktop
+  window (`tabsof.ts`), its last place in a browser (`placeskept.ts`, card
+  1136), never the channel of the one left.
+- A channel's list never stands empty under its head while its messages are
+  not held: being read it says so once the reading is slow enough to be
+  seen, and a reading that failed says what the daemon said with Try again
+  (`reading` in `ui/src/said.ts`, drawn by `views/channelsaid.tsx`, which
+  also says nothing has been said yet). Every channel read, or whose
+  reading failed, and every thread read is read again once as the event
+  stream comes back after it was lost (`readSaidAgain`, card 1140): one
+  opened while the daemon could not be reached shows what was said there
+  as soon as it can, with nothing pressed.
+
+### Settings list the workspace's (card 1058, decision 0019)
+
+Credentials, Secrets, the Trash and the record of elevated access are asked of the workspace the side panel is of
+(`spaced.ts`, `?workspace=`): each route answers its projects' things and what is of no project, flagged `factory`,
+which the client lists under a small Factory heading (`routes/spaced.rs`; `workspaces::Workspace::holds`). A key
+for scripts keeps the workspace it was made in (`credentials.workspace`); one from before goes by the project its
+`emit:` scopes name. A request done elevated keeps the project its path named (`elevated_did.project`), which
+`doors::layer` puts on its answer (`doors::Named`) for the elevated layer outside the router. A workspace whoever
+asks is not shown is answered as not there. Asked of none, each route answers as before.
 
 ### Every project and channel has a place
 
@@ -136,7 +158,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 
 - One door (`talk::door`; `agents::door` for the agents in it; routes in
   `crates/channelled/src/kept.rs`; `mw channel create --kept`, `keep`, `open`,
-  `add`, `leave`, `alone` in `crates/cli/src/channels.rs`).
+  `add`, `leave`, `alone` in `crates/commanded/src/channels.rs`).
 - *Made*: one write with its maker, the people and bots asked for
   (`Asked::members`) and its place; agents asked for are checked first
   (`Agents::could_be_in`) and brought in after (`bring_in`).
@@ -223,7 +245,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   and for an open one while a turn of it waits or is in hand.
 - Ended turns naming an open channel by name are rewritten to its id first.
   Everything else keeps a channel by id and follows the event where it shows
-  the name (search index via `place_said_in`; the client re-reads). `#name` in
+  the name (search index via `said_in`; the client re-reads). `#name` in
   old messages stays. Something new that keeps a channel by name follows
   `channel.renamed`, or uses the id. Checked by `ui/scripts/renamed.mjs`.
 
@@ -282,7 +304,13 @@ the bot, or the client's channel views. How agents behave in channels is in
   repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
   everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
-  table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
+  table's, a library's or a board's Settings offer Pin to #channel (`views/pinto.tsx`), the channel the reader was last
+  in by name, and Pin to another channel…, a picker over the page (`views/pinpicker.tsx`, over `pinpick.ts`; card 1107,
+  the owner: "I cant really seem to select any channels I want" of a menu of every channel twice): a box to find a
+  channel by name, each channel the reader is in once (of a project's page only its workspace's), those of the side
+  panel's workspace first and the rest after a rule under Other workspaces, each saying its workspace, with For me and,
+  for its managers, For everyone at the end of its line; Up and Down a line, Left and Right between the two, Enter
+  pins, a choice pressed pins, Escape pins nothing; `pinpicker.mjs` checks it at 1280 and 390. Checked by `ui/scripts/pinned.mjs` and the API suite's
   `pinnedtabs.rs`.
 
 ## Messages pinned to a channel (card 707)
@@ -299,7 +327,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   `seen_all`). `mw channel pin <channel> message:<id>` pins one for everybody with or without `--everyone`.
 - Client: the pins of the kind are no tabs (`isMessagePin`, `pinnable`); the Tools panel gathers them into one tab,
   **Pinned**, first of the channel's, while it pins any, hidden by nobody (`panelTabs`, `PINNED_MESSAGES`), and the
-  channel's head has a Pinned button with their count that drops the same list down as the bell's log
+  channel's head has a Pinned button with their count that drops the same list down under it
   (`PinnedHead`, `PinnedList` in `views/marked.tsx`); each line opens the message where it was said, in its
   thread where it was said in one (`openMessage`), and a manager unpins it there. A pinned message says Pinned by
   Ada over its words (`PinnedMark`). Checked by `ui/scripts/savedpinned.mjs` and the API suite's `savedpinned.rs`.
@@ -307,13 +335,65 @@ the bot, or the client's channel views. How agents behave in channels is in
 ## A message's actions, and the keys of messages
 
 - What can be done with a message is one component (`MessageActs` in `views/marked.tsx`): Reply in thread (where
-  nothing is said under it yet), Save (a bookmark, filled while saved; `inbox.md`, *Saved messages*) and, for
+  nothing is said under it yet), Add reaction (card 1168), Save (a bookmark, filled while saved; `inbox.md`, *Saved messages*) and, for
   whoever manages the channel, Pin to the channel (filled while pinned). Shown while the message is pointed at or
   has the keyboard; on a phone once it is touched (`picked`), a finger's size. In a thread they are there too.
 - A channel's and a thread's messages are worked by keys (`ui/src/messagekeys.ts`, the `message` context, kept by
   the daemon in `people::keymap::CONTEXTS`): Tab comes to the newest message (the one row with `tabIndex` 0), j, k
   and the arrows go between them, Home and End (g g, G) to either end, r replies in its thread, s saves, p pins,
-  each a command of the registry (`message.*`), rebound in Settings › Keys.
+  each a command of the registry (`message.*`), rebound in System › Hotkeys.
+
+## Reactions and emoji (card 1168)
+
+- An emoji is written as the characters themselves, from the picker on the composer's bar, or under its "…" where the bar has no room (`EmojiButton`, `ComposerMore`,
+  `views/emojipicker.tsx`: found by the words of `ui/src/emoji.ts`, the reader's recent first, kept in the browser)
+  or after `:` as a shortcode offered as it is typed, the first of an emoji's words with `_` for its spaces
+  (`:thumbs_up:`), closed with its colon made the emoji at once (`ui/src/reactions.ts`, `views/composer.tsx`, which
+  came out of `views/channel.tsx` at its ceiling). A record's and a page's comment box (`TagBox`) offers the same.
+- A reaction is one emoji put on a message by whoever may read it and holds `channels:write` or `react`, a row of
+  `message_reactions` (`talk::reacted`, decision 0028), read with the message (`Message::reactions`, each emoji
+  with who put it there in their order) and said in its write as `channel.reaction`, heard as the message is.
+  Under the message a pill each emoji with its count, pressed where the reader's is there, naming who reacted where
+  pointed at; a press puts the reader's on or takes it back; Add reaction is among the message's actions and after
+  its pills. A message holds 20 emoji at most; one of an archived channel takes none. It goes into the Trash with
+  its channel, and its events are forgotten with the channel's messages. `mw react <message> <emoji>`, `unreact`,
+  `reactions`, and `mw read` shows them after each message.
+- An agent shows on what it was asked that it took it (👍) and is at work on it (⏳, taken off when it is done) by
+  reactions of its own, put by the blueprint its slot activates (`std/agent-reactions`, card 1177, *What an agent
+  does beyond the hard rules* in `agents.md`); nothing is said under the message of an agent at work on it.
+  `mw reactions --mine <emoji>` (`GET /api/reactions`) lists what somebody marked with an emoji and has not taken
+  back, messages and comments together.
+
+### The factory's own emoji (card 1253, decision 0030)
+
+- Beside the built-in emoji the factory keeps its own, people's: a row each of `emoji` in the factory's own
+  database (`crates/emojis`), its name (2 to 32 lower-case letters, digits, `-` and `_`, never a built-in's
+  shortcode, which `emojis::shipped` reads from `ui/src/emoji.ts`, the one list), its picture in the row (a PNG, GIF,
+  WebP or SVG told by its bytes, 256 KB at most, `emojis::kind_of`), and who added it and when. Kept factory-wide, as
+  the themes offered to everybody are: one name means one picture in every channel, conversation, card and page.
+- Written by name, `:shipit:`, and kept as those characters; the client draws it as its picture wherever words are
+  drawn (`withOwnEmoji` in `views/ownemoji.tsx`, used by `Prose` in `ui.tsx` and `PathsIn` for a card's comments),
+  in a reaction (`EmojiShown`) and in what a shortcode typed offers (`shortcodeFound`, the factory's own first; one
+  typed whole with its colons stays as typed, not taken by a built-in found by that word). Whoever cannot see them
+  (no `emoji:read`, a published site's reader, `mw read`) and everybody after one was removed reads the name.
+- A reaction may be one of them, kept as `:shipit:` (`kernel::emoji::reacted`); put on only while the factory has
+  it, asked in the write that puts it on a message (`emojis::refused_in`) and before the write on a comment
+  (`Emojis::usable`). Taken back always.
+- Seeing them takes `emoji:read`, adding one `emoji:write`; removing one is for whoever added it, or `admin`, with
+  `emoji:write`. A member holds the area, an agent nothing of it until given it. Routes (`channelled/src/emojied.rs`):
+  `GET /api/emoji` (each with `may_remove`, and `may_add`, `most_bytes`), `GET /api/emoji/{name}` (the picture, inert
+  opened by itself: `nosniff` and a sandbox that loads nothing, and fetched by the page's own address with `by`,
+  `served::carried`), `POST /api/emoji?name=` (the picture the body), `DELETE /api/emoji/{name}`. `mw emoji list |
+  add <name> <file> | remove <name>`.
+- Removed into the Trash (`Kind::Emoji`): the row stays, marked with its Trash row in the same write
+  (`emoji.removed`), its name held while it is there; given back by whoever could have removed it
+  (`emoji.restored`); deleted for good with its row of the Trash (`emojis::forget_in`). Each event is heard by
+  `emoji:read`, and the client reads the list once and again as it is told (`ui/src/ownemoji.ts`).
+- Client: the picker's Custom section first, found by the same search, with Add emoji at its head for whoever may
+  (the small form `AddEmoji`: a picture chosen, pasted or dropped, its name made from the file's, how it will look,
+  Add), and Remove in the foot while the keys are at one the reader may remove (Moved to Trash, with Undo). The
+  arrows move among rows that need not be whole (`movedAmong`). Tests: the API suite's `ownemoji.rs`, the command
+  line's `ownemoji.rs`, `ui/src/ownemoji.test.ts`, `ui/scripts/ownemoji.mjs`.
 
 ## The Channel tab of the Tools panel
 
@@ -384,8 +464,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   JavaScript: `behaviours/std/discussion.js`), each keyed `turn-<nth>` and
   asked by the word `<root>:<stretch>:<nth>`, bounded by the cap, with
   `thread:<root>`, shown the thread at turn start (never baked into the
-  prompt). Its ending posts once (`says` of `discussion.end`). The text
-  `std/discussion-turn` stays only for what still runs it.
+  prompt). Its ending posts once (`says` of `discussion.end`).
 - A message's kind (a plan, something to discuss) is a mark it is posted with
   (`kernel::discussed::MARKS`, `messages.mark`), never read from its words; an
   agent's answer is marked by the word its turn ends with where the channel
@@ -446,6 +525,18 @@ value said as `null` (`usual`) is said no more.
   channels reach it, as whoever spoke, held to the bot's ceiling
   (`bidden::answer`). A blueprint's bot may be called neither
   (`channel.join`).
+- **Named in code or a quotation, it is shown, not spoken to** (card
+  1070). Where a mention addresses the factory's bot (as itself or a
+  conductor) it is `talk::channels::addressed`: the message's mentions
+  outside a block of code, a span of code and a line beginning with `>`,
+  the one rule in `kernel::spoken` (read as the client draws a message,
+  `prose.ts` and `codeblocks.ts`; cases in the kernel suite's
+  `spoken.rs`). It decides whether the bot hears (`Speaker::heard`),
+  which name was called and where the command begins (`commanded::after`),
+  and whether an agent leaves the message to the bot (`to_a_bot` in
+  `Agents::dispatch`). Every other mention (an agent, a person, a
+  blueprint's bot, a council, the inbox, `mentions` on `channel.message`)
+  is every `@name`, code or not, as before: unchanged on purpose here.
 - **Credits by project, at read.** A record's history and what the bot did
   lately say what the bot did in a project as that project's conductor
   (`Collections::bot_in`, from the record's table, or from its id where
@@ -591,7 +682,10 @@ value said as `null` (`usual`) is said no more.
   /api/system/speaker`, `BotHolds`, `BotDone`), then each bot of a channel;
   a channel's bot pressed opens its settings (`openSettings` of
   `views/runsin.tsx`) for whoever may apply, else its instance, else its
-  page. Read once and again on `HEARD`; `mw bots` prints the same.
+  page. Read once and again on `HEARD` (`heardOf`: a process changed or
+  ended only where it runs a bot listed, since every process of every
+  project read them again, a conductor keeping its runs among them as the
+  owner's zone was kept); `mw bots` prints the same.
   Checked by `bots.rs` (API and command line suites) and
   `ui/scripts/bots.mjs`.
 
@@ -609,7 +703,7 @@ value said as `null` (`usual`) is said no more.
   the Members page's Bots), with `kind: council` and, for whoever reads
   what is applied, its `settings`. A message naming it and no agent is no
   agent's (`to_a_bot` in `Agents::dispatch` takes bots and councils).
-- Named by a person (only: what its seats say never asks it), it starts
+- Named by a person, or an agent of its `askers` (none sits on it, so what its seats say never asks it), it starts
   `std/council-session` keyed `council-<name>-<message>`, held in the
   thread of that message (of the thread, where the message was in one):
   it says who is asked (`channel.post` `as` the council, `kind:
@@ -666,7 +760,7 @@ value said as `null` (`usual`) is said no more.
   is passed by, and the session goes on. Sessions held before are not
   made rows. The client opens the tables from Sessions and Seats on the
   council's card in the Tools panel and beside its line of the Bots
-  (`CouncilTablesOpen`, `tablesOf` of `council.ts`, from the instance's
+  (`CouncilTablesOpen` of `views/addcouncil.tsx`, `tablesOf` of `council.ts`, from the instance's
   `state.tables`).
 
 ### What the bot did lately
@@ -696,6 +790,26 @@ value said as `null` (`usual`) is said no more.
   that parses wins (`Command::read`, cases in `taken.rs`). `bot.rs` (command
   line suite) checks lines against help and flags; `commanded.rs` checks each
   is accepted.
+- Words near a command and not it (its words in capitals or with a stop
+  after them, its first word a letter or two wrong from five letters, words
+  after it that it does not take, or the command said whole after a few
+  words of asking) are answered with the command it would take, and the
+  words put right where they are one (`talk::nearly`, `Unread::Near`);
+  never done. Fewer of the words are offered only where they are the same
+  command (`board move` with no card is not offered `board`). Words that
+  are a command and cannot be read (a word missing, one too many, a card
+  that is no card, the marks of a block of code among them) are answered
+  with the one thing wrong, in a sentence, and where `help` is
+  (`Unread::Wrong`); only words that are no command and near none are
+  answered with the whole list (`Unread::Unknown`). Cases in the talk
+  suite's `nearly.rs`; played by the API suite's `quoted.rs`.
+- `approve <ask>` and `decline <ask> [--why WORDS]` decide an ask
+  (`docs/approvals.md`) by its routes as whoever says them
+  (`talk::approving`); the answer says what was given and to whom, and
+  not what changed where the record's table is kept private. A refusal for
+  elevated access asks to confirm, as the route does; one the ceiling
+  causes for an elevated scope says the bot is never given it (`beyond`).
+  Played by the API suite's `botasked.rs`.
 - Board and agent commands are in `talk::bidden`, the rest in `talk`'s
   `asking`; each route's scopes are a line of `REACHES`. Excluded: workspaces,
   projects, accounts, keys, scopes, secrets, sign-in, the factory itself,
@@ -706,6 +820,8 @@ value said as `null` (`usual`) is said no more.
   `talk::bidden`); the route checks whether the caller may act at all before
   whose the thing is, so a refusal never reveals that something exists.
 - In the composer Tab inserts an offered command and Enter always sends.
+- The composer's bar is one line at any width, what does not fit under "…", and a table in a message keeps its words
+  whole and scrolls across with its first column held (card 1071; client.md, *The composer's Send*).
 - A message naming a bot of the channel and no agent is the bot's
   (`Agents::dispatch`). A bot's `@` of an agent gives it a turn, so
   `greeting` in `std/fleet` names agents without `@`. The bot does not hear
@@ -754,6 +870,56 @@ value said as `null` (`usual`) is said no more.
 - New code handing out messages calls `served::attachments::seen_all`; new code serving
   bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
   `ui/scripts/posted.mjs`.
+
+### Many files at once, and what a draft never sent leaves (card 1184)
+
+- Every place that attaches files (a channel's box, a record's Attachments tab, a page's text and its replies, a
+  card's details and a table's cells, a document's pictures put beside it) passes what is pasted, dropped or chosen
+  through `toAttach` (`ui/src/views/attachmany.tsx` over `ui/src/attachmany.ts`): any file larger than the daemon
+  takes (`most_attachment_bytes` of `/api/meta`, `studio::attachments::MAX_ATTACHMENT_BYTES`; a document's
+  `most_file_bytes`) is named in one toast with its size and never sent, and more files than the reader's setting
+  *Ask before attaching* (`attaching` of the appearance, `people::appearance`: 5, 10, 25, 50 or never; 10 as usual)
+  are asked about first, Attach by Enter and Cancel by Escape (`AttachAsked`, mounted once by `app.tsx`).
+- A channel's box sends through a queue (`useAttachQueue`): every file waiting is a tile at once, greyed, with how much
+  of it has gone (`uploading` in `api.ts`, an `XMLHttpRequest` stopped by an `AbortSignal`), one sent at a time, and
+  the line over them says "Attaching 4 of 23". A tile's x takes it out and stops its send; Remove all empties the
+  queue and takes off what arrived. The queue is kept by the draft (channel or thread), not by the box drawn, so the
+  box moved beside the channel goes on with it; nobody showing it (the channel left) or the page going stops it. Send
+  waits while anything is on its way, and what is more than a message carries
+  (`most_per_message`, `MAX_PER_MESSAGE`, ten) is sent as several messages, the words with the first.
+- What was sent for a message never sent waits for it (`message IS NULL`). Taken out of the draft (its x, Remove all,
+  or a file that arrived after it was taken out of the queue), it is let go at once by whoever sent it
+  (`Attachments::let_go`, `DELETE /api/channels/{id}/attachments/{attachment}`): its row and its file go, with no
+  Trash, as nobody but its sender saw it, and with no event, as its sending had none. What is left (a tab closed with
+  a draft holding files, which stay in the draft the browser keeps) is taken away by the sweep a day after it was
+  sent, at the next start (`UNCLAIMED_FOR_MS`).
+- What is attached to a record (a page's pictures, a card's) is attached at once, not drafted: taken out of the text,
+  it stays the record's, in its Attachments tab, until it is removed there (into the Trash).
+- Tests: `unattached.rs` (API, letting go), `dropped.rs` (the limits in `/api/meta`), `appearance.rs` (people and API),
+  `ui/src/attachmany.test.ts`, `ui/scripts/attachmany.mjs`.
+
+### A file that went, and something taken off a message (card 1067)
+
+- A file of a project a message names that is gone says where it went, never a link that hands
+  over nothing: `file.state` `gone`, with `file.trash` (its row of the Trash, the file's or a
+  folder's it was in) where the reader may know of it (`Projects::in_trash`) and `file.restores`
+  where they may give it back. The client draws it gone in the message (`FileChip`) and in the
+  Tools panel's Files and Media (`views/channelattached.tsx`), with Restore, and reads it again as
+  files go into the Trash and come back (`filesMoved`, `useSeen` in `views/unattached.tsx`).
+- Whoever said a message, or manages its channel, takes something off it
+  (`Channels::unattach`, `DELETE /api/messages/{message}/attachments/{id}`,
+  `mw attachment remove <message> <id>`; Remove from this message in the message's More actions
+  menu and on each line of the panel's Media and Files). The row stays, marked, and the message
+  keeps saying what was taken off and by whom (`Message::removed`, `TakenOff`); the mark and
+  `channel.attachment.removed` are one write. A file of a project is never touched; a copy goes
+  to the Trash (`Kind::Posted`, data.md) and comes back to the message from there
+  (`channel.attachment.restored`). A message read hands out only what it carries
+  (`Attachments::of`, `get`: `removed IS NULL`).
+- Moving a project's file (or folder) to the Trash says first which messages attach it
+  (`Channels::attaching`, `GET /api/projects/{id}/attached?path=`): in the question the client
+  asks (`views/filehead.tsx`, `attachingSaid`) and in what `mw file remove` prints first (`says`).
+- Tests: `unattached.rs` (API), `filed.rs` (CLI), `ui/src/unattached.test.ts`,
+  `ui/scripts/unattached.mjs`.
 
 ### Attachments on records
 
@@ -833,6 +999,14 @@ value said as `null` (`usual`) is said no more.
   page; videos and sounds, played in place), Files (anything else, saved as a copy) and
   Artifacts (pages attached, looked at in place: the visuals, mockups and pages its
   agents made, and any page somebody attached). Checked by `docsgroups.mjs`.
+- A document pressed is read in place (`Opened` in `views/channeldocs.tsx`): a picture as
+  itself, Markdown as its page, and any other file by the editor its own tab draws it with
+  (`CodeEditor`, card 1066): coloured by its language where the editor knows it
+  (`editor/language.ts`, fetched as the tab fetches it) and plain where it does not, read only,
+  with line numbers, in the theme's colours, and only what is in sight drawn. It is `aside`: the
+  keys that find stay the page's, and are the text's own only while the keyboard is in it; where
+  it was scrolled to is kept by the file (`kept`). The panel's body gives it the height it has
+  left (`.reads-code`). Checked by `docscode.mjs`.
 - Add a document, at the head of Documents for whoever may change the list, is a menu
   under it and nothing else (card 835: `views/docadd.tsx` over `ui/src/docadding.ts`, a
   `Popover`): a search box first with the keyboard in it; before anything is typed the six

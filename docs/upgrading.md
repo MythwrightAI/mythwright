@@ -68,9 +68,9 @@ changes against what you changed and the two put together a line at a
 time, and you take the merge (a place both changed is marked in the file,
 which is read as it ships until the marks are put right), keep yours,
 keep yours and be offered no more of that file, or hand it to the
-project's fleet (`mw part take|keep|leave|hand <path>`, or Settings).
+project's fleet (`mw part take|keep|leave|hand <path>`, or System).
 A factory an earlier program made without the workspace is offered it
-once, in its owner's inbox and in Settings (`mw part set-up` or
+once, in its owner's inbox and in System (`mw part set-up` or
 `decline`), and given nothing unasked.
 
 **A project's fleet and board tables an earlier program made** are
@@ -85,6 +85,30 @@ the daemon starts, what ran on a text that shipped is carried to the
 blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
+
+## From 0.4 to 0.5
+
+A factory 0.4.0 or 0.4.1 made is taken up by 0.5.0 as it starts, with its
+work in hand. It was played on a factory 0.4.1 itself made, with a
+fleet's five cards in hand on stand-ins for agents' programs: stopped,
+and started by 0.5.0 on its data, it finished every card and none
+failed.
+
+- **Before anything, copy the data folder** with the daemon stopped, or
+  `mw apply std/snapshot --param to=<folder>`. Once 0.5.0 has started on
+  it, 0.4.0 and 0.4.1 refuse it, saying its tables are at a version newer
+  than that build understands, and the copy is the way back.
+- Nothing is to be applied, and no setting is to be changed. An agent
+  of no project from before keeps working in its own folder, as it did.
+- **What the factory starts begins from a clean environment.** A step's
+  command (a pipeline's, a fleet's, a deploy's, a builder's), a service
+  and its health check no longer inherit the environment of the shell
+  that started the factory, even with no wall. A command that read a
+  variable from there is to be handed it by its project's environment, or
+  a secret marked for it (`mw help environment`, `mw help secret`). A
+  package's own program is given only the variables its manifest
+  declares (decision 0027).
+- The release notes ([releases.md](releases.md), *0.5.0*) say what is new.
 
 ## From 0.3 to 0.4
 
@@ -182,10 +206,10 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   then set to `merges=std/merge-train size=2 gates=true`, and two cards
   were gathered, gated and landed together. A cell 0.1.0 already had is
   left as it was, even where 0.2.0 declares it differently; `mw apply
-  fleet --project <project> --force` declares the tables again whole.
+  std/fleet --project <project> --force` declares the tables again whole.
 - **A `.bp` text you wrote is not run.** An instance of a text of your own
   (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
-  instances --all` lists it as stopped, the event it heard does nothing
+  processes --all` lists it as stopped, the event it heard does nothing
   any more, and nothing says so in a channel. Its runs are still read
   (`mw runs --process <id>`, `mw run <id>`), and `mw apply <file>` is
   refused, saying to load a blueprint. Write the blueprint again in

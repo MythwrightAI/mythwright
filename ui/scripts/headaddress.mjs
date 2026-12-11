@@ -29,7 +29,7 @@ export async function addresses({ page, context, browser, url, link, open, signI
   await open('/project/shop', 'Shop');
   await page.waitForFunction((to) => location.href === to, `${url}/shop`);
   // A view by its name: chosen, the bar and what is copied say it after the #.
-  await open('/table/shop/plain', 'Shop plain');
+  await open('/table/shop/plain', 'Plain');
   await page.locator('.view-tab', { hasText: 'Rows' }).click();
   await page.waitForFunction((to) => location.href === to, `${url}/shop/plain#rows`);
   await link.click();
@@ -43,7 +43,7 @@ export async function addresses({ page, context, browser, url, link, open, signI
   expect('what the reader had open to be open still, beside it', (await second.locator('.tabs .tab', { hasText: 'Shop tickets' }).count()) === 1);
   // A view by its name, opened under an open page by what is after the # alone.
   await second.goto(`${url}/shop/plain#newest`);
-  await second.getByRole('heading', { name: 'Shop plain', level: 1 }).waitFor();
+  await second.getByRole('heading', { name: 'Plain', level: 1 }).waitFor();
   await second.locator('.view-tab[aria-selected="true"]', { hasText: 'Newest' }).waitFor();
   await second.evaluate(() => (location.hash = 'rows'));
   await second.locator('.view-tab[aria-selected="true"]', { hasText: 'Rows' }).waitFor();
@@ -57,7 +57,7 @@ export async function addresses({ page, context, browser, url, link, open, signI
   expect('an address that makes no sense to open nothing', (await second.locator('.tabs .tab').count()) === tabs);
   // One written before addresses were paths opens what it always did, and the bar then says it the new way.
   await second.goto(`${url}/#/table/shop/tickets`);
-  await second.getByRole('heading', { name: 'Shop tickets', level: 1 }).waitFor();
+  await second.getByRole('heading', { name: 'Tickets', level: 1 }).waitFor();
   await second.waitForFunction((to) => location.href === to, `${url}/shop/tickets`);
   await second.close();
   // Opened by somebody who is not signed in: it waits where it is, and comes to its tab once they have signed in.
@@ -68,7 +68,7 @@ export async function addresses({ page, context, browser, url, link, open, signI
   await theirs.getByLabel('Email').waitFor();
   expect('the address to wait while nobody is signed in', theirs.url() === `${url}/shop/plain#newest`);
   await signIn(theirs);
-  await theirs.getByRole('heading', { name: 'Shop plain', level: 1 }).waitFor();
+  await theirs.getByRole('heading', { name: 'Plain', level: 1 }).waitFor();
   await theirs.locator('.view-tab[aria-selected="true"]', { hasText: 'Newest' }).waitFor();
   // The view a table is shown by first is one the bar need not say.
   await theirs.waitForFunction((to) => location.href === to, `${url}/shop/plain`);

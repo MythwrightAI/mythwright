@@ -2,10 +2,12 @@
 // wiki a line at the top in the order it stands, the pages under it to any
 // depth, every page that holds pages a fold of the panel's (`TOPICS.page`,
 // folded as it starts), a closed page faint where it is and a closed wiki
-// under Closed at the panel's end. After the wikis the projects' libraries
-// are one fold, Project documents (card 787), a line a project called by
-// the project's name: it is its library's line where it has one, and holds
-// a line for each where it has several. What is listed, and what the panel's
+// under Closed at the panel's end. Beside the wikis, after them, each
+// project's libraries are a line of the panel's own (card 1167; they were
+// one fold, Project documents, card 787), called by the project's name with
+// the project's mark, so that none reads as an unnamed Docs: it is its
+// library's line where it has one, and holds a line for each where it has
+// several. What is listed, and what the panel's
 // box finds, is `topics.tsx`; the plain values are `wikis.ts`. Each page
 // has its icon where a line has its glyph (`pageicon.tsx`), after the box
 // that folds it where it holds pages, as every line of a project's tree
@@ -412,7 +414,7 @@ function PageLine({ page, found, may, apart, inProject, called, ofProject }: { p
 }
 
 /**
- * A project's line among the projects' documents: its library's, called by
+ * A project's line beside the wikis: its library's, called by
  * the project, where it has one; and where it has several a line that
  * folds them, each called by its own name under it.
  */
@@ -452,8 +454,8 @@ function ProjectLine({ of, found, may }: { of: ProjectDocuments<TopicLine>; foun
 
 /**
  * The wikis of the workspace the panel is of, directly in the panel's list
- * as the channels are in theirs, the projects' documents under Project
- * documents, and the closed wikis under Closed. What is
+ * as the channels are in theirs, each project's documents a line beside
+ * them, and the closed wikis under Closed. What is
  * typed in the panel's box (`found`) leaves out what does not say it, and
  * holds open what something found is under; nothing more is read for it.
  */
@@ -485,6 +487,9 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
       {listed.map((one) => (
         <PageLine key={one.line.id} page={one} found={found} may={may} />
       ))}
+      {documents.map((one) => (
+        <ProjectLine key={one.project} of={one} found={found} may={may} />
+      ))}
       {!found && !topicsRead.value && <span class="nav-who faint">Reading the pages</span>}
       {!found &&
         topicsRead.value &&
@@ -498,13 +503,6 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
         ) : (
           <span class="nav-who faint">No wikis here yet</span>
         ))}
-      {documents.length > 0 && shows(found, ofTopics.documents) && (
-        <Fold at={TOPICS.documents} label="Project documents" hint={String(documents.length)} held={holds(found, ofTopics.documents)} title="The documents of this workspace's projects, a line a project">
-          {documents.map((one) => (
-            <ProjectLine key={one.project} of={one} found={found} may={may} />
-          ))}
-        </Fold>
-      )}
       {closed.length > 0 && shows(found, ofTopics.closed) && (
         <Fold at={TOPICS.closed} label="Closed" hint={String(closed.length)} held={holds(found, ofTopics.closed)} title={`The wikis of this workspace that are closed: ${closed.length}`}>
           {closed.map((one) => (

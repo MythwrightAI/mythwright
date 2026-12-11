@@ -5,63 +5,52 @@
 //! the factory. One binary means one thing to install and no version skew
 //! between the daemon and the tool that talks to it.
 
+mod activated;
 mod analysed;
 mod applied;
 // How the command line reads its words came out of this crate when it was at its ceiling
 // (`manual::args`), and is offered here under the name it had.
 use manual::args;
+// Half the command families came out of this crate when it was at its ceiling (card 1134), with the client they
+// ask through (`commanded::client`) and what they print with (`commanded::shown`), and are offered here under the
+// names they had.
+use commanded::{
+    behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions, external,
+    flagged, follows, granted, inbox, noted, noticed, profiled, ran, reacted, signins, topics, workspaces,
+};
 mod asked;
 mod attached;
-mod behaved;
 mod bots;
 mod callers;
-mod channels;
-mod client;
 mod coded;
 mod collab;
 mod committed;
-mod compare;
 mod conducted;
 mod connected;
 mod created;
 mod credential;
-mod designed;
-mod devices;
 mod docs;
 mod drained;
 mod earlier;
-mod elevated;
-mod environs;
 mod examples;
-mod extensions;
-mod external;
 mod files;
-mod flagged;
 mod folders;
-mod followed;
-mod follows;
 mod formed;
 mod gitseen;
 mod grouped;
 mod histories;
-mod inbox;
-mod joined;
 mod keymapped;
 mod kinded;
 mod measured;
 mod membered;
 mod members;
 mod moved;
-mod noticed;
 mod opened;
 mod outlined;
 mod parted;
 mod pathed;
-mod pinned;
 mod piped;
-mod profiled;
 mod profiles;
-mod ran;
 mod records;
 mod removed;
 mod repack;
@@ -70,7 +59,6 @@ mod routed;
 mod sent;
 mod serve;
 mod settled;
-mod signins;
 mod site;
 mod sought;
 mod spent;
@@ -79,12 +67,10 @@ mod store;
 mod studied;
 mod tabled;
 mod templated;
-mod topics;
 mod trash;
 mod treed;
 mod typecmd;
 mod work;
-mod workspaces;
 
 use std::process::ExitCode;
 
@@ -279,6 +265,12 @@ async fn act(args: &Args) -> ExitCode {
         "inbox" => inbox::inbox(&client, args).await,
         "to" => inbox::to(&client, args).await,
         "saved" | "save" | "unsave" => inbox::saved(&client, args).await,
+        "grant" | "grants" => granted::grant(&client, args).await,
+        "react" => reacted::react(&client, args, true).await,
+        "unreact" => reacted::react(&client, args, false).await,
+        "reactions" => reacted::reactions(&client, args).await,
+        "emoji" => emojied::emoji(&client, args).await,
+        "note" => noted::note(&client, args).await,
         "notices" | "notice" => noticed::notices(&client, args).await,
         "ask" => asked::ask(&client, args).await,
         "asked" => asked::asked(&client, args).await,

@@ -4,11 +4,11 @@
    this is read after it. */
 /* A message written at length has the whole of the panel: the tools, and under them as much room as there is. */
 .context-write { display: flex; min-height: 0; padding: 4px 6px 10px; }
-.composer.wide { flex: 1; display: flex; flex-direction: column; width: auto; min-height: 0; margin: 0; }
+.composer.wide { flex: 1; display: flex; flex-direction: column; width: auto; min-width: 0; min-height: 0; margin: 0; }
 .composer.wide > .composer-box { flex: 1; width: auto; min-height: 0; margin: 0; }
 .composer.wide > .composer-box textarea { flex: 1; max-height: none; }
-/* In a panel, which is narrow, the tools are one run that goes on to the next line where it must, each beside the last. */
-.composer.wide .composer-foot, .thread .composer-foot { justify-content: flex-start; flex-wrap: wrap; gap: 1px; }
+/* In a panel, which is narrow, the tools are one run from its left, each beside the last, what does not fit under "…". */
+.composer.wide .composer-foot, .thread .composer-foot { justify-content: flex-start; gap: 1px; }
 .composer.wide .format, .thread .format { display: contents; }
 .composer.wide .composer-foot > .format-rule, .thread .composer-foot > .format-rule, .composer.wide .format-rule, .thread .format-rule { align-self: center; margin: 0 4px; }
 
@@ -25,17 +25,15 @@
    named on a record): on the page's body and over everything there, placed by where it is beside (`offered.tsx`).
    Inside the panel beside a channel a thread's list was cut off under its tabs. */
 body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-sizing: border-box; }
-/* On the channel's own ground, so that what it lies over does not show between what is in it; as many
-   lines as it takes, growing upward, and scrolling in itself past three. How tall it is is said where
-   the list beside it reads it (`--waiting`, by `Attaching`). */
-.composer-over > .attaching { align-self: stretch; box-sizing: border-box; flex-wrap: wrap; align-items: center; gap: 10px 8px; max-height: 214px; padding: 8px 8px 6px 0; overflow: hidden auto; background: var(--bg0); }
-.composer-over > .attaching > * { flex: none; }
-/* So the last thing said can be scrolled up clear of it: room at the list's foot, which moves nothing. Not in a
-   thread, whose list is as tall as what is said in it and whose box follows it: room there would move the box. */
-.messages:not(.thread > .messages):has(~ .composer .composer-over > .attaching) { padding-bottom: calc(12px * var(--density) + var(--waiting, 74px)); }
-/* Written at length, in the panel, it is under what is written, at the foot of the box. */
+/* What waits to go with the message is in the box, under what is written, as many lines as it takes and scrolling in
+   itself past three (card 1128: laid over the foot of what was said, it cut the last lines in half). The box grows by it,
+   and the list keeps its foot in view (`channel.tsx`). */
+.composer-box > .attaching { order: 1; align-self: stretch; box-sizing: border-box; flex-wrap: wrap; align-items: flex-start; gap: 10px 8px; max-height: 214px; padding: 8px 2px 2px 9px; overflow: hidden auto; }
+.composer-box > .attaching > * { flex: none; }
+.thread .composer-box > .attaching { padding-left: 4px; }
+/* Written at length, in the panel, the box's parts stand as they are. */
 .composer.wide .composer-over { display: contents; }
-.composer.wide .composer-over > .attaching { order: 1; height: auto; padding: 8px 8px 0 0; flex-wrap: wrap; overflow: visible; background: none; }
+.composer.wide .composer-box > .attaching { padding-left: 0; overflow: visible; max-height: none; }
 /* What a paste brought that could not be attached: a line under the box, in the room the channel leaves
    there, until the next key. */
 .composer-note { position: absolute; left: 0; right: 0; top: 100%; padding: 2px 10px 0; font-size: calc(12px * var(--size)); line-height: calc(16px * var(--tall)); }
@@ -44,7 +42,9 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 /* What waits to go is a small square each (card 896): a picture a small one of itself, anything else its kind under a
    sheet's mark, in the theme's greys; what takes it off is on its corner, and its name is said where it is pointed at. */
 .attaching-tile { position: relative; display: inline-flex; width: 56px; height: 56px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
-.attaching-tile img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(7px * var(--round)); }
+/* Every square one size, a picture fitted inside it whatever its shape (card 1184): a tall one stood over the row under
+   it, its own height taken by the grid's row. */
+.attaching-tile img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; border-radius: calc(7px * var(--round)); }
 .attaching-kind { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 100%; color: var(--dim); }
 .attaching-kind svg { flex: none; color: var(--faint); }
 .attaching-kind-word { max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(10.5px * var(--size))/1.2 var(--sans); letter-spacing: 0.02em; }
@@ -53,12 +53,20 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 /* Each with its name under it (card 932), on one line as wide as the item, cut with its ending kept (`endKept`); the
    square is pressed, or Enter on it, to look at it (`peek.tsx`). */
 .attaching-item { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 76px; }
-.attaching-tile > button.attaching-open { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: inherit; cursor: pointer; }
+.attaching-tile > button.attaching-open { display: grid; grid-template: 100% / 100%; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; padding: 0; border: 0; border-radius: inherit; background: none; color: inherit; cursor: pointer; }
 .attaching-tile > button.attaching-open:hover { background: var(--bg2); }
 .attaching-tile > button.attaching-open:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .attaching-name { display: flex; max-width: 100%; color: var(--dim); font-size: calc(11px * var(--size)); line-height: 1.3; white-space: nowrap; }
 .attaching-name-start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .attaching-name-end { flex: none; }
+/* What is still on its way (card 1184): a square at once, greyed, with how much of it has gone along its foot; a line
+   over them all says which is going of how many, with Remove all, which empties the strip. */
+.attaching-queued > .attaching-kind { opacity: 0.55; }
+.attaching-waiting[data-going] .attaching-queued > .attaching-kind { opacity: 0.9; }
+.attaching-queued > progress.attaching-came { position: absolute; left: 6px; right: 6px; bottom: 5px; width: auto; height: 4px; accent-color: var(--text); }
+.composer-box > .attaching > .attaching-line { flex: 1 0 100%; }
+.attaching-line { display: flex; align-items: center; gap: 12px; min-height: calc(18px * var(--tall)); font-size: calc(12px * var(--size)); }
+.attaching-line > .attaching-all { margin-left: auto; padding: 0 4px; font-size: inherit; }
 
 /* What each tool is, said over it. The system's own would sit under the
    pointer, on what is being written, and cannot be put anywhere else. It
@@ -83,6 +91,10 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 .asked-name { overflow-wrap: anywhere; line-height: 1.3; }
 .asked-under { font-size: calc(12px * var(--size)); line-height: 1.3; color: var(--dim); overflow-wrap: anywhere; white-space: normal; }
 .asking-bot { display: inline-grid; place-items: center; width: 7px; height: 1.45em; font-size: calc(10px * var(--size)); color: var(--faint); }
+
+/* "…", where the bar has folded tools into it: quiet as the tools are, and as large. */
+.composer-foot .composer-more { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); align-self: center; color: var(--faint); font: calc(14px * var(--size)) var(--sans); }
+.composer-foot .composer-more:hover, .composer-foot .composer-more[aria-expanded="true"] { color: var(--text); }
 
 /* Pointed at, a tool is lit and nothing is put behind it; only one that is on, or whose menu is open, has a ground of its own. */
 .composer-foot button.icon:hover:not(.on) { background: transparent; color: var(--text); }

@@ -65,6 +65,8 @@ pub struct Resuming {
     told: tokio::sync::Notify,
     /// Where a test holds the start, told of each request held.
     held: OnceLock<Arc<Held>>,
+    /// Where the start's time went, phase by phase (`crate::started`).
+    phases: OnceLock<Arc<crate::started::Phases>>,
 }
 
 impl Resuming {
@@ -76,6 +78,25 @@ impl Resuming {
     /// Says what it is doing now.
     pub fn now(&self, doing: Doing) {
         *self.doing.lock().expect("resuming lock") = doing;
+    }
+
+    /// Keeps the phases of the start, marked from before the node was
+    /// made, to be marked on as it takes up.
+    pub fn keeps(&self, phases: Arc<crate::started::Phases>) {
+        let _ = self.phases.set(phases);
+    }
+
+    /// Marks the end of a phase of the start, where it keeps them.
+    pub fn mark(&self, name: &'static str) {
+        if let Some(phases) = self.phases.get() {
+            phases.mark(name);
+        }
+    }
+
+    /// Where the start's time went (`crate::started::Phases::said`), so far
+    /// while it takes up: nothing where it kept none.
+    pub fn started(&self) -> Value {
+        self.phases.get().map_or(Value::Null, |phases| phases.said())
     }
 
     /// Says it is over, as it came out, and lets through what waited.

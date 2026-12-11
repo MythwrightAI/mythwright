@@ -15,8 +15,10 @@ page actions/agent.consult.md
 page actions/agent.counted.md
 page actions/agent.ensure.md
 page actions/agent.let_go.md
+page actions/agent.marked.md
 page actions/agent.news.md
 page actions/agent.present.md
+page actions/agent.react.md
 page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md
@@ -24,6 +26,7 @@ page actions/approval.ask.md
 page actions/automation.do.md
 page actions/automation.done.md
 page actions/automation.due.md
+page actions/board.activity.md
 page actions/board.add.md
 page actions/board.after.md
 page actions/board.came.md
@@ -100,6 +103,8 @@ page actions/factory.snapshot.md
 page actions/fail.md
 page actions/fill.contract.md
 page actions/fill.contracts.md
+page actions/fill.expire.md
+page actions/fill.items.md
 page actions/fill.shape.md
 page actions/flag.set.md
 page actions/flags.due.md
@@ -115,6 +120,7 @@ page actions/keep.md
 page actions/library.export.md
 page actions/log.md
 page actions/measure.md
+page actions/message.react.md
 page actions/noop.md
 page actions/outline.put.md
 page actions/page.make.md
@@ -171,6 +177,9 @@ page actions/rows.defaults.md
 page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
+page actions/runs.delete.md
+page actions/runs.keep.md
+page actions/runs.pack.md
 page actions/search.drop.md
 page actions/search.find.md
 page actions/search.put.md
@@ -259,6 +268,7 @@ page commands/down.md
 page commands/elevate.md
 page commands/elevations.md
 page commands/emit.md
+page commands/emoji.md
 page commands/events.md
 page commands/example.md
 page commands/file.md
@@ -270,6 +280,7 @@ page commands/following.md
 page commands/form.md
 page commands/git.md
 page commands/give.md
+page commands/grant.md
 page commands/group.md
 page commands/help.md
 page commands/history.md
@@ -287,6 +298,7 @@ page commands/measure.md
 page commands/member.md
 page commands/metrics.md
 page commands/names.md
+page commands/note.md
 page commands/notices.md
 page commands/offer.md
 page commands/open.md
@@ -300,6 +312,8 @@ page commands/processes.md
 page commands/profile.md
 page commands/profiles.md
 page commands/project.md
+page commands/react.md
+page commands/reactions.md
 page commands/read.md
 page commands/record.md
 page commands/register.md
@@ -328,13 +342,17 @@ page commands/trash.md
 page commands/tree.md
 page commands/type.md
 page commands/unfollow.md
+page commands/unreact.md
 page commands/unsave.md
 page commands/up.md
 page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
+page events/after.again.md
+page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
+page events/agent.requests.expired.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md
 page events/agent.signin.released.md
@@ -342,6 +360,8 @@ page events/agent.signin.removed.md
 page events/agent.signin.restored.md
 page events/agent.signin.set_aside.md
 page events/agent.signin.waiting.md
+page events/agent.slot.away.md
+page events/agent.slot.connected.md
 page events/agent.slot.created.md
 page events/agent.slot.invited.md
 page events/agent.slot.joined.md
@@ -352,6 +372,7 @@ page events/agent.slot.stopped.md
 page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md
 page events/agent.turn.again.md
+page events/agent.turn.called_off.md
 page events/agent.turn.finished.md
 page events/agent.turn.handed.md
 page events/agent.turn.queued.md
@@ -367,6 +388,9 @@ page events/blueprint.current.md
 page events/blueprint.loaded.md
 page events/blueprint.refused.md
 page events/blueprint.removed.md
+page events/blueprint.take.asked.md
+page events/blueprint.take.decided.md
+page events/blueprint.taken.md
 page events/board.columns.md
 page events/board.item.blocked.md
 page events/board.item.created.md
@@ -374,6 +398,8 @@ page events/board.item.held.md
 page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
+page events/board.item.stays.md
+page events/board.item.unringed.md
 page events/board.item.updated.md
 page events/bookmark.kept.md
 page events/bookmark.missing.md
@@ -388,6 +414,8 @@ page events/card.routed.md
 page events/cards.measured.md
 page events/channel.archived.md
 page events/channel.attachment.placed.md
+page events/channel.attachment.removed.md
+page events/channel.attachment.restored.md
 page events/channel.created.md
 page events/channel.described.md
 page events/channel.discussion.begun.md
@@ -405,6 +433,7 @@ page events/channel.managers.md
 page events/channel.message.md
 page events/channel.pins.md
 page events/channel.placed.md
+page events/channel.reaction.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md
@@ -432,6 +461,7 @@ page events/collection.viewed.md
 page events/collection.views.md
 page events/comment.deleted.md
 page events/comment.edited.md
+page events/comment.reacted.md
 page events/comment.redacted.md
 page events/comment.settled.md
 page events/design.live.here.md
@@ -452,9 +482,16 @@ page events/device.unjoined.md
 page events/device.unproven.md
 page events/document.moved.md
 page events/drafted.kept.md
+page events/emoji.added.md
+page events/emoji.removed.md
+page events/emoji.restored.md
 page events/form.senders.md
 page events/form.sent.md
 page events/frames.measured.md
+page events/grant.ended.md
+page events/grant.given.md
+page events/grant.used.md
+page events/grant.withdrawn.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
@@ -467,6 +504,7 @@ page events/identity.group.held.md
 page events/identity.group.joined.md
 page events/identity.group.left.md
 page events/identity.group.made.md
+page events/identity.group.passed.md
 page events/identity.group.removed.md
 page events/identity.group.renamed.md
 page events/identity.key.made.md
@@ -509,6 +547,9 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/message.offer.taken.md
+page events/note.kept.md
+page events/otlp.captured.read.md
+page events/otlp.captured.trimmed.md
 page events/otlp.set.md
 page events/package.added.md
 page events/package.broken.md
@@ -550,6 +591,8 @@ page events/project.environment.ran.md
 page events/project.environment.ready.md
 page events/project.environment.removed.md
 page events/project.file.changed.md
+page events/project.fill.expired.md
+page events/project.fill.items.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md
@@ -587,6 +630,12 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/runs.deleted.md
+page events/runs.erased.md
+page events/runs.given_back.md
+page events/runs.kept.md
+page events/runs.packed.md
+page events/runs.unread.md
 page events/search.dropped.md
 page events/search.indexed.md
 page events/search.progress.md
@@ -653,6 +702,7 @@ page events/theme.withdrawn.md
 page events/topic.answered.md
 page events/topic.blocks.kept.md
 page events/topic.closed.md
+page events/topic.decided.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
 page events/topic.followed.md
@@ -702,6 +752,7 @@ page guides/settings.md
 page guides/stores.md
 page guides/views.md
 page help/actions.md
+page help/activates.md
 page help/agent.md
 page help/analytics.md
 page help/apart.md
@@ -713,8 +764,10 @@ page help/blueprint.md
 page help/bots.md
 page help/caller.md
 page help/channel.md
+page help/closed.md
 page help/code.md
 page help/columns.md
+page help/commands.md
 page help/compare.md
 page help/conductor.md
 page help/connect.md
@@ -725,15 +778,18 @@ page help/docs.md
 page help/down.md
 page help/elevate.md
 page help/emit.md
+page help/emoji.md
 page help/environment.md
 page help/events.md
 page help/example.md
+page help/extension.md
 page help/file.md
 page help/flag.md
 page help/folders.md
 page help/follow.md
 page help/form.md
 page help/git.md
+page help/grant.md
 page help/group.md
 page help/history.md
 page help/inbox.md
@@ -749,6 +805,7 @@ page help/measure.md
 page help/member.md
 page help/metrics.md
 page help/names.md
+page help/note.md
 page help/notices.md
 page help/open.md
 page help/otlp.md
@@ -762,11 +819,14 @@ page help/pipeline.md
 page help/play.md
 page help/profile.md
 page help/project.md
+page help/query.md
 page help/queue.md
+page help/react.md
 page help/record.md
 page help/register.md
 page help/releases.md
 page help/repack.md
+page help/requests.md
 page help/resource.md
 page help/rules.md
 page help/saved.md

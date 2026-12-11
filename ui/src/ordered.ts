@@ -11,7 +11,7 @@
 // record is of.
 
 import type { Field, Named, Row } from './table.ts';
-import { idsOf, named, said } from './table.ts';
+import { heading, idsOf, named, said, titleField } from './table.ts';
 import { holds as stampHolds, stampsOf } from './stamps.ts';
 
 /** What is asked of a record to put it in order: what it waits on, and whether it is done. */
@@ -119,8 +119,29 @@ export interface Band {
   rows: Row[];
 }
 
-/** The band of records that name nothing is called this. */
+/** The band of records that name nothing is called this, but where they are gathered by words (`noneCalled`). */
 export const UNGROUPED = 'Ungrouped';
+
+/** The most bands a table draws; the rest are counted at its foot, `and 12 more groups` (card 1094). */
+export const MOST_BANDS = 100;
+
+/**
+ * The band of the records that hold nothing in `field`: of words, `No <column>`, as Notion calls it (card 1094);
+ * of anything else, `Ungrouped`.
+ */
+export function noneCalled(field: Field): string {
+  return field.kind === 'text' ? `No ${heading(field)}` : UNGROUPED;
+}
+
+/**
+ * The bands a table draws of `all`, in their order: the first `MOST_BANDS` that hold something, and the band of those
+ * that hold nothing where there is one; with how many more there are, which are not drawn.
+ */
+export function drawnBands<T extends { key: string }>(all: T[], none: (band: T) => boolean = (band) => band.key === ''): { drawn: T[]; more: number } {
+  const some = all.filter((band) => !none(band));
+  if (some.length <= MOST_BANDS) return { drawn: all, more: 0 };
+  return { drawn: [...some.slice(0, MOST_BANDS), ...all.filter(none)], more: some.length - MOST_BANDS };
+}
 
 /** Whether a field holds several things at once: a list of words, or several records. */
 const several = (field: Field) => field.kind === 'list' || field.kind === 'records';
@@ -141,13 +162,17 @@ export function holds(row: Row, field: Field): string[] {
  * that name nothing, where there are any. A record that names another
  * table's is called by that record (`others`); a text that is the id of a
  * record somebody looked up is called what that one is (`called`); a
- * choice comes in the order of what can be chosen, and anything else by
- * name, so that a band stays where it was. A record that holds several
+ * choice comes in the order of what can be chosen, a text where the rows
+ * come in a view's sort (`sorted`) where its first row stands under the
+ * sort (card 1195: the newest trace first, sorted by when, never the
+ * trace whose id comes first; as the daemon orders those it counts,
+ * `ordered_bands`), and anything else by name, so that a band stays where
+ * it was. A record that holds several
  * things (its labels) is in the band of each: it is one record, shown
  * once for each thing it holds. Bands of the same name stay apart: two
  * things called alike are still two.
  */
-export function bands(rows: Row[], field: Field, others: Named, called: Record<string, string> = {}): Band[] {
+export function bands(rows: Row[], field: Field, others: Named, called: Record<string, string> = {}, sorted = false): Band[] {
   const found = new Map<string, Row[]>();
   for (const row of rows) {
     const keys = holds(row, field);
@@ -160,12 +185,21 @@ export function bands(rows: Row[], field: Field, others: Named, called: Record<s
     const at = names && of ? of.rows.findIndex((row) => row.id === key) : -1;
     return [at === -1 ? Number.MAX_SAFE_INTEGER : (of!.rows[at]!.number ?? at), key];
   };
-  const some = [...found.keys()]
-    .filter((key) => key !== '')
-    .sort((a, b) => place(a)[0] - place(b)[0] || a.localeCompare(b))
+  // Met in the order the rows come in, which is the sort's: so each band is where its first row is.
+  const met = [...found.keys()].filter((key) => key !== '');
+  const some = (bandsFollow(field, sorted) ? met : met.sort((a, b) => place(a)[0] - place(b)[0] || a.localeCompare(b)))
     .map((key): Band => ({ key, ...bandCalled(key, field, others, called), rows: found.get(key)! }));
   const none = found.get('');
-  return none ? [...some, { key: '', name: UNGROUPED, gone: false, rows: none }] : some;
+  return none ? [...some, { key: '', name: noneCalled(field), gone: false, rows: none }] : some;
+}
+
+/**
+ * Whether the bands of `field` follow a view's sort, where the view is sorted: those of a text, whose words are no order
+ * of their own (an id, a trace), as the daemon's (`figures::follows`); a choice keeps its options' order and a record
+ * its number, which are.
+ */
+export function bandsFollow(field: Field, sorted: boolean): boolean {
+  return sorted && field.kind === 'text';
 }
 
 /**
@@ -173,7 +207,7 @@ export function bands(rows: Row[], field: Field, others: Named, called: Record<s
  * whether what it names is no longer there: a record by what it is known
  * by, somebody by their name, a text that is the id of a record somebody
  * looked up by what that one is called (`called`), anything else as it
- * is; and the band of those that hold nothing `Ungrouped`. A page that
+ * is; and the band of those that hold nothing `Ungrouped`, or `No <column>` of words (`noneCalled`). A page that
  * is told a view's bands by the daemon calls each so (`views/windowed.tsx`).
  */
 export function bandCalled(
@@ -183,7 +217,7 @@ export function bandCalled(
   called: Record<string, string> = {},
   actorNamed: (actor: string) => string | undefined = () => undefined,
 ): { name: string; gone: boolean } {
-  if (key === '') return { name: UNGROUPED, gone: false };
+  if (key === '') return { name: noneCalled(field), gone: false };
   if (field.kind === 'record' || field.kind === 'records') {
     const what = named(field, key, others);
     if (what) return { name: what.words, gone: what.gone };
@@ -208,13 +242,15 @@ function shared(field: Field, rows: Row[]): boolean {
  * The fields a view of this table can gather its records by, as its
  * layout offers them: one that names a record of another table, or of
  * its own that two of the `rows` name (a card's parent), a choice
- * other than the one its columns come from, or who; a text or a list
- * that two of the `rows` share a thing of, which is one that names
- * something and not words of a record's own; and whatever it is gathered
- * by `now`. What a table keeps for itself and leaves out of a view is
- * not offered.
+ * other than the one its columns come from, or who; any text but the
+ * one a record is called by, each of its words a band as Notion has it
+ * (card 1094: a build's Branch); the title, or a list, where two of the
+ * `rows` share a thing of it, which is one that names something and not
+ * words of a record's own; and whatever it is gathered by `now`. What a
+ * table keeps for itself and leaves out of a view is not offered.
  */
 export function groupable(fields: Field[], table: string, columnsBy: string | null, now: string | null = null, rows: Row[] = []): Field[] {
+  const title = titleField(fields);
   return fields.filter(
     (field) =>
       field.name === now ||
@@ -222,6 +258,7 @@ export function groupable(fields: Field[], table: string, columnsBy: string | nu
         ((field.kind === 'record' && (field.of[0] !== table || shared(field, rows))) ||
           (field.kind === 'choice' && field.name !== columnsBy) ||
           field.kind === 'actor' ||
+          (field.kind === 'text' && field.name !== title?.name) ||
           ((field.kind === 'text' || several(field)) && shared(field, rows)))),
   );
 }

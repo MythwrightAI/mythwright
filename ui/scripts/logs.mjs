@@ -80,7 +80,7 @@ try {
   await signIn(page, 'ada@example.com');
 
   // With nothing said: kept for ever, in the data folder.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'logs');
   const panel = page.locator('.logs-setting');
   await panel.getByRole('heading', { name: 'Logs of runs', level: 2 }).waitFor();
@@ -131,7 +131,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height });
     if (width < 700 && (await panel.count()) === 0) {
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await page.getByRole('button', { name: 'System', exact: true }).click();
       await settingsAt(page, 'logs');
     }
     await panel.scrollIntoViewIfNeeded();
@@ -159,7 +159,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
   // Settings is a page of tables (who is here, the keys, the devices, the agents' sign-ins), and fills its tab (`filled.mjs`).
   const settings = async () => {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'System', exact: true }).click();
     await settingsAt(page, 'logs');
   };
   if ((await panel.count()) === 0) await settings();
@@ -179,7 +179,7 @@ try {
   const other = await theirs.newPage();
   other.on('pageerror', (err) => problems.push(err.message));
   await signIn(other, 'grace@example.com');
-  await other.getByRole('button', { name: 'Settings', exact: true }).click();
+  await other.getByRole('button', { name: 'System', exact: true }).click();
   await other.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();
   expect('a member not to be offered the panel', (await other.locator('.logs-setting').count()) === 0 && (await other.locator('.settings-nav [data-section="logs"]').count()) === 0);
   const refused = await other.evaluate(async () => {

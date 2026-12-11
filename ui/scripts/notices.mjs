@@ -1,24 +1,25 @@
-// The bell lists notices, the inbox what waits on whoever reads it.
+// The notifications (a part of the inbox since card 1255; the bell's log
+// before) list notices, the inbox what waits on whoever reads it.
 //
 //   DAEMON=../target/debug/factory node scripts/notices.mjs [out-dir]
 //
 // Ada owns the factory and works from a terminal; Nell is a member, who
 // works in the Shop project (she is in one of its channels), on a page
-// opened once and never read again. Her bell's log says, while empty, what
-// rings and that card moves ring once chosen; she turns on cards added and
-// come to Review from her terminal. Ada adds a card from her terminal:
-// Nell's bell wears its orange dot and its log lists one line, "Ada added
-// “Write the README” to the Shop board"; pressed, it opens the card on its
-// board, in the drawer, and is read. Ada applies a blueprint that waits for
-// somebody to let it go on: the approval is in Nell's inbox, counted on the
-// rail, and nothing of it is on the bell. From the log's foot, Choose what
-// rings opens Settings at Notifications, which lists what rings as it
-// ships and then what else she may choose, where Nell turns "A card is added
-// to a board" off: her terminal says so, the next card Ada adds rings
-// nothing, and a card moved to Review still does. At a phone's width the
-// log is as wide as the screen less its gutters, and Settings'
-// Notifications lies inside the screen with nothing over anything else.
-// The environment variables are those of walkthrough.mjs.
+// opened once and never read again. Her notifications say, while empty,
+// what rings and that card moves ring once chosen; she turns on cards added
+// and come to Review from her terminal. Ada adds a card from her terminal:
+// the inbox's place on Nell's rail wears its orange dot and her
+// notifications list one line, "Ada added “Write the README” to the Shop
+// board"; pressed, it opens the card on its board, in the drawer, and is
+// read. Ada applies a blueprint that waits for somebody to let it go on:
+// the approval is in Nell's inbox, counted on the rail, and nothing of it
+// is among the notifications. From their foot, Choose what rings opens
+// Settings at Notifications, which lists what rings as it ships and then
+// what else she may choose, where Nell turns "A card is added to a board"
+// off: her terminal says so, the next card Ada adds rings nothing, and a
+// card moved to Review still does. At a phone's width the notifications
+// lie inside the screen, and Settings' Notifications too, with nothing over
+// anything else. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -28,6 +29,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
+import { notificationsOf, ringing, showNotifications } from './notified.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -89,61 +91,60 @@ try {
     await page.getByLabel('Email').fill('nell@example.com');
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await page.locator('button.bell').first().waitFor();
+    await page.locator('.rail-inbox').first().waitFor({ state: 'attached' });
     return page;
   };
   const page = await signedIn({ viewport: { width: 1280, height: 860 } });
   let loads = 0;
   page.on('load', () => (loads += 1));
 
-  const bell = page.locator('.tabs-tail .bell');
-  const log = page.getByRole('dialog', { name: 'Notifications', exact: true });
-  const rings = (called) => page.locator(`.tabs-tail .bell[aria-label="${called}"]`).waitFor();
-  const said = async () => (await log.locator('.bell-line[data-line] .bell-said').allInnerTexts()).map((one) => one.trim()).join(' | ');
+  const rings = (unread) => ringing(page, unread);
+  const log = notificationsOf(page);
+  const notified = showNotifications;
+  const putAway = async () => {
+    await page.locator('.rail .rail-inbox').click();
+    await log.waitFor({ state: 'detached' });
+  };
+  const said = async () => (await log.locator('.notice-line[data-line] .notice-said').allInnerTexts()).map((one) => one.trim()).join(' | ');
   const crowdedNot = async (on, within, what) => {
     const crowded = await pageCrowded(on, within);
     expect(`${what}: nothing over anything else: ${crowded.join('; ')}`, crowded.length === 0);
   };
 
   // ---- nothing yet: the log says what rings as it ships and that the work's news rings once chosen
-  await rings('Notifications');
-  await bell.click();
-  await log.waitFor();
-  const none = ((await log.locator('.bell-none').textContent()) ?? '').trim();
+  await rings(false);
+  await notified(page);
+  const none = ((await log.locator('.inbox-none').textContent()) ?? '').trim();
   expect(`the empty log to say what rings, and what once chosen, got "${none}"`, none.startsWith('You’re all caught up') && none.includes('once you choose them'));
-  await page.keyboard.press('Escape');
-  await log.waitFor({ state: 'detached' });
+  await putAway();
   // Card moves ring only once chosen (card 760): she turns on cards added and come to Review.
   await nell('notices', 'on', 'card.added');
   await nell('notices', 'on', 'card.review');
 
-  // ---- a card added from a terminal: one short line on the bell, which opens the card
+  // ---- a card added from a terminal: one short line among the notifications, which opens the card
   await cli('board', 'add', 'shop', 'Write', 'the', 'README');
-  await rings('Notifications, unread');
-  await bell.click();
-  await log.waitFor();
-  await log.locator('.bell-line.unread').first().waitFor();
+  await rings(true);
+  await notified(page);
+  await log.locator('.notice-line.unread').first().waitFor();
   expect(`the line to say who added which card to which board, got "${await said()}"`, (await said()) === 'Ada added “Write the README” to the Shop board');
-  await crowdedNot(page, '.bell-log', 'the log with a notice');
+  await crowdedNot(page, 'nav.notices-side', 'the notifications with a notice');
   await page.screenshot({ path: `${out}/notices-1-card.png` });
-  await log.locator('.bell-line', { hasText: 'Write the README' }).click();
-  await log.waitFor({ state: 'detached' });
+  await log.locator('.notice-line', { hasText: 'Write the README' }).click();
   await drawerAtRest(page).waitFor();
   expect('the card opened on its board, in its drawer', (await page.locator('.board .card', { hasText: 'Write the README' }).count()) === 1);
-  await rings('Notifications');
+  await rings(false);
   await page.screenshot({ path: `${out}/notices-2-opened.png` });
   await page.keyboard.press('Escape');
 
-  // ---- an approval: in the inbox, counted on the rail, and nothing of it on the bell
+  // ---- an approval: in the inbox, counted on the rail, and nothing of it among the notifications
   await cli('apply', 'ship', '--project', 'shop', '--no-wait');
   await page.locator('.rail .rail-inbox[aria-label="Inbox, 1 unread"]').waitFor();
-  await page.locator('.rail .rail-inbox').click();
+  await log.getByRole('button', { name: 'Back to the inbox', exact: true }).click();
   const box = page.getByRole('navigation', { name: 'Inbox' });
   await box.locator('.inbox-line', { hasText: 'ready to go live' }).waitFor();
-  expect('the bell not to count the approval', (await bell.getAttribute('aria-label')) === 'Notifications');
-  await bell.click();
-  await log.waitFor();
-  expect('nothing of the approval in the log', (await log.locator('.bell-line', { hasText: 'ready to go live' }).count()) === 0);
+  expect(`the inbox not to say a notification waits for the approval, got "${await page.locator('.rail .rail-inbox').getAttribute('aria-label')}"`, (await page.locator('.rail .rail-inbox').getAttribute('aria-label')) === 'Inbox, 1 unread');
+  await notified(page);
+  expect('nothing of the approval among the notifications', (await log.locator('.notice-line', { hasText: 'ready to go live' }).count()) === 0);
   await page.screenshot({ path: `${out}/notices-3-approval-in-the-inbox.png` });
 
   // ---- Settings: a kind turned off rings nothing more, and another still rings
@@ -167,25 +168,18 @@ try {
   await page.screenshot({ path: `${out}/notices-4-settings.png` });
   await cli('board', 'add', 'shop', 'Oil', 'the', 'hinge');
   await cli('board', 'move', 'shop-1', 'review');
-  await rings('Notifications, unread');
-  await bell.click();
-  await log.waitFor();
+  await rings(true);
+  await notified(page);
   expect(`the move to ring and the card added not to, got "${await said()}"`, (await said()) === 'Ada moved “Write the README” to Review | Ada added “Write the README” to the Shop board');
-  await page.keyboard.press('Escape');
-  await log.waitFor({ state: 'detached' });
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
   // ---- a phone's width: the log as wide as the screen less its gutters, and Settings inside the screen
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  const small = phone.locator('.tabs-tail .bell, button.bell').first();
-  await small.waitFor();
-  await small.tap();
-  const smallLog = phone.getByRole('dialog', { name: 'Notifications', exact: true });
-  await smallLog.waitFor();
-  await smallLog.locator('.bell-line', { hasText: 'to Review' }).waitFor();
-  const across = (await smallLog.boundingBox()).width;
-  expect(`the log as wide as the screen less its gutters, got ${across}`, Math.abs(across - (390 - 16)) <= 1);
-  await crowdedNot(phone, '.bell-log', 'the log at a phone');
+  const smallLog = await notified(phone, 'tap');
+  await smallLog.locator('.notice-line', { hasText: 'to Review' }).waitFor();
+  const across = await smallLog.boundingBox();
+  expect(`the notifications inside the screen, got ${JSON.stringify(across)}`, across.x >= -0.5 && across.x + across.width <= 390.5);
+  await crowdedNot(phone, 'nav.notices-side', 'the notifications at a phone');
   await phone.screenshot({ path: `${out}/notices-5-phone.png` });
   await smallLog.getByRole('button', { name: 'Choose what rings', exact: true }).tap();
   const smallPanel = phone.locator('.notices-panel');

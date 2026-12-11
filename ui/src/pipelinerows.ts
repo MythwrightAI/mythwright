@@ -23,6 +23,7 @@ import type { Mark } from './pipelines.ts';
 import { shortName } from './pipelines.ts';
 import type { Field, Named, Row } from './table.ts';
 import type { Button } from './buttons.ts';
+import { GEAR } from './buttons.ts';
 
 /** What the list is called, as its views are kept (`listviews.ts`). */
 export const PIPELINES_LIST = 'pipelines';
@@ -61,15 +62,20 @@ export const connectedOnce = once;
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
 
-/** What a pipeline's row is pressed for, in the order its buttons stand: Sync now, then Pause, or Resume where it is paused. */
+/**
+ * What a pipeline's row is pressed for, in the order its buttons stand: Sync now, then Pause, or Resume where it is
+ * paused, then a gear for its details (card 1100: its settings and contract, `views/pipelinedetails.tsx`).
+ */
 export const ACTIONS: Button[] = [
   { label: 'Sync now', icon: 'refresh-cw', shows: 'icon', open: 'row', in: 'drawer' },
   // Pause on a pipeline that runs, Resume with a play icon on one that is paused (its State says Paused).
   { label: 'Pause', icon: 'circle-pause', shows: 'icon', open: 'row', in: 'drawer', face: { field: 'state', is: ['Paused'], label: 'Resume', icon: 'circle-play' } },
+  // The client's own gear (`signs.gear`), drawn as a quiet icon as the others are (`GEAR` of `views/pressed.tsx`).
+  { label: 'Details', icon: GEAR, shows: 'icon', open: 'row', in: 'drawer' },
 ];
 
 /** Which of them a press of the `which`th button of the Actions column is, counted from 1. */
-export const actionOf = (which: number): 'sync' | 'switch' => (which === 1 ? 'sync' : 'switch');
+export const actionOf = (which: number): 'sync' | 'switch' | 'details' => (which === 1 ? 'sync' : which === 2 ? 'switch' : 'details');
 
 /** The list's columns, in the order they stand. */
 export const PIPELINE_FIELDS: Field[] = [
@@ -87,8 +93,8 @@ export const PIPELINE_FIELDS: Field[] = [
   // A file kept in sync: when it syncs (`Every hour`, `At 02:00`, `When the file changes`), and when next by itself.
   field('syncs', 'text'),
   field('next', 'time'),
-  // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`), two icon
-  // buttons side by side in one column, each called by its words (card 882).
+  // Pressed from a row: a file kept in sync read again now, one paused or resumed, and its details (`views/pipelines.tsx`),
+  // three icon buttons side by side in one column, each called by its words (cards 882 and 1100).
   { ...field('actions', 'button', { label_chosen: 'Actions' }), button: ACTIONS },
 ];
 

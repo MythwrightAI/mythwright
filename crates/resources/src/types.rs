@@ -49,6 +49,10 @@ pub struct Type {
     /// Its buttons (`typed::button`), which are fields of the kind `button`, declared with the rest.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub actions: Map<String, Value>,
+    /// The order its fields and buttons stand in, by name, as a collection's `order`: a map keeps none, so a type
+    /// that says none has them by name. Save as type says the table's where it is other than by name (card 1057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
 }
 
 /// The words of the things that ship (design §2), which no type takes.
@@ -83,10 +87,12 @@ pub const SCRIPTS_GIVEN: &[&str] = &["std/table", "std/fill", "std/council"];
 pub const DECLARED_IN_RUST: &[&str] = &[
     kernel::fenced::TABLE,
     kernel::topics::visual::TABLE,
+    typed::runs_kept::TABLE,
     topics::designs::PINS,
     typed::BOARD,
     behaviours::board::KINDS,
     behaviours::board::RELEASES,
+    requested::TABLE,
 ];
 
 /// Every name a type may not take: the shipped things' words, the outline's keys, each table a shipped behaviour
@@ -157,6 +163,7 @@ impl Type {
             "fields": fields, "views": self.views, "history": typed::through::history(),
             "by_hand": true, "anew": true,
             "takes": self.takes, "reads": self.reads, "steers": self.steers,
+            "order": (!self.order.is_empty()).then_some(&self.order),
         });
         let args: kernel::Fields = args.as_object().cloned().unwrap_or_default();
         studio::declared(&args, "")
@@ -225,6 +232,11 @@ impl Type {
     pub fn of_table(name: &str, version: i64, says: &str, table: &typed::Collection) -> Type {
         let (buttons, fields): (Vec<_>, Vec<_>) =
             table.fields.iter().cloned().partition(|field| field.kind == typed::button::KIND);
+        // The order the table's columns stand in, said where it is other than by name.
+        let mut order: Vec<String> = table.fields.iter().map(|field| field.name.clone()).collect();
+        if order.is_sorted() {
+            order.clear();
+        }
         let mut actions = typed::written::fields(&buttons);
         for about in actions.values_mut() {
             if let Some(about) = about.as_object_mut() {
@@ -243,6 +255,7 @@ impl Type {
             fields: typed::written::fields(&fields),
             views: typed::written::views(&table.views),
             actions,
+            order,
         }
     }
 }

@@ -1,21 +1,25 @@
-/* A link opened beside its page, in the drawer (cards 966 and 1019, views/articledrawer.tsx): its site and Open in
-   browser at its head; the page framed where it may be, else its headline, picture, a note where the page let little
+/* A link opened beside its page, in the drawer (cards 966 and 1019, views/articledrawer.tsx): its site, Properties and
+   Open in browser in the drawer's head (card 1214); the page framed where it may be, else its headline, picture, a note where the page let little
    be read, and its words in a reading column. */
-.article-read { display: flex; flex-direction: column; gap: 10px; max-width: 70ch; padding: 6px 14px 24px; line-height: 1.6; }
-.article-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.article-site { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dim); font-size: calc(13px * var(--size)); }
-.article-site > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.article-icon { flex: none; width: calc(14px * var(--size)); height: calc(14px * var(--size)); border-radius: calc(2px * var(--round)); object-fit: contain; }
-.article-outside { flex: none; height: calc(28px * var(--tall)); padding: 0 10px; }
+/* It fills the drawer, however wide it is dragged (card 1187: it kept to 70ch, half a drawer 940 across), as a page set
+   to full width fills its tab; and never wider than the drawer, whatever is in it. */
+.article-read { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 6px 14px 24px; line-height: 1.6; }
+/* In the drawer's head, its one line over the page (card 1214): Properties and Open in browser before the ». */
+.drawer-head .article-outside, .drawer-head .linked-fold { flex: none; height: calc(28px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(13px * var(--size)); white-space: nowrap; }
+.drawer-head .linked-fold.on { color: var(--text); background: var(--bg2); }
 .article-picture { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: calc(8px * var(--round)); border: 1px solid var(--line); background: var(--bg2); }
-/* The page itself, where it lets itself be framed (card 1019): its frame filling the drawer under what is over it, the
-   head and the row a link is (card 1048), to a few pixels of the drawer's foot. The drawer's one row is at least as
-   tall as the drawer (a row as tall as what is in it was as short as the frame's least, which left the drawer's lower
-   part empty); where what is over the frame leaves it less than its least, the drawer scrolls as one, and the frame
-   keeps its own scroll inside. */
-.drawer-body:has(> .beside-framed) { grid-template-rows: minmax(100%, max-content); padding-bottom: 0; }
-.article-read.beside-framed { max-width: none; min-height: 0; padding-bottom: 4px; box-sizing: border-box; }
-.beside-frame { flex: 1 1 auto; width: 100%; min-height: 320px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: #fff; }
+/* The page itself, where it lets itself be framed (card 1019), under what is over it, the head and the row a link is
+   (card 1048): the drawer scrolls as one, that first and then the page, and the page is as tall as the drawer shows
+   (card 1137: `100cqh` of the drawer's body, which is made the container its height is asked of), so that scrolled to
+   it, it reads as it would in a tab, its own scroll inside. A frame cannot be as tall as a page of another site is
+   (nothing of that page is the client's to measure), so it is the drawer's height and no less. It filled only what
+   the row left before, which a row of many properties left a strip of, cut off at the window's foot.
+   The page takes the whole of the drawer under its head, edge to edge, with no margin or frame line of its own (card
+   1214: "I want to see more of the article fill the space"); the row's properties, opened over it, keep a margin. */
+.drawer-body:has(> .beside-framed) { container-type: size; padding: 0; scrollbar-gutter: auto; }
+.article-read.beside-framed { max-width: none; padding: 0; gap: 0; box-sizing: border-box; }
+.beside-framed > .linked-row { margin: 10px 14px; }
+.beside-frame { flex: none; width: 100%; height: 100cqh; min-height: 320px; box-sizing: border-box; border: 0; background: #fff; }
 .article-title { margin: 4px 0 0; font-size: calc(22px * var(--size)); line-height: 1.3; }
 .article-said { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); color: var(--dim); }
 .article-words > p, .article-words > blockquote, .article-words > pre { margin: 0 0 12px; }
@@ -27,13 +31,17 @@
 .article-item { display: flex; gap: 8px; margin: 0 0 6px; }
 .article-mark { flex: none; color: var(--faint); }
 .article-code { padding: 10px 12px; border-radius: calc(6px * var(--round)); background: var(--bg2); font-family: var(--mono); font-size: calc(12px * var(--size)); white-space: pre-wrap; overflow-wrap: anywhere; }
-/* The row a link is, over what it leads to (card 1048, views/linkedrow.tsx): its table and name, then its fields as a
-   document's properties are laid out; where it is several rows', a line saying so and each row's name. */
+/* The row a link is, over what it leads to once Properties is pressed (cards 1048 and 1214, views/linkedrow.tsx): its
+   table and name, then its fields as a document's properties are laid out; where it is several rows', a line saying so and each row's name. */
 .linked-row { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); line-height: 1.4; }
 .linked-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: calc(13px * var(--size)); }
 .linked-head > .faint { flex: none; }
 .linked-open { min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; text-align: left; }
+.linked-open > .truncate { min-width: 0; }
 .linked-row .topic-details-list { margin: 0; }
+/* Where its properties have grips, room for them inside its box, its head moved over with its lines (card 1210): at
+   10px a grip stood on the box's edge. */
+.linked-row:has(.carry-grip) { padding-left: 24px; }
 .linked-several p { margin: 0; }
 .linked-several ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .linked-several .linked-open { font-weight: 500; }

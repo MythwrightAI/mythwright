@@ -28,7 +28,8 @@
 /* Which blueprint had a bot say a thing, beside when it said it. */
 .context-from { height: auto; padding: 0; font-size: calc(12px * var(--size)); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .context-pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.context-pictures button { height: auto; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: calc(6px * var(--round)); }
+.context-picture { position: relative; display: block; min-width: 0; }
+.context-picture > button:first-child { width: 100%; height: auto; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: calc(6px * var(--round)); }
 .context-pictures img { width: 100%; height: 100%; object-fit: cover; }
 /* Everybody of a channel, a card each: their picture, as it is drawn beside what they say, and beside it who and what they are. */
 .context-members { display: grid; gap: calc(6px * var(--density)); min-width: 0; }

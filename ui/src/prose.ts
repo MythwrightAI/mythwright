@@ -42,7 +42,8 @@ export type Span =
   | { is: 'code'; text: string }
   | { is: 'bold' | 'italic' | 'underline' | 'strike'; inside: Span[] }
   // A link, with what its title says where it says something (a bookmark's summary, `bookmarks.ts`).
-  | { is: 'link'; to: string; inside: Span[]; title?: string }
+  // A mention of a page outside (`@[words](https://…)`, card 1217) is one too, said so.
+  | { is: 'link'; to: string; inside: Span[]; title?: string; mention?: true }
   // A link to a page of the topics, by its id, or to one of its replies.
   | { is: 'page'; topic: string; reply: number | null; inside: Span[] }
   // A footnote's marker, by its label.
@@ -117,6 +118,8 @@ const MARKS = new RegExp(
     PICTURE, // 13, 14, 15
     '\\[\\^([^\\]\\s]+)\\]', // 16
     INKED, // 17, 18, 19, 20
+    // A mention of a page outside, as `kernel::bookmarks::mentions` reads one: found at its `@`, before its link is.
+    '@\\[([^[\\]\\n]+)\\]\\((https?://[^\\s()"<>]+)\\)', // 21, 22
   ].join('|'),
   'g',
 );
@@ -168,6 +171,8 @@ export function spans(text: string): Span[] {
     } else if (match[10] !== undefined) {
       plain(match[9]!);
       found.push({ is: 'italic', inside: spans(match[10]) });
+    } else if (match[21] !== undefined) {
+      found.push({ is: 'link', to: match[22]!, inside: [{ is: 'text', text: match[21] }], mention: true });
     } else if (match[14] !== undefined) {
       found.push({ is: 'image', ...pictureOf(match[13]!, match[14], match[15]) });
     } else {

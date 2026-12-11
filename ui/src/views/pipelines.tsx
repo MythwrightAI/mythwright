@@ -12,7 +12,14 @@
 // each pipeline to what it fills (`rowgraph.tsx`). A pipeline's row, or its
 // thing in the graph, opens it in the drawer (`pipelinedrawer.tsx`): its
 // steps, Pause or Resume, Edit, Runs and Run; any other process opens as
-// Activity's Processes opens it.
+// Activity's Processes opens it. Its Actions are Sync now, Pause or Resume,
+// and a gear that opens its details (`pipelinedetails.tsx`: its settings and
+// contract). The table's New makes a pipeline, and switches the ready-made
+// Builds, tests and deploys on where they are not, which are then rows like
+// any other: no switch stands in the page's head (card 1100,
+// `pipelinenew.tsx`). Telemetry is set up in the panel its gear opens, at
+// Telemetry (card 1191, `telemetry.tsx`), and its Spans, Metrics and Logs
+// are rows here too.
 //
 // It reads once and again as a run of the project ends or begins (`run.*`,
 // read again too where the stream says it fell behind), as a process is
@@ -46,7 +53,11 @@ import { useFills } from './fills.tsx';
 import { PipelinesDetails } from './pipelinetools.tsx';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
-import { InsightsSwitch } from './insightsswitch.tsx';
+import { useMeasuring } from './measuring.tsx';
+import { openDetails } from './pipelinedetails.tsx';
+import { newMenu } from './pipelinenew.tsx';
+import type { Ready } from './pipelinenew.tsx';
+import { TelemetrySettings, useTelemetry } from './telemetry.tsx';
 import { PageActs } from './pagehead.tsx';
 import { showDetails } from './instance.tsx';
 import { openPipeline, pipelinesNow } from './pipelinedrawer.tsx';
@@ -84,6 +95,12 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   // A connect, or a round of a file kept in sync, begins to wait for whoever asked: its row and drawer say so.
   useEvents(['step.started'], (event) => WAITING_AT.includes(event.source?.step ?? '') && readConnects(), [readConnects], readConnects);
   const fills = useFills(project);
+  // The ready-made ones: what is on, and which of the project's pipelines they are; Telemetry is set up in the panel.
+  const measuring = useMeasuring(project);
+  const [telemetry, setTelemetry] = useTelemetry(project);
+  const ready: Ready = { measuring, telemetry };
+  const readyOf = (fill: string): 'measuring' | 'telemetry' | null =>
+    measuring?.insights.some((one) => one.name === fill) ? 'measuring' : telemetry?.tables.some((one) => one.pipeline === fill) ? 'telemetry' : null;
   const names = pipelinesOf(ran, own).map((one) => one.name);
   const asking = names.join('\n');
   const readTallies = useMemo(() => coalesce(() => void talliesOf(project, asking ? asking.split('\n') : [], midnight(Date.now())).then(setTallies, () => {}), 120), [project, asking]);
@@ -147,14 +164,17 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const processAt = (row: { id: string }) => byId.get(listed.processes[row.id] ?? '');
   const applies = holds('blueprints:run');
   // What the drawer draws a pipeline of: what was read last.
-  useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies, connects }), [project, fills, running, tallies, tables, applies, connects]);
-  // A row's Sync now, and its Pause or resume: as the drawer's, for the pipeline the row is; its Details…, the process's.
+  useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies, connects, ready: readyOf }), [project, fills, running, tallies, tables, applies, connects, measuring, telemetry]);
+  // A row's Sync now, and its Pause or resume: as the drawer's, for the pipeline the row is; its gear, the pipeline's
+  // details; its Details…, the process's.
   useEffect(() => {
     const at = `${project}/${PIPELINES_LIST}`;
     listPressed.set(at, async (field, row, which) => {
       const one = processAt(row);
       if (field.name === 'details') return one ? showDetails(one) : toast(`${String(row.data.title ?? '')} has not run yet: there is no process to say more of.`, true);
-      return pressedRow(project, fills ?? [], actionOf(which), String(row.data.title ?? ''), row.id);
+      const act = actionOf(which);
+      if (act === 'details') return openDetails(project, listed.pipelines[row.id] ?? row.id, String(row.data.title ?? ''));
+      return pressedRow(project, fills ?? [], act, String(row.data.title ?? ''), row.id);
     });
     return () => void listPressed.delete(at);
   }, [project, fills, byId, listed]);
@@ -176,14 +196,16 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const what = held ? 'pipeline' : 'process';
   const tools = useTableTools();
 
-  // Its settings, in the panel its gear opens beside it (card 883): the view's, and what the page makes, as a table's are.
+  // Its settings, in the panel its gear opens beside it (card 883): the view's, and what the page makes, as a table's are;
+  // and the project's Telemetry, opened in the list's place (card 1191).
   const panel = () => (
     <ViewsTools
       tools={tools}
       views={views}
       rows={reading ? null : shown}
       what={what}
-      list={(view, open) => <PipelinesDetails project={project} view={view} open={open} applies={applies} />}
+      list={(view, open) => <PipelinesDetails project={project} view={view} open={open} applies={applies} ready={ready} />}
+      parts={{ telemetry: () => <TelemetrySettings project={project} said={telemetry} onSaid={setTelemetry} /> }}
     />
   );
   return (
@@ -197,11 +219,10 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
           {name} {headWord(project, 'pipelines', 'pipelines')}
           <ThingWas project={project} thing="pipelines" />
         </h1>
-        {/* Its Builds, Test runs and Deploys, filled from what `measure` says, in one press (card 949). */}
-        <InsightsSwitch project={project} />
-        {/* The link, the pin and the gear, which opens its settings beside it: a new pipeline, Smart connect and how it is laid out. */}
+        {/* The link, the pin and the gear, which opens its settings beside it: a new pipeline, Smart connect, how it is laid out and Telemetry. */}
         <PageActs tab={{ kind: 'pipelines', project }} last own tool={tools.tool} />
-        <ViewsHead views={views} rows={reading ? null : shown} what={what} onTool={(at) => tools.show(at, true)} />
+        {/* New: a pipeline, Smart connect, and the ready-made ones where they are not on (card 1100). */}
+        <ViewsHead views={views} rows={reading ? null : shown} what={what} onTool={(at) => tools.show(at, true)} onNew={applies ? (from) => newMenu(from, project, ready) : undefined} />
       </div>
       {none ? (
         <div class="view-body">
@@ -241,7 +262,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
 }
 
 /** What a row's button does: Sync now for a file kept in sync, Pause or resume for one that fills; else why not, in a toast. */
-async function pressedRow(project: string, fills: readonly Fill[], button: string, title: string, id: string): Promise<void> {
+async function pressedRow(project: string, fills: readonly Fill[], button: 'sync' | 'switch', title: string, id: string): Promise<void> {
   const fill = fills.find((one) => rowIdOf('fill', one.name) === id);
   if (button === 'sync') {
     if (!fill || !keptInSync(fill)) return toast(`${title} is not kept in sync with a file: there is nothing to sync now.`, true);

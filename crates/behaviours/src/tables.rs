@@ -38,9 +38,10 @@ pub fn agents(project: &Value) -> Value {
             { "Who they are": ["role", "count", "rank"] },
             { "What they are told": ["prompt", "told", "listens", "plans"] },
             { "What they may ask": ["holds"] },
-            { "How their program works": ["permission", "adapter", "model", "outlives", "web", "steps"] },
+            { "How their program works": ["permission", "commands", "adapter", "model", "outlives", "web", "steps"] },
             { "How their work waits": ["order", "on_stop"] },
             { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
+            { "What they activate": ["activates"] },
         ],
         "fields": {
             "title": { "type": "text", "required": true },
@@ -78,11 +79,18 @@ pub fn agents(project: &Value) -> Value {
             "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
+            // The commands its program may run unasked under `edit` (card 483): one that runs the project's own code
+            // runs whatever an agent wrote there, so naming them takes `shell`, as `full` does.
+            "commands": { "type": "list", "takes": "shell", "stands": true },
             "steps": { "type": "choice", "of": ["on", "off"] },
             // What stopping one does to what waits for it, and the order
             // each takes it in (`docs/working/agents.md`, *What waits for an agent*).
             "on_stop": { "type": "choice", "of": ["fail", "keep", "hand_on"] },
             "order": { "type": "choice", "of": ["oldest", "people_first", "cards_first"] },
+            // The blueprints each of its agents activates beyond the hard rules (decision 0026): each by its name,
+            // `usual` for those that ship for every agent and `none` alone for nothing; empty, the usual. One named is
+            // applied as whoever applied the fleet, so naming any takes applying blueprints of whoever writes it.
+            "activates": { "type": "list", "takes": "blueprints:run", "stands": true },
             "listens": { "type": "flag" },
             "plans": { "type": "flag" },
             "told": { "type": "text" },
@@ -251,7 +259,7 @@ pub fn first_agents() -> Value {
     json!([
         {
             "title": "architect", "role": "architect", "count": 1, "wall": "on", "listens": true, "plans": true,
-            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan.",
+            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan. Where a change would time, record, schedule, check or automate something, plan it with what the factory's own command already does (`measure`, `emit` with a pipeline that fills a table, the project's blueprints and their triggers, `page`, `api`); plan a script only where it cannot, and say so.",
         },
         {
             "title": "worker", "role": "worker", "count": 1, "wall": "on", "permission": "edit",

@@ -42,10 +42,37 @@ pub(crate) fn listed(args: &Fields, key: &str) -> Option<Vec<String>> {
 /// out, or dropped. An agent is never left working on something nobody is
 /// waiting for. When the conductor itself is shutting down the turn is left
 /// as it is, to be run again by the next one.
-struct StopOnDrop {
+pub(crate) struct StopOnDrop {
     agents: Agents,
     engine: runner::Engine,
     turn: Option<String>,
+    /// A turn left in hand that the step claimed: not yet begun here, it
+    /// is let go of, which calls it off as it is begun (`turns::run`).
+    claimed: bool,
+}
+
+impl StopOnDrop {
+    /// Held over turns a step taken up after a restart has just claimed,
+    /// before it waits on them: cut in between (its instance stopped as it
+    /// was read), a claimed turn was let go of by nobody and its agent
+    /// worked for nothing (card 428). Each is stopped where the step goes.
+    pub(crate) fn over(agents: &Agents, cx: &ActionCx, turns: &[String]) -> Vec<StopOnDrop> {
+        let (agents, engine) = (agents.clone(), cx.engine().clone());
+        turns
+            .iter()
+            .map(|turn| StopOnDrop {
+                agents: agents.clone(),
+                engine: engine.clone(),
+                turn: Some(turn.clone()),
+                claimed: true,
+            })
+            .collect()
+    }
+
+    /// The step is done with it: nothing is stopped.
+    pub(crate) fn disarm(mut self) {
+        self.turn = None;
+    }
 }
 
 impl Drop for StopOnDrop {
@@ -54,6 +81,9 @@ impl Drop for StopOnDrop {
             && !self.engine.is_halting()
         {
             let agents = self.agents.clone();
+            if self.claimed {
+                agents.let_go_claimed(&turn);
+            }
             tokio::spawn(async move { agents.cancel(&turn).await });
         }
     }
@@ -61,8 +91,12 @@ impl Drop for StopOnDrop {
 
 /// Waits for a turn that is in an agent's queue.
 pub(crate) async fn turn(agents: &Agents, cx: &ActionCx, id: String) -> Result<TurnInfo, ActionError> {
-    let mut guard =
-        StopOnDrop { agents: agents.clone(), engine: cx.engine().clone(), turn: Some(id.clone()) };
+    let mut guard = StopOnDrop {
+        agents: agents.clone(),
+        engine: cx.engine().clone(),
+        turn: Some(id.clone()),
+        claimed: false,
+    };
     let finished = agents.wait(&id).await?;
     guard.turn = None;
     Ok(finished)
@@ -151,8 +185,11 @@ impl runner::Action for Task {
             };
             // It is this step's, and nobody else's to be given.
             agents.claimed(&id);
+            let guards = StopOnDrop::over(&agents, &cx, std::slice::from_ref(&id));
             cx.log('s', "went on waiting for the agent after a restart");
-            held(&agents, &cx, &args, id).await
+            let waited = held(&agents, &cx, &args, id).await;
+            guards.into_iter().for_each(StopOnDrop::disarm);
+            waited
         })
     }
 }
@@ -514,6 +551,12 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                  `off`. With it on, one sentence asking that is added to what it is told, and its program's own \
                  list is turned on where its package says how. A new agent is not; said as nothing, it is as it was",
             )
+            .arg(
+                "commands",
+                T::List,
+                "the commands its program may run unasked under `edit`, each a program and its first words (`npm test`); \
+                 naming one it may not yet run takes `shell`. Said as nothing, they are as they were",
+            )
             .arg("on_stop", T::String, "what stopping it does to what waits for it: `fail`, `keep` or `hand_on`")
             .arg("order", T::String, "the order it takes what waits in: `oldest`, `people_first` or `cards_first`")
             .arg(
@@ -521,6 +564,13 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 T::String,
                 "where it works being of no project: `own` (its own folder, whatever it is asked about) or `asked` \
                  (the project of what each turn is about). A new one of no project works where it is asked",
+            )
+            .arg(
+                "activates",
+                T::List,
+                "the blueprints it activates, each started under what brings it up and handed `slot`, its name: \
+                 `usual` for those that ship for every agent, `none` alone for nothing; said empty, the usual. Not \
+                 said, nothing is started for it",
             )
             .capability("agents:write")
             .output("name", "the agent's name")
@@ -566,6 +616,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
                 steps: crate::running::said_of_steps(args.get("steps"))?,
+                commands: listed(&args, "commands"),
                 on_stop: text(&args, "on_stop"),
                 order: text(&args, "order"),
                 works: text(&args, "works"),
@@ -582,11 +633,20 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                     cli = brand::CLI
                 )));
             }
+            // What it would activate, refused before anything of it is set up.
+            if let Some(said) = args.get("activates") {
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
+            }
             let slot = agents.ensure(spec, cx.principal()).await?;
             if let Some(reports) = text(&args, "reports") {
                 agents.reports_in(&reports, &slot, cx.principal()).await?;
             }
             cx.hold(&format!("agent:{}", slot.name)).await?;
+            // What it does beyond the hard rules, as its slot says (decision 0026).
+            if args.contains_key("activates") {
+                let said = (slot.name.as_str(), args.get("activates"));
+                agents.activate(cx.engine(), cx.process(), cx.principal(), cx.project(), said).await?;
+            }
             let mut out = json!({ "name": slot.name, "adapter": slot.adapter, "project": slot.project });
             if !slot.role.is_empty() {
                 out["role"] = json!(slot.role);

@@ -11,12 +11,21 @@
 //! most_long` bytes of text with its ids. The resource and the scope are
 //! each written and hashed once, as they come, and a point's stream is a
 //! hash over those digests.
+//!
+//! Each item also carries its attributes as an object, `attributes` (card 1206, T4), so that a table's contract may make
+//! a column of one by its key (`attributes.customer.tier`): at most [`MOST_ATTRIBUTES`] keys, the first sent, each key
+//! and each text cut to `most_text`, a value that is no text, number or flag in its written form. They are what the
+//! redaction left of them, as every text here is: a masked value is never a column's. A point keeps `attrs`, its
+//! attributes written as one text, beside them, as what reads it now reads it.
 
 use serde_json::{Map, Value, json};
 
 use crate::model::{Data, Log, Metric, Number, Point, Resource, Scope, Sink, Span};
 use crate::value::{Any, Writer, cut, digest, double_value, hex, said};
 use crate::{Left, Limits};
+
+/// The most attributes an item carries as `attributes`; past them they are cut, and counted so.
+pub const MOST_ATTRIBUTES: usize = 64;
 
 /// What the resource a group was sent under comes to: its digest, and the two of its attributes an item carries.
 #[derive(Default)]
@@ -82,6 +91,30 @@ impl<'a> Builder<'a> {
         let mut writer = Writer::new(self.limits.most_text, self.limits.most_long);
         writer.attrs(attrs);
         (writer.out, writer.marks)
+    }
+
+    /// Attributes as an object, a key each (T4): held to [`MOST_ATTRIBUTES`] keys and to `most_text` a key and a text.
+    fn object(&self, attrs: &[(String, Any)], was_cut: &mut bool) -> Value {
+        let mut object = Map::new();
+        *was_cut |= attrs.len() > MOST_ATTRIBUTES;
+        for (key, value) in attrs.iter().take(MOST_ATTRIBUTES) {
+            let key = self.short(key, was_cut);
+            let value = match value {
+                Any::Empty | Any::Deep => Value::Null,
+                Any::Str(text) => Value::String(self.short(text, was_cut)),
+                Any::Bool(flag) => Value::Bool(*flag),
+                Any::Int(whole) => json!(whole),
+                Any::Double(number) => double_value(*number),
+                other => {
+                    let mut writer = Writer::new(self.limits.most_text, self.limits.most_text);
+                    writer.any(other);
+                    *was_cut |= writer.marks.cut;
+                    Value::String(self.short(&writer.out, was_cut))
+                }
+            };
+            object.insert(key, value);
+        }
+        Value::Object(object)
     }
 
     /// An item kept, or counted as over the most where it would have been.
@@ -167,11 +200,14 @@ impl Sink for Builder<'_> {
                 "kind": kind_of(span.kind),
                 "status": status_of(span.status_code),
                 "start": span.start / 1_000_000,
-                "ms": span.end.saturating_sub(span.start) as f64 / 1_000_000.0,
+                // To the microsecond, rounded: what a person reads of milliseconds (card 1183, `24.440453` was shown).
+                "ms": (span.end.saturating_sub(span.start) as f64 / 1_000.0).round() / 1_000.0,
                 "error": error,
                 "route": me.short(&route, &mut was_cut),
             });
-            (into_map(item), was_cut, false)
+            let mut item = into_map(item);
+            item.insert("attributes".into(), me.object(&span.attrs, &mut was_cut));
+            (item, was_cut, false)
         });
     }
 
@@ -243,6 +279,7 @@ impl Sink for Builder<'_> {
                 "time": point.time / 1_000_000,
                 "attrs": attrs,
             }));
+            item.insert("attributes".into(), me.object(&point.attrs, &mut was_cut));
             if number {
                 let value = match point.value {
                     Some(Number::Int(value)) => json!(value),
@@ -312,9 +349,26 @@ impl Sink for Builder<'_> {
                 "trace": trace,
                 "span": span,
             });
-            (into_map(item), was_cut, deep)
+            let mut item = into_map(item);
+            item.insert("attributes".into(), me.object(&log.attrs, &mut was_cut));
+            (item, was_cut, deep)
         });
     }
+}
+
+/// The keys of the attributes `items` carry, each once, in the order first seen, at most [`MOST_ATTRIBUTES`]: what a
+/// table's Telemetry offers as columns (card 1206), kept as a signal's last request is. Keys only, never a value.
+pub fn keys_of(items: &[Value]) -> Vec<String> {
+    let mut keys: Vec<String> = Vec::new();
+    for key in items.iter().filter_map(|item| item["attributes"].as_object()).flat_map(Map::keys) {
+        if keys.len() == MOST_ATTRIBUTES {
+            break;
+        }
+        if !keys.contains(key) {
+            keys.push(key.clone());
+        }
+    }
+    keys
 }
 
 fn into_map(value: Value) -> Map<String, Value> {

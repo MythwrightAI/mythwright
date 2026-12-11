@@ -14,7 +14,7 @@
 .grid th.grid-button { z-index: 5; }
 /* The last stands at the scroller's edge, inside its room at the right (`--side`), which it paints in its own ground:
    cells scrolled under it are seen nowhere to its right. */
-.grid tr > .grid-button:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--bg0); }
+.grid tr > .grid-button:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--grid-ground, var(--bg0)); }
 .grid tbody tr:hover td.grid-button { background: var(--bg1); }
 .grid td.grid-button { padding: 0 calc(var(--button-pad) / 2); vertical-align: middle; }
 .row-buttons { display: flex; align-items: center; gap: var(--button-gap); min-width: 0; }
@@ -28,6 +28,12 @@
 }
 .row-button:hover:not(:disabled) { background: var(--bg3, var(--bg1)); border-color: var(--line-strong); }
 .row-button:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 1px; }
+/* An icon alone is quiet, as the client's other quiet icons are (`button.ghost`): the theme's muted ink, no box and no
+   ground at rest, in every table's button columns; pointed at, the client's hover ground, and the keyboard's ring as any
+   button's (card 1098; the owner, of the Pipelines' Actions: "make the icons a more muted color and remove the
+   background color"). */
+.row-button.row-button-icon { color: var(--dim); background: transparent; border-color: transparent; }
+.row-button.row-button-icon:hover:not(:disabled) { color: var(--text); background: var(--bg3, var(--bg1)); border-color: transparent; }
 .row-button:disabled { opacity: 0.6; }
 .row-button > svg { flex: none; }
 .row-button-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }

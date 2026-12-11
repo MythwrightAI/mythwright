@@ -104,6 +104,18 @@ environment holds.
   it by `GET /api/parts/style/file`. The client's side is *The factory's own
   stylesheet* in `client.md`; played by the API suite's `ownstyle.rs` and
   `ui/scripts/ownstyle.mjs`.
+- **The factory's own loading screen** (`shaped::booted`, card 1205):
+  `start/booting.svg` and `start/booting.css` of the application project,
+  no part that ships either, read as the client's page is served and
+  written into it (`served::client::worn`), cleaned of anything that could
+  run (`shaped::cleaned`), what they name beside them put in the page as
+  `data:` addresses, one that moves by its own animations put in as an
+  image of its own (`cleaned::as_image`); switched with the stylesheet
+  (`State::style_off`). How
+  it stands is `GET /api/parts/booting` (`mw part booting`). The client's
+  side is *Starting, and the daemon away* in `client.md`; played by the API
+  suite's `booting.rs`, the crate's `cleaned.rs` and
+  `ui/scripts/ownbooting.mjs`.
 
 ## A project's library and records
 
@@ -265,7 +277,7 @@ environment holds.
   why. A row left out for lack of what it needs (a fleet with no board) is
   reported and is not an error.
 - A list param's default is not taken as the name of a blueprint where the
-  side panel's two levels are worked out (`blueprint::names`): what
+  side panel's two levels are worked out: what
   `std/project`'s rows name stays at the top level, where somebody applies it.
 
 ## Asking for a setup
@@ -393,18 +405,24 @@ environment holds.
 
 - A project's pipelines are its own blueprints (`pipelines/<name>`), run as
   the rows of its `triggers` table say (`std/pipeline` declares the table;
-  `docs/blueprints.md`, *A project's pipelines*): by hand (`pipeline.asked`,
+  *Pipelines and triggers*, above): by hand (`pipeline.asked`,
   emitted from outside as whoever asks), as a branch moves
   (`project.branch.moved`), as a card comes to a column, a set time after it
   last ran (`every`), and at a time of day with its zone (`at`).
+- Its fields read plainly (`std/pipeline` 7, card 1092): each declares a `label` and a
+  `description` (`on` is headed Runs, its options By hand, As a branch moves, As a card comes to a
+  column, Every…, At a time of day; `with` is Handed to it, each `name=value`), `branch`, `column`,
+  `every` and `at` are shown in a row's form only where `on` says their way (`shown_if`), the
+  fields are grouped How it runs and What it runs, and `pipeline` offers the project's blueprints
+  (`offers`). The table is declared again as the instance comes up (`instance.active`), so a
+  project's triggers from before read so too; an instance on 6 is answered by 7 (`behaviours::WAS`).
 - They are rows and not handlers each pipeline writes, because a pipeline run
   again is applied over, which ends its own handlers.
 - Which rows fire, under which key and handed what, and which go by the clock,
   is a block's (`deciding::triggered`: `triggers.fired`, `triggers.timed`,
   with their cases). A run is handed only what its pipeline declares it takes;
   a name asked by hand that it does not take is refused. A row runs its
-  pipeline as the pipeline reads to whoever applied `std/pipeline`
-  (`text_within`, as a project's own blueprint is vouched for).
+  pipeline as whoever applied `std/pipeline`.
 - A row says what more its pipeline is handed in `with` (`name=value`, each
   read as its param's kind, as a row of `segments` does). The cell takes
   `shell` and `secrets:use` beside `blueprints:run`, since a value may reach a
@@ -426,9 +444,9 @@ environment holds.
   applied `std/pipeline` holds). A refusal is emitted (`pipeline.refused`,
   with what they lack) and told to them in their inbox (`inbox.tell`, in the
   sentence `triggers.refused` makes).
-- What goes by the clock is a child of `std/pipeline-timed` for each row:
-  `std/later` for `every`, begun again each time it ends, and
-  `std/pipeline-at` for `at`.
+- What goes by the clock is `std/pipeline`'s own: `std/later` for each
+  `every` row, begun again each time it ends, and a `std/pipeline-at`
+  child for each `at` row.
 - Branches are followed only for a project something asked for
   (`branches.follow`, `places::branches`, kept in memory and asked again on
   `system.started`), with `hosting::Watch` on `refs/heads` and `packed-refs`,
@@ -496,6 +514,17 @@ environment holds.
   field, `contract::unwritten` (a shape blueprint is not asked: what it
   gives back is read only through the fields), refused naming them, the
   table never changed for it, while a column changed after is held to value by value as below;
+  but a table only pipelines write (`by_hand: false`) is first grown by the contract's fields
+  where the setter holds `columns` (`Collections::grow_told`, card 1093): a column it lacks is
+  added, and words the contract now says are a `date` are made one where every row's words are
+  a date, else stay words (a `date` field writes into words, as a `record` one does), each said
+  in the set's answer (`said`) and nothing owed to the next start;
+  and, once it fits, shown as the contract's `[[views]]` say where they say any (card 1097,
+  `settings::fills::shown`): each declared view in place of the one of its name declared before,
+  one somebody saved standing where it is and those declared before and no longer said taken
+  away (`whose::kept_over`, as a blueprint's table declared again keeps them), said in `said`;
+  what each view draws and goes by is held to the contract's fields as it is set, so a chart
+  of a column that cannot colour it is refused then and not at the table's first round;
   and the table declared with `by_hand: false` where the project has none), the
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made
@@ -515,6 +544,253 @@ environment holds.
   to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
   with `history = true`, its `diff` (each row with its fields, or each
   field's `was` and `now`). Nothing new is kept beside runs.
+- **A round of many items** (`std/fill` 4, card 951 O3): where the contract
+  says `[source] items = "items"`, the event carries a list of rows (what
+  the OpenTelemetry routes say of a project, `otel.<signal>.<project>`)
+  and the round is `fill.contract` and one step, `fill.items`
+  (`sources::items`). It reads the items from the event its run began with
+  (never handed to the step, which would keep them twice), shapes each by
+  the fields and asks each value of the table, refuses and counts in
+  `over` those past `typed::contract::MOST_ITEMS` (1,000: the cap is held
+  where the rows are written, however the event came, `/api/emit`
+  included), finds the rows already kept with one keyed read of every
+  key (a filter `any` of the key's column, gathered by its index), and
+  writes adds and changes as one `Records::lay`, which says
+  `project.fill.items` in the same write. A step done again after a stop
+  finds that event said by it and writes nothing; one stopped before it
+  finds the table as it was. A contract with `items` takes no `[shape]`.
+  Version 3 stays answered by 4 (`behaviours::WAS`); the race of 4
+  against 3 is the API suite's `filledraced.rs`.
+- **Which items a table keeps** (card 1206, T1;
+  `docs/design/telemetry-tables.md` §2.3): a contract of items may say
+  `[source] where`, conditions each a field (named as `from` names one)
+  and one word, `is`, `in`, `not`, `starts`, `at_least` or `at_most` (a
+  number, or a log level by `received::severity_of_text`; card 1219: a
+  field the contract reads into a number column is refused anything but a
+  number, in a sentence), every one to hold
+  (`typed::contract::picked`, its cases the studio suite's `picked.rs`).
+  `fill.items` passes over an item that does not pass before shaping it,
+  counting it in `filtered`, which is worked out again from the event
+  wherever the step is asked and so said by no event; an event none of
+  whose items pass writes nothing. `std/fill` 5 says `filtered` in what a
+  round came to; 4 stays answered by 5, and the race of 5 against 4 (the
+  same rows, by the same steps) is in `filledraced.rs`. So any number of
+  tables may hear one signal, each its own pipeline and its own round of
+  each event (the API suite's `telemetried/tabled.rs`).
+- **Telemetry tables** (card 951, O3): `shaped::telemetry::TELEMETRY`, the
+  contracts of a project's Spans, Metrics and Logs (`telemetry/<table>.toml`,
+  parts of the kind an insight's are), each keyed by `id` with
+  `history = false`, apart from `insights::SHIPPED`. Nothing sets them by
+  itself: a project has them only where its telemetry is turned on, for
+  now by setting the three contracts (`telemetried.rs` does so); O4 adds
+  the switch, the key and the rows' retention. A row is called by the
+  contract's first field where that is text (`settings::fills::declared`
+  says it `calls`, as a file's table does): a span and a point by `name`, a
+  log by `body`, a build by `name` (card 1183: Spans opened at Error, Builds
+  at its branch, the first words by their letters). A table made before
+  keeps what it was declared with. Their times (a span's `start`, a point's
+  `time` and `start`, a log's `time`) are dates with their time, made from
+  the items' milliseconds by the change `moment-from-ms`
+  (`kernel::clock::rfc3339`, UTC to the millisecond, which sorts as words),
+  so a chart runs along them, ruled down to seconds (`charttime.ts`); the
+  items keep their numbers (card 1183). A project whose telemetry was on
+  before keeps its contracts, numbers and all, until they are set again.
+- **The Telemetry switch and rows kept for so many days** (card 951, O4;
+  `docs/design/otel.md` §6): `PUT /api/projects/{id}/telemetry`
+  (`resources::telemetry`) sets the three pipelines from their parts and
+  makes the key `otel-<project>`, holding only `received::way::scopes`,
+  answered once and kept nowhere but as every key is; off withdraws it
+  first, then pauses the three. A contract's `[keep] days` (and
+  `trash_days`) has each project's night (`std/runs-kept` 3, raced against
+  2 in `runskeptraced.rs`) ask `fill.expire` (`settings::expiring`,
+  registered by `conducting` and refused to all but that night), which
+  sends a window of rows not written since to the Trash as one entry
+  (`studio::expired`: the first row, the rest in `with`, `kept.days` read
+  by the Trash's emptying), each window one write saying
+  `project.fill.expired`. A table written by hand is passed over, and a row
+  mended by hand (`mended` in its history) is kept. The API suite's
+  `telemetried/kept.rs`.
+- **Service keys** (card 1121, O7; `docs/design/otel.md` §6.7): beside the
+  project's one key, `POST /api/projects/{id}/telemetry/keys`
+  (`{ "service" }`) makes `otel-<project>/<service>`, holding the three
+  scopes narrowed to that service (`resources::servicekeys`), answered once;
+  `DELETE …/keys/{service}` withdraws it alone. The switch's `GET` lists
+  them as `services` (who made each, when, and `used`, which the OTLP route
+  notes in the kv of the journal it says the request's events in, `otlp.used`,
+  in that same write; the project's key says `used` too). A request it sends
+  with an item of another service, or of none, is refused whole (403, said
+  as the per-minute refusal is); off withdraws them with the project's key.
+  The client lists them under Service keys in the project's Settings, at
+  Telemetry (`views/telemetrykeys.tsx`): New service key… asks the name and
+  shows the key once with `OTEL_SERVICE_NAME` among its exporter's lines;
+  Withdraw asks first. The API suite's `telemetried/services.rs`, the CLI
+  suite's `telemetrykeys.rs`, the client's `servicekeys.mjs`.
+- **Telemetry in the client** (card 951, O5; card 1100; card 1191): `views/telemetry.tsx`.
+  No page's head holds a switch for it or for the ready-made Builds, Test
+  runs and Deploys. Builds, tests and deploys is offered by the Pipelines
+  table's New while it is off, switched on at once (`views/pipelinenew.tsx`).
+  Telemetry is no pipeline a person makes but something the project has
+  (the owner, 2026-12-08: "it should be set from the settings icon"): it is
+  set up in the project's Settings, the panel the gear of its Pipelines page
+  opens (`PipelinesDetails`), whose Project settings line Telemetry (On or
+  Off) opens it in the list's place (`TelemetrySettings`, a part of the
+  panel's own, `parts` of `TableTools`); the gear of the project's own page
+  has a line Telemetry that opens the same (`openTelemetrySettings`). There:
+  at its head one switch labelled Telemetry, the client's own as a flag's
+  (card 1196, never a button), turned off only after a confirmation that the
+  key stops working at once, and on until that is answered; off, what
+  switching on makes; switched on, the key shown once, held by that part
+  alone and never read again, with the three addresses and an exporter's
+  lines (broken only after a slash, an `=` or a `%20`, card 1194), until
+  Done; on, that the key is out and since when, its tables, its service keys,
+  what each signal may send, redaction and captured exports. Off and on, what
+  the log level leaves out is said by name (`logsLeftOut`, card 1183: info
+  logs were dropped at the default `warn` with nothing said). Beside a key
+  shown once (the project's and a service's), Keep it there keeps it in one
+  of the project's environments (`views/telemetrykept.tsx`,
+  `keptInEnvironment`): a secret `otel-exporter-headers` (a service's with
+  its name after) marked for the environment's builder as
+  `OTEL_EXPORTER_OTLP_HEADERS`, then `OTEL_EXPORTER_OTLP_ENDPOINT`,
+  `OTEL_EXPORTER_OTLP_PROTOCOL` (and `OTEL_SERVICE_NAME`) as its variables,
+  through the environment's own routes and so held to what they take
+  (card 1183). New offers no
+  Telemetry, and nothing in its place: the gear beside it holds it. Once on,
+  its pipelines are rows like any other. A row's gear opens its details
+  (`views/pipelinedetails.tsx`): for one of Builds, Test runs and Deploys,
+  Take them away… (asked first: paused, the measuring key withdrawn, their
+  rows kept); for Spans, Metrics or Logs, a link to Telemetry in Settings
+  (`TelemetryLink`). It reads `/api/projects/<project>/telemetry` and
+  `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
+  switch does at the daemon is unchanged. The tables' views are the parts'
+  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces
+  (the latest trace first, card 1195), Streams or Levels), declared with the table by its pipeline. A contract's
+  view may be laid out as a list, a gallery or a chart (`layout`, and what a
+  chart draws as a view's `chart` says it, card 1097); its views are listed
+  by their names, as every declared table's are (`serde_json` keeps a map
+  by its keys), so the one a table opens at is the first of them by name.
+- **Telemetry set where it is kept** (card 1206; `docs/design/telemetry-tables.md`; the owner,
+  2026-12-09, "I imagined it being a table setting"). The project keeps who may send: the
+  switch, its key and service keys, the address, what each signal may send, captures and
+  redaction (decision 0021: before anything is kept). Each table keeps what it keeps: any table
+  may fill from a signal, each its own pipeline (a contract on `otel.<signal>.<project>`) and a
+  round of every event the signal says. `settings::fills::telemetried` lists them
+  (`Fills::telemetry_tables`) and holds them as a contract is set: at most
+  `tables_per_signal` a signal (`received::setting`, 5 unless said, 1 to 50, changed by
+  `PUT /api/otlp/<project>` as the rates are), refused past it in a sentence naming each; a
+  set again of one already on the signal is no table more; and a table people write by hand is
+  not filled from telemetry (§9 of the design: rows an application sends beside rows people
+  write want a design of their own). `GET /api/projects/<id>/telemetry` lists every table that
+  fills from it (`tables`: the three it is switched on with, set or not, `shipped`, then any
+  other), each with `keeps` (each condition of its `where` in words) and `days`, and
+  `tables_per_signal`. `PUT /api/fills/<project>` takes the contract as its pipeline is shown
+  (an object) as well as its TOML, and writes it as TOML (`typed::contract::render`), which
+  is what a table's gear sends. The API suite's `telemetried/tabled.rs`.
+- **Attributes as columns** (card 1206, T4): every item carries its attributes as an object,
+  `attributes` (`received::items`, at most `MOST_ATTRIBUTES` 64 keys, each key and text cut to
+  `most_text`, a value that is no text, number or flag in its written form; past them counted
+  as `cut`), after the redaction as every text is, so a masked value is never a column's. A log
+  record's attributes are read now (`attributes` = 6; redacted and captured as a span's are). A
+  point keeps `attrs`, its attributes written as one text, beside the object, so a contract
+  reading it reads the same. A contract's `from` (and a `where`'s `field`) reads a key with dots
+  inside an object: at each dot from the left what is before it is stepped into and what is
+  after it tried whole first (`typed::contract` `at`), so `attributes.http.method` is found.
+  Each signal's last request keeps the keys that came (`received::keys_of`, keys only), which
+  `GET /api/otlp/<project>` says as `redacted.<signal>.keys` and a table's Telemetry offers as
+  columns. Items are larger by their attributes, so fewer fit an event of 64 KiB.
+- **Log levels per table** (card 1206, T5): a logs table keeps what its `where` of
+  `severity` `at_least` says; the route keeps as it receives the lowest any logs table that is
+  on asks (`received::setting::floor`, its cases in `received`'s `attributed.rs`), one that
+  asks none asking what the project keeps, and never under the project's own `level`, which is
+  now said only where somebody said it (`null` lets it go; a table cannot go under it). The
+  floor is worked out from the logs tables' contracts as a request comes
+  (`Fills::logs_floor`), where the design had it kept as a contract is set: kept apart, a
+  stop between a contract's write and the floor's would leave it stale, and the read is of a
+  few rows. `GET /api/otlp/<project>` says it as `floor`; reading captures again uses it too.
+  A logs contract set that lowers it says, for each other logs table that asks no level of
+  its own, that it keeps the lower logs from now too. The Logs the switch makes asks none,
+  as before.
+- **Masked and hashed columns** (card 1206, T6): `change = "mask"` keeps a text column as
+  `‹masked›` (`typed::contract::MASKED`), `change = "hash"` as the keyed hash the project's
+  redaction makes (`received::redact::hashed`, HMAC-SHA-256 with the project's telemetry key,
+  `hash:` and 16 hex digits), handed to `fill.items` from the factory's secrets
+  (`Secrets::telemetry_key`, read off the runtime's threads only where a field is hashed). A
+  hash is for a contract of items, and either is of a text field; a factory that keeps no
+  secrets leaves a hashed value out, said. The project's redaction runs first, so a table
+  hashes what it left.
+- **A table's Telemetry and New table from telemetry in the client** (card 1206, T2, T3, T7):
+  a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
+  (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
+  (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
+  signal), Services, Keeps only (each condition with its ×, + Filter of a field, a word and a
+  value; the words is, is not, starts with, is one of, is at least and is at most, the last two
+  given a number, or a log level, a number field of the signal such as `ms` only a number and
+  `severity` only a level, refused in a sentence otherwise, card 1219), Log levels for a logs table, Columns (each with what it is read from, kept As it
+  comes, Masked or Hashed, a column no longer written by its ×, + Attribute adding
+  `attributes.<key>`), Keep rows in days, and Costs (a round each batch, at most
+  `events_per_minute` × 1,440 a day, and its rounds, rows added and changed today, read from its
+  pipeline). Save sends the contract whole, which holds from the next batch. The project's
+  Telemetry lists Tables that fill from it, each opening its table at that part, and New table
+  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, one filter, the log
+  level of a logs table, its columns and days, made by setting its pipeline, then opened at its
+  Telemetry; at the most a signal may have it says so and makes none. New table in the side
+  panel offers it too where the project's telemetry is on. The project's section is who may
+  send (T7): its head says so, its setting part says the floor logs come in at and Tables a
+  signal beside the rates, and the project's own level only where it says one, with Let each
+  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs`.
+- **Telemetry's rounds are bounded in number** (card 951, O3): each event
+  a signal says is a run of its `std/fill`, kept until the runs kept
+  delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived
+  instance, never its latest main run, so held by nothing). Bytes alone
+  leave how many events unbounded, so beside the bytes written and
+  received each signal has a third bucket, of events a minute
+  (`received::way::Rates::events`, `EVENTS_PER_MINUTE` 60 unless the
+  project's `events_per_minute` says), let in while any are left and
+  counted once said; a request held back by it is answered 429 saying so.
+- **What telemetry receives is redacted before anything is kept** (card
+  1122, O8; `docs/design/otel.md` §10): `received::redact`, a `Sink` in
+  front of the one that makes items (`Redacting`), so a decoder's every
+  text and attribute is redacted before an item, an event, a run or a row
+  is made of it, and an item's digests are of what was redacted. The
+  route reads the project's rules (its setting's `redaction`, kept with
+  the rates in `otlp.setting`), every value its environments keep
+  (`Secrets::values_of`) and, where it hashes, its key
+  (`Secrets::telemetry_key`: sealed under `@telemetry/<project>` beside the
+  secrets, made the first time, taken away with the project), all off the
+  runtime's threads with the decoding (`hosting::secrets::redaction`).
+  Each request's first event says `redacted`, and the same write keeps it
+  as the signal's last (`otlp.redacted`, `<project>/<signal>`, read back
+  by `GET /api/otlp/<project>`). What is said on an `otel.` topic through
+  `/api/emit` has its texts masked by the same rules
+  (`otlp::redact_said`, `Redaction::json`). O6 keeps what was received
+  through the same `Redacting` (below). The cases:
+  `received`'s `redacted.rs`, the API suite's `redacted.rs` (each rule on
+  rows, events and counts, and every file of the data folder searched for
+  the planted values once the node is stopped) and the CLI suite's
+  `unredacted.rs` (the daemon as a process: what it printed and said on
+  its error stream too). The settings are in the project's Settings, at
+  Telemetry (`views/telemetryredaction.tsx`).
+- **Captured exports** (card 1120, O6; `docs/design/otel.md` §11): where
+  a project's setting says `capture.on` (`received::setting`, kept in
+  `otlp.setting` beside the rates), each request its route takes is kept,
+  once its events are, as what was decoded and redacted written again as
+  OTLP's JSON (`received::redacted_captured`, the sink `Capturing` behind
+  `Redacting`), never the bytes that came, which hold what no decoder
+  reads. `received::archived::Captures` keeps them in
+  `archive/otlp/<project>/<day>.<signal>.jsonl.gz`, a gzip member a
+  request, its time the member's `MTIME`, held to the project's bytes a
+  day (compressed, its three signals together). `GET /api/otlp/<project>`
+  says `captured`. `resources::captured` downloads a signal's window as
+  `application/x-ndjson`, streamed (`records:read`), and reads a window
+  again in the background (`records:write`): each request made into items
+  by the setting as it is now, its hashing aside, and said again on its
+  topic with `again`, its events one write, for the pipelines to lay rows
+  by their keys; `otlp.captured.read` says when it ends. The project's
+  night deletes whole days past `capture.days` first thing in
+  `fill.expire` (`otlp.captured.trimmed`), and `trash::project_gone`
+  removes the folder with the project. The cases: `received`'s
+  `captured.rs`, the API suite's `telemetried/captured.rs`, the CLI
+  suite's `captured.rs`, the client's `capturedpanel.mjs`
+  (`views/telemetrycaptured.tsx`).
 - An event said with `mw emit --from <name>` (`?from=` of the emit
   addresses) keeps the name as `source.from` (the journal's `sender`
   column), and is said on the device whose credential said it, else on
@@ -524,7 +800,13 @@ environment holds.
   counted to whoever may read the table, though the events are not theirs
   to hear, card 1000, and where the table is not theirs the rounds are
   `writes.kept`, said as kept from them, never as nothing written), `/api/fills/{project}` (PUT a contract),
-  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
+  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT),
+  `/{name}/rounds` (`?limit=&after=<run>`: a window of its rounds, the
+  latest first, each as the list says it with who said what began it and
+  `wrote`, the rows it wrote: added with their values, changed with their
+  values now and `before`, removed with their key; said whole only where
+  the reader reads the table and hears what set it off, card 1099,
+  `settings::fills::rounds`);
   `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
   (printed by `settings::printed`). What each pipeline that runs came
   to (when it last began, how often and how many failed since a moment,
@@ -534,7 +816,15 @@ environment holds.
   (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
   no table* in client-tables.md), each row opening the pipeline in the
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
-  Runs, Run); a table's Automations name the process that fills it,
+  Runs, Run; its Runs one table of what each round wrote, a row for each
+  row with the filled table's own values, a round of several rows a line
+  with them under it folded past three, Diff and Run its actions, its
+  Source who said what began it and from where, or what began a round
+  that began by itself or by Sync now (`sourceOf`: As the file changed,
+  On its timer, ...), read a window at a time and again as the page reads the pipeline again, card
+  1099, `fillruns.ts`, `views/fillruns.tsx`), its Actions Sync now, Pause or Resume and a gear for its
+  details, its settings a line each and its contract as kept (card 1100,
+  `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,
   by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.
@@ -791,7 +1081,7 @@ environment holds.
   through `change_environment`, never by a write of its own.
 - Changing one takes `projects:write`, `shell` and `secrets:use`, since what
   it says reaches the commands and secret names of what is applied as whoever
-  applied it (`CHANGING` in `crates/deployed/src/environs.rs`).
+  applied it (`CHANGING` in `crates/environments/src/asked.rs`).
 - An agent is shown, and handed, only what is marked for agents
   (`Variable::agents`, off unless set; `Environment::shown` and `values` with
   `to_an_agent`). A name the application itself sets in a program's
@@ -854,7 +1144,15 @@ environment holds.
   (`places::checkout`: detached, in place of what was there, under the
   repository's turn as a card's place is made; card 914), not by `git
   worktree` in a `shell` step of its own, which could meet a card's place
-  being made. One made before keeps its own text until it is made again. A static site is served by the program's
+  being made. One made before keeps its own text until it is made again.
+  What it runs is handed, as each decision's `env`, the environment's
+  variables by their names, each secret marked for its builder
+  (`Secret::builder`, `mark_builder`, `PUT …/secrets/{name}/builder`,
+  `mw secret builder`) as `{ secret: name }` under its variable, and
+  `BRANCH` and `COMMIT` (card 1183): what an instance under the environment
+  reads as `environment.secrets` (`Held::view`, names and variables, never
+  a value; for what an agent applied, those marked for agents too). So it
+  holds `secrets:use`. A static site is served by the program's
   own `site serve` (`served::plain`), as the store program is hosted.
   Played with the stand-in in the API suite's `builders.rs`; a container
   image is asked what it would run (`/try`), with nothing run.
@@ -880,9 +1178,9 @@ environment holds.
   applies and attachments inherit the parent's (`Engine::environment_for`); an
   apply over an instance naming another is refused (`not_another`).
 - What runs under an environment reads it from what is held in memory for
-  every conductor (`environments::held::Held`, `Inner.environs`; loaded at
-  start by `Engine::hold_environments`, updated after each write, dropped by
-  `Engine::environments_gone`), never from the journal during evaluation:
+  every conductor (`environments::held::Held`, `Inner.environs`; loaded as
+  the engine takes up, `taken_up.rs`, updated after each write, dropped by
+  `Held::forget`), never from the journal during evaluation:
   `environment.name`, `environment.vars` (only marked ones for what an agent
   applied), `FACTORY_ENVIRONMENT`, and which secret a name in `env` is
   (`Held::sought`: the environment's where it lists the name, else the
@@ -1022,6 +1320,6 @@ environment holds.
 
 - What of the application itself may be turned on before it is complete is
   `kernel::experiments` (`LIST`), off unless the factory's owner turns it on
-  in Settings, Experiments; kept in the factory's journal and so in a copy. A
+  in System, Experiments; kept in the factory's journal and so in a copy. A
   part of a feature that is not usable alone lands behind a line of it, and
   the line is removed when the feature is complete.

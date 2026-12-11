@@ -3,15 +3,24 @@
 // picture is shown as itself, a CSV or TSV as a table, text and code as their lines, a PDF as the browser shows one
 // where it can, and anything else is said not to be shown here. It is read from the daemon's own copy
 // (`api.attachmentUrl`) and only as far as is shown (`peeked.ts`): the page stops reading there.
+//
+// A Markdown file is read Formatted or as its Source, as the reader last chose in this browser (card 1207,
+// `mdshown.ts`): Formatted, it is drawn by the renderer pages are (`Prose`, `prosedrawn.ts`), and nothing it names is
+// fetched from anywhere but the factory: a link or a picture to a file attached with it is shown here, one to a
+// file that is not is said, and a picture on the web is a link to it, as on any page. Nothing in it runs.
 
 import { createPortal } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, pageKey } from '../api.ts';
 import type { Attachment } from '../api.ts';
+import type { Viewed } from '../carousel.ts';
+import { besideMarked, chooseMdShown, drawnBeside, isMarkdown, ledTo, linkNowhereSaid, mdShown, pictureNowhereSaid } from '../mdshown.ts';
+import type { Own } from '../prosedrawn.ts';
 import { kindOf } from '../filekind.ts';
-import { enoughOfTable, linesOf, moreSaid, peekKind, TABLE_MOST, tableOf, tabbed, TEXT_MOST } from '../peeked.ts';
+import { enoughOfTable, linesOf, moreSaid, peekKind, Reading, TABLE_MOST, tableOf, tabbed, TEXT_MOST } from '../peeked.ts';
 import type { Read } from '../peeked.ts';
-import { Modal } from '../ui.tsx';
+import { Headed, Modal, Pills, Prose } from '../ui.tsx';
 import { fileSize } from '../util.ts';
 
 /** Reads a file attached until `enough` says so or `most` bytes are read, and no further. */
@@ -19,26 +28,19 @@ async function readSome(one: Attachment, most: number, enough: (text: string) =>
   const response = await fetch(api.attachmentUrl(one.id), { credentials: 'same-origin', headers: pageKey() }).catch(() => null);
   if (!response?.ok || !response.body) throw new Error(`${one.name} could not be read.`);
   const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let [text, bytes, whole] = ['', 0, false];
+  const reading = new Reading(one.size, most);
   for (;;) {
     const { done, value } = await reader.read();
     if (done) {
-      whole = true;
-      text += decoder.decode();
+      reading.ended();
       break;
     }
-    bytes += value.byteLength;
-    text += decoder.decode(value, { stream: true });
-    // All of it read, it is whole, whether or not the end was yet said.
-    if (bytes >= one.size) whole = true;
-    if (whole || bytes >= most || enough(text)) {
+    if (reading.heard(value) || enough(reading.read().text)) {
       void reader.cancel().catch(() => undefined);
-      if (whole) text += decoder.decode();
       break;
     }
   }
-  return { text, bytes, whole };
+  return reading.read();
 }
 
 /** What a file waiting or posted shows of itself, in a dialog with its name, its size and Close; `saves` offers a copy of it to be saved. */
@@ -54,6 +56,7 @@ export function Peek({ one, onClose, saves = false }: { one: Attachment; onClose
         <span class="faint peek-size">
           {kindOf(one.name, one.media)} · {fileSize(one.size)}
         </span>
+        <MdWays one={one} />
         <span class="grow" />
         {saves && (
           <a class="peek-save" href={api.attachmentUrl(one.id)} download={one.name}>
@@ -70,11 +73,32 @@ export function Peek({ one, onClose, saves = false }: { one: Attachment; onClose
   );
 }
 
-/** What a file shows of itself, by its kind: also the body of the viewer of what is attached (`carousel.tsx`). */
-export function PeekBody({ one }: { one: Attachment }) {
-  const kind = peekKind(one.name, one.media);
+/** Formatted and Source, for a Markdown file: the reader's last choice, the same in every viewer and kept in this browser. */
+export function MdWays({ one }: { one: { name: string; media: string } }) {
+  if (peekKind(one.name, one.media) !== 'text' || !isMarkdown(one)) return null;
   return (
-    <div class={`peek-body peek-${kind}`}>
+    <span class="md-shown">
+      <Pills
+        value={mdShown.value}
+        options={[
+          ['formatted', 'Formatted'],
+          ['source', 'Source'],
+        ]}
+        onChange={chooseMdShown}
+      />
+    </span>
+  );
+}
+
+/**
+ * What a file shows of itself, by its kind: also the body of the viewer of what is attached (`carousel.tsx`), where
+ * `beside` are the files it was attached with and `onOpen` shows one of them in its place.
+ */
+export function PeekBody({ one, beside, onOpen }: { one: Attachment; beside?: readonly Viewed[]; onOpen?: (id: string) => void }) {
+  const kind = peekKind(one.name, one.media);
+  const formatted = kind === 'text' && isMarkdown(one) && mdShown.value === 'formatted';
+  return (
+    <div class={`peek-body peek-${formatted ? 'markdown' : kind}`}>
       {kind === 'picture' && <img src={api.attachmentUrl(one.id)} alt={one.name} />}
       {kind === 'pdf' && (
         <>
@@ -83,7 +107,7 @@ export function PeekBody({ one }: { one: Attachment }) {
         </>
       )}
       {kind === 'table' && <PeekTable one={one} />}
-      {kind === 'text' && <PeekText one={one} />}
+      {kind === 'text' && (formatted ? <PeekMarkdown key={one.id} one={one} beside={beside ?? [one]} onOpen={onOpen} /> : <PeekText one={one} />)}
       {kind === 'none' && (
         <p class="peek-none">
           {one.name} is {kindOf(one.name, one.media) === 'File' ? 'a file' : `a ${kindOf(one.name, one.media)} file`} of {fileSize(one.size)}, which cannot be shown here.
@@ -157,6 +181,97 @@ function PeekText({ one }: { one: Attachment }) {
             <li key={nth}>{line || '​'}</li>
           ))}
         </ol>
+      </div>
+      {!got.whole && (
+        <p class="faint peek-note peek-more">
+          The first {fileSize(got.bytes)} of {fileSize(one.size)} is shown.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Each heading known by its slug (`data-section`), which a link to it in the file brings into view; nothing beside it. */
+const NOTHING_BESIDE = () => null;
+
+/** Whether a press is a plain one, to be followed here: a key held, or another button, is the browser's. */
+const plainPress = (event: MouseEvent) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+
+/**
+ * A Markdown file formatted: drawn by the renderer pages are, as far as `TEXT_MOST` reaches. A link to a heading of
+ * it brings the heading into view in the file; a link or a picture to another of the files it was attached with
+ * (`beside`) shows that one (`onOpen`), a picture drawn from the factory's copy of it; a path to anything else is
+ * said, and looked for nowhere.
+ */
+function PeekMarkdown({ one, beside, onOpen }: { one: Attachment; beside: readonly Viewed[]; onOpen?: (id: string) => void }) {
+  const { got, wrong } = useRead(one, () => readSome(one, TEXT_MOST));
+  const scroller = useRef<HTMLDivElement>(null);
+  if (wrong) return <p class="peek-none">{wrong}</p>;
+  if (!got) return <p class="faint peek-note">Reading…</p>;
+  const open = (to: Viewed) => (event: MouseEvent) => {
+    if (!onOpen || !plainPress(event)) return;
+    event.preventDefault();
+    onOpen(to.id);
+  };
+  const shape = (own: Own<ComponentChildren>): Own<ComponentChildren> => ({
+    ...own,
+    href: (to) => {
+      const led = ledTo(to, beside);
+      if (led.as === 'away') return own.href(to);
+      if (led.as === 'nowhere') return { class: 'md-nowhere', title: linkNowhereSaid(led.path) };
+      if (led.as === 'beside') return { href: api.attachmentUrl(led.one.id), class: 'md-beside', title: `Show ${led.one.name}`, onClick: open(led.one) };
+      const slug = led.slug;
+      return {
+        href: `#${slug}`,
+        onClick: (event: MouseEvent) => {
+          if (!plainPress(event)) return;
+          // The client's own address is not the file's: only the heading moves.
+          event.preventDefault();
+          scroller.current?.querySelector(`[data-section="${CSS.escape(slug)}"]`)?.scrollIntoView({ block: 'start' });
+        },
+      };
+    },
+    picture: (picture, figure) => {
+      const led = ledTo(picture.to, beside);
+      if (led.as === 'away' || led.as === 'within') return own.picture(picture, figure);
+      const caption = picture.caption.trim();
+      let drawn: ComponentChildren;
+      if (led.as === 'nowhere') {
+        drawn = (
+          <span class="faint md-missing" role="note">
+            {pictureNowhereSaid(caption, led.path)}
+          </span>
+        );
+      } else if (drawnBeside(led.one)) {
+        drawn = (
+          <a class="picture-open" href={api.attachmentUrl(led.one.id)} title={`Show ${led.one.name}`} onClick={open(led.one)}>
+            <img class="picture-drawn" src={api.attachmentUrl(led.one.id)} alt={caption} loading="lazy" />
+          </a>
+        );
+      } else {
+        drawn = (
+          <a class="picture-file" href={api.attachmentUrl(led.one.id)} title={`Show ${led.one.name}`} onClick={open(led.one)}>
+            {caption || led.one.name}
+          </a>
+        );
+      }
+      if (!figure) return <span class="prose-picture">{drawn}</span>;
+      return (
+        <figure class="prose-figure place-across">
+          {drawn}
+          {caption && led.as === 'beside' && <figcaption>{caption}</figcaption>}
+        </figure>
+      );
+    },
+  });
+  return (
+    <>
+      <div class="peek-scroll md-formatted" ref={scroller} tabIndex={0} aria-label={`${one.name}, formatted`}>
+        <div class="md-page">
+          <Headed.Provider value={NOTHING_BESIDE}>
+            <Prose text={besideMarked(got.text)} shape={shape} />
+          </Headed.Provider>
+        </div>
       </div>
       {!got.whole && (
         <p class="faint peek-note peek-more">

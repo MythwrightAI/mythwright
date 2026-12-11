@@ -235,12 +235,50 @@ export const propsOf = async (page) => {
   return there.locator('.topic-details-list');
 };
 
-// A page's action row (card 1013): in its head, or, while a drawer is open beside the page at the workbench's right
-// edge, carried into the band over the drawer (`drawerband.ts`), the same buttons at the window's end. A check that
-// presses or reads a button of the row finds it in either, by `actsOf`.
+// A page's action row stays in the page while a drawer is open beside it (card 1241; the owner, 2026-12-09: "i think id
+// like to see these right hand action buttons (Settings, pin, etc) just get resized with the page its on rather than
+// duplicated onto the sideview like that"). Cards 1013 and 1218 had carried it over the drawer, in a band and then in
+// the drawer's head; a check finds it in the page's head again.
 
-/** The band over an open drawer, which holds the action row of the page beside it. */
-export const BAND = '.main > .drawer-band';
+/**
+ * What is wrong, in a sentence, with where the action row of the page at the workbench's right edge is drawn while a
+ * drawer is open, or null where it is as it should be: every button of the page's top row (a page's or a document's) or
+ * of its head (a table's, a library's) inside the page's column, and, but on a phone where the drawer has the screen,
+ * clear of the drawer and pressed where it is drawn; and nothing of the page's row in the drawer's head, which holds
+ * only what it shows offers (a document peeked at has its own row there).
+ */
+export const pageRowAmiss = (page) =>
+  page.evaluate(() => {
+    const drawer = document.querySelector('.main > .drawer');
+    if (!drawer) return 'no drawer open';
+    const view = [...document.querySelectorAll('.panes .view:not([data-away])')].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
+    const phone = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 520px)').matches;
+    const page = view.getBoundingClientRect();
+    const beside = drawer.getBoundingClientRect();
+    const row = [...view.querySelectorAll('.page-top:not(.is-headless) .topic-head-acts button, .view-head .head-acts button')].filter((one) => one.getClientRects().length > 0);
+    const said = (one) => one.getAttribute('aria-label') || one.textContent.trim();
+    const wrong = [];
+    if (row.length === 0) wrong.push("no button of the page's row in the page");
+    for (const one of row) {
+      const at = one.getBoundingClientRect();
+      const box = JSON.stringify({ left: at.left, right: at.right, top: at.top });
+      if (at.left < page.left - 0.5 || at.right > page.right + 0.5) wrong.push(`${said(one)} ${box} outside the page's column ${page.left} to ${page.right}`);
+      if (phone) continue;
+      if (at.right > beside.left + 0.5) wrong.push(`${said(one)} ${box} under the drawer, which begins at ${beside.left}`);
+      const under = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+      if (!under || !one.contains(under)) wrong.push(`${said(one)} ${box} not what is pressed where it is drawn`);
+    }
+    const head = drawer.querySelector('.drawer-head');
+    const peeked = drawer.querySelector('.doc-peek') !== null;
+    const carried = head ? [...head.querySelectorAll('.topic-head-acts, .head-acts')] : [];
+    if (carried.length > (peeked ? 1 : 0)) wrong.push(`a page's row in the drawer's head (${carried.map((one) => one.textContent.trim()).join(' | ')})`);
+    const gears = head ? [...head.querySelectorAll('.topic-drawer-open')].filter((one) => !/^Open it in a tab/.test(one.getAttribute('aria-label') ?? '')) : [];
+    if (gears.length > 0) wrong.push(`the page's gear in the drawer's head (${gears.map(said).join(', ')})`);
+    return wrong.length ? wrong.join('; ') : null;
+  });
 
-/** The head `head` (a locator: `.doc-top`, a `.view-head`) or the band over the drawer: wherever its action row is. */
-export const actsOf = (page, head) => head.or(page.locator(BAND));
+/** Throws, saying what is wrong and when (`what`), where the page's action row is not kept in the page (`pageRowAmiss`). */
+export async function pageRowKept(page, what) {
+  const amiss = await pageRowAmiss(page);
+  if (amiss) throw new Error(`expected the page's own row kept in the page, clear of the drawer, ${what}: ${amiss}`);
+}

@@ -180,7 +180,8 @@ mw post lab "@helper what is in this project?"
 and asks it which models it offers: no prompt is sent. A program that
 answers was found, started and is signed in; one that does not says what
 it printed as it gave up. In the client the package is under
-**Extensions** on the rail, and **+** there takes an `extension.yaml` too.
+**Extensions** on the rail, and **+** there (**Create extension**, **From
+a file**) takes an `extension.yaml` too.
 
 What to look at when it does not answer:
 
@@ -234,8 +235,8 @@ mw --as walls inbox
 ```
 
 What it does says it did it. What it may ask is what its slot holds: with
-nothing said, its own inbox alone (one invited before card 870 held what
-an agent usually holds besides), from a template what that gives
+nothing said, its own inbox alone (one invited by an earlier version
+holds what an agent usually holds besides), from a template what that gives
 (`mw agent invite walls --template helper`), and changed as any agent's
 is (`mw agent add walls --scope ...`, or the Tools panel beside a channel).
 A message that names it, and a conversation written to it, waits in its

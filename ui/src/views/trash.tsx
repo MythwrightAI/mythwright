@@ -13,21 +13,22 @@ import { ago } from '../util.ts';
 import { useKept } from './returned.tsx';
 import { scrollToPart, usePartAsked } from '../pageparts.ts';
 import { SHOWN_VIEW } from '../away.ts';
+import { spaceAsked } from '../spaced.ts';
 
 /** What every page that deletes says once the daemon has answered: moved to the Trash, with Undo, or deleted at once. */
-export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string): void {
+export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string, several = false): void {
   if (!answer) return;
   if (!answer.trash) return toast(`${called}: ${movedSaid(0, answer.with)}`);
   const id = answer.trash;
   toast(`${called}: ${movedSaid(answer.kept ?? null, answer.with)}`, false, () => {
     // Where it came back is said where it is not where it was: a page whose page above it is gone.
-    void attempt(() => restore(id)).then((back) => back && toast(back.said ?? `${called} is back.`));
+    void attempt(() => restore(id)).then((back) => back && toast(back.said ?? `${called} ${several ? 'are' : 'is'} back.`));
   });
 }
 
 const projectName = (id: string) => projects.value.find((project) => project.id === id)?.name ?? id;
 
-export function TrashView() {
+export function TrashView({ came }: { came?: 'settings' } = {}) {
   // A kind asked for from the side panel (`pageparts.ts`): its part scrolled into view.
   usePartAsked('trash', (part) => scrollToPart(document.querySelector(SHOWN_VIEW), part));
   // As it was last read, while it is read again.
@@ -35,16 +36,18 @@ export function TrashView() {
   const [days, setDays] = useState<number | null>(30);
   const [asking, setAsking] = useState<Trashed | null>(null);
   const [beside, setBeside] = useState<{ id: string; said: string } | null>(null);
+  // What was the current workspace's and of no project (card 1058): the daemon answers those alone.
+  const space = spaceAsked();
   const read = () =>
-    void trashed()
+    void trashed(space)
       .then((read) => {
         setAll(read.trash);
         setDays(read.days);
       })
       .catch(() => setAll([]));
-  useEffect(read, []);
+  useEffect(read, [space]);
   // What goes in, comes out or goes for good, wherever it was done.
-  useEvents(['trash.put', 'trash.restored', 'trash.gone'], read, []);
+  useEvents(['trash.put', 'trash.restored', 'trash.gone'], read, [space]);
   const give = async (one: Trashed, besideIt = false) => {
     try {
       const back = await restore(one.id, besideIt);
@@ -66,6 +69,17 @@ export function TrashView() {
   return (
     <div class="trash-page">
       <div class="view-head">
+        {came === 'settings' && (
+          // Reached from System, a way back to it (the owner, 2026-12-07, card 1059); from the side panel, none.
+          <nav class="trash-crumbs crumbs" aria-label="Where this is">
+            <button type="button" class="link" onClick={() => openTab({ kind: 'settings', at: 'trash' })}>
+              System
+            </button>
+            <span class="faint" aria-hidden="true">
+              ›
+            </span>
+          </nav>
+        )}
         <h1 class="grow">Trash</h1>
       </div>
       <div class="view-body stack" style="gap:20px">
@@ -193,7 +207,7 @@ export function TrashPanel() {
       <div class="panel-head">
         <h2>Trash</h2>
         <span class="muted grow">how long what is deleted is kept before it goes for good</span>
-        <button type="button" onClick={() => openTab({ kind: 'trash' })}>
+        <button type="button" onClick={() => openTab({ kind: 'trash', came: 'settings' })}>
           Open the Trash
         </button>
       </div>

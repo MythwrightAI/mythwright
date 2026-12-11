@@ -73,6 +73,17 @@ impl Collections {
                 }
                 continue;
             };
+            // A card may wait on a card of another board that whoever names it may read (card 1079).
+            if field.depends && collection.name == crate::board::BOARD {
+                // As a command line writes them too, between commas, which the write reads as a list after this.
+                let ids =
+                    now.iter().flat_map(|said| said.split(',')).map(str::trim).filter(|id| !id.is_empty());
+                for id in ids.filter(|id| !before.iter().any(|was| was == id)) {
+                    if !self.has(&collection.project, of, id).await? {
+                        self.may_name_elsewhere((collection, field, of), id, by).await?;
+                    }
+                }
+            }
             let Some(named) = self.find(&collection.project, of).await? else { continue };
             named.may_read(by).map_err(|refused| {
                 Error::denied(format!(
@@ -82,6 +93,38 @@ impl Collections {
             })?;
         }
         Ok(())
+    }
+
+    /// Refuses unless `id` is a card of a board `by` may read, or is no
+    /// record at all (which [`Collections::pointed`] refuses): one they may
+    /// not read is refused in the very words of one that is not there,
+    /// since being told which is reading it.
+    async fn may_name_elsewhere(
+        &self,
+        (collection, field, of): (&Collection, &Field, &str),
+        id: &str,
+        by: &kernel::Principal,
+    ) -> Result<()> {
+        let Ok((theirs, card)) = self.record(id).await else { return Ok(()) };
+        let readable = by.require("board:read").is_ok()
+            && theirs.name == crate::board::BOARD
+            && theirs.may_read_row(id, &card.data, by).is_ok();
+        match readable {
+            true => Ok(()),
+            false => Err(self.not_there(collection, field, of, id).await?),
+        }
+    }
+
+    /// What naming `id` in `field` of `collection`, which names records of
+    /// `of`, is refused with where there is no such record.
+    async fn not_there(&self, collection: &Collection, field: &Field, of: &str, id: &str) -> Result<Error> {
+        let store = self.find(&collection.project, of).await?.map(|named| named.store);
+        Ok(Error::invalid(format!(
+            "`{id}` is not a record of `{of}`, which is what the `{}` of `{}` names. Give the id of one that is there, {}, or leave it empty",
+            field.name,
+            collection.name,
+            written(&collection.project, of, store)
+        )))
     }
 
     /// Refuses unless `id` is a page `by` may read: a page of a wiki, or a
@@ -130,6 +173,13 @@ impl Collections {
                 if self.has(&collection.project, of, id).await? {
                     continue;
                 }
+                // A card of another board a card waits on, there now (`may_name_elsewhere` asked who may).
+                if field.depends
+                    && collection.name == crate::board::BOARD
+                    && self.record(id).await.is_ok_and(|(of, _)| of.name == crate::board::BOARD)
+                {
+                    continue;
+                }
                 if let Some(kept) = kept {
                     if before.is_none() {
                         let was = self.record_of(collection, kept).await?;
@@ -140,13 +190,7 @@ impl Collections {
                         continue;
                     }
                 }
-                let store = self.find(&collection.project, of).await?.map(|named| named.store);
-                return Err(Error::invalid(format!(
-                    "`{id}` is not a record of `{of}`, which is what the `{}` of `{}` names. Give the id of one that is there, {}, or leave it empty",
-                    field.name,
-                    collection.name,
-                    written(&collection.project, of, store)
-                )));
+                return Err(self.not_there(collection, field, of, id).await?);
             }
         }
         Ok(())

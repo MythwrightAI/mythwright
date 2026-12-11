@@ -65,7 +65,8 @@ export function wordsFold(record: string, seq: number, words: string, handle: st
 }
 
 /** A thread's comments, folded where it is long. */
-export function FoldedComments({ list, record }: { list: Comment[]; record: string }) {
+/** `coming`: those on their way to it, drawn after the rest, faint, and folded with none (`comingOf`). */
+export function FoldedComments({ list, record, coming = [] }: { list: Comment[]; record: string; coming?: Comment[] }) {
   const handle = myHandle();
   const folding = list.map((one) => ({ seq: one.line.seq, words: one.said.words, one }));
   const key = threadKey(record, list[0]!.line.seq);
@@ -98,6 +99,9 @@ export function FoldedComments({ list, record }: { list: Comment[]; record: stri
             />
           ),
         )}
+        {coming.map((one) => (
+          <CommentLine key={one.line.seq} comment={one} />
+        ))}
       </ol>
       {offers && !folded && (
         <button type="button" class="ghost thread-fold" aria-expanded="true" onMouseDown={stay} onClick={() => turnFold(key, usual)}>

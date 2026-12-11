@@ -115,3 +115,15 @@ export function reportedNow<T extends { name: string }>(agents: T[], slot: unkno
   if (typeof model !== 'string' || !model) return agents;
   return agents.map((one) => (one.name === slot ? { ...one, model_reported: model } : one));
 }
+
+/**
+ * What an agent left on its program's default is said to run on where nothing names that model yet: its program
+ * reported none on a turn, and its package's list names no default. Said in plain words, never as a choice that
+ * sounds like a model ("its usual model"), so that nobody takes it for one.
+ */
+export const NOT_REPORTED = "the program's default (not reported yet)";
+
+/** The model an agent runs on, in words: its name where one is known, else that it is its program's default, not yet reported. */
+export function modelOrDefault(named: string | null): string {
+  return named ?? NOT_REPORTED;
+}

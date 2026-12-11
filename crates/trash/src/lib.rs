@@ -16,9 +16,11 @@
 //! readers over who was in it as it went. One they could not read answers
 //! as one that is not there, and a kept channel's name is said to nobody
 //! else. What is of a project that is not there is not listed: it is
-//! given back with its project.
+//! given back with its project. Runs deleted after the days a project
+//! keeps them are its owner's alone (`deleted`).
 
 mod attached;
+pub mod deleted;
 pub mod emptied;
 pub mod events;
 pub mod kept;
@@ -47,8 +49,12 @@ pub struct Trash {
     collections: Collections,
     records: Records,
     identity: studio::Identity,
+    /// Each person's time zone: the owner's, whose days a night of runs deleted counts where its project says none.
+    clocked: studio::Clocked,
     channels: Channels,
     workspaces: Workspaces,
+    /// The factory's own emoji, one of which is given back or deleted for good here.
+    emojis: emojis::Emojis,
     /// The factory's secrets, where it keeps any: a project deleted for
     /// good takes its environments' with it.
     secrets: Option<hosting::secrets::Secrets>,
@@ -84,8 +90,10 @@ impl Trash {
             collections: studio.collections.clone(),
             records: studio.records.clone(),
             identity: studio.identity.clone(),
+            clocked: studio.clocked.clone(),
             channels: studio.channels.clone(),
             workspaces: studio.workspaces.clone(),
+            emojis: studio.emojis.clone(),
             secrets: None,
             engine: None,
             also: None,
@@ -170,11 +178,18 @@ impl Trash {
         // project of its name made since has them, and they are left alone.
         if self.projects.dir_of(project).is_none() {
             let _ = std::fs::remove_dir_all(self.projects.place_of(project));
+            // Its archive of runs, kept until now as its journal was.
+            runs::archive::Archive::of(&self.factory).forget(project).await?;
+            // And its captured exports (O6), kept until now as its rows were.
+            if let Some(data) = self.factory.data_folder() {
+                received::archived::Captures::under(&data).forget(project)?;
+            }
             if let Some(also) = &self.also {
                 also(project.to_string()).await?;
             }
             self.collections.forget_project_attached(project).await?;
             self.forget_trashed_of(project).await?;
+            self.forget_nights_of(project).await?;
             self.collections.forget_project(project).await?;
         }
         Ok(())
@@ -190,7 +205,8 @@ impl Trash {
                 continue;
             }
             for entry in trash::rows(journal, None).await? {
-                let its = !matches!(entry.kind, Kind::Project | Kind::Channel) && entry.project == project;
+                let its = !matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted | Kind::Emoji)
+                    && entry.project == project;
                 if its {
                     Box::pin(self.gone(journal, &entry, &Principal::system(), "project")).await?;
                 }
@@ -230,6 +246,10 @@ impl Trash {
         match entry.kind {
             Kind::Project => by.can("projects:read"),
             Kind::Channel => self.channels.would_read(entry.reads.as_deref(), by),
+            // A copy taken off a message: whoever reads the channel it was said in.
+            Kind::Posted => self.channels.would_read(entry.reads.as_deref(), by),
+            // One of the factory's own emoji: whoever may see them.
+            Kind::Emoji => by.can(emojis::READ),
             // What is of a project that is not there is not listed: it is
             // given back with the project.
             _ if !kernel::place::is_factory(&entry.project)
@@ -246,6 +266,7 @@ impl Trash {
                 reads && by.can("board:read")
             }
             Kind::Record | Kind::Attachment | Kind::Table => reads && by.can("records:read"),
+            Kind::Runs => by.can(deleted::TAKES),
         }
     }
 
@@ -256,6 +277,11 @@ impl Trash {
             Kind::Project | Kind::File => by.require("projects:write"),
             // As taking one away for good is, which this is.
             Kind::Channel => by.require("admin"),
+            Kind::Runs => by.require(deleted::TAKES),
+            // Whoever may change the message it was taken off, as taking it off asked.
+            Kind::Posted => self.channels.may_put_back(entry, by).await,
+            // Whoever added it, or manages the factory, as removing it asked.
+            Kind::Emoji => self.emojis.may_put_back(entry, by).await,
             Kind::Record | Kind::Attachment if entry.table.as_deref() == Some(BOARD) => {
                 by.require("board:write")
             }
@@ -292,12 +318,13 @@ impl Trash {
                 if !self.sees(&entry, by) {
                     continue;
                 }
-                entry.goes = goes(entry.at, days);
+                entry.goes = goes(entry.at, studio::expired::kept_days(&entry.kept, days));
                 entry.who = studio::history::who(&self.identity, &kernel::Source::actor(&entry.by)).await;
                 entry.may = self.could_delete(&entry, by).await.is_ok();
                 found.push(entry);
             }
         }
+        found.extend(self.nights(by).await?);
         found.sort_by(|one, other| other.at.cmp(&one.at).then(one.id.cmp(&other.id)));
         Ok(found)
     }
@@ -306,6 +333,9 @@ impl Trash {
     /// for somebody who could read it: one they could not answers as one
     /// that is not there.
     async fn find(&self, id: &str, by: &Principal) -> Result<(Journal, Trashed)> {
+        if let Some(found) = self.night(id, by).await? {
+            return Ok(found);
+        }
         for journal in self.factory.every_records() {
             if let Some(entry) = trash::rows(&journal, Some(id.to_string())).await?.pop()
                 && (by.kind == kernel::PrincipalKind::System || self.sees(&entry, by))
@@ -354,6 +384,27 @@ impl Trash {
                 self.restore_table(&journal, &entry, by).await?;
                 entry.thing.clone()
             }
+            Kind::Runs => {
+                said = Some(self.give_back(&journal, &entry, by).await?);
+                entry.thing.clone()
+            }
+            Kind::Posted => {
+                let (row, actor) = (entry.clone(), by.actor());
+                let out = move |writing: &mut journal::Writing<'_>| {
+                    trash::take_out(writing, &row, "trash.restored", &actor, json!({}))
+                };
+                let folder = self.projects.trash_folder();
+                self.channels.put_back_posted(&entry, folder, by, out).await?;
+                entry.thing.clone()
+            }
+            Kind::Emoji => {
+                let (row, actor) = (entry.clone(), by.actor());
+                let out = move |writing: &mut journal::Writing<'_>| {
+                    trash::take_out(writing, &row, "trash.restored", &actor, json!({}))
+                };
+                self.emojis.put_back(&entry, by, out).await?;
+                entry.thing.clone()
+            }
             Kind::Channel => {
                 let project = entry.kept["channels"][0]["project"].as_str();
                 let there = match project {
@@ -387,11 +438,14 @@ impl Trash {
     }
 
     async fn gone(&self, journal: &Journal, entry: &Trashed, by: &Principal, why: &str) -> Result<()> {
+        if entry.kind == Kind::Runs {
+            return self.erase(journal, entry).await;
+        }
         // What a channel left: what is attached to it, by what the Trash
         // keeps of it, which a listing does not read.
         // And what went in with a record (the pages under a page), which go with it for good.
         let whole = match entry.kind {
-            Kind::Channel | Kind::Attachment | Kind::Record => {
+            Kind::Channel | Kind::Attachment | Kind::Record | Kind::Posted => {
                 trash::rows(journal, Some(entry.id.clone())).await?.pop()
             }
             _ => None,
@@ -409,7 +463,12 @@ impl Trash {
             _ => Vec::new(),
         };
         // What the keeper of its table's model keeps beside each, in the write that deletes them.
-        let forgotten = match (entry.kind, &entry.table) {
+        let forgotten: Option<studio::factory::Forgotten> = match (entry.kind, &entry.table) {
+            // One of the factory's own emoji goes with its row of the Trash, its picture with it.
+            (Kind::Emoji, _) => {
+                let row = entry.clone();
+                Some(Box::new(move |writing: &mut journal::Writing<'_>| emojis::forget_in(writing, &row)))
+            }
             (Kind::Record, Some(table)) => match self.collections.get(&entry.project, table).await {
                 Ok(collection) => self.collections.forgotten_with(&collection, records.clone()),
                 Err(_) => None,
@@ -454,6 +513,8 @@ impl Trash {
             Some(whole) if whole.kind == Kind::Channel => self.channels.forget_trashed(&whole).await?,
             // Its file where it was, by a stop before it was moved into the Trash.
             Some(whole) if whole.kind == Kind::Attachment => attached::forget_left(&self.collections, &whole),
+            // And a copy taken off a message, where a stop came before it was moved.
+            Some(whole) if whole.kind == Kind::Posted => self.channels.forget_posted(&whole),
             _ => {}
         }
         if entry.kind == Kind::Project {
@@ -504,13 +565,14 @@ impl Trash {
         let mut gone = 0;
         for journal in self.factory.every_records() {
             for entry in trash::rows(&journal, None).await? {
-                if kernel::trash::due(entry.at, days, now) {
+                // Rows past their keep stay their own days, where the factory's keep is not shorter.
+                if kernel::trash::due(entry.at, studio::expired::kept_days(&entry.kept, days), now) {
                     self.gone(&journal, &entry, &Principal::system(), "days").await?;
                     gone += 1;
                 }
             }
         }
-        Ok(gone)
+        Ok(gone + self.empty_nights(days, now).await?)
     }
 
     /// Finishes, as a daemon starts, what one stopped in the middle of
@@ -548,7 +610,7 @@ impl Trash {
                 (Some((_, entry)), _) if entry.kind == Kind::Project => {}
                 // An attachment's is its file, moved there after its row was kept: given
                 // back or deleted for good with the row, from there or from where it was.
-                (Some((_, entry)), _) if entry.kind == Kind::Attachment => {}
+                (Some((_, entry)), _) if matches!(entry.kind, Kind::Attachment | Kind::Posted) => {}
                 // A table's holds its files, moved there after its row was kept, and given back before it goes.
                 (Some((_, entry)), _) if entry.kind == Kind::Table => {}
                 (Some((journal, entry)), _) => {

@@ -21,6 +21,8 @@ export interface Secret {
   by_name: string;
   /** The variable an agent working under the environment is handed it as; nothing for none. */
   agents: string | null;
+  /** The variable the environment's builder hands it to what it runs as (its commands and service, card 1183); nothing for none. */
+  builder?: string | null;
   /** Whether the factory keeps a value for it: a copy of the factory carries none. */
   kept?: boolean;
 }
@@ -142,6 +144,11 @@ export function handedTo(named: Named, marked: string | null): string[] {
 /** What an agent working under the environment is handed a secret as, in words. */
 export function handedAs(secret: Secret): string {
   return secret.agents ? `Handed to agents as ${secret.agents}` : 'Not handed to agents';
+}
+
+/** What the environment's builder hands a secret to what it runs as, in words (card 1183). */
+export function builtAs(secret: Secret): string {
+  return secret.builder ? `Handed by its builder as ${secret.builder}` : 'Not handed by its builder';
 }
 
 /** A variable's value as it is written in its box. */

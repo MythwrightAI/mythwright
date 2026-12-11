@@ -40,7 +40,9 @@ async fn a_build_runs_as_it_would_alone_and_is_said_with_its_figures() {
     assert_eq!((data["result"].as_str(), data["code"].as_i64()), (Some("passed"), Some(0)), "{data}");
     assert!(data["seconds"].as_f64().is_some_and(|seconds| seconds >= 0.0), "{data}");
     assert!(data["cpus"].as_u64().is_some_and(|cpus| cpus >= 1), "{data}");
-    assert!(data["date"].as_str().is_some_and(|date| date.len() == 10), "{data}");
+    // When it began, to the second, as a date field keeps a time (card 1093).
+    let date = data["date"].as_str().unwrap_or_default();
+    assert!(date.len() == 20 && &date[10..11] == "T" && date.ends_with('Z'), "{data}");
     assert!(data["command"].as_str().is_some_and(|command| command.ends_with("say and the last")), "{data}");
     assert!(data.get("passed").is_none(), "a build counts no tests: {data}");
     assert_eq!(event.source.from.as_deref(), Some(format!("{} measure", brand::CLI).as_str()));

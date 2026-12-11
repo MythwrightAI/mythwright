@@ -1,5 +1,6 @@
 // The frame: the rail, the side panel, the workbench of tabs, and the drawer.
 
+import { news } from './releases.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
@@ -51,7 +52,9 @@ import {
   turned,
   unread,
 } from './store.ts';
-import { holdBand } from './drawerband.ts';
+import { holdBand, holdWhere } from './drawerband.ts';
+import { drawerText, drawerWorn } from './drawerread.ts';
+import { peekOf } from './views/docpeek.tsx';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
 import { openedOut } from './views/drawerout.tsx';
@@ -59,15 +62,17 @@ import { cornered, grab, TitleBar } from './titlebar.tsx';
 import { names } from './inplace.ts';
 import { Modal, SideFold, Twist, useFocus } from './ui.tsx';
 import { AskGroup, channelItemsNow, GroupedChannels, grouping, madeInto, NewGroup, outOfGroup, putMade, RowMenu } from './views/grouped.tsx';
+import { PinPicker } from './views/pinpicker.tsx';
 import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
+import { NewPageAsked } from './views/newpage.tsx';
 import { TypeAsked } from './views/typeused.tsx';
 import { TableRemoveAsked } from './views/tableremoved.tsx';
 import { TrustAsked } from './views/trusted.tsx';
 import { LinkAsked } from './views/outlinelinks.tsx';
 import { NewProject } from './views/newproject.tsx';
-import { AskSpace, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
+import { AskSpace, madeFor, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
 import { AskDoor, PrivateChoice } from './views/keptdoor.tsx';
 import { AskConversed } from './views/conversed.tsx';
 import { AskDirect, MembersFold } from './views/direct.tsx';
@@ -100,12 +105,14 @@ import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
 import { AskUpdate } from './views/came.tsx';
-import { ExtensionsSide } from './views/extensions.tsx';
+import { ExtensionsSide, installSource } from './views/extensions.tsx';
+import { CreateAsked } from './views/extensionmade.tsx';
 import { Palette } from './views/search.tsx';
 import { SearchSide } from './views/searchside.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
 import { VimLine } from './views/vimline.tsx';
 import { BlockedAsk } from './views/blockedask.tsx';
+import { AttachAsked } from './views/attachmany.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
@@ -115,7 +122,7 @@ import { hearKeys } from './keyed.ts';
 import { Commands } from './views/commands.tsx';
 import { Workbench } from './workbench.tsx';
 import { RowActs } from './views/rowacts.tsx';
-import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
+import { ActivityLine, ApiLine, ExtensionsLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
 import { SlideMark } from './views/slidemark.tsx';
 import { MeterReadout } from './views/meterreadout.tsx';
 
@@ -180,6 +187,7 @@ export function App() {
           onClose={() => {
             asking.value = null;
             madeInto.value = null;
+            madeFor.value = null;
           }}
         />
       )}
@@ -194,8 +202,12 @@ export function App() {
       <ColumnAsked />
       <AskUpdate />
       <RowMenu />
+      <PinPicker />
       <OutlineAsked />
+      <NewPageAsked />
       <TypeAsked />
+      {/* Create extension, from the Extensions panel's + or the menu of Extensions under Factory (`extensionmade.tsx`). */}
+      <CreateAsked install={installSource} />
       <TableRemoveAsked />
       <TrustAsked />
       <LinkAsked />
@@ -206,31 +218,52 @@ export function App() {
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}
       <div class="main" style={{ [DRAWER_WIDTH]: `${drawerWidth.value}px` }}>
         <Workbench />
-        {/* The band over a drawer beside the page, which holds that page's action row (`drawerband.ts`, card 1013). */}
-        {drawer.value && !phone.value && <div class="drawer-band" ref={holdBand} />}
         {/* One element for as long as a drawer is open, whatever it is handed meanwhile: it slides in when it opens, and not when its contents change. */}
         {drawer.value && (
           // Given back to its tab, it is simply there: it does not come in again.
-          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title}>
+          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title} {...drawerWorn(drawerText.value)}>
             {!phone.value && <DrawerEdge />}
             {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
-                Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881). */}
-            <PanelHead
-              class="drawer-head"
-              title={(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? null : drawer.value.title}
-              acts={
-                <>
-                  {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
-                  {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
-                  {opensOut(drawer.value.page, active.value) && (
-                    <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
-                      {signs.openOut()}
+                Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881).
+                Beside a page it is the first row of the workbench's right, as a side peek is (card 1218): the » and Open in new
+                tab at its left, then where what it holds is or its name, and at its right what it offers, with the action row
+                of a document it shows. The page beside it keeps its own row, never drawn here (card 1241, `drawerband.ts`). */}
+            {phone.value ? (
+              <PanelHead
+                class="drawer-head"
+                title={drawer.value.untitled ? null : drawer.value.title}
+                acts={
+                  <>
+                    {drawer.value.acts?.()}
+                    {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
+                    {opensOut(drawer.value.page, active.value) && <DrawerOut />}
+                  </>
+                }
+                away={{ class: 'drawer-fold', label: 'Close', title: 'Close (Esc)', onPress: () => (drawer.value = null) }}
+              />
+            ) : (
+              <PanelHead
+                class="drawer-head drawer-head-beside"
+                first={
+                  <>
+                    <button type="button" class="ghost icon panel-top-away drawer-fold" aria-label="Close" title="Close (Esc)" onClick={() => (drawer.value = null)}>
+                      {signs.foldRight()}
                     </button>
-                  )}
-                </>
-              }
-              away={{ class: 'drawer-fold', label: 'Close', title: 'Close (Esc)', onPress: () => (drawer.value = null) }}
-            />
+                    {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
+                    {opensOut(drawer.value.page, active.value) && <DrawerOut />}
+                    {peekOf(drawer.value) && <div class="drawer-where" ref={holdWhere} />}
+                  </>
+                }
+                title={pageOfDrawer(drawer.value) || drawer.value.untitled ? null : drawer.value.title}
+                acts={
+                  <>
+                    {drawer.value.acts?.()}
+                    <div class="drawer-band" ref={holdBand} />
+                    {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
+                  </>
+                }
+              />
+            )}
             {/* What it held before something in it was pressed, to go back to (`drawerback.tsx`). */}
             <DrawerBack now={drawer.value} />
             <div class="drawer-body">
@@ -252,6 +285,7 @@ export function App() {
       {commandsOpen.value && <Commands />}
       <VimLine />
       <BlockedAsk />
+      <AttachAsked />
       <div class="toasts" role="status">
         <Notices />
         <Arriving />
@@ -282,6 +316,15 @@ export function App() {
  * while this page was open, or it is newer than the daemon it talks to.
  * Neither interrupts; both say what to do.
  */
+/** Opens what the drawer holds on its own page, in a tab (`drawerpage.ts`). */
+function DrawerOut() {
+  return (
+    <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
+      {signs.openOut()}
+    </button>
+  );
+}
+
 function Notices() {
   const why = reload.value;
   return (
@@ -337,7 +380,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 /** A tray with something in it, on the rail's grid: the inbox. */
 const INBOX = 'M2.5 10.5l2-6.5h9l2 6.5v4h-13zM2.5 10.5h3.6l.9 1.8h4l.9-1.8h3.6';
 
-/** The far-left strip: which view the side panel shows, and at its foot the page about the program and the way to settings. */
+/** The far-left strip: which view the side panel shows, and at its foot the page about the program and the way to System. */
 function Rail() {
   // One size and one weight of line for everything on the rail. Drawn on
   // a grid of 18 and shown a little larger: at 18 they read as small beside
@@ -363,6 +406,11 @@ function Rail() {
   );
   return (
     <div class="rail">
+      {/* The program itself, by its mark, at the top of the rail over the channels (card 1255; at the end of the row of tabs
+          from card 1020, and on a phone at the rail's foot): the page about it, opened as the settings are. */}
+      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
+        {signs.mark(20)}
+      </button>
       {view('channels', CHANNELS_CALLED, icon('M2.5 3.5h13v8.5H8.2L5 14.8V12H2.5z'))}
       {/* Just after the channels: the pages (the code's topics), a place of their own, drawn as the panel's own signs are. */}
       {view('topics', 'Pages', signs.topic(20))}
@@ -371,23 +419,20 @@ function Rail() {
       <InboxRail icon={icon(INBOX)} />
       {/* Under the inbox: the search of everything, in the side panel. Its keys open it as a dialog, which its tip says. */}
       {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
-      {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
+      {view('extensions', 'Extensions', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
-      {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. On a phone, whose rail is
-          its menu, at the foot with what opens a page; elsewhere at the end of the row of tabs, beside Help (card 1020). */}
-      {phone.value && (
-        <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
-          {signs.mark(20)}
-        </button>
-      )}
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (
         <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={`${me.value.principal.name} · ${me.value.tier} plan`} onClick={() => openTab({ kind: 'profile' })}>
           <span class="avatar">{initials(me.value.principal.name)}</span>
         </button>
       )}
-      <button class="rail-button" aria-label="Settings" data-tip="Settings" onClick={() => openTab({ kind: 'settings' })}>
+      {/* System, the factory's own settings (card 1116), apart from a page's, which its gear's Settings panel holds. */}
+      {/* A dot on it while the newest release is one this browser has not been shown, as the ? had (its Version lists them):
+          said beside its name, which stays System. */}
+      <button class="rail-button" aria-label="System" aria-description={news.value ? 'There is something new' : undefined} data-tip="System" onClick={() => openTab({ kind: 'settings' })}>
         {icon(COG)}
+        {news.value && <span class="help-new" aria-hidden="true" />}
       </button>
       {/* The mark beside the place pressed, which slides to the one pressed next. */}
       <SlideMark axis="y" chosen='.rail-button[aria-pressed="true"]' />
@@ -598,7 +643,7 @@ function ResourcesSide() {
               )}
             </Section>
           )}
-          {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, ofMembers.part, FACTORY.trash) && (
+          {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, FACTORY.extensions, ofMembers.part, FACTORY.trash) && (
             <Section at={SECTIONS.factory} label="Factory" held={searching}>
               {/* Drawn as a project's lines are, a mark where theirs are, and the toggle's room kept: nothing is in them. */}
               {/* Each unfolds to its page's parts, as Members to who is in it (`factoryparts.tsx`). */}
@@ -609,6 +654,8 @@ function ResourcesSide() {
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />
+              {/* The extensions this workspace uses, each its page; pressed, the Extensions panel (card 1080). */}
+              {some(FACTORY.extensions) && <ExtensionsLine />}
               {/* What was deleted, to be given back: the factory's, whatever workspace the panel is of. */}
               {some(FACTORY.trash) && <TrashLine />}
             </Section>
@@ -635,10 +682,12 @@ function Ask({ onClose }: { onClose: () => void }) {
   // The group a channel is to go in, where it is made from a group's menu: as it was when the dialog opened.
   const [into] = useState(() => madeInto.peek());
   const intoName = into ? (grouping.value.groups.find((group) => group.id === into)?.name ?? null) : null;
+  // The project it belongs to, where it is made from that project's group's menu (`forProjectChannels`): no workspace to choose.
+  const [of] = useState(() => projects.peek().find((one) => one.id === madeFor.peek()) ?? null);
   const input = useFocus<HTMLInputElement>();
   const submit = async (event: Event) => {
     event.preventDefault();
-    const channel = await attempt(() => api.createChannel(name, undefined, space || undefined, kept, kept && alone));
+    const channel = await attempt(() => (of ? api.createChannel(name, of.id, undefined, kept, kept && alone) : api.createChannel(name, undefined, space || undefined, kept, kept && alone)));
     // Made from a group's menu, it goes in that group, and is then opened as any is.
     if (channel && into) putMade(channel, into, space);
     if (channel) openTab({ kind: 'channel', id: channel.id });
@@ -649,7 +698,7 @@ function Ask({ onClose }: { onClose: () => void }) {
       <h2>New channel</h2>
       <form class="stack" onSubmit={submit}>
         {/* Where it is to be comes first, and is filled already with the workspace showing: the caret begins in the name under it. */}
-        <SpaceChoice value={space} onChange={setSpace} />
+        {of ? <p class="faint" style="margin:0">It belongs to {of.name}.</p> : <SpaceChoice value={space} onChange={setSpace} />}
         <label>
           Name
           <input ref={input} required value={name} placeholder="general" onInput={(event) => setName(event.currentTarget.value)} />

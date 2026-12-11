@@ -82,6 +82,8 @@ nothing was changed\n",
         "{}",
         counted.err
     );
+    // And names the row that keeps it up by its address (card 1050).
+    assert!(counted.err.contains("What keeps it up is `record:yard/agents/"), "{}", counted.err);
     let looked = rig.run(&["agent", "remove", "yard-worker-1", "--look"]).await.ok();
     assert!(
         looked.starts_with(

@@ -29,7 +29,7 @@ import { isLayoutLanguage } from './layouts.ts';
 import { linesOf } from './livepage.ts';
 import type { Named } from './livepage.ts';
 import type { Picture } from './pictures.ts';
-import { read } from './prose.ts';
+import { read, saidOf } from './prose.ts';
 import type { Block, Span } from './prose.ts';
 import type { Align } from './tables.ts';
 
@@ -129,8 +129,43 @@ export function spansDrawn<N>(spans: Span[], m: Maker<N>, own: Own<N>, noted: No
   });
 }
 
+/** Where a browser may break a line inside a word: after a hyphen or a dash, and at a slash. */
+const BREAKS_INSIDE = /[-\u2010-\u2014/]/;
+
+/** Whether words are one word a line could be broken inside: `bigleagues-41`, `42–46`, `a/b`. */
+export const breaksInside = (words: string): boolean => !/\s/.test(words.trim()) && BREAKS_INSIDE.test(words);
+
+/**
+ * The spans of a table's cell made into what is drawn of them in turn: a run of words as it is, and each word a line
+ * could be broken inside, alone or as all a link says, held whole (`whole`), so that its column is at least as wide
+ * as it and the long columns wrap instead (card 1175: a card's id stood `bigleagues-` on one line and `41` on the next,
+ * which no CSS forbids, a hyphen being a place a line may break).
+ */
+export function cellParts(spans: Span[]): { whole: boolean; spans: Span[] }[] {
+  const parts: { whole: boolean; spans: Span[] }[] = [];
+  const plain = (span: Span) => {
+    const last = parts.at(-1);
+    const end = last && !last.whole ? last.spans.at(-1) : undefined;
+    if (span.is === 'text' && end?.is === 'text') last!.spans[last!.spans.length - 1] = { is: 'text', text: end.text + span.text };
+    else if (last && !last.whole) last.spans.push(span);
+    else parts.push({ whole: false, spans: [span] });
+  };
+  for (const span of spans) {
+    if (span.is === 'text') {
+      for (const piece of span.text.split(/(\s+)/)) {
+        if (piece === '') continue;
+        if (breaksInside(piece)) parts.push({ whole: true, spans: [{ is: 'text', text: piece }] });
+        else plain({ is: 'text', text: piece });
+      }
+    } else if ((span.is === 'link' || span.is === 'page') && breaksInside(saidOf(span.inside))) parts.push({ whole: true, spans: [span] });
+    else plain(span);
+  }
+  return parts;
+}
+
 /** A table: a rule over it and under its headings, its cells drawn as a line's words are. `around` marks its frame and its box (the client measures them for its sideways scroll). */
-export function tableDrawn<N>(block: Table, m: Maker<N>, drawn: (spans: Span[]) => N[], around: { frame?: Attrs; box?: Attrs } = {}): N {
+export function tableDrawn<N>(block: Table, m: Maker<N>, written: (spans: Span[]) => N[], around: { frame?: Attrs; box?: Attrs } = {}): N {
+  const drawn = (spans: Span[]): N[] => cellParts(spans).flatMap((part, nth) => (part.whole ? [m.el('span', { class: 'prose-word', key: `w${nth}` }, written(part.spans))] : written(part.spans)));
   const head = m.el(
     'thead',
     null,

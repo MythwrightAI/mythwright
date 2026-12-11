@@ -47,6 +47,7 @@ pub const RESERVED: &[&str] = &[
     "channels",
     "routes",
     "graph",
+    "system",
 ];
 
 /// Why a project whose id would be `id` cannot be called so, or nothing

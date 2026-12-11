@@ -36,6 +36,8 @@ export interface SetupSlot {
   changes?: string[];
   git?: string;
   web?: boolean;
+  /** The commands it may run unasked on `edit`; a daemon from before says nothing. */
+  commands?: string[];
   outlives?: boolean;
   /** Whether it is asked to list its steps before it starts; a daemon from before says nothing. */
   steps?: boolean;
@@ -44,6 +46,8 @@ export interface SetupSlot {
   order?: string;
   /** Where it works being of no project; a daemon from before says nothing. */
   works?: string;
+  /** The blueprints it activates (card 1204); a daemon from before says nothing. */
+  activates?: { said: string[] };
   signins?: string[];
   secrets?: Record<string, string>;
   environment?: string;
@@ -86,6 +90,8 @@ export interface Written {
   changes: string;
   git: string;
   web: boolean;
+  /** The commands it may run unasked on `edit`, a line each. */
+  commands: string;
   outlives: boolean;
   /** Whether it is asked to list its steps before it starts: a sentence more in what it is told. */
   steps: boolean;
@@ -102,6 +108,8 @@ export interface Written {
   environment: string;
   /** Where it works being of no project: `asked` or `own`. */
   works: string;
+  /** The blueprints it activates beyond the hard rules, a line each: `usual`, `none`, or a blueprint's name; empty, the usual. */
+  activates: string;
   /** What a project's own fork of `std/agent` takes beside these, by its param, as written. */
   more: Record<string, string>;
 }
@@ -118,6 +126,7 @@ export function writtenOf(slot: SetupSlot, more: Record<string, string> = {}): W
     changes: (slot.changes ?? []).join('\n'),
     git: slot.git || 'read',
     web: slot.web ?? false,
+    commands: (slot.commands ?? []).join('\n'),
     outlives: slot.outlives ?? false,
     steps: slot.steps ?? false,
     onStop: slot.on_stop || 'fail',
@@ -130,6 +139,7 @@ export function writtenOf(slot: SetupSlot, more: Record<string, string> = {}): W
     project: slot.project ?? '',
     environment: slot.environment ?? '',
     works: slot.works ?? 'own',
+    activates: (slot.activates?.said ?? []).join('\n'),
     more,
   };
 }
@@ -143,7 +153,7 @@ export function linesOf(text: string): string[] {
 }
 
 /** The params of `std/agent` its form says by name: what a fork takes beside these is `more`. */
-export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'steps', 'on_stop', 'order', 'works', 'joins', 'leave', 'usual', 'template'];
+export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'commands', 'steps', 'on_stop', 'order', 'works', 'joins', 'leave', 'usual', 'template', 'activates'];
 
 /** What a save sends to `POST /api/agents`: the name, where it works, and everything else as the text's params. */
 export function bodyOf(name: string, written: Written, more: Fields = {}): { name: string; project?: string; environment?: string; params: Fields } {
@@ -160,12 +170,14 @@ export function bodyOf(name: string, written: Written, more: Fields = {}): { nam
     changes: linesOf(written.changes),
     git: written.git,
     web: on(written.web),
+    commands: linesOf(written.commands),
     outlives: on(written.outlives),
     steps: on(written.steps),
     on_stop: written.onStop,
     order: written.order,
     signins: linesOf(written.signins),
     secrets: linesOf(written.secrets),
+    activates: linesOf(written.activates),
   };
   // Where it works is said of one of no project alone: one of a project works in it.
   if (!written.project) params.works = written.works;
@@ -179,8 +191,10 @@ export function sameWritten(one: Written, other: Written): boolean {
       ...written,
       reads: linesOf(written.reads),
       changes: linesOf(written.changes),
+      commands: linesOf(written.commands),
       signins: linesOf(written.signins),
       secrets: linesOf(written.secrets),
+      activates: linesOf(written.activates),
       holds: [...written.holds].sort(),
     });
   return said(one) === said(other);
@@ -254,4 +268,20 @@ export function outsideChange(slot: { scopes: string[]; project: string | null }
   if ([...holds].sort().join(' ') !== [...slot.scopes].sort().join(' ')) change.scopes = holds;
   if ((slot.project ?? '') !== project) change.project = project || null;
   return Object.keys(change).length > 0 ? change : null;
+}
+
+/**
+ * What is said under the box of the commands an agent may run unasked (card 483), for its program (`held`, `says`
+ * and `title`, from its package) and the approval mode chosen (`mode`, the factory's word): whether they are used, and
+ * what they come to. The daemon refuses a list for a program that cannot be held to one; this says so first.
+ */
+export function commandsSaid(program: { title: string; commands?: { held: boolean; says: string } } | undefined, mode: string, commands: string): { said: string; bad: boolean } {
+  const named = linesOf(commands).length > 0;
+  if (program?.commands && !program.commands.held)
+    return { said: `${program.commands.says}${named ? ': Save is refused while any is named here. Empty the box, or run it on a program that can be held to them.' : '.'}`, bad: named };
+  if (mode !== 'edit') return { said: `Used only on edit: on ${mode} these are kept and have no effect.`, bad: false };
+  return {
+    said: 'Each is a program and its first words (npm test), run unasked as written and with anything after it; every other command is still refused. One that runs the project’s own code runs whatever the agent wrote there, so naming one takes shell.',
+    bad: false,
+  };
 }

@@ -12,6 +12,7 @@
 
 import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
+import { useSeekAsked } from '../seekasked.ts';
 import { SEARCH_LIMIT } from '../api.ts';
 import type { Hit } from '../api.ts';
 import { touched } from '../phone.ts';
@@ -76,6 +77,7 @@ export function SearchSide() {
   const { hits, instead, chosen, setChosen } = useSearched(text, kind, answer, (next) => keep({ answer: next }));
   // The caret in the box as the panel is shown, as pressing a search anywhere puts it.
   const input = useFocus<HTMLInputElement>();
+  useSeekAsked(input);
   useEffect(() => input.current?.setSelectionRange(text.length, text.length), []);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }), [chosen]);

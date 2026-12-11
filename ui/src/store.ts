@@ -7,7 +7,7 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { reading } from './stamps.ts';
 import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
-import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
+import { addMessage, loadMessages, loadThread, messages, placedFile, readSaidAgain, threads } from './said.ts';
 import { NOTHING, type Choice } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
@@ -43,6 +43,7 @@ import type { Heard } from './resaved.ts';
 import { changesUse, usesOf } from './uses.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
+import { activatesUsual } from './activated.ts';
 import { letTokensGo } from './trysent.ts';
 import type { Uses } from './uses.ts';
 import { tasksOf } from './planbar.ts';
@@ -97,15 +98,17 @@ export { collections, refreshCollections, tablesChangedHere } from './tablesread
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
 }
+/** The team (`agents`, the `team` setting's table): beside the board, yet listed, as Team, for nobody found it from the board's gear (card 1050). */
+export const isTeam = (one: { setting?: string | null }): boolean => one.setting === 'team';
 /**
  * What the side panel lists of a project's tables, before any of them is
- * drawn under another (`related.ts`): its libraries, and what else a
- * blueprint declared that is neither its board nor its mockups, nor sits
- * beside another table, whose page it is reached from (`sits.ts`).
+ * drawn under another (`related.ts`): its libraries, its team, and what
+ * else a blueprint declared that is neither its board nor its mockups, nor
+ * sits beside another table, whose page it is reached from (`sits.ts`).
  */
 export function listedOf(project: string): Collection[] {
   const all = collections.value[project] ?? [];
-  return all.filter((one) => isLibrary(one) || (one.name !== 'board' && !isMockups(one) && !sitsApart(one, all)));
+  return all.filter((one) => isLibrary(one) || isTeam(one) || (one.name !== 'board' && !isMockups(one) && !sitsApart(one, all)));
 }
 /** A project's libraries, by name: the collections whose records are documents, but for one drawn under another in its tree (`related.ts`). None has one until a blueprint makes it one. */
 export function librariesOf(project: string): string[] {
@@ -306,7 +309,7 @@ export const active = computed(() => groups(layout.value).find((entry) => entry.
 /** The tabs that can be seen: the one showing in each group. */
 export const showing = computed(() => new Set(groups(layout.value).map((entry) => entry.active)));
 /** Something a view should do when it is next shown, e.g. go to a line. */
-type Hint = { line?: number; item?: string; message?: string; comments?: boolean; at?: number; column?: string };
+export type Hint = { line?: number; item?: string; message?: string; comments?: boolean; at?: number; column?: string };
 export const hints = signal<Record<string, Hint>>({});
 
 export type { Drawer } from './drawershape.ts';
@@ -500,6 +503,8 @@ export function openTab(tab: Tab, hint?: Hint, instead?: string): void {
   const blank = shown && shown !== key && (isNewTab(shown) || shown === instead) ? shown : null;
   if (blank) void (blank === instead || letGoOf(blank)), (tabs.value = tabs.value.filter((open) => tabKey(open) !== blank));
   if (!tabs.value.some((open) => tabKey(open) === key)) tabs.value = [...tabs.value, tab];
+  // The Trash opened again is as it was asked for now: from Settings with its way back, else without (card 1059).
+  else if (tab.kind === 'trash') tabs.value = tabs.value.map((open) => (tabKey(open) === key ? tab : open));
   for (const told of openers) told(tab);
   if (hint) hints.value = { ...hints.value, [key]: hint };
   drawerKeeper.away(key);
@@ -698,6 +703,7 @@ export async function refreshAgents(): Promise<void> {
   adapters.value = { names: answer.adapters, fallback: answer.default_adapter };
   providers.value = answer.providers ?? [];
   permissionModes.value = answer.permissions ?? [];
+  activatesUsual.value = answer.activates_usual ?? [];
 }
 
 // ---- staying current ---------------------------------------------------------
@@ -841,7 +847,7 @@ stream.on('channel.message', (event) => {
   if (!archived && !showing.value.has(`channel:${data.channel}`) && data.author !== me.value?.actor) {
     unread.value = { ...unread.value, [data.channel]: (unread.value[data.channel] ?? 0) + 1 };
   }
-});
+}, readSaidAgain);
 
 // Something attached made a file of a project: the message names that file from then on.
 stream.on('channel.attachment.placed', (event) => placedFile(event.data));

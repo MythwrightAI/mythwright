@@ -254,3 +254,10 @@ test('labels of the x axis that repeat are told apart by the first other column 
   assert.deepEqual(toldApart(['a', 'b'], [0, 1], []), ['a', 'b']);
   assert.deepEqual(toldApart(['a', 'a'], [0, 1], [columns[2]!]), ['a', 'a']);
 });
+
+test('bars along words are put in the order of their value, the highest first, where the chart says so', async () => {
+  const { barsOrdered } = await import('./charts.ts');
+  const series = [{ values: [3, 9, null, 9] }, { values: [1, 0, null, 2] }];
+  assert.deepEqual(barsOrdered([0, 1, 2, 3], 'value', series), [3, 1, 0, 2], 'by all the series together, a place of none last, those alike as they were');
+  assert.deepEqual(barsOrdered([0, 1, 2, 3], 'axis', series), [0, 1, 2, 3]);
+});

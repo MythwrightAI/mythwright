@@ -34,7 +34,7 @@ export interface Chip {
 
 /**
  * The chip of a file of a project: its name, and where it is with its
- * size while it is there; a file that went says so and opens nothing,
+ * size while it is there; a file that went says where (`goneSaid`) and opens nothing,
  * and one kept from the reader says that it names a file and nothing of it.
  */
 export function chipOf(one: Posted): Chip | null {
@@ -43,7 +43,8 @@ export function chipOf(one: Posted): Chip | null {
   const where = `${file.project}/${file.path}`;
   switch (file.state) {
     case 'gone':
-      return { said: one.name, note: `${where} · no longer there`, opens: false };
+      // Where it went first, which a narrow chip cuts off last.
+      return { said: one.name, note: `${goneSaid(file)} · ${where}`, opens: false };
     case 'kept':
       return { said: one.name, note: 'a file of a project that is not yours to read', opens: false };
     case 'there':
@@ -52,6 +53,11 @@ export function chipOf(one: Posted): Chip | null {
       // Not yet read for this reader: it is named, and opened once it is.
       return { said: one.name, note: where, opens: false };
   }
+}
+
+/** Where a file of a project that is not there went, as the daemon said: the Trash, where it is there and the reader may know of it. */
+export function goneSaid(file: NonNullable<Posted['file']>): string {
+  return file.trash ? 'In the Trash' : 'No longer there';
 }
 
 /** The channel and who reads it, as adding a copy to a project goes by. */

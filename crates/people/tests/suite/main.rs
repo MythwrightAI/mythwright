@@ -4,6 +4,7 @@ mod appearance;
 mod arranged;
 mod clocked;
 mod given;
+mod granted;
 mod groups;
 mod handle;
 mod identity;

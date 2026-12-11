@@ -46,7 +46,17 @@ pub fn render(one: &Type) -> String {
             text.push_str(&format!("{said} = {}\n", written(&Value::String(value.clone()))));
         }
     }
+    if !one.order.is_empty() {
+        let names: Vec<Value> = one.order.iter().cloned().map(Value::String).collect();
+        text.push_str(&format!("order = {}\n", written(&Value::Array(names))));
+    }
+    // Fields and buttons in the order they stand in, so that the file reads as the table does.
+    let place = |name: &String| one.order.iter().position(|named| named == name).unwrap_or(one.order.len());
     for (table, each) in [("fields", &one.fields), ("views", &one.views), ("actions", &one.actions)] {
+        let mut each: Vec<(&String, &Value)> = each.iter().collect();
+        if table != "views" {
+            each.sort_by_key(|(name, _)| place(name));
+        }
         for (name, about) in each {
             text.push_str(&format!("\n[{table}.{}]\n", key(name)));
             for (cell, value) in about.as_object().into_iter().flatten() {

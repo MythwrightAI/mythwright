@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
-import { BAND, DRAWER_AT_REST, TOOLS_AT_REST, actsOf, sideSettled } from './drawer.mjs';
+import { DRAWER_AT_REST, TOOLS_AT_REST, pageRowKept, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -87,7 +87,7 @@ try {
   const drawer = page.locator('.main > .drawer');
   // The button at the end of the head that opens the panel beside the page.
   // In the page's head, or over the drawer while the drawer is open beside it (card 1013).
-  const gear = actsOf(page, page.locator('.view:not([hidden]) .view-head .head-acts')).locator('.head-tool');
+  const gear = page.locator('.view:not([hidden]) .view-head .head-acts').locator('.head-tool');
   const openRow = async (id) => {
     await rowOf(id).hover();
     await rowOf(id).locator('.grid-open').click();
@@ -106,7 +106,7 @@ try {
         size: title ? getComputedStyle(title).fontSize : null,
         weight: title ? getComputedStyle(title).fontWeight : null,
         middle: words ? words.top + words.height / 2 : null,
-        away: { width: away.width, height: away.height, fromRight: box.right - away.right, middle: away.top + away.height / 2 },
+        away: { width: away.width, height: away.height, fromRight: box.right - away.right, fromLeft: away.left - box.left, middle: away.top + away.height / 2 },
       };
     });
 
@@ -118,6 +118,8 @@ try {
     const box = one.getBoundingClientRect();
     return box.top + box.height / 2;
   });
+  // A table has its project's path above its head (card 1112): the panel stands from the top beside the two.
+  const pageTop = await page.locator('.view:not([hidden]) .table-main > .sametab-trail').evaluate((one) => one.getBoundingClientRect().top);
   await openRow('shop-stock-1');
   await tools.waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
@@ -125,18 +127,21 @@ try {
   expect('the gear no longer pressed', (await gear.getAttribute('aria-pressed')) === 'false');
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/oneside-1-row-${scheme}.png` });
+  // The table keeps its own head's buttons beside the row's drawer, none of them in the drawer (card 1241).
+  await pageRowKept(page, "with a row's drawer open beside the table");
   const drawerHead = await headOf('.main > .drawer .panel-top');
-  const acts = await page.locator(`.view:not([data-away]) .view-head .head-acts, ${BAND} > .head-acts`).first().evaluate((one) => {
+  const acts = await page.locator('.view:not([data-away]) .view-head .head-acts').first().evaluate((one) => {
     const box = one.getBoundingClientRect();
     return { top: box.top, bottom: box.bottom };
   });
-  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, acts });
-  // The Tools panel is the page's, under its row of tabs, its head on the line of the page's own; the drawer's head is just
-  // under the page's action row, which it leaves in sight (card 995), and as tall as the panel's.
-  expect(`the Tools panel's head on the page's own title's line, got ${said}`, Math.abs(toolsHead.middle - pageTitle) <= 2);
-  expect(`the drawer's head just under the page's action row, and as tall as the panel's, got ${said}`, drawerHead.top >= acts.bottom - 0.5 && drawerHead.top - acts.bottom <= 12 && Math.abs(drawerHead.height - toolsHead.height) < 0.5);
+  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, pageTop, acts });
+  // The Tools panel is the page's, under its row of tabs, its head beginning where the page's does, with the table's path
+  // above its title (card 1112); the drawer rises as high, over the page's top row on its side (card 1218), its head as
+  // tall as the panel's, its » first at its left as a side peek's.
+  expect(`the Tools panel's head level with the top of the page, its path over its title, got ${said}`, Math.abs(toolsHead.top - pageTop) <= 0.5 && toolsHead.middle < pageTitle);
+  expect(`the drawer's head level with the panel's, and as tall, got ${said}`, Math.abs(drawerHead.top - toolsHead.top) <= 0.5 && Math.abs(drawerHead.height - toolsHead.height) < 0.5 && acts.bottom > acts.top);
   expect(`the two titles in one size and weight, got ${said}`, toolsHead.size === drawerHead.size && toolsHead.weight === drawerHead.weight);
-  expect(`the » of each as big, as far from the right edge and on the title's line, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && Math.abs(toolsHead.away.fromRight - drawerHead.away.fromRight) < 0.5 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);
+  expect(`the » of each as big and on the title's line, the drawer's at its left, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && drawerHead.away.fromLeft <= 20 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);
 
   await gear.click();
   await page.locator('.table-tools[data-rest]').waitFor();

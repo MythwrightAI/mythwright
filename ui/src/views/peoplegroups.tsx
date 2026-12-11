@@ -84,7 +84,7 @@ function MakeGroup({ groups, done }: { groups: PeopleGroup[]; done: () => void }
     <form class="group-make" onSubmit={make}>
       <input aria-label="What the new group is called" placeholder="Group name" value={name} autoFocus onInput={(event) => setName(event.currentTarget.value)} />
       <button type="submit" disabled={name.trim() === '' || refused !== null}>
-        Make it
+        Create
       </button>
       <button type="button" class="ghost" onClick={done}>
         Cancel

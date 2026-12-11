@@ -16,8 +16,6 @@
 // closed" was once a page that answered nothing for twenty seconds once the
 // line was pressed (a column's width rounded up into itself, `windowed.tsx`).
 
-import { BAND } from './drawer.mjs';
-
 /** The gear of the page's head. A table in the drawer has none. */
 export const gearOf = (page) => page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).first();
 
@@ -146,7 +144,7 @@ export const partOf = (page) => toolsOf(page).locator('.table-tools-body.tools-a
 async function toList(page, how) {
   const panel = toolsOf(page);
   // The head's gear, or over the drawer while a drawer is open beside the page (card 1013).
-  if ((await panel.count()) === 0) await page.locator(`.view .view-head .head-acts, ${BAND} > .head-acts`).getByRole('button', { name: 'Page settings', exact: true }).first()[how]();
+  if ((await panel.count()) === 0) await page.locator('.view .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).first()[how]();
   await page.locator('.view .table-with > .table-tools[data-rest]').first().waitFor();
   for (let tries = 0; (await panel.locator('.tools-back').count()) > 0; tries += 1) {
     if (tries > 8) throw new Error('expected the way back to bring the Tools panel to its list');
@@ -154,7 +152,7 @@ async function toList(page, how) {
   }
 }
 
-/** Opens the Tools panel beside the page at its list, Details, by a press or a touch, and hands the list back. */
+/** Opens the Tools panel beside the page at its list, Settings, by a press or a touch, and hands the list back. */
 export async function openDetails(page, how = 'click') {
   await toList(page, how);
   await detailsPart(page).waitFor();
@@ -235,8 +233,8 @@ export async function detailLine(page, name, how = 'click') {
 export async function closeTools(page, how = 'click') {
   const panel = toolsOf(page);
   if ((await panel.count()) === 0) return;
-  if ((await panel.getByRole('button', { name: 'Close the tools panel' }).count()) === 0) await toList(page, how);
-  await panel.getByRole('button', { name: /^(Close the tools panel|Back to the table)$/ })[how]();
+  if ((await panel.getByRole('button', { name: 'Close settings' }).count()) === 0) await toList(page, how);
+  await panel.getByRole('button', { name: /^(Close settings|Back to the table)$/ })[how]();
   await panel.waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
 }

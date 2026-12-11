@@ -16,11 +16,11 @@ import { documentAt } from './library.ts';
 
 /** An entry of a channel's documents, as the daemon hands it to whoever asks. */
 export interface ChannelDoc {
-  /** What it is said as: a library's record by its id, or a project's file as `<project>/<path>`. */
+  /** What it is said as: a library's record by its id, a project's file as `<project>/<path>`, or a project's table as `table:<project>/<name>` (card 1105). */
   doc: string;
-  kind: 'record' | 'file';
+  kind: 'record' | 'file' | 'table';
   project?: string;
-  /** Its file from the top of its project, where it may be read; of a file, always. */
+  /** Its file from the top of its project, where it may be read; of a file, always; of a table, its name. */
   path?: string;
   /** What it is called, where it may be read. */
   title?: string;

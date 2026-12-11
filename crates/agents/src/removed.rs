@@ -66,57 +66,16 @@
 use std::collections::BTreeMap;
 
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
-use runner::{Engine, ProcessFilter, ProcessInfo};
+use runner::{Engine, ProcessFilter};
 use rusqlite::params;
-use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use studio::CredentialKind;
 
 use crate::filed::NTH;
 use crate::{Agents, MODEL_REPORTED, Slot};
 
-/// Where what an agent's program remembers of each conversation is kept
-/// (`crate::turns`), under the agent's name, a `/` and the conversation.
-pub(crate) const SESSIONS: &str = "agent.session";
-
-/// What brings an agent up, of what is running ([`Agents::bringing`]).
-#[derive(Clone, Debug)]
-pub enum Brought {
-    /// Nothing running holds it.
-    Nobody,
-    /// Its own text, applied for it by hand, with nothing above it.
-    Own(ProcessInfo),
-    /// Something that counts it and would bring it up again.
-    By(ProcessInfo),
-}
-
-/// What taking an agent away came to, or would come to.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct Removed {
-    pub name: String,
-    /// The project it worked in, where it worked in one.
-    pub project: Option<String>,
-    /// Whether it is gone: not where this was only asked about.
-    pub removed: bool,
-    /// Why it cannot be taken away as things stand, where it was only
-    /// asked about: taken away, that is an error and nothing is answered.
-    pub refused: Option<String>,
-    /// Whether it was taking work.
-    pub active: bool,
-    /// The channels it was in, by name: it is in none.
-    pub channels: Vec<String>,
-    /// How many pieces of work it was asked, which stay as they are.
-    pub turns: i64,
-    /// The cards given to it that whoever asks may read: they stay given
-    /// to that name.
-    pub cards: Vec<String>,
-    /// Why the folder that was its own is still there, where it could
-    /// not be taken away.
-    pub folder_left: Option<String>,
-    /// How many changes it had asked for and were waiting, which are
-    /// withdrawn: nothing is made as an agent that is gone.
-    pub withdrawn: usize,
-}
+pub(crate) use slotted::removed::SESSIONS;
+pub use slotted::removed::{Brought, Removed};
 
 impl Agents {
     /// Takes an agent away for good, or with `look` says what that would
@@ -178,14 +137,25 @@ impl Agents {
             cards: self.cards_of(&actor, by).await,
             ..Removed::default()
         };
+        let keeps = self.kept_up_by(&brought, by).await;
         match refused {
-            Some(why) if look => removed.refused = Some(why),
-            Some(why) => return Err(Error::conflict(why)),
+            Some(why) if look => (removed.refused, removed.keeps) = (Some(why), keeps),
+            // Said where it is changed too, by its address, for whoever reads it in a terminal.
+            Some(why) => {
+                let at = keeps.as_ref().and_then(|keeps| keeps["address"].as_str()).map(str::to_string);
+                return Err(Error::conflict(match at {
+                    Some(at) => format!("{why} What keeps it up is `{at}`."),
+                    None => why,
+                }));
+            }
             None => {}
         }
         if look {
             return Ok(removed);
         }
+        // Nothing is said of whether it is connected from here: a stream
+        // of it that the withdrawal below ends writes nothing.
+        self.inner.presence.forget(&slot.name);
         // Its credential is nobody's before anything of it goes: stopped
         // here, it is an agent with none, which is given one when it
         // next works.
@@ -217,11 +187,18 @@ impl Agents {
             )?;
             within
                 .execute("DELETE FROM kv WHERE namespace = ?1 AND key = ?2", params![MODEL_REPORTED, gone])?;
+            // And when it was last connected, which a later agent of the name never was.
+            within.execute(
+                "DELETE FROM kv WHERE namespace = ?1 AND key = ?2",
+                params![crate::connected::CONNECTED, gone],
+            )?;
             let left = studio::Channels::leave_all(writing, &left)?;
             // And the box of what was addressed to it: a later agent of
             // the name is no heir to it.
             studio::Inbox::forget_owner(writing, &format!("agent:{gone}"))?;
             studio::groups::forget_member(writing, &member, by_whom.clone())?;
+            // And the private notes it kept, and those kept on it (`people::noted`).
+            studio::noted::forget_actor(writing, &member, by_whom.clone())?;
             data["channels"] = json!(left);
             writing.say("agent.slot.removed", by_whom, data)?;
             Ok(left)
@@ -264,6 +241,26 @@ impl Agents {
         }
         removed.removed = true;
         Ok(removed)
+    }
+
+    /// What keeps an agent up that `brought` says, as data: the row of its
+    /// fleet's team, which a role is applied for (`role-<row>`, as the fleet
+    /// applies one), or else the instance that holds it.
+    async fn kept_up_by(&self, brought: &Brought, by: &Principal) -> Option<Value> {
+        let Brought::By(holder) = brought else { return None };
+        let row = holder.key.strip_prefix("role-").filter(|row| !row.is_empty());
+        if let (Some(row), Some(project)) = (row, &holder.project) {
+            let found = self.inner.studio.records.get(row, by).await.ok();
+            let title = found.as_ref().and_then(|row| row.data.get("title")).and_then(Value::as_str);
+            return Some(json!({
+                "project": project, "table": "agents", "row": row, "title": title.unwrap_or(row),
+                "address": format!("record:{project}/agents/{row}"),
+            }));
+        }
+        Some(json!({
+            "instance": holder.id, "key": holder.key, "behaviour": holder.behaviour,
+            "address": format!("process:{}", holder.id),
+        }))
     }
 
     /// Why `slot` cannot be taken away for something running that holds

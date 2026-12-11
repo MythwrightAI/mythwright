@@ -10,6 +10,9 @@
 //! under the names it had (`studio::window::Asked`, `studio::Record`).
 
 pub mod acts;
+pub mod apart;
+pub mod attached;
+pub mod counted;
 pub mod files;
 pub mod lane;
 pub mod sent;
@@ -51,6 +54,11 @@ pub struct Record {
     pub edited: i64,
     #[serde(default)]
     pub edited_by: Option<String>,
+    /// How many of the ids it names are kept from whoever it was read for,
+    /// by field: cards of another board they may not read (card 1119).
+    /// Nothing of a row read whole.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub withheld: BTreeMap<String, u64>,
 }
 
 /// A record's id. A board's cards keep the short ids they always had.
@@ -94,6 +102,7 @@ pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
         updated: row.get(8)?,
         edited: row.get::<_, Option<i64>>(9)?.unwrap_or_else(|| row.get(8).unwrap_or_default()),
         edited_by: row.get(10)?,
+        withheld: BTreeMap::new(),
     })
 }
 
@@ -142,6 +151,18 @@ pub enum Reading {
     At(u64),
     /// About a row, by its id or its number: the rows before it and from it on.
     Around(String),
+}
+
+/// A list said by commas in an address, each part trimmed and none empty: how a window's `sort` and `fields` are said.
+pub fn listed(said: Option<&str>) -> Option<Vec<String>> {
+    said.map(|said| {
+        said.split(',').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string).collect()
+    })
+}
+
+/// What a part of an address says, where it says anything.
+pub fn said(value: &Option<String>) -> Option<&str> {
+    value.as_deref().map(str::trim).filter(|value| !value.is_empty())
 }
 
 /// What a window of a table is asked.

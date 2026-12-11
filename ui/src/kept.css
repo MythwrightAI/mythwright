@@ -8,10 +8,6 @@
 /* What the daemon refused, in its own sentence, where it was asked. */
 .kept-wrong { margin: 0; font-size: calc(12.5px * var(--size)); color: var(--dim); overflow-wrap: anywhere; }
 /* Adding to a channel: a line each, the name giving way, the kind and the button whole; a refusal under its own line. */
-.kept-adding { gap: 6px; max-height: 50vh; overflow: auto; }
-.kept-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; }
-.kept-add p { grid-column: 1 / -1; margin: 2px 0 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); overflow-wrap: anywhere; }
-.kept-note { margin: 0; font-size: calc(12px * var(--size)); }
 /* Under the members in the tools panel. */
 .kept-members { display: grid; gap: 8px; margin-top: 10px; justify-items: start; min-width: 0; }
 .kept-members p { margin: 0; font-size: calc(12px * var(--size)); min-width: 0; overflow-wrap: anywhere; }

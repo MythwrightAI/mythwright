@@ -23,7 +23,9 @@ const KNEW: usize = 12;
 /// `instances` for what a supervisor reads. Making one reads `instances`
 /// once, which holds a row for each thing applied and called, and none of
 /// `runs` or `steps`, which grow with every run.
-const MADE_SINCE: &[&str] = &["instances_undecided", "instances_unlooked"];
+/// The index of when each run ended (`runs_finished`) reads every row once, as packing a run asks it: the one made
+/// over a table of everything.
+const MADE_SINCE: &[&str] = &["instances_undecided", "instances_unlooked", "runs_finished"];
 /// How many runs of something long over there are, each with a step, in
 /// a journal that has not kept much.
 const ENDED: usize = 300;

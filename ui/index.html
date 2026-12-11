@@ -12,10 +12,18 @@
     <meta name="build" content="%BUILD%" data-live="%LIVE%" />
     <title>Loading</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 558.67 558.67'%3E%3Crect width='558.67' height='558.67' fill='%23000000'/%3E%3Cg fill='%23ffffff'%3E%3Cpath d='M122.16,399.13c8.52-16.43,23.64-29.29,42-33.03,155.22,10.52,225.18-140.63,282.51-260.91-20.11,126.9-86.55,292.83-239.19,286.96-24.45.25-61.81-1.9-85.32,6.97Z'/%3E%3Cpath d='M111.99,431.97c55.31-78.9,218.25,72.77,316.44-206.89-33.29,235.35-116.96,206.98-316.44,206.89Z'/%3E%3C/g%3E%3C/svg%3E" />
+    <!-- Until the page's style sheet is in (a hard reload fetches it again), the browser draws the page without it: the
+         window filled by the colour scheme the page says it is in, and the start's screen unstyled, its mark black and
+         the window's width (card 1174). So the start's screen is not drawn until its look is there, and the script
+         below says the chosen scheme and puts the chosen theme's ground on the page before anything is drawn. -->
+    <style>
+      .booting { opacity: 0; }
+    </style>
     <!-- The theme that was chosen here, before anything is drawn in another. -->
     <script>
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('client.theme') || 'grid-iron';
+        var theme = localStorage.getItem('client.theme') || 'grid-iron';
+        document.documentElement.dataset.theme = theme;
         // How what is read looks for whoever reads here (`savedOf` in `appearance.ts`): light where they chose it, or
         // where the system asks for it and they chose neither; what is read wide; where its column stands; the size of its text; its letters; and folds.
         var seen = JSON.parse(localStorage.getItem('client.appearance') || 'null') || {};
@@ -47,6 +55,15 @@
           if ((measure === '--sans' || measure === '--mono') && value && value.slice(-emoji.length) !== emoji) value = value.replace(/,\s*$/, '') + ', ' + emoji;
           document.documentElement.style.setProperty(measure, value);
         }
+        // The ground of each theme that ships, dark and light (`--bg0` in `themes.css`), worn until the style sheet is
+        // in; a theme somebody made has put its own on the page above, which is worn first. The scheme said is the one
+        // chosen, not whichever the system asks for, so the browser never fills the window in the other. Last, so that
+        // nothing above is left undone should this not be.
+        var grounds = {"grid-iron": ["#0c0c0c", "#f1f1f1"], "rose-pine": ["#191724", "#faf4ed"], "tokyo-midnight": ["#16161e", "#e1e2e7"]};
+        var first = document.createElement('style');
+        first.textContent = ':root{color-scheme:' + (light ? 'light' : 'dark') + ';background:var(--bg0,' + (grounds[theme] || grounds['grid-iron'])[light ? 1 : 0] + ')}';
+        document.head.appendChild(first);
+        document.querySelector('meta[name="color-scheme"]').content = light ? 'light' : 'dark';
       } catch (unkept) {}
     </script>
     <!-- What the page loads as it opens may not arrive: a browser drops what is on its way when the
@@ -72,6 +89,8 @@
             // Nothing over what is said of it.
             var screen = document.getElementById('booting');
             if (screen) screen.remove();
+            var own = document.getElementById('booting-own');
+            if (own) own.remove();
             var root = document.getElementById('app');
             root.textContent = said + ' Reload to try again.';
             root.className = 'empty';
@@ -95,7 +114,10 @@
   </head>
   <body>
     <!-- A quiet screen while the client loads (card 869, `src/booting.ts`): the mark in grey on the theme's ground,
-         coming only once loading has taken a moment, and going as the first view is drawn whole. -->
+         coming only once loading has taken a moment, and going as the first view is drawn whole. A factory's own
+         picture (`start/booting.svg`) is put in place of the mark by the daemon as it serves this page, and its sheet
+         at the end of the head (card 1205, `served::client::worn`): the screen's `id` and the mark's `<svg>` are
+         what it finds them by. -->
     <div id="booting" class="booting" role="status" aria-label="Loading">
       <svg viewBox="99 88 360 360" aria-hidden="true"><path d="M122.16,399.13c8.52-16.43,23.64-29.29,42-33.03,155.22,10.52,225.18-140.63,282.51-260.91-20.11,126.9-86.55,292.83-239.19,286.96-24.45.25-61.81-1.9-85.32,6.97Z" /><path d="M111.99,431.97c55.31-78.9,218.25,72.77,316.44-206.89-33.29,235.35-116.96,206.98-316.44,206.89Z" /></svg>
     </div>

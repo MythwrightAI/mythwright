@@ -7,17 +7,15 @@ import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
 import type { Area } from './holds.ts';
 import type { Start } from './starts.ts';
-import type { Seen } from './sees.ts';
 import type { Turn } from './agenthistory.ts';
 export type { Turn } from './agenthistory.ts';
 export type { Start } from './starts.ts';
-import type { Beside, Comparison, Counts, Moved } from './comparing.ts';
+import type { Beside, Comparison, Counts } from './comparing.ts';
 export type { Beside, BesideRow, Comparison, Counts, Moved, Way } from './comparing.ts';
 import type { Run } from './gave.ts';
 export type { Run, Step } from './gave.ts';
 import type { Device, HubLink } from './devices.ts';
 export type { Device, HubLink } from './devices.ts';
-import type { Graph } from './graph/shapes.ts';
 import type { Brought } from './brought.ts';
 import type { Route } from './tryroute.ts';
 import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
@@ -27,6 +25,30 @@ import { ApiError, sentOnce } from './sent.ts';
 export { ApiError } from './sent.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
+// What the daemon says of agents, of what runs and of the machine, in modules of their own (`api/`), offered here under
+// the names they had.
+export type { Extension, Model, PermissionMode, Provider, Secret, Slot } from './api/agents.ts';
+export type {
+  ActionSpec,
+  Applied,
+  Behind,
+  Credential,
+  Fleet,
+  FleetEvent,
+  Hit,
+  Instance,
+  InstanceDetail,
+  LogLine,
+  Progress,
+  Resources,
+  Router,
+  Series,
+  Service,
+  Stats,
+} from './api/running.ts';
+import type { Extension, Model, PermissionMode, Provider, Secret, Slot } from './api/agents.ts';
+import type { Applied, Credential, Fleet, FleetEvent, Hit, Instance, InstanceDetail, LogLine, Progress, Series } from './api/running.ts';
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type Fields = Record<string, Json>;
 
@@ -34,6 +56,9 @@ export interface Meta {
   name: string;
   /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */
   most_file_bytes?: number;
+  /** The largest file attached to a message or a record, and how many one message carries; a daemon from before says neither. */
+  most_attachment_bytes?: number;
+  most_per_message?: number;
   id: string;
   cli: string;
   /** What a script says a key in before the command line's name (`MW_TOKEN`), as the daemon names it (card 864). */
@@ -149,7 +174,7 @@ export interface Attachment {
   media: string;
   size: number;
   /** Where it is a file of a project posted as that file: which, and what it is now as the reader may read it (`posted.ts`). */
-  file?: { project: string; path: string; state?: 'there' | 'gone' | 'kept' };
+  file?: { project: string; path: string; state?: 'there' | 'gone' | 'kept'; trash?: string; restores?: boolean };
 }
 export interface Message {
   id: string;
@@ -164,15 +189,27 @@ export interface Message {
   thread?: string | null;
   replies?: number; // how many messages have been said under this one
   offers?: { key: string; title: string; says?: string; blueprint: string }[] | null; // a conductor's, each a button (`views/offers.tsx`)
-  /** What is attached to it. */
+  /** What is attached to it; and what was taken off it since, by whom (`unattached.ts`). */
   attachments?: Attachment[];
+  removed?: { id: string; name: string; by: string; by_name: string; at: number }[];
+  /** The emoji put on it, each with who put it there (`reactions.ts`). */
+  reactions?: Reaction[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
   said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */
   mark?: string | null;
   /** The project it is about, where whoever said it works for one: a fleet's bot or agents, in a channel several share (`fleetchannel.ts`). */
   about?: string | null;
+  /** Said by an agent for a person under a grant they gave (decision 0029): that person as an actor and by name. */
+  for?: string;
+  for_name?: string;
+  grant?: string;
   created: number;
+}
+/** An emoji put on a message or a comment, with who put it there, in the order they did (`talk::reacted`). */
+export interface Reaction {
+  emoji: string;
+  by: { actor: string; name: string }[];
 }
 export interface Item {
   id: string;
@@ -197,6 +234,7 @@ export interface Item {
   decides?: string | null;
   /** What else its board keeps of it: the fields its blueprint declared beyond a card's own, where the card has one. */
   more?: Record<string, unknown>;
+  /** How many cards of other boards each field names that whoever reads may not read, kept from them (card 1119). */ withheld?: Record<string, number>;
   position: number;
   created_by: string;
   created: number;
@@ -264,291 +302,9 @@ export interface Collection extends Sits, Guarded {
   fields_kept?: 'beside';
   /** What the reader changed of its views and keeps to themselves until saved for everybody, each as the view would be (`drafts.ts`). */
   drafts?: View[];
+  /** Which kind of the project's settings it is a table of, where it is one: `team` for its team (`agents`), listed as Team. */
+  setting?: string | null;
 }
-export interface Slot {
-  name: string;
-  adapter: string;
-  model: string | null;
-  project: string | null;
-  /** The role it is in within its project's team (`tutor`, `worker`), where it has one. */
-  role?: string;
-  instructions: string;
-  scopes: string[];
-  permission_mode: string;
-  /** Whether its program is started behind a wall, shown its work and little else of the device. */
-  wall?: boolean;
-  /** What else it is shown there, to read and to change. */
-  reads?: string[];
-  changes?: string[];
-  /** What it may do with its project's repository there: `off`, `read`, `commit` or `write`. */
-  git?: string;
-  /** What its program sees of this device as walls are held while the daemon runs, in its words (`ui/src/sees.ts`). */
-  sees?: Seen;
-  /** What its model is called, as far as the daemon knows without asking its program. */
-  model_name?: string | null;
-  /** Whether its program may use the web unasked; a daemon from before says nothing. */
-  web?: boolean;
-  /** The key of what is running that brings it up and counts it (a fleet, by its row), where something does. */
-  held_by?: string;
-  /** What stopping it does to what waits for it (`fail`, `keep`, `hand_on`); a daemon from before says nothing. */
-  on_stop?: string;
-  /** Where it works being of no project: `asked`, the project of what it is asked about, or `own`, its own folder. */
-  works?: 'own' | 'asked';
-  active: boolean;
-  created: number;
-  updated: number;
-}
-/** Something an agent can run on: an installed extension, a configured program, or the built-in assistant. */
-export interface Provider {
-  name: string;
-  title: string;
-  description: string;
-  kind: 'extension' | 'command' | 'builtin';
-  /** Whether its program is installed on the daemon's device. */
-  available: boolean;
-  /** How its models are known: asked of its program, listed by its package, or not at all. */
-  models: 'asked' | 'listed' | 'none';
-  /** The permission modes an agent on it can be held to. */
-  permissions?: string[];
-  modes?: import('./programmodes.ts').ProgramMode[]; // its program's own approval modes, in its words (`programmodes.ts`)
-}
-/** How much an agent may do unasked: `read`, `edit` or `full`, and what each means. */
-export interface PermissionMode {
-  name: string;
-  means: string;
-}
-/** A secret the factory keeps, by name, and what names it. What it is, nothing says. */
-export interface Secret {
-  name: string;
-  /** When it was set, and nothing for one that is named somewhere and was never set. */
-  set: number | null;
-  set_by: string | null;
-  kept: boolean;
-  named: {
-    agents: { name: string; project: string | null; variable: string; active: boolean }[];
-    services: { name: string; instance: string; project: string | null; variable: string }[];
-    instances: { id: string; blueprint: string; key: string | null; project: string | null }[];
-  };
-}
-
-export interface Extension {
-  name: string;
-  title: string;
-  description: string;
-  /** The program it runs (none, for a package that names none), and whether that is installed on the daemon's device. */
-  program: string;
-  available: boolean;
-  /** What the package says to someone who does not have its program. */
-  install: string;
-  /** Whether agents can run on it. */
-  agent: boolean;
-  /** The actions it brings, each a way its program is run, described as every action is. */
-  actions: ActionSpec[];
-  /** The blueprints it brings, each by the name it is found by (`<package>/<name>`); none from a daemon from before. */
-  blueprints?: string[];
-  /** Installed, and not the one of its name that came with this version; `differs` says where (`came.ts`). */
-  behind?: boolean;
-  differs?: { words: string };
-}
-export interface Model {
-  id: string;
-  label: string;
-  note: string;
-  /** The one the provider uses when none is named. */
-  default: boolean;
-}
-export interface ActionSpec {
-  name: string;
-  summary: string;
-  args: { name: string; type: string; required: boolean; help: string }[];
-  /** Takes arguments beyond those listed. */
-  open: boolean;
-  capability: string | null;
-  outputs: [string, string][];
-  idempotent: boolean;
-}
-/** The text an instance is behind, and how it would come to run it. */
-export interface Behind {
-  /** The revision of the text now there for its blueprint. */
-  revision: string;
-  /** What that text calls its own version, where it says. */
-  version: string | null;
-  /** `in_place`: where it is, with nothing run again, when what started it or it itself is applied again. `carried`: where it is, with what the text says under `on_update` done in place of its steps, when what started it or it itself is applied again. `again`: only by being applied again itself, which runs its steps again. `unfit`: not as the text stands, which does not check here. */
-  takes: 'in_place' | 'carried' | 'again' | 'unfit';
-  /** The same as a sentence, with what to do. */
-  why: string;
-  /** What moved between the text it runs and the one now there, a few words for each thing. */
-  changed?: string[];
-}
-export interface Instance {
-  id: string;
-  blueprint: string;
-  /** Which text it runs. */
-  revision: string;
-  /** What that text calls its own version, where it says. */
-  version?: string | null;
-  /** Said of one that is alive when the text now there for its blueprint is not the one it runs. */
-  behind?: Behind | null;
-  params: Fields;
-  state: Fields;
-  status: 'starting' | 'active' | 'done' | 'failed' | 'stopped';
-  parent: string | null;
-  key: string;
-  target: string | null;
-  project: string | null;
-  environment?: string;
-  /** Its labels (`pipeline`): its blueprint's, with what a person added, less what they removed (`labelsOf` reads them). */
-  labels: string[];
-  /** What it is called for what it does (Build times), as its blueprint says (`process_name`); else its blueprint and key; none from a daemon from before. */
-  process_name?: string;
-  /** What everything measured under it also carries, as the step that started it said with `labels:`. The conductor that looks after it, by its process's id, where one does. */
-  measured?: Record<string, string>; supervisor?: string | null;
-  /** What its conductor decided of its failure, where it failed and that was decided: told, or nothing done. */
-  decided?: 'told' | 'nothing' | null;
-  holds: string[];
-  error: string | null;
-  created: number;
-  updated: number;
-}
-export interface InstanceDetail {
-  instance: Instance;
-  source: string;
-  runs: Run[];
-  children: Instance[];
-  graph: Graph | null;
-  /** What the blueprint it runs says of itself, for one that runs a blueprint; none for a text's. */
-  blueprint?: import('./behaving.ts').Meta | null;
-}
-export interface Applied {
-  instance: string;
-  /** Which instance that is, as everything that names one says it: the blueprint it runs and its key. A daemon from before says neither. */
-  blueprint?: string; key?: string;
-  run: string | null;
-  created: boolean;
-  changed: boolean;
-  /** For an instance that was there and now runs something else: how it came to it. Its steps ran again, it was carried over (`on_update`), or it took the text where it was and nothing ran. */
-  took?: 'again' | 'carried' | 'in_place';
-  /** How the run it started went, when it was waited for. */
-  finished?: { status: string; error: string | null } | null;
-  /** What became of the blueprints that ship among those it reaches, where they are other than it was applied with: left as they were, or taken. */
-  reached?: { taken: Moved[]; left: Moved[] };
-  /** What the daemon had to say of the apply beside its outcome: a file of the project's own passed over, or what the project lacks that this cannot work without (a fleet, and no board), with the command that gives it. */
-  said?: string[];
-}
-export interface LogLine {
-  line: number;
-  ts: number;
-  stream: string;
-  text: string;
-}
-export interface Service {
-  /** The project its instance was applied for, when it was for one. */
-  project?: string | null;
-  name: string;
-  instance: string;
-  status: 'starting' | 'healthy' | 'unhealthy' | 'exited' | 'stopped' | 'failed';
-  pid: number;
-  port: number;
-  restarts: number;
-  last_exit: number | null;
-  reason: string | null;
-  since: number;
-  command: string;
-}
-export interface Router {
-  project?: string | null;
-  name: string;
-  instance: string;
-  host: string;
-  listen: number;
-  backends: { target: string; weight: number; connections: number; failures: number }[];
-}
-export interface Resources {
-  cpus: number;
-  load1: number | null;
-  total_mem_mb: number;
-  free_mem_mb: number;
-  free_disk_mb: number | null;
-  os: string;
-  arch: string;
-  host: string;
-}
-export interface Fleet {
-  device: { name: string; id: string; resources: Resources | null; address: string };
-  instances: Instance[];
-  services: Service[];
-  routers: Router[];
-  agents: Slot[];
-  devices: Device[];
-  hub: HubLink | null;
-  /** The number of the last event there was when this was read. */
-  last_seq: number;
-  /** The place to follow events from after this reading: handed back as it is, never read. */
-  cursor: string;
-}
-export interface Hit {
-  reference: string;
-  kind: 'file' | 'message' | 'card' | 'document' | 'record' | 'topic' | 'project' | 'channel' | 'person' | 'agent' | 'run';
-  project: string | null;
-  title: string;
-  snippet: string;
-  /** Where it is, in words, where that says more than its project: a row's table, a page's wiki, a document's library. */
-  place?: string | null;
-  /**
-   * What opens it: a file's or a document's `path` (a document's with the `line` and the words of the heading nearest
-   * what matched),
-   * a message's `channel` and `id`, a card's `id`, a row's `id`, `at` and `table` (and `reply`, the number something
-   * said on a topic was said at), a project's `id`, a channel's `channel`, somebody's `actor` and `name`, a blueprint
-   * applied's `instance` and a run's `run`.
-   */
-  link: { path?: string; line?: number; heading?: string | null; channel?: string; id?: string; at?: string; table?: string; reply?: number; actor?: string; name?: string; instance?: string; run?: string };
-}
-/** How far the search's index is. Its counts take in what others may not read, so only whoever manages the factory is told them. */
-export interface Progress {
-  phase: 'idle' | 'scanning' | 'indexing';
-  done?: number;
-  total?: number;
-  docs?: number;
-}
-export interface Stats {
-  count: number;
-  errors: number;
-  error_rate: number;
-  avg: number;
-  /** Every value added up. */
-  sum: number;
-  min: number;
-  max: number;
-  p50: number;
-  p95: number;
-}
-export interface Series {
-  name: string;
-  /** What its values are of, where they are not a length of time: `usd`, `tokens`. */
-  unit?: string;
-  labels: Record<string, string>;
-  total: Stats;
-  points: [number, Stats][];
-}
-export interface Credential {
-  id: string;
-  kind: string;
-  subject: string;
-  name: string;
-  scopes: string[];
-  created: number;
-  revoked: number | null;
-  /** The key it was made with, which revokes it with itself. */
-  made_with?: string | null;
-}
-export interface FleetEvent {
-  seq: number;
-  ts: number;
-  topic: string;
-  source?: { device?: string; instance?: string; run?: string; step?: string; actor?: string };
-  data: any;
-}
-
 /**
  * What the daemon's refusals mean for the page as a whole: the session is no
  * longer good, or the daemon does not have a route this client expects, which
@@ -666,6 +422,45 @@ export async function upload<T>(path: string, file: File): Promise<T> {
     throw new ApiError(response.status, parsed?.error?.kind ?? 'error', large ?? String(parsed?.error?.message ?? `It could not be attached (${response.status}).`));
   }
   return parsed as T;
+}
+
+/** How a file being sent is told on: how much of it has gone, and what stops it. */
+export interface Sending {
+  progress?: (sent: number, total: number) => void;
+  stop?: AbortSignal;
+}
+
+/**
+ * Sends a file as `upload` does, telling `progress` how much of it has gone
+ * and stopped by `stop` (card 1184): what a queue of files to attach sends
+ * by. Stopped, it fails with the kind `stopped`, which nobody is told.
+ */
+export function uploading<T>(path: string, file: File, { progress, stop }: Sending = {}): Promise<T> {
+  return new Promise((done, failed) => {
+    const sending = new XMLHttpRequest();
+    const stopped = () => failed(new ApiError(0, 'stopped', `Sending ${file.name || 'that file'} was stopped.`));
+    if (stop?.aborted) return stopped();
+    sending.open('POST', `/api${path}${query({ name: file.name || 'pasted' })}`);
+    for (const [name, value] of Object.entries(pageKey())) sending.setRequestHeader(name, value);
+    if (file.type) sending.setRequestHeader('content-type', file.type);
+    sending.withCredentials = true;
+    if (progress) sending.upload.onprogress = (event) => progress(event.loaded, event.lengthComputable ? event.total : file.size);
+    stop?.addEventListener('abort', () => sending.abort(), { once: true });
+    sending.onabort = stopped;
+    sending.onerror = () => failed(new ApiError(0, 'unavailable', 'The daemon is not answering.'));
+    sending.onload = () => {
+      let parsed: { error?: { kind?: string; message?: string } } | null = null;
+      try {
+        parsed = JSON.parse(sending.responseText);
+      } catch {
+        /* said below */
+      }
+      if (sending.status >= 200 && sending.status < 300) return done(parsed as unknown as T);
+      const large = sending.status === 413 ? `${file.name} is too large to attach.` : null;
+      failed(new ApiError(sending.status, parsed?.error?.kind ?? 'error', large ?? String(parsed?.error?.message ?? `It could not be attached (${sending.status}).`)));
+    };
+    sending.send(file);
+  });
 }
 
 /**
@@ -834,14 +629,16 @@ export const api = {
   post: (channel: string, body: string, thread?: string, attachments: string[] = [], mark?: string) =>
     call<Message>('POST', `/channels/${id(channel)}/messages`, { body, thread, attachments, mark }),
   /** Puts a file where the next message in a channel can take it with it. The file is sent as it is. */
-  attach: (channel: string, file: File) => upload<Attachment>(`/channels/${id(channel)}/attachments`, file),
+  attach: (channel: string, file: File, sending?: Sending) => uploading<Attachment>(`/channels/${id(channel)}/attachments`, file, sending),
+  /** Lets go of what was attached for a message never sent: taken out of the draft, it is nobody's to send (card 1184). */
+  letGo: (channel: string, attachment: string) => call<{ let_go: string }>('DELETE', `/channels/${id(channel)}/attachments/${id(attachment)}`),
   /** Where the file of an attachment is fetched from. */
   attachmentUrl: (attachment: string) => shown(`/api/attachments/${id(attachment)}`),
   /** The people with an account on this installation. */
   people: () => call<{ people: Member[] }>('GET', '/people').then((answer) => answer.people),
   /** Adds a person who has an account here to a channel. */
   addPerson: (channel: string, actor: string) => call<Channel>('POST', `/channels/${id(channel)}/members`, { actor }),
-  bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; project?: string }) =>
+  bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; groups?: string[]; project?: string }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
   /** The board, every card of it; or, with `firsts`, each column's first window (`longcolumns.ts`). */
@@ -927,14 +724,14 @@ export const api = {
   removeItem: (item: string) => call<unknown>('DELETE', `/board/items/${id(item)}`),
 
   agents: () =>
-    call<{ agents: Slot[]; adapters: string[]; default_adapter: string; providers: Provider[]; permissions?: PermissionMode[] }>('GET', '/agents'),
+    call<{ agents: Slot[]; adapters: string[]; default_adapter: string; providers: Provider[]; permissions?: PermissionMode[]; activates_usual?: import('./activated.ts').Usual[] }>('GET', '/agents'),
   /** Says what an agent holds, whole, and nothing else of it: one that is stopped stays stopped. */
   giveAgent: (name: string, scopes: string[]) => call<Slot>('PATCH', `/agents/${id(name)}`, { scopes }),
   /** A document as the page it would be published as. Its text is sent, so the preview is of what is in the editor, saved or not. */
   pagePreview: (source: string, name: string) =>
     call<{ html: string; title: string | null }>('POST', '/preview', { source, name }).then((answer) => answer.html),
   /** The factory's secrets by name, with who set each and what names it: the owner's to ask. No route gives a value out. */
-  secrets: () => call<{ secrets: Secret[] }>('GET', '/secrets?named=true').then((answer) => answer.secrets),
+  secrets: (space?: string | null) => call<{ secrets: Secret[] }>('GET', `/secrets?named=true${space ? `&workspace=${encodeURIComponent(space)}` : ''}`).then((answer) => answer.secrets),
   /** Sets a secret, or sets it again over what was there. */
   setSecret: (name: string, value: string) => call<{ name: string }>('PUT', `/secrets/${encodeURIComponent(name)}`, { value }),
   removeSecret: (name: string) => call<{ ok: boolean }>('DELETE', `/secrets/${encodeURIComponent(name)}`),

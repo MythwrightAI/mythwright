@@ -45,17 +45,18 @@ one never sets itself off. docs/automations.md says the rest."
 {cli} notices kind <kind> [--topic T] [--fits F] [--whom W] [--says S] [--opens O] [--label L] [--own|--not-own] [--on|--off]
 {cli} notices kind <kind> --remove
 
-Your bell (at the top right of the client) is news: one short line for
-each thing that happened that you may want to know of, and asks nothing of
-you. Out of the box it rings for the factory's own news (a new version of
-the program running, a part of the factory's own that waits on your word
-or could not be used, a package that could not be read), a deployment
-that failed, and a message that names you. The work's news (a card added,
-a card come to Review or Done, a deployment ready, a card a merge train
-landed, a page or anything else you follow changed) rings only once you
-turn it on: `{cli} notices on card.review`, or Choose what rings under the
-bell. Your inbox keeps what waits on you: an approval, a review asked of
-you, a question put to you, what a blueprint told you that asks a choice
+Your bell (Notifications, at the head of your inbox in the client) is
+news: one short line for each thing that happened that you may want to
+know of, and asks nothing of you. Out of the box it rings for the
+factory's own news (a new version of the program running, a part of the
+factory's own that waits on your word or could not be used, a package that
+could not be read), a deployment that failed, and a message that names
+you. The work's news (a card added, a card come to Review or Done, a
+deployment ready, a card a merge train landed, a page or anything else you
+follow changed) rings only once you turn it on:
+`{cli} notices on card.review`, or Choose what rings under Notifications.
+Your inbox keeps what waits on you: an approval, a review asked of you, a
+question put to you, what a blueprint told you that asks a choice
 (`{cli} help inbox`).
 
 `{cli} notices` lists your bell, the latest first, a window at a time

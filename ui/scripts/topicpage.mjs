@@ -9,7 +9,7 @@
 //
 // The first is a question tracked as open, with a post. Ada opens it from
 // the Topics panel, a place of the rail of its own, and the address bar
-// says it by its title; Nell opens it by that address. Its head says what
+// says it by its title's words and its number; Nell opens it by that address. Its head says what
 // it is called and how it stands, which pressed opens its drawer at
 // Details, saying where it is. A tracked question is talked
 // out, so it is a thread whatever its post says: no tabs, its post drawn
@@ -47,7 +47,7 @@
 // view, and one of the topic alone its article with no drawer. A page made under it from a terminal is a block of its article (card 905),
 // and opened from there is a page of a wiki: where it is over its
 // title, each page above it a link and the last the way up, the address
-// bar saying its wiki's title and its own; a page made at its foot opens
+// bar saying its own words and number, its wiki no part of them; a page made at its foot opens
 // called Untitled with its title chosen, is called something else by
 // what is typed there, on one line as it is typed, and is listed so on
 // Nell's page and by the terminal; opened by its address on another page
@@ -66,6 +66,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { closePane, drawerGear, inPane, openPane, paneTab } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
+import { pageWords } from '../src/pageaddress.ts';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -245,7 +246,7 @@ try {
   await shown(page, ours.locator('.topic-post .ProseMirror', { hasText: 'two here' }), 'its post as the terminal wrote it, written in place, on the thread');
   expect('no Edit offered: it is written in place', !(await offered(ours, 'Edit')));
   expect('neither Add post nor Write an article offered on a question with a post', !(await offered(ours, 'Add post')) && !(await offered(ours, 'Write an article')));
-  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}`, TITLE);
+  await page.waitForFunction((said) => location.pathname === said, `/page/${pageWords(question, TITLE)}`);
   const address = await page.evaluate(() => location.href);
   await page.getByRole('tab', { name: new RegExp(TITLE.slice(0, 12)) }).first().waitFor();
   const theirs = await signedIn('nell@example.com', { viewport: { width: 1280, height: 860 } }, address);
@@ -383,7 +384,7 @@ try {
   expect('no status in its head, and no Add status there', (await art.locator('.topic-status').count()) === 0 && !(await offered(art, 'Add status')));
   await shown(page, art.locator('.topic-post .ProseMirror', { hasText: 'sign it' }), 'its article as the terminal wrote it, written in place');
   expect('neither Add post nor Write an article offered on an article', !(await offered(art, 'Add post')) && !(await offered(art, 'Write an article')));
-  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}`, ARTICLE);
+  await page.waitForFunction((said) => location.pathname === said, `/page/${pageWords(article, ARTICLE)}`);
   const artAddress = await page.evaluate(() => location.href);
   await theirs.goto(artAddress);
   const hersArt = theirs.locator(`.topic-page[data-topic="${article}"]`);
@@ -518,7 +519,8 @@ try {
   await titledAs(deep, 'Deploying', 'the page opened from its block');
   const pathOf = (where) => where.locator('.topic-path .topic-path-page').allInnerTexts();
   expect(`its path to be its wiki, got ${await pathOf(deep)}`, (await pathOf(deep)).join(' › ') === ARTICLE);
-  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Deploying`, ARTICLE);
+  // A page of a wiki by its own words and number, its wiki no part of it.
+  await page.waitForFunction((said) => location.pathname === said, `/page/${pageWords(deploying, 'Deploying')}`);
   await shown(page, deep.locator('.topic-post .page-block', { hasText: 'Rolling back' }), 'the page under it');
   await closePane(theirs);
   await hersArt.locator('.topic-post .page-block', { hasText: 'Deploying' }).click();
@@ -544,7 +546,7 @@ try {
   const staged = (await cli('page', 'show', 'Staging')).stdout;
   expect(`the terminal to read it under its path, got ${staged}`, staged.includes(`in ${ARTICLE} › Deploying`));
   expect(`its path to be its wiki and the page above it, got ${await pathOf(fresh)}`, (await pathOf(fresh)).join(' › ') === `${ARTICLE} › Deploying`);
-  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Staging`, ARTICLE);
+  await page.waitForFunction((pattern) => new RegExp(pattern).test(location.pathname), '^/page/staging-[0-9]+$');
   const nested = await page.evaluate(() => location.href);
   // The last of its path is the way up.
   const up = fresh.locator('.topic-path-page').last();
@@ -574,7 +576,7 @@ try {
   for (const old of [`${url}/topic/Staging`, `${url}/topic/${encodeURIComponent(staging)}`, `${url}/#/topic/${encodeURIComponent(staging)}`]) {
     await byAddress.goto(old);
     await titledAs(byAddress.locator('.topic-page'), 'Staging', `the page opened by an address there was before, ${old}`);
-    await byAddress.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Staging`, ARTICLE);
+    await byAddress.waitForFunction((said) => location.pathname === said, `/page/${pageWords(staging, 'Staging')}`);
   }
   await byAddress.context().close();
 

@@ -25,6 +25,17 @@ export const FACTORY = '@';
 /** The blueprint every conductor runs. */
 export const CONDUCTOR = 'std/conductor';
 
+/** What each conductor applies as itself, at the top of its place, to keep its runs (`std/runs-kept`, card 1041). */
+export const RUNS_KEPT = 'std/runs-kept';
+
+/**
+ * Whether a blueprint is one every project runs of its own, its conductor's: the conductor and what keeps its runs.
+ * A project that runs only these has nothing of its own running yet.
+ */
+export function everyProjectRuns(name: string): boolean {
+  return name === CONDUCTOR || name === RUNS_KEPT;
+}
+
 /** The label a conductor's process carries, as its blueprint says. */
 export const CONDUCTOR_LABEL = 'conductor';
 

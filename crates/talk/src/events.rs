@@ -166,6 +166,34 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
         .maybe("title", String, "what the channel is called, where it is kept to its members"),
+        EventSpec::new(
+            "channel.attachment.removed",
+            "Something attached to a message was taken off it by whoever may change the message: a file of a \
+             project stays where it is, a copy goes into the Trash, and the message says it was taken off.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("message", String, "the message it was taken off")
+        .field("attachment", String, "what was attached")
+        .field("file_name", String, "what it is called")
+        .field("by", String, "who took it off, as an actor")
+        .field("by_name", String, "who took it off, by name")
+        .maybe("project", String, "for a file of a project, the project, whose file stays")
+        .maybe("path", String, "for a file of a project, its file")
+        .maybe("trash", String, "for a copy kept in the Trash, what it is there")
+        .maybe("title", String, "what the channel is called, where it is kept to its members"),
+        EventSpec::new(
+            "channel.attachment.restored",
+            "A copy taken off a message was given back from the Trash, and the message carries it again.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("message", String, "the message that carries it again")
+        .field("attachment", String, "what is attached")
+        .field("file_name", String, "what it is called")
+        .field("by", String, "who gave it back, as an actor")
+        .field("by_name", String, "who gave it back, by name")
+        .maybe("title", String, "what the channel is called, where it is kept to its members"),
         EventSpec::new("channel.joined", "Someone or something joined a channel.")
             .field("channel", String, "the channel's id")
             .field("name", String, "what the channel is called")
@@ -190,6 +218,10 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("model", String, "the model that wrote it, for an agent's")
             .maybe("attachments", List, "the files that came with it")
             .field("mentions", List, "who it names with `@`")
+            .maybe("for", String, "whom an agent said it for under a grant (decision 0029), as an actor: the person who gave it")
+            .maybe("for_name", String, "that person, by name")
+            .maybe("grant", String, "the grant it was said under")
+            .maybe("naming", String, "the one member a message under a grant addresses: the word after its `@`")
             .maybe("mark", String, "what its author marked it as: `plan`, or `discuss` for its agents to talk over")
             .maybe(
                 "about",
@@ -207,6 +239,21 @@ pub fn events() -> Vec<EventSpec> {
                 "for a conductor's message, what it offers to begin: each `key`, `title`, `says`, the `blueprint` it \
                  applies as whoever presses it and its `with`",
             ),
+        EventSpec::new(
+            "channel.reaction",
+            "An emoji was put on a message by somebody who may read it, or taken back by them (card 1168): heard as \
+             the message is, by whoever reads the channel. What the message says is not said.",
+        )
+        .field("id", String, "the message")
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("emoji", String, "the emoji, as itself")
+        .field("did", String, "`added` or `removed`")
+        .field("by", String, "who reacted, as an actor")
+        .field("by_name", String, "who reacted, by name")
+        .maybe("thread", String, "the message whose thread it is in")
+        .maybe("title", String, "what the channel is called, where it is kept to its members")
+        .maybe("project", String, "the project the channel belongs to"),
         EventSpec::new(
             "inbox.told",
             "Something was put in somebody's inbox, or a line there was told again: heard by its owner alone.",

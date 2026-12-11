@@ -28,6 +28,13 @@
 //! 6. everybody let go: each turn is taken up, the card's round goes on
 //!    through review to done, and every client asked answered.
 //!
+//! Its factory is of the size of one in use (card 862): beside the shop,
+//! nine projects with their boards, fleets and eight pipelines that fill
+//! tables each, and agents enough to be 33 in all. The start of step 5 is
+//! held to `[start]` of `build-budget.toml`: how long until it answered,
+//! until it had taken up everything, and the most memory the daemon held
+//! by then, each phase of it said as the daemon says it.
+//!
 //! Linux only: walls are held by bubblewrap, and the stand-ins wait at
 //! named pipes.
 
@@ -133,6 +140,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     for agent in ["helper", "late"] {
         play.cli(&["agent", "add", agent, "--adapter", "standin", "--channel", "lab", "--outlives"])?;
     }
+    grown(&play)?;
     play.until("the fleet's worker and reviewer to be there", 120, || {
         play.cli(&["agent", "list"]).is_ok_and(|said| {
             let names: Vec<String> = said
@@ -171,6 +179,7 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     say("5. the daemon stopped and started again from the new copy");
     play.down();
     play.up(&standin)?;
+    let start = play.started()?;
 
     say("6. everybody let go");
     let began = Instant::now();
@@ -219,10 +228,85 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     if taken_up < 3 {
         return Err(format!("three turns were in hand at the restart and {taken_up} were taken up"));
     }
+    held_to_budget(repo, &start)?;
     println!(
         "\nthe play passed: installed and started again mid-turn, every client answered; it is in {}",
         at.display()
     );
+    Ok(())
+}
+
+/// Projects beside the shop, each with its board, fleet and pipelines.
+const PROJECTS: usize = 9;
+/// Pipelines that fill a table, in each of them.
+const PIPELINES: usize = 8;
+/// Agents in all, as a factory in use has them.
+const AGENTS: usize = 33;
+
+/// The factory grown to the size of one in use (card 862).
+fn grown(play: &Play) -> Result<(), String> {
+    say("2b. grown to the size of a factory in use");
+    for n in 1..=PROJECTS {
+        let project = format!("p{n}");
+        play.cli(&["project", "create", &project])?;
+        play.cli(&["apply", "std/board", "--project", &project])?;
+        play.cli(&["fleet", "init", &project])?;
+        play.cli(&["apply", "fleet", "--project", &project])?;
+        for k in 1..=PIPELINES {
+            let contract = play.at.join("fill.toml");
+            let text = format!(
+                "name = \"Fill {k}\"\nfills = \"fill-{k}\"\n\n[source]\nkind = \"event\"\ntopic = \"{project}.thing{k}\"\n\n\
+                 [[fields]]\nfrom = \"title\"\nto = \"title\"\nkind = \"text\"\n"
+            );
+            std::fs::write(&contract, text).map_err(|err| err.to_string())?;
+            play.cli(&["pipeline", "set", &project, &contract.display().to_string()])?;
+        }
+    }
+    let had = play.cli(&["agent", "list"])?.get("agents").list().len();
+    for n in had..AGENTS {
+        play.cli(&["agent", "add", &format!("a{n}"), "--adapter", "standin", "--channel", "lab"])?;
+    }
+    let instances = play.cli(&["processes", "--limit", "5000"])?.get("instances").list().len();
+    println!("   {} projects, {AGENTS} agents, {instances} live instances", PROJECTS + 1);
+    Ok(())
+}
+
+/// What a start came to: to its first answer and to everything taken up,
+/// in ms, the most memory the daemon held by then, in MB, and what it said.
+struct Start {
+    answered_ms: f64,
+    taken_up_ms: f64,
+    peak_mb: f64,
+    says: String,
+}
+
+/// Holds a start to `[start]` of `build-budget.toml`.
+fn held_to_budget(repo: &Repo, start: &Start) -> Result<(), String> {
+    let budget = repo.read("build-budget.toml").ok_or("build-budget.toml is missing")?;
+    let most = |key: &str| -> Result<f64, String> {
+        crate::repo::brand_value(&budget, key).and_then(|value| value.parse().ok()).ok_or_else(|| {
+            format!("build-budget.toml says nothing of `{key}` under [start]: say what it may be, and why")
+        })
+    };
+    let over: Vec<String> = [
+        ("start_answered_ms", start.answered_ms),
+        ("start_taken_up_ms", start.taken_up_ms),
+        ("start_peak_mb", start.peak_mb),
+    ]
+    .into_iter()
+    .map(|(key, was)| most(key).map(|most| (key, was, most)))
+    .collect::<Result<Vec<_>, String>>()?
+    .into_iter()
+    .filter(|(_, was, most)| was > most)
+    .map(|(key, was, most)| format!("{key} {was:.0}, at most {most:.0}"))
+    .collect();
+    if !over.is_empty() {
+        return Err(format!(
+            "the start after the install took more than a start may (build-budget.toml, [start]): {}. {}",
+            over.join("; "),
+            start.says
+        ));
+    }
     Ok(())
 }
 
@@ -281,6 +365,50 @@ impl Play {
         self.daemon = Some(child);
         // Once it answers whoever it signed in as it started.
         self.until("the daemon to answer", 60, || self.cli(&["whoami"]).is_ok())
+    }
+
+    /// What the start that has just answered came to, once it has taken up
+    /// everything: as `/api/meta` says it (`started`), and the most memory
+    /// the daemon (`up`'s `serve`) held, from the system.
+    fn started(&self) -> Result<Start, String> {
+        self.until("the daemon to have taken up what it was doing", 300, || {
+            self.meta().is_ok_and(|meta| meta.get("started").get("taken_up_ms").number().is_some())
+        })?;
+        let meta = self.meta()?;
+        let started = meta.get("started");
+        let number =
+            |key: &str| started.get(key).number().ok_or(format!("the start said no `{key}`: {started}"));
+        let up = self.daemon.as_ref().map(Child::id).unwrap_or_default();
+        let serve = std::fs::read_to_string(format!("/proc/{up}/task/{up}/children")).unwrap_or_default();
+        let serve = serve.split_whitespace().next().unwrap_or_default().to_string();
+        let status = std::fs::read_to_string(format!("/proc/{serve}/status")).unwrap_or_default();
+        let peak_kb = status
+            .lines()
+            .find_map(|line| line.strip_prefix("VmHWM:"))
+            .and_then(|kb| kb.trim().trim_end_matches("kB").trim().parse::<f64>().ok())
+            .ok_or("the daemon's peak memory could not be read from the system")?;
+        let start = Start {
+            answered_ms: number("answered_ms")?,
+            taken_up_ms: number("taken_up_ms")?,
+            peak_mb: peak_kb / 1024.0,
+            says: started.get("says").text().unwrap_or_default().to_string(),
+        };
+        println!("   {} The daemon held {:.0} MB at most.", start.says, start.peak_mb);
+        Ok(start)
+    }
+
+    /// What `/api/meta` says, which asks nobody to be signed in.
+    fn meta(&self) -> Result<Json, String> {
+        use std::io::{Read, Write};
+        let at = self.url.trim_start_matches("http://");
+        let asked = |err: std::io::Error| format!("could not ask {at} for /api/meta: {err}");
+        let mut stream = std::net::TcpStream::connect(at).map_err(asked)?;
+        stream.set_read_timeout(Some(Duration::from_secs(10))).map_err(asked)?;
+        write!(stream, "GET /api/meta HTTP/1.0\r\nHost: {at}\r\n\r\n").map_err(asked)?;
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).map_err(asked)?;
+        let body = answer.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or_default();
+        Json::read(body.trim())
     }
 
     /// Asked to stop, and waited for; ended by its own number after a minute.

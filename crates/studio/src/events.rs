@@ -7,6 +7,7 @@ use behaviour::{EventSpec, ValueType::*};
 /// history tells it.
 pub const HELD: &str = "held";
 const HELD_IS: &str = "that the keeper of its model made or took away a row it holds, which no history tells";
+const BATCH_IS: &str = "how many rows of its table were done to together with it, in the one write, as somebody chose them (card 1091)";
 
 pub fn events() -> Vec<EventSpec> {
     let carried = "what the record holds of each field its table says is `said` with it, by the field's name: a text \
@@ -135,6 +136,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
             .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
+            .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
+            .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
+            .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")
             .maybe(
                 "late",
                 Bool,
@@ -196,6 +200,24 @@ pub fn events() -> Vec<EventSpec> {
         .field("waits", String, "the cards it waits on that are not done, each by its id and title")
         .field("blockers", List, "those cards, by id")
         .maybe("through", String, through),
+        card("board.item.stays", "A card of a board that moves a card it frees to Ready was left in Backlog though the last card it waited on was done: whoever chose that may no longer move it (card 1079).")
+            .field("title", String, "its title")
+            .field("status", String, "the column it stays in")
+            .field("why", String, "why it was not moved, as whoever chose it was refused")
+            .field(kernel::became::CHANGES, String, "what its history says of it")
+            .field("through", String, "what did it: the board's Waits on"),
+        card("board.item.unringed", "A card given back from the Trash was given back no longer waiting on cards that would wait on it in a ring by now: said in the write that gives it back (card 1079).")
+            .maybe("title", String, "its title")
+            .field("dropped", List, "the cards it no longer waits on, by id")
+            .field(kernel::became::CHANGES, String, "what its history says of it"),
+        EventSpec::new(
+            "after.again",
+            "A card that waits on cards is to be looked at again: one it waits on, of another board, was moved or taken \
+             away, said in the card's own project's journal after that was kept (card 1079); or what it waits on was \
+             said again, or the board came up, said by `std/cards`.",
+        )
+        .field("card", String, "the card to be looked at")
+        .field("project", String, "its project"),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
             .field("status", String, "the column it waits in")
@@ -225,14 +247,16 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(typed::earlier::KEY, List, earlier)
             .maybe(typed::automations::CHAIN, List, chain)
             .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change")
-            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
+            .maybe(crate::batch::BATCH, Number, BATCH_IS),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
-            .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
+            .maybe("trash", String, "what the record it went with is in the Trash, or what it and the rows chosen with it are (`batch`), which gives it back with them; left out where it went at once")
             .maybe("into", String, "where it was moved, `the Trash`, for its history to say; left out where it went at once")
             .maybe("carried", String, "the record it is now, of the table it was carried into, by its id")
             .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
-            .maybe(HELD, Bool, HELD_IS),
+            .maybe(HELD, Bool, HELD_IS)
+            .maybe(crate::batch::BATCH, Number, BATCH_IS),
         record("record.reworded", "A number a record held came to a word, as its field was declared a choice that says what nothing stands for: once, as the table is declared so.")
             .field("field", String, "the field, which was a number and is a choice")
             .field("was", Number, "the number it held")
@@ -349,12 +373,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who said so, as an actor"),
         EventSpec::new(
             "collection.fields",
-            "Somebody who looks at a collection changed its columns: added one, called one something else, changed what one holds or offers, or took one away.",
+            "Somebody who looks at a collection changed its columns: added one, called one something else, changed what one holds or offers, put one somewhere else among them, or took one away.",
         )
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `started` (what moving a blocked card does), `freed` (what becomes of a card whose last blocker is done), `placed` (where it stands among the table's columns, the table's order then chosen: card 1138), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
         .maybe("was", String, "for `renamed`: the name it was kept under before")
         .of_table(),
         EventSpec::new(
@@ -397,6 +421,7 @@ pub fn events() -> Vec<EventSpec> {
             ("channel", "channels:read"),
             ("board", "board:read"),
             ("card", "board:read"),
+            ("after", "board:read"),
             ("record", "records:read"),
             ("automation", "records:read"),
             ("collection", "records:read"),
@@ -404,6 +429,8 @@ pub fn events() -> Vec<EventSpec> {
     );
     // And what the search says, described where it is said (`search`).
     all.extend(search::events::events());
+    // And what is said of the factory's own emoji (`emojis`).
+    all.extend(emojis::events::events());
     // What is said of accounts and keys, and of channels, is described
     // where each is said (`people`, `talk`), and is handed out with these
     // where it always was.

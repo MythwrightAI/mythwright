@@ -42,6 +42,12 @@ pub fn beyond(name: &str, who: &Principal, asking: &Principal, holds: &[String],
     let needs =
         refused.split_once("(needs `").and_then(|(_, rest)| rest.split_once('`')).map(|(scope, _)| scope);
     match needs.filter(|scope| who.can(scope) && !asking.can(scope)) {
+        // Held only by a person who confirmed it is them, and never part of a ceiling: nobody can give it me.
+        Some(scope) if kernel::principal::elevated(scope) => format!(
+            "I may not do that: what `{name}` may ask is held, and that takes elevated access (`{scope}`), which \
+             you hold now and I am never given. Do it in the client, or with `{}` in a terminal on this machine.",
+            brand::CLI
+        ),
         Some(scope) => format!(
             "I may not do that: what `{name}` may ask is held to {}, and that needs `{scope}`, which you hold. \
              Whoever manages the factory gives me more where I am read about, under Channel members.",
@@ -92,6 +98,8 @@ pub const TAKES: &[(&str, &str)] = &[
     ("record set <record> <field=value>...", "set what a record holds"),
     ("record comment <record> <words...>", "say something on a record"),
     ("record remove <record>", "move a record to the Trash"),
+    ("approve <ask>", "approve a change somebody asked for, as you: it is made as whoever asked"),
+    ("decline <ask> [--why WORDS]", "decline a change somebody asked for, saying why where you say"),
     ("agent list", "the agents"),
     ("agent stop <name> [--idle]", "stop an agent; with `--idle`, when it has finished what it has in hand"),
     ("agent move <name> <project>|--none", "have an agent work in another project, or in none"),
@@ -155,9 +163,10 @@ pub fn elsewhere(within: &str, what: &str) -> String {
     )
 }
 
-/// What follows the bot's name in a message: what is said to it.
+/// What follows the bot's name in a message: what is said to it, from
+/// where it is named outside code and quotations (`channels::addressed`).
 pub fn after<'a>(body: &'a str, name: &str) -> &'a str {
-    let lower = body.to_lowercase();
+    let lower = kernel::spoken::spoken(body).to_lowercase();
     let named = format!("@{name}");
     // Lowercasing can change how long a letter is; then nothing is cut.
     match lower.find(&named).filter(|_| lower.len() == body.len()) {
@@ -319,14 +328,60 @@ pub fn encode(words: &str) -> String {
 pub enum Unread {
     /// They are none of what it takes: answered with what it does take.
     Unknown(String),
+    /// They are near one of what it takes: answered with that one, and
+    /// where the rest are.
+    Near(String),
+    /// They are one of what it takes, and its words cannot be read: answered
+    /// with the one thing wrong with them, and where the rest are.
+    Wrong(String),
     /// They are one, about another project than the channel's: answered
     /// with that, and nothing more.
     Elsewhere(String),
 }
 
+// What refuses a command's words as it is read (`part`, a `--field` with no `=`) refuses those words.
 impl From<String> for Unread {
     fn from(why: String) -> Unread {
-        Unread::Unknown(why)
+        Unread::Wrong(why)
+    }
+}
+
+/// What words said to the bot are, read by the lines of what it takes.
+pub(crate) enum Reading {
+    /// Read by this line, as this.
+    Read(&'static str, Said),
+    /// They begin as this line is written, and are wrong for it, as said.
+    Wrong(&'static str, String),
+    /// No line begins as they do.
+    Nothing,
+}
+
+/// Which command these words are, by how each is written (`TAKES`,
+/// through `taken`): the one whose fixed words are the most of what was
+/// said, so that `board move` is `board move` and not the board called
+/// `move`.
+pub(crate) fn reading(words: &[&str], project: Option<&str>) -> Reading {
+    // Of those it begins with, the one with the most fixed words first, and of
+    // two with as many the one with more parts: the first that reads it is it.
+    let mut those: Vec<(usize, &'static str)> = TAKES
+        .iter()
+        .filter_map(|(written, _)| crate::taken::begins(written, words).map(|fixed| (fixed, *written)))
+        .collect();
+    those.sort_by_key(|(fixed, written)| std::cmp::Reverse((*fixed, crate::taken::parts(written))));
+    // Only those that begin with the most of it: `board move` said alone is `board move` wanting its card,
+    // and never the board of a project called `move`.
+    let most = those.first().map_or(0, |(fixed, _)| *fixed);
+    those.retain(|(fixed, _)| *fixed == most);
+    let mut why = None;
+    for (_, written) in &those {
+        match crate::taken::read(written, words, project) {
+            Ok(said) => return Reading::Read(written, said),
+            Err(not) => drop(why.get_or_insert((*written, not))),
+        }
+    }
+    match why {
+        Some((written, why)) => Reading::Wrong(written, why),
+        None => Reading::Nothing,
     }
 }
 
@@ -403,31 +458,23 @@ impl Command {
         if words.is_empty() {
             return Ok(Command::Help);
         }
-        // Of those it begins with, the one with the most fixed words first, and of
-        // two with as many the one with more parts: the first that reads it is it.
-        let mut those: Vec<(usize, &str)> = TAKES
-            .iter()
-            .filter_map(|(written, _)| crate::taken::begins(written, &words).map(|fixed| (fixed, *written)))
-            .collect();
-        those.sort_by_key(|(fixed, written)| std::cmp::Reverse((*fixed, crate::taken::parts(written))));
-        // Only those that begin with the most of it: `board move` said alone is `board move` wanting its card,
-        // and never the board of a project called `move`.
-        let most = those.first().map_or(0, |(fixed, _)| *fixed);
-        those.retain(|(fixed, _)| *fixed == most);
-        let mut why = None;
-        let mut found = None;
-        for (_, written) in &those {
-            match crate::taken::read(written, &words, project) {
-                Ok(said) => {
-                    found = Some((*written, said));
-                    break;
-                }
-                Err(not) => drop(why.get_or_insert(not)),
-            }
+        // The marks of a block of code begun after the command are no word of it, and an answer that wrote them
+        // back would be drawn as a block of its own: said without them.
+        if words.iter().any(|word| word.contains("```")) {
+            return Err(Unread::Wrong(
+                "Three backticks mark a block of code, and are no word of a command: say it again without them."
+                    .into(),
+            ));
         }
-        let Some((written, said)) = found else {
-            return Err(Unread::Unknown(why.unwrap_or_else(|| "I did not take that as a command.".into())));
-        };
+        match reading(&words, project) {
+            Reading::Read(written, said) => Command::of(written, said, project),
+            Reading::Wrong(written, why) => Err(crate::nearly::shorter(&words, project, written, why)),
+            Reading::Nothing => Err(crate::nearly::near(&words, project)),
+        }
+    }
+
+    /// The command `said` is, read by its line `written`.
+    pub(crate) fn of(written: &str, said: Said, project: Option<&str>) -> Result<Command, Unread> {
         let card = || part(said.word("card"), "a card").map(str::to_string);
         // A project named in another project's channel is said to be another's, and nothing more.
         let project_of = || {

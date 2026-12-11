@@ -1,0 +1,67 @@
+/* A project's Telemetry (`views/telemetry.tsx`, card 951 O5): its part of the Settings of the Pipelines page (card 1191), and
+   the link to it in a row's details in the drawer (`.pipeline-telemetry`), laid out as a settings section is. */
+.telemetry-settings { gap: 14px; min-width: 0; }
+:is(.telemetry-said, .pipeline-telemetry) h3 { margin: 0; font-size: calc(13px * var(--size)); }
+:is(.telemetry-said, .pipeline-telemetry) p { margin: 0; }
+.telemetry-part { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.telemetry-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+:is(.telemetry-said, .pipeline-telemetry) code { max-width: 100%; padding: 2px 6px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
+.telemetry-token, .telemetry-lines { display: block; flex: 1 1 260px; padding: 6px 8px !important; white-space: pre-wrap; }
+/* An address and an exporter's lines break only between their parts (card 1194: `views/broken.tsx`), never inside a word
+   as `anywhere` broke them; a part wider than its box scrolls within it. A key is no word: it breaks anywhere, seen whole. */
+:is(.telemetry-said, .pipeline-telemetry) code.telemetry-broken { overflow-wrap: normal; word-break: normal; overflow-x: auto; }
+.telemetry-addresses code.telemetry-broken { display: inline-block; vertical-align: top; }
+.telemetry-word { white-space: nowrap; }
+.telemetry-loose { overflow-wrap: anywhere; }
+.telemetry-addresses { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-tables { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+/* Its switch, labelled, at the head of the section (card 1196), as a layout's options stand. */
+.telemetry-switch { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; cursor: pointer; }
+.telemetry-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.telemetry-sure p { flex: 1 1 100%; }
+.telemetry-setting input, .telemetry-setting select { max-width: 220px; }
+.telemetry-done, .telemetry-settings-open, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
+.telemetry-service-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-service { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.telemetry-service-new, .telemetry-service-done { align-self: flex-start; }
+.telemetry-service-ask input { max-width: 260px; }
+/* What a project redacts (card 1122): each pattern a line, the lists as text, and each signal's last request. */
+.telemetry-patterns { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.telemetry-patterns legend { margin-bottom: 4px; padding: 0; color: var(--faint); }
+.telemetry-check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.telemetry-redaction textarea { width: 100%; max-width: 420px; }
+.telemetry-redacted { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.telemetry-redacted div { display: contents; }
+.telemetry-redacted dt { color: var(--faint); }
+.telemetry-redacted dd { margin: 0; overflow-wrap: anywhere; }
+/* What a project captures (card 1120): its setting, what is kept, and a window to download or read again. */
+.telemetry-captured input[type='text'] { max-width: 120px; }
+.telemetry-capture-save, .telemetry-read-again { align-self: flex-start; }
+.telemetry-captured-window { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.telemetry-download { white-space: nowrap; }
+/* A table's Telemetry (card 1206, `views/tabletelemetry.tsx`): what one table keeps, in its gear. Each list a line an item,
+   with what changes it at its end; the boxes no wider than what they hold. */
+.table-telemetry { gap: 14px; min-width: 0; }
+.table-telemetry p { margin: 0; }
+.table-telemetry code { padding: 1px 5px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
+.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) li { display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0; }
+.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.table-telemetry-masking { flex: 0 0 auto; width: auto; max-width: 130px; }
+.table-telemetry :is(.table-telemetry-services, .table-telemetry-attribute input) { max-width: 320px; }
+.table-telemetry-keep { max-width: 120px; }
+.table-telemetry-level { max-width: 260px; }
+.table-telemetry-adding { gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+.table-telemetry-adding :is(input, select) { max-width: 320px; }
+.table-telemetry-attribute { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.table-telemetry-attribute input { flex: 1 1 160px; min-width: 0; }
+.table-telemetry-filter, .table-telemetry-save, .table-telemetry-project { align-self: flex-start; }
+.table-telemetry-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+/* The tables that fill from a project's telemetry (card 1206, T7): a line each, opened at its gear's Telemetry. */
+.telemetry-tables-part .telemetry-tables { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-tables-part .telemetry-tables li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.telemetry-tables-part .telemetry-tables li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.telemetry-table-new { align-self: flex-start; }
+.telemetry-new fieldset { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
+.telemetry-new fieldset legend { padding: 0 4px; color: var(--faint); }
+.telemetry-new-filter :is(input, select) { flex: 1 1 110px; min-width: 0; }

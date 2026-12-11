@@ -83,13 +83,21 @@ export function MarkTag({ mark }: { mark?: string | null }) {
   return said ? <Tag of={said} small /> : null;
 }
 
-/** The choice beside Send that asks the agents what is written names to discuss it, while it names two or more. */
-export function DiscussSend({ channel, text, disabled, onDiscuss }: { channel: string; text: string; disabled: boolean; onDiscuss: () => void }) {
-  const discussing = useDiscussing(channel);
-  if (!asksToDiscuss(discussing, text)) return null;
+/** Whether what is written in a channel's box names two or more of the agents who talk things over there. */
+export function useAsksToDiscuss(channel: string, text: string): boolean {
+  return asksToDiscuss(useDiscussing(channel), text);
+}
+
+/**
+ * The choice beside Send that asks the agents what is written names to discuss it, while it names two or more. On a bar
+ * too narrow for its whole words once everything else that drops is under "…" (`short`, `composerfold.tsx`), it says
+ * Discuss alone: whole, it put Send past the box's edge on a phone and beside a channel's tools panel.
+ */
+export function DiscussSend({ channel, text, disabled, short, onDiscuss }: { channel: string; text: string; disabled: boolean; short?: boolean; onDiscuss: () => void }) {
+  if (!useAsksToDiscuss(channel, text)) return null;
   return (
-    <button type="button" class="ghost discuss-send" disabled={disabled} data-tip="Send, asking the agents it names to talk it over in a thread" onClick={onDiscuss}>
-      Ask them to discuss
+    <button type="button" class="ghost discuss-send" aria-label="Ask them to discuss" disabled={disabled} data-tip="Send, asking the agents it names to talk it over in a thread" onClick={onDiscuss}>
+      {short ? 'Discuss' : 'Ask them to discuss'}
     </button>
   );
 }

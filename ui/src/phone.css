@@ -37,7 +37,7 @@
      at its head, where it lies on no message's words but the end of its own
      first line. */
   .message-actions, .message-actions.unnamed { display: none; }
-  .message.picked { background: var(--bg1); }
+  .message.picked { background: var(--bg1); --said-ground: var(--bg1); }
   .message.picked .message-actions, .message.picked .message-actions.unnamed { position: absolute; z-index: 2; display: flex; visibility: visible; margin: 0; left: auto; right: 6px; top: 3px; bottom: auto; }
   .message-actions button.icon { width: 44px; height: calc(36px * var(--tall)); }
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
@@ -276,14 +276,15 @@
   .composer-status > .typing-line { padding-left: 6px; }
   /* Over a thread's box the same: the composer's margin, and the box's padding and field's padding. */
   .typing-line.typing-edge { margin: 0 8px 4px; padding: 0 12px; }
-  /* Its tools are one line, scrolled, with what attaches before them and what
-     sends after them, both always there. */
-  .composer-foot { align-items: center; gap: 2px; }
+  /* Its tools are one line, with what attaches before them and what sends after them, both always there, at the box's
+     right; what does not fit is under "…" (card 1071: scrolled, the line was cut off at the window's edge). */
+  .composer-foot { align-items: center; justify-content: flex-start; gap: 2px; }
+  .composer-foot .composer-more { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); font-size: calc(17px * var(--size)); }
   .composer-box .attach { flex: none; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); }
   .composer-box .send { flex: none; width: 46px; height: calc(40px * var(--tall)); }
   .composer-box .send svg { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); }
-  .composer-foot > .format-rule { align-self: center; flex: none; margin: 0 2px; }
-  .format { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; min-height: calc(40px * var(--tall)); }
+  .composer-foot > .format-rule { align-self: center; flex: none; margin: 0 2px 0 auto; }
+  .format { flex-wrap: nowrap; min-height: calc(40px * var(--tall)); }
   .format button.icon { flex: none; width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); font-size: calc(16px * var(--size)); opacity: 0.75; }
   .format button.icon.wide { width: 46px; }
   /* The pill of the channel's agents, what it opens to, and what moves the box into the panel: as big to touch as the
@@ -294,18 +295,16 @@
   .agents-line-do button { height: calc(40px * var(--tall)); min-width: 56px; }
   .agents-everyone { display: inline-flex; align-items: center; min-height: calc(40px * var(--tall)); }
   .format-rule { flex: none; }
-  /* The menu of the tools is over the box, not in the line that scrolls, which would cut it off. */
+  /* The menu of the tools is over the box, on the page's body (`offered.tsx`). */
   .format-lines { position: static; flex: none; }
   .format-menu { left: 8px; min-width: 190px; }
   .format-menu button { height: calc(42px * var(--tall)); }
   .mentions { max-width: 100%; }
-  .messages:not(.thread > .messages):has(~ .composer .composer-over > .attaching) { padding-bottom: calc(10px * var(--density) + var(--waiting, 74px)); }
-  /* Under the box is the screen's edge: what a paste could not attach is said over it, over what waits to go. Under the
-     channel who is writing is inside the box; over a thread's box it is a line of its own, which this stands over too. */
+  /* Under the box is the screen's edge: what a paste could not attach is said over it (what waits to go is in the box,
+     card 1128). Under the channel who is writing is inside the box; over a thread's box it is a line of its own, which
+     this stands over too. */
   .composer-note { top: auto; bottom: calc(100% + 4px); background: var(--bg0); }
-  .composer-box:has(.composer-over > .attaching) > .composer-note { bottom: calc(100% + 4px + var(--waiting, 74px)); }
   .typing-edge + .composer .composer-note { bottom: calc(100% + 16px * var(--tall) + 8px); }
-  .typing-edge + .composer .composer-box:has(.composer-over > .attaching) > .composer-note { bottom: calc(100% + 16px * var(--tall) + 8px + var(--waiting, 74px)); }
 
   /* The tools panel, and a thread read in it, have the screen; the way back is at their head. */
   .context, .table-tools {

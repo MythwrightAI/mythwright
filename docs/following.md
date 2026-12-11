@@ -13,7 +13,7 @@ or not at all.
 In the client, the head of each of those pages has a **Follow** button.
 Press it to follow; press it again for how often, and to stop. On a page of
 a wiki it offers **This page** and **This page and the pages under it**.
-**Settings → Following** lists everything you follow, each with its kind
+**System → Following** lists everything you follow, each with its kind
 and how often, and **Unfollow**.
 
 From the command line:
@@ -58,7 +58,7 @@ Nothing you do yourself is told you, by any key of yours either.
   pages changed, 3 new replies, 1 page added"). An hour in which nothing
   changed is no line.
 - **Daily**: the same once a day, at the time you say (09:00 where you say
-  none), in the time zone your clock setting keeps (Settings, or the
+  none), in the time zone your clock setting keeps (System, or the
   zone your browser said first), else UTC.
 - **Off**: followed, and told nothing. It is there to turn back on.
 

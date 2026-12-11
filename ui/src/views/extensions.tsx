@@ -7,7 +7,7 @@
 // in a tab.
 
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { ActionSpec, Extension, Model } from '../api.ts';
 import { DIFFERS, isBehind, mayUpdate, said } from '../came.ts';
@@ -17,8 +17,9 @@ import { grab } from '../titlebar.tsx';
 import { Badge, Empty, Prose, SideFold } from '../ui.tsx';
 import { askUpdate } from './came.tsx';
 import { Cardable } from './cardable.tsx';
+import { askCreate, mayCreate } from './extensionmade.tsx';
 
-const installed = signal<Extension[]>([]);
+export const installed = signal<Extension[]>([]);
 const offered = signal<Extension[]>([]);
 let asked = false;
 
@@ -38,7 +39,7 @@ function reload(): void {
 stream.on(['package.added', 'package.removed'], reload);
 
 /** Reads the lists the first time anything shows them; after that the event stream keeps them current. */
-function useExtensions(): void {
+export function useExtensions(): void {
   useEffect(() => {
     if (!asked) {
       asked = true;
@@ -49,18 +50,25 @@ function useExtensions(): void {
 
 const titleOf = (extension: Extension) => extension.title || extension.name;
 
+/** What its program reads from the environment of whoever runs the daemon, as its manifest declares: said where it is installed and shown, since nothing else of it reaches the program. */
+const reads = (extension: Extension): string =>
+  (extension.variables ?? []).length > 0 ? `It reads from your environment: ${(extension.variables ?? []).join(', ')}.` : '';
+
 async function install(what: { name: string } | { source: string }): Promise<void> {
   const answer = await attempt(() => api.installExtension(what));
   if (!answer) return;
   const added = whole(answer);
   toast(
     added.available
-      ? `${titleOf(added)} is installed. ${added.agent ? 'Agents can run on it now.' : (added.blueprints ?? []).length > 0 ? 'Its blueprints can be applied now.' : 'Blueprints can do its actions now.'}`
-      : `${titleOf(added)} is installed, but its program, ${added.program}, is not on the daemon's device yet. ${added.install}`.trim(),
+      ? `${titleOf(added)} is installed. ${added.agent ? 'Agents can run on it now.' : (added.blueprints ?? []).length > 0 ? 'Its blueprints can be applied now.' : 'Blueprints can do its actions now.'} ${reads(added)}`.trim()
+      : `${titleOf(added)} is installed, but its program, ${added.program}, is not on the daemon's device yet. ${added.install} ${reads(added)}`.trim(),
     !added.available,
   );
   reload();
 }
+
+/** Installs a package from its manifest's text: Create extension's From a file (`extensionmade.tsx`). */
+export const installSource = (source: string): Promise<void> => install({ source });
 
 async function remove(extension: Extension): Promise<void> {
   if (await attempt(() => api.removeExtension(extension.name))) reload();
@@ -105,30 +113,16 @@ function Row({ extension, isInstalled, admin }: { extension: Extension; isInstal
 export function ExtensionsSide() {
   useExtensions();
   const admin = mayUpdate(me.value?.principal.scopes);
-  const file = useRef<HTMLInputElement>(null);
-  const fromFile = async (event: Event) => {
-    const input = event.currentTarget as HTMLInputElement;
-    const chosen = input.files?.[0];
-    input.value = '';
-    if (chosen) await install({ source: await chosen.text() });
-  };
   return (
-    <nav class="sidebar" aria-label="Packages">
+    <nav class="sidebar" aria-label="Extensions">
       <div class="brand" onMouseDown={grab}>
-        <span>Packages</span>
+        <span>Extensions</span>
         <span class="brand-acts">
-          {admin && (
-            <>
-              <input ref={file} type="file" accept=".yaml,.yml" hidden onChange={(event) => void fromFile(event)} />
-              <button
-                class="ghost icon"
-                aria-label="Install from a file"
-                title="Install a package from its extension.yaml"
-                onClick={() => file.current?.click()}
-              >
-                +
-              </button>
-            </>
+          {/* From a file, or with an agent of the factory (`extensionmade.tsx`). */}
+          {mayCreate(me.value?.principal.scopes) && (
+            <button class="ghost icon" aria-label="Create extension" title="Create extension: from a file, or with an agent" onClick={askCreate}>
+              +
+            </button>
           )}
           <SideFold class="ghost icon side-fold" />
         </span>
@@ -222,6 +216,11 @@ export function ExtensionView({ name }: { name: string }) {
             {extension.agent
               ? "What an agent is asked and what it reads go to that program's service, under that account; the application itself sends nothing anywhere."
               : 'What it then does is that program\'s doing, as whoever runs the daemon; the application itself sends nothing anywhere.'}
+          </p>
+        )}
+        {reads(extension) && (
+          <p class="muted">
+            {reads(extension)} Of the rest of the environment the daemon was started in, its program is handed nothing but what any program needs.
           </p>
         )}
         {extension.actions.length > 0 && (

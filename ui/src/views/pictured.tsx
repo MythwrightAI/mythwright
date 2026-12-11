@@ -7,7 +7,12 @@
 // and Full screen beside its caption (`viewshown.tsx`). A picture that
 // cannot be read (it was removed, or is not the reader's to see) is a
 // short line saying so, and one somewhere else is a link that is never
-// fetched. A picture attached, pressed, opens over the window among the
+// fetched. A video or a sound attached (or, in a document, a file of the
+// project beside it) is played in place in the browser's own player, with
+// its controls, reading only how long it is until it is played and never
+// playing by itself; the daemon hands it a part at a time as the player
+// asks (`Range`), so a long film starts at once and is played from
+// anywhere. A picture attached, pressed, opens over the window among the
 // pictures attached to what the text is of (`carousel.tsx`, card 994): a
 // comment's on a card, a page's.
 //
@@ -89,6 +94,12 @@ function opened(event: MouseEvent, project: string, path: string): void {
 /** Where the file of an attachment is fetched from, by the page or its browser. */
 export const pictureFile = (id: string) => shown(`/api/attachments/${encodeURIComponent(id)}`);
 
+/** A video or a sound in the browser's own player: its controls, how long it is read first, nothing played unasked. */
+function Played({ src, as, caption, figure, onError }: { src: string; as: 'video' | 'sound'; caption: string; figure: boolean; onError: () => void }) {
+  const said = { src, controls: true, preload: 'metadata' as const, title: figure ? undefined : caption || undefined, 'aria-label': caption || undefined, onError };
+  return as === 'video' ? <video class="picture-video" playsInline {...said} /> : <audio class="picture-sound" {...said} />;
+}
+
 /**
  * A picture where it is written: as a figure of its own (`figure`), with
  * its caption under it and standing where it said, or in its line among
@@ -115,7 +126,8 @@ export function Pictured({
 }) {
   const attached = record ? listedOf(record).value : null;
   const drawn = drawnAs(picture, attached, files?.document);
-  // Which address could not be read: a picture led elsewhere since is tried anew.
+  // Which address could not be read, and as what: a picture led elsewhere since is tried anew, and so is one tried as a
+  // picture before the record's attachments said it is a film or a sound.
   const [failed, setFailed] = useState<string | null>(null);
   // Which picture is open over the window, by its id, from pressing this one (or its Open, in the editor).
   const [viewing, setViewing] = useState<string | null>(null);
@@ -125,8 +137,10 @@ export function Pictured({
     // Nothing to look at whole (a page, a file): told at once, so that Open can be pressed again.
     else onViewed?.();
   }, [opens]);
-  // Only as a picture: one tried as a picture before the record's attachments were read may be a page.
-  const missing = failed === picture.to && (drawn.as === 'picture' || drawn.as === 'here');
+  // Only what is fetched to be drawn or played can fail so; and only as what it failed as (`tried`): one tried as a
+  // picture before the record's attachments were read may be a page, a film or a sound.
+  const tried = `${drawn.as} ${picture.to}`;
+  const missing = failed === tried && (drawn.as === 'picture' || drawn.as === 'here' || drawn.as === 'video' || drawn.as === 'sound');
   const caption = picture.caption.trim();
   let shownAs;
   if (drawn.as === 'written') return <span class="prose-picture-written">{drawn.text}</span>;
@@ -143,6 +157,8 @@ export function Pictured({
         {missingSaid(picture)}
       </span>
     );
+  } else if (drawn.as === 'video' || drawn.as === 'sound') {
+    shownAs = <Played src={pictureFile(drawn.id)} as={drawn.as} caption={caption} figure={figure} onError={() => setFailed(tried)} />;
   } else if (drawn.as === 'view') {
     const one = attached?.find((it) => it.id === drawn.id);
     const page = { id: drawn.id, name: caption || one?.name || 'A page', media: VIEW_MEDIA, size: one?.size ?? 0 };
@@ -154,8 +170,10 @@ export function Pictured({
     const project = files?.project ?? '';
     const path = drawn.path;
     const name = path.split('/').pop() ?? path;
-    if (drawn.shown === 'picture') {
-      const img = <img class="picture-drawn" src={projectFileUrl(project, path)} alt={caption} title={figure ? undefined : caption || undefined} loading="lazy" onError={() => setFailed(picture.to)} />;
+    if (drawn.shown === 'video' || drawn.shown === 'sound') {
+      shownAs = <Played src={projectFileUrl(project, path)} as={drawn.shown} caption={caption} figure={figure} onError={() => setFailed(tried)} />;
+    } else if (drawn.shown === 'picture') {
+      const img = <img class="picture-drawn" src={projectFileUrl(project, path)} alt={caption} title={figure ? undefined : caption || undefined} loading="lazy" onError={() => setFailed(tried)} />;
       // Pressed, it opens as itself, full size, among the pictures of its folder.
       shownAs = still ? (
         img
@@ -178,7 +196,7 @@ export function Pictured({
       </a>
     );
   } else {
-    const img = <img class="picture-drawn" src={pictureFile(drawn.id)} alt={caption} title={figure ? undefined : caption || undefined} loading="lazy" onError={() => setFailed(picture.to)} />;
+    const img = <img class="picture-drawn" src={pictureFile(drawn.id)} alt={caption} title={figure ? undefined : caption || undefined} loading="lazy" onError={() => setFailed(tried)} />;
     // Pressed, it opens whole over the window, the other pictures of the text's record a step away: a diagram too wide
     // for the column is read there. With a key held, or by the browser's own ways, it opens in a tab of its own.
     shownAs = still ? (

@@ -388,3 +388,34 @@ async fn every_page_is_given_its_blocks_once_as_they_come_and_never_one_somebody
     let done = rig.node().app.journal.kv_get(kernel::topics::BLOCKED, "done").await.unwrap();
     assert!(done.is_some(), "kept, so that it is never done again");
 }
+
+#[tokio::test]
+async fn a_save_from_before_a_page_was_made_under_it_that_takes_out_a_block_leaves_the_new_block_last() {
+    // Card 1129: put together with words typed meanwhile, the block after the one taken out was counted as moved, since
+    // what stood before it had changed, and was put again before what follows it in the save, which is nothing: after
+    // the block of a page made meanwhile. Crowded, `saves_beside_one_another_and_the_keeper_lose_nothing` met this order
+    // now and then; here it is the order.
+    let rig = Rig::new().await;
+    let (top, [deploying, testing, roadmap]) = handbook(&rig).await;
+    let whole = body(&rig, &top).await;
+    // Words typed and saved by one page; a page made under it, its block at the end.
+    let typed = whole.replace("Intro.", "Intro, typed.");
+    save(&rig, &top, &whole, &typed).await;
+    let release = id(&rig.send("/api/pages", json!({ "title": "Release", "under": top })).await);
+    body_is(&rig, &top, &format!("{typed}\n{}\n", block("Release", &release))).await;
+    kept(&rig).await;
+    // Another page's save, from before both, takes out Testing: Roadmap stays where it stood, Release after it.
+    save(&rig, &top, &whole, &whole.replace(&format!("{}\n\n", block("Testing", &testing)), "")).await;
+    kept(&rig).await;
+    assert_eq!(
+        body(&rig, &top).await,
+        format!(
+            "Intro, typed.\n\n{}\n\n{}\n\n{}\n",
+            block("Deploying", &deploying),
+            block("Roadmap", &roadmap),
+            block("Release", &release)
+        ),
+        "the new page's block where the keeper put it, at the end"
+    );
+    assert_eq!(under(&rig, &top).await, ["Deploying", "Roadmap", "Release", "Testing"]);
+}

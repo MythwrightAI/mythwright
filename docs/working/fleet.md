@@ -7,9 +7,10 @@ beside the board), `std/arrangement`, the three kinds of stage
 (`std/lane-round` with `std/work`, `std/keep`, `std/send`), reviews and
 councils, segments, the blocks a stage calls to decide, and what happens
 when the daemon stops in the middle. Read it before changing anything
-under `blueprints/std/` that a fleet uses, or a block in `deciding`. What a
+under `behaviours/std/` or in `crates/behaviours` that a fleet uses, or a
+block in `deciding`. What a
 card is, buttons, sending back, cost, pools, kinds and parts are in
-`board.md`. A *play* below is a scripted run in the conductor's suite or
+`board.md`. A *play* below is a scripted run in the runner's suite or
 the simulation, stopped at each point and restarted.
 
 ## One fleet, driven by tables
@@ -195,6 +196,18 @@ the simulation, stopped at each point and restarted.
 
 ## Agents of the fleet
 
+- **Use the factory's own command before writing a script** (the owner, 2026-12-08; card 1173; the
+  repository's `AGENTS.md`, *Use mw before writing a script*). The worker is told so each round
+  (`behaviours/std/prompts/lane-round.md`: see whether `measure`, `emit` with a pipeline that fills a
+  table, the project's blueprints and their triggers, `page` or `api` do it, write a script only where
+  they cannot, and say so in the hand-back), and the architect in its row's `told` as a new fleet
+  makes it (`tables::first_agents`, the `agents` setting of `std/fleet`). The words are the command's
+  own, never its name, which the brand says. A change of words that does what it did keeps its
+  version (`std/fleet` 35, `std/work` 13); both are parts (`prompts/lane-round.md`,
+  `settings/std/fleet.toml`), so a factory that changed its own copy is offered the new words as a
+  merge card as it upgrades (`shaped::upgraded`), and one that did not has them. A project's agents
+  row already made keeps its words: its architect is told the new sentence once the row is changed
+  (`mw settings`, or the Team table). The shaped suite's `catalog.rs` holds both texts to it.
 - Every agent the factory starts is brought in by `std/agent`, whose
   params are the slot's settings (`docs/architecture.md`, *An agent is set
   up by a blueprint*): a role's agents one each under the role, an agent
@@ -220,11 +233,9 @@ the simulation, stopped at each point and restarted.
   (`std/work`).
 - Who gets work, of those who could take it, is a rule
   (`agents::dispatch::chosen`, via `deciding::dispatch`): the daemon orders
-  them by the asker's `pick` and asks the project's own text `std/dispatch`
-  where it has one (read as the step's instance may run it,
-  `Engine::text_within`), else a behaviour the factory keeps called
-  `dispatch`, asked once (`Engine::ask_once`), else the program's own,
-  the first of them. What it names must be one of those shown. A new fact a rule could use is a field
+  them by the asker's `pick` and asks a behaviour the factory keeps called
+  `dispatch`, once (`Engine::ask_once`), else the program's own, the first
+  of them. What it names must be one of those shown. A new fact a rule could use is a field
   of `dispatch::Offered` or something the asker puts in `about`.
 - Choosing and queueing are one thing under `Agents::choosing`. Anything
   new that gives work to whichever agent is free holds it from choosing to
@@ -244,6 +255,14 @@ the simulation, stopped at each point and restarted.
   turn on it (`promised`, cleared in `enqueue_chosen`, or after two
   minutes), so two cards taken at once go to two free agents. Something
   new that gives a card to an agent for a rule calls the same action.
+  The action tells nobody itself: an agent the factory starts is told by
+  its turn on the card, and an external agent by the `given` line its
+  giving puts in its box, in the card's history words (`agents::given`,
+  card 1152), once, as any giving of a card to it is. That line is shown
+  only while the agent may read the board: one invited with `inbox` alone
+  sees no rule's giving until it is given `board:read`. A rule that takes
+  a card the agent holds already gives nothing (`came: had`), and so tells
+  nothing: it was told when it was given the card.
 - **Whether a rule takes a card now** is `deciding::rules::takes`
   (`rules.takes`): not while it is `paused`, not where its cards are moved
   on by hand (`driven`), not one given to a person, not one given to
@@ -263,6 +282,11 @@ the simulation, stopped at each point and restarted.
 - What comes of work is counted, never scored: a turn's measurement says
   what the agent chose (`decision`), a stage what it came to
   (`review.verdict`).
+- Which blueprints a row's agents activate is its `activates` cell (card 1204, decision 0026): empty the usual,
+  `none` alone nothing, or each by name, handed by `std/role` to each `std/agent`; giving it a value takes
+  `blueprints:run` and stands, since the fleet applies each as its owner (`agents.md`, *What an agent does beyond
+  the hard rules*). `std/arrangement` 22 and `std/role` 7 pass it with no new version: with the cell empty they
+  hand `std/agent` the usual it was given before, as `on_stop` and `order` were added.
 - An agent no longer counted always leaves by finishing what it has
   (`std/role`, `leave: finish`), so it does not take a just-begun review
   with it.
@@ -287,9 +311,8 @@ the simulation, stopped at each point and restarted.
   blueprint of that name, never a second pipeline or Rust.
 - **The stages are Rust behaviours** (`crates/behaviours`: `working.rs`,
   `reviewing.rs`, `planning.rs`, with `stage.rs` and `going.rs`), which
-  have the bare names `std/working`, `std/reviewing` and `std/planning`;
-  the texts are run by naming their versions (`std/working@17`). Each run
-  is the text's handler of the same name (`on.came`, `on.go`), deciding
+  have the bare names `std/working`, `std/reviewing` and `std/planning`.
+  Each run is the text's handler of the same name (`on.came`, `on.go`), deciding
   the text's steps under their names, and what the texts called
   (`std/due`, `std/looked`, `std/resumed`, `std/owed`, `std/cleared`,
   `std/segments` and `std/through`, `std/onward`) is steps of the stage's
@@ -297,8 +320,8 @@ the simulation, stopped at each point and restarted.
   the stage active again (`updated`), held against the row the stage kept
   (`row`).
   Where this file says a text or a handler of one, the behaviour has the
-  same handler and step. `stages_raced.rs` in the API suite races the two
-  on the same cards; `docs/working/behaviours.md`, *As built: the three stages in Rust*.
+  same handler and step (`docs/working/behaviours.md`, *As built: the
+  three stages in Rust*).
 - A card arriving in a column is due what its stage does, emitted as the
   stage's own event (`stage.due`, `review.due`), and what is done with a
   due card is emitted once.
@@ -449,25 +472,17 @@ channel says what its agents are held to (`docs/working/channels.md`,
 - **The round is Rust behaviours** (`crates/behaviours`: `round.rs`,
   `work.rs`, `turn.rs`, `keep.rs`, `send.rs`, `run.rs`), which have the
   bare names `std/lane-round`, `std/work`, `std/turn`, `std/keep`,
-  `std/send` and `std/run` (a behaviour is found before a text that
-  ships, and before a project's own text of the same name,
-  `Engine::source_named`); the texts are run only by naming their
-  versions (`std/lane-round@15`), as the races do. Each decides its text's steps one after
-  another under the steps' names, and the round goes through its list
-  itself: each thing called as `segment-<card>-<nth>` under the round,
-  with no `std/through` and no tree a level per thing. A project's own
-  fork of a text is no longer run. `rounds_raced.rs` in the API suite
-  races the two on the same cards.
+  `std/send` and `std/run`. Each decides its steps one after another
+  under the steps' names, and the round goes through its list itself:
+  each thing called as `segment-<card>-<nth>` under the round, with no
+  tree a level per thing.
 - The round takes the card and hands it on, so a card's history says the
   round moved it. What it does between is asked of the list
   (`segments.next`, the same block a reviewing stage calls) and called by
-  the name the block returns. The round calls its first thing; the rest is
-  `std/through`, which calls the next thing, asks what follows and calls
-  itself with that, one tree level per thing (the same text continues a
-  reviewing or planning stage's list after `std/segments` calls its
-  first).
-- A text may call itself only where the step says `when` (`recursion` in
-  `blueprint::validate`), and the runner caps any tree at 128 deep
+  the name the block returns. The round calls each thing in turn itself;
+  a reviewing or planning stage goes through its list in its own run
+  (`going.rs`).
+- The runner caps any tree at 128 deep
   (`runner::deepest`), failing the step with a sentence naming the
   texts that looped. What bounds a round is a row cell, the most things a
   stage does in one pass over a card's list (`most`: 6 where cards are
@@ -613,7 +628,23 @@ channel says what its agents are held to (`docs/working/channels.md`,
   daemon is left as it begins (`turns::run`, `Left::LetGo`). Something new
   that starts something that keeps nothing, asks agents, and can end
   without asking again lets go the same way (the simulation's
-  `takenout.rs`; `restarted.rs`).
+  `takenout.rs`; `restarted.rs`). What keeps what it does is not begun
+  again, and nobody asks again for what it asked once it is over: as such
+  an instance is stopped (the agents' stop hook, `let_go_of_stopped`), and
+  as the daemon starts for one that was over before it stopped, its turn
+  not yet called off (`let_go_of_the_gone`, after `Engine::resume`), each
+  turn left in hand that it or anything under it that keeps nothing asked
+  is let go of the same way, with nothing for a factory that has none
+  left. A review stops itself as its card is moved away, a discussion as
+  what offers them is stopped: stopped as the daemon starts, or with its
+  turn's calling off cut short by the stop, their agent was otherwise at
+  work for nobody (card 428; the simulation's `reviewedaway.rs` and
+  `discussedaway.rs`). A turn a row of `segments` lays in a review's list
+  is a step of the stage's own run, which goes on with it after the card
+  is moved away and is taken up at a restart. What a stage says of itself
+  as text is handed to no segment that takes a list by that name
+  (`fitted`): a reviewing stage's `not` failed every `std/turn` a row
+  laid in a review's list.
 - **What a round came to that someone acts on is emitted by the run that
   asked for the round**, which is kept (`go` in `std/working`), from what
   the round returns, never by the round, which would repeat it after a
@@ -895,8 +926,8 @@ channel says what its agents are held to (`docs/working/channels.md`,
   `segments.wrong`), each with cases. What a segment is told of the card's
   arrival is what the pass said, filled in with the card's labels and
   column where missing (`segments::coming`).
-- **Where cards are reviewed**, the list is gone through by something that
-  keeps nothing (`std/segments`, called by `due` in the card's turn): each
+- **Where cards are reviewed**, the list is gone through in the stage's
+  own run, in the card's turn (`going.rs`: what `std/segments` did): each
   thing is called by the name the block returned, until there is a review
   to begin, which it hands back for the stage to begin and hear from
   (`begins`, with reviewers and quorum where a row names its own review:
@@ -918,12 +949,9 @@ channel says what its agents are held to (`docs/working/channels.md`,
   that review began. A card moved mid-pass has left it: the pass looks at
   the card again as it ends (`last`, with its column and move count) and
   answers `nothing`.
-- The name a row gives is read as the stage's instance may run it
-  (`Engine::text_within`): a project's own only as vouched for; one nobody
-  vouched for leaves the card for a person with a sentence. `text_within`
-  does not go through the pin, so on a tree pinned to an earlier shipped
-  segment the call refuses what the pinned text does not take, and the
-  card is left, saying so.
+- The name a row gives is called by that name (`call`): a project's own
+  only as somebody who may load it loaded it; one that cannot be run
+  leaves the card for a person with a sentence.
 - **A segment that runs something keeps nothing** (`std/run`,
   `durable: false`), so after a stop its command is simply run again. It
   gets its card in its environment (`CARD`, `CARD_TITLE`, `CARD_LABELS`;

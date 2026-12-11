@@ -188,6 +188,14 @@ try {
   expect('Save in the viewer saving the one shown by its name', (await save.getAttribute('download')) === 'shot-board.png' && (await save.getAttribute('href')).includes(ids[0]));
   await settled(page);
   await page.screenshot({ path: `${out}/carousel-1-open-1280.png` });
+  // The one before and the next are a chevron alone, with no box behind it (card 1125: the owner, 2026-12-07).
+  const boxed = await viewer(page).locator('.carousel-step').evaluateAll((steps) =>
+    steps
+      .map((step) => ({ label: step.getAttribute('aria-label'), style: getComputedStyle(step) }))
+      .filter(({ style }) => style.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(style.borderTopWidth) > 0)
+      .map(({ label, style }) => `${label}: ${style.backgroundColor}, border ${style.borderTopWidth}`),
+  );
+  expect(`Previous and Next with no ground and no border, got ${boxed.join('; ')}`, boxed.length === 0);
   await viewer(page).getByRole('button', { name: 'Next', exact: true }).click();
   await showing(page, '2 of 6', 'shot-phone.png');
   await fitted(page, 'a picture taller than wide');
@@ -229,7 +237,20 @@ try {
   await page.screenshot({ path: `${out}/carousel-2-log-1280.png` });
   await page.keyboard.press('ArrowRight');
   await showing(page, '5 of 6', 'build.log');
-  await viewer(page).locator('.peek-more', { hasText: /^The first [\d.]+ kB of [\d.]+ kB is shown\.$/ }).waitFor();
+  // Waited for by name: where it does not come, what the viewer holds instead is said (card 1249).
+  await viewer(page)
+    .locator('.peek-more', { hasText: /^The first [\d.]+ kB of [\d.]+ kB is shown\.$/ })
+    .waitFor()
+    .catch(async (error) => {
+      const holds = await viewer(page)
+        .evaluate((one) => ({
+          shown: one.querySelector('.carousel-name')?.textContent,
+          lines: one.querySelectorAll('.peek-lines li').length,
+          notes: [...one.querySelectorAll('.peek-note, .peek-none')].map((note) => note.textContent),
+        }))
+        .catch((why) => `nothing read: ${why}`);
+      throw new Error(`no line saying the long log was read in part; the viewer holds ${JSON.stringify(holds)}\n${error.message}`);
+    });
   expect('the long log read only in part', (await viewer(page).locator('.peek-lines li').count()) < 9000);
 
   // ── Closed by Escape, the drawer still open and the keyboard back where it was ─────────────────────────────

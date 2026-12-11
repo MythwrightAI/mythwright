@@ -20,21 +20,22 @@
 // when, is Activity's (`activity.tsx`): once, and again as the stream
 // says something of a process, never on a timer.
 
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { Instance } from '../api.ts';
 import { actorNamed } from '../actornamed.ts';
+import { nameOf } from '../behaving.ts';
 import { conductorActor, isConductor } from '../conductors.ts';
 import { namesOf } from '../envsheld.ts';
 import { KEPT_HERE, listTable, offerOnce } from '../listviews.ts';
 import { withPipelines } from '../pipelineprocesses.ts';
 import { aside, drawnFields, FIRST_VIEWS, labelsAmong, PROCESSES_AT, PROCESSES_LIST, PROCESSES_VIEW, processFields, processRows, showsKeepers, underRow } from '../processrows.ts';
-import { projectName } from '../store.ts';
+import { drawer, projectName } from '../store.ts';
 import { Empty } from '../ui.tsx';
 import { showDetails } from './instance.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { usePipelinesRead } from './pipelinesread.ts';
 import { listPressed } from './pressed.tsx';
-import { placeFrom } from './sametab.tsx';
+import { peekRow, rowPeekOf, useRowPeekKeys } from './rowpeek.tsx';
 import { readAbout } from './seen.tsx';
 
 /** What the panel is of, in a word: the factory's, a workspace's or a project's. */
@@ -47,12 +48,13 @@ const OVER: Record<Over, string> = {
 };
 
 /** Opens a process: a conductor its page, anything else in the page's place. */
-export function openProcess(one: Instance): void {
+export function openProcess(one: Instance, apart = false): void {
   if (isConductor(one)) {
     const actor = conductorActor(one.project);
     return readAbout(actor, actorNamed(actor) ?? actor);
   }
-  placeFrom({ kind: 'instance', id: one.id });
+  // Peeked at in the drawer; in a tab at once where that is asked, and as its page on a phone (card 1103, `rowpeek.tsx`).
+  peekRow({ kind: 'instance', id: one.id }, one.process_name || nameOf(one.blueprint), apart);
 }
 
 export function ProcessesPanel({ instances, live, over, more }: { instances: Instance[] | null; live: boolean; over: Over; more?: string }) {
@@ -84,6 +86,14 @@ export function ProcessesPanel({ instances, live, over, more }: { instances: Ins
     });
     return () => void listPressed.delete(at);
   }, [byId]);
+  // Down and Up take a process peeked at in the drawer to the row after or before it (card 1103).
+  const body = useRef<HTMLDivElement>(null);
+  useRowPeekKeys('instance', () => body.current, (id) => {
+    const one = byId.get(id);
+    if (one) openProcess(one);
+  });
+  // The row whose page the drawer peeks at is marked, as a library's document peeked at is.
+  const peeked = rowPeekOf(drawer.value);
   const none = instances !== null && all.length === 0;
   return (
     <div class="panel processes-panel">
@@ -101,7 +111,7 @@ export function ProcessesPanel({ instances, live, over, more }: { instances: Ins
           </span>
         </Empty>
       ) : (
-        <div class="table-body processes-body">
+        <div class="table-body processes-body" ref={body}>
           <Laid
             views={views}
             // Of one project, every row's is the same, and what no row says anything in is no column until one does.
@@ -113,9 +123,10 @@ export function ProcessesPanel({ instances, live, over, more }: { instances: Ins
             byHand={false}
             under={underRow}
             called={() => 'Processes'}
-            onOpen={(row) => {
+            current={peeked?.kind === 'instance' ? peeked.id : null}
+            onOpen={(row, apart) => {
               const one = byId.get(row.id);
-              if (one) openProcess(one);
+              if (one) openProcess(one, apart);
             }}
             onBeside={() => {}}
           />

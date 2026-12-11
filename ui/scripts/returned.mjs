@@ -304,7 +304,7 @@ try {
       kind: 'settings',
       key: 'settings',
       open: async () => {
-        await page.getByRole('button', { name: 'Settings' }).first().click();
+        await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
       },
       ready: '.view-head, h1',
     },

@@ -17,6 +17,7 @@ import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
 import { CodeBox, RENDERERS } from '../views/codeblock.tsx';
+import { DECIDE, drawnText } from '../decide.ts';
 import { Diagram } from '../views/diagram.tsx';
 import { HeldApart } from '../views/heldapart.tsx';
 import { drawRun } from '../views/ranblock.tsx';
@@ -26,6 +27,8 @@ import type { Drawing } from './drawn.ts';
 import { bookmarkOfNode, isBookmark } from './bookmarknodes.ts';
 import type { Bookmark } from '../bookmarks.ts';
 import { drawBookmark } from '../views/bookmark.tsx';
+import { drawMention } from '../views/mention.tsx';
+import { askFor } from '../bookmarkskept.ts';
 import { pageNotesOf, tableNotesSign } from './noted.ts';
 import type { Node as Doc } from 'prosemirror-model';
 import { read } from '../prose.ts';
@@ -59,7 +62,7 @@ function menu(grip: HTMLElement, lines: Line[], chose: (line: Line) => void): vo
   const items: (Offered | Said)[] = lines.map((line) =>
     'said' in line
       ? { said: line.said }
-      : 'turn' in line
+      : 'turn' in line || 'link' in line
         ? { label: line.label, chosen: line.chosen, act: () => chose(line) }
         : { label: line.label, apart: line.apart, look: line.act === 'delete' ? 'grave' : undefined, act: () => chose(line) },
   );
@@ -112,6 +115,8 @@ export function Writer(props: {
   onReady?: (editor: Handle) => void;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Written with others, the document the room's text is, where the room was handed one (`markdown.ts`, `baseOf`). */
+  liveDoc?: unknown;
   /** Where its blocks of code may be run, the page it is (`topic:<id>`, `file:<project>:<path>`): each has Run under it while running blocks is on. */
   running?: string;
   /** Shown and not written in (a document's room being joined: `topicdoc.tsx`). */
@@ -204,9 +209,14 @@ export function Writer(props: {
         // A page's or a document's paragraph that is only a link outside is a bookmark (`bookmarked.ts`).
         drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true, Boolean(latest.current.linking || latest.current.pages), latest.current.linking?.page ?? null),
         live: latest.current.live,
+        liveDoc: latest.current.liveDoc,
         running: latest.current.running ? runningOn(latest.current.running) : undefined,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
         readOnly: latest.current.readOnly,
+        // An address pasted on a line of its own is offered as a mention, a bookmark or an embed where the page is
+        // known to ask the factory for it by, as whoever writes it (card 1217).
+        asking: latest.current.linking?.page ? (url) => askFor(url, latest.current.linking!.page!) : undefined,
+        mentioning: (host, url, words) => drawMention(host, url, words, latest.current.linking?.page ?? null),
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
@@ -293,7 +303,8 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, on
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
     // A bookmark is drawn from its link, which its words alone do not say.
-    textOf: (node, kind) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : node.textContent),
+    // A question's block is drawn from its words read in the page round it: its question and its id (`decide.ts`).
+    textOf: (node, kind, doc, pos) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : kind === DECIDE ? drawnText(doc, pos, node.textContent) : node.textContent),
     draw: (host, kind, text, written, page) => {
       const mark = kind === 'bookmark' ? (JSON.parse(text) as Bookmark | null) : null;
       if (mark) return drawBookmark(host, mark, onPage);

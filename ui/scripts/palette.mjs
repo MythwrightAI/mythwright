@@ -1,11 +1,11 @@
 // Every action is a command, and the keys are a keymap the person may change (`commands.ts`, `keyed.ts`).
 //
 // Ctrl, Shift and P opens the palette of commands; typing "bold" finds Bold, and Enter with words chosen in a
-// page's text makes them bold. A key rebound in Settings › Keys is heard at once, the key it replaced is not, and
+// page's text makes them bold. A key rebound in System › Hotkeys is heard at once, the key it replaced is not, and
 // both stay so after a reload, kept with the account (the terminal's `keymap` lists it). A key given a command that
 // another has where it is heard is shown as a clash. Every key the client had before still does what it did: Ctrl
 // and K, Ctrl, Shift and /, Ctrl and Page Down, Ctrl, Shift and J or K, Alt and a figure, the slash for the
-// composer, and Ctrl and \ for the side panel. At a phone's width the palette and Settings › Keys fit, nothing over
+// composer, and Ctrl and \ for the side panel. At a phone's width the palette and System › Hotkeys fit, nothing over
 // anything else. Screenshots in dark and light.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -185,7 +185,7 @@ try {
   await page.keyboard.type('/still a slash');
   expect('a slash typed in the composer is a slash', (await page.locator('.view textarea[aria-label="Message"]').first().inputValue()) === '/still a slash');
 
-  // ── Settings › Keys: rebound by pressing, heard at once, and a clash said ──
+  // ── System › Hotkeys: rebound by pressing, heard at once, and a clash said ──
   await page.mouse.click(1200, 120);
   await page.keyboard.press('Control+Shift+P');
   await palette.waitFor();
@@ -278,7 +278,7 @@ try {
     await phone.locator('.keys-panel').waitFor();
     await phone.locator('.keys-panel').scrollIntoViewIfNeeded();
     const keysLines = await overlaps(phone, '.keys-line');
-    expect(`Settings › Keys whole at 390 px (${scheme}), got ${keysLines.slice(0, 5).join('; ')}`, keysLines.length === 0);
+    expect(`System › Hotkeys whole at 390 px (${scheme}), got ${keysLines.slice(0, 5).join('; ')}`, keysLines.length === 0);
     await phone.screenshot({ path: `${out}/palette-6-keys-phone-${scheme}.png` });
     await phone.context().close();
   }

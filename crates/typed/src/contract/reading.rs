@@ -29,8 +29,11 @@ pub fn read_held(text: &str, held: Option<(&Source, &str)>) -> Result<Contract, 
             "sync" => contract.sync = sync(value, &mut wrong),
             "fields" => contract.fields = fields(value, &mut wrong),
             "shape" => contract.shape = Some(shape_of(value, &mut wrong)),
+            "keep" => contract.keep = Some(keep(value, &mut wrong)),
+            "views" => contract.views = super::looked::read(value, &mut wrong),
             other => wrong.push(format!(
-                "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]] and [shape]"
+                "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]], [shape], \
+                 [keep] and [[views]]"
             )),
         }
     }
@@ -71,12 +74,41 @@ fn table<'a>(value: &'a toml::Value, name: &str, wrong: &mut Vec<String>) -> Opt
     }
 }
 
+fn keep(value: &toml::Value, wrong: &mut Vec<String>) -> Keep {
+    let mut keep = Keep { days: 0, trash_days: Keep::usual_trash_days() };
+    let mut said_days = false;
+    for (key, value) in table(value, "keep", wrong).into_iter().flatten() {
+        let days = |name: &str, wrong: &mut Vec<String>| match value {
+            toml::Value::Integer(days) => u32::try_from(*days).unwrap_or(u32::MAX),
+            _ => {
+                wrong.push(format!("`[keep] {name}` is a whole number of days"));
+                0
+            }
+        };
+        match key.as_str() {
+            "days" => (keep.days, said_days) = (days("days", wrong), true),
+            "trash_days" => keep.trash_days = days("trash_days", wrong),
+            other => {
+                wrong.push(format!("`[keep] {other}` is no part of a keep, which says days and trash_days"))
+            }
+        }
+    }
+    if !said_days {
+        wrong.push("`[keep]` says `days`: how many days a row not written since is kept".into());
+        // Said once: not again as a number out of its range.
+        keep.days = 1;
+    }
+    keep
+}
+
 fn source(value: &toml::Value, wrong: &mut Vec<String>) -> Source {
     let mut source = Source::default();
     for (key, value) in table(value, "source", wrong).into_iter().flatten() {
         match key.as_str() {
             "kind" => source.kind = words(value, "[source] kind", wrong),
             "topic" => source.topic = words(value, "[source] topic", wrong),
+            "items" => source.items = words(value, "[source] items", wrong),
+            "where" => source.r#where = super::picked::read(value, wrong),
             "path" => source.path = words(value, "[source] path", wrong),
             "format" => source.format = words(value, "[source] format", wrong),
             "encoding" => source.encoding = words(value, "[source] encoding", wrong),
@@ -86,8 +118,8 @@ fn source(value: &toml::Value, wrong: &mut Vec<String>) -> Source {
                 _ => wrong.push("`[source] header` is true or false".into()),
             },
             other => wrong.push(format!(
-                "`[source] {other}` is no part of a source, which says kind, topic, path, format, encoding, \
-                 separator and header"
+                "`[source] {other}` is no part of a source, which says kind, topic, items, where, path, format, \
+                 encoding, separator and header"
             )),
         }
     }
@@ -195,7 +227,8 @@ fn shape_of(value: &toml::Value, wrong: &mut Vec<String>) -> Shape {
     shape
 }
 
-fn json(value: &toml::Value) -> Value {
+/// A value of TOML as JSON says it: what a part handed on as it is (`[shape] with`, a view's `chart`) is kept as.
+pub(super) fn json(value: &toml::Value) -> Value {
     match value {
         toml::Value::String(text) => Value::String(text.clone()),
         toml::Value::Integer(whole) => Value::from(*whole),

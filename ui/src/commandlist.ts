@@ -24,7 +24,9 @@ import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { showSettings } from './settingsshown.ts';
-import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, shortcutsOpen, showSide, tabs } from './store.ts';
+import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, shortcutsOpen, showSide, side, tabs } from './store.ts';
+import { lastShown } from './sidepanel.ts';
+import { askSeek } from './seekasked.ts';
 import { foldRail } from './railshown.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
@@ -46,7 +48,7 @@ import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
 import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
-import { toggleBell } from './views/bell.tsx';
+import { showNotices } from './views/noticesside.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
 import { SHOWN_VIEW } from './away.ts';
@@ -146,6 +148,18 @@ const sideShown = (view: (typeof RAIL)[number]) => () => {
   return true;
 };
 
+/**
+ * Puts the keyboard in the box of the side panel shown, showing the panel first where it is folded away; the box takes
+ * it as it is drawn (`seekasked.ts`). The Extensions panel has no box: there the key goes on to whatever else hears it.
+ */
+function seekSide(): boolean {
+  const shown = lastShown();
+  if (shown === 'extensions') return false;
+  if (!side.peek()) showSide(shown, false);
+  askSeek();
+  return true;
+}
+
 /** A tool used on the box the keyboard is in, given it back first where the palette had it. */
 const tooled = (tool: Tool) => (on: On) => {
   const box = answerOf(on.el);
@@ -205,14 +219,14 @@ function pageTurned(on: On, way: 'next' | 'prev'): boolean {
   return pager !== null && pager !== undefined;
 }
 
-/** The key of a tab whose page has a Tools panel with Details (a board, a table, a library), where `key` is one. */
+/** The key of a tab whose page has a Tools panel with Settings (a board, a table, a library), where `key` is one. */
 function paneled(key: string | null | undefined): string | null {
   const tab = key ? tabs.value.find((one) => tabKey(one) === key) : undefined;
   return tab && (tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library') ? key! : null;
 }
 
-/** Opens the Tools panel beside the page the keyboard is on (or the one in front) at its Details: whether there was one. */
-function detailsShown(on: On): boolean {
+/** Opens the Tools panel beside the page the keyboard is on (or the one in front) at its Settings: whether there was one. */
+function settingsShown(on: On): boolean {
   const view = on.el?.closest<HTMLElement>('.view') ?? document.querySelector<HTMLElement>('.view[data-focused="true"]');
   const key = paneled(view?.dataset.tab ?? active.value);
   if (key === null) return false;
@@ -231,6 +245,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'search.everything': { run: () => ((paletteOpen.value = !paletteOpen.value), true) },
   'search.open': { run: () => ((paletteOpen.value = true), true) },
   'search.side': { run: () => (showSide('search', false), true) },
+  'side.seek': { run: () => seekSide() },
   'side.fold': { run: () => (foldSide(), true) },
   'secrets.open': { run: () => openSecrets(false), offered: offersSecrets },
   'secrets.add': { run: () => openSecrets(true), offered: offersSecrets },
@@ -240,7 +255,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },
   'side.inbox': { run: sideShown('inbox'), offered: readsInbox },
-  'notifications.show': { run: () => toggleBell(), offered: readsInbox },
+  'notifications.show': { run: () => showNotices(), offered: readsInbox },
   'side.packages': { run: sideShown('extensions') },
   'side.topics': { run: sideShown('topics') },
   'graph.open': { run: () => (openTab({ kind: 'graph' }), true) },
@@ -257,9 +272,10 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'start.open': { run: () => Boolean(me.value) && (openTab({ kind: 'home' }), true) },
   // The menu of workspaces at the side panel's foot, as pressing it opens it; each workspace is a command of its own too.
   'workspace.choose': { run: () => askSpace() },
-  'tab.next': { run: () => turnTabs(1) },
-  'tab.prev': { run: () => turnTabs(-1) },
-  'tab.close': { run: () => closeShown() },
+  // In the desktop window only, as Split: in a browser the browser's tabs are the tabs, and its own keys go through them (card 1255).
+  'tab.next': { run: () => turnTabs(1), offered: () => !inPlace },
+  'tab.prev': { run: () => turnTabs(-1), offered: () => !inPlace },
+  'tab.close': { run: () => closeShown(), offered: () => !inPlace },
   // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.
   'tab.split': { run: splitTab, offered: () => !inPlace },
   'page.down': { run: () => movePage(1) },
@@ -329,7 +345,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'table.open': { run: (on) => gridOpen(on.el) },
   // A panel's or the drawer's way back, and else the path over what is shown in a table's place (`views/sametab.tsx`).
   'tools.back': { run: (on) => pressIn(on, '.tools-back') || pressIn(on, '.sametab-back') },
-  'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
+  'tools.settings': { run: (on) => settingsShown(on), offered: () => paneled(active.value) !== null },
   'page.properties': { run: (on) => askProperties(on.el), offered: propertiesOffered },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
@@ -337,8 +353,9 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'view.page-prev': { run: (on) => pageTurned(on, 'prev'), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
-    run: () => (showSettings('keys'), true),
+    run: () => (showSettings('hotkeys'), true),
   },
+  'system.version': { run: () => (showSettings('version'), true) },
   // Offered only while elevated (`views/elevated.tsx`).
   'elevation.end': {
     run: () => (void elevation.end().then(() => api.me()).then((read) => (me.value = read)), true),

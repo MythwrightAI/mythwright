@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LOG_TALLEST, LOG_WIDTH, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
+import { LOG_TALLEST, LOG_WIDTH, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
 import type { Line } from './inbox.ts';
 
 const ME = 'user:acct_nell';
@@ -24,13 +24,6 @@ function line(id: string, over: Partial<Line> = {}, said: Partial<NonNullable<Li
   };
 }
 
-test('the bell is called unread, with no number, where anything waits on it, and says how many wait out of sight', () => {
-  assert.equal(bellCalled(0, 0), 'Notifications');
-  assert.equal(bellCalled(3, 0), 'Notifications, unread');
-  assert.equal(bellCalled(0, 1), 'Notifications, and 1 unread in a channel of another workspace');
-  assert.equal(bellCalled(2, 5), 'Notifications, unread, and 5 unread in channels of another workspace');
-});
-
 test('the log lists the bell as it is given, leaving an archived conversation to the inbox', () => {
   const archived = line('z', { kind: 'message' }, { conversation: true, channel_archived: true, channel_title: 'Old' });
   const lines = [line('a'), archived, line('b', { read: 5 })];
@@ -44,8 +37,12 @@ test('a line says what happened in a few words after who it is from', () => {
   assert.equal(happened(conversation), 'wrote to you in Lunch');
   const told = line('t', { kind: 'told', from: 'bot:conductor', says: 'The build is green', said: undefined });
   assert.equal(happened(told), 'told you');
+  const given = line('g', { kind: 'given', from: 'user:acct_ada', says: 'Ada gave you shop-12', said: undefined });
+  assert.equal(happened(given), 'gave you a card');
   const record = { record: 'rec_1', project: 'shop', table: 'board', title: 'Fix the till', who: 'Mira', body: '@nell see', seq: 4, created: 10 };
   assert.equal(happened(line('d', { kind: 'commented', said: undefined, on_record: record })), 'named you on Fix the till');
+  assert.equal(happened(line('r', { why: 'replied' }, { thread: 'msg_root' })), 'replied to you in #general, in a thread');
+  assert.equal(happened(line('s', { kind: 'commented', why: 'replied', said: undefined, on_record: { ...record, replied: 'Nell' } })), 'replied to you on Fix the till');
   const page = { ...record, project: '@', table: 'topics', title: 'Roadmap', path: ['Plans'] };
   assert.equal(happened(line('e', { kind: 'followed', said: undefined, on_record: { ...page, topic: 'record.commented', replied: 'Ann' } })), 'replied on Plans › Roadmap, in reply to Ann');
   assert.equal(happened(line('f', { kind: 'followed', said: undefined, on_record: { ...page, topic: 'record.commented' } })), 'commented on Plans › Roadmap');

@@ -94,9 +94,11 @@ impl Topics {
     }
 
     /// Asks the agent `writer` (the project's tutor where none is named) to name the passages of a page a moving
-    /// picture would help most, as many as the page lacks of the most its project gives one, each made a visual of. How
-    /// many were asked for; an error where none can be (the setting off, or the page given its most).
-    pub async fn pick(&self, named: &str, writer: &str, by: &Principal) -> Result<u32> {
+    /// picture would help most, as many as the page lacks of the most its project gives one, each made a visual of,
+    /// under the environment `under` of the page's project, else its only one (`runner::Engine::environment_taken`).
+    /// How many were asked for; an error where none can be (the setting off, the page given its most, or several
+    /// environments and none named).
+    pub async fn pick(&self, named: &str, writer: &str, under: Option<&str>, by: &Principal) -> Result<u32> {
         let found = self.page(named, by).await?;
         // No agent's turn is spent on a part's row, which has no body to picture (card 905, B3).
         crate::not_a_part(&found)?;
@@ -145,10 +147,13 @@ impl Topics {
         if engine.processes(filter).await?.iter().any(|running| running.key == key) {
             return Err(Error::invalid("the passages of this page are being named already"));
         }
+        let environment = engine.environment_taken(project.as_deref(), under).await?;
         let topic = Topic::read(&found.data);
         let mut apply = Apply::new(BEHAVIOUR, by.clone());
         apply.project = project.clone();
         apply.key = Some(key);
+        // What it asks for each passage it is told runs under the same (`topic.visualise`).
+        apply.environment = environment;
         let mut params = Map::new();
         for (name, value) in [
             ("project", json!(project.unwrap_or_default())),
@@ -182,8 +187,41 @@ impl Topics {
         if !written.on {
             return;
         }
+        // Several environments and none to choose by itself: said once on the page, and nothing asked.
+        if let Some(engine) = &self.engine
+            && engine.environment_taken(Some(&project), None).await.is_err()
+        {
+            let _ = self.unpicked(&found.id, &project, writer).await;
+            return;
+        }
         // Refused where the page has its most already, or is being named: nothing more is asked, and nobody waits.
-        let _ = self.pick(&found.id, writer, &system).await;
+        let _ = self.pick(&found.id, writer, None, &system).await;
+    }
+
+    /// Says on the page, once, that no visuals were picked as it was written, and why: its project has several
+    /// environments and nothing named one (`kernel::topics::visual::unpicked`), kept among its visuals as the factory.
+    async fn unpicked(&self, page: &str, project: &str, writer: &str) -> Result<()> {
+        let Some(engine) = &self.engine else { return Ok(()) };
+        let names: Vec<String> =
+            engine.environments_of(project).await?.into_iter().map(|one| one.name).collect();
+        let why = visual::unpicked_why(project, &names, page, brand::CLI);
+        let system = Principal::system();
+        let (at, by, project) = (self.journal.clock().now_ms(), system.actor(), project.to_string());
+        let writer = writer.to_string();
+        self.own(page, &system, move |data| {
+            let visuals = visual::visuals_of(data.get(VISUALS));
+            let Some(now) = visual::unpicked(&visuals, &why, (&by, &writer), &project, at) else {
+                return Ok(None);
+            };
+            let one = now.last().cloned().unwrap_or_default();
+            data.insert(VISUALS.into(), visual::kept(&now));
+            Ok(Some((
+                "topic.visual",
+                json!({ "visual": one.id, "status": FAILED, "kind": one.kind, "file": "" }),
+            )))
+        })
+        .await?;
+        Ok(())
     }
 }
 
@@ -217,7 +255,14 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
             let found =
                 topics.find(&said(&args, "topic"), cx.principal()).await.map_err(ActionError::from)?;
             let body = found.data.get("body").and_then(Value::as_str).unwrap_or_default();
-            let asking = asking_of(&args, body).map_err(ActionError::from)?;
+            let mut asking = asking_of(&args, body).map_err(ActionError::from)?;
+            // Asked by a blueprint of the page's project, under the environment it runs under (a pick's under the one
+            // it was asked under); one of another project's environments names none of the page's.
+            let ours = topics.project_of(&found).await.map_err(ActionError::from)?;
+            if ours.is_some() && ours.as_deref() == cx.project() {
+                let under = cx.engine().process(cx.process()).await.map(|info| info.environment);
+                asking.environment = under.ok().filter(|under| !under.is_empty());
+            }
             let made =
                 topics.visualise(&found.id, asking, cx.principal()).await.map_err(ActionError::from)?;
             Ok(json!({ "visual": made["visual"] }))

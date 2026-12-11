@@ -27,6 +27,8 @@ import { mayChoose } from '../icons.ts';
 import { folderOf } from '../library.ts';
 import { titled as columnCalled } from '../rules.ts';
 import { attempt, me, openTab, toast } from '../store.ts';
+import { tabKey } from '../tab.ts';
+import { placeFrom } from './sametab.tsx';
 import { columns as columnsOf, heading, titleField } from '../table.ts';
 import type { Row, View } from '../table.ts';
 import { restore, trashed } from '../trash.ts';
@@ -44,6 +46,7 @@ import { AutomationEditor, AutomationShown, AutomationsListed } from './automati
 import { RowSourceLines } from './rowsource.tsx';
 import { signs } from './signs.tsx';
 import { useBeside } from './sits.tsx';
+import { useCarrying } from './carrylines.tsx';
 import type { Tuned } from './viewtune.tsx';
 
 /** A line of a part that opens another part, or does something, drawn as the list's lines are. */
@@ -85,6 +88,12 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
   const may = !files && mayChoose(me.value?.principal.scopes ?? [], table);
   const adding = useRef<HTMLButtonElement>(null);
   const [add, setAdd] = useState(false);
+  // Each line carried by its grip to another place puts its column there for everybody (card 1138); what a record is
+  // known by stays first. A hook, so asked before what is drawn is chosen.
+  const listed = columnsOf(table.fields, table.order_chosen).filter((one) => !one.stamp);
+  const known = titleField(table.fields)?.name;
+  const movable = listed.filter((one) => one.name !== known).map((one) => one.name);
+  const carrying = useCarrying(table, movable, listed.map((one) => one.name), mayChoose(me.value?.principal.scopes ?? [], table));
   const [, name, step] = at.split('/');
   const field = name ? table.fields.find((one) => one.name === name && !one.stamp) : undefined;
   if (field) {
@@ -127,12 +136,13 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
         ? 'A property added here is for everybody who opens the table, and stands at the end of this view.'
         : 'Adding, changing the type of and deleting a property take the scope columns.';
   return (
-    <div class="tools-part-lines">
-      {columnsOf(table.fields)
-        .filter((one) => !one.stamp)
-        .map((one) => (
-          <Line key={one.name} mark={<FieldMark field={one} />} label={heading(one)} hint={kindCalled(one.kind)} opens={`edit/${one.name}`} onPress={() => open(`edit/${one.name}`)} />
-        ))}
+    <div class="tools-part-lines" data-carry-list>
+      {[...listed.filter((one) => one.name === known), ...carrying.order.map((name) => listed.find((one) => one.name === name)!)].map((one) => (
+        <div key={one.name} class={carrying.carried === one.name ? 'tools-carry carried' : 'tools-carry'} data-carry={one.name === known ? undefined : one.name}>
+          {one.name !== known && carrying.grip(one.name, heading(one))}
+          <Line mark={<FieldMark field={one} />} label={heading(one)} hint={kindCalled(one.kind)} opens={`edit/${one.name}`} onPress={() => open(`edit/${one.name}`)} />
+        </div>
+      ))}
       {shaping && (
         <button ref={adding} type="button" class="ghost table-detail" aria-haspopup="dialog" aria-expanded={add} onClick={() => setAdd(!add)}>
           <span class="table-detail-mark" aria-hidden="true">
@@ -141,7 +151,7 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
           <span class="truncate">Add a property</span>
         </button>
       )}
-      {add && <AddColumn of={of} fields={table.fields} groups={table.groups} view={view} beside={null} side={1} opener={adding} onClose={() => setAdd(false)} />}
+      {add && <AddColumn of={of} fields={table.fields} groups={table.groups} chosen={table.order_chosen} view={view} beside={null} side={1} opener={adding} onClose={() => setAdd(false)} />}
       <p class="faint tools-said">{why}</p>
     </div>
   );
@@ -173,7 +183,9 @@ function RulesPart({ table, board }: { table: Collection; board: boolean }) {
   useEffect(read, [project]);
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === 'triggers' && read(), [project]);
   if (!board) return null;
-  const pipelines = <Line mark={signs.play()} label="Pipelines and their triggers" hint={triggers ? `${triggers.length} ${triggers.length === 1 ? 'trigger' : 'triggers'}` : undefined} onPress={() => openTab({ kind: 'pipelines', project })} />;
+  // Opened in the board's place, under a path back to it (card 1081), as what else its tools open about it is.
+  const pipelinesFrom = tabKey({ kind: 'board', project });
+  const pipelines = <Line mark={signs.play()} label="Pipelines and their triggers" hint={triggers ? `${triggers.length} ${triggers.length === 1 ? 'trigger' : 'triggers'}` : undefined} onPress={() => placeFrom({ kind: 'pipelines', project }, pipelinesFrom)} />;
   const ruled = rules.columns.filter((column) => column.rules.length > 0 || column.brings.length > 0);
   const columned = (triggers ?? []).filter((row) => row.data.on === 'column');
   return (
@@ -211,7 +223,7 @@ function RulesPart({ table, board }: { table: Collection; board: boolean }) {
           </div>
           <div class="table-details-lines">
             {columned.map((row) => (
-              <Line key={row.id} mark={signs.play()} label={`${String(row.data.pipeline ?? '')} when a card comes to ${columnCalled(String(row.data.column ?? ''))}`} onPress={() => openTab({ kind: 'pipelines', project })} />
+              <Line key={row.id} mark={signs.play()} label={`${String(row.data.pipeline ?? '')} when a card comes to ${columnCalled(String(row.data.column ?? ''))}`} onPress={() => placeFrom({ kind: 'pipelines', project }, pipelinesFrom)} />
             ))}
           </div>
         </div>

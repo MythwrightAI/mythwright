@@ -72,6 +72,11 @@ pub struct Config {
     /// factory wrote a copy of itself to. Only for a factory that does not
     /// exist yet, and that has a profile of its own; see `arrival`.
     pub from: Option<PathBuf>,
+    /// Said by whoever started it once it is asked to stop (a terminal's
+    /// signal). Heard while a copy is put in place (`from`), which then
+    /// stops where it is (`served::arriving`); a start past that goes on
+    /// to its end, and is stopped as any running daemon is.
+    pub asked_to_stop: Arc<std::sync::atomic::AtomicBool>,
     /// How walls are held on this device: by the system's own program,
     /// if left unset. A factory told to hold none starts every agent's
     /// program seeing the device as whoever runs the daemon does.
@@ -104,6 +109,12 @@ pub struct Config {
     /// mostly that waiting otherwise. Never said for a factory that is
     /// run, which always waits.
     pub disk: journal::Disk,
+    /// How a database it makes anew is made (`journal::template`): as a
+    /// copy of one of its kind made by the same steps, for a factory that
+    /// is its own test, one of many its program starts, and heard only
+    /// where it does not wait for the disk either. Never said for a
+    /// factory that is run, whose databases are made by their steps.
+    pub made: journal::Made,
     /// How hard what is kept of a password is made to guess from
     /// (`people::Hashing`): the least the hash takes, for a factory that
     /// is its own test, whose passwords stand against nobody and which
@@ -136,6 +147,10 @@ pub struct Config {
     /// answering (`resuming::Held`): for a test that asks it things
     /// meanwhile. Never said for a factory that is run.
     pub held: Option<Arc<resuming::Held>>,
+    /// A start from a copy held while the copy is put in place, already
+    /// answering (`served::arriving`): for a test. Never said for a
+    /// factory that is run.
+    pub arriving_held: Option<Arc<resuming::Held>>,
     /// How long a way in to a page or a mockup lasts, in milliseconds,
     /// where it is not an hour (`served::ways::LASTS_MS`): said by
     /// whoever starts the factory (`--way-lasts`), to see what a page
@@ -151,6 +166,11 @@ pub struct Config {
     /// against the one before it (`api`'s suite, `conductedraced.rs`).
     /// Never said for a factory that is run.
     pub conductor_at: Option<String>,
+    /// The version of `std/runs-kept` each project's conductor applies,
+    /// where it is not the newest: for a factory that races one version
+    /// against the one before (`api`'s suite, `runskeptraced.rs`). Never
+    /// said for a factory that is run.
+    pub runs_kept_at: Option<String>,
     /// Whether the factory's conductor has a channel of its own, made as
     /// the owner, where it says once what it offers (`conducting::greeted`):
     /// said by every program that runs one. Unsaid, it has none, which is
@@ -184,21 +204,25 @@ impl Config {
             keep_address: false,
             registry: None,
             from: None,
+            asked_to_stop: Arc::default(),
             walls: None,
             stands_between: false,
             order: None,
             copying: None,
             removes: true,
             disk: journal::Disk::Waited,
+            made: journal::Made::Migrated,
             hashing: people::Hashing::Hard,
             user_home: None,
             makes_owner: false,
             commits_first: false,
             gives_workspace: false,
             held: None,
+            arriving_held: None,
             way_lasts_ms: None,
             most_decided: None,
             conductor_at: None,
+            runs_kept_at: None,
             greets: false,
             conductor_held: None,
         }

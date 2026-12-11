@@ -60,11 +60,6 @@ body.outline-carrying, body.outline-carrying * { cursor: grabbing; user-select: 
 .outline-drop { position: fixed; z-index: 55; height: 2px; background: var(--text); border-radius: calc(1px * var(--round)); pointer-events: none; }
 .outline-drop.into { background: transparent; box-shadow: inset 0 0 0 2px var(--dim); border-radius: calc(4px * var(--round)); }
 
-/* How a table made from the side panel is first laid out (`views/tablemade.tsx`): its few ways on one line, which
-   wraps where the dialog is narrow. */
-.table-layouts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.table-layouts legend { padding: 0; margin-bottom: 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
-.table-layouts label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 /* While an edge is held (`edge-held`, `held.ts`), a line of the side panel out of sight is not laid out
    (`content-visibility`), standing by its usual height: dragging the panel's edge lays out the panel at every frame
    (`views/sideedge.tsx`), and a long tree was most of what that cost. Only then: left on as the panel scrolls, a line

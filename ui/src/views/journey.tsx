@@ -42,6 +42,10 @@ import { readAbout } from './seen.tsx';
 import { ReplyBox } from './replybox.tsx';
 import type { Replying } from './replybox.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+import { CommentReactions } from './reactions.tsx';
+import { reactionsOf } from '../reactions.ts';
+import { asComments, isSending, readOfComments, withComing } from '../commentsending.ts';
+import { commentsOnWay } from '../onway.ts';
 
 /**
  * A record's history, oldest first, with one person's saves of it in one sitting folded into the newest of them (card
@@ -71,6 +75,10 @@ export function useJourney(record: string): HistoryLine[] | null {
   }, [reload]);
   // And as what was said on it is edited, redacted or deleted.
   useEvents(['collection.history', 'comment.*'], (event) => event.data?.record === record && reload(), [record]);
+  // What it holds of what was said on it on its way is done with (`onway.ts`); what is said next is kept after it.
+  useEffect(() => {
+    if (record && lines) commentsOnWay.seen(record, readOfComments(comments(lines)));
+  }, [record, lines]);
   return lines;
 }
 
@@ -155,7 +163,8 @@ function TabOfRecord({ line, record }: { line: HistoryLine; record: NonNullable<
 }
 
 /** One line of a history as it is drawn: something said, by whom, or something that happened. `at` marks the one a line of somebody's inbox opened. */
-function Line({ line, said, bot, at, one }: { line: HistoryLine; said: Spoken | null; bot: string | null; at?: boolean; one?: Folded<HistoryLine> }) {
+/** One on its way (`sending`) is drawn faint, saying Sending… where its time will be, with nothing to press. */
+function Line({ line, said, bot, at, one, sending }: { line: HistoryLine; said: Spoken | null; bot: string | null; at?: boolean; one?: Folded<HistoryLine>; sending?: boolean }) {
   const sitting = one && one.saves.length > 1 ? one : null;
   const known = useKnown();
   const who = speakerOf(line, said, bot, known.agents, known.tables);
@@ -163,9 +172,9 @@ function Line({ line, said, bot, at, one }: { line: HistoryLine; said: Spoken | 
   const of = said && changedOf({ line, said });
   const record = line.topic === 'record.commented' && typeof line.data?.id === 'string' ? line.data.id : undefined;
   return said ? (
-    <li key={line.seq} data-seq={line.seq} class={classes('journey-spoken', said.asks && 'asks', at && 'journey-at')}>
+    <li key={line.seq} data-seq={sending ? undefined : line.seq} data-sending={sending ? -line.seq : undefined} aria-busy={sending || undefined} class={classes('journey-spoken', said.asks && 'asks', at && 'journey-at', sending && 'sending')}>
       <span class="journey-when faint">
-        <Speaking who={who} /> {said.asks ? 'asked' : said.answers ? 'answered' : parentOf(line) !== null ? 'replied' : 'said'} · {when(line.ts)}
+        <Speaking who={who} /> {said.asks ? 'asked' : said.answers ? 'answered' : parentOf(line) !== null ? 'replied' : 'said'} · {sending ? <span class="journey-sending">Sending…</span> : when(line.ts)}
         {said.public && (
           <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
             public
@@ -180,6 +189,7 @@ function Line({ line, said, bot, at, one }: { line: HistoryLine; said: Spoken | 
           <WithCode text={said.words} words={(words) => <PathsIn text={words} named />} />
         </div>
       </ChangedWords>
+      {record && <CommentReactions record={record} seq={line.seq} reactions={reactionsOf(line.data)} adds={!of!.deleted} />}
       {said.asks && who.record && <TabOfRecord line={line} record={who.record} />}
     </li>
   ) : (
@@ -247,10 +257,12 @@ export function Lines({ lines, children, empty }: { lines: HistoryLine[] | null;
  * moment ago, is brought into view when it comes).
  */
 /** `asking`: where agents are asked in what is said on it (a card's comments), the conversation and what says words there again. */
-export function SaidPanel({ lines, box, at, reply, asking }: { lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; reply?: Replying | null; asking?: { thread: string; again: (words: string) => Promise<unknown> } }) {
+/** `record` is what it is said on: what is on its way there is drawn where it lands, faint, until it is read back (`onway.ts`). */
+export function SaidPanel({ record, lines, box, at, reply, asking }: { record?: string; lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; reply?: Replying | null; asking?: { thread: string; again: (words: string) => Promise<unknown> } }) {
   const bot = speaker.value?.name ?? null;
   const said = lines && comments(lines);
-  const threads = said ? threadsOf(said) : null;
+  const coming = record && said ? asComments(commentsOnWay.still(record, readOfComments(said))) : [];
+  const threads = said ? withComing(threadsOf(said), coming) : null;
   const list = useRef<HTMLDivElement>(null);
   const there = at != null && (said ?? []).some(({ line }) => line.seq === at);
   useEffect(() => {
@@ -260,7 +272,7 @@ export function SaidPanel({ lines, box, at, reply, asking }: { lines: HistoryLin
     <div class="talked-panel" role="tabpanel" aria-label="Comments">
       {box}
       {lines === null && <p class="faint">Reading</p>}
-      {said?.length === 0 && <p class="faint">Nothing has been said on it yet.</p>}
+      {said?.length === 0 && coming.length === 0 && <p class="faint">Nothing has been said on it yet.</p>}
       {threads && threads.length > 0 && (
         <div class="comment-threads" ref={list}>
           {threads.map((thread) => (
@@ -280,9 +292,9 @@ function ThreadOf({ thread, bot, at, reply }: { thread: Thread; bot: string | nu
   const { hidden, shown } = folded(thread.replies, open, at);
   const top = thread.top;
   return (
-    <div class="comment-thread" data-thread={top.line.seq}>
+    <div class={classes('comment-thread', isSending(top) && 'sending')} data-thread={isSending(top) ? undefined : top.line.seq}>
       <ol>
-        <Line line={top.line} said={top.said} bot={bot} at={top.line.seq === at} />
+        <Line line={top.line} said={top.said} bot={bot} at={top.line.seq === at} sending={isSending(top)} />
       </ol>
       {thread.replies.length > 0 && (
         <div class="comment-replies" aria-label={`Replies to ${top.said.who}`} role="group">
@@ -292,13 +304,15 @@ function ThreadOf({ thread, bot, at, reply }: { thread: Thread; bot: string | nu
             </button>
           )}
           <ol>
-            {shown.map(({ line, said: spoken }) => (
-              <Line key={line.seq} line={line} said={spoken} bot={bot} at={line.seq === at} />
+            {shown.map((one) => (
+              <Line key={one.line.seq} line={one.line} said={one.said} bot={bot} at={one.line.seq === at} sending={isSending(one)} />
             ))}
           </ol>
         </div>
       )}
+      {/* One on its way is answered once it is kept. */}
       {reply &&
+        !isSending(top) &&
         (writing ? (
           <ReplyBox reply={reply} parent={top.line.seq} who={top.said.who} onDone={() => setWriting(false)} />
         ) : (

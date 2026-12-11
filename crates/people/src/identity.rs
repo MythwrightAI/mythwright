@@ -112,6 +112,16 @@ pub(crate) const SCHEMA: &[&str] = &[
     // What an invitation gives whoever it lets in (decision 0012, M6): `{ workspace, reach, projects }`; nothing for
     // one that says nothing, whose account is `whole` in every workspace.
     "ALTER TABLE invites ADD COLUMN grants TEXT;",
+    // Settings list what is the current workspace's (card 1058, decision 0019): the workspace a key for scripts was
+    // made in, nothing for every key from before, which goes by the project its scopes name; and the project the path
+    // of a request done elevated named, nothing for one that named none and for every one from before.
+    "
+    ALTER TABLE credentials ADD COLUMN workspace TEXT;
+    ALTER TABLE elevated_did ADD COLUMN project TEXT;
+",
+    // The groups an invitation puts whoever it lets in (card 1065): `{ by, groups: [{ id, holds }] }`, each as it was
+    // when the invitation was made; nothing for one that names none, and for every one from before.
+    "ALTER TABLE invites ADD COLUMN groups TEXT;",
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -201,6 +211,9 @@ impl Account {
             scopes.push("environments:secrets".into());
             scopes.push("http:send".into());
             scopes.push("shell".into());
+            // And reacting alone, which a member does where they write, for the owner to give a key or a person
+            // that may only read (card 1168).
+            scopes.push("react".into());
             // And what is held only while elevated: a session holds it
             // once elevated, and nothing else ever does (`crate::elevated`).
             scopes.push(crate::elevated::owners());
@@ -298,6 +311,9 @@ pub struct Credential {
     /// The key it was made with, where it is a key made with a key that
     /// was kept so: it is withdrawn with that one.
     pub made_with: Option<String>,
+    /// The workspace a key for scripts was made in, where it was said: nothing for every key from before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace: Option<String>,
 }
 
 /// A credential read by `crate::keys::COLUMNS` and the list here.
@@ -311,6 +327,7 @@ pub(crate) fn read_credential(row: &rusqlite::Row<'_>) -> rusqlite::Result<Crede
         created: row.get(5)?,
         revoked: row.get(6)?,
         made_with: row.get(7)?,
+        workspace: row.get(8)?,
     })
 }
 
@@ -366,7 +383,8 @@ pub(crate) const ACCOUNT: &str = "id, email, name, role, tier, created, given";
 
 /// What one write of a registration came to.
 enum Registered {
-    Made,
+    /// Made, and put in the groups of these ids its invitation named.
+    Made(Vec<String>),
     /// There was an owner already, where the first account was asked for.
     Taken,
     /// The invitation is not good for them.
@@ -530,8 +548,16 @@ impl Identity {
                     membered.made_account(writing, &format!("user:{}", row.id), grant.as_ref(), &source)?
                 }
             }
-            Ok(Registered::Made)
+            let joined = match &code {
+                Some(code) => {
+                    crate::joined::came_in(writing, code, &format!("user:{}", row.id), row.created)?
+                }
+                None => Vec::new(),
+            };
+            Ok(Registered::Made(joined))
         });
+        // Held as the groups an invitation names are joined: no group is changed between the write and the memory.
+        let turn = self.groups.turn.lock().await;
         let written = written.await.map_err(|err| match err.kind {
             kernel::ErrorKind::Conflict => {
                 Error::conflict(format!("there is already an account for {email}"))
@@ -539,10 +565,11 @@ impl Identity {
             _ => err,
         })?;
         match written.0 {
-            Registered::Made => {}
+            Registered::Made(joined) => self.groups.joined(&joined, &format!("user:{}", account.id)),
             Registered::Taken => return Err(taken()),
             Registered::NotGood => return Err(crate::invited::not_good()),
         }
+        drop(turn);
         self.start_session(account).await
     }
 

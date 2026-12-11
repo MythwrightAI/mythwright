@@ -23,9 +23,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 mod changing;
+pub mod looked;
+pub mod picked;
 mod reading;
 
-pub use changing::{Change, shape, took, waited};
+pub use changing::{Change, shape, shape_keyed, took, waited};
+pub use looked::Looked;
+pub use picked::{Condition, MOST_CONDITIONS, picks};
 pub use reading::{read, read_held};
 
 /// The model, and the table its rows are kept in.
@@ -41,17 +45,22 @@ pub const SOURCES: [&str; 5] = ["event", "file", "url", "sqlite", "package"];
 pub const KINDS: [&str; 8] = ["text", "number", "flag", "date", "list", "choice", "record", "records"];
 /// What a field's value may be changed by, a word or a word and what it
 /// takes after a colon.
-pub const CHANGES: [&str; 9] = [
+pub const CHANGES: [&str; 12] = [
     "trim",
     "duration",
     "waited",
     "hours",
     "seconds-from-ms",
+    "moment-from-ms",
     "first:<n>",
     "lines",
     "split:<sep>",
     "date:<format>",
+    "mask",
+    "hash",
 ];
+/// What a column kept masked holds in place of what came (card 1206, T6).
+pub const MASKED: &str = "‹masked›";
 /// The most fields a contract says.
 pub const MOST_FIELDS: usize = 200;
 /// The most items one event of a list of items carries, as the OpenTelemetry routes split a request (card 951): one
@@ -68,6 +77,38 @@ pub struct Contract {
     pub fields: Vec<Filled>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
+    /// How long its rows are kept (`[keep]`, card 951 O4): none where they are kept for ever.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Keep>,
+    /// The views its table is declared with (`[[views]]`): `all` alone where it says none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub views: Vec<Looked>,
+}
+
+/// How long the rows a pipeline fills are kept: a row not written for `days` goes to the Trash on its project's
+/// night, a window at a time (`fill.expire`), and from there for good after `trash_days`, or the factory's own keep
+/// where that is shorter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Keep {
+    pub days: u32,
+    #[serde(default = "Keep::usual_trash_days")]
+    pub trash_days: u32,
+}
+
+impl Keep {
+    /// The most days a row may be kept: ten years.
+    pub const MOST_DAYS: u32 = 3_650;
+    /// The most days rows past their keep stay in the Trash.
+    pub const MOST_TRASH_DAYS: u32 = 30;
+
+    pub fn usual_trash_days() -> u32 {
+        1
+    }
+
+    /// Before when a row was last written for it to be past its keep at `now`, in ms.
+    pub fn cut(&self, now: i64) -> i64 {
+        now - i64::from(self.days) * kernel::trash::DAY_MS
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -76,6 +117,15 @@ pub struct Source {
     /// For an event: its topic.
     #[serde(default)]
     pub topic: String,
+    /// For an event that carries a list of items (what the OpenTelemetry routes say, card 951): the name of that
+    /// list in its data. Each item is then a row, shaped by the fields as an event's data is, and the round writes
+    /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub items: String,
+    /// For an event of items: which of them are rows (`[source] where`, card 1206), every condition to hold; all of
+    /// them where it says none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub r#where: Vec<Condition>,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
@@ -250,6 +300,26 @@ pub fn check(contract: &Contract) -> Vec<String> {
         )),
         kind => wrong.push(format!("`[source] kind` is `{kind}`, which is none of {}", SOURCES.join(", "))),
     }
+    if !source.items.is_empty() {
+        if source.kind != "event" {
+            wrong.push(
+                "`[source] items` is for an event that carries a list of rows: say it of `kind = \"event\"`"
+                    .into(),
+            );
+        } else if !named_well(&source.items) {
+            wrong.push(format!(
+                "`[source] items` is `{}`, which is no name of what an event carries: lowercase letters, digits and \
+                 `_`, a letter first, as `items`",
+                source.items
+            ));
+        }
+        if contract.shape.is_some() {
+            wrong.push(
+                "a contract whose event carries `items` is shaped by its fields alone: take `[shape]` out"
+                    .into(),
+            );
+        }
+    }
     let sync = &contract.sync;
     let when = sync.when.split_whitespace().next().unwrap_or_default();
     let file = source.kind == "file";
@@ -282,6 +352,22 @@ pub fn check(contract: &Contract) -> Vec<String> {
     }
     if !["trash", "keep"].contains(&sync.deletes.as_str()) {
         wrong.push(format!("`[sync] deletes` is `trash` or `keep`, and it is `{}`", sync.deletes));
+    }
+    wrong.extend(picked::check(contract));
+    wrong.extend(looked::check(contract));
+    if let Some(keep) = &contract.keep {
+        if !(1..=Keep::MOST_DAYS).contains(&keep.days) {
+            wrong.push(format!(
+                "`[keep] days` is how many days a row not written since is kept, from 1 to {}: `days = 7`",
+                Keep::MOST_DAYS
+            ));
+        }
+        if keep.trash_days > Keep::MOST_TRASH_DAYS {
+            wrong.push(format!(
+                "`[keep] trash_days` is how many days rows past their keep stay in the Trash, from 0 to {}",
+                Keep::MOST_TRASH_DAYS
+            ));
+        }
     }
     if contract.fields.is_empty() {
         wrong.push("a contract says at least one field, each `[[fields]]` with from, to and kind".into());
@@ -320,10 +406,17 @@ pub fn check(contract: &Contract) -> Vec<String> {
             "" => wrong.push(format!("{named} says no `kind`: one of {}", KINDS.join(", "))),
             kind => wrong.push(format!("{named} is a `{kind}`, which is none of {}", KINDS.join(", "))),
         }
-        if !field.change.is_empty()
-            && let Err(why) = Change::read(&field.change)
-        {
-            wrong.push(format!("{named}: {why}"));
+        match Change::read(&field.change) {
+            _ if field.change.is_empty() => {}
+            Err(why) => wrong.push(format!("{named}: {why}")),
+            Ok(Change::Mask | Change::Hash) if field.kind != "text" => wrong.push(format!(
+                "{named} is kept masked or hashed, so it is a text: `kind = \"text\"`"
+            )),
+            Ok(Change::Hash) if contract.source.items.is_empty() => wrong.push(format!(
+                "{named} is kept hashed with the project's key, which a pipeline of an event's items has (`[source] \
+                 items`): mask it here (`change = \"mask\"`)"
+            )),
+            Ok(_) => {}
         }
         if field.kind == "choice" {
             wrong.extend(unkept(&named, &field.of));
@@ -379,6 +472,10 @@ pub fn render(contract: &Contract) -> String {
     if !contract.source.topic.is_empty() {
         out.push_str(&format!("topic = {}\n", quoted(&contract.source.topic)));
     }
+    if !contract.source.items.is_empty() {
+        out.push_str(&format!("items = {}\n", quoted(&contract.source.items)));
+    }
+    picked::render(&contract.source, &mut out);
     if !contract.source.path.is_empty() {
         out.push_str(&format!("path = {}\n", quoted(&contract.source.path)));
     }
@@ -407,6 +504,9 @@ pub fn render(contract: &Contract) -> String {
     ));
     if !sync.makes {
         out.push_str("makes = false\n");
+    }
+    if let Some(keep) = &contract.keep {
+        out.push_str(&format!("\n[keep]\ndays = {}\ntrash_days = {}\n", keep.days, keep.trash_days));
     }
     if let Some(shape) = &contract.shape {
         out.push_str(&format!("\n[shape]\nblueprint = {}\n", quoted(&shape.blueprint)));
@@ -454,6 +554,7 @@ pub fn render(contract: &Contract) -> String {
             }
         }
     }
+    looked::render(contract, &mut out);
     out
 }
 
@@ -521,6 +622,9 @@ fn unkept(named: &str, of: &[String]) -> Vec<String> {
 
 /// Why `contract` does not fit the table it fills as that table is (its
 /// fields, each a name and a kind), a sentence each; nothing where it does.
+/// Words take what names a record and a date, written as words: a table
+/// kept before its contract said a date (card 1093) is filled with dates
+/// as words until its column is made a date (`studio::grown`).
 pub fn fits_table(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
     contract
         .fields
@@ -530,7 +634,10 @@ pub fn fits_table(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
                 "`{}` has no field `{}`: add it to the table, or write to another",
                 contract.fills, field.to
             )),
-            Some(one) if one.kind != field.kind && !(one.kind == "text" && field.kind == "record") => {
+            Some(one)
+                if one.kind != field.kind
+                    && !(one.kind == "text" && ["record", "date"].contains(&field.kind.as_str())) =>
+            {
                 Some(format!(
                     "`{}` of `{}` is a {}, and the contract says {}",
                     field.to, contract.fills, one.kind, field.kind

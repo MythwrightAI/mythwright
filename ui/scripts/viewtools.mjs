@@ -19,12 +19,12 @@
 //   - a project's table has the same row under its tabs, its search there,
 //     and its Filter drops its panel down under it (`viewtune.tsx`); a
 //     column hidden from its head, the view's draft note comes at the right
-//     end of that row, its words over Reset and Save, over none of the
+//     end of that row, its words, Reset and Save on one line, over none of the
 //     row's own, and the table's head row does not move by a pixel as it
 //     comes or goes; a filter's chip coming under the row leaves the note
 //     where it was; with the Tools panel open it stays at the narrower
 //     row's end while it has room there, and where the row has none (the
-//     window narrower too) it is a line of its own under the row, still
+//     window narrower too) it folds into a … at the row's end, still
 //     over none of it;
 //   - Doing's head says nothing while nothing is at work or waiting, then
 //     a few words on a line of its own: "Paused",
@@ -322,7 +322,9 @@ try {
   };
   const wide = await apartFromTools();
   expect(`the note at the right end of the row of tools, over none of its own: ${said(wide.note)} in ${said(await box(rowOfTools))}, beside ${wide.own.map(said).join(' | ')}`, Math.abs(right(wide.note) - (await noteEnd())) <= 1 && wide.clear);
-  expect('Reset and Save for everyone under what it says', (await drafted.getByRole('button', { name: 'Reset', exact: true }).boundingBox()).y >= bottom(await box(drafted.locator('.view-drafted-said'))) - 1);
+  // One line (card 1113): Reset and Save for everyone after what it says, their middles level with it.
+  const [saidBox, resetBox] = [await box(drafted.locator('.view-drafted-said')), await box(drafted.getByRole('button', { name: 'Reset', exact: true }))];
+  expect(`Reset beside what it says, on its line: ${said(saidBox)} then ${said(resetBox)}`, resetBox.x >= right(saidBox) - 0.5 && Math.abs(resetBox.y + resetBox.height / 2 - (saidBox.y + saidBox.height / 2)) <= 1);
   // A filter added from the dropdown puts its chip under the row of tools; the note stays where it stood, at the row's
   // right end and over none of it.
   await rowOfTools.getByRole('button', { name: 'Filter', exact: true }).click();
@@ -340,22 +342,23 @@ try {
   // there beside the row's own, over none of them.
   await page.locator('.view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
   await page.locator('.table-with > .table-tools[data-rest]').waitFor();
-  await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
+  // Whole where the narrower row has room for its line, folded into a … where it has not (card 1113): at its end either way.
+  await table.locator('.view-drafted').waitFor();
   const beside = await apartFromTools();
   expect(`the note at the narrower row's right end with the panel open, over none of its own: ${said(beside.note)} in ${said(await box(rowOfTools))}, beside ${beside.own.map(said).join(' | ')}`, Math.abs(right(beside.note) - (await noteEnd())) <= 1 && beside.clear);
-  // Narrower still, the row has no room for it beside its own: it is a line of its own under them, over none of them
-  // (it once hid Sort).
+  // Narrower still, the row has no room for it beside its own: it folds into a … at the row's end, on the row's line
+  // and over none of its own (it once hid Sort; card 1113: nothing of the row wraps).
   // (The table's search is a magnifier, as a chart's, since card 877: the row is narrower by a field than it was.)
   await page.setViewportSize({ width: 840, height: 860 });
-  await table.locator('.view-drafted.view-drafted-under').waitFor();
+  await table.locator('.view-drafted.view-drafted-folded').waitFor();
   const narrow = await apartFromTools();
-  expect(`the note under the row's own with no room beside them, over none of them: ${said(narrow.note)} beside ${narrow.own.map(said).join(' | ')}`, narrow.clear && narrow.own.every((one) => narrow.note.y >= bottom(one) - 0.5));
+  expect(`the note folded on the row's line with no room beside its own, over none of them: ${said(narrow.note)} beside ${narrow.own.map(said).join(' | ')}`, narrow.clear && narrow.own.every((one) => narrow.note.y < bottom(one) && bottom(narrow.note) > one.y) && Math.abs(right(narrow.note) - (await noteEnd())) <= 1);
   await shoot(page, 'records-drafted-narrow', 'dark');
   await page.setViewportSize({ width: 1280, height: 860 });
-  await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
+  await table.locator('.view-drafted').waitFor();
   await page.locator('.view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
   await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
-  await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
+  await table.locator('.view-drafted:not(.view-drafted-folded)').waitFor();
   expect(`the head row where it was once the panel is put away again: ${said(headBefore)} then ${said(await box(headRow))}`, (await box(headRow)).y === headBefore.y);
   await drafted.getByRole('button', { name: 'Reset', exact: true }).click();
   await drafted.waitFor({ state: 'detached' });

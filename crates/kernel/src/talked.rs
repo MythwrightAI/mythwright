@@ -20,7 +20,7 @@
 //!   between two comments by people each agent is asked once at most by
 //!   what agents say, and two agents that name each other stop there. An
 //!   agent's comment that names nobody asks nobody; nor does anything the
-//!   factory or a behaviour's step says.
+//!   factory says (a behaviour's step: below).
 //! - **Each thread its own.** A comment answers what was said on the card
 //!   itself or a comment there (a reply, in that comment's thread). The
 //!   card's conversation is every comment but those of a thread a person
@@ -37,6 +37,17 @@
 //!   from, and hands them the conversation as an agent's comment does.
 //!   What agents say after it is held to once each until the next
 //!   person's comment, as after a person's.
+//! - **The conductor names, once.** What a behaviour's step says on a
+//!   card with nobody asking at that moment (a gate sending a card back,
+//!   a rule, a schedule), run by a person's, a key's or a conductor's
+//!   leave, is the conductor's own act (decision 0024): the agents it
+//!   names are asked and handed the conversation as a person's naming
+//!   asks and hands it, on that leave (`agents::carded`). So that nothing
+//!   goes back and forth between an agent and what its acts set off, it
+//!   asks each agent once at most between two comments by people, and it
+//!   begins nothing new for what agents say after it: they are held to
+//!   once each as before it. What a step says for an agent that names
+//!   nobody, or run as an agent or as the factory itself, asks nobody.
 //! - **A card's own say.** Where a card's members say of an agent whether
 //!   it follows (`kernel::members`), that is so of it whatever its board
 //!   says: one set to follow follows from the first comment on, answers
@@ -53,21 +64,30 @@ pub enum Speaker {
     Person,
     /// An agent, by its name.
     Agent(String),
-    /// The factory, its bot, or a behaviour's step: it asks nobody.
+    /// The factory, its bot, or a behaviour's step run as an agent or as
+    /// the factory itself: it asks nobody.
     Factory,
     /// A behaviour's step saying something for the agent of this name,
     /// naming whom it asks: a fleet's worker asking its card's lead.
     Asking(String),
+    /// A behaviour's step run on a person's, a key's or a conductor's
+    /// leave, saying something nobody asked for at that moment: the
+    /// conductor's own (decision 0024), which asks each agent it names
+    /// once between two comments by people.
+    Conductor,
 }
 
 impl Speaker {
-    /// Who an actor is (`user:<id>`, `key:<id>`, `agent:<name>`), and
-    /// whether it was said through a behaviour's step.
+    /// Who an actor is (`user:<id>`, `key:<id>`, `agent:<name>`,
+    /// `conductor:<place>`), and whether it was said through a behaviour's
+    /// step: such a step's is the conductor's where it runs on the leave of
+    /// a person, a key or a conductor, and the factory's otherwise.
     pub fn of(actor: &str, through: bool) -> Speaker {
-        match actor.split_once(':') {
-            _ if through => Speaker::Factory,
-            Some(("agent", name)) => Speaker::Agent(name.to_string()),
-            Some(("user" | "key", _)) => Speaker::Person,
+        match (actor.split_once(':'), through) {
+            (Some(("user" | "key" | "conductor", _)), true) => Speaker::Conductor,
+            (_, true) => Speaker::Factory,
+            (Some(("agent", name)), false) => Speaker::Agent(name.to_string()),
+            (Some(("user" | "key", _)), false) => Speaker::Person,
             _ => Speaker::Factory,
         }
     }
@@ -158,6 +178,8 @@ pub fn talk_as(said: &[Said], follows: &Follows, done: bool) -> Talk {
     let mut following: Vec<String> = always.clone();
     // Asked or heard from since the last person's comment.
     let mut since: Vec<String> = Vec::new();
+    // Asked by the conductor since the last person's comment.
+    let mut conducted: Vec<String> = Vec::new();
     let mut came = Talk::default();
     for (at, one) in said.iter().enumerate() {
         let last = at + 1 == said.len();
@@ -166,6 +188,7 @@ pub fn talk_as(said: &[Said], follows: &Follows, done: bool) -> Talk {
         match &one.by {
             Speaker::Person => {
                 since.clear();
+                conducted.clear();
                 if one.named.is_empty() {
                     if !(last && done) {
                         asked = following.clone();
@@ -200,6 +223,22 @@ pub fn talk_as(said: &[Said], follows: &Follows, done: bool) -> Talk {
                 since.extend(others.iter().cloned());
                 if !others.is_empty() {
                     handed(&mut following, Some(name), &others);
+                }
+            }
+            Speaker::Conductor if one.stop => {
+                following.retain(|name| held(name) || !one.named.contains(name));
+            }
+            Speaker::Conductor => {
+                asked = one.named.iter().filter(|name| !conducted.contains(name)).cloned().collect();
+                conducted.extend(asked.iter().cloned());
+                for name in &asked {
+                    if !since.contains(name) {
+                        since.push(name.clone());
+                    }
+                }
+                if !asked.is_empty() {
+                    following.retain(held);
+                    handed(&mut following, None, &asked);
                 }
             }
             Speaker::Factory => {}

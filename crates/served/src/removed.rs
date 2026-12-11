@@ -11,6 +11,7 @@
 //! - the two events that carried the words, where the journal that keeps
 //!   them is not the one that keeps the line;
 //! - the inbox lines of a comment that is deleted;
+//! - the words of the agent requests it asked (`requested`, card 1245);
 //! - what a run the comment set off, or one that waited for it, kept of
 //!   it, with what that run said and whatever that set off. A run is found
 //!   by the number of what it heard, or by a run found before that said it,
@@ -341,7 +342,20 @@ impl Removed {
     }
 
     /// Owes a removal no longer, and says so in the write that forgets it.
+    /// First what the databases kept of its words where no row is now is
+    /// written over (`journal::scrubbed`): a page rebuilt while a row held
+    /// them keeps a copy that no clearing of the row reaches. Its own row
+    /// is a row too until the write that forgets it, which writes over what
+    /// the `kv` table's pages kept of it meanwhile.
     async fn settle(&self, removal: &Removal) -> Result<()> {
+        let words = removal.erase.words.clone();
+        for journal in self.journal.every() {
+            let began = self.journal.now_ms();
+            let done = journal::scrubbed::scrub(journal.db(), &words).await;
+            let took = (self.journal.now_ms() - began) as f64;
+            self.journal.measure("words.scrubbed", &[], took, matches!(done, Ok(done) if !done.passed));
+            done?;
+        }
         let (key, seq) = (removal.key.clone(), removal.seq);
         let mut data = json!({
             "record": removal.record, "project": removal.project, "collection": removal.collection, "comment": seq,
@@ -358,6 +372,7 @@ impl Removed {
             .journal
             .write(move |writing| {
                 writing.forget(OWED, &key)?;
+                journal::scrubbed::scrub_table(writing.transaction(), "kv", &words)?;
                 writing.say(topics::comments::SETTLED, source, data)
             })
             .await?;
@@ -378,6 +393,9 @@ impl Removed {
             self.owe(removal).await?;
         }
         events.write(move |writing| clear_events(writing, seq)).await?;
+        // Nor is it kept among the agent requests it asked (card 1245), which read it from there.
+        let requests = requested::Requested::new(self.journal.clone(), self.studio.clone());
+        requests.forget_words(requested::SAID_AT, &format!("{}#{seq}", removal.record)).await?;
         if removal.deleted {
             if stop.here() {
                 return Ok(None);
@@ -452,6 +470,8 @@ impl Removed {
                 above: Vec::new(),
                 every: Vec::new(),
                 muted,
+                // An edit tells whom it newly names: what it replies to was told as it was said.
+                replied: None,
             };
             self.studio.channels.tell_commented(comment).await?;
         }
@@ -532,7 +552,7 @@ impl Removed {
             if fresh.is_empty() {
                 return Ok(Some(done));
             }
-            for Holding { journal, run, words, ended } in fresh {
+            for Holding { journal, run, words, ended, project } in fresh {
                 if stop.here() {
                     return Ok(None);
                 }
@@ -565,7 +585,7 @@ impl Removed {
                     continue;
                 }
                 self.logs_of(&run, &words);
-                journal.write(move |writing| clear_run(writing.transaction(), &run, &words)).await?;
+                crate::cleared::clear(&journal, &project, &run, &words, &seqs).await?;
             }
         }
     }
@@ -717,71 +737,9 @@ fn clear_said(writing: &mut journal::Writing<'_>, run: &str, words: &[String]) -
         if let Some(kept) = kept {
             transaction.execute(
                 "UPDATE record_history SET data = ?3 WHERE record = ?1 AND seq = ?2",
-                params![record, seq as i64, cleared(&kept, words)],
+                params![record, seq as i64, crate::cleared::cleared(&kept, words)],
             )?;
         }
     }
     Ok(())
-}
-
-/// Clears the words from what a run that has ended kept: of its steps
-/// first, its own event last.
-fn clear_run(transaction: &rusqlite::Savepoint<'_>, run: &str, words: &[String]) -> rusqlite::Result<()> {
-    type Step = (String, String, Option<String>, String, Option<String>, Option<String>);
-    let steps: Vec<Step> = transaction
-        .prepare("SELECT step, output, error, saved, hooks, decided FROM steps WHERE run = ?1")?
-        .query_map([run], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
-        })?
-        .collect::<rusqlite::Result<_>>()?;
-    for (step, output, error, saved, hooks, decided) in steps {
-        transaction.execute(
-            "UPDATE steps SET output = ?3, error = ?4, saved = ?5, hooks = ?6, decided = ?7 WHERE run = ?1 AND step = ?2",
-            params![
-                run,
-                step,
-                cleared(&output, words),
-                error.map(|text| cleared(&text, words)),
-                cleared(&saved, words),
-                hooks.map(|text| cleared(&text, words)),
-                decided.map(|text| cleared(&text, words)),
-            ],
-        )?;
-    }
-    let (event, outputs, error, hooks): (String, String, Option<String>, Option<String>) = transaction
-        .query_row("SELECT event, outputs, error, hooks FROM runs WHERE id = ?1", [run], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-        })?;
-    transaction.execute(
-        "UPDATE runs SET event = ?2, outputs = ?3, error = ?4, hooks = ?5 WHERE id = ?1",
-        params![
-            run,
-            cleared(&event, words),
-            cleared(&outputs, words),
-            error.map(|text| cleared(&text, words)),
-            hooks.map(|text| cleared(&text, words)),
-        ],
-    )?;
-    Ok(())
-}
-
-/// A kept text without the words: a value written as JSON with each of its
-/// texts that holds them emptied, or a plain text emptied.
-fn cleared(kept: &str, words: &[String]) -> String {
-    match serde_json::from_str::<Value>(kept) {
-        Ok(value) => without(&value, words).to_string(),
-        Err(_) if holds(kept, words) => String::new(),
-        Err(_) => kept.to_string(),
-    }
-}
-
-fn without(value: &Value, words: &[String]) -> Value {
-    match value {
-        Value::String(text) if holds(text, words) => json!(""),
-        Value::Array(all) => Value::Array(all.iter().map(|one| without(one, words)).collect()),
-        Value::Object(map) => {
-            Value::Object(map.iter().map(|(name, one)| (name.clone(), without(one, words))).collect())
-        }
-        other => other.clone(),
-    }
 }

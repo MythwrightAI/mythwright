@@ -9,18 +9,23 @@
 //! are handed to it.
 
 mod help;
+mod help_asked;
+mod help_board;
+mod help_code;
 mod help_conducted;
 mod help_copies;
 mod help_elevated;
 mod help_envs;
 mod help_first;
 mod help_folders;
+mod help_granted;
 mod help_history;
 mod help_limits;
 mod help_measured;
 mod help_members;
 mod help_more;
 mod help_notices;
+mod help_pages;
 mod help_pins;
 mod help_pipeline;
 mod help_queue;

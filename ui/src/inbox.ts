@@ -80,7 +80,8 @@ export interface Line {
   owner: string;
   /** `following`: something else followed changed, said in words of its own, or a digest of what did (`why` `digest`). */
   /** `notice`: news said from an event, in words of its own (`says`), on the bell (`noticed.ts`). */
-  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice';
+  /** `given`: a card given to an external agent, in words of its own (`says`); only an agent's box has one. */
+  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided';
   /** What it is about: for somebody named, the message. */
   about: string;
   /** What opens it: a channel's id, or for what a blueprint told the id it said. */
@@ -124,10 +125,14 @@ export function counted(unread: number): string {
   return unread > MOST ? `${MOST}+` : String(unread);
 }
 
-/** What the inbox's place on the rail is called, for whoever hears it read out. */
-export function inboxCalled(unread: number): string {
-  if (unread <= 0) return 'Inbox';
-  return `Inbox, ${unread} unread`;
+/** What the inbox's place on the rail is called, for whoever hears it read out: how many wait in the box, whether a notification waits unread (its orange dot), and how many in channels of another workspace. */
+export function inboxCalled(unread: number, notices = 0, elsewhere = 0): string {
+  const said = [
+    ...(unread > 0 ? [`${unread} unread`] : []),
+    ...(notices > 0 ? ['notifications unread'] : []),
+    ...(elsewhere > 0 ? [`${elsewhere} unread in ${elsewhere === 1 ? 'a channel' : 'channels'} of another workspace`] : []),
+  ];
+  return said.length ? `Inbox, ${said.join(', ')}` : 'Inbox';
 }
 
 /** Whether a line is of a conversation: what it is about is then its subject, and it says who is in it. */
@@ -238,7 +243,8 @@ export function opensRecord(line: Line): { project: string; table: string; recor
  */
 export function opensItsPage(line: Line): boolean {
   // A line of something followed opens a page of its own too: what it is of, and the list of the changes it told of.
-  return line.kind === 'told' || line.kind === 'following';
+  // A card given to an agent is said in words of its own, as what a blueprint told is.
+  return line.kind === 'told' || line.kind === 'following' || line.kind === 'given';
 }
 
 /** How many words a line's page is called by, and how many letters at most. */

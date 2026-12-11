@@ -6,12 +6,11 @@
 // `asked`), and how that check says what it expected.
 //
 // A picture and a document are chosen with the composer's button, and are
-// shown waiting over the box and outside it, flush with its left edge, each
-// a small square (a picture a small one of itself, a document its kind,
-// its name said where it is pointed at), with Send on the accent's ground,
-// the composer's primary (card 896): nothing on the page moves as they come
-// and go, what is written keeps its room, and the last thing said can be
-// scrolled up clear of them. One is taken off. A file let go over the box
+// shown waiting in the box, under what is written, each a small square (a
+// picture a small one of itself, a document its kind, its name said where it
+// is pointed at), with Send in the accent (cards 896, 1128): they lie over
+// nothing that was said, and the list stays at its newest message as the
+// box grows by them. One is taken off. A file let go over the box
 // is attached, and so is what a real paste carries: a PNG, a BMP (which is
 // drawn again as a PNG, as what WSLg hands over from Windows may be), and
 // a picture that is only HTML holding it in itself, each called by when it
@@ -72,7 +71,7 @@ export const over = (a, b) => !!a && !!b && a.x < b.right - 0.5 && b.x < a.right
 const WHERE = {
   box: '.channel > .split .composer-box',
   written: '.channel > .split .composer-box textarea',
-  strip: '.channel > .split .composer-over > .attaching',
+  strip: '.channel > .split .composer-box > .attaching',
   offered: '.mentions.offered',
   typing: '.channel > .split .typing-line',
   foot: '.channel > .split .composer-foot',
@@ -134,23 +133,27 @@ export async function beginsWhereWritten(page, expect, scope, said) {
 }
 
 /**
- * That what waits stands over the box, outside it and flush with its left edge; that it, the bot's list, the box and
- * the line a paste said lie over nothing of each other's; and that the line of who is writing is inside the box, over
- * its tools, where nothing of those lies over it.
+ * That what waits is in the box, under what is written (card 1128); that it, the bot's list, the box and the line a
+ * paste said lie over nothing of each other's but what the box holds; that nothing of the box lies over what was said;
+ * and that the line of who is writing is inside the box, over its tools.
  */
 export async function standOneOverAnother(page, expect, said) {
   const at = await boxes(page, WHERE);
   const { width } = page.viewportSize();
-  expect(`${said}: what waits to be over the box and outside it, got ${JSON.stringify(at.strip)} over ${JSON.stringify(at.box)}`, at.strip && at.strip.bottom <= at.box.y + 0.5);
-  expect(`${said}: what waits to begin where the box does, got ${at.strip?.x} and ${at.box.x}`, Math.abs(at.strip.x - at.box.x) <= 0.5);
-  expect(`${said}: what waits to be in the window, got ${JSON.stringify(at.strip)}`, at.strip.x >= 0 && at.strip.right <= width + 0.5 && at.strip.y >= 0);
   expect(
-    `${said}: the line of who is writing to be inside the box, under what waits and over the tools, got ${JSON.stringify(at.typing)} in ${JSON.stringify(at.box)} over ${JSON.stringify(at.foot)}`,
-    at.strip.bottom <= at.typing.y + 0.5 && at.typing.y >= at.box.y - 0.5 && at.typing.bottom <= at.foot.y + 0.5,
+    `${said}: what waits to be in the box, got ${JSON.stringify(at.strip)} in ${JSON.stringify(at.box)}`,
+    at.strip && at.strip.x >= at.box.x - 0.5 && at.strip.right <= at.box.right + 0.5 && at.strip.y >= at.box.y - 0.5 && at.strip.bottom <= at.box.bottom + 0.5,
+  );
+  expect(`${said}: what waits to be under what is written, got ${JSON.stringify(at.strip)} under ${JSON.stringify(at.written)}`, at.strip.y >= at.written.bottom - 0.5);
+  expect(`${said}: what waits to be in the window, got ${JSON.stringify(at.strip)}`, at.strip.x >= 0 && at.strip.right <= width + 0.5 && at.strip.y >= 0);
+  expect(`${said}: nothing of the box over what was said, the list ends at ${at.list.bottom} and the box begins at ${at.box.y}`, at.list.bottom <= at.box.y + 0.5);
+  expect(
+    `${said}: the line of who is writing to be inside the box, over the tools, got ${JSON.stringify(at.typing)} in ${JSON.stringify(at.box)} over ${JSON.stringify(at.foot)}`,
+    at.typing.y >= at.box.y - 0.5 && at.typing.bottom <= at.foot.y + 0.5,
   );
   const named = ['box', 'strip', 'offered', 'typing', 'note'].filter((name) => at[name]);
-  // The line is inside the box; it is kept from all the rest.
-  for (const a of named) for (const b of named) if (a < b && !(a === 'box' && b === 'typing')) expect(`${said}: ${a} and ${b} not to lie over each other, got ${JSON.stringify(at[a])} and ${JSON.stringify(at[b])}`, !over(at[a], at[b]));
+  // The line and what waits are inside the box; each is kept from all the rest.
+  for (const a of named) for (const b of named) if (a < b && !(a === 'box' && (b === 'typing' || b === 'strip'))) expect(`${said}: ${a} and ${b} not to lie over each other, got ${JSON.stringify(at[a])} and ${JSON.stringify(at[b])}`, !over(at[a], at[b]));
   // Nothing in the strip over anything else in it.
   const parts = await page.locator(`${WHERE.strip} > *`).evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map((b) => ({ x: b.left, y: b.top, right: b.right, bottom: b.bottom })));
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(`${said}: two of what waits not to lie over each other`, !over(parts[i], parts[j]));
@@ -194,13 +197,10 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
     });
     expect(`Send drawn in the accent with no ground, got ${send[0]} for ${send[1]} on ${send[2]}`, send[0] === send[1] && send[2] === 'rgba(0, 0, 0, 0)');
     const now = await standOneOverAnother(page, expect, 'with something waiting');
-    // Nothing the reader looks at moved as it came: the box, what is written, the line of who is writing, the list and what was said last.
-    for (const name of ['box', 'written', 'typing', 'list', 'last'])
-      expect(`the ${name} not to move or change size as what waits came, was ${JSON.stringify(still[name])}, is ${JSON.stringify(now[name])}`, JSON.stringify(still[name]) === JSON.stringify(now[name]));
-    // The last thing said can be scrolled up clear of what waits.
-    await page.locator(WHERE.list).evaluate((list) => (list.scrollTop = list.scrollHeight));
-    const scrolled = await boxes(page, WHERE);
-    expect(`the last thing said to be scrolled up clear of what waits, it ends at ${scrolled.last.bottom}, what waits begins at ${scrolled.strip.y}`, scrolled.last.bottom <= scrolled.strip.y + 0.5);
+    // The box grew by what waits, and the list stayed at its newest message: what was said last is whole over the box.
+    expect(`what is written to keep its width, was ${JSON.stringify(still.written)}, is ${JSON.stringify(now.written)}`, still.written.width === now.written.width);
+    expect(`the last thing said to be whole above the box, it ends at ${now.last.bottom}, the list at ${now.list.bottom}`, now.last.bottom <= now.list.bottom + 0.5);
+    expect('the list to be at its newest message', await page.locator(WHERE.list).evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight < 2));
   }
   await page.screenshot({ path: `${out}/channel-9-attaching.png` });
   await composer.getByRole('button', { name: 'Remove notes.txt' }).click();
@@ -232,6 +232,7 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
 
   // A picture named only by where it is on somebody's page: nothing is fetched, nothing attached, and the line under the box says so.
   const ahead = requests.length;
+  const unsaid = await boxes(page, WHERE);
   await paste(area, { said: { 'text/plain': 'https://example.test/cat.png', 'text/html': '<img src="https://example.test/cat.png" alt="a cat">' } });
   const note = page.locator(WHERE.note);
   await note.waitFor();
@@ -239,7 +240,7 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   {
     const at = await boxes(page, WHERE);
     expect(`the line to be under the box and in the window, got ${JSON.stringify(at.note)} under ${JSON.stringify(at.box)}`, at.note.y >= at.box.bottom - 0.5 && at.note.bottom <= page.viewportSize().height);
-    for (const name of ['box', 'written', 'typing', 'list']) expect(`the ${name} not to move for the line, was ${JSON.stringify(still[name])}`, JSON.stringify(still[name]) === JSON.stringify(at[name]));
+    for (const name of ['box', 'written', 'typing', 'list']) expect(`the ${name} not to move for the line, was ${JSON.stringify(unsaid[name])}`, JSON.stringify(unsaid[name]) === JSON.stringify(at[name]));
   }
   expect('nothing to have been asked of anywhere for it', requests.slice(ahead).every((one) => !one.includes('example.test')));
   expect(`nothing more to be waiting, got ${await waiting()}`, (await waiting()).length === 6);
@@ -300,10 +301,12 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
     await beginsWhereWritten(page, expect, '.thread', 'in a thread');
     await paste(reply, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
     await thread.locator('.attaching-picture').waitFor();
-    const at = await boxes(page, { box: '.thread .composer-box', written: '.thread .composer-box textarea', typing: '.thread .typing-edge', strip: '.thread .composer-over > .attaching', pane: '.thread' });
-    expect(`what waits in a thread to be over its box, outside it and where it begins, got ${JSON.stringify(at.strip)} over ${JSON.stringify(at.box)}`, at.strip.bottom <= at.box.y + 0.5 && Math.abs(at.strip.x - at.box.x) <= 0.5 && at.strip.right <= at.pane.right + 0.5);
-    expect(`what waits in a thread to lie over the line of who is writing there, got ${JSON.stringify(at.strip)} over ${JSON.stringify(at.typing)}`, at.strip.bottom <= at.typing.y + 0.5 && !over(at.strip, at.typing));
-    expect(`the thread's box and its line not to move or change for it, was ${JSON.stringify(before)}`, ['box', 'written', 'typing'].every((name) => JSON.stringify(before[name]) === JSON.stringify(at[name])));
+    const at = await boxes(page, { box: '.thread .composer-box', written: '.thread .composer-box textarea', typing: '.thread .typing-edge', strip: '.thread .composer-box > .attaching', pane: '.thread' });
+    expect(
+      `what waits in a thread to be in its box, under what is written, got ${JSON.stringify(at.strip)} in ${JSON.stringify(at.box)} under ${JSON.stringify(at.written)}`,
+      at.strip.x >= at.box.x - 0.5 && at.strip.right <= at.box.right + 0.5 && at.strip.bottom <= at.box.bottom + 0.5 && at.strip.y >= at.written.bottom - 0.5 && at.strip.right <= at.pane.right + 0.5,
+    );
+    expect(`the line of who is writing in the thread to stay over its box, got ${JSON.stringify(at.typing)} over ${JSON.stringify(at.box)}`, at.typing.bottom <= at.box.y + 0.5 && !over(at.strip, at.typing));
     await page.screenshot({ path: `${out}/channel-9-attaching-thread.png` });
     await thread.getByRole('button', { name: /^Remove pasted-/ }).click();
     expect('nothing to be waiting in the thread once it is taken off', (await thread.locator('.attaching').count()) === 0);
@@ -314,6 +317,8 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   // Sent, they are part of the message: the pictures shown, the others by name, to be saved.
   await area.fill('the board as it is');
   await page.keyboard.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const sent = inChannel.filter({ hasText: 'the board as it is' });
   await sent.locator('.attached-picture img').first().waitFor();
   await page.waitForFunction(() => document.querySelector('.channel > .split .attached-picture img')?.naturalWidth === 1);
@@ -338,6 +343,8 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   await file('notes.txt').waitFor();
   let said = await inChannel.count();
   await composer.getByRole('button', { name: 'Send' }).click();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   await page.waitForFunction((before) => document.querySelectorAll('.channel > .split .message').length > before, said);
   const silent = inChannel.last();
   expect('a message that is only what is attached', (await silent.locator('.attached-file').count()) === 1 && (await silent.locator('.body').count()) === 0);
@@ -345,6 +352,8 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   await composer.locator('.attaching-picture').waitFor();
   said = await inChannel.count();
   await area.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   await page.waitForFunction((before) => document.querySelectorAll('.channel > .split .message').length > before, said);
   const only = inChannel.last();
   await only.locator('.attached-picture img').waitFor();

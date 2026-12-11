@@ -23,40 +23,57 @@ import type { Signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { drawer, tabs } from '../store.ts';
 import { tabKey } from '../tab.ts';
+import { classes } from '../util.ts';
 import type { Drawer } from '../store.ts';
 import { countSaid } from '../tabcounts.ts';
 import { signs } from './signs.tsx';
 import { SlideMark } from './slidemark.tsx';
-import { MARK, useBanded } from '../drawerband.ts';
+import { bandSlot, whereSlot } from '../drawerband.ts';
+
+/** The nearest of `from` and what holds it that scrolls up and down, which a sticky row sticks in. */
+function scrolling(from: HTMLElement): HTMLElement | null {
+  for (let one: HTMLElement | null = from; one; one = one.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(one).overflowY)) return one;
+  }
+  return null;
+}
 
 /**
  * The top of a page: where it is (`where`), and what it offers (`children`)
  * then the gear, at the right. `class` names the page's own kind of row.
  */
-export function PageTop({ where, children, class: kind }: { where: ComponentChildren; children: ComponentChildren; class?: string }) {
+export function PageTop({ where, children, class: kind, inHead = false }: { where: ComponentChildren; children: ComponentChildren; class?: string; inHead?: boolean }) {
   const [row, setRow] = useState<HTMLDivElement | null>(null);
   // Its height is said to what else stays in sight under it as the page scrolls (`--top-row`).
   useEffect(() => {
     const page = row?.parentElement;
     if (!row || !page) return;
-    const said = () => page.style.setProperty('--top-row', `${row.offsetHeight}px`);
+    // A sticky row stops at its scroller's padding, so what scrolls would show through that strip over it: the row,
+    // and what stays in sight under it, are held up by as much (`--top-pad`), flush with the scroller's edge.
+    const scroller = scrolling(page);
+    const said = () => {
+      page.style.setProperty('--top-row', `${row.offsetHeight}px`);
+      page.style.setProperty('--top-pad', `${scroller ? parseFloat(getComputedStyle(scroller).paddingTop) || 0 : 0}px`);
+    };
     const watching = new ResizeObserver(said);
     watching.observe(row);
     said();
     return () => {
       watching.disconnect();
       page.style.removeProperty('--top-row');
+      page.style.removeProperty('--top-pad');
     };
   }, [row]);
-  // What it offers is drawn over the drawer, at the window's end, while one is open beside this page (`drawerband.ts`,
-  // card 1013); where it is stays at the left.
-  const [mark, setMark] = useState<HTMLSpanElement | null>(null);
-  const band = useBanded(mark);
+  // What it offers stays in this row while a drawer is open beside the page, ending at the page's right edge as the page
+  // narrows (card 1241). Peeked at in the drawer, it goes up into the drawer's head, at its right (card 1218).
+  const band = inHead ? bandSlot.value : null;
   const acts = <div class="topic-head-acts">{children}</div>;
+  // Peeked at in the drawer (`inHead`), where it is goes up into the drawer's head, and the row stays, empty, for what
+  // is measured of it.
+  const head = inHead ? whereSlot.value : null;
   return (
-    <div ref={setRow} class={kind ? `topic-top page-top ${kind}` : 'topic-top page-top'}>
-      {where}
-      <span ref={setMark} class={MARK} aria-hidden="true" />
+    <div ref={setRow} class={classes('topic-top page-top', kind, head && 'is-headless')}>
+      {head ? createPortal(where, head) : where}
       {band ? createPortal(acts, band) : acts}
     </div>
   );

@@ -25,6 +25,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { inboxSaid, ringing, showNotifications } from './notified.mjs';
 import { saysWhere } from './where.ts';
 import { settingsAt } from './settingsat.mjs';
 
@@ -97,7 +98,7 @@ try {
     expect(`${what} in the window, got ${JSON.stringify(box)} of ${width}`, box && box.x >= -0.5 && box.x + box.width <= width + 0.5);
   };
 
-  // What she follows rings her bell once she chooses it (card 760).
+  // What she follows is among her notifications once she chooses it (card 760).
   await nell('notices', 'on', 'followed');
   await nell('notices', 'on', 'following');
 
@@ -120,12 +121,11 @@ try {
   expect('Following said once followed', (await bell.innerText()).includes('Following'));
   await page.screenshot({ path: `${out}/following-1-following${looked}.png` });
 
-  // ── A page under it changes: one line on her bell, which is news, and nothing in her inbox ─────
+  // ── A page under it changes: one line among her notifications, which is news, and nothing in her inbox ─────
   await cli('record', 'set', tree, 'body=They climb.');
-  await page.locator('button.bell[aria-label^="Notifications, unread"] .bell-unread').waitFor();
-  expect('nothing of it in her inbox', (await page.locator('.rail .rail-inbox').getAttribute('aria-label')) === 'Inbox');
-  await page.locator('button.bell').click();
-  const line = page.locator('.bell-log .bell-line[data-line]');
+  await ringing(page);
+  expect('nothing of it in her inbox', (await inboxSaid(page)) === 'Inbox, notifications unread');
+  const line = (await showNotifications(page)).locator('.notice-line[data-line]');
   await line.first().waitFor();
   expect('one line of the wiki', (await line.count()) === 1);
   const says = (await line.innerText()).replace(/\s+/g, ' ');
@@ -142,7 +142,7 @@ try {
   await page.locator('.head-acts .head-follow[aria-pressed="true"]').waitFor();
 
   // ── Settings → Following: daily, then unfollow ──────────────────────────
-  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('button', { name: 'System', exact: true }).first().click();
   await settingsAt(page, 'following');
   const panel = page.locator('.following-panel');
   await panel.waitFor();

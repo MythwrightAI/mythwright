@@ -17,7 +17,7 @@
 //   - the table: Filter and Sort as their marks, the Filter dialog; a choice's dropdown with the swatch beside each
 //     option, the colours of one; the column's Options with their colours; the board by result, its chips;
 //   - the button column held in the window, and the log it opens in the drawer;
-//   - a row's drawer, its row of tabs, Comments and History;
+//   - a row's drawer, its row of tabs, Comments and History; its properties' grips, each beside its own line;
 //   - the board's Analytics: Card times and Who did what as tables;
 //   - the council: its face in the thread read about in the Tools panel, its Sessions and Seats, each a table.
 //
@@ -33,6 +33,7 @@ import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { channelsOf, unfoldAll } from './folded.mjs';
+import { gripsAstray } from './grips.mjs';
 import { offScreen, tooSmall } from './touched.mjs';
 import { saysWhere } from './where.ts';
 
@@ -286,6 +287,13 @@ try {
       await drawer.locator(`[role="tab"][aria-selected="true"][data-name^="${name}"]`).waitFor();
       await over(drawer.locator('.record-tabs [role="tablist"]'), 'the row of tabs');
       await seen(`row-${name.toLowerCase()}`, { within: '.drawer', pressed: '.drawer[data-rest] .drawer-head, .drawer[data-rest] .record-tabs' });
+      // Its properties' grips, shown always to a finger and as large as one (card 1223): each beside its own line,
+      // clear of its name and inside the screen, in the gutter made wider for them (`grips.mjs`).
+      if (name === 'Details') {
+        const props = drawer.locator('.row-props dl');
+        wrong('row-details', await gripsAstray(props, width));
+        if ((await props.locator('.carry-grip').count()) === 0) wrong('row-details', ['no grip on its properties']);
+      }
     }
     await closeDrawer();
 

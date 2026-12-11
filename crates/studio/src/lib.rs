@@ -5,12 +5,16 @@
 //! its own, what it does is an event, and what a behaviour may do with it is
 //! an action registered here.
 
+mod across;
 pub mod added;
 mod alongside;
-pub mod apart;
+// Whose each row kept here is came out of this crate as plain lines (`windowed::apart`), and is offered under the
+// name it had here.
+pub use ::windowed::apart;
 pub mod assigned;
 pub mod attaching;
 pub mod automated;
+pub mod batch;
 mod became;
 pub mod board;
 mod byhand;
@@ -29,6 +33,7 @@ pub mod documents;
 pub mod done;
 mod earlier;
 pub mod events;
+pub mod expired;
 pub mod factory;
 mod fields;
 pub mod fieldsaid;
@@ -58,7 +63,8 @@ pub mod retired;
 pub mod roomed;
 pub use replied::PARENT;
 mod reworded;
-pub mod rows;
+// A table read as what its rows come to is `typed`'s (card 1134), offered under the name it had.
+pub use ::typed::rows;
 pub mod said;
 // Projects and their files came out of this crate (`projects`), and so
 // did the search index (`search`) and the workspaces (`workspaces`): each
@@ -75,6 +81,7 @@ pub use ::typed::typedrule;
 mod unsaid;
 pub mod whole;
 pub mod window;
+pub mod withheld;
 pub use ::workspaces;
 // What a table is, what its records are made of and the models this
 // program reads came out of this crate as plain values (`typed`), and are
@@ -103,15 +110,15 @@ pub use workspaces::{Belongs, Settled, Workspace, Workspaces};
 // Who is who came out of this crate (`people`), and where people and
 // agents talk (`talk`): each is still offered under the names it had here.
 pub use people::{
-    Appearance, Arranged, Clocked, Drafted, Keymaps, Themes, appearance, arranged, clocked, drafted,
-    enrolled, groups, handle, identity, invited, keymap, membered, themes,
+    Appearance, Arranged, Clocked, Drafted, Keymaps, Noted, Themes, appearance, arranged, clocked, drafted,
+    enrolled, granted, groups, handle, identity, invited, keymap, membered, noted, themes,
 };
 pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,
 };
 pub use talk::{
     Conversing, Inbox, answered, archived, attachments, channels, commanded, conversed, discussed, docs,
-    door, inbox, inboxed, limited, managed, pins, renamed, speaker, taken, telling,
+    door, inbox, inboxed, limited, managed, pins, reacted, renamed, speaker, taken, telling,
 };
 
 #[derive(Clone)]
@@ -123,6 +130,10 @@ pub struct Studio {
     pub clocked: Clocked,
     pub appearance: Appearance,
     pub keymaps: Keymaps,
+    /// The grants people give agents to say things for them (decision 0029).
+    pub grants: people::Grants,
+    /// The private notes each keeps on members, read by their writer alone (`people::noted`).
+    pub noted: Noted,
     pub projects: Projects,
     pub channels: Channels,
     pub collections: Collections,
@@ -130,6 +141,8 @@ pub struct Studio {
     pub records: Records,
     pub search: Search,
     pub workspaces: Workspaces,
+    /// The factory's own emoji, kept for everybody (`emojis`).
+    pub emojis: emojis::Emojis,
     journal: Journal,
     /// What keeps the histories of records ([`Collections::keep_history`]).
     keeper: Arc<tokio::task::AbortHandle>,
@@ -156,6 +169,8 @@ impl Studio {
         let clocked = Clocked::open(journal.clone()).await?;
         let appearance = Appearance::open(journal.clone()).await?;
         let keymaps = Keymaps::open(journal.clone()).await?;
+        let grants = people::Grants::open(journal.clone()).await?;
+        let noted = Noted::open(journal.clone()).await?;
         let projects = Projects::open(journal.clone(), projects_root).await?;
         // A project's tables, and what a scan last saw of its files, are
         // kept in its own journal where that keeps them, and such a
@@ -183,6 +198,7 @@ impl Studio {
         channels.inbox.records_with(Arc::new(on_records));
         let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables));
         let board = Board::open(journal.clone(), collections.clone()).await?;
+        let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
         let reading = board.reading();
         channels.columns_with(Arc::new(move |project, column| {
@@ -212,6 +228,8 @@ impl Studio {
             clocked,
             appearance,
             keymaps,
+            grants,
+            noted,
             projects,
             channels,
             collections,
@@ -219,6 +237,7 @@ impl Studio {
             records,
             search,
             workspaces,
+            emojis: emojis::Emojis::open(journal.clone()).await?,
             journal,
             keeper,
             _records: held,

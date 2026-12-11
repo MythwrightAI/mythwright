@@ -6,6 +6,7 @@
 // from, as the daemon lays the card's review out (`cardreview.ts`), and the same of where its worker's questions go. Nothing here works anything out.
 
 import type { CardReview } from './cardreview.ts';
+import { CLOSING, CLOSING_SAID } from './closing.ts';
 import type { Field } from './table.ts';
 
 /** What the form calls the board's own fields that name other cards, and what it says under each. */
@@ -16,6 +17,7 @@ const OWN: Record<string, { label: string; says: string }> = {
   after: { label: 'Waits on', says: 'This card is blocked until these are done: the fleet begins it only then.' },
   blocking: { label: 'Blocking', says: 'These cards wait on this one.' },
   fixes: { label: 'Fixes', says: 'This card is a fix for these.' },
+  ...CLOSING_SAID,
 };
 
 /** The board's own such field, by its name: none for a column somebody added under that name. */
@@ -45,9 +47,12 @@ export function placeholderOf(field: Field, review: Pick<CardReview, 'cells'> | 
   return undefined;
 }
 
-/** The fields a card's form holds beyond a card's own, in the order it holds them: its kind, what it is part of and its release first. */
+/**
+ * The fields a card's form holds beyond a card's own, in the order it holds them: its kind, what it is part of and its
+ * release first, then why it was closed and what it duplicates, together.
+ */
 export function inFormOrder(fields: Field[]): Field[] {
-  const FIRST = ['kind', 'part_of', 'release'];
+  const FIRST = ['kind', 'part_of', 'release', ...CLOSING];
   const first = (field: Field) => (ownOf(field) && FIRST.includes(field.name) ? FIRST.indexOf(field.name) : FIRST.length);
   return [...fields].sort((a, b) => first(a) - first(b));
 }

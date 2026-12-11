@@ -16,11 +16,11 @@
 // of the side panel pressed with Ctrl, by the middle button, and "Open in a
 // new tab" of a line's menu each open the thing in a tab of the browser's
 // own, at its address, signed in, the page it was pressed on unchanged. The
-// browser's tab says what shows. The bar over what shows is always there,
-// with Help and the bell at its right (the top right of the window); with
-// the side panel folded away it holds what brings it back too, and at a
-// phone's width that is there always; nothing lies over anything else or scrolls sideways at
-// three widths and a phone's. The environment variables are those of
+// browser's tab says what shows. Nothing is over what shows (card 1255):
+// no bar, no mark and no bell, with the side panel there or folded away,
+// but a bar that brings it back where nothing else does (the rail hidden by
+// its key, and at a phone's width always); nothing lies over anything else
+// or scrolls sideways at three widths and a phone's. The environment variables are those of
 // walkthrough.mjs; `LOOK` as every check.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -186,7 +186,7 @@ try {
   await page.keyboard.press('End');
   await page.waitForTimeout(150);
   await page.keyboard.type(' of the shop');
-  await page.locator('.placebar, .view').first().waitFor();
+  await page.locator('.view').first().waitFor();
   await listed(() => page.evaluate(() => document.querySelectorAll('.view .writer h1')[0]?.textContent ?? ''), 'Notes of the shop', 'what was typed');
   // Left by Back nobody is asked, and Forward finds it as it was.
   await page.goBack();
@@ -227,42 +227,53 @@ try {
   await recentBoard.getByRole('button', { name: /^More for / }).click();
   await opened(() => page.getByRole('menuitem', { name: 'Open in a new tab' }).click(), '/shop/board', 'the board opened from its line\'s menu');
 
-  // ---- the bar over what shows, folded away and on a phone, by the boxes
+  // ---- nothing over what shows (card 1255), folded away too, and on a phone a bar that brings the panel back, by the boxes
   for (const width of [1360, 1000, 760]) {
     await page.setViewportSize({ width, height: 860 });
-    await page.waitForTimeout(150);
+    await page.waitForFunction((width) => innerWidth === width, width);
+    // At a phone's width the side panel goes from over the page as the page comes to be that narrow: once it has gone.
+    if (width <= 760) await page.locator('.shell.side-closed').waitFor();
+    await sideSettled(page);
     const crowded = await pageCrowded(page);
     expect(`nothing over anything else at ${width} wide: ${crowded.join('; ')}`, crowded.length === 0);
     await page.screenshot({ path: `${out}/inplace-4-${width}.png` });
   }
   await page.setViewportSize({ width: 1360, height: 860 });
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => innerWidth === 1360);
   // A narrow window may have folded the side panel away: it is brought back as a person would.
   await side('Resources');
   await sideSettled(page);
-  // The bar is there with the side panel too, holding Help and then the bell at its right, and nothing that brings the panel back.
-  const bar = page.locator('.placebar');
-  expect('the bar over what shows, with nothing in it that brings the side panel back while it is there', (await bar.count()) === 1 && (await bar.getByRole('button', { name: 'Expand the side panel', exact: true }).count()) === 0);
-  const corner = await bar.evaluate((held) => {
-    const end = held.querySelector(':scope > .tabs-tail');
-    const box = (one) => one?.getBoundingClientRect();
-    return { parts: [...(end?.children ?? [])].map((one) => one.className), right: box(end)?.right ?? 0, bar: box(held).right, width: window.innerWidth };
-  });
-  expect(`the mark, Help and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 3 && corner.parts[0].includes('tabs-about') && corner.parts[1].includes('tabs-help') && corner.parts[2].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
+  // No bar with the side panel there: the page's own head is the top of the page, the mark on the rail, no bell.
+  const barless = async (what) => {
+    const top = await page.evaluate(() => ({ bars: document.querySelectorAll('.placebar, .tabs-tail, .bell').length, view: document.querySelector('.panes > .view').getBoundingClientRect().top, main: document.querySelector('.main').getBoundingClientRect().top }));
+    expect(`no bar over the page ${what}, the page at its top: ${JSON.stringify(top)}`, top.bars === 0 && Math.abs(top.view - top.main) <= 0.5);
+  };
+  await barless('with the side panel there');
   await page.screenshot({ path: `${out}/inplace-4-bar.png` });
+  // Folded away, there is still no bar: the rail brings the panel back.
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
   await sideSettled(page);
-  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
+  await barless('with the side panel folded away');
   const crowded = await pageCrowded(page);
   expect(`nothing over anything else with the side panel folded away: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/inplace-5-folded.png` });
-  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).click();
+  // With the rail hidden by its key too, nothing else brings the panel back: a bar does, holding nothing else of the corner.
+  await page.keyboard.press('Control+Alt+Backslash');
+  await page.locator('.shell.rail-hidden').waitFor();
+  const expand = page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true });
+  await expand.waitFor();
+  expect('no mark and no bell in it', (await page.locator('.placebar .tabs-about, .placebar .bell, .placebar .rail-about').count()) === 0);
+  await expand.click();
   await sideSettled(page);
+  await page.keyboard.press('Control+Alt+Backslash');
+  await page.locator('.shell:not(.rail-hidden) > .rail').waitFor();
+  await barless('with the rail shown again');
   await page.setViewportSize({ width: 390, height: 780 });
-  await page.waitForTimeout(200);
-  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
+  await expand.waitFor();
+  await sideSettled(page);
   const phoned = await pageCrowded(page);
   expect(`nothing over anything else at a phone's width: ${phoned.join('; ')}`, phoned.length === 0);
+  expect('no mark and no bell over the page at a phone\'s width', (await page.locator('.placebar .tabs-about, .placebar .bell, .placebar .rail-about').count()) === 0);
   await page.screenshot({ path: `${out}/inplace-6-phone.png` });
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);
   await browser.close();

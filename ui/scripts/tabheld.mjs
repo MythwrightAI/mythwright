@@ -305,7 +305,7 @@ try {
     await atRest();
     const from = await box('Start');
     const end = await strip.evaluate((row) => {
-      const kept = ['.tabs-new', '.tabs-tail'].reduce((sum, part) => sum + (row.querySelector(`:scope > ${part}`)?.offsetWidth ?? 0), 0);
+      const kept = row.querySelector(':scope > .tabs-new')?.offsetWidth ?? 0;
       return row.getBoundingClientRect().left + row.clientWidth - kept;
     });
     await page.mouse.move(from.x + from.width / 2, y);

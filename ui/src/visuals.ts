@@ -16,7 +16,8 @@ import type { Named } from './livepage.ts';
 
 export interface Visual {
   id: string;
-  kind: 'passage' | 'simulation';
+  /** `pick`: no visual, but why none were picked as the page was written, said once (`kernel::topics::visual::unpicked`); never made again. */
+  kind: 'passage' | 'simulation' | 'pick';
   on: Anchor | null;
   heading: string;
   passage: string;
@@ -62,7 +63,7 @@ export function visualsOf(held: unknown): Visual[] {
     return [
       {
         id,
-        kind: said.kind === 'simulation' ? 'simulation' : 'passage',
+        kind: said.kind === 'simulation' || said.kind === 'pick' ? said.kind : 'passage',
         on,
         heading: text(said.heading),
         passage: text(said.passage),
@@ -153,4 +154,14 @@ export function pagesOfSection(body: string, heading: string, project: string | 
 /** The play marks a page's passages have: one beside the words of each visual of a passage that was made. */
 export function marksOf(visuals: Visual[]): { id: string; anchor: Anchor; line: string }[] {
   return visuals.flatMap((one) => (one.status === 'made' && one.on ? [{ id: one.id, anchor: one.on, line: lineOf(one, 60) }] : []));
+}
+
+/**
+ * What a visual of a page whose project has the environments `names` is asked with, of the environment it is made
+ * under: nothing where the daemon takes it itself (none, or the project's only one), the one `chosen` where it is one of
+ * them, else `null`: the project has several, and somebody chooses first.
+ */
+export function underOf(names: string[], chosen: string | undefined): { environment?: string } | null {
+  if (names.length < 2) return {};
+  return chosen && names.includes(chosen) ? { environment: chosen } : null;
 }

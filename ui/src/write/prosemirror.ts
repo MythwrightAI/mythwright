@@ -18,24 +18,28 @@ import { EditorState, Plugin, PluginKey, Selection, TextSelection } from 'prosem
 import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
+import { DECIDE, STARTER as DECIDE_STARTER } from '../decide.ts';
 import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
 import type { Offered } from '../layoutoffered.ts';
 import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
-import { carriedOn, confirmed, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
+import { placeAtCaret } from './atcaret.ts';
+import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
 import type { Drawing } from './drawn.ts';
 import { pagesAmong } from './livened.ts';
 import { subPagesHeld } from './subpaged.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
-import { parsed, schema } from './markdown.ts';
+import { baseOf, heldApart, parsed, schema } from './markdown.ts';
 import { keptDoc } from './kept.ts';
 import { pressedStays } from './pressed.ts';
 import { linksClicked } from './clicked.ts';
 import { bookmarkFeeds } from './bookmarked.ts';
+import { askAddress, asksAddresses, pasteAs } from './pasteas.ts';
+import type { Asking as AskingFor } from './pasteas.ts';
 import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
@@ -94,6 +98,15 @@ function turnInto(block: Block['id']): Command {
         dispatch?.(tr.setSelection(Selection.near(tr.doc.resolve($from.before() + 1 + starter.length))).scrollIntoView());
         return true;
       };
+    case 'decide':
+      // The question is the line above it: the block is put in after the line it was asked on, its choices chosen to be written over.
+      return (state, dispatch) => {
+        const { $from } = state.selection;
+        const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: DECIDE }, schema.text(DECIDE_STARTER)));
+        const start = $from.before() + 1;
+        dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + DECIDE_STARTER.length)).scrollIntoView());
+        return true;
+      };
     case 'divider':
       return (state, dispatch) => {
         const { $from } = state.selection;
@@ -141,6 +154,7 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     // The `/…` goes, and the line becomes what was asked for.
     view.dispatch(view.state.tr.delete(now.from, view.state.selection.from));
     if (block.id === 'picture') return picturing && choosePicture(view, picturing);
+    if (block.id === 'bookmark') return askAddress(view);
     if (block.text !== undefined) {
       // What a design library offers is Markdown, put in as the blocks it reads as, where the line was, drawn as it is
       // read; the caret goes on in a line after it, so that writing goes on (Edit as text changes it).
@@ -168,7 +182,7 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
 
   const draw = (view: EditorView) => {
     const now = asking(view.state);
-    shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
+    shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id)) && (block.id !== 'bookmark' || asksAddresses(view))) : [];
     if (!now || now.from !== putAway) putAway = now ? putAway : -1;
     box.hidden = shown.length === 0;
     if (box.hidden) return;
@@ -195,10 +209,8 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         return item;
       }),
     );
-    const at = view.coordsAtPos(now!.from);
-    const within = host.getBoundingClientRect();
-    box.style.left = `${at.left - within.left}px`;
-    box.style.top = `${at.bottom - within.top + host.scrollTop + 6}px`;
+    // Under the line where it fits, over it where it does not, never past the window's foot (card 1216).
+    placeAtCaret(box, host, view.coordsAtPos(now!.from));
     mark(true);
   };
 
@@ -234,6 +246,20 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
       },
     },
   });
+}
+
+/** A mention's chip, as `draw` draws it, or its words as a link where nothing draws it. */
+function mentionView(draw: ((host: HTMLElement, url: string, words: string) => () => void) | undefined) {
+  return (node: Doc) => {
+    const dom = document.createElement('a');
+    const url = String(node.attrs.href);
+    dom.className = 'link-mention';
+    dom.href = url;
+    dom.dataset.mention = url;
+    dom.contentEditable = 'false';
+    const gone = draw ? draw(dom, url, String(node.attrs.words)) : ((dom.textContent = String(node.attrs.words)), () => undefined);
+    return { dom, ignoreMutation: () => true, destroy: gone };
+  };
 }
 
 /** A hint on the empty line the cursor is on, so that the menu is found. */
@@ -297,14 +323,18 @@ export interface Writer {
   confirm(taken: number): void;
   /** Steps of others the room took after its version: false where they do not go onto what it has. */
   receive(steps: unknown[]): boolean;
-  /** Set to the room's text at `version`, with nothing unsent: joined afresh. */
-  restart(markdown: string, version: number): void;
+  /** Set to the room's text at `version` (the document it is, where the room was handed one: `baseOf`), with nothing unsent: joined afresh. */
+  restart(markdown: string, version: number, doc?: unknown): void;
   /** The version of the room it is at. */
   version(): number;
   /** How many of its own steps are not yet taken. */
   unsent(): number;
-  /** Carried on in a room joined afresh at `version` whose text is `markdown`, made from what it said as it was saved. */
-  carryOn(markdown: string, version: number): void;
+  /** What it says at the version it has, as the room has it there (its own steps not yet taken undone), written back as it is saved; nothing where that cannot be worked out. */
+  confirmedText(): string | null;
+  /** The document at the version it has, as JSON, where what it is saved as (`confirmedText`) would be read as another: what the room hands a page that joins (`heldApart`, card 1209). */
+  confirmedApart(): Record<string, unknown> | null;
+  /** Carried on in a room joined afresh at `version` whose text is `markdown` (the document `doc`, where the room has one), made from what it said as it was saved. */
+  carryOn(markdown: string, version: number, doc?: unknown): void;
   /** The version what it shows will be at once its own steps are taken: what places in it are said at. */
   shownAt(): number;
   /** Others' cursors and selections, drawn in their colours. */
@@ -343,10 +373,16 @@ export function createWriter(options: {
   drawing?: Drawing;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Written with others, the document the room's text is, where it was handed one (`baseOf`): what it goes from. */
+  liveDoc?: unknown;
   /** Where its blocks of code may be run: the page it is, and what draws each block's Run (`ran.ts`). */
   running?: Running;
   /** Shown and not written in: what it says cannot be changed here, and it takes no keyboard. */
   readOnly?: boolean;
+  /** Where an address pasted on a line of its own is offered as a mention, a bookmark or an embed (card 1217): what asks the factory for its page. */
+  asking?: AskingFor;
+  /** What draws a mention of a page outside among the words (`views/mention.tsx`); what takes it away. */
+  mentioning?: (host: HTMLElement, url: string, words: string) => () => void;
   /** Told where the cursor and the other end of the selection are as they move. */
   onSelect?: (anchor: number, head: number) => void;
 }): Writer {
@@ -358,13 +394,15 @@ export function createWriter(options: {
   const view = new EditorView(options.parent, {
     editable: () => !options.readOnly,
     state: EditorState.create({
-      doc: parsed(body),
+      doc: options.live !== undefined ? baseOf(body, options.liveDoc) : parsed(body),
       plugins: [
         // First, so that Ctrl and / is its own and anything typed puts the handle away.
         blockHandle(options.parent, options.handing),
         // Given the keyboard, the reader's place on a long page is kept (`placed.ts`).
         keptPlace(),
         blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
+        // Before the keys of everything after it: the arrows, Enter and Escape are its own while it is open.
+        ...(options.asking ? [pasteAs(options.parent, options.asking)] : []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         // A link opens as it is clicked, with its site's icon before it; Ctrl or Cmd and a click never choose a block whole.
@@ -419,7 +457,8 @@ export function createWriter(options: {
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
     // An item of a list that is a thing to do is drawn with its box (`todo.ts`).
-    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView },
+    // A mention of a page outside is a chip of its site and headline (card 1217), drawn by the page.
+    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView, link_mention: mentionView(options.mentioning) },
     // The cursor is kept clear of what stays in sight over the page as it scrolls (a page's top row, and its tools while it is written).
     scrollMargin: {
       get top() {
@@ -558,8 +597,8 @@ export function createWriter(options: {
         return false;
       }
     },
-    restart: (markdown, version) => {
-      const next = parsed(splitHead(markdown).body);
+    restart: (markdown, version, roomDoc) => {
+      const next = baseOf(splitHead(markdown).body, roomDoc);
       keeping = keptDoc(splitHead(markdown).body);
       // Only what differs is replaced, so that the cursor stays where it was in what did not change.
       const { doc } = view.state;
@@ -579,9 +618,17 @@ export function createWriter(options: {
     version: () => versionOf(view.state),
     shownAt: () => shownAt(view.state),
     unsent: () => unsentOf(view.state),
-    carryOn: (markdown, version) => {
+    confirmedText: () => {
+      const doc = confirmedDoc(view.state);
+      return doc ? head + keeping.written(doc) : null;
+    },
+    confirmedApart: () => {
+      const doc = confirmedDoc(view.state);
+      return doc ? heldApart(doc, keeping.written(doc)) : null;
+    },
+    carryOn: (markdown, version, roomDoc) => {
       keeping = keptDoc(splitHead(markdown).body);
-      view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version));
+      view.dispatch(carriedOn(view.state, baseOf(splitHead(markdown).body, roomDoc), version));
     },
     cursors: (all) => view.dispatch(showCursors(view.state, all)),
   };

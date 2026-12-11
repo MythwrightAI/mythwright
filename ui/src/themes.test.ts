@@ -27,6 +27,19 @@ test('the page is put in the theme that was kept before anything is drawn', () =
   assert.ok(page.includes(`localStorage.getItem('${SAVED_THEME}') || '${DEFAULT_THEME}'`), 'index.html reads the same place, and falls back to the same theme');
 });
 
+test('the ground the page is first drawn on is each theme’s own, dark and light, as themes.css has it', () => {
+  const page = here('../index.html');
+  const style = here('./themes.css');
+  const grounds = JSON.parse(/var grounds = (\{.*?\});/.exec(page)![1]!) as Record<string, [string, string]>;
+  assert.deepEqual(Object.keys(grounds).sort(), THEMES.map((theme) => theme.id).sort(), 'index.html has a ground for every theme that ships, and none else');
+  for (const theme of THEMES) {
+    const [, dark, light] = style.split(`.theme-sample[data-theme="${theme.id}"] {`);
+    const bg0 = (list: string) => /--bg0:\s*(#[0-9a-f]+)/i.exec(list.split('}')[0]!)![1]!.toLowerCase();
+    assert.deepEqual(grounds[theme.id], [bg0(dark!), bg0(light!)], `${theme.name} is first drawn on the ground it is then drawn on`);
+  }
+  assert.ok(grounds[DEFAULT_THEME], 'and the usual theme is the one fallen back to');
+});
+
 
 test('a theme somebody made is one that can be chosen, and one that was taken away is not', () => {
   const made = [{ id: 'own-dusk', name: 'Dusk', says: '', colours: STARTS['rose-pine']! }];
@@ -171,4 +184,20 @@ test('what is said of themes comes to what the page has of them, for whose they 
   mira = heardTheme(mira, 'user:mira', said('theme.gone', { owner: 'user:mira', theme: 'thm_1', offered: false }));
   assert.deepEqual(mira, none);
   assert.deepEqual(heardTheme(none, 'user:mira', said('inbox.told', { owner: 'user:mira' })), none);
+});
+
+test("a drawer beside a page is on a ground of its own, lighter than the page's, its words read on it (card 1218)", () => {
+  const style = here('./themes.css');
+  const lists = [...style.matchAll(/\n(:root[^{]*)\{([^}]*)\}/g)]
+    .map(([, said, body]) => ({ said: said!.trim(), list: Object.fromEntries([...body!.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((found) => [found[1]!, found[2]!.trim()])) }))
+    .filter((one) => one.list['--bg0']);
+  const made = [STARTS['grid-iron']!, { ...STARTS['grid-iron']!, ground: '#f4f3ef', text: '#1d1f23' }].map((colours) => ({ said: `made on ${colours.ground}`, list: listOf(colours) }));
+  assert.equal(lists.length, 6, 'each theme that ships, dark and light');
+  for (const { said, list } of [...lists, ...made]) {
+    const [page, beside] = [list['--bg0']!, list['--beside']!];
+    assert.ok(beside && beside !== page, `${said}: a ground of its own`);
+    assert.ok(lightness(beside) > lightness(page), `${said}: ${beside} lighter than the page's ${page}`);
+    assert.ok(contrast(list['--text']!, beside) >= 7, `${said}: its text read on it`);
+    assert.ok(contrast(list['--dim']!, beside) >= Math.min(4.5, contrast(list['--dim']!, page)) - 0.01, `${said}: its quieter words read on it as on the page`);
+  }
 });

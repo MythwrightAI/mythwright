@@ -60,7 +60,7 @@ import { isTopicId } from './topicpage.ts';
 import { askTopic, topicShowing } from './topicshown.ts';
 import { paneOfPart } from './topicdrawer.ts';
 import { topics, topicsKnown } from './topicsread.ts';
-import { addressNames, namedIn } from './wikipage.ts';
+import { namedIn } from './wikipage.ts';
 import { showRow } from './views/records.tsx';
 
 /** What the page has read of each project's tables. */
@@ -112,11 +112,15 @@ function shownNow(tab: Tab): Shown {
   }
 }
 
-/** A topic as its address names it (`addressNames`): by its wiki's title and its own as last read, where each says which it is, and else by its id. */
+/**
+ * A topic as its address names it: by its title as last read and its number (`/page/release-notes-12`), so that an
+ * address of before, or one whose title was changed since, is said in the bar as it is now, with no step of the
+ * browser's history for it (`follow`).
+ */
 export function topicAsNamed(tab: Extract<Tab, { kind: 'topic' }>): Extract<Tab, { kind: 'topic' }> {
   // One the page has not read (several are called what its address said, or none) keeps the address it was opened by.
-  if (!topics.value.some((one) => one.id === tab.id)) return tab;
-  return { kind: 'topic', id: tab.id, ...addressNames(topics.value, tab.id) };
+  const line = topics.value.find((one) => one.id === tab.id);
+  return line ? { kind: 'topic', id: tab.id, title: line.title } : tab;
 }
 
 /** The address of a thing from the top of this page, as the bar says it; nothing for what has none. */

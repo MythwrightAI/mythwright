@@ -10,8 +10,8 @@ table, and recommends one way.
 ## Builds, test runs and deploys, ready-made
 
 For a project's own builds, test runs and deploys there is nothing to
-write. Switch its insights on, in one press from its Pipelines or
-Insights page, or from a terminal:
+write. Switch its insights on from its Pipelines table's New (Builds,
+tests and deploys), or from a terminal:
 
 ```sh
 mw insights on shop
@@ -102,20 +102,22 @@ a command, knowing which checkout it ran in.
 
 ## The example: builds, deployments and merge trains
 
-[examples/insights](../examples/insights/README.md) is four pipelines that
-fill three tables of a project from three topics:
+[examples/insights](../examples/insights/README.md) is five pipelines that
+fill four tables of a project: three topics said outside the factory, and
+one the board says itself as a card is done:
 
 | Topic | Said when | The row |
 |---|---|---|
 | `build.ran` | a build ends | a row of Build-times: what was built, where, how long, how it ended |
 | `release.installed` | a release is installed | a row of Deployments, and its train marked installed |
 | `train.landed` | the release branch moves | the train's row of Merge-trains, added or brought up to date |
+| `cards.measured` | a card comes to its board's last column | a row of Card-measures: what its turns cost and took, its rounds, how often it was sent back |
 
 Load its shaping, set its contracts, and make the key:
 
 ```sh
 mw blueprint load examples/insights/shaping.js
-for one in build-times deployments merge-trains train-installs; do
+for one in build-times deployments merge-trains train-installs card-measures; do
   mw pipeline set shop examples/insights/$one.toml
 done
 mw key insights --scope emit:build.ran --scope emit:release.installed --scope emit:train.landed
@@ -133,7 +135,7 @@ Run the build, time it, and say how it went:
 
 ```sh
 #!/bin/sh
-began=$(date +%s); day=$(date +%F); at=$(date '+%-I:%M:%S %p %Z')
+began=$(date +%s); day=$(date -Iseconds); at=$(date '+%-I:%M:%S %p %Z')
 "$@"; code=$?
 result=passed; [ "$code" -eq 0 ] || result=failed
 data=$(printf '{"kind": "build", "built": "%s", "seconds": %d, "result": "%s", "date": "%s", "began": "%s", "worktree": "%s", "commit": "%s"}' \
@@ -171,7 +173,7 @@ what it sends needs no key at all (`mw help caller`).
 ```sh
 MW_TOKEN=$(cat ~/.config/insights.key) mw emit release.installed --data "$(printf \
   '{"commit": "%s", "before": "%s", "result": "up", "seconds": %d, "at": "%s", "branch": "release"}' \
-  "$new" "$old" "$took" "$(date '+%b %-d, %-I:%M %p %Z')")"
+  "$new" "$old" "$took" "$(date -Iseconds)")"
 ```
 
 ## From the factory's own pipelines

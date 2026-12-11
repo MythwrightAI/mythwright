@@ -6,8 +6,8 @@ This page says where each runs today, how an agent's program is held
 behind a wall, and what is planned for running work somewhere other than
 the device itself (a container, a small virtual machine): a **place**.
 
-Of places, only one kind is built: the system's own wall around an agent's
-program, on Linux. Everything under *Planned: places a package declares*
+Of places, only one kind is built: the system's own wall, on Linux, around
+an agent's program and around the commands a blueprint runs. Everything under *Planned: places a package declares*
 is design, not built.
 
 ## Where each program runs today
@@ -15,16 +15,20 @@ is design, not built.
 | What | Folder it runs in | Environment | When the daemon stops |
 |---|---|---|---|
 | An agent's program | Its project, or a card's own worktree; else the agent's own folder (`<data>/slots/<agent>`) | Behind a wall: only what any program needs, its credential, its sign-in and the keys its slot hands it | Ended, unless its slot `outlives` the daemon; its turn is begun again or taken up |
-| A `shell` step | The project's folder (`cwd:` under it) | The daemon's, without `MW_*`, plus `FACTORY_CLI`, `FACTORY_URL`, `FACTORY_PROFILE` and the blueprint's and step's `env:` | Left running, and found again |
+| A `shell` step | The project's folder (`cwd:` under it) | Behind a wall, from a clean environment: `FACTORY_CLI`, `FACTORY_URL`, `FACTORY_PROFILE` and the blueprint's and step's `env:` | Left running, and found again |
 | A service | The same | The same, plus its port as `PORT` | Left running on purpose, and found again |
-| A health check's `cmd:` | The service's folder | The daemon's | Ended |
-| A package's declared action | The project's folder | As a `shell` step | Ended; done again if it is `repeatable` |
+| A health check's `cmd:` | The service's folder | Behind the service's wall, as the service | Ended |
+| A package's declared action | The project's folder | A clean one, with the variables its manifest declares; no wall | Ended; done again if it is `repeatable` |
 
 The built-in assistant runs inside the daemon and starts nothing.
 
-Only an agent's program is behind a wall. A `shell` step, a service and a
-package's action run in the open, as whoever runs the daemon, with
-whatever authority whoever applied them has.
+An agent's program, a `shell` step (a pipeline's, a fleet's `command`,
+`after` and `gates`, a deploy's build), a service and its health check run
+behind a wall. A command's wall shows it the system, the toolchains found
+as the factory started, its project's folder to change and a home of its
+own, and a project's `command-wall` setting shows it more (`mw help
+wall`). A package's action, the factory's own git and its upkeep run in
+the open, as whoever runs the daemon.
 
 ## The wall around an agent's program
 
@@ -76,7 +80,7 @@ a wall on Windows or macOS.
 | The network | It is the device's. What is read behind a wall can be sent anywhere, and everything on the device's loopback can be reached. |
 | The daemon's API | That is held by the agent's scopes, not by the wall. |
 | The agent's own credentials | It can read its credential and its sign-in, and send them away. |
-| What runs with no wall | A `shell` step, a service, a package's action. |
+| What runs with no wall | A package's action, the factory's own git and upkeep, and the owner's own commands where their project says `wall = "off"`. |
 | The kernel | A wall shares it. Another user, or another device, is the only line against a program that sets out to break through. |
 
 ## What it does not do yet
@@ -84,7 +88,7 @@ a wall on Windows or macOS.
 None of this is built:
 
 - places a package declares (a container, a small virtual machine);
-- `shell` steps, services and health checks behind any wall or place;
+- `shell` steps, services and health checks in any place but the system's wall;
 - a step, a project or the factory saying which place work runs in;
 - a socket for a place with no network to reach the daemon by;
 - any wall at all on macOS or Windows.

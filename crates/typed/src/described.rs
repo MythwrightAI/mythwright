@@ -51,7 +51,30 @@ pub struct Described {
     /// Those somebody chose, which stand over the declared ones.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub labels_chosen: BTreeMap<String, String>,
+    /// What the column is headed by, as declared (`label`, card 1092): a
+    /// name in words where its own is a word a person does not say (a
+    /// pipeline's `on`, headed Runs). What somebody called it
+    /// (`label_chosen` of the field) stands over it; a record, a view and
+    /// a behaviour go on calling it by its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Where it is shown in a row's form, as declared (`shown_if: { on:
+    /// [every] }`, card 1092): only where each field named holds one of
+    /// the words given, so a row asks only what the way it is set up
+    /// needs. Nothing is held to it: a row may hold a value of a field not
+    /// shown, and every column is a column of the table still.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shown_if: BTreeMap<String, Vec<String>>,
+    /// What whoever fills it is offered beside the words it suggests, as
+    /// declared (`offers: blueprints`, card 1092): one of [`OFFERS`], read
+    /// where the row is written. Nothing is held to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offers: Option<String>,
 }
+
+/// What a field may say it offers (`offers`): the blueprints of the
+/// table's project, by their names.
+pub const OFFERS: &[&str] = &["blueprints"];
 
 /// Words as they are kept: trimmed, refused past `most` letters.
 fn words(said: &str, most: usize, what: &str) -> Result<String> {
@@ -81,12 +104,73 @@ pub fn declared(field: &str, kind: &str, of: &[String], about: &Map<String, Valu
             )));
         }
     };
+    let label = match about.get("label") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(said)) => {
+            Some(words(said, LONGEST_LABEL, &format!("the label of the field `{field}`"))?)
+                .filter(|said| !said.is_empty())
+        }
+        Some(_) => {
+            return Err(Error::invalid(format!(
+                "the field `{field}` says `label`, which is what its column is headed by, as in `label: Runs`"
+            )));
+        }
+    };
+    let offers = match about.get("offers") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(said)) if OFFERS.contains(&said.as_str()) => Some(said.clone()),
+        Some(_) => {
+            return Err(Error::invalid(format!(
+                "the field `{field}` says `offers`, which is what whoever fills it is offered: one of {}",
+                OFFERS.join(", ")
+            )));
+        }
+    };
     Ok(Described {
         description,
         descriptions: options(field, kind, of, "descriptions", about.get("descriptions"), LONGEST)?,
         labels: options(field, kind, of, "labels", about.get("labels"), LONGEST_LABEL)?,
+        label,
+        shown_if: shown_if(field, about.get("shown_if"))?,
+        offers,
         ..Described::default()
     })
+}
+
+/// Where a field is shown, as its declaration says (`shown_if`): each
+/// field named, with the words it is shown for (one word or a list).
+fn shown_if(field: &str, said: Option<&Value>) -> Result<BTreeMap<String, Vec<String>>> {
+    let wrong = || {
+        Error::invalid(format!(
+            "the field `{field}` says `shown_if`, which says which field it is shown by and for which of its words, \
+             as in `shown_if: {{ on: [every] }}`"
+        ))
+    };
+    let each = match said {
+        None | Some(Value::Null) => return Ok(BTreeMap::new()),
+        Some(Value::Object(each)) if !each.is_empty() => each,
+        Some(_) => return Err(wrong()),
+    };
+    let mut kept = BTreeMap::new();
+    for (by, words) in each {
+        if by == field || kernel::text::slug(by) != *by {
+            return Err(wrong());
+        }
+        let words: Vec<String> = match words {
+            Value::String(one) => vec![one.trim().to_string()],
+            Value::Array(many) => many
+                .iter()
+                .map(|one| one.as_str().map(|one| one.trim().to_string()))
+                .collect::<Option<_>>()
+                .ok_or_else(wrong)?,
+            _ => return Err(wrong()),
+        };
+        if words.is_empty() || words.iter().any(String::is_empty) {
+            return Err(wrong());
+        }
+        kept.insert(by.clone(), words);
+    }
+    Ok(kept)
 }
 
 /// What a choice's declaration says of each option under `key`.
@@ -278,4 +362,15 @@ pub fn written(field: &Field, said: &mut Map<String, Value>) {
     };
     each("descriptions", of_option);
     each("labels", label_of);
+    // What is declared only, and kept as it is (card 1092).
+    let about = &field.described;
+    if let Some(label) = &about.label {
+        said.insert("label".into(), Value::from(label.as_str()));
+    }
+    if !about.shown_if.is_empty() {
+        said.insert("shown_if".into(), serde_json::json!(about.shown_if));
+    }
+    if let Some(offers) = &about.offers {
+        said.insert("offers".into(), Value::from(offers.as_str()));
+    }
 }

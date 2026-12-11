@@ -262,6 +262,17 @@ async fn a_file_brought_in_past_what_the_daemon_takes_is_refused_as_too_large_an
     let meta = rig.read("/api/meta").await;
     let most = studio::projects::MAX_RAW_BYTES;
     assert_eq!(meta["most_file_bytes"].as_u64(), Some(most), "{meta}");
+    // And what is attached is said as well, for whoever attaches many at once (card 1184).
+    assert_eq!(
+        meta["most_attachment_bytes"].as_u64(),
+        Some(studio::attachments::MAX_ATTACHMENT_BYTES as u64),
+        "{meta}"
+    );
+    assert_eq!(
+        meta["most_per_message"].as_u64(),
+        Some(studio::attachments::MAX_PER_MESSAGE as u64),
+        "{meta}"
+    );
     let (status, _) =
         bring(&rig, &rig.token, "docs", "huge.png", Some("image/png"), &vec![7u8; most as usize + 1]).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);

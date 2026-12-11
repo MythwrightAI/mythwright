@@ -8,34 +8,32 @@
 //! (the views of a table as whoever asks sees them), `clocked`
 //! (how a time is written for whoever asks), `appearance` (how what they
 //! read looks for them), `keymap` (the keys they bound to the client's
-//! commands themselves),
+//! commands themselves), `noted` (the private notes they keep on members),
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
-//! other factories on this device), `compared` (one behaviour started
-//! several ways, side by side). This file holds what is common
+//! other factories on this device); comparisons (one behaviour started
+//! several ways, side by side) are `deployed`'s. This file holds what is common
 //! to all of them: signing in, and the event stream.
 
-mod about;
 mod across;
+mod agented;
 mod analysed;
 mod appearance;
 mod arranged;
-mod articled;
 mod automated;
+mod batched;
 mod begun;
 pub(crate) mod behaved;
-pub(crate) mod bookmarked;
 mod bot;
 mod broughtin;
 mod byhand;
+mod calledoff;
 mod clocked;
 mod coded;
 mod collab;
-mod compared;
 mod conductors;
 mod connected;
-mod designed;
 mod devices;
 pub(crate) mod elevated;
 mod examples;
@@ -47,9 +45,9 @@ mod fleet;
 mod fleetheld;
 mod forms;
 pub mod git;
+mod granted;
 mod grouped;
 mod holding;
-pub(crate) mod iconed;
 mod keymap;
 mod kinds;
 mod laidout;
@@ -58,16 +56,16 @@ mod live;
 mod machine;
 mod membered;
 mod members;
+mod noted;
 mod offered;
 pub(crate) mod otlp;
-mod outlined;
 mod outside;
 mod parts;
-mod placed;
 mod posted;
 mod profiles;
 mod recordfiles;
 mod releases;
+mod requested;
 pub(crate) mod resourced;
 mod reviewed;
 mod routed;
@@ -76,12 +74,12 @@ pub(crate) mod saved;
 mod settled;
 mod setups;
 mod signins;
+pub(crate) mod spaced;
 mod talked;
 mod themes;
-pub(crate) mod topics;
 mod views;
+mod waited;
 mod work;
-mod workspaces;
 
 use std::convert::Infallible;
 use std::time::Duration;
@@ -121,12 +119,16 @@ pub fn router(app: App) -> Router {
         .merge(conductors::routes())
         .merge(offered::routes())
         .merge(coded::routes())
-        .merge(designed::routes())
         .merge(collab::routes())
+        .merge(agented::routes())
+        .merge(calledoff::routes())
+        .merge(requested::routes())
+        .merge(batched::routes())
         .merge(byhand::routes())
         .merge(routed::routes())
         .merge(talked::routes())
         .merge(holding::routes())
+        .merge(waited::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
         .merge(laidout::routes())
@@ -154,6 +156,8 @@ pub fn router(app: App) -> Router {
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(keymap::routes())
+        .merge(granted::routes())
+        .merge(noted::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())
@@ -172,18 +176,17 @@ pub fn router(app: App) -> Router {
                 .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
         )
         .merge(experiments::routes())
-        .merge(iconed::routes())
-        .merge(bookmarked::routes())
-        .merge(articled::routes())
+        // Pages and what is around them, by the crate below (`paging`), behind who is asking.
+        .merge(
+            paging::routes()
+                .with_state(paging(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
         .merge(git::routes())
         .merge(outside::routes())
         .merge(otlp::routes())
         .merge(machine::routes())
-        .merge(compared::routes())
         .merge(behaved::routes())
-        .merge(outlined::routes())
-        .merge(topics::routes())
-        .merge(placed::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
@@ -191,14 +194,17 @@ pub fn router(app: App) -> Router {
         .merge(crate::opened::routes())
         .merge(external::routes())
         .merge(releases::routes())
-        .merge(about::routes())
-        .merge(workspaces::routes())
         .merge(crate::mockups::api())
         // What an address names, by the crate below that resolves it (`resources`), behind who is asking.
         .nest_service("/resources", resourced::routes(&app))
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .route_service("/projects/{id}/insights", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/keys", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/keys/{service}", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/captured", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/captured/again", resourced::trees(&app))
         .route_service("/client/frames", resourced::trees(&app))
         .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
@@ -216,6 +222,8 @@ pub fn router(app: App) -> Router {
         // What changes anything waits while the daemon takes up what it
         // was doing; the rest is answered at once (`resuming`).
         .layer(middleware::from_fn_with_state(app.clone(), holds))
+        // A request under a grant is let on with its voucher, or refused, before any route (decision 0029, `granted`).
+        .layer(middleware::from_fn_with_state(app.clone(), crate::granted::layer))
         // Who did what while elevated is written down after it is
         // answered, and one request may be elevated by itself (`elevated`).
         .layer(middleware::from_fn_with_state(app.clone(), elevated::layer))
@@ -245,7 +253,14 @@ async fn holds(State(app): State<App>, request: axum::extract::Request, next: mi
 }
 
 async fn client(State(app): State<App>, uri: axum::http::Uri) -> Response {
-    served::client::serve(&app.client, uri).await
+    // The factory's own loading screen goes with its own stylesheet: out of
+    // a window whose address says `?nocss`, as the client leaves the sheet.
+    let left_out = served::client::left_out(uri.query());
+    let booting = || {
+        let own = app.shaped.booting().filter(|_| !left_out)?;
+        Some(served::client::Booting { picture: own.picture, sheet: own.sheet })
+    };
+    served::client::serve(&app.client, uri, booting).await
 }
 
 async fn no_such_route(method: axum::http::Method, uri: axum::http::Uri) -> Response {
@@ -266,6 +281,19 @@ pub(crate) fn channels(app: &App) -> channelled::App {
         studio: app.studio.clone(),
         agents: app.agents.clone(),
         hosting: app.hosting.clone(),
+    }
+}
+
+/// The node's handles, as the routes of pages ask them (`paging`).
+pub(crate) fn paging(app: &App) -> paging::App {
+    paging::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        live: app.live.clone(),
+        place: paging::Place { data: app.place.data.clone() },
+        channels: channels(app),
     }
 }
 
@@ -314,6 +342,10 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // The largest file that is put in a project as it is (pasted, dropped), for whoever
         // sends one to say so before it is sent.
         "most_file_bytes": studio::projects::MAX_RAW_BYTES,
+        // The largest file attached to a message or a record, and how many one message carries: for
+        // whoever attaches many at once to turn away what would be refused before it is sent (card 1184).
+        "most_attachment_bytes": studio::attachments::MAX_ATTACHMENT_BYTES,
+        "most_per_message": studio::attachments::MAX_PER_MESSAGE,
         // And what one this factory does not start is invited with,
         // where nothing is said: that and its own inbox.
         "external_scopes": agents::external::usual(),
@@ -346,6 +378,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // While it takes up what it was doing as it starts, how far it has
         // come (`crate::resuming`): nothing once it has.
         "taking_up": app.resuming.said(&app.engine),
+        // Where the start's time went, phase by phase (`served::started`).
+        "started": app.resuming.started(),
         // Which of what is not yet whole this factory turned on (Settings, Experiments).
         "experiments": if signed_in { json!(experiments::on(&app).await?) } else { json!([]) },
     })))
@@ -535,6 +569,9 @@ async fn events(
     let withdrawn = app.studio.identity.withdrawn();
     let bearing = crate::state::Bearing::of(&parts, &app);
     let who = crate::state::who(&parts, &app).await?;
+    // An external agent asking with its own credential is connected while this is open (`agents::connected`): what
+    // says so goes with the stream, however it ends.
+    let present = app.agents.connected(&who).await;
     // What a browser sends by itself is taken where it reads and passed
     // over where it does not, as it always was; what somebody wrote in the
     // address is theirs to be told of.
@@ -568,16 +605,17 @@ async fn events(
     // with a place and nothing in it, which a browser keeps and hands
     // back, and dispatches to nobody.
     let first = match (missed, from.is_some()) {
-        (true, _) => Some(behind()),
+        (true, _) => Some(behind(true)),
         (false, false) => Some(SseEvent::default().id(journal::cursor::at(&since))),
         (false, true) => None,
     };
-    let held = (follow, app, who, bearing, withdrawn, first);
+    // Whether anything has been handed on yet: a `behind` said before anything is of what came before the stream began.
+    let held = (follow, app, who, bearing, withdrawn, first, false);
     let stream = futures_util::stream::unfold(
         held,
-        move |(mut follow, app, mut who, bearing, mut withdrawn, first)| async move {
+        move |(mut follow, app, mut who, bearing, mut withdrawn, first, handed)| async move {
             if let Some(frame) = first {
-                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
+                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, handed)));
             }
             loop {
                 // A withdrawal is looked at before the next event is handed
@@ -600,12 +638,13 @@ async fn events(
                         // passed on meanwhile is gone, and whoever follows
                         // is told so.
                         Err(journal::Behind::Lagged) => {
-                            return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None)));
+                            return Some((Ok(behind(false)), (follow, app, who, bearing, withdrawn, None, handed)));
                         }
                         // What was at or after its place was taken out of the journal (J1): everything it shows
                         // is to be read again, whatever it follows.
                         Err(journal::Behind::Taken) => {
-                            return Some((Ok(behind_all()), (follow, app, who, bearing, withdrawn, None)));
+                            let frame = behind_all(!handed);
+                            return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, handed)));
                         }
                     },
                 };
@@ -618,10 +657,14 @@ async fn events(
                 if event.is_durable() {
                     frame = frame.id(journal::cursor::at(&follow.after(&event)));
                 }
-                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
+                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, true)));
             }
         },
     );
+    let stream = futures_util::StreamExt::map(stream, move |frame| {
+        let _held = &present;
+        frame
+    });
     Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(20)).text("still here")))
 }
 
@@ -630,8 +673,17 @@ async fn events(
 /// a frame of its own kind, `behind`, which names the topics that may be
 /// missing, moves no place and says nothing anybody may not hear. A page
 /// reads again whatever it shows that it follows on one of those.
-fn behind() -> SseEvent {
-    SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
+///
+/// `at_start` where it is said before anything else the stream hands on, of what came before the stream began: a page
+/// whose stream came back after it was lost has read again everything it shows as it came back, and has nothing to
+/// read again for it (card 1140). Said where it fell behind as it went on, it is not.
+fn behind(at_start: bool) -> SseEvent {
+    let said = if at_start {
+        json!({ "topics": runner::PASSED_ON, "at_start": true })
+    } else {
+        json!({ "topics": runner::PASSED_ON })
+    };
+    SseEvent::default().event("behind").json_data(said).unwrap_or_default()
 }
 
 /// What the stream hands on only to whoever names it in `topics`: said every so often whether or not anything
@@ -652,12 +704,14 @@ fn asked_only(topic: &str) -> bool {
 /// What the stream says where events at or after the follower's place were taken out of the journal (a prune, a
 /// forgetting, letting go, or anything before the daemon was started again; card 947, J1): `behind` with `all`, so
 /// that a page reads again everything it shows, as it does on opening, and not only what follows the runner's topics.
-/// Said once for each taking, however many pages of the log are read under it.
-fn behind_all() -> SseEvent {
-    SseEvent::default()
-        .event("behind")
-        .json_data(json!({ "all": true, "topics": runner::PASSED_ON }))
-        .unwrap_or_default()
+/// Said once for each taking, however many pages of the log are read under it; `at_start` as [`behind`] says it.
+fn behind_all(at_start: bool) -> SseEvent {
+    let said = if at_start {
+        json!({ "all": true, "topics": runner::PASSED_ON, "at_start": true })
+    } else {
+        json!({ "all": true, "topics": runner::PASSED_ON })
+    };
+    SseEvent::default().event("behind").json_data(said).unwrap_or_default()
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.

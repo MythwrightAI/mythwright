@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lineOf } from './topicpage.ts';
 import type { TopicLine } from './topicpage.ts';
-import { addressNames, crumbsOf, movedHereOrAway, namedIn, pathSaid, underOf } from './wikipage.ts';
+import { crumbsOf, movedHereOrAway, namedIn, pathSaid, underOf } from './wikipage.ts';
 
 const page = (number: number, title: string, parent: number | null = null, position = number): TopicLine =>
   lineOf({
@@ -28,36 +28,38 @@ const LINES = [
   page(12, 'Mold', 3, 1),
 ];
 
-test("a page's address says its wiki's title and its own, each only where it says which it is", () => {
-  // A wiki whose title no other page has: its title alone.
-  assert.deepEqual(addressNames(LINES, '@-topics-7'), { title: 'Decisions' });
-  // A wiki whose title another wiki has: by its id.
-  assert.deepEqual(addressNames(LINES, '@-topics-1'), {});
-  // A page three deep, the one of its wiki called so: its title, and its wiki's id since two wikis share a title.
-  assert.deepEqual(addressNames(LINES, '@-topics-3'), {
-    title: 'Rolling back',
-    wiki: '@-topics-1',
-  });
-  // One whose wiki's title is its alone.
-  assert.deepEqual(addressNames(LINES, '@-topics-11'), {
-    title: 'Gold',
-    wiki: '@-topics-1',
-  });
-  // Two of one wiki called the same: by the id.
-  assert.deepEqual(addressNames(LINES, '@-topics-8'), {});
-  assert.deepEqual(addressNames(LINES, '@-topics-99'), {}, 'one not read');
-  // A library is known by its id alone, and takes no title from a wiki called the same.
+test("an address by a page's words and number is the page of that number, whatever its title or wiki now", () => {
+  const found = (wiki: string | null, name: string) => {
+    const it = namedIn(LINES, wiki, name);
+    return it === null ? null : 'found' in it ? it.found.id : it.several.map((one) => one.id);
+  };
+  assert.equal(found(null, 'rolling-back-3'), '@-topics-3');
+  // Renamed since, or the words written otherwise: the number alone says which.
+  assert.equal(found(null, 'rolled-forward-3'), '@-topics-3');
+  assert.equal(found(null, '3'), '@-topics-3');
+  // Two called the same, and two wikis of one title, are told apart by it.
+  assert.equal(found(null, 'overview-9'), '@-topics-9');
+  assert.equal(found(null, 'handbook-5'), '@-topics-5');
+  // Under the words of a wiki, as an address of before put it: the number all the same.
+  assert.equal(found('Decisions', 'rolling-back-6'), '@-topics-6');
+  // A library's page is no page of a number.
   const library = lineOf({ id: 'shop-docs', data: { title: 'Decisions', kind: 'library', library: 'docs', project: 'shop' } });
-  assert.deepEqual(addressNames([...LINES, library], '@-topics-7'), { title: 'Decisions' });
-  assert.deepEqual(addressNames([...LINES, library], 'shop-docs'), {});
-  const lone = [page(1, 'Handbook'), page(2, 'Deploying', 1), page(3, 'Rolling back', 2)];
-  assert.deepEqual(addressNames(lone, '@-topics-3'), {
-    title: 'Rolling back',
-    wiki: 'Handbook',
-  });
-  // Moved within its wiki, it keeps its address.
-  const moved = [page(1, 'Handbook'), page(2, 'Deploying', 1), page(3, 'Rolling back', 1)];
-  assert.deepEqual(addressNames(moved, '@-topics-3'), addressNames(lone, '@-topics-3'));
+  assert.deepEqual(namedIn([...LINES, library], null, 'decisions-7'), { found: LINES[6] });
+});
+
+test('the number wins over a title of before that ends in digits, and the title opens where no page has that number', () => {
+  const lines = [...LINES, page(13, 'release-2026-12'), page(14, 'Release 2026-12'), page(15, 'release-99')];
+  const found = (name: string) => {
+    const it = namedIn(lines, null, name);
+    return it === null ? null : 'found' in it ? it.found.id : it.several.map((one) => one.id);
+  };
+  // Page 12 is there: words that end in 12, written as a page's are, are page 12.
+  assert.equal(found('release-2026-12'), '@-topics-12');
+  // A title said whole, as an address of before said it, is the page called so.
+  assert.equal(found('Release 2026-12'), '@-topics-14');
+  // No page 99: the page called so.
+  assert.equal(found('release-99'), '@-topics-15');
+  assert.equal(found('nothing-99'), null);
 });
 
 test('which page an address names: of its wiki first, then the one page of any wiki called so, and which they are where several are', () => {

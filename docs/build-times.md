@@ -172,6 +172,20 @@ Rust and how many packages there were, so the history shows what growth
 has cost. A line from before something was measured has nothing there,
 and is not held to it.
 
+Each line also says whether the build that comes first found `target/`
+`warm` or `cold` (`warmth`, card 1095): read from what cargo says of each
+thing it builds (`--message-format=json`, `fresh` where what was built
+before was taken as it was), warm where anything was, cold where
+everything was built, never from a flag (`xtask/src/warmth.rs`). What is
+timed comes after that build either way, but a cold measuring follows a
+machine that has just compiled hundreds of crates, and the two are not
+alike. The gate's passing line says which the last line was and sets it
+beside the last line measured alike (`a rebuild from the bottom 10% more,
+every test 10% less`), never a warm line beside a cold one; the lines from
+before this was measured say neither and are set beside nothing. How much
+the Rust has grown since the last line is counted from the last line
+whatever its warmth: lines of Rust are counted the same either way.
+
 [build-budget.toml](../build-budget.toml) says what each may take: half a
 minute for a rebuild from the bottom is the most that is acceptable. The
 `budget` gate, which costs nothing to run, fails when
@@ -587,8 +601,8 @@ work by a commit of its own: it arranges a commit that several share.
 
 ### Small crates, layered one way
 
-Enforced by the `layers` and `size` gates (1000 lines a file, 15,000 a
-crate).
+Enforced by the `layers` and `size` gates (1000 lines a file, 25,000 a
+crate, 15,000 until 2026-12-10).
 
 This is the structural fix for the two things above that no setting can fix:
 a compiler process too big for the machine, and an edit that rebuilds
@@ -1238,7 +1252,9 @@ less.
   rewritten, or the product's own move or arrival, which give the copy
   another identity; and a copy is a factory stopped at rest and started
   again, so the play "with nothing in its way" that every other play is
-  held to would itself have been stopped once. Worth a card of its own,
+  held to would itself have been stopped once. For the discussion's
+  scenario it is a fifth of a play's processor (*The play that stops a
+  discussion everywhere, 2026-12-09*). Worth a card of its own,
   with the scenarios that bring a fleet up (which hold what setting up
   does) kept as they are.
 - *More turns on eight processors*: as above, nothing.
@@ -2235,6 +2251,220 @@ left it), `place.clear` from 48 to 105 ms and `place.make` from 110 to
 200 ms. Some of that is the rate's own: each card adds a file to the
 project's top folder, so a checkout after 900 merges is 1,921 files where
 it began at 1,001.
+
+## A start of a factory in use, 2026-12-08
+
+Card 862. The owner's factory came back up in 251 s and 351 s after the
+installs of 2026-12-03 (about 200 instances, 33 agents, a journal of 15 GB,
+14 GB of it old step outputs), and nothing said where the time went. A
+start now says it, phase by phase, as it ends each (`served::started`): `up`
+prints it under the line that says it is running, `status` says it,
+`system.started` carries it, and the two times are measured
+(`system.start.answered`, `system.start.taken_up`).
+It reads, for one of the factories below:
+
+```
+started  Started answering in 0.37 s (studio 0.10 s, actions 0.06 s, blueprints 0.05 s), everything taken up in 1.2 s (instances 0.61 s, boards 0.08 s, own parts 0.07 s).
+```
+
+**A factory of that size starts in about a second, whatever its journal
+holds.** A stand-in factory (scripts under the card's slot,
+`target/s862/tools/`: `make.sh` makes it, `bigjournal.py` grows its
+`mythwright` journal by finished turns of four ~330 KB step outputs each,
+`measure.py` starts it and watches it): ten projects with boards, fleets and
+eight pipelines that fill tables each, 38 agents on a stand-in program
+(five of them mid-turn and outliving the daemon), 200 cards through work,
+review and merge, 348 live instances. Started by an installed build
+(`fast`), three times warm and once with its files put out of the page
+cache (`posix_fadvise`), before (db6c6089e) and after:
+
+| journal of old outputs | first answer | everything taken up | most memory |
+|---|---|---|---|
+| 1 GB, before | 0.20 s (0.40 cold) | 0.61 s (1.23 cold) | 209-234 MB |
+| 1 GB, after | 0.20 s (0.39 cold) | 0.67 s (1.27 cold) | 191-219 MB |
+| 3 GB, before | 0.21-0.47 s (0.40 cold) | 0.61-1.09 s (1.22 cold) | 211-232 MB |
+| 3 GB, after | 0.20-0.72 s (0.62 cold) | 0.63-1.35 s (1.66 cold) | 209-220 MB |
+| 9 GB, before | 0.22-0.37 s (0.37 cold) | 0.64-1.21 s (1.31 cold) | 205-219 MB |
+| 9 GB, after | 0.20-0.32 s (0.44 cold) | 0.65-0.96 s (1.29 cold) | 184-218 MB |
+
+Nothing of a start reads old steps: the 9 GB cost nothing, cold or warm,
+and the memory a daemon holds does not grow with its journal. Half of a
+start is taking up its instances, one after another (`instances`, 0.5 to
+0.7 s of 348).
+
+**What made a start of minutes was work in hand, not history.** The same
+factory driven far past what anybody keeps (nine thousand cards ready at
+once, 2,700 live instances, 63 agents, four workers and three reviewers a
+project) took ten minutes to start in a build made to be tested (`dev`),
+and its phases said why: `instances` 144 s, and 447 s in one step after the
+agents were up, `setup::followed`, which asks of each agent what its row
+would make of it (`Agents::would_be`). That asked for the agents' turn at
+choosing (`Agents::choosing`), which every card given out holds while it
+reads the board, and with thousands ready it waited behind each of them,
+once for each of 63 agents. It now reads without that turn (nothing is
+written), and what it applies again it applies for all before waiting for
+any. Started from one copy of that factory, one after the other (the
+machine busy with a gate during the second): before, 1,393 s to take up
+everything, 852 s of it `agents set again` and 530 s `instances`; after,
+590 s, `agents set again` 42 s and `instances` 351 s. The start's other
+steps after the instances are taken up then wait in the databases' queues
+behind the work those instances resumed (`boards`, the upgrades of earlier
+boards, 0.9 s before and 195 s after, as it now comes at the busiest
+moment); what is next for it is the start's own work going first in each
+database's queue.
+
+That factory also held 27 GB at a start of the installed build within a
+minute, some 4 MB for each instance taken up, and was ended by the system
+(2026-12-08 02:52, outside the work's memory cap, which took the machine
+down). Not with the size of its journal: on the factories above the daemon
+held 220 MB whether its journal was 1 GB or 9 GB. What holds it is not
+found yet: neither the pages of handlers catching up (bounded, tried),
+the live events' buffer, the trays, the turns taken by key (none waited),
+the databases' queues (tens deep) nor glibc's arenas (two, tried) changed
+it; three in five bytes of it are zeros. `cargo xtask reinstall` holds the
+memory of a start of a factory of the owner's size from now
+(`start_peak_mb`).
+
+`cargo xtask reinstall` plays a start of that size and holds it to
+`[start]` of `build-budget.toml`: its factory is ten projects with boards,
+fleets and eight pipelines each, and 33 agents, and the start after the
+install (277 instances, three turns in hand behind walls) answered in
+0.21 s, took up everything in 1.0 s and held 241 MB, in a `dev` build.
+
+## A test's new factory made as a copy, 2026-12-08
+
+Card 1148, the fourth fix of card 761's report (*Where the tests' time is
+on 2026-12-02*). A new node ran every list of steps of its own database
+(24 lists, some 150 steps) and of its search index, and each project's
+journal ran its own (journal, collections, files, agents and conductor:
+90 steps): 36 ms of a node's database thread, 15 ms of each journal's,
+traced on one test (`MIGRATE_TRACE`, not kept), the agents' and the
+conductor's lists most of it. The API suite starts some 2,500 nodes.
+
+Now a node the API suite's rig makes says `Config::made =
+journal::Made::Copied` (`journal::template`): each database it makes anew
+is put into its file, through SQLite's backup and before anything opens
+it, as a copy of the first of its kind the test program made, kept in
+memory. The first is made by its steps, as before; once it is said to be
+made whole (`Db::made`: at the end of a node's start, and as a project's
+conductor has made its tables) one is made from the lists it was asked
+for, by the code `Db::migrate` runs (`steps::run`). A copy then finds
+every list run, and runs nothing. Held as it goes: a copy asked for other
+lists than the first, or the first writing more rows by a list's steps
+where the node wrote between lists than where nothing was, fails its
+node's start with a sentence. The suite's `madecopies` compares a copy of
+each kind row by row with a database made by the same lists, and a node
+of copies with one made by its steps; its `steps`, the journal's suite
+and every other rig still make databases from nothing, and a daemon
+always does.
+
+Measured with the API suite's program as cargo builds it, before
+(149f3e056) and after (d57dc7c12), one after the other in one lane of
+eight processors from the crate's folder (`/usr/bin/time -v`; the
+scripts and what each run printed are under the card's slot,
+`target/measure1148/`), the machine busy with other work at the load
+said:
+
+| run | load | tests | wall | user + system |
+|---|---|---|---|---|
+| without the simulation, before | 17-26 | 1,872 | 519.1 s | 1,936.6 + 442.8 = 2,379.4 s |
+| without the simulation, after | 26-30 | 1,874 | 403.0 s | 1,700.8 + 419.8 = 2,120.6 s |
+| without the simulation, before | 28-30 | 1,872 | 520.6 s | 2,014.8 + 458.8 = 2,473.6 s |
+| without the simulation, after | 27-28 | 1,874 | 422.7 s | 1,837.2 + 445.8 = 2,283.0 s |
+| without the simulation, after | 9-14 | 1,874 | 283.2 s | 1,337.0 + 341.6 = 1,678.6 s |
+| without the simulation, before | 13-14 | 1,872 | 334.8 s | 1,499.3 + 345.1 = 1,844.3 s |
+| the simulation, before | 11-12 | 32 | 124.0 s | 632.6 + 160.1 = 792.7 s |
+| the simulation, after | 12-14 | 32 | 127.9 s | 628.5 + 166.5 = 794.9 s |
+| whole, before | 28-30 | 1,904 | 788.0 s | 2,913.3 + 676.5 = 3,589.8 s |
+| whole, after | 30-31 | 1,906 | 744.6 s | 3,057.5 + 760.0 = 3,817.5 s |
+
+Without the simulation the suite takes 8 to 11% less of the processor
+in each pair (165 to 259 s of it) and 15 to 22% less time: a node's
+start waited for its tables to be made on its database's one thread,
+and the first request with it. The simulation takes what it took (two
+more pairs at a load of 11 to 28, run the other way round, said the same
+within their noise): a play's first start is a copy now, and what that
+saves is lost beside its runner's work and its restarts, which start on
+files that are there and copy nothing. The
+whole suite, once each at a load of 28 to 31, took 6% less time and,
+with the simulation's turns waiting on a busier machine, 6% more of the
+processor; the pairs above, alternated, are the figure. The tests added
+are among the after's counts (1,874 and 1,906). No test was taken out or
+holds less, and `build-budget.toml`'s `test_run_s` is a ceiling over a
+line `cargo xtask build-times` measures, which was not taken here: it
+comes down with the next one.
+
+## The play that stops a discussion everywhere, 2026-12-09
+
+Card 1189. `cargo xtask build-times` on 2026-12-09 named one test at
+127.9 s of a run of every test of 526.2 s: the API suite's
+`discussing::a_discussion_between_two_agents_is_agreed_and_told_once_…`,
+which stops the daemon at every place of a discussion. The budget's note
+took it for most of what the run had grown by. It is not: what it said
+is how long the test waited for its plays' turns behind the other
+scenarios'. Measured at c7aa42c8f, each run in a lane of eight
+processors through `capped.sh`, under the lock the landing checks take;
+the figures were printed by timing written into `simulation.rs` for the
+measuring and taken out again.
+
+**The test alone.** 44 places passed, 27 of them in the discussion (its
+grain) and each stopped at once: 28 plays. 5.4 s with sixteen at a time
+(10.3 s the first time, from cold files), 20.6 s one at a time
+(`SIMULATE_TURNS=1`), at a load of 1 to 3. One play, one at a time: 0.51 s
+setting its factory up, 0.41 s of that waiting for it to be at rest
+(`rested`, which waits `REST`), 0.065 s the node's start, 0.003 s its
+owner, 0.025 s the channel, the two agents and the offer; 0.15 s playing,
+its stop and start included; 0.01 s judging. Of the processor, from
+`/proc/self/stat` around each part: 0.32 s a play, 0.08 s the node's
+start, 0.06 s the owner, the channel, the agents and the offer, 0.17 s
+playing.
+
+**The test among the others.** The API suite as a gate's lane runs it
+(`--test-threads=8`, so sixteen turns), at a load of 1 rising to 15 from
+work beside it: 476.6 s, 2,702 s of processor. The test took 44.8 s
+there, 38.4 s of it before its first play had a turn, and its 27 plays
+held their turns 45.2 s in all. The 80 scenarios' 1,116 stopped plays held
+turns 5,224.7 s in all, so this test is 0.9% of the simulation, and
+taking it out whole would shorten a run by about that share of the
+simulation's part. Where a scenario's test ends is where the turns'
+queue reaches its last play: in this run the scenarios held a thread
+of the program for 2,207.8 s, 815.8 s of it waiting for a first turn. What holds turns longest:
+
+| Scenario | Plays | Turns held |
+|---|---|---|
+| the chain of trains (`trained::a_chain_of_trains_…`) | 63 | 1,046.8 s |
+| a card that climbs its chain (`climbed`) | 84 | 349.9 s |
+| a round written once (`synced`) | 36 | 261.1 s |
+| a council of a card's own (`simulated::a_card_given_a_council_…`) | 45 | 222.6 s |
+| a file connected (`connected`) | 42 | 186.6 s |
+| the discussion (`discussing`) | 27 | 45.2 s |
+
+**What was not done, and why.**
+
+- *Its factory set up once and copied for each play* (owed above). Here
+  it would save what the stage asks after the node's start, 0.06 s of a
+  play's 0.32 s of processor: the copy still starts a node and waits for
+  it to be at rest, and copying its files costs some of the rest. A fifth
+  of 0.9%, for the change of meaning said under *Measured and not
+  adopted* above. Where it would pay is a scenario that brings a fleet up
+  (0.6 s of processor, 2026-12-03), most of all the chain of trains.
+- *Places that come to the same state, played once.* Each place is cut
+  just after its event (`Journal::shut_after`), and every event of the
+  27 is written with a row of its own (a step's row as it begins and
+  ends, an instance's, the discussion's, the inbox line's: a row and what
+  says it are one write), so a daemon stopped at two neighbouring places
+  finds different rows, and is taken up differently: a step begun and
+  not ended is done again, one ended is not. Showing two to be the same
+  would take each one's files at its stop, which costs the play up to
+  there.
+- *Split so parts run side by side.* Its plays already go sixteen at a
+  time; alone the test is two rounds of them.
+
+Every place is played as before. What would bring the run down is the
+chain of trains (a fifth of all the turns, 16.6 s a play) and the
+scenarios that bring a fleet up, and `cargo xtask timings` naming a
+scenario by how long its plays held their turns, beside how long its test
+waited: the figure it names now is mostly the wait.
 
 ## Tried on the old codebase, and not adopted
 

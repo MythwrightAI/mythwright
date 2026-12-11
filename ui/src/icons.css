@@ -50,3 +50,23 @@
   .iconpick-tints { height: 28px; gap: 4px; }
   .iconpick-tint { width: 26px; height: 26px; }
 }
+
+/* The emoji picker's sections (card 1253): the factory's own under Custom first, with Add emoji at its head for whoever
+   may, and the built-in under Emoji; each head as wide as the grid, a row of its own. */
+.iconpick-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 4px; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--dim); }
+.iconpick-head .iconpick-add { height: 24px; padding: 0 8px; font-size: calc(12px * var(--size)); font-weight: 500; }
+.iconpick-none.iconpick-few { padding: 6px; }
+.iconpick-one.own img.own-emoji { width: 22px; height: 22px; vertical-align: 0; }
+/* The form that adds one, in the panel's place: the picture to press, its name, how it will look, and Add. */
+.iconpick.adding { grid-template-rows: none; display: block; overflow-y: auto; }
+.ownemoji-add { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ownemoji-add.over { outline: 2px dashed var(--line-strong); outline-offset: 2px; border-radius: calc(6px * var(--round)); }
+.ownemoji-title { font-size: calc(13px * var(--size)); }
+.ownemoji-picture { height: 88px; display: flex; align-items: center; justify-content: center; padding: 6px; border: 1px dashed var(--line-strong); background: var(--bg); font-size: calc(12.5px * var(--size)); white-space: normal; text-align: center; }
+.ownemoji-picture img { max-width: 64px; max-height: 64px; object-fit: contain; }
+.ownemoji-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ownemoji-name { display: flex; flex-direction: column; gap: 4px; font-size: calc(12.5px * var(--size)); }
+.ownemoji-name input { height: 30px; box-sizing: border-box; }
+.ownemoji-looks { margin: 0; min-height: 1.4em; font-size: calc(12px * var(--size)); }
+.ownemoji-said { margin: 0; font-size: calc(12px * var(--size)); }
+.ownemoji-acts { display: flex; justify-content: flex-end; gap: 8px; }

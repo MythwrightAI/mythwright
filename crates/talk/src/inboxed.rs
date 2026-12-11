@@ -3,7 +3,11 @@
 //!
 //! **Named.** A message that names a person with `@` puts a line in
 //! that person's box ([`crate::inbox`]), in the write that keeps the
-//! message: both are there or neither. Who a word names is not this
+//! message: both are there or neither. A person's message that replies
+//! to what a person said (its `reply_to`, else the message its thread hangs from)
+//! tells them as one naming them does, by the same rules, once where it
+//! names them too; its line says why, [`crate::inbox::REPLIED`] (card
+//! 1169). Who a word names is not this
 //! crate's to know (an account is `people`'s), so it is asked of what
 //! was installed ([`Channels::names_with`]) inside that write, and with
 //! nothing installed nobody is named. Whoever is named is told only
@@ -107,12 +111,29 @@ pub(crate) fn tell_of(
 ) -> rusqlite::Result<usize> {
     let names = mentions(&message.body);
     let naming = naming.filter(|_| !names.is_empty());
-    // A message that names nobody, in a channel that is no
-    // conversation, costs no reading and no line.
-    if naming.is_none() && !channel.conversation {
+    // What a person's message replies to: what it answers, else the message its thread hangs from. What an agent,
+    // a bot or the factory says in answer tells nobody by answering, as it always did.
+    let by_a_person = crate::channels::kind_of(&message.author) == "user";
+    let answers = message.reply_to.as_deref().or(message.thread.as_deref()).filter(|_| by_a_person);
+    // A message that names nobody and replies to nothing, in a channel
+    // that is no conversation, costs no reading and no line.
+    if naming.is_none() && !channel.conversation && answers.is_none() {
         return Ok(0);
     }
     let transaction = writing.transaction();
+    // Whoever said what it replies to is told as one it names is (card
+    // 1169): a person, here; an agent by whoever keeps agents. Never
+    // whoever replies to themselves.
+    let replied: Option<String> = match answers {
+        Some(answered) => journal::optional(transaction.query_row(
+            "SELECT author FROM messages WHERE id = ?1",
+            [answered],
+            |row| row.get(0),
+        ))?,
+        None => None,
+    };
+    let replied =
+        replied.filter(|actor| crate::channels::kind_of(actor) == "user" && *actor != message.author);
     // Who is in it, for one that is kept: read here, as the write finds it.
     let mut within: Vec<String> = Vec::new();
     if channel.kept {
@@ -122,6 +143,14 @@ pub(crate) fn tell_of(
     let people = match naming {
         Some(naming) => naming(transaction, &names)?,
         None => Vec::new(),
+    };
+    // Named too, they are told as named, once.
+    let replied = match replied.filter(|actor| !people.iter().any(|person| person.actor() == *actor)) {
+        Some(actor) => {
+            let held = inbox.held(transaction, &actor)?;
+            Some((actor, held))
+        }
+        None => None,
     };
     let mut told = 0;
     if channel.conversation {
@@ -147,6 +176,14 @@ pub(crate) fn tell_of(
         }
         let tell = Tell::named(&actor, &message.id, &channel.id, &message.author);
         told += usize::from(inbox.tell_in(writing, &tell, message.created)?.is_some());
+    }
+    if let Some((actor, held)) = replied {
+        let member = within.contains(&actor);
+        let reads = inbox.memory.reads_as(channel.kept, member, &actor, &held);
+        if reads && !(channel.conversation && member) {
+            let tell = Tell::replied(&actor, &message.id, &channel.id, &message.author);
+            told += usize::from(inbox.tell_in(writing, &tell, message.created)?.is_some());
+        }
     }
     Ok(told)
 }
@@ -190,7 +227,13 @@ pub(crate) fn message_of(line: &Line) -> Option<&str> {
     match line.kind {
         Kind::Named => Some(&line.about),
         Kind::Message => line.said_by.as_deref(),
-        Kind::Told | Kind::Commented | Kind::Followed | Kind::Following | Kind::Notice => None,
+        Kind::Told
+        | Kind::Commented
+        | Kind::Followed
+        | Kind::Following
+        | Kind::Notice
+        | Kind::Given
+        | Kind::Decided => None,
     }
 }
 

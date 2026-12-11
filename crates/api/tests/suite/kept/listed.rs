@@ -9,6 +9,13 @@
 /// or which piece of this work is to close it.
 pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/granted.rs",
+        "studio::Channels::daemon(\"whether the channel a grant is for is there\")",
+        1,
+        "whether the channel a grant names is still there, to end the grant if it went: nothing of the channel is \
+         read or handed to anybody, and a grant is read only by its giver, its agent and `admin`",
+    ),
+    (
         "crates/agents/src/discussing.rs",
         "studio::Channels::daemon(\"who a message said in a discussion's channel answers\")",
         1,
@@ -89,6 +96,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          what its asker reads as it is answered (the messages' `Source::readable`, row 18). Not held: the index is a file",
     ),
     (
+        "crates/agents/src/away.rs",
+        "studio::Channels::daemon(\"whether the factory said in a thread",
+        1,
+        "the away note (card 1156): whether one was said in a thread already, and the note said there by the \
+         channel's speaker, only where the agent it is about was just told it was named, so may read the channel. \
+         It reads nothing said and hands nothing of the channel to anybody: its words are how the agent stands",
+    ),
+    (
         "crates/agents/src/heard.rs",
         "let own = &studio::Channels::daemon(",
         1,
@@ -141,7 +156,15 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/routes/iconed.rs",
+        "crates/api/src/granted.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
+        1,
+        "what ends a grant whose card or record reached a value (decision 0029): it hears only which record changed \
+         and which record a grant given names, reads the record as the daemon, and hands nothing on: the grant's end \
+         is said to its giver, its agent and `admin`, and never what the record holds",
+    ),
+    (
+        "crates/paging/src/iconed.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,
         "what fetches a site's icon once a link to it is written into a page or a library's document (cards 963, \
@@ -149,7 +172,7 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          as the daemon, and hands nothing on but whether a site gave an icon, said to whoever manages the factory",
     ),
     (
-        "crates/api/src/routes/bookmarked.rs",
+        "crates/paging/src/bookmarked.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,
         "what fetches a bookmarked page once its bookmark is written into a page or a library's document (cards 967, \

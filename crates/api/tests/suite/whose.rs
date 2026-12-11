@@ -30,10 +30,26 @@ async fn whose(rig: &Rig) -> BTreeMap<String, BTreeSet<String>> {
     let app = &rig.node().app;
     let query = journal::EventQuery { limit: 100_000, ..Default::default() };
     let mut all: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    // What the factory's conductor says of its own runs is the factory's own: it looks after what is nobody's.
-    let factorys = rig.read("/api/conductors/@").await["process"]["id"].as_str().map(str::to_string);
+    // What the factory's conductor says of its own runs is the factory's own: it looks after what is nobody's. So is
+    // what the process it keeps the runs of nobody's with says.
+    let conductor = rig.read("/api/conductors/@").await;
+    let mut factorys: Vec<String> =
+        conductor["process"]["id"].as_str().map(str::to_string).into_iter().collect();
+    let looks_after = conductor["looks_after"].as_array().cloned().unwrap_or_default();
+    factorys.extend(
+        looks_after
+            .iter()
+            .filter(|one| one["key"] == "runs-kept")
+            .filter_map(|one| one["id"].as_str().map(str::to_string)),
+    );
     for event in rig.said(query).await {
-        if factorys.is_some() && event.source.instance == factorys {
+        if event.source.instance.as_ref().is_some_and(|one| factorys.contains(one)) {
+            continue;
+        }
+        // The factory's Agent requests are a table of the factory's own (card 1245), whose rows of the shop's asks are
+        // told by their place (`Journal::whose`) and heard by any project's handlers as what is nobody's.
+        let asks = |key: &str| event.data[key] == kernel::place::AGENT_REQUESTS;
+        if event.data["project"] == kernel::place::FACTORY && (asks("collection") || asks("name")) {
             continue;
         }
         let whose = app.engine.whose(&event).await.unwrap_or_else(|| "nobody".to_string());

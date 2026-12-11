@@ -9,16 +9,20 @@
 // store, so that it is gone when the page is read again. No fold is
 // changed by it: emptied, by hand or by Escape, every fold is as it was.
 //
-// It is the panel's one box, and searching everything is reached from it:
-// the keys that open that search are said at its right while it is empty,
-// and pressed open it; what is typed is offered under it to be searched
-// for everywhere, which opens that search with it already written, as
-// Enter does. Ctrl and K open the same search from anywhere, and from
-// here with what is typed in it.
+// It is the panel's one box. The keys that put the keyboard in it, from
+// anywhere (Search this panel, `side.seek`: Alt and /, card 1165), are
+// said at its right while it is empty. Searching everything is reached
+// from it: what is typed is offered under it to be searched for
+// everywhere, with the keys of that search, which opens it with what is
+// typed already written, as Enter does. Ctrl and K open the same search
+// from anywhere, and from here with what is typed in it.
 
 import { hasPipelines } from '../pipelines.ts';
 import { signal } from '@preact/signals';
 import { createContext } from 'preact';
+import { useRef } from 'preact/hooks';
+import { boundTo, keysSaid } from './keycaps.tsx';
+import { useSeekAsked } from '../seekasked.ts';
 import { held } from '../chosen.ts';
 import { pinnedNow, projectOf, recentNow } from '../lately.ts';
 import { knownNow, lately } from '../latelykept.ts';
@@ -88,18 +92,25 @@ const LOOKS: Record<Panel, string> = {
   inbox: 'Search the inbox',
 };
 
-/** Whether the keys in front of whoever reads are a Mac's, which say ⌘ for Ctrl. */
-const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** The box, directly under a panel's head, and under it while something is typed the way to search everything for that. */
 export function PanelSeek({ panel }: { panel: Panel }) {
   const text = typedIn(panel);
-  const hint = seekHint(text, touched, mac);
+  const box = useRef<HTMLInputElement>(null);
+  useSeekAsked(box);
+  // As each is bound now: a person may have bound either to other keys, or to none.
+  const said = (command: string) => {
+    const keys = boundTo(command)[0]?.keys;
+    return keys ? keysSaid(keys) : null;
+  };
+  const hint = seekHint(text, touched, said('side.seek'));
   const offered = everywhere(text);
+  const anywhere = touched ? null : said('search.everything');
   return (
     <div class={touched ? 'panel-seek' : 'panel-seek keyed'}>
       <div class="panel-seek-box">
         <input
+          ref={box}
           type="search"
           aria-label={LOOKS[panel]}
           placeholder={LOOKS[panel]}
@@ -121,9 +132,9 @@ export function PanelSeek({ panel }: { panel: Panel }) {
         />
         {/* Always in the same place, and room kept for it whether or not it is drawn, so that nothing moves as it comes and goes. */}
         {hint && (
-          <button class="panel-seek-keys kbd" aria-label="Search everything" title={`Search everything (${hint})`} onClick={() => searchEverything()}>
+          <span class="panel-seek-keys kbd" aria-hidden="true" title={`Search this panel from anywhere: ${hint}`}>
             {hint}
-          </button>
+          </span>
         )}
       </div>
       {offered && (
@@ -135,6 +146,11 @@ export function PanelSeek({ panel }: { panel: Panel }) {
           <span class="panel-everywhere-says">
             Search everything for <span class="panel-everywhere-words">{offered.words}</span>
           </span>
+          {anywhere && (
+            <span class="panel-everywhere-keys kbd" aria-hidden="true">
+              {anywhere}
+            </span>
+          )}
         </button>
       )}
     </div>
@@ -155,7 +171,7 @@ export function NothingFound({ text, files }: { text: string; files?: boolean })
 export const Sought = createContext<Found | null>(null);
 
 /** The Factory's lines, as what is found knows them. */
-export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', api: 'factory:api', trash: 'factory:trash' };
+export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', api: 'factory:api', extensions: 'factory:extensions', trash: 'factory:trash' };
 
 /** What the Resources panel lists, in the order it draws it (`SECTIONS`), held to what was typed. */
 export function resourcesFound(text: string): { found: Found | null; any: boolean } {
@@ -192,6 +208,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
     { id: FACTORY.api, says: ['API', 'routes', 'HTTP'] },
     // Everybody here and the agents of the workspace, under the Members line (`direct.tsx`), found by name and by the words beside each.
     ...memberItems([...everybody.value, ...botsListed.value.map((line) => ({ actor: line.key, name: line.name, said: line.said }))]),
+    { id: FACTORY.extensions, says: ['Extensions', 'packages'] },
     { id: FACTORY.trash, says: ['Trash', 'deleted'] },
   ];
   const found = narrowed(items, text);

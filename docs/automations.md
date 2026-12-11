@@ -8,8 +8,8 @@ an agent to do something.
 
 ## Make one
 
-Open the table, open its **Tools** panel (the button at the end of its
-head), and choose **Automations**. **New automation** opens three steps:
+Open the table, press the gear at the end of its head (its **Settings**),
+and choose **Automations**. **New automation** opens three steps:
 
 1. **When**: a row *comes to match* (the usual), a row *is added*, or a
    row *is added or changed*. Comes to match is once for each row, as it
@@ -107,7 +107,7 @@ blueprint keeps too, and changes what it does from its column's menu
 A log opened in the drawer is read as it is written: at its end, found
 in, wrapped or not, copied, and followed while the build still writes;
 one gone from the disk says so. It is read only from the folders the
-factory's owner allowed (Settings, *Files of this machine*, or `mw
+factory's owner allowed (System, *Files of this machine*, or `mw
 folders add <folder>`); anywhere else the drawer says that and how, and
 reads nothing.
 

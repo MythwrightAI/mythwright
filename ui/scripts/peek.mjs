@@ -5,7 +5,7 @@
 //
 // Ada attaches in #general's composer a CSV of 620 rows with a long name, and a text file. Each waits with its name
 // under its square, on one line inside the strip, the CSV's cut short with its ending (`2026.csv`) kept and whole where
-// pointed at; nothing over the composer moved as they came (the box and the list by their boxes). The CSV's square
+// pointed at; they are in the box, and the list stays at its newest message as the box grows by them (card 1128). The CSV's square
 // pressed opens it in a dialog: its name and size, a table with its header and its first 500 rows (the first and the
 // 500th read), "And 120 more rows.", nothing in it that can be typed in; Escape closes it, the keyboard back on the
 // square. Enter on the text file's square opens its lines, numbered; Close closes it. Sent, the text file's line in the
@@ -115,7 +115,10 @@ try {
   expect(`the long name cut with its ending kept, got ${JSON.stringify(csv)}`, csv.cut && csv.end === '2026.csv');
   expect(`the short name whole, got ${JSON.stringify(text)}`, !text.cut);
   const now = await boxesOf();
-  expect(`nothing over the composer moved as they came, was ${JSON.stringify(still)}, is ${JSON.stringify(now)}`, JSON.stringify(still) === JSON.stringify(now));
+  // They are in the box, which grew by them (card 1128): the list stays at its newest message, ending where the box begins.
+  const list = '.channel > .split .messages', box = '.channel > .split .composer-box';
+  expect(`the list to end where the box begins as they came, got ${JSON.stringify(now)}`, Math.abs(now[list][1] + now[list][3] - now[box][1]) <= 1 && now[list][2] === still[list][2]);
+  expect('the list to stay at its newest message', await page.locator(list).evaluate((one) => one.scrollHeight - one.scrollTop - one.clientHeight < 2));
   await page.screenshot({ path: `${out}/peek-1-waiting-${scheme}.png` });
 
   // ── The CSV looked at: a table of its first 500 rows ───────────────────
@@ -159,6 +162,8 @@ try {
   // ── Sent: the posted text file opens the same, with Save a copy ────────
   await composer.getByLabel('Message').fill('The figures for the board');
   await composer.getByRole('button', { name: 'Send' }).click();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const sent = page.locator('.channel > .split .message', { hasText: 'The figures for the board' });
   await sent.locator('.attached-file', { hasText: 'notes.txt' }).click();
   await dialog.locator('.peek-lines li').first().waitFor();

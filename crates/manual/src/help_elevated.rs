@@ -20,7 +20,7 @@ an agent and what a blueprint runs with never hold them.
 `{cli} elevate` confirms it's you from this terminal: by proving it can
 read the factory's data folder, which only whoever runs the factory on its
 machine can, or else with your password. It lasts ten minutes unless the
-factory says otherwise (Settings), and `{cli} elevate --end` ends it
+factory says otherwise (System), and `{cli} elevate --end` ends it
 sooner. A command refused for want of it is asked again by itself, elevated
 for that one request by the same proof, and says so; nothing is left
 elevated by that.

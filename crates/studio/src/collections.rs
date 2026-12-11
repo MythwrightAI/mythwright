@@ -67,6 +67,8 @@ pub struct Collections {
     /// What more the write of a record of a model does (`factory::Written`).
     pub(crate) written: std::sync::Arc<std::sync::OnceLock<std::sync::Arc<dyn crate::factory::Written>>>,
     pub(crate) owed: crate::unsaid::Owed,
+    /// What every card waits on, across boards, and the turn its changes take (`crate::across`).
+    pub(crate) across: crate::across::Across,
 }
 
 /// How many records can be changed at the same moment. A record's turn is
@@ -139,9 +141,7 @@ impl Collections {
         self.factory.records_of(Some(project))
     }
 
-    /// The journal that keeps `project`'s records: what else is to be
-    /// kept with them, and said in the write that writes them, is kept
-    /// there.
+    /// The journal that keeps `project`'s records, and what is written with them.
     pub fn journal_of(&self, project: &str) -> Journal {
         self.rows(project)
     }
@@ -171,6 +171,7 @@ impl Collections {
             attached: Default::default(),
             written: Default::default(),
             owed: Default::default(),
+            across: Default::default(),
         };
         // What each keeps private is known from the start: the files of a
         // project are asked about before anybody declares anything again.
@@ -652,7 +653,7 @@ impl Collections {
         // It is left out here and gone for good the next time each is
         // written.
         for record in &mut records {
-            record.data.retain(|name, _| collection.field(name).is_some());
+            record.data.retain(|name, _| collection.field_or_page(name).is_some());
         }
         Ok(records)
     }
@@ -794,7 +795,7 @@ impl Collections {
             _ => self.kept(collection, i64::MIN).await?.into_iter().find(|record| record.id == id),
         };
         Ok(found.map(|mut record| {
-            record.data.retain(|name, _| collection.field(name).is_some());
+            record.data.retain(|name, _| collection.field_or_page(name).is_some());
             record
         }))
     }
@@ -903,6 +904,7 @@ impl Collections {
             updated: now,
             edited: now,
             edited_by: Some(by.actor()),
+            withheld: Default::default(),
         };
         let said = say(&record);
         crate::whole::made(&mut record, &said);

@@ -14,8 +14,11 @@
 //! site published and served live ([`sites`]); what a search finds by
 //! what it is called, as its asker may read it ([`named`]); where a
 //! node listens, and waiting for its address to be let go of
-//! ([`listening`]); what may change anything held while the daemon takes
-//! up what it was doing ([`resuming`]), a board's rules as the column
+//! ([`listening`]); what a start answers while a copy of another factory
+//! is put in place for it ([`arriving`]), and being asked to stop
+//! ([`asked`]); what may change anything held while the daemon takes
+//! up what it was doing ([`resuming`]), and where a start's time went,
+//! phase by phase ([`started`]), a board's rules as the column
 //! menu shows them ([`rules`]), and a daemon asked to stop once what it
 //! has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
@@ -35,8 +38,11 @@
 //! what is here, and adds what is registered here where it always was
 //! ([`register`]).
 
+pub mod arriving;
+pub mod asked;
 pub mod attachments;
 pub mod carried;
+mod cleared;
 pub mod client;
 pub mod config;
 pub mod documented;
@@ -64,6 +70,7 @@ pub mod sent;
 pub mod sites;
 pub mod sitetopics;
 pub mod spent;
+pub mod started;
 pub mod store;
 pub mod three;
 pub mod told;

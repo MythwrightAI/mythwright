@@ -253,7 +253,7 @@ async fn stopped_once_the_merge_is_begun_for_the_worker_it_ends_as_one_never_sto
         let approved = Arc::new(AtomicBool::new(false));
         journal.shut_after(move |event| at_place(event, &approved));
         let (id, dir, meanwhile) = approved_behind(&rig, &at, json!({})).await;
-        journal.shut().await;
+        rig.shut(place).await;
         let lane = dir.join(".lanes").join(&id);
         assert_eq!(git(&lane, &["rev-parse", "MERGE_HEAD"]), meanwhile, "{place}: begun before the stop");
         rig.restart().await;

@@ -108,6 +108,12 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .within("gathering", kernel::inside::GATHERING)
         .arg("saying", T::Object, "what a row is to say, by cell, to be one of `those`; a row is one of them when it says all of it")
         .within("saying", kernel::inside::SAYING)
+        .arg(
+            "only",
+            T::List,
+            "the only things given back, by name (`chosen`, `count`, `those`, ...): what the step keeps, where it \
+             decides on a few rows of a large table and is not to keep the table itself in every run (card 1130)",
+        )
         .capability("records:read")
         .output("rows", "each row: its `id`, every cell the table declares or `fill` names, and what `once` and `counting` add")
         .output("ids", "the rows there are now, by id")

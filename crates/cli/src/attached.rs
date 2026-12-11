@@ -86,8 +86,19 @@ pub async fn record(client: &Client, args: &Args, doing: &str) -> Result<(), Str
 }
 
 /// `attachment <id> [--out FILE]`: what is attached, to a record or to a
-/// message, written to standard output or to a file.
+/// message, written to standard output or to a file; and `attachment remove
+/// <message> <id>`, which takes it off a message.
 pub async fn attachment(client: &Client, args: &Args) -> Result<(), String> {
+    // `attachment remove <message> <id>`: taken off the message, a copy into the Trash (card 1067).
+    if args.word(1) == Some("remove") {
+        let (message, id) =
+            (args.need(2, "the message")?, args.need(3, "what is attached to it, by its id")?);
+        let at = format!("/api/messages/{}/attachments/{}", encode(message), encode(id));
+        let gone = client.call(Method::DELETE, &at, None).await?;
+        let trash = gone["trash"].as_str().map(|trash| format!("; the copy is in the Trash as `{trash}`"));
+        show(client, &gone, || format!("took {id} off {message}{}", trash.unwrap_or_default()));
+        return Ok(());
+    }
     let out = args.value("out").map(str::to_string);
     let id = args.need(1, "what is attached, by its id")?;
     let bytes = client.bytes(&format!("/api/attachments/{}", encode(id))).await?;

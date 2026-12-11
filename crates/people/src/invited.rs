@@ -46,7 +46,22 @@ impl Identity {
         lasts: Option<std::time::Duration>,
         grant: Option<crate::membered::Grant>,
     ) -> Result<(String, i64)> {
+        self.invite_into(by, email, lasts, grant, &[]).await
+    }
+
+    /// The same, putting whoever it lets in in `groups` as they accept it (card 1065), each asked of `by` as putting
+    /// somebody in it is ([`Identity::may_join_all`]), and kept as it holds now: one that holds more by then is not
+    /// joined (`crate::joined::came_in`).
+    pub async fn invite_into(
+        &self,
+        by: &Principal,
+        email: Option<&str>,
+        lasts: Option<std::time::Duration>,
+        grant: Option<crate::membered::Grant>,
+        groups: &[String],
+    ) -> Result<(String, i64)> {
         by.require("admin")?;
+        let groups = self.may_invite_into(groups, by)?;
         if !self.tier().await?.allows_team() {
             return Err(Error::denied("inviting people needs the premium or enterprise tier"));
         }
@@ -62,13 +77,15 @@ impl Identity {
         let now = self.journal.now_ms();
         let expires = now + lasts.as_millis() as i64;
         let grants = grant.map(|grant| serde_json::to_string(&grant).unwrap_or_default());
+        let groups = crate::joined::kept(&groups, by);
         let row = (code.clone(), email, by.id.clone(), now, grants);
         self.journal
             .db()
             .call(move |connection| {
                 connection.execute(
-                    "INSERT INTO invites (code, email, created_by, created, expires, grants) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                    params![row.0, row.1, row.2, row.3, expires, row.4],
+                    "INSERT INTO invites (code, email, created_by, created, expires, grants, groups) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![row.0, row.1, row.2, row.3, expires, row.4, groups],
                 )
             })
             .await?;

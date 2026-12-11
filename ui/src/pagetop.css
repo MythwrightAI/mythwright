@@ -19,21 +19,17 @@
 /* What a document's drawer holds (views/doctools.tsx): its tab's body, its details and what can be done with it. */
 .doc-drawer-body { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .doc-doings { display: grid; gap: 2px; padding-top: calc(8px * var(--density)); border-top: 1px solid var(--line); }
-.doc-doing { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--text); font-size: calc(13px * var(--size)); text-align: left; }
-.doc-doing-mark { display: inline-flex; flex: none; width: 16px; justify-content: center; color: var(--dim); }
+/* Each icon at the labels' left edge, the words after it at one gap (card 1220; the owner, 2026-12-09: "the icons have
+   a weird alignment with the rest of the page"): the button reaches 8 px past the column on each side, for its ground
+   where it is pointed at or pressed, and its icon stands at the start of its own 16 px. */
+.doc-doing { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: calc(100% + 16px); height: calc(30px * var(--tall)); margin: 0 -8px; padding: 0 8px; color: var(--text); font-size: calc(13px * var(--size)); text-align: left; }
+.doc-doing-mark { display: inline-flex; flex: none; width: 16px; justify-content: flex-start; color: var(--dim); }
 .doc-doing.grave, .doc-doing.grave .doc-doing-mark { color: var(--bad); }
 .doc-doing[aria-pressed="true"] { background: var(--bg2); }
 
 /* A running page's drawer (views/livedrawer.tsx): how it is shown, and what it is. */
 .live-settings .pills { flex-wrap: wrap; }
 .live-details code { overflow-wrap: anywhere; }
-
-/* The drawer lies over the right of the workbench, the top of the page too: while it is open on a wide window, what the
-   row offers is left in the part of it the drawer leaves in sight, the gear that puts it away among it. Narrower, the
-   drawer lies over it as it does over a topic's, and is put away by its own arrow or Escape. */
-@media (min-width: 1200px) {
-  .main:has(> aside.drawer) :is(.split, .api-page) > .page-top { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
-}
 
 @media (max-width: 760px) {
   /* Where it is has a line of its own, its name whole however long, and what the page offers the line under it. */

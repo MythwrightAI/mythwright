@@ -40,6 +40,8 @@ pub fn routes() -> Router<App> {
             post(attachment_add)
                 .layer(DefaultBodyLimit::max(studio::attachments::MAX_ATTACHMENT_BYTES + 4096)),
         )
+        // What was put there for a message never sent, let go by whoever put it (card 1184).
+        .route("/channels/{id}/attachments/{attachment}", delete(attachment_let_go))
         .route("/attachments/{id}", get(attachment))
         .route("/attachments/{id}/view", get(attachment_view))
         .route("/channels/{id}/members", post(channel_add_person))
@@ -217,8 +219,13 @@ async fn message_post(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    // What the layer in front of every route found of a grant the request named (decision 0029): read here alone.
+    voucher: Option<axum::Extension<studio::granted::Voucher>>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    if let Some(axum::Extension(voucher)) = voucher {
+        return crate::vouched::post(&app, &who, &id, &body, voucher).await;
+    }
     // What goes with it was put here first, and is named by id. With
     // something attached, a message need say nothing.
     let attached = strings(&body, "attachments").unwrap_or_default();
@@ -352,6 +359,21 @@ async fn attachment_add(
     Ok(Json(json!(kept)))
 }
 
+/// Lets go of something put in a channel for a message that was never sent:
+/// whoever put it took it out of what they write (`Attachments::let_go`).
+async fn attachment_let_go(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, attachment)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    who.require("channels:write")?;
+    let channels = &app.studio.channels;
+    let reader = channels.may_write(&id, &who).await?;
+    let channel = channels.get(&reader, &id).await?;
+    channels.attachments.let_go(&reader, &channel.id, &who.actor(), &attachment).await?;
+    Ok(Json(json!({ "let_go": attachment })))
+}
+
 /// An attachment that is a page, as it is shown in a channel
 /// (`served::attachments::view`).
 async fn attachment_view(
@@ -370,13 +392,16 @@ struct Whole {
     whole: Option<String>,
 }
 
-/// The file of an attachment (`served::attachments::file_of`).
+/// The file of an attachment (`served::attachments::file_of`), or the part
+/// of it a player asks for (`Range`).
 async fn attachment(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    headers: axum::http::HeaderMap,
 ) -> ApiResult<axum::response::Response> {
-    Ok(served::attachments::file_of(&app.studio, &who, &id).await?)
+    let range = headers.get(axum::http::header::RANGE).and_then(|said| said.to_str().ok());
+    Ok(served::attachments::file_of(&app.studio, &who, &id, range).await?)
 }
 
 /// The people with an account on this installation: who can be added to a

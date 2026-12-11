@@ -37,14 +37,17 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
         offers: row
             .get::<_, Option<String>>(skip + 12)?
             .and_then(|offers| serde_json::from_str(&offers).ok()),
-        replies: row.get::<_, i64>(skip + 13)? as u32,
+        vouched: row.get::<_, Option<String>>(skip + 13)?.and_then(|said| serde_json::from_str(&said).ok()),
+        replies: row.get::<_, i64>(skip + 14)? as u32,
         // Read separately, for all the messages asked for at once.
         attachments: Vec::new(),
+        removed: Vec::new(),
+        reactions: Vec::new(),
     })
 }
 
 /// The same, read back, with how many messages are under it.
-pub(crate) const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers, \
+pub(crate) const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers, vouched, \
                        (SELECT COUNT(*) FROM messages AS under WHERE under.thread = messages.id)";
 
 impl Channels {
@@ -52,8 +55,12 @@ impl Channels {
     pub(crate) async fn with_attached(&self, mut messages: Vec<Message>) -> Result<Vec<Message>> {
         let ids: Vec<String> = messages.iter().map(|message| message.id.clone()).collect();
         let mut found = self.attachments.of(&ids).await?;
+        let mut taken_off = self.removed_of(&ids).await?;
+        let mut reacted = self.reactions_of(&ids).await?;
         for message in &mut messages {
             message.attachments = found.remove(&message.id).unwrap_or_default();
+            message.removed = taken_off.remove(&message.id).unwrap_or_default();
+            message.reactions = reacted.remove(&message.id).unwrap_or_default();
         }
         Ok(messages)
     }

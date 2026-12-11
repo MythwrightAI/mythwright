@@ -56,6 +56,8 @@ pub const KNOWS: &[(&str, usize)] = &[
     people::KNOWS[7],
     people::KNOWS[8],
     people::KNOWS[9],
+    people::KNOWS[10],
+    people::KNOWS[11],
     ("projects", studio::projects::SCHEMA.len()),
     ("files", ::windowed::tables::FILES.len()),
     talk::KNOWS[0],
@@ -65,6 +67,7 @@ pub const KNOWS: &[(&str, usize)] = &[
     ("collections", ::windowed::tables::COLLECTIONS.len()),
     ("board", studio::board::LEGACY.len()),
     ("workspaces", studio::workspaces::SCHEMA.len()),
+    emojis::KNOWS,
 ];
 
 /// The tables this crate keeps, each of which goes into a copy as it is or
@@ -83,6 +86,9 @@ pub const TABLES: &[&str] = &[
     "clocked",
     "appearance",
     "keymaps",
+    "grants",
+    "grant_uses",
+    "notes",
     "groups",
     "group_members",
     "project_members",
@@ -98,6 +104,7 @@ pub const TABLES: &[&str] = &[
     "channel_docs",
     "channel_pins",
     "saved_messages",
+    "message_reactions",
     "discussing",
     "discussions",
     "messages",
@@ -122,6 +129,8 @@ pub const TABLES: &[&str] = &[
     "page_views",
     "automation_acts",
     "form_sent",
+    // The factory's own emoji, their pictures in their rows (`emojis`).
+    "emoji",
 ];
 
 /// The small durable state that does go into a copy, by its namespace: the columns of a board from before
@@ -268,7 +277,9 @@ pub fn leave_out_beside(connection: &Connection) -> rusqlite::Result<Beside> {
     if !made("collections")? {
         return Ok(Beside::default());
     }
-    connection.execute("UPDATE collections SET at = NULL WHERE store = 'service'", [])?;
+    // Only where there is one: a copy that has none finds nothing to change, and is put in place as it came
+    // (`journal::copy::put_away`).
+    connection.execute("UPDATE collections SET at = NULL WHERE store = 'service' AND at IS NOT NULL", [])?;
     let kept_in = |store: &str| -> rusqlite::Result<Vec<Unstored>> {
         let mut statement = connection
             .prepare("SELECT project, name FROM collections WHERE store = ?1 ORDER BY project, name")?;

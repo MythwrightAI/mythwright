@@ -30,9 +30,11 @@ pub mod numbered;
 mod order;
 pub mod prepared;
 pub mod rewrite;
+pub mod scrubbed;
 mod set;
 mod shut;
 pub mod steps;
+pub mod template;
 mod together;
 mod told;
 
@@ -53,6 +55,7 @@ pub use metrics::{MetricQuery, MetricSeries, MetricStats};
 pub use order::{Following, Order};
 pub use prepared::Prepared;
 pub use set::{Held, Listed, apart, keeps, listed};
+pub use template::Made;
 pub use together::Writing;
 pub use told::{Members, Opened, Whose};
 
@@ -407,6 +410,18 @@ impl Journal {
     /// of one journal is never held against a number of another.
     pub fn name(&self) -> &str {
         &self.inner.name
+    }
+
+    /// The data folder of the factory this is a journal of: the folder its
+    /// own database is a file in. None for a factory in memory. What is
+    /// kept beside the journals as files of their own (`runs::archive`)
+    /// is found from it, whichever journal is asked.
+    pub fn data_folder(&self) -> Option<std::path::PathBuf> {
+        let factory = match &self.inner.measured_in {
+            Some(factory) => factory.upgrade()?,
+            None => self.inner.clone(),
+        };
+        factory.db.file()?.parent().map(std::path::Path::to_path_buf)
     }
 
     /// Which factory it is a journal of, as a number that is the same for every journal of one factory and another for

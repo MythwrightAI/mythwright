@@ -5,15 +5,17 @@
 // (`asked`), so what is said is what is so: the channels it is in,
 // the work it was asked, the cards given to it. Where the daemon says it
 // cannot be taken away as things stand (it has work in hand; something
-// that is running counts it) that is said in its place, with nothing to
-// press but the way out. Taken away, its line goes from every list when
+// that is running counts it) that is said in its place, with a button
+// that opens where that is changed (its fleet's row, or the process that
+// brought it up in Activity; card 1050) and the way out. Taken away, its line goes from every list when
 // the daemon says so (`agent.slot.removed`), here as on any other page.
 
 import { useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { toast } from '../store.ts';
-import { type Removal, goes, stays } from '../takenaway.ts';
+import { openTab, toast } from '../store.ts';
+import { type Keeps, type Removal, goes, keepsLabel, stays } from '../takenaway.ts';
 import { Modal, Prose } from '../ui.tsx';
+import { showRow } from './records.tsx';
 
 /** What taking an agent away would come to, and why it cannot be as things stand: nothing is changed by asking. */
 const asked = (name: string) => call<Removal>('GET', `/agents/${encodeURIComponent(name)}/remove`);
@@ -50,6 +52,12 @@ export function TakeAway({ name, onClose }: { name: string; onClose: () => void 
   };
 
   const refused = found?.refused ?? null;
+  // Where it is changed: its fleet's row, opened to its form, or the process that brought it up, opened in Activity.
+  const open = (keeps: Keeps) => {
+    onClose();
+    if ('row' in keeps) showRow(keeps.project, keeps.table, keeps.row);
+    else openTab({ kind: 'instance', id: keeps.instance });
+  };
   return (
     <Modal onClose={onClose}>
       <div class="stack take-away" data-agent={name}>
@@ -62,6 +70,13 @@ export function TakeAway({ name, onClose }: { name: string; onClose: () => void 
             <p class="take-away-why">
               <Prose text={refused} />
             </p>
+            {found?.keeps && (
+              <p class="row take-away-keeps">
+                <button type="button" class="primary" onClick={() => open(found.keeps!)}>
+                  {keepsLabel(found.keeps)}
+                </button>
+              </p>
+            )}
           </>
         )}
         {found && !refused && (

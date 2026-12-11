@@ -60,8 +60,13 @@ pub(crate) async fn rig_running(name: &str, posts: String) -> Rig {
 async fn asks(rig: &Rig, args: &[&str]) -> Value {
     let before = crate::fleets::now(rig);
     let said = rig.run(&[&["post", "studio"], args, &["--json"]].concat()).await.ok();
-    event_after(rig, before, "agent.turn.finished", |event| event.data["slot"] == "maker").await;
-    serde_json::from_str(&said).unwrap()
+    event_after(rig, before.clone(), "agent.turn.finished", |event| event.data["slot"] == "maker").await;
+    let said: Value = serde_json::from_str(&said).unwrap();
+    // Its ⏳ taken off once it has answered, its 👍 staying (card 1177): what is read after is what stays.
+    let id = said["id"].as_str().unwrap().to_string();
+    let off = |event: &kernel::Event| event.data["id"] == id.as_str() && event.data["did"] == "removed";
+    event_after(rig, before, "channel.reaction", off).await;
+    said
 }
 
 #[tokio::test]
@@ -99,8 +104,9 @@ async fn an_agent_asked_in_a_thread_that_posts_a_file_with_the_command_has_it_sa
     assert_eq!(
         [lines[0], lines[1], lines[3]],
         [
-            format!("[Ada] @maker three palettes, please  (3 replies: --thread {id})").as_str(),
-            "[Ada] @maker three more of each",
+            format!("[Ada] @maker three palettes, please [👍 1 (maker)]  (3 replies: --thread {id})")
+                .as_str(),
+            "[Ada] @maker three more of each [👍 1 (maker)]",
             "[maker] Posted.",
         ],
         "{thread}"

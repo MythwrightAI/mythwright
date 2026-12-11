@@ -6,6 +6,7 @@
 // an article's box (`boxes.ts`), or a table kept as its text, where nothing
 // is marked, the link is put in as the text it is written as.
 
+import { placeAtCaret } from './atcaret.ts';
 import type { EditorState } from 'prosemirror-state';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
@@ -107,10 +108,8 @@ export function pageLinks(host: HTMLElement, linking: Linking): Plugin {
         return item;
       }),
     );
-    const at = view.coordsAtPos(now!.from);
-    const within = host.getBoundingClientRect();
-    box.style.left = `${Math.max(0, Math.min(at.left - within.left, within.width - 260))}px`;
-    box.style.top = `${at.bottom - within.top + host.scrollTop + 6}px`;
+    // Under the line where it fits, over it where it does not, never past the window's foot (card 1216).
+    placeAtCaret(box, host, view.coordsAtPos(now!.from));
   };
 
   return new Plugin({

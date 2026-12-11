@@ -48,7 +48,7 @@ fn ways() -> Vec<(&'static str, Held, Option<After>)> {
     vec![
         ("whole", Held::default(), None),
         ("by who", Held { by: Some("agent:builder".into()), ..Held::default() }, None),
-        ("by kind", Held { kind: Some("commented".into()), ..Held::default() }, None),
+        ("by kind", Held { kinds: vec!["commented".into()], ..Held::default() }, None),
         ("a span", Held { since: Some(10_000), until: Some(80_000), ..Held::default() }, None),
         ("further on", Held::default(), Some(After { ts: 50_000, seq: 50 })),
     ]

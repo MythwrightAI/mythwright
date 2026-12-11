@@ -490,15 +490,23 @@ impl Identity {
     }
 
     /// Writes down what was done under the elevation `id`: a change each
-    /// time, a read the first time its address is read.
-    pub async fn did(&self, id: &str, method: &str, path: &str, route: &str, status: u16) -> Result<()> {
+    /// time, a read the first time its address is read; with the project
+    /// its path named, where it named one, which the record is listed by.
+    pub async fn did(
+        &self,
+        id: &str,
+        (method, path, route): (&str, &str, &str),
+        project: Option<&str>,
+        status: u16,
+    ) -> Result<()> {
         let (id, method, path, route, now) =
             (id.to_string(), method.to_string(), path.to_string(), route.to_string(), self.journal.now_ms());
+        let project = project.map(str::to_string);
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let kept = transaction.execute(
-                "INSERT OR IGNORE INTO elevated_did (elevation, at, method, path, status) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![id, now, method, path, status],
+                "INSERT OR IGNORE INTO elevated_did (elevation, at, method, path, status, project) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![id, now, method, path, status, project],
             )?;
             // A change made elevated is said, with who made it, in the
             // write that keeps it: every dangerous act is one.
@@ -559,13 +567,14 @@ impl Identity {
                 })?;
                 let mut kept: Vec<Kept> = rows.collect::<rusqlite::Result<_>>()?;
                 let mut did = c.prepare(
-                    "SELECT at, method, path, status FROM elevated_did WHERE elevation = ?1 ORDER BY at, rowid",
+                    "SELECT at, method, path, status, project FROM elevated_did WHERE elevation = ?1 ORDER BY at, rowid",
                 )?;
                 for one in &mut kept {
                     let rows = did.query_map([&one.id], |row| {
                         Ok(json!({
                             "at": row.get::<_, i64>(0)?, "method": row.get::<_, String>(1)?,
                             "path": row.get::<_, String>(2)?, "status": row.get::<_, i64>(3)?,
+                            "project": row.get::<_, Option<String>>(4)?,
                         }))
                     })?;
                     one.did = rows.collect::<rusqlite::Result<_>>()?;

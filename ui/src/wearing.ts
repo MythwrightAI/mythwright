@@ -102,6 +102,8 @@ if (typeof document !== 'undefined') {
     wasLight = light;
     if (light) document.documentElement.dataset.light = '';
     else delete document.documentElement.dataset.light;
+    // The scheme the browser fills the window by where the page has drawn nothing yet (`index.html`): the one worn.
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', light ? 'light' : 'dark');
     if (first) return;
     untracked(() => (wearable.value.some((one) => one.id === theme.value) ? setTheme(theme.value) : window.dispatchEvent(new Event('themechange'))));
   });

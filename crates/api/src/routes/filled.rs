@@ -1,6 +1,7 @@
 //! A project's pipelines that fill a table (`settings::fills`), each as
 //! whoever asks: listed with their steps, one shown with its contract and
-//! versions, a contract set, one switched on or paused, one removed.
+//! versions, a contract set, one switched on or paused, one removed, and
+//! its rounds a window at a time with the rows each wrote (card 1099).
 
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, put};
@@ -19,6 +20,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/fills/{project}", put(set))
         .route("/fills/{project}/{name}", get(show).delete(remove))
         .route("/fills/{project}/{name}/on", put(switch))
+        .route("/fills/{project}/{name}/rounds", get(rounds))
 }
 
 fn door(app: &App) -> Fills {
@@ -37,15 +39,36 @@ async fn show(State(app): State<App>, Auth(who): Auth, at: Path<(String, String)
     Ok(Json(door(&app).show(&at.0.0, &at.0.1, &who, &|run| app.told_of(&who, run)).await?))
 }
 
-/// `{ "contract": "<TOML>" }`.
+/// `?limit=50&after=<run>`: a window of its rounds, the latest first, going on after the round whose run is `after`.
+async fn rounds(
+    State(app): State<App>,
+    Auth(who): Auth,
+    at: Path<(String, String)>,
+    said: Said,
+) -> ApiResult<Json<Value>> {
+    let limit = said.get("limit").and_then(|limit| limit.parse().ok()).unwrap_or(settings::fills::WINDOW);
+    let after = said.get("after").map(String::as_str).filter(|after| !after.is_empty());
+    Ok(Json(door(&app).rounds(&at.0.0, &at.0.1, after, limit, &who, &|run| app.told_of(&who, run)).await?))
+}
+
+/// `{ "contract": "<TOML>" }`, or the contract as its pipeline is shown (`{ "contract": { "name": … } }`, what a
+/// table's Telemetry sends, card 1206), written as its TOML: the pipeline, and what its table was given (`said`).
 async fn set(
     State(app): State<App>,
     Auth(who): Auth,
     at: Path<String>,
     body: Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let text = body.get("contract").and_then(Value::as_str).unwrap_or_default();
-    Ok(Json(json!({ "pipeline": door(&app).set(&at, text, &who).await? })))
+    let text = match body.get("contract") {
+        Some(Value::Object(_)) => {
+            let contract: typed::contract::Contract = serde_json::from_value(body["contract"].clone())
+                .map_err(|error| kernel::Error::invalid(format!("`contract` is no contract: {error}")))?;
+            typed::contract::render(&contract)
+        }
+        said => said.and_then(Value::as_str).unwrap_or_default().to_string(),
+    };
+    let (pipeline, said) = door(&app).set_told(&at, &text, &who).await?;
+    Ok(Json(json!({ "pipeline": pipeline, "said": said })))
 }
 
 /// `{ "on": true }` to switch it on, `false` to pause it.

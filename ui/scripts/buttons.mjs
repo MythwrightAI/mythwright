@@ -132,7 +132,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await twist.click();
     await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Builds', exact: true }).first().click();
-    await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
     await page.locator('tr[data-row="shop-builds-1"]').waitFor();
   };
   const pressFor = (page, row, called) => page.locator(`tr[data-row="${row}"] td.grid-button .row-button`, { hasText: called });
@@ -190,8 +190,8 @@ try {
   await page.screenshot({ path: `${out}/buttons-2-not-allowed.png` });
   await closeDrawer(page);
 
-  // The folder added in Settings, as the owner.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  // The folder added in System, as the owner.
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'files');
   const panel = page.locator('.folders-setting');
   await panel.getByRole('heading', { name: 'Files of this machine', level: 2 }).waitFor();

@@ -57,8 +57,6 @@ happens when the daemon stops in the middle of any of this is in
   `Turn::given_since`; if the instance was given anything since (came into
   hand, a text or params put in force, a carry asked for) it reads again and
   works out the definition, params and reach again. `reapply` is handed the turn and takes none.
-  Checked by `crates/runner/tests/suite/in_turn.rs`, which plays every
-  number of turns between the read and the turn.
 - Something new that reads anything for an instance and then applies it
   takes the mark before its first read and calls `given_since` once it has
   the turn. Something new that gives an instance something to run, other
@@ -66,8 +64,7 @@ happens when the daemon stops in the middle of any of this is in
 - The look below a parent (`Asker::Below`) uses the params the child has
   when its turn comes. `Engine::apply_again` (an instance applied again as
   it is) reads the params before the turn too, noting the mark first and
-  handing it on (`apply_read`). Not checked: `Engine::put_back_instance`
-  reads params the same way but hands on no mark.
+  handing it on (`apply_read`).
 - A turn is let go of before a stop is waited for (`Engine::met`): a stop
   takes no turn.
 - The definition an instance would go back to carries the state to go back
@@ -102,7 +99,7 @@ happens when the daemon stops in the middle of any of this is in
   for them to end). For a text taken in place, the starting place of each
   handler the new text brings is taken before the write and written with it
   (`take_in_place`: `trigger::begins`, `Store::take_text`, then `rearm`
-  handed that place). Checked in `as_taken.rs`.
+  handed that place).
 - A save of a followed file is answered when the file is written, not when
   the text is taken; whoever waits for the text waits for
   `instance.updated` with its `revision`.
@@ -172,15 +169,18 @@ happens when the daemon stops in the middle of any of this is in
   turn after across a restart; stopped between the two, the later one's
   place has not moved and it hears its event again, after the earlier one
   has begun to listen. A handler that hears two journals and waits with an
-  event of one gives it back when the other has something for it
-  (`Inboxes::elsewhere`, `put_back`), and takes it again after: one that
-  waited for it there may be what it waits for. A shipped blueprint rests
+  event of one gives it back when the other has something new for it, or
+  holds an event whose turn has come (`Inboxes::elsewhere`, `fronts`,
+  `put_back`), and takes it again after: one that waited for it there may
+  be what it waits for. What it gave back is not new: counted as new, two
+  events given back by turns were taken by turns with no wait between,
+  and held a runtime's one thread for as long as the handler they waited
+  for could not run on it (card 1250). A shipped blueprint rests
   on the order of two events: `std/cards` puts on a card what it waits for
   when its pool says it waits (`waits`, `pool.waiting`) and takes it off
   when its turn comes (`taken`, `card.taken`), each by the card; taken the
   other way round, after a restart that found both unread, a card being
-  worked said it waited. Checked by `as_said.rs`,
-  `as_written.rs` and the plays in `plays/said.rs` and `plays/written.rs`.
+  worked said it waited.
 - Three things are in no order, by design:
   - Events of two journals. Their numbers are not of one count, and a
     handler that hears everywhere would otherwise wait on every project.
@@ -237,7 +237,8 @@ happens when the daemon stops in the middle of any of this is in
   before and after there, and work out what it means once the handlers
   listen again (as `stage.taken` and `column.changed` do).
 - Work done as an instance comes up is done in the run that heard it come
-  up (a stage's `first`, `staffed`, `listening` call `std/due` directly),
+  up (a stage's `first`, `staffed` and `listening` look at its column
+  themselves),
   not by emitting an event for another handler of the same instance, which
   would queue behind everything else it is doing.
 - A handler's place moves for what was addressed to it (and, at rest, every
@@ -256,9 +257,18 @@ happens when the daemon stops in the middle of any of this is in
   (its run ended; begun, where it takes turns by a key; or passed over),
   starting from its place. A wait is for the handlers on the index that
   the event is for, in every conductor, looked at again when one stops
-  listening, so one that takes its place is waited for too. Nothing is
-  kept; a wait ends with the daemon, and none begins while it holds new
-  work. Only the API's record routes wait, for tables that steer
+  listening, so one that takes its place is waited for too. And for the
+  handlers coming to the index (`delivery::Expected`): each is said to be
+  coming from where its places are fixed, before its instance is said to
+  be active, or from where it is started after a restart, until it is on
+  the index of each journal it hears or has ended, and an event of its
+  topic waits for it (whatever its `for:` comes to, which is not worked out
+  until then). Before, a write in that moment was answered at once: a
+  pipeline set on a project whose keeper had just begun was answered with
+  nothing yet there to fill it (card 1135;
+  `behaved::what_is_said_while_a_handler_takes_up_its_run_after_a_restart_is_waited_for_until_it_has_done_with_it`
+  makes the order). Nothing is kept; a wait ends with the daemon, and none
+  begins while it holds new work. Only the API's record routes wait, for tables that steer
   (`fleet.md`); a step never does, since its own handler may be the one
   that hears it.
 - A handler's run that fails does not fail its instance and does not run
@@ -274,7 +284,7 @@ happens when the daemon stops in the middle of any of this is in
   after a restart uses `had`): a child that existed before is left running
   with nobody waiting. So what a handler calls into being should own nothing
   that must outlive the handler's run, and a timeout on a call of something
-  long-lived does not bound its steps. Checked by `compose.rs` and
+  long-lived does not bound its steps. Checked by
   `crates/api/tests/suite/reapplied.rs`.
 
 ## Who hears what
@@ -350,7 +360,7 @@ happens when the daemon stops in the middle of any of this is in
   adds to a number, waits for the next one, or orders two projects' events
   by it.
 - Where someone outside has read to is an opaque place, handed out and taken
-  back unread (`crates/api/src/cursor.rs`: `cursor`, a frame's `id`,
+  back unread (`crates/journal/src/cursor.rs`: `cursor`, a frame's `id`,
   `since`, `after`). A new answer that says where the journal has got to
   hands out a place beside any number; the client and the CLI keep the place
   (`Stream.at` in `ui/src/events.ts`).
@@ -358,7 +368,7 @@ happens when the daemon stops in the middle of any of this is in
   (`Collection::owns`). The data folder layout is private to the program.
 - What a program emits for itself is a printed line starting `::measure` or
   `::event` (`hosting::said`); a blueprint uses a `measure` or `emit` step.
-  Neither may use a system name (`blueprint::labels::measurement`,
+  Neither may use a system name (`behaviour::labels::measurement`,
   `RESERVED_TOPICS`). A new family of system measurements is added to
   `MEASURED`.
 - `finished` is emitted after any ending, with `status`; it is not the
@@ -368,7 +378,7 @@ happens when the daemon stops in the middle of any of this is in
   emits only `step.skipped` or `step.cancelled`. A run is `cancelled` only if
   something of it was cut short (`run_flow`); one whose steps had all ended
   when its instance stopped went well. A cancelled run is not counted as
-  failed (`metrics run` counts `run.failed`, checked by `endings.rs`; agent
+  failed (`metrics run` counts `run.failed`; agent
   turns called off are not failed, `leaving.rs` in the agents' suite).
   Something measured that can be stopped from outside uses `ok` to mean "did
   not fail".
@@ -448,8 +458,7 @@ happens when the daemon stops in the middle of any of this is in
   written with the run's next write. Stopped before that, it has no record
   and runs again from its start. So an action is `deciding` only if it emits
   nothing, writes nothing and reaches nothing outside the factory; an
-  intrinsic is never marked (`set` writes into the step's row). Checked by
-  `decides.rs`.
+  intrinsic is never marked (`set` writes into the step's row).
 - A step whose action is idempotent (`.idempotent()`, including `emit`,
   `set`, `wait`, `stop`) and does more than decide has its ending held the
   same way and its beginning written as usual (`Quiet::Ending`,
@@ -460,6 +469,20 @@ happens when the daemon stops in the middle of any of this is in
   `deciding` action makes and runs nothing and is idempotent. Something that
   reads a step's record between its action ending and the run's next write
   reads `Engine::run`, which includes what is held.
+- **A step's output is what it decided, never what it read whole** (card
+  1130). It is kept with its run for as long as the run is (packed after
+  so many days, never let go by itself), shown on the run's page and in
+  every view of the run after it, and taken up by a restart. A step that
+  reads a table to decide on some of its rows keeps those rows, their ids
+  or counts: `rows.keyed` gives the rows a key names (two at most), and
+  `rows.read` given `only` keeps only the outputs it names (`chosen`,
+  `count`, ...). A later step that needs the table reads it again; one
+  that must know it saw the same table keeps a version or a digest. A
+  round of the insights example's shaping read the table of trains whole
+  each time and kept it (330 KB a round, 2,000 rows 620 KB): on one
+  factory such steps came to 14 of a 15 GB journal. The API suite's
+  `filledsmall.rs` holds every step of a pipeline's rounds over tables of
+  thousands of rows to 16 KB. What is kept already is not rewritten.
 - A step's record is where its own action keeps its place
   (`ActionCx::checkpoint`, a `wait`'s `wake_at`). What is done around a step
   (hooks, a watching rule) keeps no action place there and is redone from
@@ -478,8 +501,7 @@ happens when the daemon stops in the middle of any of this is in
   (`Engine::run_here`). Rows from an earlier version have no `nth` and sort
   first. The number is handed to nobody (`STEP_COLUMNS`, `StepInfo`), and
   nothing re-sorts steps after reading. New writes of `steps` go through
-  `runs::put`. Checked by `crates/runner/tests/suite/ordered.rs` and the
-  runs suite's `ordered.rs`.
+  `runs::put`. Checked by the runs suite's `ordered.rs`.
 - A journal made now keeps no index of events by instance or by run
   (`journal::events::UNKEPT`). Every read by instance or run after a restart
   says where to begin (`EventQuery::after`: where the step began, a stored
@@ -492,6 +514,88 @@ happens when the daemon stops in the middle of any of this is in
   an update (`store::end_update`), keep the text inline with no version.
   Something new that gives an instance a text does one or the other, never
   both.
+
+## Runs kept: packed after so many days, each night
+
+The design, its measures and its cards are `docs/design/runs-kept.md`.
+
+- **An ended run's steps and its event's data are packed** into its
+  project's archive (`runs::archive`: `archive/runs/<project>/` of the data
+  folder, `@` for nobody's, parts `<day>.<part>.<n>.gz` of gzip members a
+  run a line) once it ended before the days its project keeps runs whole.
+  Its row stays, naming its member (`runs.archived`), and `Store::run`
+  reads it back off the journal's thread; what reads only the row reads
+  `Store::run_row`. A part is never changed once named: a removal's
+  clearing writes it again under the next `n` (`Archive::rewrite`), which
+  follows the part to whatever `n` its rows name, so two rewrites that
+  meet each keep their change. Whatever writes a part, or clears a run
+  packing could take, holds the project's archive lock.
+- **Who packs, and when.** Each conductor (`std/conductor` 5) keeps its
+  place's runs as it first runs, at each start and once it listens
+  (`runs.keep`): it applies `std/runs-kept` (`behaviours/std/runs-kept.js`)
+  as itself, at the top under the key `runs-kept`, looked after by it,
+  with what the project's setting says. Each night at its `at`, that
+  process asks `runs.pack`, which `conducting::kept` refuses to anything
+  else: a person's blueprint, an agent's, or another process of the
+  conductor's (`Answer::refuses` refuses applying `std/runs-kept`, or
+  anything under its key, to anybody but the conductor). A setting
+  changed, or the owner's zone, is heard (`conducting::kept::follow`) and
+  the process applied again with it. A project's conductor stopped as the
+  project goes stops it too, looked for once the conductor is stopped
+  (`conductor.stop`); one that a run of the conductor under way applies after
+  that, an action being done to its end, is stopped again by `kept::keep`,
+  which refuses a process made for a conductor no longer there; and deleting
+  a project for good looks again for what runs for it until it finds nothing
+  (`agents::forgotten`). So a project in the Trash or gone has none.
+- **The days are the zone's.** The cut is the start of the day so many
+  days before today in the zone of `at` (`behaviour::at::Days::cut`), and
+  a part is named by the day of that zone its runs ended in
+  (`Days::day`); never UTC's unless `at` says UTC.
+- **The setting** is the one row of a project's table `runs-kept`
+  (`typed::runs_kept`, checked by its model at every door), given as its
+  `runs` settings file is first exported or applied, or its span first
+  said (`/api/projects/<project>/runs-whole`): `whole_days` or `always`,
+  `at`, `within` minutes. What it does not say is the factory's: the
+  owner's `mw logs --runs-whole` (90), three in the morning in the owner's
+  zone (UTC where none), 60 minutes.
+- **What is said.** Each part named is `runs.packed`; each night's counts
+  are `runs.kept`, and the night's run gives them as its outputs; the
+  first pack of a factory is told once in its owner's inbox (`kv`
+  `conductor`/`runs.first-pack`), with the counts, that the files do not
+  shrink by themselves (`mw repack`) and how to keep every run whole.
+
+- **Deleted after a year, through the Trash** (card 1042). `std/runs-kept`
+  2 asks `runs.delete` after `runs.pack` each night (an instance begun
+  under 1 goes on as 2); `conducting::deleting` refuses it as `runs.pack`
+  is refused. A packed run that ended more than `deleted_days` ago (the
+  owner's `mw logs --runs-deleted`, 365; a project's own in its `runs`
+  file, `deleted_days` or `never_deleted`, counting where it is longer or
+  the owner wrote it, `deleted_by`) is deleted a batch at a time
+  (`Archive::delete`, `runs::archive::deleted`), but those held: the
+  latest main run of each instance, the latest that ended well, every
+  run of an instance whose parent has a run under way, and every run of an
+  instance a comparison under way counts (the labels
+  `comparisons::Comparisons::under_way` gives, which `conducting` hands
+  in: `runs` knows no comparison), asked again inside the batch's write.
+  A batch is at most 8 parts and 8,000 runs, a part split where it has
+  more (measured in the design's §2): its
+  deletions file (`deleted/<night>.<batch>.<n>.gz`, each line the run's
+  part line with its row and its logs) and every part it touches written
+  again are on the disk first; then one write, waiting for the disk,
+  checks every row still names what was read, takes the runs' rows and
+  their `steps`, `step_elements` and `under_way`, writes `runs_gone` and
+  `runs_deleted` and names the new parts; the old parts and the logs go
+  after (`forgotten`, which a stop before it leaves for the next pass).
+  `run_named` stays, reached through `runs_gone`, so a removal finds a
+  deleted run and writes its deletions file again
+  (`Archive::rewrite_deleted`, which names the new file in the batch's
+  row). Nothing is deleted before the factory's `deleting_from` (kv
+  `runs.deleting`), set by the first night that finds runs due to 14 days
+  on and told once in the owner's inbox with the counts; each night that
+  deletes tells the owner once (`runs.deleted.told`). Said: `runs.deleted`
+  (a batch), `runs.given_back`, `runs.erased`; measured `runs.delete` and
+  `runs.delete.write`. Given back (`Archive::give_back`) and let go
+  (`Archive::erase`) from the Trash, each one checked write under the lock.
 
 ## Behaviours, versions and words
 
@@ -516,8 +620,7 @@ happens when the daemon stops in the middle of any of this is in
   by `blocks::told::Prompt`, a project's own first, and filled in code;
   `docs/working/agents.md`, *The words an agent is told are files*.
 - What moved between two definitions is said by version (`runner::Moved`
-  went with texts); how many definitions an instance has had is shown in
-  the client as which time it was applied (`called` in `ui/src/versions.ts`).
+  went with texts).
 
 ## Comparisons
 
@@ -554,7 +657,7 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/comparisons/src/counted.rs`, `system.comparison.came`): whoever
   starts the comparison says which events, which field names the thing and
   which fields say the outcome. The usual list for cards is `CARDS` in
-  `crates/api/src/routes/compared.rs` (`counts: "cards"`, the CLI's
+  `crates/deployed/src/compared.rs` (`counts: "cards"`, the CLI's
   `--per item`); a request that says nothing counts nothing. Something new
   worth counting for a card is an event a blueprint emits plus a line of
   that list.
@@ -588,7 +691,6 @@ happens when the daemon stops in the middle of any of this is in
   better. Sums are divided by how many things the column was given
   (`counted: given`).
 - A measurement is a duration unless its name's ending says otherwise
-  (`blueprint::labels::unit`, `UNITS`: `_usd`, `_tokens`, `_mb`, ...).
-  Whatever hands series out says each `unit` (`with_units` in
-  `crates/api/src/routes/fleet.rs`), and displays go by it, never by a list
+  (`behaviour::labels::unit`, `UNITS`: `_usd`, `_tokens`, `_mb`, ...).
+  Whatever hands series out says each `unit` (`served::measured::with_units`), and displays go by it, never by a list
   of measurement names.

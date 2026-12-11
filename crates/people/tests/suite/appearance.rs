@@ -155,7 +155,8 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
             "folds": "boxes",
             "rows": "50",
             "writing": "fades",
-            "links": "ask"
+            "links": "ask",
+            "attaching": "10"
         })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
@@ -179,6 +180,18 @@ fn a_setting_kept_before_links_was_a_word_of_it_or_with_one_it_no_longer_has_ask
     assert_eq!(checked(&json!({ "links": "beside" })).unwrap().links, "beside");
     let refused = checked(&json!({ "links": "drawer" })).unwrap_err();
     assert!(refused.contains("`links` is one of ask, beside, browser"), "{refused}");
+}
+
+#[test]
+fn a_setting_kept_before_attaching_was_a_word_of_it_asks_past_ten_and_never_is_kept_as_said() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "links": "browser" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.links.as_str(), kept.attaching.as_str()), ("browser", "10"));
+    assert_eq!(checked(&json!({})).unwrap().attaching, "10");
+    assert_eq!(checked(&json!({ "attaching": "off" })).unwrap().attaching, "off");
+    assert_eq!(checked(&json!({ "attaching": "25" })).unwrap().attaching, "25");
+    let refused = checked(&json!({ "attaching": "11" })).unwrap_err();
+    assert!(refused.contains("`attaching` is one of 5, 10, 25, 50, off"), "{refused}");
 }
 
 #[test]

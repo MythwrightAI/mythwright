@@ -90,6 +90,9 @@ pub(crate) struct Listening {
     /// the measurement ([`LATE`]).
     owed: bool,
     late: Option<i64>,
+    /// Its handlers said to be coming to listen as their places were fixed
+    /// ([`places::expected`]), by name: each handler's once it is started.
+    coming: HashMap<String, Vec<runs::delivery::Expected>>,
 }
 
 /// How long the starting of an instance's handlers was held back for a
@@ -174,7 +177,9 @@ fn listen(
     unfinished.sort_by_key(Again::first);
     let again = Again::of(unfinished.iter().filter(by_key));
     let written = Arc::new(Written::new(shape.triggers.len()));
+    let mut coming = std::mem::take(&mut listening.coming);
     for (nth, trigger) in shape.triggers.clone().into_iter().enumerate() {
+        let coming = coming.remove(&trigger.name).unwrap_or_else(|| places::expected(engine, live, &trigger));
         let flow_id = format!("on.{}", trigger.name);
         let (mine, rest): (Vec<RunInfo>, Vec<RunInfo>) =
             unfinished.into_iter().partition(|run| run.flow == flow_id);
@@ -212,6 +217,7 @@ fn listen(
             written: written.clone(),
             nth,
             own_runs: VecDeque::new(),
+            coming,
         };
         engine.spawn(handler.run(mine));
     }
@@ -301,6 +307,9 @@ struct Handler {
     nth: usize,
     /// Recent runs of this handler, so it does not react to its own events.
     own_runs: VecDeque<String>,
+    /// Said to be coming to listen until it is on the index of each journal
+    /// it hears, or has ended.
+    coming: Vec<runs::delivery::Expected>,
 }
 
 impl Handler {
@@ -534,6 +543,7 @@ impl Handler {
         // Where its place in each was last written.
         let mut saved: HashMap<String, u64> = HashMap::new();
         self.join(&mut inbox, &mut saved, fresh.as_ref(), &wanted).await;
+        self.coming.clear();
         let labels: Vec<(&str, &str)> =
             labels.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
         // How long an event waited before this handler looked at it; how
@@ -913,6 +923,7 @@ impl Handler {
             started: journal.now_ms(),
             finished: None,
             steps: Vec::new(),
+            archived: None,
         };
         let id = run.id.clone();
         let store = &self.engine.inner.store;

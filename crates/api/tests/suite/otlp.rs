@@ -356,6 +356,28 @@ async fn bytes_received_are_charged_before_decoding_and_a_spent_bucket_is_answer
 }
 
 #[tokio::test]
+async fn a_signal_says_at_most_its_events_a_minute_and_is_answered_429_by_them_until_one_comes_back() {
+    let (rig, token, clock) = still().await;
+    let (status, set) = rig
+        .call(Method::PUT, "/api/otlp/shop", Some(&rig.token), Some(json!({ "events_per_minute": 2 })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    for nth in 1..=2 {
+        let taken = sent(&rig, Some(&token), "shop/v1/traces", JSON, None, spans(vec![span(nth)])).await;
+        assert_eq!(taken.status, StatusCode::OK, "{}", taken.message());
+    }
+    let held = sent(&rig, Some(&token), "shop/v1/traces", JSON, None, spans(vec![span(3)])).await;
+    assert_eq!(held.status, StatusCode::TOO_MANY_REQUESTS, "{}", held.message());
+    assert!(held.message().contains("2 events a minute"), "{}", held.message());
+    let retry = held.retry.expect("a Retry-After");
+    assert!((30..=31).contains(&retry), "one event at two a minute: {retry}");
+    assert_eq!(said(&rig, "otel.spans.shop").await.len(), 2, "none said for the one held back");
+    clock.advance(std::time::Duration::from_secs(retry));
+    let taken = sent(&rig, Some(&token), "shop/v1/traces", JSON, None, spans(vec![span(3)])).await;
+    assert_eq!(taken.status, StatusCode::OK, "{}", taken.message());
+}
+
+#[tokio::test]
 async fn requests_sent_at_once_hold_back_what_they_may_write_and_give_back_what_they_did_not() {
     let (rig, token, _clock) = still().await;
     let sending = (0..8u8)
@@ -473,9 +495,20 @@ async fn a_requests_events_are_kept_in_one_write_of_the_journal_that_keeps_the_p
 async fn a_projects_setting_is_read_by_its_readers_set_by_its_writers_and_said() {
     let (rig, token) = shop(Rig::new().await).await;
     let setting = rig.read("/api/otlp/shop").await;
-    let defaults =
-        json!({ "written_per_minute": 262_144, "received_per_minute": 8_388_608, "level": "WARN" });
+    // And what is redacted unless said (card 1122): every pattern on, every key kept, none hashed.
+    let redaction = json!({
+        "patterns": { "bearer": true, "headers": true, "private_keys": true, "cards": true, "emails": true },
+        "allowed": null, "hashed": [],
+    });
+    // And nothing captured unless said (card 1120): off, a week, 64 MiB a day.
+    let capture = json!({ "on": false, "days": 7, "bytes_per_day": 64 * 1024 * 1024 });
+    let defaults = json!({
+        "written_per_minute": 262_144, "received_per_minute": 8_388_608, "events_per_minute": 60, "level": null,
+        "redaction": redaction, "capture": capture, "tables_per_signal": 5,
+    });
     assert_eq!(setting["setting"], defaults, "{setting}");
+    // The project says no level of its own unless said (card 1206): its logs tables do, and with none, WARN.
+    assert_eq!(setting["floor"], "WARN", "{setting}");
     let (status, _) =
         rig.call(Method::PUT, "/api/otlp/shop", Some(&token), Some(json!({ "level": "info" }))).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "the sender's key may not change what it is held to");
@@ -485,6 +518,10 @@ async fn a_projects_setting_is_read_by_its_readers_set_by_its_writers_and_said()
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let (status, refused) =
         rig.call(Method::PUT, "/api/otlp/shop", Some(&rig.token), Some(json!({ "level": "loud" }))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let (status, refused) = rig
+        .call(Method::PUT, "/api/otlp/shop", Some(&rig.token), Some(json!({ "events_per_minute": 0 })))
+        .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let (status, set) = rig
         .call(
@@ -499,8 +536,9 @@ async fn a_projects_setting_is_read_by_its_readers_set_by_its_writers_and_said()
     let told = soon("otlp.set", rig.event("otlp.set", |_| true)).await;
     assert_eq!(
         (told.data["was"]["level"].as_str(), told.data["setting"]["written_per_minute"].as_u64()),
-        (Some("WARN"), Some(1_048_576))
+        (None, Some(1_048_576))
     );
+    assert_eq!(rig.read("/api/otlp/shop").await["floor"], "INFO");
     // An INFO log is kept from now.
     let taken = sent(&rig, Some(&token), "shop/v1/logs", JSON, None, logs(&[9])).await;
     assert_eq!(taken.status, StatusCode::OK);

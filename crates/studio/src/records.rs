@@ -140,7 +140,7 @@ pub struct Records {
     pub(crate) journal: Journal,
     pub(crate) collections: Collections,
     /// How what it writes stands to what keeps a table ([`Records::mending`]).
-    writing: ::typed::kept::Writing,
+    pub(crate) writing: ::typed::kept::Writing,
 }
 
 // What is told of a record, and by whom: as of a card, with what it is
@@ -149,7 +149,7 @@ pub struct Records {
 pub(crate) use ::typed::through::said_of;
 
 /// Says that a collection is not a board, whose cards are the board's to write.
-fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
+pub(crate) fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
     if collection.name != BOARD {
         return Ok(());
     }
@@ -179,8 +179,11 @@ impl Records {
     pub fn about(record: &Record) -> Value {
         let mut about =
             json!({ "id": record.id, "project": record.project, "collection": record.collection });
-        // A page says its place, by which what is said of it is told (decision 0012, D6).
-        if record.project == kernel::place::FACTORY && record.collection == kernel::topics::TOPICS {
+        // A page says its place, by which what is said of it is told (decision 0012, D6), and so does an ask of an agent
+        // (card 1245).
+        let placed =
+            [kernel::topics::TOPICS, kernel::place::AGENT_REQUESTS].contains(&record.collection.as_str());
+        if record.project == kernel::place::FACTORY && placed {
             about["place"] = json!({
                 "project": record.data.get("project").cloned().unwrap_or(Value::Null),
                 "workspace": record.data.get("workspace").cloned().unwrap_or(Value::Null),
@@ -701,8 +704,9 @@ impl Records {
             by.require("records:read")?;
         }
         // A card is the board's to show, as it is the board's to change.
-        let (collection, record) = self.collections.record(id).await?;
+        let (collection, mut record) = self.collections.record(id).await?;
         collection.may_read_row(&record.id, &record.data, by)?;
+        self.collections.withheld(&collection, std::slice::from_mut(&mut record), by).await?;
         Ok(record)
     }
 
@@ -721,7 +725,9 @@ impl Records {
         }
         let collection = self.collections.get(project, table).await?;
         collection.may_read(by)?;
-        self.collections.naming(&collection, field, id).await
+        let mut records = self.collections.naming(&collection, field, id).await?;
+        self.collections.withheld(&collection, &mut records, by).await?;
+        Ok(records)
     }
 
     /// At most `most` rows of a project's table, for whoever may read it, one of whose texts is `value` word for word
@@ -743,6 +749,7 @@ impl Records {
             collection.may_read_row(&record.id, &record.data, by).is_ok()
                 && by.opens.row_opened(&collection.project, &collection.name, &record.data)
         });
+        self.collections.withheld(&collection, &mut records, by).await?;
         Ok(records)
     }
 
@@ -756,6 +763,7 @@ impl Records {
         let mut records = self.collections.records(&collection).await?;
         // A page by its place (decision 0012, D5).
         records.retain(|record| by.opens.row_opened(&collection.project, &collection.name, &record.data));
+        self.collections.withheld(&collection, &mut records, by).await?;
         Ok(records)
     }
 

@@ -273,6 +273,8 @@ try {
   await thread.locator('.thread-count', { hasText: '0 replies' }).waitFor();
   await thread.getByLabel('Reply').fill('and once more, without your name');
   await page.keyboard.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   await thread.locator('.message .who.agent', { hasText: 'reviewer' }).waitFor();
   await thread.locator('.thread-count', { hasText: '2 replies' }).waitFor();
   expect('what was said in the thread to stay out of the channel', (await inChannel.count()) === before);
@@ -385,6 +387,8 @@ try {
   await composer.locator('.attaching-one[title^="build-times.html ("]').waitFor();
   await composer.getByLabel('Message').fill('build times this week');
   await page.keyboard.press('Enter');
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   const shown = inChannel.filter({ hasText: 'build times this week' }).locator('iframe.view-frame');
   await shown.waitFor();
   expect('the view to be in a box with no origin of its own, where only scripts are allowed', (await shown.getAttribute('sandbox')) === 'allow-scripts');
@@ -498,6 +502,8 @@ try {
     // What was written with them is drawn in the channel as what it means.
     await ask.fill('## The plan\n**ship it** and _then_ ++rest++, ~~not~~ `now`\n- one\n- two\n  1. inside\n> as was said\nsee [the docs](https://example.com/docs) or https://example.com/more.');
     await page.keyboard.press('Enter');
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
     const said = inChannel.filter({ hasText: 'The plan' }).locator('.body');
     await said.waitFor();
     const drawn = await said.evaluate((body) => ({
@@ -592,7 +598,7 @@ try {
     await page.getByRole('heading', { name: 'Profile' }).waitFor();
     expect('the profile to be who is signed in, and how to sign out, here and everywhere', (await page.getByRole('button', { name: 'Sign out', exact: true }).count()) === 1 && (await page.getByRole('button', { name: 'Sign out everywhere', exact: true }).count()) === 1 && (await page.getByText('ada@example.com').count()) === 1);
     await page.screenshot({ path: `${out}/channel-15-profile.png` });
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
     await page.getByRole('heading', { name: 'Theme' }).waitFor();
     expect('settings not to say again who is signed in', (await page.locator('.view:not([hidden])').getByRole('button', { name: 'Sign out' }).count()) <= 1 && (await page.getByRole('heading', { name: 'You', exact: true }).count()) === 0);
     expect('nobody at the foot of the side panel', (await page.locator('.sidebar-foot').count()) === 0);
@@ -878,7 +884,7 @@ try {
     const offers = page.getByRole('listbox', { name: 'What conductor takes' });
     await offers.waitFor();
     const offered = async () => (await offers.getByRole('option').locator('code').allInnerTexts()).map((one) => one.trim());
-    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 39 && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
+    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 41 && (await offered()).includes('approve <ask>') && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
     await page.keyboard.type('bo');
     expect(`what is typed to narrow them, got ${(await offered()).join(' | ')}`, (await offered()).join(' | ') === 'board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]... | board move <card> <column> [--note TEXT] [--give N] | board give <card> <agent>|<person>|nobody | board set <card> <field=value>... | board press <card> <action> [--back] | board history <card> | board cost <card>');
     await page.screenshot({ path: `${out}/channel-20-conductor-offers.png` });

@@ -34,6 +34,7 @@ use tokio::sync::{oneshot, watch};
 
 use crate::checkpoint::{Kept, Log, Logged};
 use crate::disk::Disk;
+use crate::template::{Made, Making};
 
 /// One piece of work the database thread did.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -142,6 +143,11 @@ pub struct Db {
     at: Arc<At>,
     /// Whether it waits for the disk ([`Db::disk`]).
     disk: Disk,
+    /// How a database it has made beside it is made ([`crate::template`]).
+    made: Made,
+    /// What it was made as, where it was made anew for a test to be
+    /// copied ([`crate::template`]); nothing otherwise.
+    making: Option<Arc<Making>>,
 }
 
 /// Where a database is, and what its thread is at: for whoever waits
@@ -152,11 +158,19 @@ struct At {
     /// What the thread is doing, for a piece of work where it was asked,
     /// and since when.
     doing: Mutex<(&'static str, Option<&'static Location<'static>>, Instant)>,
+    /// Where each piece of work asked while it was held was asked, and
+    /// when: what is never done, and whoever waits on it waits for ever.
+    held_back: Mutex<Vec<(&'static Location<'static>, Instant)>>,
 }
 
 impl At {
     fn now(&self, doing: &'static str, asked: Option<&'static Location<'static>>) {
         *self.doing.lock().expect("database lock") = (doing, asked, Instant::now());
+    }
+
+    /// `job` was asked while the database was held, and is never done.
+    fn never(&self, job: &Job) {
+        self.held_back.lock().expect("database lock").push((job.from, job.asked));
     }
 }
 
@@ -210,23 +224,40 @@ impl Db {
     /// is brought back ([`crate::checkpoint`]): for a test of that, which
     /// cannot write as much as a factory at work does.
     pub fn open_keeping(path: &Path, kept: Kept) -> Result<Db> {
-        Self::open_as(path, kept, crate::disk::said())
+        Self::open_as(path, kept, crate::disk::said(), (Made::Migrated, ""))
     }
 
     /// Like [`Db::open`], for a factory made for a test: nothing it
     /// writes is waited for on the disk ([`crate::disk`]). Never asked
     /// for a factory that is run.
     pub fn open_unwaited(path: &Path) -> Result<Db> {
-        Self::open_as(path, Kept::default(), Disk::Unwaited)
+        Self::open_made(path, Made::Migrated)
     }
 
-    /// Opens the database at `path`, saying how its log is kept and
-    /// whether the disk is waited for: a project's journal is opened as
-    /// the factory's own was.
-    pub(crate) fn open_as(path: &Path, kept: Kept, disk: Disk) -> Result<Db> {
+    /// Like [`Db::open_unwaited`], saying how the file is made where it
+    /// is not there, and how those of its projects' journals are: for a
+    /// factory made for a test, as a copy of one of its kind made by the
+    /// same steps ([`crate::template`]). Its kind is the file's name.
+    pub fn open_made(path: &Path, made: Made) -> Result<Db> {
+        let kind = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_string();
+        Self::open_made_as(path, made, &kind)
+    }
+
+    /// Like [`Db::open_made`], of the kind `kind`: for a test that makes
+    /// one of a kind it does not open by its name, a project's journal
+    /// ([`crate::template::of_project`]).
+    pub fn open_made_as(path: &Path, made: Made, kind: &str) -> Result<Db> {
+        Self::open_as(path, Kept::default(), Disk::Unwaited, (made, kind))
+    }
+
+    /// Opens the database at `path`, saying how its log is kept, whether
+    /// the disk is waited for, and how it is made where it is new and of
+    /// what kind: a project's journal is opened as the factory's own was.
+    pub(crate) fn open_as(path: &Path, kept: Kept, disk: Disk, (made, kind): (Made, &str)) -> Result<Db> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
+        let making = crate::template::begin(path, made, kind, disk)?;
         let connection = Connection::open(path).map_err(|err| db_error(err).context(path.display()))?;
         // How long to wait for the file is said first: a daemon started as
         // the one before it is still putting the file away would otherwise
@@ -264,7 +295,9 @@ impl Db {
         connection
             .query_row("SELECT count(*) FROM sqlite_master", [], |row| row.get::<_, i64>(0))
             .map_err(|err| db_error(err).context(format!("{} is not a usable database", path.display())))?;
-        Self::start(connection, Some((path, kept)), disk)
+        let mut db = Self::start(connection, Some((path, kept)), disk)?;
+        (db.made, db.making) = (made, making);
+        Ok(db)
     }
 
     /// A private in-memory database, for tests.
@@ -318,6 +351,7 @@ impl Db {
         let at = Arc::new(At {
             file: file.map(|(path, _)| path.to_path_buf()),
             doing: Mutex::new(("waiting for work", None, Instant::now())),
+            held_back: Mutex::default(),
         });
         let says = at.clone();
         std::thread::Builder::new()
@@ -344,6 +378,7 @@ impl Db {
                         },
                     };
                     if holding.load(Ordering::SeqCst) && !first.though_held {
+                        says.never(&first);
                         never_done.push(first);
                         continue;
                     }
@@ -398,6 +433,7 @@ impl Db {
                         while let Ok(more) = queue.try_recv() {
                             behind.fetch_sub(1, Ordering::SeqCst);
                             if holding.load(Ordering::SeqCst) && !more.though_held {
+                                says.never(&more);
                                 never_done.push(more);
                             } else if more.apart {
                                 next = Some(more);
@@ -495,7 +531,46 @@ impl Db {
             synced,
             at,
             disk,
+            made: Made::Migrated,
+            making: None,
         })
+    }
+
+    /// How a database made beside this one is made: as it was told
+    /// ([`Db::open_made`]).
+    pub(crate) fn made_as(&self) -> Made {
+        self.made
+    }
+
+    /// Says that every list of steps this database is made with has been
+    /// asked for ([`Db::migrate`]): for one made anew for a test, which
+    /// the next of its kind is then a copy of, or which is held to what
+    /// the one it is a copy of was made by ([`crate::template`]). Nothing,
+    /// for any other, which is every database of a factory that is run.
+    pub fn made(&self) -> Result<()> {
+        match &self.making {
+            Some(making) => crate::template::made(making),
+            None => Ok(()),
+        }
+    }
+
+    /// Whether it was made anew as a copy of one of its kind
+    /// ([`crate::template`]).
+    pub fn copied(&self) -> bool {
+        self.making.as_ref().is_some_and(|making| making.copied())
+    }
+
+    /// What it was made as, where it was made anew for a test.
+    pub(crate) fn making(&self) -> Option<Arc<Making>> {
+        self.making.clone()
+    }
+
+    /// It is asked to run `steps` under `namespace` ([`Db::migrate`]):
+    /// kept, where it was made anew for a test.
+    pub(crate) fn asked_to_run(&self, namespace: &'static str, steps: &'static [&'static str]) {
+        if let Some(making) = &self.making {
+            making.asked(namespace, steps);
+        }
     }
 
     /// Whether the thread has ended and let its file go ([`Db::closed`]):
@@ -524,9 +599,33 @@ impl Db {
             false => "",
         };
         format!(
-            "{file}: its thread is {doing}{asked}, and has been for {:.1} s, with {behind} asked behind that{held}",
-            since.elapsed().as_secs_f64()
+            "{file}: its thread is {doing}{asked}, and has been for {:.1} s, with {behind} asked behind that{held}{}",
+            since.elapsed().as_secs_f64(),
+            self.held_back()
         )
+    }
+
+    /// What was asked of it while it was held and is never done, where
+    /// it was asked and how long ago: what whoever asked it waits on for
+    /// ever. Nothing, where nothing was.
+    fn held_back(&self) -> String {
+        let held_back = self.at.held_back.lock().expect("database lock");
+        let asked: Vec<String> = held_back
+            .iter()
+            .map(|(from, asked)| {
+                format!("{}:{} {:.1} s ago", from.file(), from.line(), asked.elapsed().as_secs_f64())
+            })
+            .collect();
+        match asked.is_empty() {
+            true => String::new(),
+            false => format!("; asked of it since and never to be done: {}", asked.join(", ")),
+        }
+    }
+
+    /// Whether anything asked of it was held back, never to be done
+    /// ([`Db::standing`] says what and where).
+    pub fn holds_back(&self) -> bool {
+        !self.at.held_back.lock().expect("database lock").is_empty()
     }
 
     /// The file the database is in: none, for one in memory. For whoever
@@ -718,17 +817,20 @@ impl Db {
         self.call_as(Location::caller(), How::default(), work)
     }
 
-    /// Like [`Db::call`], counted as the work of whoever asked `from`.
+    /// Like [`Db::call`], counted as the work of whoever asked `from`,
+    /// and on the disk before it is answered where `to_disk` says so
+    /// ([`Db::call_to_the_disk`]).
     pub(crate) fn call_from<T, F>(
         &self,
         from: &'static Location<'static>,
+        to_disk: bool,
         work: F,
     ) -> impl Future<Output = Result<T>> + Send + use<T, F>
     where
         T: Send + 'static,
         F: FnOnce(&mut Connection) -> rusqlite::Result<T> + Send + 'static,
     {
-        self.call_as(from, How::default(), work)
+        self.call_as(from, How { to_disk, ..How::default() }, work)
     }
 
     /// Like [`Db::call`], and done even while the database is held: for

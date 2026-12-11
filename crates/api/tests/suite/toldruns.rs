@@ -210,6 +210,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          `handed` says a run: when, and how it went, `kept_from`",
     ),
     (
+        "crates/settings/src/fills/rounds.rs",
+        "runs.extend(self.engine.runs(&one.id, MOST_READ - runs.len()).await?);",
+        1,
+        "the same rounds a window at a time, each with the rows it wrote, for its Runs (`/api/fills/{project}/\
+         {name}/rounds`, card 1099): said whole only as the list above says them, `kept_from` to anybody else",
+    ),
+    (
         "crates/settings/src/fills.rs",
         "let Ok(run) = self.engine.run(run).await else { return \"writes\".into() };",
         1,

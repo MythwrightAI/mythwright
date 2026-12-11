@@ -156,6 +156,11 @@ fn a_span_is_made_into_its_ids_service_name_kind_status_times_error_and_route() 
     );
     assert_eq!(item["start"], json!(1_700_000_000_000u64));
     assert_eq!(item["ms"], json!(250.0));
+    // How long it took is to the microsecond, as a person reads milliseconds: never the nanoseconds' long tail (card 1183).
+    let odd = S { end: 1_700_000_000_000_000_000 + 24_440_453, ..root(2) };
+    assert_eq!(both(&under, &[odd]).items[0]["ms"], json!(24.44));
+    let short = S { end: 1_700_000_000_000_000_000 + 1_234_567, ..root(3) };
+    assert_eq!(both(&under, &[short]).items[0]["ms"], json!(1.235));
     // The status's message, or where it says none, the exception's.
     assert_eq!(item["error"], json!("no such item"));
     assert_eq!(item["route"], json!("/items"));

@@ -111,6 +111,9 @@ pub fn line(line: &Value) -> String {
         let at = if path.len() > 1 { format!(" ({})", path.join(" › ")) } else { String::new() };
         let words = on["did"].as_str().unwrap_or_else(|| text(on, "body"));
         format!("on {}{at}  [{}] {words}", text(on, "record"), text(on, "who"))
+    } else if line["kind"] == "given" || line["kind"] == "decided" {
+        // A card given to an external agent, a page's question answered: its words say who did what.
+        text(line, "says").to_string()
     } else if line["kind"] == "following" {
         // Something followed that changed, at once or as a digest: its own words say what and how much.
         let digest = if line["why"] == "digest" { "digest: " } else { "" };
@@ -151,8 +154,10 @@ pub fn saved(one: &Value) -> String {
 /// One ask as it is printed: its id, how it stands, the record and each
 /// cell from what it held to what it is to hold, with what it takes.
 pub fn ask(ask: &Value) -> String {
-    if text(ask, "kind") == "go" {
-        return go(ask);
+    match text(ask, "kind") {
+        "go" => return go(ask),
+        "take" => return take(ask),
+        _ => {}
     }
     let cells: Vec<String> = list(&ask["cells"])
         .iter()
@@ -186,7 +191,21 @@ pub fn ask(ask: &Value) -> String {
         why => format!("\n  why: {why}"),
     };
     // Who decided it, and why where they said: the factory, for one stale, expired or of an asker taken away.
-    let decided = match (&ask["decided"], text(ask, "status")) {
+    let decided = decided_by(ask);
+    format!(
+        "{}  {}  {} of {}, asked by {}{why}\n{}{whole}{decided}",
+        text(ask, "ask"),
+        text(ask, "status"),
+        text(ask, "record"),
+        text(ask, "collection"),
+        text(&ask["asker"], "name"),
+        cells.join("\n")
+    )
+}
+
+/// Who decided an ask, and why where they said: nothing while it waits.
+fn decided_by(ask: &Value) -> String {
+    match (&ask["decided"], text(ask, "status")) {
         (Value::Null, _) | (_, "waiting") => String::new(),
         (decided, status) => {
             let by = match text(decided, "name") {
@@ -199,16 +218,59 @@ pub fn ask(ask: &Value) -> String {
             };
             format!("\n  {status} by {by}{why}")
         }
-    };
+    }
+}
+
+/// A take an agent asked for, as it is printed: its id, how it stands,
+/// what it moves onto which version, whom it runs as, what that version
+/// may use, and who decided it.
+fn take(ask: &Value) -> String {
+    let keys: Vec<&str> = list(&ask["instances"]).iter().map(|one| text(one, "key")).collect();
+    let needs: Vec<&str> = list(&ask["needs"]).iter().filter_map(Value::as_str).collect();
     format!(
-        "{}  {}  {} of {}, asked by {}{why}\n{}{whole}{decided}",
+        "{}  {}  take {} of {} in {} onto version {}, asked by {}\n  runs as {} before and after; the version may use {}{}",
         text(ask, "ask"),
         text(ask, "status"),
-        text(ask, "record"),
-        text(ask, "collection"),
+        keys.join(", "),
+        text(ask, "blueprint"),
+        text(ask, "project"),
+        text(ask, "version"),
         text(&ask["asker"], "name"),
-        cells.join("\n")
+        text(&ask["applier"], "name"),
+        needs.join(", "),
+        decided_by(ask)
     )
+}
+
+/// What `mw blueprint take` says it came to: what took the version now,
+/// what was asked of whom (an agent's take of what somebody else
+/// applied), and what was neither, with why.
+pub fn took(name: &str, project: &str, took: &Value) -> String {
+    let version = text(took, "version");
+    fn keys(of: &Value) -> Vec<&str> {
+        list(of).iter().map(|one| one.as_str().unwrap_or(text(one, "key"))).collect()
+    }
+    let mut lines = Vec::new();
+    let now = keys(&took["instances"]);
+    if !now.is_empty() {
+        lines.push(format!("{} take version {version} of `{name}` now", now.join(", ")));
+    }
+    for asked in list(&took["asked"]) {
+        let to: Vec<&str> = list(&asked["to"]).iter().filter_map(Value::as_str).collect();
+        lines.push(format!(
+            "{} asked of {}: {} take version {version} once approved, running as before",
+            text(asked, "ask"),
+            to.join(", "),
+            keys(&asked["instances"]).join(", ")
+        ));
+    }
+    for left in list(&took["left"]) {
+        lines.push(format!("{} not taken: {}", text(left, "key"), text(left, "why")));
+    }
+    match lines.is_empty() {
+        true => format!("everything of `{name}` that stands in {project} runs version {version} already"),
+        false => lines.join("\n"),
+    }
 }
 
 /// A run that waits to be let go on, as it is printed: its id, how it
@@ -223,20 +285,7 @@ fn go(ask: &Value) -> String {
         "" => String::new(),
         says => format!("\n  {says}"),
     };
-    let decided = match (&ask["decided"], text(ask, "status")) {
-        (Value::Null, _) | (_, "waiting") => String::new(),
-        (decided, status) => {
-            let by = match text(decided, "name") {
-                "" => "the factory",
-                name => name,
-            };
-            let why = match text(decided, "why") {
-                "" => String::new(),
-                why => format!(": {why}"),
-            };
-            format!("\n  {status} by {by}{why}")
-        }
-    };
+    let decided = decided_by(ask);
     format!(
         "{}  {}  run {} of {}{under}, started by {}{says}{decided}",
         text(ask, "ask"),

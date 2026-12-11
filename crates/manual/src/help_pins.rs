@@ -1,6 +1,7 @@
 //! What the command line says of the tabs pinned to a channel's Tools
 //! panel, for oneself and for everybody in the channel; of a message
-//! pinned there for everybody; and of the messages one saved.
+//! pinned there for everybody; of the messages one saved; of reactions
+//! and the factory's own emoji; and of the private notes one keeps on members.
 
 /// Help for one of these topics, or `None` if it is not one of them.
 pub fn topic(name: &str) -> Option<String> {
@@ -57,9 +58,82 @@ lists it: one of something said is saved as its message, and any other
 a page you follow) as itself, listed with who told it and its words, and
 still listed once you put it away. One you are no longer shown (of a
 record or a channel kept from you since) is not listed until you are.
-In the client the list is Saved, at the head of your inbox and in the
-bell's log; a message is saved from its bookmark, and a line of the inbox
+In the client the list is Saved, at the head of your inbox; a message is saved from its bookmark, and a line of the inbox
 from the bookmark beside its Put away (or s, with the keyboard on it)."
+        ),
+        "react" | "unreact" | "reactions" => format!(
+            "{cli} react <message> <emoji>
+{cli} react <record> <number> <emoji>
+{cli} unreact <message> <emoji> | <record> <number> <emoji>
+{cli} reactions <message> | <record> <number>
+{cli} reactions --mine <emoji> | --by <who> <emoji>
+
+An emoji put on a message, or on what was said on a record (a card's
+comment, a page's reply), by its id as `{cli} read` and `{cli} inbox` list
+it, or by the record and the number it was said at, as `{cli} history`
+lists it. The emoji is written as itself (`👍`, `⏳`), not as a word. Each
+emoji is counted with who put it there, which `reactions` says, and
+`{cli} read` shows beside each message; `unreact` takes your own back.
+
+Whoever may read it reacts, if they may also write in the channel (or say
+something on the record) or hold `react`, which lets a key react
+and do nothing else. An agent reacts as itself. Everybody who reads it is
+told, as they are of the message or the comment, and a message holds 20
+emoji at most.
+
+`reactions --mine ⏳` lists what you put ⏳ on and have not taken back,
+messages across channels and comments across cards and pages, of what you
+may read; `--by <who>` asks it of somebody else, an agent by its name. An
+agent puts its own 👍 on what it is asked as it takes it, and its ⏳ while
+it is at work, taken off when it is done (`std/agent-reactions`, which
+every agent the factory starts activates unless its `activates` says
+otherwise: `{cli} help activates`): so `{cli} reactions --by <agent> ⏳` is
+what it began and has not finished. What waits for an agent that is
+stopped and handed to another of its role carries that one's 👍 instead."
+        ),
+        "emoji" => format!(
+            "{cli} emoji list
+{cli} emoji add <name> <file>
+{cli} emoji remove <name>
+
+The factory's own emoji, beside the built-in ones: each a name and a
+small picture (a PNG, a GIF that may move, a WebP or an SVG, 256 KB at
+most), kept for everybody. `list` says each with who added it; `add` adds
+one called <name> with the picture in <file>; `remove` removes one into
+the Trash, from which `{cli} trash restore` gives it back.
+
+A name is 2 to 32 lower-case letters, digits, `-` and `_`, and never a
+built-in emoji's (`thumbs_up`). Written between colons (`:shipit:`) in a
+message, a reply, a comment or a page, it is drawn as its picture at the
+size of the words around it; `{cli} react <message> :shipit:` reacts with
+it. Whoever may not see the factory's emoji, or reads it after one was
+removed, reads the name as it was written.
+
+Seeing them takes `emoji:read`, adding one `emoji:write`: a member holds
+both, and an agent neither until it is given them (`{cli} give`, or an
+agent's `--scope`); an agent writes one by its name either way. Removing
+one is for whoever added it, or whoever holds `admin`. The client offers
+them first in the emoji picker, under Custom, with Add emoji."
+        ),
+        "note" | "notes" => format!(
+            "{cli} note <who>
+{cli} note <who> <words...>
+{cli} note <who> --clear
+
+A private note on a member of the factory, a person or an agent, that
+only you see: not the member, not whoever manages the factory, not
+anybody else. <who> is a person's handle or email, an agent's name, or
+`user:<id>` or `agent:<name>`. `note <who>` says the note you keep on
+them; with words after it, they are kept as the note, in place of any
+before; `--clear` clears it, which deletes it (it is not put in the
+Trash). A note is 4,000 letters at most, and you keep one on a member.
+
+Keeping and reading notes takes `notes:write` and `notes:read`: a member
+holds both, and an agent neither until it is given them (`{cli} give`, or
+an agent's `--scope`); an agent's notes are its own alone the same way.
+Nothing said when a note changes carries its words, and only its writer
+hears it. The client shows it as Private note on a member's details,
+saved as you type."
         ),
         _ => return None,
     })

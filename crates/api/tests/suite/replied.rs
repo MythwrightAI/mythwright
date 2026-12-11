@@ -34,7 +34,7 @@ steps:
 
 /// A factory whose agents run on the stand-ins `adapters` names, with a
 /// project whose board is the one that ships.
-async fn rig(label: &str, adapters: &[(&str, &[&str])]) -> Rig {
+pub(crate) async fn rig(label: &str, adapters: &[(&str, &[&str])]) -> Rig {
     let adapters: Vec<(String, Vec<String>)> =
         adapters.iter().map(|(name, does)| (name.to_string(), crate::standin::argv(does))).collect();
     let rig = Rig::with(label, move |config, _| config.adapters.extend(adapters)).await;
@@ -46,14 +46,14 @@ async fn rig(label: &str, adapters: &[(&str, &[&str])]) -> Rig {
     rig
 }
 
-async fn card(rig: &Rig) -> String {
+pub(crate) async fn card(rig: &Rig) -> String {
     let made = rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
     made["id"].as_str().unwrap().to_string()
 }
 
 /// Says `words` on `record` as `token`, in reply to the comment at `parent` (as the rig hands numbers over) where
 /// there is one: what the route answered.
-async fn say_as(
+pub(crate) async fn say_as(
     rig: &Rig,
     token: &str,
     record: &str,
@@ -67,13 +67,13 @@ async fn say_as(
     rig.call(Method::POST, &format!("/api/records/{record}/comments"), Some(token), Some(body)).await
 }
 
-async fn say(rig: &Rig, record: &str, words: &str, parent: Option<u64>) {
+pub(crate) async fn say(rig: &Rig, record: &str, words: &str, parent: Option<u64>) {
     let (status, said) = say_as(rig, &rig.token, record, words, parent).await;
     assert_eq!(status, StatusCode::OK, "{said}");
 }
 
 /// What was said on `record`, oldest first, once there are `count` comments.
-async fn said(rig: &Rig, record: &str, count: usize) -> Vec<Value> {
+pub(crate) async fn said(rig: &Rig, record: &str, count: usize) -> Vec<Value> {
     loop {
         let mark = rig.mark();
         let history = rig.read(&format!("/api/records/{record}/history")).await;
@@ -91,26 +91,26 @@ async fn said(rig: &Rig, record: &str, count: usize) -> Vec<Value> {
     }
 }
 
-fn seq(line: &Value) -> u64 {
+pub(crate) fn seq(line: &Value) -> u64 {
     line["seq"].as_u64().unwrap()
 }
 
 /// What a line answers, by its number in its journal (what `Rig::number` tells a number the rig hands over as):
 /// nothing for one that answers nothing.
-fn parent(line: &Value) -> Option<u64> {
+pub(crate) fn parent(line: &Value) -> Option<u64> {
     line["data"]["parent"].as_u64()
 }
 
-fn by(line: &Value) -> &str {
+pub(crate) fn by(line: &Value) -> &str {
     line["data"]["by"].as_str().unwrap_or_default()
 }
 
-fn body(line: &Value) -> &str {
+pub(crate) fn body(line: &Value) -> &str {
     line["data"]["body"].as_str().unwrap_or_default()
 }
 
 /// How many turns `slot` has been given.
-async fn turns_of(rig: &Rig, slot: &str) -> usize {
+pub(crate) async fn turns_of(rig: &Rig, slot: &str) -> usize {
     let query = journal::EventQuery { topics: "agent.turn.queued".into(), limit: 1000, ..Default::default() };
     // Every journal once: kept one way, the factory's and the project's are one, and read as two each turn was
     // counted twice (card 629).

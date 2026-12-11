@@ -295,3 +295,11 @@ pub fn day_of(ms: i64) -> String {
     let year = yoe + era * 400 + i64::from(month <= 2);
     format!("{year:04}-{month:02}-{day:02}")
 }
+
+/// The time `ms` (milliseconds since 1970 began) as a date field keeps a
+/// time, in UTC to the second: `2026-11-30T17:17:05Z` (card 1093).
+pub fn moment_of(ms: i64) -> String {
+    let seconds = ms.div_euclid(1000).rem_euclid(86_400);
+    let (hours, minutes, seconds) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+    format!("{}T{hours:02}:{minutes:02}:{seconds:02}Z", day_of(ms))
+}

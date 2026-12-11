@@ -8,7 +8,9 @@
 //! Something is attached in two steps, because it arrives before the
 //! message it belongs to: it is put here by whoever is writing, and claimed
 //! by the message when that is posted. What was put here and never claimed
-//! is taken away the next time the daemon starts.
+//! is let go by whoever put it as it is taken out of what they write
+//! ([`Attachments::let_go`], card 1184), and what is left of it is taken
+//! away the next time the daemon starts, a day after it was put here.
 //!
 //! **A file of a project is posted as that file.** Where what somebody
 //! attaches is a file of a project they may read, the row names it by the
@@ -19,6 +21,10 @@
 //! and how big it is are read above it, as whoever reads the message may
 //! read that file (`api::posted`). A copy is made a file of a project the
 //! same way, once it is written there ([`crate::posted`]).
+//!
+//! **Taken off a message**, a row stays, marked (`removed`), so that the
+//! message keeps saying what was taken off and by whom
+//! ([`crate::unattached`]); nothing here hands it out as attached again.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -50,6 +56,15 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- path from the top of it. None for something kept here as a copy.
     ALTER TABLE attachments ADD COLUMN project TEXT;
     ALTER TABLE attachments ADD COLUMN path TEXT;
+",
+    "
+    -- Taken off its message (`crate::unattached`): when, by whom (as an
+    -- actor and by name), and what it is in the Trash where it is a copy
+    -- kept there. The row stays, so the message says it was taken off.
+    ALTER TABLE attachments ADD COLUMN removed INTEGER;
+    ALTER TABLE attachments ADD COLUMN removed_by TEXT;
+    ALTER TABLE attachments ADD COLUMN removed_name TEXT;
+    ALTER TABLE attachments ADD COLUMN removed_trash TEXT;
 ",
 ];
 
@@ -88,6 +103,20 @@ pub struct Posted {
     /// was looked at: `there`, `gone`, or `kept` from them. Never kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<&'static str>,
+    /// Where one that is `gone` is in the Trash (the file, or a folder it
+    /// was in), as whoever it is handed to may know of it: that row's id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trash: Option<String>,
+    /// Whether they may give it back from there.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub restores: bool,
+}
+
+impl Posted {
+    /// The file of `project` at `path`, not yet looked at for anybody.
+    pub fn named(project: String, path: String) -> Posted {
+        Posted { project, path, state: None, trash: None, restores: false }
+    }
 }
 
 /// What is read of an attachment's row.
@@ -112,8 +141,14 @@ pub fn media_of(name: &str) -> &'static str {
         // A page: shown in the channel as one, in a box it cannot get out of.
         "html" | "htm" => VIEW,
         "pdf" => "application/pdf",
-        "mp4" => "video/mp4",
+        "mp4" | "m4v" => "video/mp4",
         "webm" => "video/webm",
+        "ogv" => "video/ogg",
+        "mp3" => "audio/mpeg",
+        "m4a" => "audio/mp4",
+        "ogg" | "oga" | "opus" => "audio/ogg",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
         "txt" | "log" => "text/plain",
         "md" | "markdown" => "text/markdown",
         "json" => "application/json",
@@ -290,7 +325,7 @@ impl Attachments {
             media: media_of(&name).to_string(),
             size: 0,
             name,
-            file: Some(Posted { project, path, state: None }),
+            file: Some(Posted::named(project, path)),
         };
         let (row, channel, actor, now) =
             (attachment.clone(), channel.to_string(), actor.to_string(), self.journal.now_ms());
@@ -306,6 +341,34 @@ impl Attachments {
             })
             .await?;
         Ok(attachment)
+    }
+
+    /// Lets go of what `actor` put here for a message in `channel` that is
+    /// not sent, and its file with it: taken out of what they write, it is
+    /// nobody's to send. Nothing goes to the Trash, as nobody but its
+    /// sender ever saw it; one that is part of a message, or not theirs, is
+    /// no attachment of theirs to let go, and is left as it is.
+    pub async fn let_go(&self, reader: &Reader, channel: &str, actor: &str, id: &str) -> Result<()> {
+        reader.writing()?;
+        if !reader.holds(channel) {
+            return Err(crate::kept::missing(channel));
+        }
+        let (row, channel, actor) = (id.to_string(), channel.to_string(), actor.to_string());
+        let gone = self
+            .journal
+            .db()
+            .call(move |connection| {
+                connection.execute(
+                    "DELETE FROM attachments WHERE id = ?1 AND channel = ?2 AND actor = ?3 AND message IS NULL",
+                    params![row, channel, actor],
+                )
+            })
+            .await?;
+        if gone == 0 {
+            return Err(crate::kept::no_attachment(id));
+        }
+        let _ = std::fs::remove_file(self.path(id));
+        Ok(())
     }
 
     /// Whether a message may carry these: no more than a message can.
@@ -371,7 +434,7 @@ impl Attachments {
             .call(move |connection| {
                 let mut found: HashMap<String, Vec<Attachment>> = HashMap::new();
                 let mut statement = connection.prepare(&format!(
-                    "SELECT {COLUMNS} FROM attachments WHERE message = ?1 ORDER BY rowid"
+                    "SELECT {COLUMNS} FROM attachments WHERE message = ?1 AND removed IS NULL ORDER BY rowid"
                 ))?;
                 for message in messages {
                     let attached: Vec<Attachment> =
@@ -387,6 +450,7 @@ impl Attachments {
 
     /// An attachment, the channel it is in, and where its file is: for
     /// [`crate::Channels::attached`], which asks who reads that channel.
+    /// One taken off its message is not there.
     pub(crate) async fn get(&self, id: &str) -> Result<(Attachment, String, PathBuf)> {
         let lookup = id.to_string();
         let found = self
@@ -394,7 +458,7 @@ impl Attachments {
             .db()
             .call(move |connection| {
                 journal::optional(connection.query_row(
-                    &format!("SELECT {COLUMNS}, channel FROM attachments WHERE id = ?1"),
+                    &format!("SELECT {COLUMNS}, channel FROM attachments WHERE id = ?1 AND removed IS NULL"),
                     [&lookup],
                     |row| Ok((read(row)?, row.get::<_, String>(6)?)),
                 ))
@@ -413,6 +477,6 @@ pub(crate) fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Attachment> {
         name: row.get(1)?,
         media: row.get(2)?,
         size: row.get::<_, i64>(3)? as u64,
-        file: project.zip(path).map(|(project, path)| Posted { project, path, state: None }),
+        file: project.zip(path).map(|(project, path)| Posted::named(project, path)),
     })
 }

@@ -3,12 +3,16 @@
 //
 //   DAEMON=../target/debug/factory node scripts/settingsnav.mjs [out-dir]
 //
-// Ada, the owner, opens Settings: a list of its sections down the left under small headings (Account, Workspace,
-// Security, This machine), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
-// and the address says `/settings/secrets`; an address of a section opens Settings there. Up and down move along the
+// Ada, the owner, opens System (Settings until card 1116): a list of its sections down the left under small headings
+// (Account, Workspace, Security, This machine, Version), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
+// and the address says `/system/secrets` (System since card 1116); an address of a section opens it there. Up and down move along the
 // list and Enter shows. The Workspace section ends with Remove this workspace, which the list does not name. On a
-// narrow window the list is a menu at the top, which shows a section as it is chosen. Each laid out by its boxes, with
-// nothing over anything (`settingsnav-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
+// narrow window the list is a menu at the top, which shows a section as it is chosen. Each section of the list has its
+// mark before its name (card 1108; the owner: "lets add icons for these"), the one of its kind, in the side panel's muted
+// ink (the chosen one's in the words'), as wide as a side panel line's and as far from the words, every name beginning
+// at one line; at a phone's 390 the menu has the chosen section's mark beside it, inside the screen. Each laid out by
+// its boxes, with nothing over anything (`settingsnav-*-<scheme>.png`). The environment variables are those of
+// walkthrough.mjs.
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -58,19 +62,39 @@ try {
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('heading', { name: 'System', level: 1 }).waitFor();
 
   // ── The list down the left, under its headings; the first shown alone; no row of links ──
   const nav = page.locator('.settings-nav');
   await nav.waitFor();
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
-  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine']));
+  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Version']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
-  for (const name of ['Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+  for (const name of ['Appearance', 'Hotkeys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
+  // Each with its mark (card 1108), drawn as a side panel line's is.
+  const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', grants: 'link', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
+  const marked = await nav.locator('.settings-nav-item').evaluateAll((all) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--faint)';
+    document.body.append(probe);
+    const faint = getComputedStyle(probe).color;
+    probe.remove();
+    return all.map((item) => {
+      const mark = item.querySelector('.settings-nav-mark');
+      const sign = mark?.querySelector('svg')?.dataset.sign ?? null;
+      const name = item.querySelector('.settings-nav-name')?.getBoundingClientRect();
+      const at = mark?.getBoundingClientRect();
+      return { section: item.dataset.section, sign, on: item.classList.contains('on'), muted: mark ? getComputedStyle(mark).color === faint : false, markLeft: at?.left, markWidth: at?.width, gap: at && name ? name.left - at.right : null, nameLeft: name?.left, middle: at && name ? Math.abs(at.top + at.height / 2 - (name.top + name.height / 2)) : null };
+    });
+  });
+  for (const one of marked) expect(`${one.section} marked as ${MARKS[one.section]}, got ${JSON.stringify(one)}`, MARKS[one.section] !== undefined && one.sign === MARKS[one.section]);
+  expect(`every mark but the chosen one's in the side panel's muted ink, got ${JSON.stringify(marked)}`, marked.every((one) => one.on || one.muted));
+  expect(`every mark as wide as a side panel line's, as far from its name, and level with it, got ${JSON.stringify(marked)}`, marked.every((one) => Math.abs(one.markWidth - 14) < 0.5 && Math.abs(one.gap - 7) < 0.5 && one.middle < 1.5));
+  expect(`every name beginning at one line, got ${JSON.stringify(marked.map((one) => one.nameLeft))}`, new Set(marked.map((one) => Math.round(one.nameLeft))).size === 1 && new Set(marked.map((one) => Math.round(one.markLeft))).size === 1);
   expect('no row of links across the top', (await page.locator('.settings-sections').count()) === 0);
   const shown = page.locator('.settings-shown');
   // Theme is a part of Appearance (card 1053): no section of its own, the first section Appearance with Theme in it.
@@ -86,14 +110,14 @@ try {
   // ── Secrets pressed: shown alone, its address said ──
   await nav.locator('[data-section="secrets"]').click();
   await page.locator('.settings-shown[data-section="secrets"]').waitFor();
-  await page.waitForFunction(() => location.pathname === '/settings/secrets');
+  await page.waitForFunction(() => location.pathname === '/system/secrets');
   expect('the pressed one marked', (await nav.locator('[data-section="secrets"]').getAttribute('aria-current')) === 'page');
   await page.screenshot({ path: `${out}/settingsnav-2-secrets-${scheme}.png` });
 
   // ── A long section scrolls by itself; the list and the title never move, and another section shows from its top
   //    (card 1056) ──
-  await nav.locator('[data-section="keys"]').click();
-  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  await nav.locator('[data-section="hotkeys"]').click();
+  await page.locator('.settings-shown[data-section="hotkeys"]').waitFor();
   const still = () =>
     page.evaluate(() => {
       const box = (one) => one && one.getBoundingClientRect();
@@ -122,9 +146,9 @@ try {
   expect('down to the next', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'secrets');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
-  expect('up past where it began', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'elevated');
+  expect('up past where it began', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'grants');
   await page.keyboard.press('Enter');
-  await page.locator('.settings-shown[data-section="elevated"]').waitFor();
+  await page.locator('.settings-shown[data-section="grants"]').waitFor();
 
   // ── The Workspace section ends with its removal ──
   await nav.locator('[data-section="workspace"]').click();
@@ -142,11 +166,31 @@ try {
   const menuBox = await menu.boundingBox();
   const shownBox = await page.locator('.settings-shown').boundingBox();
   expect(`the menu over what it shows, got ${JSON.stringify([menuBox, shownBox])}`, menuBox && shownBox && menuBox.y + menuBox.height <= shownBox.y + 1);
-  await menu.selectOption('keys');
-  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  await menu.selectOption('hotkeys');
+  await page.locator('.settings-shown[data-section="hotkeys"]').waitFor();
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing scrolling sideways, got ${sideways}`, sideways <= 0);
   await page.screenshot({ path: `${out}/settingsnav-4-narrow-${scheme}.png` });
+
+  // ── A phone's 390: the menu with the chosen section's mark beside it, inside the screen ──
+  const phone = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
+  const small = await phone.newPage();
+  small.on('pageerror', (err) => problems.push(err.message));
+  await small.goto(`${url}/settings/keys`);
+  await small.locator('.settings-shown[data-section="hotkeys"]').waitFor();
+  const phoneMenu = small.locator('.settings-menu');
+  expect('the keys\' mark beside the menu', (await phoneMenu.locator('.settings-nav-mark svg').getAttribute('data-sign')) === 'keys');
+  await phoneMenu.locator('select').selectOption('devices');
+  await small.locator('.settings-shown[data-section="devices"]').waitFor();
+  expect('the devices\' mark once Devices is chosen', (await phoneMenu.locator('.settings-nav-mark svg').getAttribute('data-sign')) === 'device');
+  const inside = await small.evaluate(() => {
+    const box = (one) => one.getBoundingClientRect();
+    const [mark, select] = [box(document.querySelector('.settings-menu .settings-nav-mark')), box(document.querySelector('.settings-menu select'))];
+    return { mark: [mark.left, mark.right, mark.top + mark.height / 2], select: [select.left, select.right, select.top + select.height / 2], width: window.innerWidth, wide: document.documentElement.scrollWidth };
+  });
+  expect(`the mark before the menu, level with it, both inside the screen, got ${JSON.stringify(inside)}`, inside.mark[1] <= inside.select[0] && Math.abs(inside.mark[2] - inside.select[2]) < 2 && inside.mark[0] >= 0 && inside.select[1] <= inside.width && inside.wide <= inside.width);
+  await small.screenshot({ path: `${out}/settingsnav-5-phone-${scheme}.png` });
+  await phone.close();
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

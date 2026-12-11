@@ -98,7 +98,7 @@ try {
 
   const page = await opened(false);
   expect('nobody elevated as the page opens', (await elevation(page)) === null);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'elevated');
   const panel = page.locator('.elevation-panel');
   await panel.getByRole('heading', { name: 'Elevated access' }).waitFor();

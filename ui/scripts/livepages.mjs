@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { actsOf, sideSettled } from './drawer.mjs';
+import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -143,7 +143,7 @@ try {
   const head = page.locator('.live-top');
   await head.waitFor();
   // Its action row is over the drawer while the drawer is open beside it (card 1013): its buttons found in either.
-  const row = actsOf(page, head);
+  const row = head;
   const tabbed = page.frameLocator('.live-stage .live-frame');
   await drew(tabbed, 'the page opened from the Repo');
   // What its script reached: its own files, and nothing of the daemon's or of whoever is looking.

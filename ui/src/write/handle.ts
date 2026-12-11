@@ -21,6 +21,7 @@ import type { Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
 import { blockAt, commentOn, kindOf, landing, lineAt, linesOf, moved, turning } from './handled.ts';
+import { asksAddresses, linkOf, turnLink } from './pasteas.ts';
 import type { Kind, Line, Span } from './handled.ts';
 
 const { nodes } = schema;
@@ -307,6 +308,7 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     const v = view;
     if (!v || index >= v.state.doc.childCount) return;
     if ('turn' in line) turn(v, index, line.turn);
+    else if ('link' in line) turnLink(v, index, line.link);
     else if ('act' in line) {
       if (line.act === 'duplicate') duplicate(v, index);
       else if (line.act === 'up') move(v, index, index - 1);
@@ -335,7 +337,9 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     const node = v.state.doc.child(index);
     const visual = handing.visual;
     const visuals = visual ? { known: visual.knows(partOf(v.state.doc, index)) } : undefined;
-    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level, todo: node.type === nodes.bullet_list && node.firstChild?.attrs.checked !== null }), at: index, of: v.state.doc.childCount, comments: Boolean(handing.comment), visuals });
+    // A line that is only a link offers the other ways it is shown where the editor may ask for its page (card 1217).
+    const link = asksAddresses(v) ? (linkOf(node)?.as ?? null) : null;
+    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level, todo: node.type === nodes.bullet_list && node.firstChild?.attrs.checked !== null }), at: index, of: v.state.doc.childCount, comments: Boolean(handing.comment), visuals, link });
     handing.menu(grip, lines, chose(index));
   };
 

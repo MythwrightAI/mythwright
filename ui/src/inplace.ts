@@ -79,14 +79,15 @@ export function named(said: string | null | undefined): Tab | null {
 }
 
 /**
- * Whether the bar over what is shown is drawn, in a browser: where it has
- * something to hold, which is what brings the side panel back while it is
- * folded away, and what stands at the top right of the window (`corner`:
- * Help and the bell, `views/help.tsx` and `views/bell.tsx`, which the
- * client always draws now); and on a phone always, where the panel is away
- * whenever what is shown is. In the window the row of tabs is that bar,
- * always.
+ * Whether the bar over what is shown is drawn, in a browser: only where
+ * nothing else brings the side panel back while it is folded away, which is
+ * all it holds besides what shows. On a phone always, where the rail goes
+ * with the panel, which is away whenever what is shown is; elsewhere only
+ * with the panel folded away and the rail hidden by its key. Otherwise the
+ * page's own head is the top of the page, as a web page's is (card 1255:
+ * the mark is on the rail, the bell's notifications are the inbox's). In
+ * the window the row of tabs is that bar, always.
  */
-export function barShown(side: boolean, phone: boolean, corner = false): boolean {
-  return phone || !side || corner;
+export function barShown(side: boolean, phone: boolean, rail = true): boolean {
+  return phone || (!side && !rail);
 }

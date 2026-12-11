@@ -5,7 +5,9 @@
 // each person with an account and each agent the factory does not start;
 // in a topic's reply boxes (`among: 'topic'`, `topical`) and a card's
 // (`among: 'card'`) every agent as well, those the factory starts said to
-// answer when named.
+// answer when named; on a page, one that would not be asked there (it may
+// not read the page, or is stopped) said so with why, as offered and once
+// named, over the box (card 1244).
 // The daemon decides who a name is and whether they are told (only where
 // they may read the record): this is only the typing of one. The list lies
 // under the box, over what is under it, or over the box where the window
@@ -17,10 +19,14 @@
 // In a topic's reply boxes, `[[` typed offers the pages by title in the
 // same list, and the page chosen is written as a link to it
 // (`pagelinks.ts`), its title the words.
+//
+// An emoji is put in from the box's own button, at its lower right, or by its
+// shortcode after `:`, offered in the same list (card 1168, `reactions.ts`).
 
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { complete, matching, offeredUnder, taggable, topical, typing } from '../mentions.ts';
+import { call } from '../api.ts';
+import { complete, matching, namedUnasked, offeredUnder, taggable, topical, typing } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { completePage, pagesOffered, pageTyping } from '../pagelinks.ts';
 import type { Offered } from '../pagelinks.ts';
@@ -30,18 +36,45 @@ import { treeOfLines } from '../wikipage.ts';
 import { agents, me, working } from '../store.ts';
 import { agentState, classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
+import { EmojiShown } from './ownemoji.tsx';
+import { chosenEmoji, colonTyping, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../reactions.ts';
+import { EmojiButton } from './reactions.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import { whoSign } from './signs.tsx';
-import { reads, runsOn } from './who.tsx';
+import { awayNow, reads, runsOn } from './who.tsx';
 
 /** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
-function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {
-  if (among === 'record') return one.kind === 'agent' ? 'agent (external)' : one.name;
+function underOf(one: Mentionable, among: 'record' | 'topic' | 'card', unasked?: string): string {
+  // An external agent with nothing connected is said to be away wherever it is offered: nothing answers for it yet.
+  const away = one.kind === 'agent' && awayNow(one.handle);
+  if (among === 'record') return one.kind === 'agent' ? `agent (external)${away ? ' · away' : ''}` : one.name;
   if (one.kind !== 'agent') return offeredUnder(one);
   const outside = reads(one.handle);
   const slot = agents.value.find((agent) => agent.name === one.handle);
   const state = outside ? null : agentState(one.handle in working.value, slot);
-  return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), answers: !outside && state !== 'stopped' });
+  return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), away, answers: !outside && state !== 'stopped', unasked });
+}
+
+/**
+ * Which agents would not be asked on `page`, each by name with why, as the daemon says it (`GET /api/pages/<id>/agents`,
+ * card 1244): read as an `@` is begun in its box, so that an agent offered and named is never asked into nothing. Nothing
+ * for a box of no page.
+ */
+function useUnasked(page: string | null, naming: number | null): Map<string, string> {
+  const [unasked, setUnasked] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (page === null || naming === null) return;
+    let gone = false;
+    void call<{ agents: { name: string; asked: boolean; why?: string }[] }>('GET', `/pages/${encodeURIComponent(page)}/agents`)
+      .then((said) => {
+        if (!gone) setUnasked(new Map(said.agents.filter((one) => !one.asked).map((one) => [one.name, one.why ?? ''])));
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [page, naming]);
+  return unasked;
 }
 
 export function TagBox({
@@ -73,22 +106,28 @@ export function TagBox({
   const box = boxRef ?? own;
   const [at, setAt] = useState<{ from: number; typed: string } | null>(null);
   const [linking, setLinking] = useState<{ from: number; typed: string } | null>(null);
+  const [colon, setColon] = useState<{ from: number; typed: string } | null>(null);
   const [marked, setMarked] = useState(0);
   const writer = me.value?.actor ?? null;
   const pages = among === 'topic';
+  const unasked = useUnasked(pages ? page : null, at?.from ?? null);
+  const unaskedNamed = pages ? namedUnasked(value, unasked) : [];
   useEffect(() => {
     if (pages) wantTopics();
   }, [pages]);
   const offered: Mentionable[] = at ? matching(among === 'record' ? taggable(people, agents.value, writer) : topical(people, agents.value, writer), at.typed).slice(0, 8) : [];
   const pagesShown: Offered[] = linking ? pagesOffered(topics.value, treeOfLines(topics.value), linking.typed, page) : [];
+  const emojiShown: string[] = colon && !at && !linking ? shortcodeFound(colon.typed) : [];
   const look = (area: HTMLTextAreaElement) => {
     const caret = area.selectionStart;
     const one = area.selectionStart === area.selectionEnd;
     const now = one ? typing(area.value, caret) : null;
     const link = one && pages ? pageTyping(area.value, caret) : null;
-    if (now?.typed !== at?.typed || now?.from !== at?.from || link?.typed !== linking?.typed) setMarked(0);
+    const code = one && !now && !link ? colonTyping(area.value, caret) : null;
+    if (now?.typed !== at?.typed || now?.from !== at?.from || link?.typed !== linking?.typed || code?.typed !== colon?.typed) setMarked(0);
     setAt(now);
     setLinking(link);
+    setColon(code);
   };
   const put = (done: { text: string; caret: number }) => {
     const area = box.current;
@@ -106,7 +145,20 @@ export function TagBox({
     setLinking(null);
     put(completePage(area.value, area.selectionStart, linking.from, one.page));
   };
-  const count = offered.length + pagesShown.length;
+  const chooseEmoji = (emoji: string) => {
+    const area = box.current;
+    if (!area || !colon) return;
+    chosenEmoji(emoji);
+    setColon(null);
+    put(putEmoji(area.value, area.selectionStart, colon.from, emoji));
+  };
+  const putIn = (emoji: string) => {
+    const area = box.current;
+    if (!area) return;
+    const [from, to] = [area.selectionStart, area.selectionEnd];
+    put({ text: area.value.slice(0, from) + emoji + area.value.slice(to), caret: from + emoji.length });
+  };
+  const count = offered.length + pagesShown.length + emojiShown.length;
   const choose = (one: Mentionable) => {
     const area = box.current;
     if (!area || !at) return;
@@ -115,6 +167,12 @@ export function TagBox({
   };
   return (
     <div class="tagbox">
+      {unaskedNamed.length > 0 && (
+        // Named, and not to be asked here: said as it is named, so that nobody asks into nothing (card 1244).
+        <p class="tagbox-unasked" role="status">
+          {unaskedNamed.map((one) => `@${one.name} will not be asked: ${one.why}`).join(' · ')}
+        </p>
+      )}
       <textarea
         ref={box}
         rows={rows}
@@ -124,13 +182,21 @@ export function TagBox({
         aria-autocomplete="list"
         aria-expanded={count > 0}
         onInput={(event) => {
-          onInput(event.currentTarget.value);
-          look(event.currentTarget);
+          const area = event.currentTarget;
+          // A shortcode closed with its colon (`:tada:`) is its emoji at once.
+          const whole = area.selectionStart === area.selectionEnd ? shortcodeWhole(area.value, area.selectionStart) : null;
+          if (whole) {
+            chosenEmoji(whole.emoji);
+            return put({ text: area.value.slice(0, whole.from) + whole.emoji + area.value.slice(area.selectionStart), caret: whole.from + whole.emoji.length });
+          }
+          onInput(area.value);
+          look(area);
         }}
         onClick={(event) => look(event.currentTarget)}
         onFocusOut={() => {
           setAt(null);
           setLinking(null);
+          setColon(null);
         }}
         onKeyDown={(event) => {
           if (count === 0) return onKeyDown?.(event);
@@ -142,20 +208,23 @@ export function TagBox({
             event.preventDefault();
             const nth = Math.min(marked, count - 1);
             if (nth < offered.length) choose(offered[nth]!);
-            else choosePage(pagesShown[nth - offered.length]!);
+            else if (nth < offered.length + pagesShown.length) choosePage(pagesShown[nth - offered.length]!);
+            else chooseEmoji(emojiShown[nth - offered.length - pagesShown.length]!);
           } else if (event.key === 'Escape') {
             // The list's alone: the drawer is not put away with it.
             event.preventDefault();
             event.stopPropagation();
             setAt(null);
             setLinking(null);
+            setColon(null);
           }
         }}
       />
+      <EmojiButton label="Emoji" class="tagbox-emoji" act="emoji" tip="Put an emoji in: or type : and its name" onChoose={putIn} />
       {count > 0 && (
         // On the page's body, under the box or over it where the window has no room under it (`offered.tsx`): drawn in the
         // tools panel's card form it was cut off by what scrolls there.
-        <Floating beside={() => (box.current ? besideBox(box.current.getBoundingClientRect(), 'under') : null)} class="mentions tag-offered" role="listbox" label={offered.length > 0 ? 'Name somebody' : 'Link a page'}>
+        <Floating beside={() => (box.current ? besideBox(box.current.getBoundingClientRect(), 'under') : null)} class="mentions tag-offered" role="listbox" label={offered.length > 0 ? 'Name somebody' : pagesShown.length > 0 ? 'Link a page' : 'Emoji'}>
           {offered.map((one, index) => (
             <button
               key={one.handle}
@@ -173,7 +242,7 @@ export function TagBox({
               <span class={classes('glyph', one.kind)}>{whoSign(one.kind)}</span>
               <span class="asked-words">
                 <strong class="asked-name">@{one.handle}</strong>
-                <span class="asked-under">{underOf(one, among)}</span>
+                <span class="asked-under">{underOf(one, among, unasked.get(one.handle))}</span>
               </span>
             </button>
           ))}
@@ -199,6 +268,30 @@ export function TagBox({
               </span>
             </button>
           ))}
+          {emojiShown.map((emoji, index) => {
+            const nth = offered.length + pagesShown.length + index;
+            return (
+              <button
+                key={emoji}
+                type="button"
+                role="option"
+                aria-selected={nth === marked}
+                class={classes(nth === marked && 'marked')}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  chooseEmoji(emoji);
+                }}
+                onMouseEnter={() => setMarked(nth)}
+              >
+                <span class="emoji-offered">
+                    <EmojiShown emoji={emoji} />
+                  </span>
+                <span class="asked-words">
+                  <strong class="asked-name">:{shortcodeOf(emoji)}:</strong>
+                </span>
+              </button>
+            );
+          })}
         </Floating>
       )}
     </div>

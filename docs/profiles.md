@@ -151,11 +151,11 @@ needs of them is handed to it as a setting where it is started.
   (`mw apply std/profile`) clears them.
 - **They are the owner's to set**: `profile.set` takes `admin`, as a
   snapshot does, since it changes what is true of the whole factory. No member, script or agent holds that unless the owner gave it.
-- **They are the factory's, not an instance's.** They are kept in its
+- **They are the factory's, not a process's.** They are kept in its
   database, are there when the daemon is started again before anything is
   resumed, and stay until they are set again. `std/profile` finishes
   once it has set them and leaves nothing running, so there is nothing to
-  stop, and stopping does not clear them: whoever may stop an instance
+  stop, and stopping does not clear them: whoever may stop a process
   (which takes less than `admin`) cannot take them away.
 - **Setting them runs nothing again.**
 - **A change is an event**, `system.profile`: the names that were set,
@@ -174,14 +174,14 @@ needs of them is handed to it as a setting where it is started.
 A page in a factory that has a profile **says which**, in words: first in
 the browser tab's title; across the top on a phone (where the panel lies
 over the page or is put away); beside the product's name on the sign-in
-form; and in Settings, with the others on the device. The head of a side
+form; and in System, with the others on the device. The head of a side
 panel says what the panel is and not which factory this is, so that
 neither is cut short. On the phone's line and the sign-in form it is
 written in the theme's accent so that it is seen without being looked for,
 it is nothing to press, and every profile is drawn alike, whatever it
 is called. A factory with no name shows nothing.
 
-**Settings** says which factory this is and lists the factories on the
+**System** says which factory this is and lists the factories on the
 device (`GET /api/profiles`).
 Choosing another goes to that factory's address, which is another origin:
 it has its own sign-in. The address offered is one that works from where the
@@ -240,7 +240,7 @@ again on a new folder.
 Never started over: the factory's own folder (where a factory with no
 profile keeps its data, whatever name it was given since), and the factory
 the command is asked of (`--profile newcomer` beside it, or the variable).
-Settings, in the Profile part, offers the same for each other profile on
+System, in the Profile part, offers the same for each other profile on
 the device to whoever manages the factory there, asking for its name and
 then whether they are sure (`POST /api/profiles/{name}/reset`, `admin`).
 
@@ -271,6 +271,18 @@ with a sentence saying what to do instead:
 - under the name of the factory the snapshot was made from;
 - from a folder that is not a snapshot, or from one made by a newer version
   than the one starting.
+
+The copy is put in place before the new factory is one: its database and
+journals are copied, what does not travel is taken out of them again, and a
+journal nothing had to be taken out of is left as it came, so each file is
+written about once (a copy of a factory whose journals have grown to fifteen
+gigabytes is fifteen gigabytes written, and minutes of copying). Where its
+databases are a gigabyte or more, `up` says so in a line of its own before
+it begins. Meanwhile it listens at its address and answers every request at
+once, refused as unavailable with how far it has come (`mw --profile dev2
+status` prints it); asked to stop (Ctrl-C, or the signal a system sends) it
+stops where it is, and the folder holds no factory until it is started from
+the same copy again, which finishes it.
 
 Once it has started, the new factory is a factory like any other, and is
 started from then on with `mw up --profile dev2`. It says what it was started
@@ -318,7 +330,7 @@ was running are not in it.
 | In a copied project | No working directories of lanes (`.lanes`), no list of a repository's other working directories (`.git/worktrees`), no `.git` file that says the repository is elsewhere, no link that leads by its whole path into the factory copied, and nothing that is not a file, a folder or a link. Branches stay. A link is copied as a link and never followed. `snapshot.json` lists what was left. |
 | Events | As they were: the journal is the history, and the sequence the rest refers to. |
 | Agents | Each slot as it was set up, and what each has done. Not its credential: each is given one of the new factory's by itself, when it next works. Not the folder of its slot, so what an agent with no project wrote there is left behind (`snapshot.json` says which agents). |
-| Instances, runs and steps | As history. An instance that was live is `stopped`, saying that a copy starts nothing; a run or step that had not finished is `cancelled`. No hook runs and nothing is torn down: nothing is running in a copy. |
+| Processes, runs and steps | As history. A process that was live is `stopped`, saying that a copy starts nothing; a run or step that had not finished is `cancelled`. No hook runs and nothing is torn down: nothing is running in a copy. |
 | Services and routers | None. A daemon finds its processes again from those rows, and the processes are the other factory's. |
 | Agents' turns | As history. One that was waiting or under way is `failed`, saying so: the new factory's agents do not take up the other's work. |
 | Where things had read to in the journal | Forgotten, so that nothing that already happened is acted on again: a message that was answered is not answered twice, and no event from before the copy fires a handler. (Where the keeper of records' histories had read to is kept: it writes each line once, and carries on.) |

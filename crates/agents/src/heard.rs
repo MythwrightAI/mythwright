@@ -238,11 +238,31 @@ impl Agents {
             .iter()
             .filter_map(|member| member.actor.strip_prefix("agent:").map(str::to_string))
             .collect();
-        if members.is_empty() && mentioned.is_empty() {
+        // Whoever said what it replies to (what it answers, else the message its thread hangs from) is told as
+        // one it names (card 1169).
+        let answers = event.data["reply_to"]
+            .as_str()
+            .or(event.data["thread"].as_str())
+            .filter(|_| author.starts_with("user:"));
+        let replied = match answers {
+            Some(answered) => studio.channels.message(own, answered).await.ok().map(|said| said.author),
+            None => None,
+        };
+        let replied: Option<String> = replied
+            .as_deref()
+            .and_then(|actor| actor.strip_prefix("agent:"))
+            .filter(|name| author != format!("agent:{name}"))
+            .map(str::to_string);
+        if members.is_empty() && mentioned.is_empty() && replied.is_none() {
             return;
         }
         let Ok(slots) = self.slots().await else { return };
         let from_person = author.starts_with("user:");
+        let saying = self.named_in_channel(&channel, event, replied.is_some() && mentioned.is_empty()).await;
+        // One a person names that is not up to be asked is said so, and why (card 1245).
+        if from_person {
+            self.named_not_up(&slots, &saying).await;
+        }
         // A person who names an agent that is up in an open channel it is not in brings it in, as
         // their saying something brings them in, to say what it is asked there.
         if from_person && !channel.kept {
@@ -265,13 +285,25 @@ impl Agents {
         let outside: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
-        self.tell_named(&outside, &mentioned, &channel, &message_id, &author).await;
+        self.tell_named(&outside, (&mentioned, replied.as_deref()), &channel, event).await;
         let outside: Vec<String> = outside.into_iter().map(|slot| slot.name).collect();
         let members: Vec<&str> = members
             .iter()
             .map(String::as_str)
             .filter(|name| !outside.iter().any(|one| one == name))
             .collect();
+        // One named that is up and not in a channel kept to its members is not brought in, and not asked there.
+        if from_person && channel.kept {
+            let kept_out = |slot: &&Slot| {
+                mentioned.contains(&slot.name)
+                    && Self::not_up(slot).is_none()
+                    && !members.contains(&slot.name.as_str())
+            };
+            for slot in self.slots().await.unwrap_or_default().iter().filter(kept_out) {
+                let why = "it is not in this channel, which is kept to its members";
+                self.say_not_asked(&saying, slot, why).await;
+            }
+        }
         if members.is_empty() {
             return;
         }
@@ -295,17 +327,32 @@ impl Agents {
         };
         let mut targets: Vec<&str> =
             members.iter().copied().filter(|name| mentioned.iter().any(|m| m == name)).collect();
-        // What names a bot, council or conductor there and no agent is its: no agent takes it up.
+        // What names a bot, council or conductor there and no agent is its: no agent takes it up. The factory's
+        // bot, as itself or a conductor, is named only outside code and quotations, as it hears (`addressed`).
+        let (speaker, spoken) = (studio.channels.speaker.name(), studio::channels::addressed(&text("body")));
         let to_a_bot = channel.members.iter().any(|member| {
             let (kind, _) = member.actor.split_once(':').unwrap_or_default();
+            let named = if kind == "conductor" || member.actor == format!("bot:{speaker}") {
+                &spoken
+            } else {
+                &mentioned
+            };
             matches!(kind, "bot" | "council" | "conductor")
-                && mentioned.contains(&kernel::text::slug(&member.name))
-        }) || mentioned.contains(&studio.channels.speaker.name());
+                && named.contains(&kernel::text::slug(&member.name))
+        }) || spoken.contains(&speaker);
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
-        let to_outside = mentioned.iter().any(|named| outside.contains(named));
+        let to_outside = mentioned.iter().chain(replied.iter()).any(|named| outside.contains(named));
         // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
         let held = thread.is_some() && held_by_a_council(&channel, &said);
+        // A person's reply to what an agent in it said asks that agent as naming it would, credited to them; not
+        // in a council's session, whose thread is its seats'.
+        if let Some(agent) = replied.as_deref().filter(|_| from_person && !held)
+            && let Some(agent) = members.iter().copied().find(|one| *one == agent)
+            && !targets.contains(&agent)
+        {
+            targets.push(agent);
+        }
         if targets.is_empty() && from_person && !to_a_bot && !to_outside && !held {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there; in the channel, to
@@ -344,6 +391,12 @@ impl Agents {
         // Agents and bots that answer one another are held back after so
         // many turns an hour, where no discussion holds them.
         if !self.may_start(&channel, &author).await {
+            for name in &targets {
+                if let Ok(slot) = self.slot(name).await {
+                    let why = "agents answering one another here have had as many turns as an hour allows";
+                    self.say_not_asked(&saying, &slot, why).await;
+                }
+            }
             return;
         }
         // What the agent is shown: in a thread, the thread; otherwise the
@@ -449,6 +502,7 @@ impl Agents {
                 let place = studio::Place { thread: thread.as_deref(), ..studio::Place::default() };
                 let note = format!("{name} was not asked: {}", refused.message);
                 let _ = studio.channels.post_speaker(own, &channel_id, &note, place).await;
+                self.say_not_asked(&saying, &slot, &refused.message).await;
                 continue;
             }
             let request = TurnRequest {
@@ -473,10 +527,13 @@ impl Agents {
             };
             // Said where the message was, when its agent will not take it
             // (it is leaving): whoever spoke to it is not left with silence.
-            if let Err(refused) = self.enqueue(request).await {
+            if let Err(refused) = self.enqueue_named(request, &saying).await {
                 let place = studio::Place { thread: thread.as_deref(), ..studio::Place::default() };
                 let note = format!("{name} was not asked: {}", refused.message);
                 let _ = studio.channels.post_speaker(own, &channel_id, &note, place).await;
+                if let Ok(slot) = self.slot(name).await {
+                    self.say_not_asked(&saying, &slot, &refused.message).await;
+                }
             }
         }
     }
@@ -491,7 +548,7 @@ impl Agents {
     /// goes too, and the words of the work that stays (`crate::kept`).
     pub async fn forget_channel(&self, channel: &str) -> kernel::Result<usize> {
         self.forget_kept(channel).await?;
-        let channel = channel.to_string();
+        let (channel, of) = (channel.to_string(), channel.to_string());
         let asked = move |connection: &mut rusqlite::Connection| {
             connection.execute(
                 "DELETE FROM turns WHERE channel = ?1 AND kind = 'message' \
@@ -500,6 +557,9 @@ impl Agents {
             )
         };
         let forgotten: usize = self.of_each(self.every_turns(), asked).await?.into_iter().sum();
+        // Nor is anything said there kept among the agent requests (card 1245): each row of it keeps its words no more.
+        let requests = requested::Requested::new(self.inner.journal.clone(), self.inner.studio.clone());
+        requests.forget_words("where", &format!("/resource/channel:{of}")).await?;
         // What each agent was given is counted from the turns there are.
         self.count_given().await?;
         Ok(forgotten)

@@ -154,7 +154,7 @@ try {
     expect(`${what}: the copy-link mark at the right end of the row of tabs, on their line, got ${said}`, inline.link && inline.over === 0 && inline.link[0] >= inline.tabs[1] - 0.5 && inline.link[1] <= inline.row[0] + 0.5 && Math.abs(inline.link[2] - inline.tabs[2]) <= 1.5);
     expect(`${what}: no row of its own between the drawer's head and its tabs, got ${said}`, inline.row[1] - inline.body <= 16);
     // A row nobody writes here reads as a document's Details do: its labels in one column, its values beside them at one point (card 880).
-    const read = await drawer.evaluate((root) => [...root.querySelectorAll('.form > .field-read')].map((one) => [one.querySelector('.field-read-name').getBoundingClientRect(), one.querySelector('.field-read-value').getBoundingClientRect()].map((box) => [box.left, box.right, box.top])));
+    const read = await drawer.evaluate((root) => [...root.querySelectorAll('.row-props .doc-prop')].filter((one) => one.querySelector('.doc-prop-read')).map((one) => [one.querySelector('dt').getBoundingClientRect(), one.querySelector('.doc-prop-read').getBoundingClientRect()].map((box) => [box.left, box.right, box.top])));
     if (read.length > 0) {
       const lefts = new Set(read.map(([name]) => Math.round(name[0])));
       const values = new Set(read.map(([, value]) => Math.round(value[0])));
@@ -178,7 +178,7 @@ try {
   };
 
   // ---- a run, opened from its table
-  await show('Runs', 'Shop runs');
+  await show('Runs', 'Runs');
   await page.getByRole('tab', { name: /^All/ }).click();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().waitFor();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().hover();
@@ -200,7 +200,7 @@ try {
   await held('a run from its chart');
 
   // ---- a note, opened from its table
-  await show('Notes', 'Shop notes');
+  await show('Notes', 'Notes');
   await page.locator('.table-main table.grid tbody tr[data-row]').first().waitFor();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().hover();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().locator('.grid-open').click();

@@ -28,6 +28,7 @@ import { pageOfDrawer } from './pagetop.tsx';
 import type { Tab } from '../tab.ts';
 import { Modal, useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
+import { attachingOf, attachingSaid } from '../unattached.ts';
 import { copyOf } from '../util.ts';
 import { copy, PageActs } from './pagehead.tsx';
 import type { Lines } from './pagehead.tsx';
@@ -74,12 +75,26 @@ interface Props {
 /**
  * What can be done with a file through the daemon as it is: a copy made beside it (of what is saved: `before` saves
  * first, where something saves it), a copy saved from the browser, and, for whoever may write the project's files
- * (`may`), the file taken off the disk behind a question (`asked`, which the page draws).
+ * (`may`), the file taken off the disk behind a question (`asked`, which the page draws), which says which messages attach it.
  */
 export function useFileDoings(project: string, path: string, of: { library: Collection; record: string } | null, before?: () => Promise<boolean>) {
   const tab: Tab = { kind: 'file', project, path };
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Which messages attach it, said in the question before it is moved (card 1067): each says it is in the Trash from then on.
+  const [attached, setAttached] = useState<string | null>(null);
+  useEffect(() => {
+    setAttached(null);
+    if (!asking) return;
+    let stale = false;
+    attachingOf(project, path).then(
+      (found) => !stale && setAttached(attachingSaid(found.attached, found.unread)),
+      () => {},
+    );
+    return () => {
+      stale = true;
+    };
+  }, [asking, project, path]);
   const name = path.split('/').pop() ?? path;
   // What the daemon asks of whoever writes or deletes a project's file.
   const may = covers(me.value?.principal.scopes ?? [], 'projects:write');
@@ -121,6 +136,11 @@ export function useFileDoings(project: string, path: string, of: { library: Coll
           where it was.
           {of && ' What was said on it is kept with it.'}
         </p>
+        {attached && (
+          <p class="file-attached-said" style="margin:0">
+            {attached}
+          </p>
+        )}
         <div class="row" style="justify-content:flex-end">
           <button type="button" onClick={() => setAsking(false)}>
             Cancel

@@ -24,8 +24,9 @@ question or a thread that gathers what is known.
 **Pages** has a place of its own on the rail at the left, just after the
 channels (Alt and 2 shows it). Its panel lists the pages of the workspace the
 side panel is of, each with how it stands where its discussion is answered,
-closed or standing; pointed at, a line says the project a wiki is of. Those
-that are closed are folded under **Closed**, which says how many there are.
+closed or standing; pointed at, a line says the project a wiki is of. A
+closed page is drawn faint where it is, and a closed wiki is folded under
+**Closed** at the panel's end, which says how many there are.
 The box at the panel's head finds a page by its title, by the first line of
 its summary, by how it stands and by its project.
 
@@ -66,7 +67,13 @@ told who can.
 
 A page's discussion is switched on or off in its **Details** (the gear at
 the end of its top row, or `mw page discussion <page> on|off`, or
-`record set <page> discussion=false`). Switched off, nothing is said,
+`record set <page> discussion=false`). While it is off, the same switch is
+in its **Comments** too, beside the sentence that says so, for whoever may
+change the page: switched on there, Comments are the discussion at once,
+with the box to reply to the page, and the switch stays where it was
+until the tab is left. Somebody who may only read is told it is off, and
+offered no switch. The two switches show the same, a change in one shown
+in the other as it is made. Switched off, nothing is said,
 answered or followed there: replies to the page as a whole, an answer and
 following it are refused, each in a sentence that says how to switch it on;
 what was said is kept, and comes back as it was once it is switched on
@@ -105,14 +112,16 @@ pages (or its own workspace's): moving a page never makes it another
 project's. A page, with every page under it, is given to another with
 `mw page move <page> --project P` (or `--workspace W`), and comes out from
 under the page it was under to stand at the end of the pages there. `mw page show` says where a page is and the pages under
-it. In this version the Pages panel still lists every page flat.
+it. The Pages panel draws the same tree: a page that holds pages folds,
+and a page is dragged under another or moved with **Move to…**.
 
 ## A project's library: documents as pages
 
 A project's library (its documents, the Markdown files of a folder, see
 [A library](library.md)) is a wiki in the same tree. The Pages panel has
-the libraries under **Project documents**, after the wikis of pages: a line a
-project, by the project's name, folded until you open it. A project with one
+each project's libraries as a line of its own beside the wikis of pages, after
+them: a line a project, by the project's name and with the project's mark,
+folded until you open it. A project with one
 library has its folders and documents directly under its line, which opens
 the library; one with several has a line for each library under its own. A
 library you may not read has no line, and neither has a project that has no
@@ -259,24 +268,37 @@ ever fetched from anywhere. Each change is a line of the page's history.
 
 ## Its page
 
-A page opens as a page of its own, and its address is its title
-(`/topic/Why the build is slow`, as the address bar says it). At its head
+A page opens as a page of its own, and its address is the words of its
+title and its number (`/page/why-the-build-is-slow-3`), wherever it is in
+its wiki. The number alone says which page it is: a link shared before the
+page was renamed or moved still opens it, and the address bar then says its
+address as it is now. An address of before, by its title
+(`/page/Why the build is slow`, or `/page/Handbook/Deploying` for a page
+under a wiki) or by its id, still opens it. At its head
 are its title and, where it has a status, how it stands (open, answered,
 closed or standing). At the right of its head, after Follow and the
 others, the gear opens its **drawer**, which holds the rest of it, a tab
 each:
 
-- **Details**: its status, which whoever may change it chooses there, or
+- **Details**: its title and properties, how its page is drawn on a site
+  (**Page**), whether it has a discussion; its status, which whoever may change it chooses there, or
   **Not tracked** for none (**Add status** where it has none); where it is
   (its project, or its workspace); the page it is under in its wiki, and
   **Move to…**, which moves it as the Pages panel does; who made it and
   when; who follows it.
 - **Comments**, with how many replies it has (`Comments (3)`): the reply
   that answered it first while it stands answered, then a box that begins
-  a new chain, then the replies as a tree. Only an article's drawer has
-  Comments: a thread's replies are the page itself.
+  a new chain, then the replies as a tree; with its discussion off, the
+  sentence that says so and, for whoever may change the page, the switch
+  to turn it on. Only an article's drawer has Comments: a thread's replies
+  are the page itself. A reply posted is drawn at once where it will
+  land, faint and saying *Sending…* in place of its time, the box emptied
+  and its button saying *Posting…*, until the daemon has kept it; one it
+  refuses is taken back out, its words back in the box with what the daemon
+  said under it.
 - **History**, with how many revisions it has (`History (12)`): each
   revision of what it says.
+- **Visual**, where it has any: the moving pictures agents made of it.
 
 Its status, pressed by its title, opens the drawer at Details. The drawer
 opens again at the tab it was last open at.
@@ -307,9 +329,10 @@ kept to say which a page is.
 
 A page made under a page (**+ New page**, or the `+` of its line in the
 Pages panel) opens as its article, its title chosen to be written and its
-post under it. A wiki made from the panel's head is a thread until
-something is written in it: its first reply is its first post, and Write
-an article makes it an article.
+post under it. A wiki made with **New discussion** from the panel's head
+is a thread until something is written in it: its first reply is its
+first post, and Write an article makes it an article; one made with
+**New page** is an article at once.
 
 An address of a page opens its page, with no drawer; one that ends in
 `#comments` opens its drawer at Comments, and `#comments/r-42` at the
@@ -369,7 +392,7 @@ long article's Contents are shown or hidden, and its **Typeface**: Sans,
 the client's own letters, or Serif, a book's, for an article's text, its
 headings and its title (a thread, its replies and the rest of the client
 keep their letters). Each is kept with your account and is the same on a
-library's documents; Settings has them under Appearance.
+library's documents; System has them under Appearance.
 
 ## History
 
@@ -451,6 +474,23 @@ across.
 
 - PNG, JPEG, GIF, WebP and SVG are drawn, at most as wide as the column;
   pressed, a picture opens whole in a tab of its own.
+- **A video or a sound plays where it is written**, put in the same way
+  (pasted, dropped or chosen, or written by hand as
+  `![The first film](attachment:ratt_…)`): a WebM, MP4 or Ogg film in
+  the browser's own player, as wide as the column (or at the side, with
+  `"side"`, as a picture stands; in a table's cell never too small to
+  press Play), its caption under it, and an MP3, WAV,
+  Ogg, M4A or FLAC sound in a player a line long. Nothing plays until it
+  is pressed; until then only what says how long it is is read. The
+  factory hands a film over a part at a time as the player asks, so a long
+  one starts at once and plays from anywhere in it. A QuickTime film
+  (`.mov`) is not one a browser says it plays: it is a link to save it.
+- Everything attached to a page is listed under **Attachments** in its
+  Details (the gear at the right of its head): each with its name, how
+  big, who added it and when, **Save** and **Remove**; pressed, it opens
+  over the page, a film or a sound played there, the others a step away.
+  A file dropped there, or chosen with **Choose a file**, is attached
+  without being put in the text.
 - **A `mermaid` block of code is drawn as a diagram**, in the post, a
   reply or an agent's answer alike: write the block between ```` ```mermaid ````
   and ```` ``` ````. It is made smaller to fit the column only while its
@@ -485,11 +525,14 @@ across.
 
 From a terminal, a file is attached with `mw record attach <topic> <file>`,
 which prints its id, and the line above is written into the text with
-`mw record set` or a reply.
+`mw record set` or a reply. A film is the same:
+`mw record attach @-topics-12 promo-v3.webm` prints its id, and the line
+`![Promo, third version](attachment:<id>)` plays it there. The most a file
+attached may be is 32 MB.
 
 ## Blocks of code and hidden tests
 
-Where running blocks is on (Settings › Code blocks, or `mw code on`), a
+Where running blocks is on (System › Code blocks, or `mw code on`), a
 block of code in a language the factory runs has **Run** under it, for
 whoever may change the page: it runs behind the wall with no network, held
 to the runner's time, memory and output, and what it printed is kept under
@@ -589,13 +632,16 @@ they show is fetched by the factory once, as the link is first written
 into a page of a wiki or a library's document, whoever writes it (a person
 in the client, a blueprint through its file action, an agent), and kept;
 never as a page is viewed, and nothing at all while the factory's setting
-to fetch icons and bookmarks is off (Settings, Links, for whoever manages
+to fetch icons and bookmarks is off (System, Links, for whoever manages
 the factory). Pressed, a link offers two ways at the pointer: **Open in a
 browser tab**, and **Open beside**, which shows the page in the drawer:
 the page itself, in a frame, where the site lets itself be framed (as the
 factory found when it fetched it), and otherwise its article as the
-factory read it once, its picture over it, with **Open in browser** at
-its head. Ctrl (Cmd on a Mac) with a press opens a browser tab at once,
+factory read it once, its picture over it. The drawer's head is one line:
+the » and the site, then **Open in browser**, with **Properties** before
+it where the link is a row of one of the project's tables, which opens
+that row's properties over the page and closes them again (closed until
+you first open them, then as you left them). Ctrl (Cmd on a Mac) with a press opens a browser tab at once,
 as browsers do; Alt+Enter opens the link that has the keyboard (or that
 the caret is in) beside, and Alt+Shift+Enter in a tab. Appearance's
 *Links open in* chooses one way for every press instead of asking.
@@ -705,8 +751,8 @@ and its boxes at its right where the page is wide; narrower, the
 Contents fold above the text first, then the boxes go above it too,
 under the note and over the folded Contents.
 Anywhere else (a reply, a question's post) a box is drawn where it is
-written. After **Edit**, whoever may change it sees the blocks in the editor
-as their text, and the boxes beside it as last saved. A block that cannot be
+written. Whoever may change it sees the boxes drawn in the editor too,
+and changes one with **Edit as text**. A block that cannot be
 read is shown as its code with a faint line under it saying what is
 wrong. The links in boxes are links like any other: they lead where they
 say and count in **Linked from**. An article with none of these looks as
@@ -742,8 +788,8 @@ What the menu offers, and what each puts in, is the project's
 project can offer its own. In the factory they are drawn as the site
 draws them; a button leads somewhere only on the site.
 
-**How the page is drawn on the site** is said in its drawer's **Page**
-tab: the template (a component of the project's design library with a
+**How the page is drawn on the site** is said in the **Page** group of
+its drawer's Details: the template (a component of the project's design library with a
 slot), how wide its words are (a width of the library, or the whole
 width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
@@ -757,8 +803,8 @@ mw record set @-topics-12 page_template=article-page page_width=width.wide page_
 
 ## Replies
 
-**Reply to the topic**, over the replies (in the drawer's Comments, for an article),
-begins a new chain; **Reply** under any reply answers that one, and is
+The box over the replies (*Say something on this page*, sent with
+**Post**; in the drawer's Comments, for an article) begins a new chain; **Reply** under any reply answers that one, and is
 drawn under it. Replies nest eight deep; one written to a reply at the
 eighth level stands beside it. A chain longer than five starts folded
 after its third reply, and says how many are under the fold.
@@ -851,7 +897,7 @@ have are not shown while that lasts.
 
 ## The graph
 
-**Graph**, at the head of the Topics panel (the mark of three dots and
+**Graph**, at the head of the Pages panel (the mark of three dots and
 the lines between them), or *Open the graph of the workspace* from the
 commands (Ctrl, Shift and P), opens a tab that draws the workspace the
 panel is of as a graph, as Obsidian draws a vault: every page of its
@@ -887,7 +933,7 @@ nearest that way (to the nearest thing that way where none linked to it
 is), Enter opens its drawer, `o` its page, Escape closes the drawer and
 then chooses nothing, `/` goes to the filter (Enter there goes back to the
 graph at the first thing found), `d` switches 2D and 3D, `0` fits it to
-its room and `+` and `-` zoom. Each is a command, in Settings › Keys
+its room and `+` and `-` zoom. Each is a command, in System › Hotkeys
 under *On a graph or a chart*, to be bound again there; the same `+`,
 `-` and `0` zoom a chart where the keyboard is on its plot.
 
@@ -900,18 +946,67 @@ Reading a workspace of two thousand pages of a few kilobytes each,
 linked to one another, and a thousand cards (three thousand things and
 some four and a half thousand links) takes the daemon about 80 ms.
 
+## Questions answered on the page
+
+A page that asks something of its readers can have each question answered
+where it is written. Under the question, a block of code in the language
+`decide` holds its choices, two to four, split by `|`:
+
+````markdown
+1. Should a change to a blueprint restart what runs on it?
+
+```decide
+Make the change | Restarting is fine
+asks: @scout
+```
+````
+
+Anywhere the page is read as Markdown it is that text; on its page it is
+drawn as its choices, one row of buttons, under the question. Pressing one
+chooses it: it is marked, with who chose it and when beside it in small
+words. **Comment** opens a small box under it, and what is said there is
+listed under the choices with who said it and when. The answer can be
+changed; **History** lists every answer given, the first first. In the
+`/` menu, **Choices to decide** puts one in, `Yes | No` to be written over.
+
+Besides its choices a block may say, each on a line of its own:
+
+- `name: <id>` names it, in letters, digits, `-` and `_`. A block is known
+  by its name, or, where it has none, by its question (the words just
+  above it) written small: text written above or below it changes neither,
+  and a question whose words are changed is another question, unless the
+  block names itself.
+- `asks:` names whoever is told of each answer, beside whoever made the
+  page: `@name` for a person or an agent, with commas between.
+- `who:` says who answers it: `people` (where it says nothing), `agents`,
+  or `anyone`. An agent never answers a question for people.
+
+**What is answered is kept beside the page**, never in its words: an answer
+is no change of the page, makes no revision, and races nobody writing it.
+Whoever may say something on the page (`records:write`, and what its table
+takes) answers; whoever may read it reads the answers. Each answer is said
+(`topic.decided`) and tells whoever made the page and whoever the block
+`asks`, in their inbox, where they may read the page: one line a question,
+raised by each answer, saying who chose what (`Ada chose Yes on “Ship it
+on Friday?” in Plans`) and opening the page. Whoever answered is not told.
+
+From a terminal, `mw page show <page>` prints each block with its id, the
+choice made and who made it, and what was said on it; `mw page decide
+<page> <block> <choice> [--comment TEXT]` answers one, the choice by its
+words or its number (a comment alone, too).
+
 ## Who sees what
 
-Topics are the factory's own, not one project's. Every topic is read by
-whoever may read records, and written by whoever may write them: a
-workspace or a project a topic is in lets nobody in and keeps nobody
-out, and no topic can be kept from somebody who may read records yet.
-Write nothing in a topic that is not for everybody here.
+A page of a wiki is the factory's own, not one project's. It is read by
+whoever may read records and written by whoever may write them, and a
+workspace or a project it is in keeps nobody out. Write nothing in one
+that is not for everybody here. A library's documents are read as their
+library is: one kept private keeps them from whoever lacks its scope.
 
-## An agent in a topic
+## An agent on a page
 
-An agent the factory starts is asked in a topic by being named with `@`
-in a reply (`@scout which linker is faster?`). It is given the topic (its
+An agent the factory starts is asked on a page by being named with `@`
+in a reply (`@scout which linker is faster?`). It is given the page (its
 title, how it stands where it has a status, where it is, the summary and
 the post) and the chain of replies above the one that named it, and
 nothing of any channel. It is asked to give sources as footnotes and to
@@ -920,7 +1015,7 @@ Its answer is said as a reply under the one that asked it, as the agent's
 own: the factory says it there for the agent, on the leave of whoever
 asked, so an agent that may not change records itself still answers, and
 is given nothing more by it. It is told that its answer is said for it,
-and offered only the commands it may run itself: reading the topic whole
+and offered only the commands it may run itself: reading the page whole
 where it may read records, and replying elsewhere in it or making a page
 under it where it may also change them. Where the agent could not answer, gave no
 answer, or its answer could not be said (too long for a reply, say), the
@@ -934,8 +1029,8 @@ who it is when pointed at or reached by the keyboard.
 A person who replies in a chain an agent answered in, and names nobody,
 is talking to the agent that spoke last there, as in a channel's thread.
 What an agent says asks no other agent: two agents never go on with each
-other in a topic. An agent follows no topic, and an agent the factory
-does not start is not asked in one.
+other on a page. An agent follows no page, and an agent the factory
+does not start is not asked on one.
 
 ## From a program
 
@@ -944,22 +1039,25 @@ as:
 
 | | |
 |---|---|
-| `GET /api/pages` | Every topic, with how many replies each has. |
+| `GET /api/pages` | Every page, with how many replies each has. |
 | `POST /api/pages` | Make one: `title`, and `body`, `status` (`open` or `standing`; none where not said), `workspace` or `project`. |
-| `GET /api/pages/<topic>` | One whole, by its id or its title, with its replies. |
-| `POST /api/pages/<topic>/replies` | Reply: `body`, and `parent`, the number of the reply it answers. |
-| `POST /api/pages/<topic>/answer` | `reply`, the number of the reply that answered it, or `null` to open it again; refused where it has no status. |
-| `POST /api/pages/<topic>/place` | Move it: `workspace` or `project`. |
-| `POST /api/pages/<topic>/follow` | `follows`: `true` or `false`; `pages`, `often`, `at` as `POST /api/following` takes them. |
+| `GET /api/pages/<page>` | One whole, by its id or its title, with its replies. |
+| `POST /api/pages/<page>/replies` | Reply: `body`, and `parent`, the number of the reply it answers. |
+| `POST /api/pages/<page>/answer` | `reply`, the number of the reply that answered it, or `null` to open it again; refused where it has no status. |
+| `POST /api/pages/<page>/place` | Move it: `workspace` or `project`. |
+| `POST /api/pages/<page>/follow` | `follows`: `true` or `false`; `pages`, `often`, `at` as `POST /api/following` takes them. |
 | `GET /api/following`, `POST /api/following` | Everything you follow; follow one thing (`kind`, `thing`, `follows`, `pages`, `often`, `at`). |
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
-| `GET /api/pages/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
-| `GET /api/pages/<topic>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
+| `GET /api/pages/<page>/decided` | Each of its `decide` blocks in the order they stand: its `block` (its id), `question`, `choices`, `who`, `asks`, `wrong` (why it cannot be answered as written, or null), its `answer` (`choice`, `by`, `who`, `at`, or null) and its `history`, every answer the first first. |
+| `POST /api/pages/<page>/decide` | Answer a block: `block`, and `choice` (its words or its number), `comment`, or both. |
+| `GET /api/pages/<page>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
+| `GET /api/pages/<page>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
 | `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |
 | `PATCH /api/records/<id>` | Its title, body, summary or status, under `fields`, as any record's. |
 
-What a blueprint hears of a topic is `topic.revised`, `topic.answered`,
+What a blueprint hears of a page is `topic.revised`, `topic.answered`,
 `topic.closed`, `topic.opened`, `topic.standing`, `topic.untracked` (its
-status taken away), `topic.placed` and `topic.followed`, beside the `record.*` events of its row
+status taken away), `topic.placed`, `topic.moved` (moved within its
+wiki), `topic.visual`, `topic.followed` and `topic.decided` (a question of it answered), beside the `record.*` events of its row
 (`mw events --kinds topic.answered` says what one carries). `mw help
-topic` says all of this in short.
+page` says all of this in short.

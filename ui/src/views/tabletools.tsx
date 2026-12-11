@@ -1,4 +1,4 @@
-// The Tools panel beside a table: one list, Details, of the view's settings
+// The Tools panel beside a table: one list, Settings, of the view's settings
 // and the table's (`tabletools.ts`), as Notion's view settings are: the
 // view's name, layout, what it shows, its filter, sort, group and chart and a
 // link to it (`viewparts.tsx`), then the table itself (`tabledetails.tsx`,
@@ -8,7 +8,7 @@
 // Enter opens one.
 //
 // It is opened from the button at the end of the page's head, from a view
-// tab's Settings, the palette's Details of this page and the Layout
+// tab's Settings, the palette's Settings of this page and the Layout
 // popover's Open in the panel, and takes room beside the whole page, its
 // head too, from the top of the page's area to its foot: the head narrows
 // beside it as the table does, so that the table stays in sight and each
@@ -49,6 +49,8 @@ import { signs } from './signs.tsx';
 import { TableDetails } from './tabledetails.tsx';
 import type { Detail, DetailsOf, ToolLine } from './tabledetails.tsx';
 import { ArchivedPart, AutomationsPart, EditPart } from './tableparts.tsx';
+import { ChatPart } from './chatabout.tsx';
+import { lookedAt } from './chatlooked.ts';
 import { viewHas, viewLines, ViewPart } from './viewparts.tsx';
 import { useTuned } from './viewtune.tsx';
 import type { TuneProps } from './viewtune.tsx';
@@ -142,6 +144,8 @@ interface Props {
    * automations, rows in the Trash).
    */
   list?: (view: { top: ComponentChildren; group: Detail }, open: (at: ToolsAt) => void) => ComponentChildren;
+  /** Parts of the page's own, by their ids in `PARTS`, each drawn in the list's place (the Pipelines page's Telemetry, card 1191). */
+  parts?: Record<string, () => ComponentChildren>;
   /** Read again once the table's columns change, where the page does not follow them by itself. */
   then?: () => void;
 }
@@ -151,11 +155,11 @@ function written(target: HTMLElement): boolean {
   return target.matches('textarea, select, [contenteditable], [contenteditable] *, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])');
 }
 
-export function TableTools({ tools, layout, tune, view, of, chart, details, list, then }: Props) {
+export function TableTools({ tools, layout, tune, view, of, chart, details, list, parts, then }: Props) {
   const tuned = useTuned(tune);
   const viewOf = { layout, tune: tuned, of, chart: tools.chart && chart !== undefined };
   // A part the page does not have now (a chart of a board, Group of a gallery) shows the list.
-  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' ? details !== undefined : viewHas(viewOf, part));
+  const has = (part: string) => (parts?.[part] !== undefined ? true : part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' || part === 'chat' ? details !== undefined : viewHas(viewOf, part));
   const at = tools.at !== '' && has(tools.at.split('/')[0]!) ? tools.at : '';
   const body = useRef<HTMLDivElement>(null);
   // Where it was before it was last moved here, to give the keyboard to what opened what it came back from.
@@ -204,6 +208,8 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, list
   const part =
     at === '' ? (
       details ? <TableDetails {...details} open={go} view={viewLines(viewOf, go)} settings={settings} /> : list?.(viewLines(viewOf, go), go)
+    ) : first !== undefined && parts?.[first] ? (
+      parts[first]!()
     ) : first === 'chart' ? (
       chart?.()
     ) : first === 'types' ? (
@@ -214,14 +220,16 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, list
       <AutomationsPart at={at} table={details.table} board={details.tab.kind === 'board'} tune={tuned} what={details.what ?? 'record'} open={go} />
     ) : first === 'archived' && details ? (
       <ArchivedPart table={details.table} what={details.what ?? 'record'} />
+    ) : first === 'chat' && details ? (
+      <ChatPart at={at} looked={lookedAt(details.table, view, tuned)} open={go} />
     ) : (
       <ViewPart at={at} view={viewOf} open={go} />
     );
   const named = headOf(at);
   return (
     // It says when it is where it will be, as the other panels do: at once where nothing slides it in.
-    <aside class={tools.coming ? `table-tools ${TABLE_SLIDES.coming}` : 'table-tools'} aria-label="Table tools" ref={drawn} onKeyDown={onKeyDown}>
-      <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={toolsWidth.set} />
+    <aside class={tools.coming ? `table-tools ${TABLE_SLIDES.coming}` : 'table-tools'} aria-label="Page settings" ref={drawn} onKeyDown={onKeyDown}>
+      <Edge what="settings" usual={DEFAULT_WIDTH} onWidth={toolsWidth.set} />
       {/* Its head is every right panel's, the drawer's too (card 881): the way back where a part shows, what shows (Details, or
           the part's name), and the » that puts it away; on a phone, where it lies over the page, the way back at the list is to the table. */}
       <PanelHead
@@ -239,7 +247,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, list
         }
         title={named}
         titleClass="tools-title"
-        away={phone.value ? null : { class: 'context-away', label: 'Close the tools panel', title: 'Close the tools panel', onPress: tools.away }}
+        away={phone.value ? null : { class: 'context-away', label: 'Close settings', title: 'Close settings', onPress: tools.away }}
       />
       <div class={`context-body table-tools-body${at === '' ? ' tools-at-list' : ' tools-at-part'}`} role="group" aria-label={named} data-part={first || undefined} ref={body}>
         {part}
@@ -252,7 +260,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, list
  * The panel of a table's page that is not a board (`laid.tsx`): its view's settings as its popover and the row under
  * its tabs have them, its chart where the page hands one (`rowschart.tsx`), and its Details.
  */
-export function ViewsTools({ tools, views, rows, what, chart, details, list, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details?: DetailsOf; list?: Props['list']; counted?: { count: number; of: number } | null; own?: string[] }) {
+export function ViewsTools({ tools, views, rows, what, chart, details, list, parts, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details?: DetailsOf; list?: Props['list']; parts?: Props['parts']; counted?: { count: number; of: number } | null; own?: string[] }) {
   const tune = tuneOf(views, rows, counted ?? null, what);
   return (
     <TableTools
@@ -266,6 +274,7 @@ export function ViewsTools({ tools, views, rows, what, chart, details, list, cou
       chart={chart}
       details={details}
       list={list}
+      parts={parts}
     />
   );
 }

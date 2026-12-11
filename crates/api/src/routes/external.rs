@@ -1,14 +1,15 @@
 //! An agent this factory does not start (`agents::external`): invited by
 //! whoever may add agents, let in by its invitation, and leaving by its
-//! own word.
+//! own word; and what waits for it, read as it connects (`channelled::waiting`).
 
 use std::time::Duration;
 
 use axum::Json;
 use axum::Router;
-use axum::extract::State;
-use axum::routing::post;
+use axum::extract::{Query, State};
+use axum::routing::{get, post};
 use kernel::Error;
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::collab::strings;
@@ -21,6 +22,7 @@ pub fn routes() -> Router<App> {
         .route("/agent/invite", post(invite))
         .route("/agent/join", post(join))
         .route("/agent/leave", post(leave))
+        .route("/agent/waiting", get(waiting))
 }
 
 /// Makes an external agent, or invites one that is there again, and
@@ -52,7 +54,11 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         scopes: strings(&body, "scopes").or(template),
         lasts,
     };
+    // In the groups said and its template's (card 1065), asked before it is made.
+    let groups =
+        super::grouped::at_the_door(&app, &body, &asked.name, asked.project.as_deref(), &who).await?;
     let invited = app.agents.invite(asked, &who).await?;
+    super::grouped::joined_at_the_door(&app, &groups, &invited.agent.name, &who).await?;
     Ok(Json(json!({
         "agent": invited.agent,
         "invitation": invited.invitation,
@@ -75,4 +81,19 @@ async fn join(State(app): State<App>, Json(body): Json<Value>) -> ApiResult<Json
 async fn leave(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     app.agents.unjoin(&who).await?;
     Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct Waiting {
+    /// One line alone, by its id, as it is told.
+    line: Option<String>,
+}
+
+/// What waits for the external agent that asks, by place, oldest first; or one line alone.
+async fn waiting(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Query(asked): Query<Waiting>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(channelled::waiting::waiting(&app.studio, &app.agents, &who, asked.line.as_deref()).await?))
 }

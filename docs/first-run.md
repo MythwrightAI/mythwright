@@ -29,9 +29,17 @@ invitation.
 The factory also has its first workspace, called **Unnamed workspace**
 until you give your name, and then after you (Ada's workspace). The foot
 of the side panel shows it, and every project you add goes into one. In
-the desktop app each workspace keeps its own open tabs; in a browser one
-thing shows at a time, and the browser's tabs and Back move between
-things.
+the desktop app each workspace keeps its own open tabs, in a row at the
+top of the window. In a browser there is no row of tabs: one thing shows
+at a time, its own head at the top of the page, and the browser's tabs
+and Back move between things (Ctrl or the middle button opens something
+in a new browser tab).
+
+The rail at the far left begins with Mythwright's mark, which opens the
+page about the program. Its **Inbox** keeps what waits on you, and at its
+head your **Notifications**: news such as a message that names you. A
+grey dot on the inbox says something waits there; an orange one, that a
+notification does.
 
 Beside it is the **Mythwright workspace**, the factory's own, chosen at
 the same foot. Its first project holds the parts the factory runs as
@@ -43,10 +51,10 @@ When Mythwright is upgraded, a file you left alone takes the new
 version; one you changed is never replaced without your word, and where
 its new version changed too, a card on that project's board shows both
 changes and the two put together, for you to take, keep yours, or hand
-to an agent (`mw help part`, or **Settings**). Its second project is
+to an agent (`mw help part`, or **System**). Its second project is
 yours, a library and a board for notes on how you shaped the factory.
 A factory from before is offered the workspace once, in your inbox and
-in Settings, and is given it only if you say yes.
+in System, and is given it only if you say yes.
 
 ## 2. A channel, and an agent in it
 
@@ -86,13 +94,16 @@ own and lists no **Repo**; its files are on the project's own page
 or `mw project create <name> --path <folder>`) uses that folder, and
 lists its **Repo**.
 
-Added by hand (the **+** beside Resources, or `mw project create <name>`),
+Added by hand (the **+** beside *Projects* in Resources, or `mw project create <name>`),
 a project starts with a board, a fleet and a library of its documents.
 The dialog adds it to the workspace the side panel shows, and asks its
-name (and, for the factory's owner, a folder). It has a switch for each
-of the three, with its settings folded under it (the board's columns,
-the library's folder); the command line leaves one out with
-`--without board`, `fleet` or `docs`. A fleet works a board, so turning
+name (and, for the factory's owner, a folder). Under *It starts with* it
+has a switch for each thing a project can start with, with its settings
+folded under it (the board's columns, the library's folder): a board, a
+fleet and docs are on, and pipelines, environments, flags, a design
+library and insights are off until you turn them on. The command line
+leaves one out with `--without board`, `fleet` or `docs`, and adds one
+with `--with`. A fleet works a board, so turning
 the board off turns the fleet off too. Features come later (step 10).
 With the board and the fleet left on, the next two sections are already
 done: read them for what was made and how to change it.
@@ -124,7 +135,7 @@ mw apply std/board --project shop
 Something runs in the project now, so it has a **Blueprints** line: what
 runs there, each with its version, its settings and its runs. Pressing
 `std/board` there opens it at the side: what it says of itself, its
-instance and its runs. **Settings…** on its instance shows what it was
+process and its runs. **Settings…** on its process shows what it was
 started with (the columns, where the cards are kept) and starts it again
 with what you change.
 
@@ -142,9 +153,9 @@ page lists it once it runs.
 
 A fleet gives work to agents: who works the project's board, and how.
 Who is in it and what they do with a card
-are two tables of the project, **Agents** and **Stages**, which sit
-beside its board once the fleet is applied. The gear at the right of the
-board's head lists them under **Tables**; each opens beside the
+are two tables of the project, **Team** and **Stages**, which sit
+beside its board once the fleet is applied. The gear at the end of the
+board's head opens its Settings, which lists them under **Tables**; each opens beside the
 board (and from there in a tab of its own), and each column's head shows
 the stage for that column. Both tables are settings: `mw settings export
 shop` writes them as files of the project's folder, and either changes
@@ -152,7 +163,7 @@ the other ([settings.md](settings.md)).
 
 At first there is an architect to talk to in the project's channel and
 one worker. A card that reaches *ready* gets a lane of its own, and once
-it is worked it waits in *review* for you. Open **Agents** and give the
+it is worked it waits in *review* for you. Open **Team** and give the
 reviewers' row a count of 1: an agent comes up and reviews the work.
 Give it 3 and it is a council, which passes what two approve. Change a
 row in place and the fleet follows at once, whether work is under way or
@@ -171,6 +182,12 @@ drawn in the channel as a page, which is how an agent shows a chart or a
 diagram ([views.md](views.md)). Ctrl, Shift and `/` list the keyboard
 shortcuts.
 
+What you send is drawn where it lands at once, faint and saying
+*Sending…*, until the factory has kept it; Send waits meanwhile. One the
+factory refuses is taken back out, its words back in the box with what
+the factory said under it. A reply in a thread, and what you say on a card
+or a row, are drawn the same way.
+
 ## 7. A card, taken by an agent
 
 Add a card to the project's **Board** and drag it to *ready*. The fleet
@@ -182,7 +199,7 @@ opens a lane for it and hands it to a worker.
   fleet is by the steps above, they are on the built-in assistant and
   stay on it when a package is installed later: the card is taken, stays
   in *doing*, and the project's channel says that the assistant cannot do
-  this work. Say then what a row of **Agents** runs on (its `adapter`:
+  this work. Say then what a row of **Team** runs on (its `adapter`:
   `mw record set shop-agents-2 adapter=claude` for the workers, as
   `mw record list shop agents` lists them), and move the card to *ready*
   again.
@@ -235,8 +252,8 @@ that file is applied with `mw settings apply shop board`
 
 ## 8. What is running
 
-**Activity**, under **Factory**, lists every instance (a blueprint that
-was started) and every run. An instance opens on what the blueprint says
+**Activity**, under **Factory**, lists every process (a blueprint that
+was started) and every run. A process opens on what the blueprint says
 of itself (what it takes, what it is begun for, what it may do and end
 with) and on what its runs decided, a step a decision. Like
 **Measurements** beside it, and the agents on the **Agents** tab of
@@ -441,7 +458,7 @@ nothing is planned: that takes an agent package (step 2).
 A board's cards can be gathered into the releases they go out in, as
 GitHub's projects and Linear keep them. A board starts with none, and
 nothing on it changes until somebody makes one: they are rows of
-**Releases**, a table beside the board (in the Tools panel's Details,
+**Releases**, a table beside the board (in the board's Settings, its gear's list,
 under *Tables*), each with a name ("0.3.0"), a target date and where
 it stands (planned, in staging, released). Once there is one, every
 card's form has a **Release**, chosen by its name, at most one a card and

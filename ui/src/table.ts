@@ -7,6 +7,7 @@
 // is the part of that with no page in it: which columns there are and in
 // what order, which layouts a table can be given, and the order of rows.
 
+import { isMoment } from './days.ts';
 import { fromOnly, sortsOf } from './viewfilter.ts';
 import type { Condition } from './viewfilter.ts';
 import type { Colouring } from './tinting.ts';
@@ -57,6 +58,12 @@ export interface Field {
   descriptions_chosen?: Record<string, string>;
   labels?: Record<string, string>;
   labels_chosen?: Record<string, string>;
+  /** What its column is headed by, as its table declared (card 1092): what somebody called it stands over it. */
+  label?: string | null;
+  /** Where it is shown in a row's form, as its table declared: only where each field named holds one of the words (`shownif.ts`). */
+  shown_if?: Record<string, string[]>;
+  /** What whoever fills it is offered beside the words it suggests, as its table declared: `blueprints`, the project's (`offered.ts`). */
+  offers?: string | null;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
@@ -70,6 +77,8 @@ export interface Field {
   depends?: boolean;
   /** Of a board's dependency, what moving a blocked card to Doing does: `warn` or `refuse`; nothing for `allow`. */
   blocked_start?: string;
+  /** Of a board's dependency, what becomes of a card freed, and who chose it (`crossboard.ts`). */
+  freed?: { to: string; by: string };
   /** Of a button, what a press of it does (`buttons.ts`); a button with nothing said opens its row in the drawer. */
   button?: Button | Button[] | null;
 }
@@ -93,6 +102,8 @@ export interface Sits {
   description?: string | null;
   /** The model it is, where it is one (`typed::models`): what the daemon itself reads of its rows. */
   model?: string | null;
+  /** Its columns by name in the order somebody put them in, which its `fields` are handed out in (card 1138); nothing, where nobody did. */
+  order_chosen?: string[] | null;
 }
 
 /** What the daemon says of a table beside what it holds: when the table itself was last written, and what reading or changing it takes beyond the usual. */
@@ -146,6 +157,10 @@ export interface Row {
   created_by?: string | null;
   edited?: number | null;
   edited_by?: string | null;
+  /** How many cards of other boards each field names that whoever reads may not read: kept from them (card 1119). */
+  withheld?: Record<string, number>;
+  /** Its page says something (card 1114): a window says only that, its words read with the row alone. */
+  paged?: boolean;
 }
 
 export interface Layout {
@@ -206,10 +221,13 @@ const ORDER = ['choice', 'actor', 'record', 'records', 'list', 'date', 'number',
 
 /**
  * The columns of a table: what a record is known by first, then the rest
- * by kind. A blueprint's fields are a map, which has no order of its own.
+ * by kind. Where somebody put the table's columns in an order (`chosen`,
+ * its `order_chosen`, card 1138), the daemon hands them out in it, and
+ * they stand so, what a record is known by still first.
  */
-export function columns(fields: Field[]): Field[] {
+export function columns(fields: Field[], chosen?: readonly string[] | null): Field[] {
   const title = titleField(fields);
+  if (chosen?.length) return title ? [title, ...fields.filter((field) => field !== title)] : fields;
   const rank = (field: Field) => (ORDER.indexOf(field.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const rest = fields.filter((field) => field !== title).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   return title ? [title, ...rest] : rest;
@@ -348,9 +366,9 @@ export function asks(more: Record<string, unknown> | undefined): string {
   return typeof asked === 'string' ? asked : '';
 }
 
-/** What a column is headed by: what somebody called it, else its field's name as it reads. */
+/** What a column is headed by: what somebody called it, else what its table declared, else its field's name as it reads. */
 export function heading(field: Partial<Field> & { name: string }): string {
-  return field.label_chosen || field.name.charAt(0).toUpperCase() + field.name.slice(1).replace(/[-_]/g, ' ');
+  return field.label_chosen || field.label || field.name.charAt(0).toUpperCase() + field.name.slice(1).replace(/[-_]/g, ' ');
 }
 
 /** The widest a form's column of flag names is, in letters: a name longer than that wraps in it, and the switches stay near what they name. */
@@ -506,6 +524,8 @@ function sortKey(row: Row, field: Field): [number, number | string] {
   if (words === '') return [1, ''];
   if (field.kind === 'choice') return [0, field.of.indexOf(words)];
   if (field.kind === 'number' || field.kind === 'time' || field.kind === 'duration') return [0, Number(value)];
+  // A date by when it is, a day at its start and one with its time at that time, whatever zone it was said in (card 1093).
+  if (field.kind === 'date' && !Number.isNaN(Date.parse(words))) return [0, Date.parse(words)];
   return [0, words.toLowerCase()];
 }
 
@@ -607,6 +627,8 @@ export interface ChartSaid {
   /** Where its x axis is held from and to: a number, or along a time a day with the time of day or not (`2026-11-22T09:30`). */
   x_from?: number | string | null;
   x_to?: number | string | null;
+  /** The order of bars along words (card 1060): as the x axis has its places, or by value, the highest first. Nothing is `axis`. */
+  order?: 'axis' | 'value' | null;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */
@@ -813,6 +835,8 @@ export function dayString(date: Date): string {
 export function dayOf(row: Row, by: string): string | null {
   if (by === 'created' || by === 'updated') return row[by] > 0 ? dayString(new Date(row[by])) : null;
   const day = row.data[by];
+  // A day with its time is on the day it is where the reader is (card 1093).
+  if (isMoment(day)) return dayString(new Date(Date.parse(day)));
   return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
 }
 

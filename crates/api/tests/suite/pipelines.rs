@@ -241,14 +241,14 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     });
     let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "stopped" }, "asked": "one" });
     rig.send("/api/emit/pipeline.asked", asked).await;
-    journal.shut().await;
+    rig.shut("as the pipeline's run is started").await;
     rig.stop().await;
     rig.start().await;
 
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
     let asked =
-        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@6" && event.data["flow"] == "on.go";
+        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@7" && event.data["flow"] == "on.go";
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
@@ -490,7 +490,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["blueprint"] == "std/pipeline@6"
+            && event.data["blueprint"] == "std/pipeline@7"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;
@@ -550,12 +550,16 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     assert_eq!(fired.data["key"], "nightly");
 }
 
-/// How many rows fire, or go by the clock, at once: more than a run may
-/// have in hand (`behaviour::MOST_IN_HAND`).
-const ROWS: usize = 40;
+/// How many rows fire, or go by the clock, at once: more than twice what a
+/// run may have in hand (`behaviour::MOST_IN_HAND`), so that what waits
+/// while that many are in hand is let go twice, and a remainder after.
+/// Forty until card 1226, the same three goings of sixteen, sixteen and
+/// what is left.
+const ROWS: usize = 2 * behaviour::MOST_IN_HAND + 1;
 
 #[tokio::test]
-async fn forty_rows_that_a_card_coming_to_a_column_fires_each_run_their_pipeline_once() {
+async fn rows_past_twice_what_a_run_has_in_hand_that_a_card_coming_to_a_column_fires_each_run_their_pipeline_once()
+ {
     let rig = Rig::new().await;
     shop(&rig, None).await;
     let mut rows = std::collections::BTreeSet::new();
@@ -586,7 +590,7 @@ async fn forty_rows_that_a_card_coming_to_a_column_fires_each_run_their_pipeline
 }
 
 #[tokio::test]
-async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_its_pipeline_when_its_time_comes()
+async fn rows_of_every_past_twice_what_a_run_has_in_hand_each_have_what_waits_for_them_begun_and_each_runs_its_pipeline_when_its_time_comes()
  {
     let clock = ManualClock::new();
     let moved = clock.clone();

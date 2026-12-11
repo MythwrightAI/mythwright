@@ -30,7 +30,6 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{OnceLock, RwLock};
 
-use kernel::Fields;
 use serde_json::{Value, json};
 
 use crate::project::{Environment, key, named, secret_refused, sought};
@@ -235,17 +234,20 @@ impl Held {
     }
 
     /// What an instance of `project` applied under `environment` reads as
-    /// `environment`: its name and its variables, the marked ones alone
-    /// for an instance an agent applied (`agent`). Under none, or under
-    /// one taken away since, it reads its name and no variables.
+    /// `environment`: its name, its variables, the marked ones alone for an
+    /// instance an agent applied (`agent`), and the secrets its builder
+    /// hands on (`secrets`, each name with the variable it is handed as,
+    /// never a value: card 1183), for an agent's those marked for agents
+    /// too. Under none, or under one taken away since, it reads its name and
+    /// nothing else.
     pub fn view(&self, project: Option<&str>, environment: &str, agent: bool) -> Value {
-        let vars = match (project, environment) {
-            (Some(project), name) if !name.is_empty() => {
-                self.of(project, name).map(|environment| environment.values(agent)).unwrap_or_default()
-            }
-            _ => Fields::new(),
+        let held = match (project, environment) {
+            (Some(project), name) if !name.is_empty() => self.of(project, name),
+            _ => None,
         };
-        json!({ "name": environment, "vars": vars })
+        let vars = held.as_ref().map(|held| held.values(agent)).unwrap_or_default();
+        let secrets = held.as_ref().map(|held| held.handed_by_builder(agent)).unwrap_or_default();
+        json!({ "name": environment, "vars": vars, "secrets": secrets })
     }
 
     /// Which secret the name `name`, written in the text of an instance of
@@ -362,6 +364,25 @@ pub fn chosen(
         (Some(project), Some(name)) => Ok(Chosen::Named(project.to_string(), name.to_string())),
         (Some(project), None) if person => Ok(Chosen::OneOf(project.to_string())),
         _ => Ok(Chosen::Is(String::new())),
+    }
+}
+
+/// What something asked of a project as a matter of course (a page's
+/// visual: `topics::visuals`) runs under, where whoever asks need not say:
+/// the environment `asked` names (none said where it is empty); else none
+/// for a project with none, and its one for a project with one, there being
+/// nothing to choose. Refused, naming them ([`must_choose`]), only where the
+/// project has several and none is named, which only whoever asks can
+/// choose. What is applied and how it is held is the runner's as ever: what
+/// is chosen here is said as the apply's environment.
+pub fn taken(project: &str, names: &[String], asked: Option<&str>) -> Result<Option<String>, String> {
+    if let Some(asked) = asked.filter(|asked| !asked.is_empty()) {
+        return Ok(Some(asked.to_string()));
+    }
+    match names {
+        [] => Ok(None),
+        [one] => Ok(Some(one.clone())),
+        _ => Err(must_choose(project, names)),
     }
 }
 

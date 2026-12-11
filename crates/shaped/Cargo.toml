@@ -35,10 +35,12 @@ deciding = { workspace = true }
 behaviours = { workspace = true }
 setup = { workspace = true }
 modules = { workspace = true }
+base64 = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 toml = { workspace = true }
+received = { workspace = true }
 
 [[test]]
 name = "suite"

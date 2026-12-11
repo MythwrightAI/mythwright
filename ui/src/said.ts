@@ -19,8 +19,32 @@ export const threads = signal<Record<string, Message[]>>({});
 const saidMeanwhile = new Arriving<Message>();
 const repliedMeanwhile = new Arriving<Message>();
 
+/**
+ * How the reading of each channel's messages stands while nothing of it is
+ * held: being read, or not read, with what the daemon said. Shown where
+ * the messages would be (`views/channelsaid.tsx`), so that a channel being
+ * read, or that could not be, never looks like one where nothing was said
+ * (card 1136: a channel opened as the daemon was slow to answer showed its
+ * head and its composer over nothing).
+ */
+export const reading = signal<Record<string, { failed?: string }>>({});
+
+function readingIs(channel: string, now: { failed?: string } | null): void {
+  const { [channel]: _was, ...rest } = reading.value;
+  reading.value = now ? { ...rest, [channel]: now } : rest;
+}
+
 export async function loadMessages(channel: string): Promise<void> {
-  const [loaded, arrived] = await saidMeanwhile.during(channel, () => api.messages(channel));
+  if (!messages.value[channel]) readingIs(channel, {});
+  let loaded: Message[];
+  let arrived: Message[];
+  try {
+    [loaded, arrived] = await saidMeanwhile.during(channel, () => api.messages(channel));
+  } catch (err) {
+    if (!messages.value[channel]) readingIs(channel, { failed: err instanceof Error ? err.message : String(err) });
+    throw err;
+  }
+  readingIs(channel, null);
   const said = withArrived(loaded, arrived.filter((message) => !message.thread));
   messages.value = { ...messages.value, [channel]: said };
   // What was said under a message meanwhile may or may not be in the count
@@ -67,10 +91,29 @@ export function addMessage(message: Message): void {
   messages.value = { ...messages.value, [message.channel]: [...known, message] };
 }
 
+/** Which channel each thread that was read is of, by the message it hangs from: to read it again from there. */
+const threadsIn = new Map<string, string>();
+
 /** Reads a thread: what has been said under a message. */
 export async function loadThread(channel: string, root: string): Promise<void> {
+  threadsIn.set(root, channel);
   const under = await repliesTo(channel, root);
   threads.value = { ...threads.value, [root]: under };
+}
+
+/**
+ * Reads again every channel and thread that was read, or whose reading failed or is under way: where the stream
+ * says it may have missed what was said, or came back after it was lost (`Stream.behind`, card 1140). What was said
+ * while it could not hear is handed over by the daemon when it goes on from its place, but not into a channel whose
+ * reading failed meanwhile, which said so until somebody pressed Try again; and not what was taken out of the journal.
+ * Each is read once for it, as when it was first shown; a reading that fails is said where it shows, as then.
+ */
+export function readSaidAgain(): void {
+  for (const channel of new Set([...Object.keys(messages.value), ...Object.keys(reading.value)])) void loadMessages(channel).catch(() => {});
+  for (const [root, channel] of threadsIn) {
+    if (threads.value[root]) void loadThread(channel, root).catch(() => {});
+    else threadsIn.delete(root);
+  }
 }
 
 /** Takes in that something attached to a message was made a file of a project: the message names that file from then on, wherever it is held. */

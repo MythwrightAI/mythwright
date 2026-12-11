@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "acting"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "kernel",
@@ -53,7 +53,7 @@ dependencies = [
 
 [[package]]
 name = "agents"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "acting",
  "behaviour",
@@ -67,11 +67,13 @@ dependencies = [
  "kernel",
  "link",
  "places",
+ "requested",
  "runner",
  "runs",
  "rusqlite",
  "serde",
  "serde_json",
+ "slotted",
  "studio",
  "sysinfo",
  "tokio",
@@ -79,6 +81,7 @@ dependencies = [
  "topics",
  "trash",
  "windowed",
+ "work",
 ]
 
 [[package]]
@@ -89,7 +92,7 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "analytics"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "journal",
@@ -110,7 +113,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "api"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "acting",
  "agents",
@@ -144,11 +147,13 @@ dependencies = [
  "modules",
  "outline",
  "pages",
+ "paging",
  "people",
  "places",
  "projects",
  "ran",
  "received",
+ "requested",
  "requests",
  "reqwest",
  "resources",
@@ -240,7 +245,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "automations"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -340,7 +345,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "behaviour"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "jiff",
  "kernel",
@@ -350,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "behaviours"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "deciding",
@@ -423,7 +428,7 @@ dependencies = [
 
 [[package]]
 name = "blocks"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "kernel",
@@ -434,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "brand"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "bumpalo"
@@ -566,11 +571,12 @@ dependencies = [
 
 [[package]]
 name = "channelled"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "axum",
  "brand",
+ "emojis",
  "hosting",
  "journal",
  "kernel",
@@ -610,7 +616,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "api",
@@ -618,6 +624,7 @@ dependencies = [
  "behaviour",
  "blocks",
  "brand",
+ "commanded",
  "comparisons",
  "extensions",
  "hmac",
@@ -634,6 +641,7 @@ dependencies = [
  "rustix",
  "search",
  "serde_json",
+ "served",
  "settings",
  "sha2 0.11.1",
  "tokio",
@@ -677,8 +685,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "commanded"
+version = "0.5.0"
+dependencies = [
+ "agents",
+ "api",
+ "base64",
+ "brand",
+ "comparisons",
+ "hosting",
+ "kernel",
+ "link",
+ "manual",
+ "people",
+ "reqwest",
+ "serde_json",
+ "served",
+ "tokio",
+ "told",
+ "topics",
+]
+
+[[package]]
 name = "comparisons"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "blocks",
@@ -696,20 +726,25 @@ dependencies = [
 
 [[package]]
 name = "conducting"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "behaviours",
  "brand",
+ "comparisons",
  "journal",
  "kernel",
  "people",
  "projects",
+ "received",
  "runner",
  "runs",
  "serde_json",
+ "settings",
+ "studio",
  "talk",
  "tokio",
+ "typed",
 ]
 
 [[package]]
@@ -1055,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "deciding"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "blocks",
@@ -1101,7 +1136,7 @@ dependencies = [
 
 [[package]]
 name = "deployed"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "axum",
@@ -1119,6 +1154,7 @@ dependencies = [
  "runner",
  "serde",
  "serde_json",
+ "served",
  "setup",
  "studio",
 ]
@@ -1152,7 +1188,7 @@ dependencies = [
 
 [[package]]
 name = "design"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "journal",
@@ -1166,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "desktop"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "brand",
  "gtk",
@@ -1326,8 +1362,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
+name = "emojis"
+version = "0.5.0"
+dependencies = [
+ "behaviour",
+ "journal",
+ "kernel",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "environments"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -1357,7 +1405,7 @@ dependencies = [
 
 [[package]]
 name = "extensions"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "blocks",
@@ -1432,13 +1480,14 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
 name = "folders"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "behaviour",
  "blocks",
  "brand",
  "comparisons",
+ "emojis",
  "gateway",
  "hosting",
  "journal",
@@ -1502,7 +1551,7 @@ dependencies = [
 
 [[package]]
 name = "forms"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "journal",
@@ -1610,7 +1659,7 @@ dependencies = [
 
 [[package]]
 name = "gateway"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "aws-lc-rs",
  "base64",
@@ -1974,7 +2023,7 @@ dependencies = [
 
 [[package]]
 name = "hosting"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -1983,6 +2032,7 @@ dependencies = [
  "kernel",
  "link",
  "notify",
+ "received",
  "runner",
  "runs",
  "rusqlite",
@@ -2455,7 +2505,7 @@ dependencies = [
 
 [[package]]
 name = "journal"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "kernel",
  "rusqlite",
@@ -2477,9 +2527,10 @@ dependencies = [
 
 [[package]]
 name = "kernel"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
+ "paged",
  "serde",
  "serde_json",
  "tokio",
@@ -2508,7 +2559,7 @@ dependencies = [
 
 [[package]]
 name = "kv-cache"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "behaviours",
@@ -2570,7 +2621,7 @@ dependencies = [
 
 [[package]]
 name = "link"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "aws-lc-rs",
  "chacha20poly1305 0.10.1",
@@ -2623,7 +2674,7 @@ checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
 
 [[package]]
 name = "manual"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -2651,7 +2702,7 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "mcp"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "brand",
  "serde_json",
@@ -2712,7 +2763,7 @@ dependencies = [
 
 [[package]]
 name = "modules"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "design",
@@ -3078,7 +3129,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
 name = "outline"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -3091,8 +3142,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "paged"
+version = "0.5.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "pages"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "kernel",
  "manual",
@@ -3101,6 +3159,31 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "paging"
+version = "0.5.0"
+dependencies = [
+ "agents",
+ "axum",
+ "behaviour",
+ "brand",
+ "channelled",
+ "journal",
+ "kernel",
+ "link",
+ "manual",
+ "outline",
+ "reqwest",
+ "resources",
+ "runner",
+ "serde",
+ "serde_json",
+ "served",
+ "studio",
+ "tokio",
+ "topics",
 ]
 
 [[package]]
@@ -3163,7 +3246,7 @@ dependencies = [
 
 [[package]]
 name = "people"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "argon2",
  "base64",
@@ -3262,7 +3345,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "places"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "hosting",
@@ -3339,7 +3422,7 @@ checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
 
 [[package]]
 name = "precompiled"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "wasmtime",
 ]
@@ -3414,7 +3497,7 @@ dependencies = [
 
 [[package]]
 name = "projects"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -3541,7 +3624,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ran"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -3593,10 +3676,12 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "received"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64",
  "flate2",
+ "hmac",
+ "regex-lite",
  "serde_json",
  "sha2 0.11.1",
 ]
@@ -3642,8 +3727,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
 
 [[package]]
+name = "requested"
+version = "0.5.0"
+dependencies = [
+ "behaviour",
+ "journal",
+ "kernel",
+ "rusqlite",
+ "serde_json",
+ "studio",
+ "tokio",
+]
+
+[[package]]
 name = "requests"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "axum",
  "behaviour",
@@ -3703,17 +3801,20 @@ dependencies = [
 
 [[package]]
 name = "resources"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "axum",
  "behaviour",
  "behaviours",
  "brand",
+ "futures-util",
  "hosting",
  "journal",
  "kernel",
  "people",
+ "received",
+ "requested",
  "runner",
  "serde",
  "serde_json",
@@ -3751,7 +3852,7 @@ dependencies = [
 
 [[package]]
 name = "runner"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -3768,9 +3869,10 @@ dependencies = [
 
 [[package]]
 name = "runs"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
+ "flate2",
  "journal",
  "kernel",
  "regex-lite",
@@ -3942,7 +4044,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "search"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -4084,7 +4186,7 @@ dependencies = [
 
 [[package]]
 name = "served"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "axum",
@@ -4101,7 +4203,9 @@ dependencies = [
  "kernel",
  "manual",
  "people",
+ "requested",
  "runner",
+ "runs",
  "rusqlite",
  "serde",
  "serde_json",
@@ -4109,6 +4213,7 @@ dependencies = [
  "talk",
  "tokio",
  "topics",
+ "typed",
  "windowed",
 ]
 
@@ -4123,13 +4228,14 @@ dependencies = [
 
 [[package]]
 name = "settings"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
  "hosting",
  "journal",
  "kernel",
+ "received",
  "runner",
  "serde",
  "serde_json",
@@ -4141,7 +4247,7 @@ dependencies = [
 
 [[package]]
 name = "setup"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
  "behaviour",
@@ -4185,9 +4291,10 @@ dependencies = [
 
 [[package]]
 name = "shaped"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agents",
+ "base64",
  "behaviour",
  "behaviours",
  "brand",
@@ -4198,6 +4305,7 @@ dependencies = [
  "modules",
  "people",
  "projects",
+ "received",
  "runner",
  "runs",
  "serde",
@@ -4262,6 +4370,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slotted"
+version = "0.5.0"
+dependencies = [
+ "behaviour",
+ "brand",
+ "extensions",
+ "journal",
+ "kernel",
+ "link",
+ "runner",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "studio",
+ "work",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4322,7 +4448,7 @@ dependencies = [
 
 [[package]]
 name = "sources"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
@@ -4356,6 +4482,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "stored"
+version = "0.5.0"
+dependencies = [
+ "brand",
+ "journal",
+ "kernel",
+ "link",
+ "reqwest",
+ "serde",
+ "typed",
+ "windowed",
+]
+
+[[package]]
 name = "string_cache"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4381,10 +4521,11 @@ dependencies = [
 
 [[package]]
 name = "studio"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
+ "emojis",
  "journal",
  "kernel",
  "link",
@@ -4392,6 +4533,7 @@ dependencies = [
  "people",
  "projects",
  "pulldown-cmark",
+ "received",
  "reqwest",
  "runner",
  "runs",
@@ -4399,6 +4541,7 @@ dependencies = [
  "search",
  "serde",
  "serde_json",
+ "stored",
  "talk",
  "tokio",
  "typed",
@@ -4493,10 +4636,11 @@ dependencies = [
 
 [[package]]
 name = "talk"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
+ "emojis",
  "journal",
  "kernel",
  "runner",
@@ -4725,7 +4869,7 @@ dependencies = [
 
 [[package]]
 name = "told"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "environments",
@@ -4817,7 +4961,7 @@ dependencies = [
 
 [[package]]
 name = "topics"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "blocks",
@@ -4900,13 +5044,15 @@ dependencies = [
 
 [[package]]
 name = "trash"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
+ "emojis",
  "hosting",
  "journal",
  "kernel",
+ "received",
  "runner",
  "runs",
  "rusqlite",
@@ -4925,12 +5071,14 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "typed"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "behaviour",
  "brand",
  "kernel",
  "pages",
+ "received",
+ "runs",
  "serde",
  "serde_json",
  "toml",
@@ -5518,7 +5666,7 @@ checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 
 [[package]]
 name = "windowed"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "jiff",
  "journal",
@@ -5816,7 +5964,7 @@ dependencies = [
 
 [[package]]
 name = "work"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5824,7 +5972,7 @@ dependencies = [
 
 [[package]]
 name = "workspaces"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "brand",
  "journal",
@@ -5908,7 +6056,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "yoke"

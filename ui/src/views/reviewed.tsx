@@ -42,6 +42,7 @@ import { opens } from '../address.ts';
 import { useEvents } from '../ui.tsx';
 import { AskedPart } from './askedpart.tsx';
 import { GoAskedPart } from './gopart.tsx';
+import { TakeAskedPart } from './takepart.tsx';
 import { Assignee } from './assignee.tsx';
 import { showThread } from './channel.tsx';
 import { useKept } from './returned.tsx';
@@ -74,11 +75,11 @@ export function ToldParts({ line, kept }: { line: string; kept: boolean }) {
   useEffect(() => void (kept && readIt()), [line, kept]);
   const [chosen, choose] = useKept<string | null>('told-tab', null);
   const projects = read.parts.filter((part) => part.kind === 'cards' || part.kind === 'change' || part.kind === 'rows').map((part) => part.project);
-  const goes = read.parts.flatMap((part) => (part.kind === 'go' && part.go ? [part.go.ask] : []));
+  const goes = read.parts.flatMap((part) => (part.kind === 'go' && part.go ? [part.go.ask] : part.kind === 'take' && part.take ? [part.take.ask] : []));
   useEvents(
     // A change asked for is read again as it is decided or its record
-    // changes, and a run that waits as it is decided.
-    ['board.item.*', 'collection.history', 'record.ask.*', 'record.updated', 'record.created', 'record.deleted', 'project.approval.*'],
+    // changes, and a run that waits, or a take, as it is decided.
+    ['board.item.*', 'collection.history', 'record.ask.*', 'record.updated', 'record.created', 'record.deleted', 'project.approval.*', 'blueprint.take.*', 'blueprint.taken'],
     (event) => {
       if (projects.includes(String(event.data?.project ?? '')) || goes.includes(String(event.data?.ask ?? ''))) void readIt();
     },
@@ -102,6 +103,8 @@ export function ToldParts({ line, kept }: { line: string; kept: boolean }) {
       <AskedPart key={at} part={part} again={readIt} />
     ) : part.kind === 'go' ? (
       <GoAskedPart key={at} part={part} again={readIt} />
+    ) : part.kind === 'take' ? (
+      <TakeAskedPart key={at} part={part} again={readIt} />
     ) : part.kind === 'rows' ? (
       <RowsView key={at} part={part} />
     ) : part.kind === 'runs' ? (

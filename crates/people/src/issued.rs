@@ -34,6 +34,19 @@ impl Identity {
         scopes: Option<Vec<String>>,
         made_with: Option<String>,
     ) -> Result<String> {
+        self.issue_in(kind, subject, name, scopes, made_with, None).await
+    }
+
+    /// The same, kept as made in `workspace` where it is a key: what Settings lists it under (card 1058).
+    pub async fn issue_in(
+        &self,
+        kind: CredentialKind,
+        subject: &str,
+        name: &str,
+        scopes: Option<Vec<String>>,
+        made_with: Option<String>,
+        workspace: Option<String>,
+    ) -> Result<String> {
         let scopes = scopes.unwrap_or_else(|| match kind {
             CredentialKind::Agent => AGENT_SCOPES.iter().map(|scope| scope.to_string()).collect(),
             CredentialKind::Device => vec!["fleet".to_string()],
@@ -62,6 +75,7 @@ impl Identity {
             serde_json::to_string(&scopes).unwrap_or_default(),
             self.journal.now_ms(),
             made_with.filter(|_| kind == CredentialKind::Key),
+            workspace.filter(|_| kind == CredentialKind::Key),
         );
         // A key is said when it is made, as it is when it is withdrawn:
         // what can act for somebody is not made quietly.
@@ -76,8 +90,8 @@ impl Identity {
             .db()
             .call(move |connection| {
                 connection.execute(
-                    "INSERT INTO credentials (id, token, kind, subject, name, scopes, created, made_with) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                    params![row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7],
+                    "INSERT INTO credentials (id, token, kind, subject, name, scopes, created, made_with, workspace) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                    params![row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7, row.8],
                 )
             })
             .await?;
@@ -131,7 +145,7 @@ impl Identity {
             .db()
             .call(|connection| {
                 let mut statement = connection
-                    .prepare("SELECT id, kind, subject, name, scopes, created, revoked, made_with FROM credentials ORDER BY created DESC")?;
+                    .prepare("SELECT id, kind, subject, name, scopes, created, revoked, made_with, workspace FROM credentials ORDER BY created DESC")?;
                 let rows = statement.query_map([], read_credential)?;
                 rows.collect()
             })

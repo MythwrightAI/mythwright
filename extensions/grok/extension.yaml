@@ -38,6 +38,9 @@ agent:
       is: full
       says: 'Every call is approved: it does anything its own deny rules leave it, as whoever runs the daemon.'
 
+  # What a slot's list of commands is to it (`turn.commands`, below).
+  commands: 'Under dontAsk+edits it runs each command named unasked, as it is written and with anything after it, and is refused every other call nobody approved ahead.'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     # `-p` is its mode for one request, and it takes what it is asked as
@@ -69,6 +72,10 @@ agent:
       args: ["--allow", "Bash(${ turn.cli } *)", "--allow", "Bash(${ turn.cli_path } *)"]
     - when: ${ turn.permission != "full" && turn.web == true }
       args: ["--allow", "WebSearch", "--allow", "WebFetch"]
+    # The commands its slot names (`turn.commands`, under `edit` only, card
+    # 483): a rule for each, as written alone and with anything after it.
+    - each: ${ turn.commands }
+      args: ["--allow", "Bash(${ item } *)", "--allow", "Bash(${ item })"]
     # Every call approved; its own deny rules and an administrator's still
     # hold, as its documentation says.
     - when: ${ turn.permission == "full" }

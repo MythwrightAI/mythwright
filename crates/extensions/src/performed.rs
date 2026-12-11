@@ -64,6 +64,11 @@ pub async fn once(
 
     let file = hosting::named::program(std::ffi::OsStr::new(program), None);
     let mut command = tokio::process::Command::new(&file);
+    // From a clean environment, as everything started for a project
+    // (decision 0027): a package somebody else wrote is handed of the
+    // environment of whoever runs the daemon only what its manifest
+    // declares, and said where it is added, never every secret kept there.
+    hosting::clean_keeping(&mut command, &extension.variables);
     command.args(&argv);
     if at.workdir.is_dir() {
         command.current_dir(&at.workdir);

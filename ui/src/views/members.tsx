@@ -1,7 +1,7 @@
 // Members: everybody in the factory, a page of its own under Factory in
 // the Resources panel, opened by the Members line's name (its arrow
-// unfolds the same people, agents and bots under it, `direct.tsx`). Three
-// tabs in its head, the people, the agents and the bots, as the members
+// unfolds the same people, agents and bots under it, `direct.tsx`). Four
+// tabs in its head, the people, the agents, what the agents were asked and the bots, as the members
 // of a workspace are set out in the settings of tools for working together.
 //
 // People is who has an account here, as the Members line lists them
@@ -21,6 +21,9 @@
 // Agents is what was the Agents page, moved (`agents.tsx`): its choice of
 // whose agents are shown stands in the page's head while the tab shows.
 //
+// Agent requests is every ask of an agent, in flight and done, as the factory's table of them (`agentrequests.tsx`,
+// card 1245).
+//
 // Bots is the factory's own bot and every bot of a channel (`bots.tsx`).
 //
 // Which tab shows is kept by the page's tab (`useKept`), so the tab shown
@@ -37,6 +40,7 @@ import { lineTitle } from '../direct.ts';
 import { MEMBERS_CALLED, MEMBERS_TABS, type MembersTab, membersAsked, membersTabOf, sayMembersShowing } from '../membersshown.ts';
 import { me, tabs } from '../store.ts';
 import { Empty } from '../ui.tsx';
+import { AgentRequestsTab } from './agentrequests.tsx';
 import { AgentsNarrow, AgentsTab } from './agents.tsx';
 import { BotsTab } from './bots.tsx';
 import { everybody, offeredFor, readPeople, waitingWith } from './direct.tsx';
@@ -46,6 +50,7 @@ import { AccessLine, AccessPanel, PersonAccess, useMembered } from './membersacc
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
+import { GroupsLine } from './heldby.tsx';
 import { SlideMark } from './slidemark.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
@@ -71,6 +76,13 @@ export function MembersView({ at }: { at?: string }) {
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
+        {/* Whose agents are shown, on the title's line at its right while the agents show; the tabs under it (card 1101). */}
+        {tab === 'agents' && (
+          <>
+            <span class="grow" />
+            <AgentsNarrow />
+          </>
+        )}
         <div class="view-tabs super-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (
@@ -80,12 +92,10 @@ export function MembersView({ at }: { at?: string }) {
             ))}
             <SlideMark />
           </div>
-          {/* Whose agents are shown, at the end of the tabs' row while the agents show: the head stays as it is from one tab to the other. */}
-          {tab === 'agents' && <AgentsNarrow />}
         </div>
       </div>
       <div role="tabpanel" id={`members-panel-${tab}`} aria-label={MEMBERS_CALLED[tab]} class="members-panel" data-members-tab={tab}>
-        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : <BotsTab />}
+        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : tab === 'requests' ? <AgentRequestsTab /> : <BotsTab />}
       </div>
     </div>
   );
@@ -141,6 +151,7 @@ function PersonLine({ line, kept, admin }: { line: MemberLine; kept: Membered | 
       <Face name={line.name} />
       <strong class="person-name truncate">{line.name}</strong>
       {line.said && <span class="faint person-said">{line.said}</span>}
+      <GroupsLine actor={line.actor} />
       {count ? (
         <span class="person-waiting" title={`${count} unread in the direct message with ${line.name}`}>
           {count}

@@ -228,8 +228,8 @@ try {
     // the row at the top right), which stays whole there and over none of a tab's words where the row is scrolled as
     // far as it goes; a wheel turned over it moves it; and the tab showing is brought in clear of it.
     await page.setViewportSize({ width: 820, height: 860 });
-    await page.getByRole('button', { name: 'Settings' }).first().click();
-    await page.locator('.tab[aria-selected="true"]', { hasText: 'Settings' }).waitFor();
+    await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
+    await page.locator('.tab[aria-selected="true"]', { hasText: 'System' }).waitFor();
     await side(page, 'Resources');
     const panel = page.locator('.sidebar');
     for (const line of ['Activity', 'Measurements', 'Members', 'Trash']) {
@@ -242,9 +242,8 @@ try {
     // They were opened in the group last used, which is the narrower of two here.
     await tab('Shop blueprints').click();
     const strip = page.locator('.tabs', { has: tab('Shop blueprints') });
-    const tail = strip.locator('.tabs-tail');
-    // Where the row has nothing at its end (a group that is not at the top right), it is clear of the row's own edge.
-    const endOf = async () => ((await tail.count()) > 0 ? (await tail.boundingBox()).x : (await strip.boundingBox()).x + (await strip.boundingBox()).width);
+    // The row has nothing at its end but the + (the mark and the bell stood there until card 1255): the tab is clear of its edge.
+    const endOf = async () => (await strip.boundingBox()).x + (await strip.boundingBox()).width;
     const sizes = () => strip.evaluate((row) => ({ scroll: row.scrollLeft, wide: row.scrollWidth, room: row.clientWidth }));
     const { wide, room } = await sizes();
     expect(`the row to hold more tabs than it has room for (${wide} in ${room})`, wide > room);
@@ -254,8 +253,8 @@ try {
     };
     expect('the tab showing, the last opened, whole and clear of what stands at the row\'s end', await clear('Shop blueprints'));
     await page.screenshot({ path: `${out}/panes-9-many-tabs.png` });
-    await tab('Settings').click();
-    expect('Settings, the first of them opened, chosen and brought back into view', await clear('Settings'));
+    await tab('System').click();
+    expect('System, the first of them opened, chosen and brought back into view', await clear('System'));
     const before = (await sizes()).scroll;
     const over = await strip.boundingBox();
     await page.mouse.move(over.x + over.width / 3, over.y + over.height / 2);

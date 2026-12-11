@@ -4,7 +4,18 @@
 .json-view { display: grid; gap: 4px; min-width: 0; }
 .jv-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* The switch and Copy stand at the right, the switch first where there is one. */
-.jv-bar > .jv-ways, .jv-bar > .jv-copy:not(.jv-ways + .jv-copy) { margin-left: auto; }
+.jv-bar > .jv-ways, .jv-bar > .jv-copies:not(.jv-ways + .jv-copies) { margin-left: auto; }
+/* Copy and, close beside it, what opens the menu of forms to copy it as (card 1084). */
+.jv-copies { display: inline-flex; align-items: center; gap: 1px; }
+.jv-copy-as { width: calc(20px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; color: var(--dim); }
+.jv-copy-as[aria-expanded="true"] { background: var(--bg3); color: var(--text); }
+.jv-forms { width: 280px; max-width: calc(100vw - 16px); display: grid; padding: 4px; overflow: auto; background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow); }
+.jv-forms button { display: grid; gap: 1px; height: auto; padding: 6px 10px; border: 0; background: transparent; text-align: left; justify-items: start; }
+.jv-forms button:hover, .jv-forms button:focus-visible { background: var(--bg3); }
+/* A form that cannot say the value: offered, dim, with why under its name, and copying nothing. */
+.jv-forms button[aria-disabled="true"] { color: var(--faint); cursor: default; }
+.jv-forms button[aria-disabled="true"]:hover { background: transparent; }
+.jv-form-why { font-size: calc(11.5px * var(--size)); color: var(--dim); white-space: normal; }
 .jv-ways button { height: calc(20px * var(--tall)); padding: 0 8px; font-size: calc(11.5px * var(--size)); }
 .jv-copy { height: calc(22px * var(--tall)); padding: 0 8px; font-size: calc(11.5px * var(--size)); color: var(--dim); }
 .jv-copy[data-copied="copied"] { color: var(--ok); }

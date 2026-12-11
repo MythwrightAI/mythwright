@@ -44,10 +44,16 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/auth", Factory(OWN)),
     ("/api/me", Factory(OWN)),
     ("/api/elevations", Factory(OWN)),
+    // A grant is its giver's, its agent's and `admin`'s to read (decision 0029), and names a channel, which giving it asks as the giver.
+    ("/api/grants", Factory(OWN)),
+    ("/api/grants/usual", Factory(MANAGED)),
+    ("/api/grants/{id}", Factory(OWN)),
+    ("/api/grants/{id}/withdraw", Factory(OWN)),
     ("/api/arranged", Door("D9: the side panel's things, each left out where it is not opened")),
     ("/api/appearance", Factory(OWN)),
     ("/api/clock", Factory(OWN)),
     ("/api/keymap", Factory(OWN)),
+    ("/api/notes", Factory(OWN)),
     ("/api/themes", Factory(OWN)),
     ("/api/accounts", Factory(MANAGED)),
     ("/api/invites", Factory(MANAGED)),
@@ -69,6 +75,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/channel-limits", Factory(MANAGED)),
     ("/api/metrics", Factory("the daemon's own measurements, by route and kind, held to `admin`")),
     ("/api/people", Factory("shows people, never membership (L13)")),
+    ("/api/emoji", Factory("the factory's own emoji, kept for everybody who may see them, of no project")),
     ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),
     ("/api/projects", Door("D8: the list, of the projects opened; one made is its maker's")),
     (
@@ -84,6 +91,10 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/agent/templates", Factory("the templates an agent is made from, of no project")),
     ("/api/client/frames", Factory(OWN)),
     ("/api/agents", Door("D8 and §3: an agent listed, made, moved and asked by whoever opens what it opens")),
+    (
+        "/api/turns",
+        Door("D8: a turn of an agent not shown to whoever asks is not there for them (`Agents::call_off`)"),
+    ),
     ("/api/agent", Door("§3: an agent's own way in, as its slot")),
     ("/api/fleet", Door("D8: the fleets, of the projects opened")),
     ("/api/conductors", Door("D8: the conductors, of the projects opened")),
@@ -105,6 +116,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/messages", Door("D4: a message by its channel")),
     ("/api/attachments", Door("D4: an attachment by its channel or record")),
     ("/api/saved", Door("D4: a saved message by its channel")),
+    (
+        "/api/reactions",
+        Door(
+            "D4: a marked message by its channel, and D2: a marked comment by its record's project, a page's by its place (D5)",
+        ),
+    ),
     ("/api/inbox", Door("D11: a line by what it is of")),
     ("/api/notices", Door("D11: a notice by its event's project")),
     ("/api/pages", Door("D5: a page by its place")),

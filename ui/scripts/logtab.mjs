@@ -104,7 +104,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await twist.click();
     await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Runs', exact: true }).first().click();
-    await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
     await page.locator('tr[data-row="shop-runs-1"]').waitFor();
   };
   /** Presses Open beside the log's words in a row, pointed at first as a person would. */
@@ -145,7 +145,7 @@ try {
   await page.screenshot({ path: `${out}/logtab-1-refused.png` });
 
   // The folder added in Settings, confirmed as the owner.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'files');
   const panel = page.locator('.folders-setting');
   await panel.getByRole('heading', { name: 'Files of this machine', level: 2 }).waitFor();
@@ -216,7 +216,7 @@ try {
   const title = page.locator('tr[data-row="shop-runs-1"] td.grid-title');
   await title.hover();
   await title.locator('.grid-open').click();
-  const opener = page.locator('.field-file .field-open-file');
+  const opener = page.locator('.row-props .doc-prop-open-file');
   await opener.waitFor();
   await opener.click();
   await page.locator('.machinefile').waitFor();

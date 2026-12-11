@@ -112,6 +112,8 @@ export interface Known {
 export function facts(known: Known): Fact[] {
   const lines: Fact[] = [];
   if (known.version) lines.push({ label: 'Version', said: known.version });
+  const commit = commitOf(known.version);
+  if (commit) lines.push({ label: 'Commit', said: commit });
   if (known.build) lines.push({ label: 'Client build', said: known.build });
   if (known.runsFrom === 'installed') lines.push({ label: 'Runs from', said: 'a copy on its own' });
   else if (known.runsFrom === 'checkout') lines.push({ label: 'Runs from', said: 'the checkout it was built in' });
@@ -120,6 +122,15 @@ export function facts(known: Known): Fact[] {
   if (known.profile) lines.push({ label: 'Profile', said: known.profile });
   if (known.data) lines.push({ label: 'Data folder', said: known.data });
   return lines;
+}
+
+/**
+ * The commit a version was built from, where it says one: a nightly's (`0.1.0-nightly.20261124+abc1234`) is after its
+ * `+`. A release says none, its version being its commit's tag.
+ */
+export function commitOf(version: string | null | undefined): string | null {
+  const after = /\+([0-9a-f]{7,40})$/i.exec(version ?? '');
+  return after ? after[1]! : null;
 }
 
 /** The packages a reading tells of, or nothing where the reader was not told of them. */
@@ -132,7 +143,8 @@ export function packagesOf(read: Told | null | undefined): Package[] | null {
 }
 
 /** What is said beside an installed package: whether it is the one that came with this version. */
-export function packageSaid(one: Package): string {
-  if (one.stands === 'differs') return 'Differs from the one that came';
-  return one.stands === 'came' ? 'The one that came with this version' : 'Installed from its own manifest';
+export function packageSaid(one: Package, version?: string | null): string {
+  const that = version ? `with ${version}` : 'with this version';
+  if (one.stands === 'differs') return `Differs from the one that came ${that}`;
+  return one.stands === 'came' ? `The one that came ${that}` : 'Installed from its own manifest';
 }

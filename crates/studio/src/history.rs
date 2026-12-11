@@ -32,6 +32,8 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+// Who did something, by name, is a function of who is who (`people::holders`).
+pub use people::holders::who;
 // How a line is worded is a function of plain values, and the kernel's.
 pub use kernel::worded::{NAMES, Rule, as_called, rule_for, rules, said};
 
@@ -80,39 +82,17 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
 /// its collection has for something said, where those do not name the mark
 /// themselves; the usual words say everything the event does, the mark
 /// with it.
+/// Whether `event` mended a row by hand, over what keeps its table.
+fn mended(event: &Event) -> bool {
+    event.data.get(typed::kept::MENDED).and_then(Value::as_bool) == Some(true)
+}
+
 fn marked(line: String, rule: &Rule, event: &Event) -> String {
     let public = event.topic == crate::records::COMMENTED
         && event.data.get(crate::records::PUBLIC).and_then(Value::as_bool) == Some(true);
     match &rule.says {
         Some(sentence) if public && !sentence.contains("{public}") => format!("{line} (public)"),
         _ => line,
-    }
-}
-
-/// Who did something, by name.
-pub async fn who(identity: &Identity, source: &Source) -> String {
-    match source.actor.as_deref().map(|actor| actor.split_once(':').unwrap_or((actor, ""))) {
-        // By the name on their account; one that is no longer there is
-        // somebody, unless what is left of it is a name.
-        Some(("user", id)) => match identity.account(id).await {
-            Ok(account) => account.name,
-            Err(_) if id.starts_with("acct_") || id.is_empty() => "someone".to_string(),
-            Err(_) => id.to_string(),
-        },
-        // A key is somebody's: by the name on their account, and the name
-        // they gave the key.
-        Some(("key", id)) => match identity.holder(&format!("key:{id}")).await {
-            Ok(Some(key)) => match identity.account(&key.id).await {
-                Ok(account) => format!("{} (with the key {})", account.name, key.name),
-                Err(_) => format!("the key {}", key.name),
-            },
-            _ => "a key that is withdrawn".to_string(),
-        },
-        Some(("system", _)) => "the factory".to_string(),
-        Some((_, name)) if !name.is_empty() => name.to_string(),
-        Some((actor, _)) => actor.to_string(),
-        None if source.instance.is_some() => "a blueprint".to_string(),
-        None => "the factory".to_string(),
     }
 }
 
@@ -216,7 +196,17 @@ impl Collections {
     /// it is about, ready to be written: nothing, if it is no part of
     /// that collection's history.
     async fn line(&self, collection: &Collection, event: &Event, identity: &Identity) -> Option<Noted> {
-        let rule = rule_for(&collection.history, &event.topic)?;
+        // A row mended by hand over what keeps its table is said in its history as theirs whatever the table keeps
+        // (`typed::kept`): it is how a row a person changed is known, and kept from going for its age (`expired`).
+        let by_hand;
+        let rule = match rule_for(&collection.history, &event.topic) {
+            Some(rule) => rule,
+            None if mended(event) => {
+                by_hand = Rule { topic: event.topic.clone(), says: None };
+                &by_hand
+            }
+            None => return None,
+        };
         let record = about(collection, &event.data)?;
         if typed::changed::not_news(collection, &event.data)
             || event.data.get(crate::events::HELD) == Some(&json!(true))
@@ -335,6 +325,41 @@ impl Collections {
         found.await.ok().flatten()
     }
 
+    /// Whose doing what was said on `record` at `seq` was, as an actor
+    /// that may be told (a key's maker, the agent whose words a
+    /// behaviour's step said): who a reply to it replies to (card 1169).
+    /// Nobody for what the factory or its bot said, or where that line is
+    /// not there.
+    async fn who_replied(
+        &self,
+        project: &str,
+        record: &str,
+        seq: u64,
+        identity: &Identity,
+    ) -> Option<String> {
+        let record = record.to_string();
+        let found = self.rows(project).db().call(move |connection| {
+            let mut asked = connection.prepare(
+                "SELECT actor, data FROM record_history WHERE record = ?1 AND seq = ?2 AND topic = ?3",
+            )?;
+            let mut rows = asked
+                .query_map(params![record, seq as i64, crate::records::COMMENTED], |row| {
+                    Ok((row.get::<_, Option<String>>(0)?, row.get::<_, Option<String>>(1)?))
+                })?;
+            rows.next().transpose()
+        });
+        let (actor, data) = found.await.ok().flatten()?;
+        let data: Value = data.and_then(|data| serde_json::from_str(&data).ok()).unwrap_or_default();
+        if kernel::worded::through(&data).is_some() {
+            return kernel::worded::decided(&data).map(|agent| format!("agent:{agent}"));
+        }
+        let said = data.get("by").and_then(Value::as_str).map(str::to_string).or(actor)?;
+        match identity.holder(&said).await {
+            Ok(Some(holder)) => Some(holder.actor()),
+            _ => Some(said),
+        }
+    }
+
     /// Writes the lines an event came to, each against its record, once:
     /// the same event looked at again changes nothing. A line is written
     /// in the journal that keeps its record's project's rows, with the
@@ -429,7 +454,11 @@ impl Collections {
             told = crate::named::notified(&kept.data);
         }
         let whose = self.whose(&event.data, event, identity).await;
-        crate::named::comment(collection, record, event, whose, follow, told)
+        let replied = match event.data.get(crate::replied::PARENT).and_then(Value::as_u64) {
+            Some(parent) => self.who_replied(&collection.project, record, parent, identity).await,
+            None => None,
+        };
+        crate::named::comment(collection, record, event, whose, follow, told, replied)
     }
 
     /// What a change of `record` is to whoever follows it, or a page above
@@ -643,7 +672,9 @@ impl Collections {
                 // journal keeps only its own.
                 let mut lines = Vec::new();
                 let (mut told, mut followed) = (None, None);
-                for collection in declared.iter().filter(|collection| !collection.history.is_empty()) {
+                let mend = mended(&event);
+                for collection in declared.iter().filter(|collection| mend || !collection.history.is_empty())
+                {
                     let line = this.line(collection, &event, &identity).await;
                     match line.as_ref() {
                         Some(noted) if event.topic == crate::records::COMMENTED => {

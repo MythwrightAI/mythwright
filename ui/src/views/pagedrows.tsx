@@ -38,6 +38,8 @@ export interface PagedDrawing {
   unfold: (key: string) => void;
   /** Where a band's page is among every row of it, where the view is read a page at a time. */
   span?: (key: string) => Span | null;
+  /** How many bands there are past those drawn (`drawnBands`, card 1094). */
+  more?: number;
 }
 
 /** Which page of each band a reader is on, and what moves one. */
@@ -89,6 +91,7 @@ export function pagedDrawing(drawing: PagedDrawing, size: number, pages: PagesAt
     rowAt: (key, rank) => drawing.rowAt(key, rank + span(key).from),
     unfold: drawing.unfold,
     span,
+    more: drawing.more,
   };
 }
 

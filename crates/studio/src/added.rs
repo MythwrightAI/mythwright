@@ -73,6 +73,8 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
     let (kept, shown) = kept.map_or((None, None), |(fields, shown)| (Some(fields), shown));
     let chosen = crate::shown::Shown::read(shown);
     (table.shown.title_chosen, table.shown.by_hand_chosen) = (chosen.title_chosen, chosen.by_hand_chosen);
+    // And the order somebody put its columns in stands over the one declared (card 1138), what came since beside it.
+    table.shown.order_chosen = chosen.order_chosen;
     let kept: Vec<Field> = kept.and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default();
     table.fields.retain(|field| !field.added);
     // A relation newly declared to be named back is given its reverse in its rows (`depended::paired`).
@@ -88,6 +90,8 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
     }
     let declared: Vec<String> = table.fields.iter().map(|field| field.name.clone()).collect();
     table.fields.extend(kept.into_iter().filter(|was| was.added && !declared.contains(&was.name)));
+    table.fields = typed::placed::arranged(std::mem::take(&mut table.fields), &table.shown.order_chosen);
+    typed::placed::kept_up(table);
     crate::depended::paired(connection, (&table.project, &table.name), &newly)?;
     Ok(())
 }
@@ -96,7 +100,7 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
 struct Done {
     /// The field it was of, by name.
     field: String,
-    /// What was done: `added`, `called`, `retyped`, `options`, `filed`, `shown`, `coloured` or `removed`.
+    /// What was done: `added`, `called`, `retyped`, `options`, `filed`, `shown`, `coloured`, `placed` or `removed`.
     did: &'static str,
     /// The views are written with the fields: one was changed, or went.
     views: bool,
@@ -235,6 +239,13 @@ impl Collections {
                 "UPDATE collections SET fields = ?3, updated = ?4 WHERE project = ?1 AND name = ?2",
                 params![project, name, serde_json::to_string(&table.fields).unwrap_or_default(), now],
             )?;
+            // The order somebody chose, put or held to the columns as they now are (card 1138).
+            if typed::placed::kept_up(&mut table) || done.did == "placed" {
+                transaction.execute(
+                    "UPDATE collections SET beside = ?3 WHERE project = ?1 AND name = ?2",
+                    params![project, name, table.shown.kept()],
+                )?;
+            }
             if done.views {
                 transaction.execute(
                     "UPDATE collections SET views = ?3 WHERE project = ?1 AND name = ?2",
@@ -664,6 +675,24 @@ impl Collections {
                 })
                 .await
             }
+            // Who chooses that a freed card is moved is who the bot moves it as, each time (`crate::freed`).
+            Change::Freed(said) if was.depends && table.name == crate::board::BOARD => {
+                by.require(plain::SCOPE)?;
+                by.require("board:write")?;
+                let to = typed::depends::Freed::read(&said)?;
+                let freed = (to != typed::depends::Freed::WORDS[0]).then(|| typed::depends::Freed {
+                    to: to.to_string(),
+                    by: by.key.as_ref().map_or_else(|| by.actor(), |key| format!("key:{key}")),
+                });
+                self.reshape(&table, by, move |table| {
+                    let Some(one) = table.fields.iter_mut().find(|one| one.name == of && one.depends) else {
+                        return Err(moved_on(table));
+                    };
+                    one.freed = freed;
+                    Ok(Done::of(&of, "freed"))
+                })
+                .await
+            }
             // A button gives nothing: what it does is done as whoever presses it, with what they may do.
             Change::Button(said) => {
                 Self::shapes(&table, by)?;
@@ -706,8 +735,19 @@ impl Collections {
                 })
                 .await
             }
+            // Where it stands is how the table is looked at, for everybody, and gives nothing, as its label is.
+            Change::Placed(placed) => {
+                self.reshape(&table, by, move |table| {
+                    typed::placed::place(table, &of, &placed)?;
+                    Ok(Done::of(&of, "placed"))
+                })
+                .await
+            }
             Change::BlockedStart(_) => Err(Error::invalid(format!(
                 "`{field}` of `{name}` is not what a row waits on: `blocked_start` is said of a table's dependencies"
+            ))),
+            Change::Freed(_) => Err(Error::invalid(format!(
+                "`{field}` of `{name}` is not what a card waits on: `freed` is said of a board's dependencies"
             ))),
         };
         changed.map(|(table, _)| table)

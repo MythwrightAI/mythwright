@@ -90,9 +90,12 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_copies.rs",
         "help_first.rs",
         "help_who.rs",
+        "help_asked.rs",
         "help_elevated.rs",
+        "help_granted.rs",
         "help_folders.rs",
         "help_pins.rs",
+        "help_board.rs",
         "help_table.rs",
         "help_history.rs",
         "help_limits.rs",
@@ -390,12 +393,16 @@ async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
 /// line's command reads as a word of its own (`device invite`), and not
 /// as that other command written after it.
 const ITS_OWN_WORD: &[(&str, &str)] = &[
+    // An external agent connected (`agent connect`, card 1154), beside smart connect (`connect`), whose name it is.
+    ("agent", "connect"),
     ("agent", "invite"),
     ("agent", "stop"),
     ("api", "run"),
     ("apply", "fleet"),
     ("board", "approve"),
     ("board", "give"),
+    // A grant given (`grant give`), beside giving a person a scope (`give`).
+    ("grant", "give"),
     ("board", "history"),
     ("channel", "docs"),
     ("channel", "open"),

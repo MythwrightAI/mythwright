@@ -196,3 +196,47 @@ export async function taggedWhole(page, expect, area, said, shot = null) {
   await area.fill('');
   return seen;
 }
+
+/**
+ * The arrows through what floats (`list`, a selector of the page), down to its last line and back up to its first,
+ * held by boxes after each key (card 1278): the one marked is wholly inside the list's room, and where it was wholly in
+ * sight already before the key, the list has not scrolled. It was marked past the list's foot, out of sight, and the
+ * list never scrolled. Hands back how many lines there were and how many keys scrolled it; with `ifMore`, nothing where
+ * every line has room, and nothing is pressed. A picture is taken at `shot`, where one is said, at the last line.
+ */
+export async function arrowsKeepInSight(page, expect, list, said, ifMore = false, shot = null) {
+  const look = (at) =>
+    page.evaluate(
+      ([selector, at]) => {
+        const box = document.querySelector(selector);
+        const options = [...box.querySelectorAll('[role=option]')];
+        const top = box.getBoundingClientRect().top + box.clientTop;
+        const bottom = top + box.clientHeight;
+        const whole = (one) => one.getBoundingClientRect().top >= top - 0.5 && one.getBoundingClientRect().bottom <= bottom + 0.5;
+        const marked = options.findIndex((one) => one.getAttribute('aria-selected') === 'true');
+        return { count: options.length, marked, scrolled: box.scrollTop, inside: marked >= 0 && whole(options[marked]), nextInSight: at >= 0 && at < options.length && whole(options[at]), more: box.scrollHeight > box.clientHeight + 1 };
+      },
+      [list, at],
+    );
+  const first = await look(-1);
+  if (ifMore && !first.more) return null;
+  expect(`${said}: more lines than the list has room for, so that the arrows go past its edge`, first.more);
+  expect(`${said}: the first line marked as it is offered, got ${first.marked}`, first.marked === 0);
+  let moved = 0;
+  const step = async (key, to) => {
+    const was = await look(to);
+    await page.keyboard.press(key);
+    await page.waitForFunction(([selector, to]) => document.querySelectorAll(`${selector} [role=option]`)[to]?.getAttribute('aria-selected') === 'true', [list, to]);
+    // Two frames on: whatever the key came to is laid out and drawn.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const now = await look(to);
+    expect(`${said}: ${key} to ${to + 1} of ${now.count}, the one marked wholly inside the list's room`, now.inside);
+    if (was.nextInSight) expect(`${said}: ${key} to ${to + 1}, in sight already, not to scroll the list, was ${was.scrolled}, now ${now.scrolled}`, Math.abs(now.scrolled - was.scrolled) <= 0.5);
+    if (Math.abs(now.scrolled - was.scrolled) > 0.5) moved += 1;
+  };
+  for (let to = 1; to < first.count; to++) await step('ArrowDown', to);
+  if (shot) await page.screenshot({ path: shot });
+  for (let to = first.count - 2; to >= 0; to--) await step('ArrowUp', to);
+  expect(`${said}: the list to have scrolled as the arrows went past its edges, ${moved} keys scrolled it`, moved > 0);
+  return { count: first.count, moved };
+}

@@ -127,7 +127,7 @@ try {
   await grace.locator('.board .card[data-card="shop-3"]').waitFor();
   await bar(grace).waitFor({ state: 'detached' });
   expect('the board on the columns it went by, after a table', (await grace.locator('.board .column[data-column="backlog"]').count()) === 1);
-  await laying.getByRole('button', { name: 'Close the tools panel' }).click();
+  await laying.getByRole('button', { name: 'Close settings' }).click();
   await laying.waitFor({ state: 'detached' });
 
   // ── Grace holds the board to ui: hers alone, said so ───────────────────

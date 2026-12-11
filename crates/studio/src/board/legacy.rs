@@ -108,6 +108,7 @@ impl Board {
                     updated: card.11,
                     edited: card.11,
                     edited_by: None,
+                    withheld: Default::default(),
                 };
                 self.collections.restore(&collection, record).await?;
             }

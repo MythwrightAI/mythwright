@@ -43,7 +43,8 @@ import { DEFAULT, askedWith, changedOf, nameOf, ownRow, savedRows, writtenAfter 
 import type { Settable, Setup, Written } from '../startset.ts';
 import { attempt, channels, me, meta, openTab, toast } from '../store.ts';
 import { reportable } from '../fleetchannel.ts';
-import { Modal, Twist, useFocus } from '../ui.tsx';
+import { Modal, useFocus } from '../ui.tsx';
+import { signs } from './signs.tsx';
 import { classes } from '../util.ts';
 import { ParamField } from './applying.tsx';
 import { FolderField } from './folder.tsx';
@@ -301,28 +302,36 @@ export function NewProject({ onClose }: { onClose: () => void }) {
                           onClick={fold}
                         >
                           {changed > 0 && <span class="setup-changed">{changed} set</span>}
-                          <Twist open={unfolded} />
+                          {/* A chevron, turned down while open, as an accordion's is (the owner, 2026-12-07, card 1086). */}
+                          <span class={unfolded ? 'setup-chevron open' : 'setup-chevron'} aria-hidden="true">
+                            {signs.chevron()}
+                          </span>
                         </button>
                       ) : (
                         // Room kept, so that every switch stands in one column.
                         <span class="setup-fold" aria-hidden="true" />
                       )}
                     </div>
-                    {unfolded && (
-                      <div id={`setup-${start.name}`} class="setup-settings" role="group" aria-label={`Settings of ${start.title}`}>
-                        {params.map((param) => (
-                          <ParamField
-                            key={param.name}
-                            param={param}
-                            now={written[start.name]?.[param.name] ?? begins(param)}
-                            known={{}}
-                            onSet={(text) => {
-                              setWritten(writtenAfter(written, start.name, param.name, text));
-                              if (wrong?.at === start.name) setWrong(null);
-                            }}
-                          />
-                        ))}
-                        {wrong?.at === start.name && <p class="error-text comparing-wrong">{wrong.wrong}</p>}
+                    {/* Slid open and shut, not shown at once (the owner, 2026-12-07, card 1086); shut, nothing in it is reached. */}
+                    {params.length > 0 && (
+                      <div class={classes('setup-slide', unfolded && 'open')} inert={!unfolded} aria-hidden={unfolded ? undefined : 'true'}>
+                        <div class="setup-slid">
+                          <div id={`setup-${start.name}`} class="setup-settings" role="group" aria-label={`Settings of ${start.title}`}>
+                            {params.map((param) => (
+                              <ParamField
+                                key={param.name}
+                                param={param}
+                                now={written[start.name]?.[param.name] ?? begins(param)}
+                                known={{}}
+                                onSet={(text) => {
+                                  setWritten(writtenAfter(written, start.name, param.name, text));
+                                  if (wrong?.at === start.name) setWrong(null);
+                                }}
+                              />
+                            ))}
+                            {wrong?.at === start.name && <p class="error-text comparing-wrong">{wrong.wrong}</p>}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>

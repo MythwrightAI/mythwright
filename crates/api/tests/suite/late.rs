@@ -475,7 +475,11 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let (id, _) = in_hand(&rig, &mut held).await;
-    held.work();
+    // That turn alone, and not the next: let go as it came, the worker's
+    // next turn ended before the daemon stopped, the card moved on to
+    // review and that was said, and there was no move left to say late
+    // (card 1150).
+    held.work_once();
     let handed_on = moved(&rig, &id, "review", 0).await;
     rig.event("run.finished", move |event| event.seq > handed_on && event.data["flow"] == "on.go").await;
 
@@ -499,6 +503,9 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
         move |event: &kernel::Event| event.seq > after && event.data["thread"] == thread.as_str()
     };
     rig.event("agent.turn.started", asked(handed_on)).await;
+    // Its program is there and held: a turn is said to have begun a moment
+    // before that.
+    held.until_asked("work", 2).await;
 
     // The daemon is stopped and started with the card in its worker's
     // hands, and the move is said then, late: what hears it asks for the
@@ -614,7 +621,7 @@ async fn coming_up(name: &str, store: &str) {
         _ = rig.send("/api/apply", apply) => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the cards' blueprint is applied").await;
 
     // Back, it comes up, and that is when it looks: it was not listening
     // when the daemon said it had started.

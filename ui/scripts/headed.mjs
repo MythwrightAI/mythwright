@@ -158,7 +158,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    if (table !== 'board') await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
   };
   /** The table a page is showing (the one in the drawer, where `within` says so), its heads by what each is called, and the menu of a head. */
   const grid = (page, within = '') => page.locator(`${within} table.grid`.trim());
@@ -256,7 +256,8 @@ try {
   };
 
   const scheme = process.env.SCHEME ?? 'dark';
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  // 900 tall: a table's head stands a little lower under its project's path (card 1112), and its tallest menu still has room under it.
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
   const { page, counted } = await opened(context);
 
   // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways; each sent
@@ -386,7 +387,7 @@ try {
     return { tick: tick ? getComputedStyle(tick).color : null, accent };
   });
   expect(`the tick of the line in force in grey, got ${JSON.stringify(ticked)}`, ticked.tick !== null && ticked.tick !== ticked.accent);
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).click();
   await menu(page).waitFor({ state: 'detached' });
   await open(page, 'Points');
   await pressed(page, 'Points').click();
@@ -414,7 +415,11 @@ try {
   await open(page, 'Zone');
   const edge = await laidOut(page, 'at the right edge');
   const last = await boxOf(pressed(page, 'Zone'));
-  expect(`the menu at the right edge to be under its head still, got ${JSON.stringify(edge.panel)} under ${JSON.stringify(last)}`, edge.panel.top >= last.y + last.height && edge.panel.left < last.x + last.width);
+  // Under its head where there is room for it there, and else wholly in the window (`placed`): a text's menu, which
+  // offers Group too (card 1094), is taller than the room under a head this far down.
+  const room = page.viewportSize();
+  const inWindow = edge.panel.top >= 8 && edge.panel.bottom <= room.height - 7 && edge.panel.right <= room.width - 7;
+  expect(`the menu at the right edge to be under its head still, or wholly in the window, got ${JSON.stringify(edge.panel)} under ${JSON.stringify(last)}`, (edge.panel.top >= last.y + last.height || inWindow) && edge.panel.left < last.x + last.width);
   await page.screenshot({ path: `${out}/headed-02-at-the-right-edge.png` });
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
@@ -729,7 +734,7 @@ try {
 
   // ---- the agents' table, which says its columns in groups: in the drawer beside the board, and as a tab
   const pressedSince = Date.now();
-  await detailLine(page, /^Agents/).catch(async (err) => {
+  await detailLine(page, /^Team/).catch(async (err) => {
     throw new Error(`${err.message}\nthe page and what it asked since the line of the Details was pressed: ${await seen(page, counted, pressedSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
   });
   const DRAWER = '.drawer[data-rest] .sits-table';
@@ -746,7 +751,7 @@ try {
   await choose(page, 'Sum');
   await page.locator(`${DRAWER} tr.grid-figures td[data-figure="count"]`).getByText('Sum').waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();
-  await page.getByRole('heading', { name: 'Shop agents', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Team', exact: true, level: 1 }).waitFor();
   await page.keyboard.press('Escape');
   await drawerAtRest(page).waitFor({ state: 'detached' });
   // The still copy of the drawer that was put away goes out the way it came, a moment longer on a busy machine, and holds
@@ -754,14 +759,15 @@ try {
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   await page.locator('.panes table.grid tr[data-row="shop-agents-3"]').waitFor();
   const bandsOf = () => page.locator('.panes table.grid tr.grid-bands th').evaluateAll((every) => every.map((one) => `${one.textContent.trim()}:${one.colSpan}`).join(' | '));
-  const GROUPS = ':1 | Who they are:3 | What they are told:4 | What they may ask:1 | How their program works:6 | How their work waits:2 | What their program can reach:5';
-  expect(`the agents' columns under their six headings, got ${await bandsOf()}`, (await bandsOf()) === GROUPS);
+  // Seven groups since which blueprints a slot activates became a group of its own after the program's reach (card 1204).
+  const GROUPS = ':1 | Who they are:3 | What they are told:4 | What they may ask:1 | How their program works:7 | How their work waits:2 | What their program can reach:5 | What they activate:1';
+  expect(`the agents' columns under their seven headings, got ${await bandsOf()}`, (await bandsOf()) === GROUPS);
   const stood = await columns(page);
   // Frozen up to a column inside a group: the band of headings is cut there, and each part is over its own columns.
   await open(page, 'Count');
   await choose(page, 'Freeze up to here');
   await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th[data-column].frozen')].map((one) => one.dataset.column).join(' ') === 'title role count');
-  expect(`the heading of the group the edge falls in to be over both parts, got ${await bandsOf()}`, (await bandsOf()) === ':1 | Who they are:2 | Who they are:1 | What they are told:4 | What they may ask:1 | How their program works:6 | How their work waits:2 | What their program can reach:5');
+  expect(`the heading of the group the edge falls in to be over both parts, got ${await bandsOf()}`, (await bandsOf()) === ':1 | Who they are:2 | Who they are:1 | What they are told:4 | What they may ask:1 | How their program works:7 | How their work waits:2 | What their program can reach:5 | What they activate:1');
   for (const sideways of [0, 300, 700]) {
     await page.locator('.grid-scroll').evaluate((box, sideways) => (box.scrollLeft = sideways), sideways);
     const now = await across(page);

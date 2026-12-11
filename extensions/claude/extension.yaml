@@ -27,6 +27,9 @@ agent:
       is: full
       says: 'It does anything unasked: it changes any file and runs any command, as whoever runs the daemon.'
 
+  # What a slot's list of commands is to it (`turn.commands`, below).
+  commands: 'Under acceptEdits it runs each command named unasked, as it is written and with anything after it, and is refused every other command it would ask about.'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     - ["--print", "--output-format", "stream-json", "--verbose"]
@@ -48,20 +51,19 @@ agent:
     #
     # An agent whose slot says it may use the web is not asked about
     # searching it or fetching a page either: the program's two tools for
-    # that, each by its name alone, which is every use of it. The rules are
-    # one argument, so each way they can be together is said once.
-    - when: ${ turn.permission != "full" && turn.cli_path != null && turn.web != true }
+    # that, each by its name alone, which is every use of it.
+    #
+    # And the commands its slot names (`turn.commands`, under `edit` only,
+    # card 483), each as written alone and with anything after it. Its
+    # rules for a command are matched against each command of a line that
+    # joins several, so `npm test && rm -rf ~` is not let through by
+    # `npm test`, as its documentation says (NOT tried against the
+    # program). The rules are one argument, a list joined by commas, made
+    # of what holds of the three.
+    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0) }
       args:
         - "--allowedTools"
-        - "Bash(${ turn.cli } *),Bash(${ turn.cli_path } *)"
-    - when: ${ turn.permission != "full" && turn.cli_path != null && turn.web == true }
-      args:
-        - "--allowedTools"
-        - "Bash(${ turn.cli } *),Bash(${ turn.cli_path } *),WebSearch,WebFetch"
-    - when: ${ turn.permission != "full" && turn.cli_path == null && turn.web == true }
-      args:
-        - "--allowedTools"
-        - "WebSearch,WebFetch"
+        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + (len(turn.commands) > 0 ? ["Bash(" + join(turn.commands, " *),Bash(") + " *)", "Bash(" + join(turn.commands, "),Bash(") + ")"] : []), ",") }'
     - when: ${ turn.model != null }
       args: ["--model", "${ turn.model }"]
     - when: ${ turn.session != null }

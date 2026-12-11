@@ -12,7 +12,11 @@ across, what each step's tests are, and what it all costs, measured. Read
 it before working on anything that runs a behaviour. Sections 1 to 8 are the design as written before anything
 was built (the trial that measured the costs was thrown away, *What it
 costs*); what was built, and where it departs, is in the *As built*
-sections after them. The people's guide is [../blueprints.md](../blueprints.md).
+sections after them. The people's guide is [../blueprints.md](../blueprints.md). The races, texts and
+contract files the *As built* sections name as checks (`rounds_raced.rs`,
+`stages_raced.rs`, `contract/lines.txt` and the like) were removed with the
+language (*As built: the language removed*): they say what held when each
+step landed.
 
 **What people see says blueprint.** A behaviour is called a blueprint
 wherever a person or a script sees it: the commands (`mw blueprint`,
@@ -723,6 +727,47 @@ linked to the card it follows up, and the merged card goes on) or `revert`
 (the merge is taken back as a commit of its own, `place.revert`, and the
 card goes back to whoever worked it with the tests' words). What its merge
 follows up is said as today (`place.follows`).
+
+**Held for its tests (version 2, card 766).** The tests after a merge run
+in the project's folder, so in version 1 a card merged while another
+card's tests ran was in what they tested: with `after_fail = revert` a
+card whose own work was sound was taken back for the work of the card
+merged before it (found by card 763, reproduced 8 times in 8). Version 2
+takes a merge whose row names `after` one at a time: before it merges it
+stands up the project's pool of one place (`std/pool`, `name =
+<project>:merging`, applied at the project's top level under `merging`
+with `instance.start`, as the train's keeper is; applied again by each
+card, which changes nothing), and asks for the place as a wait for
+`pool.granted` begins (`held`, saying `pool.asked` about the card); the
+merge, its tests and its being taken back are done holding it, and it is
+given back (`given-back`, `pool.released`) once they have said, or by the
+pool as the instance ends however it ends (`instance.finished`). Two
+other ways were weighed. Running the tests under the repository's own
+turn in `place.merge` holds every git of the project (every card's place
+made, every agent's commit) for the length of a test run, and an action
+cut off by a stop is one that cannot say where it was. Running them in a
+fresh worktree misses what git does not keep (`node_modules`). The pool
+is a behaviour that stands and keeps who holds its place in its kept
+values, so a stop anywhere leaves the place held by the same instance,
+whose wait, merge, tests (begun again under `after-again-<n>`) and
+taking back are taken up as any step is; the runner knows nothing of it
+(`general`). The hold is by project, not by stage, since the tests run in
+the project's folder whichever stage merged and onto whichever branch. A
+row with no `after` asks for nothing and costs nothing more. With
+`after_fail = card` the merges are held the same way, so that a card's
+tests see its merge and those before it, never one after it; a merge
+after one that broke the tests and was kept still fails them, as before.
+Version 1 is kept registered, without the hold, for instances begun
+under it (`MergeEach::unheld`), and so are the texts' versions it stood
+in for then (`std/merge@6`, `std/pass-by-hand@5`); a row from before the
+merge cells now starts `std/merge@7` and `std/pass-by-hand@6`, which
+hold. `std/merge-train@1` merges a card passed by hand as version 1
+does. Raced first: the API suite's `mergeheld.rs` races `@1` against
+`@2` per card on cards merged one after another, where version 1 was
+right, and every card comes to the same; and holds the fault itself,
+with the first card's tests held at a named pipe until the second card
+has come to an end or waits its turn. The simulation plays it stopped at
+each step of the hold (`simulated::mergedheld`).
 
 **`std/merge-train`: a group gathered, gated once, landed together.** A
 behaviour that stands, one for the stage (`train-<stage>`), with the cards
@@ -2281,7 +2326,7 @@ decisions.
 
 **What holds it.**
 
-- The conductor's suite: a thousand marks as one decision, each once and
+- The runner's suite: a thousand marks as one decision, each once and
   in order, one step whose record keeps what it was decided as only
   until it ends (`behaved.rs`); three items of two decisions, one left
   out. Played at every place and twice (`plays/asked.rs`): an action for
@@ -2353,8 +2398,8 @@ failed before and holds now.
 | Behaviour | What it decided | Where it failed | Test |
 |---|---|---|---|
 | `std/pool` 9 | each given a place (`granted-<n>`), each that waits, paused (`say-<n>`) or still (`still-<n>`), one after another | past about 250 at once: a pool of 300 waiting, paused, failed at the 257th decision and told nobody why | `queued.rs`: 301 ask a pool of one place, it is paused, goes on and is given as many places as ask; each told once each time |
-| `std/pipeline` 5 | each row that fires (`fire-<n>`), is refused (`refused-<n>`) or cannot be read (`<at>-wrong-<n>`), all side by side | past 16 rows at once (`MOST_IN_HAND`): forty rows a card coming to a column fires were never said, nothing ran | `pipelines.rs`: forty rows fired by a column, each runs once |
-| `std/pipeline` 5 | what goes by the clock: a `start` of `std/later` or `std/pipeline-at` for each row of `every` or `at`, side by side | past 16 such rows: every row written from then and every start of the daemon failed ("would have 18 decisions in hand"), and the rows after the sixteenth never had their wait | `pipelines.rs`: forty rows of `every`, each begins its wait and runs when the hour comes |
+| `std/pipeline` 5 | each row that fires (`fire-<n>`), is refused (`refused-<n>`) or cannot be read (`<at>-wrong-<n>`), all side by side | past 16 rows at once (`MOST_IN_HAND`): forty rows a card coming to a column fires were never said, nothing ran | `pipelines.rs`: rows fired by a column, each runs once (twice `MOST_IN_HAND` and one, 33; forty until card 1226) |
+| `std/pipeline` 5 | what goes by the clock: a `start` of `std/later` or `std/pipeline-at` for each row of `every` or `at`, side by side | past 16 such rows: every row written from then and every start of the daemon failed ("would have 18 decisions in hand"), and the rows after the sixteenth never had their wait | `pipelines.rs`: rows of `every`, each begins its wait and runs when the hour comes (33, as above) |
 | `std/plan` 5, `std/feature` 6 | each ticket's card (`added-<n>`), what it waits on (`linked-<n>`) and its being made ready (`readied-<n>`), one after another | past about 80 tickets (three decisions a ticket); forty held before, both ways (tried) | `featured.rs`: a plan of 150 tickets, each waiting on the one before, written into the project and accepted as a feature's plan, a card for each in order |
 
 **What changed.** `std/pool` 10 says `granted`, `say` and `still` each as
@@ -3274,6 +3319,33 @@ one write or none. A `carried` instance across a stop is the runner's
 carry, played at every place for the stages and for a project's
 own taken (`simulated::replaced`).
 
+## As built: an agent's reactions, activated by its slot (`std/agent-reactions`, card 1177)
+
+The first of decision 0026's blueprints that a slot activates, a script of `behaviours/std/` like the rest:
+it hears its agent's turns queued, begun and ended and decides `agent.react` for each that answers
+something, the agent's 👍 and ⏳ on it, the ⏳ taken off at the end; its cases in its meta (taken, begun,
+ended, failed or called off, begun again after a restart, a card's round passed by, an emoji set to
+none, a react that failed ended, the main run). How a slot activates it, whose reaction it is and how a
+restart goes are in `agents.md`, *What an agent does beyond the hard rules*.
+
+It was raced against nothing: it is a new blueprint, the first version of its name, so no instance ran
+an earlier one, and the rule that a new version changing what a running instance does is raced against
+the one before has no version before to race. What it replaced was no blueprint but the client's line
+"… is on it", which the daemon never said. `std/agent` takes one more setting (`activates`) whose empty
+default is the usual list, which is what an instance of it from before is given as the daemon starts;
+what its own steps decide is the same (one more argument of `agent.ensure`), so it stays version 3.
+
+**Version 2 (card 1204).** `std/agent-reactions` 2 also hears `agent.turn.handed` of its agent: a turn handed
+to it as another of its role was stopped (`hand_on`) has that agent's 👍 taken off (`agent.react` with `from`) and
+its own put on, each a decision of the run, which ends once both are done however they went; three cases more in
+its meta. 1 is answered by what ships now (`behaviours::WAS`): an instance of 1 is found with 2's meta, so it hears
+the handed turn as 2 does, as the API suite's `agentreacted.rs` holds with an agent activating
+`std/agent-reactions@1`. Nothing of a version kept is written down (`WRITE_TEXTS` holds a package's blueprints,
+not those of `behaviours/std/`). **Not raced**: on every turn 1 hears, 2 decides what 1 decided, step for step;
+what differs is a turn handed on, which 1 never heard, so a race would count only that 2 moves a 👍 where 1 left
+it, which the test holds. `std/role` 7 and `std/arrangement` 22 pass the row's `activates` with no new version: an
+empty cell hands `std/agent` the usual list it was given before.
+
 ## As built: a card's own review policy
 
 The case: a work item in flight is to have a council added to its
@@ -3436,7 +3508,7 @@ wrote each of the cells it goes by (`table_by`, `when_by`, `if_by`,
 
 The removal of the language took the runner's plays with it: what they played
 was written in its words. Each is played again, stopped at every place,
-on behaviours of the conductor's suite (`crates/runner/tests/suite/plays/`,
+on behaviours of the runner's suite (`crates/runner/tests/suite/plays/`,
 from 23 tests to 108), and every feature a blueprint could use at
 `67fab12b` is reached from a behaviour: a decision's fields and the
 runner's own `end` and `noop` (section 1, *What a decision may say
@@ -3496,6 +3568,23 @@ it: it is now four contracts and a shape blueprint, making the same rows
 (the API suite's `outside.rs` holds them to what it held the blueprint
 to). A factory running `insights` keeps it until moved by hand
 (`examples/insights/README.md`).
+
+**What a round keeps (card 1130).** A step's output is kept with its run
+(runner.md, *Step and run records*): a round keeps what it decided, never
+a table it read. `std/fill` finds its row by `rows.keyed` since version 3
+(card 843), two rows at most; the insights example's shaping
+(`examples/insights/shaping.js`) found its train with `rows.read`, which
+gave every row of the table as the step's output, and read every install
+to pick one. It now finds the train by `rows.keyed` and the installs of
+its release by `rows.read` with `saying: { built: { starts: ... } }` and
+`only: ["chosen"]`. The shaping is a loaded blueprint whose version is
+its text's hash, so a factory has the new text when it is loaded again
+(`mw blueprint load examples/insights/shaping.js`); a call begun under
+the old text finishes on it, and the new one reads a train found by
+either (`row`, or `chosen` of a run taken up). **Not raced**: it decides
+the same rows and writes the same fields; what changed is what its steps
+keep (the API suite's `outside.rs` and `trainsdated.rs` hold it to the
+rows they held before).
 
 ## As built: smart connect, a file once (`std/connect`, card 808)
 
@@ -3636,6 +3725,39 @@ to and one cell of it differ, which a race would count as the same
 outcome and could not tell apart. What changes is where rows are kept,
 which the API suite holds (`sat.rs`, `councilsone.rs`) and the upgrade
 play takes up on a factory whose councils ran under 2.
+
+### Agents a council lets ask it (card 1193)
+
+`std/council` 4 takes `askers`, each `agent:<name>` that may ask it beside
+people, none by default. It is read with the seats as it is applied
+(`council.seated`'s `askers`, `blocks::council::asking`: each `agent:<name>`,
+and none that sits on it, whose answers in a session's thread would ask it
+again; anything else refused in a sentence) and kept with them; an ask
+whose author is an agent it keeps is held as a person's, that agent named as
+who asked (`asker`, the session's row's `asked_by`). `std/council-session`
+is unchanged: it never asked what kind its asker is, and its telling an
+agent in its inbox is passed where the agent has none. 3 is answered by 4
+(`behaviours::WAS`). **Not raced**: with no askers said, 4 decides what 3
+decided, step for step (`askers` is said to `council.seated` and kept only
+where some are, or were); what differs is an ask from a listed agent, which
+3 cannot be given (a setting it does not name is refused), so there is no
+same work to race them on. The API suite's `sat.rs` holds a listed agent
+heard and an unlisted one not.
+
+### A council asked for a person under a grant (card 1192)
+
+`std/council` 5 (decision 0029) hears a message an agent said for a person
+under a grant: one whose event says `for` and whose `naming` is the
+council's own name (the message route held it to naming that member and
+nobody else, by the rule `mentions` is said by), from an agent that sits on
+none of its seats. The session is asked by the person (`asker` is `for`,
+the row's `asked_by`), named "Ada · through helper" (`asker_name`), and
+what it comes to is told to them; `std/council-session` is unchanged. 4 is
+answered by 5 (`behaviours::WAS`). **Not raced**: with no `for` on what it
+hears, 5 decides what 4 decided, step for step; what differs is a message
+said under a grant, which 4 never heard and no program before could say,
+so there is no same work to race them on. The API suite's
+`councilgranted.rs` holds the three cases, and the name read by one rule.
 
 ## Questions the design left open, answered
 

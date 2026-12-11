@@ -110,7 +110,7 @@ try {
   await page.screenshot({ path: `${out}/clocked-0-denver.png` });
 
   // ── Settings: New York, found by what is typed ──
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'time');
   const panel = page.locator('.clock-setting');
   await panel.getByRole('heading', { name: 'Time', level: 2 }).waitFor();
@@ -149,11 +149,11 @@ try {
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
-    if ((await panel.count()) === 0) await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    if ((await panel.count()) === 0) await page.getByRole('button', { name: 'System', exact: true }).first().click();
     if ((await panel.count()) === 0) {
       await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
       await sideSettled(page);
-      await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+      await page.getByRole('button', { name: 'System', exact: true }).first().click();
     }
     await panel.getByLabel('Find a zone').fill('america');
     await panel.scrollIntoViewIfNeeded();

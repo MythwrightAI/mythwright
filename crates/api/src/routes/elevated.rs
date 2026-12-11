@@ -116,15 +116,27 @@ struct Asked {
     #[serde(default)]
     all: bool,
     limit: Option<usize>,
+    /// Of one workspace (card 1058): what was done of its projects, and of none.
+    workspace: Option<String>,
 }
 
-/// The record of elevated access, newest first.
+/// The record of elevated access, newest first. Asked of a workspace, each elevation keeps what was done of its
+/// projects and of none, and one that did something, all of it elsewhere, is left out.
 async fn record(
     State(app): State<App>,
     Auth(who): Auth,
     Query(asked): Query<Asked>,
 ) -> ApiResult<Json<Value>> {
-    let kept = app.studio.identity.record(&who, asked.all, asked.limit.unwrap_or(100)).await?;
+    let spaced = super::spaced::Spaced { workspace: asked.workspace.clone() };
+    let space = super::spaced::asked(&app, &who, &spaced).await?;
+    let mut kept = app.studio.identity.record(&who, asked.all, asked.limit.unwrap_or(100)).await?;
+    if let Some(space) = space {
+        kept.retain_mut(|one| {
+            let did = one.did.len();
+            one.did.retain(|done| space.holds(done["project"].as_str()));
+            did == 0 || !one.did.is_empty()
+        });
+    }
     Ok(Json(json!({ "elevations": kept })))
 }
 
@@ -179,9 +191,11 @@ pub async fn layer(State(app): State<App>, request: Request, next: Next) -> Resp
     });
     let response = next.run(Request::from_parts(parts, body)).await;
     let status = response.status().as_u16();
+    // The project its path named, as the doors found it, by which the record is listed in each workspace's Settings.
+    let project = response.extensions().get::<crate::doors::Named>().map(|named| named.0.clone());
     // What was refused for want of a sign-in was not done by anybody.
     if let Some(id) = under.filter(|_| status != 401) {
-        let _ = app.studio.identity.did(&id, &method, &path, &route, status).await;
+        let _ = app.studio.identity.did(&id, (&method, &path, &route), project.as_deref(), status).await;
     }
     response
 }

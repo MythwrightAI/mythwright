@@ -160,7 +160,7 @@ try {
   expect(`the shop to list its board and none of the tables that sit beside it, got ${listed.join(', ')}`, listed.includes('Board') && !listed.some((line) => ['Agents', 'Stages', 'Segments', 'Tells'].includes(line)));
   // One declared as a program from before declared them lists them as it always did, and a board alone lists a board.
   const old = await lines('old');
-  expect(`tables that say nothing of what they sit beside to be listed as they were, got ${old.join(', ')}`, old.includes('Board') && old.includes('Agents') && old.includes('Stages'));
+  expect(`tables that say nothing of what they sit beside to be listed as they were, got ${old.join(', ')}`, old.includes('Board') && old.includes('Team') && old.includes('Stages'));
   const plain = await lines('plain');
   expect(`a project with a board and no fleet to list its board, got ${plain.join(', ')}`, plain.includes('Board') && !plain.includes('Agents'));
   await page.screenshot({ path: `${out}/beside-0-side.png` });
@@ -171,7 +171,7 @@ try {
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
   expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Tables|More for this page)/.test(one)));
   const offered = await detailTables(page);
-  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Team 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
   // as wide as the window allows, and under the one before it.
   const all = (await detailGroups(page)).map((group) => group.heading);
@@ -344,12 +344,12 @@ try {
   // One is opened in the drawer, as the table it is, beside the board.
   const drawer = drawerAtRest(page);
   const aside = drawer.locator('.sits-table');
-  const open = async (name) => {
+  const open = async (name, heading = new RegExp(`^Shop ${name}$`, 'i')) => {
     await detailLine(page, new RegExp(`^${name}`));
     await aside.waitFor();
-    await drawer.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, exact: true }).waitFor();
+    await drawer.getByRole('heading', { name: heading, exact: typeof heading === 'string' }).waitFor();
   };
-  await open('Agents');
+  await open('Team', 'Shop Team');
   const table = aside.locator('table.grid');
   await table.locator('tr[data-row="shop-agents-3"]').waitFor();
   expect('the board to be showing still, beside it', await page.locator('.board .column').first().isVisible());
@@ -442,12 +442,17 @@ try {
   await setOf(page, 'ready');
   await setMenu(page).locator(':scope > button', { hasText: 'Change this rule (work)…' }).click();
   await drawer.getByRole('heading', { name: 'work', exact: true }).waitFor();
-  expect(`the form to be the row's, saying its column, got ${await drawer.getByLabel('Column', { exact: true }).inputValue()}`, (await drawer.getByLabel('Column', { exact: true }).inputValue()) === 'ready');
+  // Its properties, each changed in place (card 1131).
+  const columnSaid = async () => (await drawer.locator('.row-props [data-prop="column"] dd').innerText()).trim();
+  await drawer.locator('.row-props [data-prop="column"]').waitFor();
+  expect(`the form to be the row's, saying its column, got ${await columnSaid()}`, (await columnSaid()) === 'ready');
   expect('a form opened from a column to have no table to go back to', (await drawer.getByRole('button', { name: /^‹ All/ }).count()) === 0);
   await page.screenshot({ path: `${out}/beside-4-stage.png` });
-  // Changed there, the row is about another column, and that column's head says it: nothing is read again by hand.
+  // Changed there in place, the row is about another column, and that column's head says it: nothing is read again by hand.
+  await drawer.getByRole('button', { name: 'Column: change it', exact: true }).click();
   await drawer.getByLabel('Column', { exact: true }).fill('doing');
-  await drawer.getByRole('button', { name: 'Save', exact: true }).click();
+  await drawer.getByLabel('Column', { exact: true }).press('Enter');
+  await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   await comesTo('doing', 'work');
   expect(`ready to say nothing once its stage is about doing, got ${JSON.stringify(await heads())}`, (await said('ready')).length === 0);
@@ -475,7 +480,7 @@ try {
   }
   const withLimits = await detailTables(page);
   await closeTools(page);
-  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Team 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
   // Something that holds ready's cards until it is pressed is a dot on its button, and its row is under its table's
   // heading in the menu, after the rules and before what else is about ready, saying that it holds them.
@@ -501,19 +506,19 @@ try {
     expect(`${name} to be a switch that is drawn, got ${JSON.stringify(box)}`, box !== null && box.width >= 20 && box.height >= 12);
     expect(`${name} to say ${on}`, (await flag.isChecked()) === on && (await flag.isEnabled()));
   }
-  // Each switch a little past its name and all of them at one place down the form, never at its far edge, at three
-  // widths and a phone's: by the boxes, the name's own words measured.
+  // Each switch past its name, where every value of the row's properties begins (card 1131), all of them at one place
+  // down the properties, never at their far edge, at three widths and a phone's: by the boxes, the name's own words measured.
   const flagsLaid = async (how) => {
     const read = await drawer.evaluate((on) =>
-      [...on.querySelectorAll('.record-tabs .form .flag-field')].map((one) => {
+      [...on.querySelectorAll('.record-tabs .row-props .doc-prop')].filter((one) => one.querySelector('.switch')).map((one) => {
         const words = document.createRange();
-        words.selectNodeContents(one.querySelector('.flag-name'));
-        const [name, flip, form] = [words.getBoundingClientRect(), one.querySelector('.switch').getBoundingClientRect(), one.closest('.form').getBoundingClientRect()];
-        return { name: one.textContent.trim(), gap: flip.left - name.right, left: flip.left, top: flip.top - name.top, into: flip.left - form.left, form: form.width };
+        words.selectNodeContents(one.querySelector('dt'));
+        const [name, flip, form] = [words.getBoundingClientRect(), one.querySelector('.switch').getBoundingClientRect(), one.closest('.row-props').getBoundingClientRect()];
+        return { name: one.querySelector('dt').textContent.trim(), gap: flip.left - name.right, left: flip.left, top: flip.top - name.top, into: flip.left - form.left, form: form.width };
       }),
     );
     expect(`the action's two flags laid out ${how}, got ${JSON.stringify(read)}`, read.length === 2);
-    for (const one of read) expect(`${one.name}'s switch a little past its name ${how}, not at the form's far edge, got ${JSON.stringify(one)}`, one.gap >= 4 && one.gap <= 40 && one.into <= one.form / 2);
+    for (const one of read) expect(`${one.name}'s switch past its name ${how}, not at the far edge, got ${JSON.stringify(one)}`, one.gap >= 4 && one.into <= one.form / 2);
     expect(`every switch's left edge at one place ${how}, got ${JSON.stringify(read)}`, read.every((one) => Math.abs(one.left - read[0].left) < 0.5));
   };
   for (const width of [1280, 1000, 820, 390]) {
@@ -531,8 +536,11 @@ try {
   await page.screenshot({ path: `${out}/beside-5d-flags.png` });
   await flagOf('Again').click();
   expect('Again pressed to be on', await flagOf('Again').isChecked());
+  // Kept as it is turned (card 1131): nothing to save.
+  const againOf = async () => JSON.parse((await cli('record', 'list', 'shop', 'actions', '--json')).stdout).records.find((row) => row.data.title === 'Signed');
+  for (let tries = 0; tries < 50 && (await againOf())?.data.again !== true; tries += 1) await page.waitForTimeout(100);
   // The tabs are above the form, and over nothing of it: the row of tabs is the drawer's first thing after the way to the row.
-  const [tabsAt, formAt] = [await drawer.locator('.record-tabs > .view-tabs').boundingBox(), await drawer.locator('.record-tabs .form').boundingBox()];
+  const [tabsAt, formAt] = [await drawer.locator('.record-tabs > .view-tabs').boundingBox(), await drawer.locator('.record-tabs .row-props').boundingBox()];
   expect(`the tabs over the form, got ${JSON.stringify({ tabsAt, formAt })}`, tabsAt.y + tabsAt.height <= formAt.y + 0.5);
   // The row of tabs is one row, inside the drawer: where it has no room for every tab (the largest size) it scrolls
   // sideways in itself, with the tab showing in sight, and nothing else does.
@@ -543,10 +551,10 @@ try {
   });
   expect(`the tabs on one row that scrolls sideways in itself, the one showing in sight, got ${JSON.stringify(tabRow)}`, tabRow.rows === 1 && tabRow.scrolls === 'auto' && tabRow.seen);
   await page.screenshot({ path: `${out}/beside-5c-row-tabs.png` });
-  await drawer.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
-  const again = JSON.parse((await cli('record', 'list', 'shop', 'actions', '--json')).stdout).records.find((row) => row.data.title === 'Signed');
-  expect(`Again saved as on, got ${JSON.stringify(again?.data)}`, again?.data.again === true);
+  const again = await againOf();
+  expect(`Again kept as on, got ${JSON.stringify(again?.data)}`, again?.data.again === true);
   // The rows beside the board are read again once the change is heard of: the menu says what there was as it opened.
   const signed = (lines) => lines.find((one) => one.startsWith('Signed — ')) ?? '';
   let heldAgain = await setOf(page, 'ready');
@@ -563,7 +571,8 @@ try {
   await asked.getByLabel('What it is called').fill('one more');
   await asked.getByRole('button', { name: 'Add', exact: true }).click();
   await drawer.getByRole('heading', { name: 'one more', exact: true }).waitFor();
-  expect(`the row added to be about ready, got ${await drawer.getByLabel('Column', { exact: true }).inputValue()}`, (await drawer.getByLabel('Column', { exact: true }).inputValue()) === 'ready');
+  await drawer.locator('.row-props [data-prop="column"]').waitFor();
+  expect(`the row added to be about ready, got ${await columnSaid()}`, (await columnSaid()) === 'ready');
   await drawer.getByRole('button', { name: 'Remove this limit', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
   await comesTo('ready', 'work+Signed+three waiting');
@@ -582,7 +591,7 @@ try {
   await drawer.waitFor({ state: 'detached' });
   // The still copy of the drawer that was put away goes out the way it came, a moment longer on a busy machine, and holds a copy of the table.
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
-  await page.locator('.view-head h1', { hasText: 'Shop stages' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Stages' }).waitFor();
   await page.locator('.panes table.grid tr[data-row="shop-stages-2"]').waitFor();
   expect('the tab to be called what the table is', (await page.locator('.tab.active, [role="tab"][aria-selected="true"]').first().innerText()).includes('Shop stages'));
   // A table that says no groups has no band over its heads, as it always was.
@@ -610,7 +619,7 @@ try {
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
   await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();
-  await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
+  await drawer.getByRole('heading', { name: /^Shop steps$/i }).waitFor();
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   // In the drawer there is no panel: a table shown there has the button it always had for what sits beside it.
@@ -625,7 +634,7 @@ try {
   expect(`what Tables opens in the drawer to be inside the drawer, at ${JSON.stringify(listAt)} in ${JSON.stringify(drawerAt)}`, listAt.x >= drawerAt.x - 0.5 && listAt.x + listAt.width <= drawerAt.x + drawerAt.width + 0.5);
   await page.screenshot({ path: `${out}/beside-6-drawer-button.png` });
   await inDrawer.getByRole('menuitem', { name: /^Steps/ }).click();
-  await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
+  await drawer.getByRole('heading', { name: /^Shop steps$/i }).waitFor();
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
 
@@ -633,12 +642,12 @@ try {
   // The agents' table says its columns in groups: a band of headings over the heads, each as wide as the columns
   // under it, in the order the table says them and the columns of each in the order it says those.
   await line('shop', 'Board').click();
-  await open('Agents');
+  await open('Team', 'Shop Team');
   // The drawer goes out as a still copy of itself, which held this very table: it is held there, half way out,
   // while the table's own page is read, as a busy machine would leave it, and nothing of it is found.
   await watchLeaving(page);
   await aside.getByRole('button', { name: 'Open as a tab', exact: true }).click();
-  await page.getByRole('heading', { name: 'Shop agents', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Team', exact: true, level: 1 }).waitFor();
   await page.locator('.drawer-leaving').waitFor();
   const grid = page.locator('table.grid');
   await grid.locator('tr[data-row="shop-agents-3"]').waitFor();
@@ -657,11 +666,14 @@ try {
     ['Who they are', 'Role Count Rank'],
     ['What they are told', 'Prompt Told Listens Plans'],
     ['What they may ask', 'Holds'],
-    ['How their program works', 'Permission Adapter Model Outlives Web Steps'],
+    // Commands beside Permission (card 483): the commands its program may run unasked are a part of its mode, `edit`.
+    ['How their program works', 'Permission Commands Adapter Model Outlives Web Steps'],
     ['How their work waits', 'Order On stop'],
     ['What their program can reach', 'Wall Reads Changes Git Secrets'],
+    // Which blueprints its slot activates beyond the hard rules (card 1204), a group of its own after the program's reach.
+    ['What they activate', 'Activates'],
   ];
-  expect(`the agents' columns to be under their six headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));
+  expect(`the agents' columns to be under their seven headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));
   expect(`each heading to be over its own columns, as wide as they are, and read whole, got ${JSON.stringify(bands)}`, bands.every((one) => one.fits && one.whole));
   // What is still going out is nothing to find: the copy's table is the page's no more than it is pressed. Then it goes.
   await grid.locator('tr[data-row="shop-agents-2"]').hover();
@@ -669,26 +681,30 @@ try {
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/beside-12-groups.png` });
 
-  // A row's form has a section under each heading, in the same order, with what is in no group before them.
+  // A row's properties have a heading over each group, in the same order, with what is in no group before them (card 1131).
   await grid.locator('tr[data-row="shop-agents-2"]').hover();
   await grid.getByRole('button', { name: 'Open worker', exact: true }).click();
   await drawer.getByRole('heading', { name: 'worker', exact: true }).waitFor();
-  const sections = await drawer.locator('.form').evaluate((form) => {
+  const sections = await drawer.locator('.row-props dl').evaluate((list) => {
     const said = [['']];
-    for (const one of form.children) {
-      if (one.matches('h3.form-band')) said.push([one.textContent.trim()]);
-      else if (one.matches('label, .field-many')) said.at(-1).push((one.getAttribute('aria-label') ?? one.firstChild.textContent).trim().replace(/, separated by commas$/, ''));
-      // Words that run over a line (what a role is told) are written in a box of their own, as a card's details are.
-      else if (one.matches('.write-field')) said.at(-1).push(one.querySelector('.write-field-name').textContent.trim());
+    for (const one of list.children) {
+      if (one.matches('.doc-prop-band')) said.push([one.textContent.trim()]);
+      else if (one.matches('.doc-prop:not(.named-here)') && one.dataset.prop) said.at(-1).push(one.querySelector('dt').textContent.trim());
     }
     return said.map(([name, ...fields]) => [name, fields.join(' ')]);
   });
   expect(`the form to have a section for each group, with its fields, got ${JSON.stringify(sections)}`, JSON.stringify(sections) === JSON.stringify(GROUPS));
-  // What it may ask is there by area, as in the table's cell, and says that the row says nothing: the usual.
-  const inForm = drawer.locator('.field-many[aria-label="Holds"]');
-  await inForm.locator('.holds-table').getByLabel('What it may do with board').waitFor();
-  expect(`the form to say that the row leaves what it holds unsaid, got "${await inForm.locator('.holds-where').innerText()}"`, /The row says nothing here, which comes to this: the usual\./.test(await inForm.locator('.holds-where').innerText()));
-  await laid('in a form in sections', '.drawer-body', 'h3.form-band, .form > label, .form > .field-many, .form > .row > button');
+  // What it may ask says the usual, as the table's cell does; pressed, it is there by area in the cell's panel, which
+  // says that the row says nothing.
+  const inForm = drawer.locator('.row-props [data-prop="holds"]');
+  expect(`the row's Holds to say the usual, got "${await inForm.locator('dd').innerText()}"`, (await inForm.locator('dd').innerText()).trim() === 'the usual');
+  await inForm.locator('.doc-prop-value').click();
+  const inPanel = page.getByRole('dialog', { name: 'Holds of worker' });
+  await inPanel.locator('.holds-table').getByLabel('What it may do with board').waitFor();
+  expect(`the panel to say that the row leaves what it holds unsaid, got "${await inPanel.locator('.holds-where').innerText()}"`, /The row says nothing here, which comes to this: the usual\./.test(await inPanel.locator('.holds-where').innerText()));
+  await inPanel.getByRole('button', { name: 'Done', exact: true }).click();
+  await inPanel.waitFor({ state: 'detached' });
+  await laid('in properties under headings', '.drawer-body', '.doc-prop-band, .doc-prop > dt, .doc-prop > dd, .form > .row > button');
   await drawer.getByRole('heading', { name: 'What they may ask' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/beside-13-form.png` });
   await page.keyboard.press('Escape');
@@ -813,7 +829,7 @@ try {
   await other.locator('.nav').getByText('Shop', { exact: true }).waitFor();
   if (await unfolds.count()) await unfolds.click();
   await other.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
-  await detailLine(other, /^Agents/);
+  await detailLine(other, /^Team/);
   const beside = drawerAtRest(other).locator('.sits-table');
   await beside.locator('tr[data-row="shop-agents-2"]').waitFor();
   await beside.getByRole('button', { name: 'Holds of worker', exact: true }).click();
@@ -915,12 +931,12 @@ try {
   await small.screenshot({ path: `${out}/beside-8-phone.png` });
   expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Tables/.test(one)));
   const listedSmall = await openDetails(small, 'tap');
-  await listedSmall.getByRole('button', { name: /^Agents/ }).waitFor();
+  await listedSmall.getByRole('button', { name: /^Team/ }).waitFor();
   // The panel has the screen, and the Details scroll in it where they are taller than it.
   const reach = await toolsOf(small).boundingBox();
   expect(`the panel, with the board's tables in its Details, to be on a phone's screen, at ${JSON.stringify(reach)}`, reach && reach.x >= -0.5 && reach.x + reach.width <= 390.5 && reach.y >= -0.5 && reach.y + reach.height <= 844.5);
   await small.screenshot({ path: `${out}/beside-9-phone-listed.png` });
-  await listedSmall.getByRole('button', { name: /^Agents/ }).tap();
+  await listedSmall.getByRole('button', { name: /^Team/ }).tap();
   const whole = drawerAtRest(small);
   await whole.locator('.sits-table table.grid tr[data-row="shop-agents-3"]').waitFor();
   const screen = await whole.boundingBox();
@@ -929,7 +945,7 @@ try {
   await narrow('in the drawer on a phone', '.drawer-body', '.view-head, .grid-scroll');
   await small.screenshot({ path: `${out}/beside-10-phone-table.png` });
   // Its columns are under their headings there too, and what a row may ask is opened by area over its cell.
-  expect(`the headings to be over the columns on a phone, got ${(await whole.locator('tr.grid-bands th').allInnerTexts()).join(' | ')}`, (await whole.locator('tr.grid-bands th').allInnerTexts()).map((one) => one.trim()).join('|') === '|Who they are|What they are told|What they may ask|How their program works|How their work waits|What their program can reach');
+  expect(`the headings to be over the columns on a phone, got ${(await whole.locator('tr.grid-bands th').allInnerTexts()).join(' | ')}`, (await whole.locator('tr.grid-bands th').allInnerTexts()).map((one) => one.trim()).join('|') === GROUPS.map(([name]) => name).join('|'));
   await whole.getByRole('button', { name: 'Holds of worker', exact: true }).tap();
   const touched = small.getByRole('dialog', { name: 'Holds of worker' });
   await touched.getByLabel('What it may do with board').waitFor();

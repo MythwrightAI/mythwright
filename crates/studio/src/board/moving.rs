@@ -1,14 +1,28 @@
 //! A card moved: to another column or within its own, asked first
 //! where somebody wants to know whether it may be (`may_move`), with
-//! what it was sent back with, how it came to be there, and where it
-//! was approved for it, its approval written in the same write.
+//! what it was sent back with, how it came to be there, why it was
+//! closed where it is moved to the last column (`typed::closing`), and
+//! where it was approved for it, its approval written in the same write.
 
 use kernel::{Error, Principal, Result, Source};
 use serde_json::{Value, json};
+use typed::closing::{self, Closing};
 
 use super::{Approval, Board, Item, Through, check_status, columns_of, item, lowest, told, told_as};
 use crate::collections::{Collection, Record, Say};
 use crate::models::{Card, MOVED, Moved};
+
+/// How a card is moved beyond where to: the card it is to go above, what
+/// is said as it is moved, how many more rounds than its stage allows it
+/// is given, and why it is closed where it is moved to the board's last
+/// column (nothing said is completed, or as it was).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Moving<'a> {
+    pub before: Option<&'a str>,
+    pub note: Option<&'a str>,
+    pub give: u64,
+    pub closing: Option<&'a Closing>,
+}
 
 impl Board {
     /// Moves a card to a column, to the bottom unless `before` names the
@@ -33,11 +47,11 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        (before, note, give): (Option<&str>, Option<&str>, u64),
+        moving: Moving<'_>,
         by: &Principal,
         said: &str,
     ) -> Result<Item> {
-        self.moved(id, status, (before, note, give), by, None, (Some(said), None)).await
+        self.moved(id, status, moving, by, None, (Some(said), None)).await
     }
 
     /// The same, for a card approved by whoever moves it (a card passed
@@ -53,7 +67,7 @@ impl Board {
         said: &str,
         approval: &Approval<'_>,
     ) -> Result<Item> {
-        self.moved(id, status, (None, None, 0), by, None, (Some(said), Some(approval))).await
+        self.moved(id, status, Moving::default(), by, None, (Some(said), Some(approval))).await
     }
 
     /// The same, with what was said as it was moved (`note`: why a card in
@@ -69,7 +83,7 @@ impl Board {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Item> {
-        self.moved(id, status, (before, note, 0), by, through, (None, None)).await
+        self.moved(id, status, Moving { before, note, ..Moving::default() }, by, through, (None, None)).await
     }
 
     /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written.
@@ -84,11 +98,32 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        (before, note, give): (Option<&str>, Option<&str>, u64),
+        moving: Moving<'_>,
+        by: &Principal,
+        through: Option<&Through>,
+        asked: (Option<&str>, Option<&Approval<'_>>),
+    ) -> Result<Item> {
+        let (moved, from) = self.moved_here(id, status, moving, by, through, asked).await?;
+        // What waits on it is looked at once the move is kept and its turn let go of (`freed`), by itself: a
+        // card it frees takes its own turn, and whoever moved it is answered whatever that comes to. A daemon
+        // stopped before it is done looks again as it starts (`Board::settle`).
+        let (board, card) = (self.clone(), moved.clone());
+        tokio::spawn(async move {
+            let _ = board.came_to(&card, &from).await;
+        });
+        Ok(moved)
+    }
+
+    /// The move itself, under the card's turn, with the column it was moved from.
+    pub(crate) async fn moved_here(
+        &self,
+        id: &str,
+        status: &str,
+        Moving { before, note, give, closing }: Moving<'_>,
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
-    ) -> Result<Item> {
+    ) -> Result<(Item, String)> {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
@@ -102,11 +137,23 @@ impl Board {
         let mut card = Card::read(std::mem::take(&mut record.data));
         super::may_act(&card, by, through, id)?;
         let from = card.status.clone();
+        // Said again of a card in the last column with nowhere else to go, why it was closed is a change of it.
+        if let Some(closing) =
+            closing.filter(|closing| from == status && before.is_none() && closing.is_said())
+        {
+            let changes = super::Changes { more: closing.fields(), ..super::Changes::default() };
+            let doing = super::Doing { by, said_as: by, through, said, also: None, dry: false };
+            return Ok((
+                self.change(id, changes, doing).await?.expect("a change that is not dry is written"),
+                from,
+            ));
+        }
+        let (closed_as, duplicate_of) = self.closed(&board, id, (&card, status), closing).await?;
         let blockers = self.blocking(&board, (id, &card), (&from, status)).await?;
         let moves = Moved::read(&card.moved).map_or(0, |moved| moved.count);
         if through.and_then(|through| through.had).is_some_and(|had| had != moves) {
             record.data = card.data();
-            return Ok(item(record));
+            return Ok((item(record), status.to_string()));
         }
         // Where it goes is asked of its column alone: the card it is to
         // go above, by its id, and the one above that.
@@ -131,6 +178,8 @@ impl Board {
         (card.sent, card.given) = (went.sent, went.given);
         let note = Some(went.note.as_str()).filter(|note| !note.is_empty());
         card.status = status.to_string();
+        let closed = (closed_as != closing::held(&card.more).0).then(|| closed_as.clone());
+        closing::keep(&mut card.more, (closed_as, duplicate_of.clone()));
         let actor = said.map(str::to_string).unwrap_or_else(|| by.actor());
         // How it came to be there goes on the row in the write that puts
         // it there: whatever reads the row next knows it, whoever has
@@ -165,6 +214,15 @@ impl Board {
             if let Some(note) = note.map(str::trim).filter(|note| !note.is_empty()) {
                 data["note"] = json!(note);
             }
+            // Closed as something, it says what, and the card it duplicates (`typed::closing`).
+            if let Some(Some(closed_as)) = &closed {
+                let of = duplicate_of.as_deref();
+                data[closing::CLOSED_AS] = json!(closed_as);
+                if let Some(of) = of {
+                    data[closing::DUPLICATE_OF] = json!(of);
+                }
+                data["closed"] = json!(closing::worded(closed_as, of));
+            }
             if through.is_some_and(|through| through.uncounted) {
                 data["uncounted"] = json!(true);
             }
@@ -194,7 +252,39 @@ impl Board {
             }
             says
         };
-        Ok(item(self.collections.put_saying(&board, record, moved).await?))
+        Ok((item(self.collections.put_saying(&board, record, moved).await?), from))
+    }
+
+    /// Why `card` is closed once it is moved to `to` (`typed::closing::moved`), where its board keeps it: what a move
+    /// said of it is refused of a board that does not, of a move to any column but the last, and of a card it names
+    /// that is not on the board.
+    async fn closed(
+        &self,
+        board: &Collection,
+        id: &str,
+        (card, to): (&Card, &str),
+        closing: Option<&Closing>,
+    ) -> Result<closing::Held> {
+        let said = closing.cloned().unwrap_or_default();
+        if board.field(closing::CLOSED_AS).is_none() {
+            if said.is_said() {
+                return Err(Error::invalid(
+                    "this board keeps no reason a card was closed: its board is applied again as the daemon starts",
+                ));
+            }
+            return Ok(closing::held(&card.more));
+        }
+        let last = columns_of(board).last().cloned().unwrap_or_default();
+        let was = closing::held(&card.more);
+        let held = closing::moved(id, to, &last, was, &said).map_err(Error::invalid)?;
+        if let Some(of) = held.1.as_deref().filter(|_| said.of.is_some())
+            && self.collections.record_of(board, of).await?.is_none()
+        {
+            return Err(Error::invalid(format!(
+                "`{of}` is no card of this board, so nothing is a duplicate of it"
+            )));
+        }
+        Ok(held)
     }
 
     /// The cards `card` waits on that are not done, each with its title,
@@ -217,7 +307,16 @@ impl Board {
         let mut blockers = Vec::new();
         for id in named.iter().filter_map(Value::as_str) {
             // One taken away blocks nothing, as the fleet reads it.
-            let Some(other) = self.collections.record_of(board, id).await? else { continue };
+            let Some(other) = self.collections.record_of(board, id).await? else {
+                // One of another board blocks it until it is in that board's last column; nothing of it is said, not
+                // its id, project or title: whoever reads this card's history may not read it (cards 1079, 1119).
+                if let Ok((theirs, other)) = self.card(id).await
+                    && columns_of(&theirs).last() != Some(&item(other).status)
+                {
+                    blockers.push((String::new(), typed::depends::ELSEWHERE.to_string()));
+                }
+                continue;
+            };
             let other = item(other);
             if other.status != done {
                 blockers.push((other.id.clone(), other.title.clone()));

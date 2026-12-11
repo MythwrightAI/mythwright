@@ -337,7 +337,7 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
     };
     assert_eq!(
         (ran(&first), ran(&second)),
-        (Some(json!("std/merge-train@1")), Some(json!("std/merge-each@1")))
+        (Some(json!("std/merge-train@1")), Some(json!("std/merge-each@2")))
     );
 }
 

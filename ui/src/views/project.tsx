@@ -34,6 +34,7 @@ import { marked, openHit } from './search.tsx';
 import { Running } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { ProjectActs } from './trusted.tsx';
+import { openTelemetrySettings } from './telemetry.tsx';
 import { headWord } from './thingwas.tsx';
 import { LinkedHere } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
@@ -129,6 +130,8 @@ export function ProjectHome({ id }: { id: string }) {
             ...secretsLine(id),
             // Its pipelines are a line of the side panel once one runs: here they are reached before then.
             { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: <span class="glyph">{signs.pipeline(14)}</span>, act: () => openTab({ kind: 'pipelines', project: id }) },
+            // Its telemetry, set up in the Settings of its Pipelines page (card 1191): opened there, at Telemetry.
+            { label: 'Telemetry', mark: glyph('metrics'), act: () => openTelemetrySettings(id) },
             // Called something else, for whoever may arrange it (`outline.tsx`): its id stays as it is.
             ...projectRename(project),
           ]}

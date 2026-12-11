@@ -65,7 +65,8 @@ const MEMBERED: &str = "a conductor on a card is said as `conductor`, with the b
                            conductor";
 const HEARD_BY_HANDLE: &str = "what names a bot, a council or a conductor of the channel is matched by the \
                         handle its name makes, so a conductor named (`@shop-conductor`) answers by \
-                        itself and no agent takes it up";
+                        itself and no agent takes it up; only a person's reply asks or tells \
+                        whoever said what it answers, and none where a conductor said it";
 const CLIENT_AS_A_BOT: &str = "reads `actorKind` (or the daemon's `kind`) and takes a conductor \
                                (`conductor`) as a bot by `isBot`: shown, sorted, grouped and counted \
                                with the bots, said as `conductor` where a kind is said, never as a \
@@ -86,10 +87,19 @@ const READERS: &[(&str, usize, &str)] = &[
         "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
     ),
     (
+        "crates/agents/src/away.rs",
+        1,
+        "the away note is said only to a person or another agent who named it; a conductor (the channel's \
+         speaker answering an ask, or a blueprint's step said as it) waits on no answer, and says nothing that \
+         is noted",
+    ),
+    (
         "crates/agents/src/carded.rs",
-        2,
+        3,
         "an agent's word is its asking; anybody else is read by `talked::Speaker::of` (a conductor: \
-         the factory), and named by the tail where nobody holds it",
+         the factory where it says something itself, and the conductor asking on its own leave where a \
+         blueprint it applied says it), and named by the tail where nobody holds it; a person's reply \
+         asks the agent whose comment it answers, a conductor's comment answered asks nobody",
     ),
     (
         "crates/agents/src/discussing.rs",
@@ -98,8 +108,27 @@ const READERS: &[(&str, usize, &str)] = &[
          the `user:` filters are right",
     ),
     ("crates/agents/src/door.rs", 1, NO_AGENT),
-    ("crates/agents/src/heard.rs", 5, HEARD_BY_HANDLE),
+    (
+        "crates/agents/src/reacting.rs",
+        2,
+        "reads which agent an instance brings up from what it holds (`agent:<name>`), a slot's name and no \
+         actor's, both where it gives an agent what it activates and where it lists that; a conductor holds no \
+         agent",
+    ),
+    (
+        "crates/agents/src/given.rs",
+        1,
+        "tells a card's assignee only where the keeper holds it external, by `agent:`; a conductor given a \
+         card is no agent and is told nothing, and a conductor giving one is named as the history names it",
+    ),
+    ("crates/agents/src/heard.rs", 7, HEARD_BY_HANDLE),
     ("crates/agents/src/holding.rs", 2, NOT_AN_ACTOR),
+    (
+        "crates/agents/src/named.rs",
+        1,
+        "only a person's comment on a row of a table that asks nobody is said to have named an agent that was not \
+         asked (card 1245): a conductor's, as an agent's or a bot's, is said of nobody",
+    ),
     ("crates/agents/src/kept.rs", 1, NO_AGENT),
     ("crates/agents/src/lead.rs", 1, NO_AGENT),
     ("crates/agents/src/lib.rs", 2, NO_AGENT),
@@ -107,15 +136,30 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/agents/src/removed.rs", 1, NO_AGENT),
     (
         "crates/agents/src/topical.rs",
-        2,
-        "a person's words ask the agent that spoke last, an agent's ask nobody; anybody else's ask \
-         only the agents they name",
+        4,
+        "a person's words ask the agent that spoke last, or whose reply they answer, an agent's ask \
+         nobody; anybody else's ask only the agents they name; only a person's naming one that is not up is said \
+         not to have asked it (card 1245), so a conductor's is said of nobody",
     ),
     ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
+    (
+        "crates/api/src/granted.rs",
+        1,
+        "a grant's giver is a person (`user:`), whose account is asked after; a conductor gives none, and a giver that is \
+         no account is gone",
+    ),
+    (
+        "crates/api/src/routes/granted.rs",
+        1,
+        "the member a grant addresses: a person by their handle, any other (an agent, a council, a conductor) by what \
+         follows its kind",
+    ),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
     ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
     ("crates/api/src/routes/membered.rs", 9, MEMBERED),
     ("crates/api/src/routes/members.rs", 1, NO_AGENT),
+    // A private note is on a person or an agent, and on nothing else (card 1279).
+    ("crates/api/src/routes/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/api/src/routes/fleetheld.rs",
         2,
@@ -132,13 +176,14 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/behaviour/src/topics.rs", 1, NOT_AN_ACTOR),
     (
         "crates/blocks/src/council.rs",
-        2,
-        "a council's seat as its settings write it (`agent:`, `person:`, `bot:`) and a `label: word` \
-         line; a seat of any other kind is refused, and a conductor is no seat",
+        3,
+        "a council's seat as its settings write it (`agent:`, `person:`, `bot:`), an asker (`agent:` only) \
+         and a `label: word` line; a seat or an asker of any other kind is refused, and a conductor is \
+         neither",
     ),
-    ("crates/cli/src/compare.rs", 1, NOT_AN_ACTOR),
-    ("crates/cli/src/followed.rs", 1, TAIL_AS_NAME),
-    ("crates/cli/src/follows.rs", 1, NOT_AN_ACTOR),
+    ("crates/commanded/src/compare.rs", 1, NOT_AN_ACTOR),
+    ("crates/commanded/src/followed.rs", 1, TAIL_AS_NAME),
+    ("crates/commanded/src/follows.rs", 1, NOT_AN_ACTOR),
     ("crates/cli/src/outlined.rs", 2, NOT_AN_ACTOR),
     ("crates/deciding/src/chain.rs", 2, NO_AGENT),
     ("crates/deciding/src/chosen.rs", 1, NOT_AN_ACTOR),
@@ -174,9 +219,14 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/kernel/src/parts.rs", 1, AS_THE_FACTORY),
     ("crates/kernel/src/pinned.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/principal.rs", 6, NOT_AN_ACTOR),
-    ("crates/kernel/src/talked.rs", 1, AS_THE_FACTORY),
-    ("crates/kernel/src/topics.rs", 1, NOT_AN_ACTOR),
-    ("crates/kernel/src/topics/cover.rs", 1, NOT_AN_ACTOR),
+    (
+        "crates/kernel/src/talked.rs",
+        1,
+        "a person, a key or a conductor running a blueprint's step is the conductor asking, any other \
+         kind as the factory's own doing, as `system` is; a conductor saying something itself is the factory",
+    ),
+    ("crates/paged/src/topics.rs", 1, NOT_AN_ACTOR),
+    ("crates/paged/src/topics/cover.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/worded.rs", 2, NO_AGENT),
     ("crates/manual/src/guides.rs", 1, NOT_AN_ACTOR),
     ("crates/manual/src/routes.rs", 2, NOT_AN_ACTOR),
@@ -189,6 +239,7 @@ const READERS: &[(&str, usize, &str)] = &[
          scope's area",
     ),
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
+    ("crates/people/src/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/people/src/membered.rs",
         5,
@@ -196,7 +247,14 @@ const READERS: &[(&str, usize, &str)] = &[
          names nobody on it, and an event a conductor said opens nothing by it, since a conductor is no member \
          of anything (decision 0012)",
     ),
-    ("crates/people/src/holders.rs", 1, HOLDS_NOTHING),
+    (
+        "crates/people/src/holders.rs",
+        2,
+        "looks up a person, a key or an agent and answers nobody, holding nothing, for any other kind: a \
+         conductor holds only what it runs with; and who did something, by name (`who`, out of \
+         `studio::history`), names somebody nobody holds by what follows the `:`: a conductor is called by \
+         its project's id (`@`, the factory's), shown and never given or refused anything",
+    ),
     ("crates/places/src/commit.rs", 2, NOT_AN_ACTOR),
     ("crates/places/src/merged.rs", 1, NOT_AN_ACTOR),
     ("crates/ran/src/pages.rs", 1, NOT_AN_ACTOR),
@@ -228,7 +286,6 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/assigned.rs", 1, NO_AGENT),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
-    ("crates/studio/src/history.rs", 1, TAIL_AS_NAME),
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
     (
@@ -258,6 +315,12 @@ const READERS: &[(&str, usize, &str)] = &[
         "only a person comes into a channel by what they say under the membership turn; a conductor, \
          as a bot, is in it already or brought in as the bot is",
     ),
+    (
+        "crates/talk/src/commented.rs",
+        2,
+        "only a person's reply (a key's maker's) tells whoever said what it answers, and only a person or an \
+         agent the factory does not start, who have a box: a conductor is neither",
+    ),
     ("crates/talk/src/conversed.rs", 2, PERSON_OR_AGENT),
     (
         "crates/talk/src/reading.rs",
@@ -268,7 +331,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/talk/src/discussed.rs", 2, NO_PERSON),
     ("crates/talk/src/door.rs", 4, PERSON_OR_AGENT),
     ("crates/talk/src/inbox.rs", 1, PERSON_OR_AGENT),
-    ("crates/talk/src/inboxed.rs", 2, PERSON_OR_AGENT),
+    ("crates/talk/src/inboxed.rs", 4, PERSON_OR_AGENT),
     ("crates/talk/src/joined.rs", 3, PERSON_OR_AGENT),
     ("crates/talk/src/kept.rs", 2, NO_AGENT),
     ("crates/talk/src/managed.rs", 3, PERSON_OR_AGENT),
@@ -344,12 +407,6 @@ const READERS: &[(&str, usize, &str)] = &[
         "an environment's members are people and agents only (`environments::members::named`)",
     ),
     ("ui/src/envrules.ts", 1, NO_PERSON),
-    (
-        "ui/src/external.ts",
-        1,
-        "says what is offered to be added to a channel, which is people and agents only (a conductor \
-         comes in by what it says), an agent as one and anybody else as a person",
-    ),
     (
         "ui/src/following.ts",
         2,
@@ -453,7 +510,10 @@ const READERS: &[(&str, usize, &str)] = &[
         "a card's bot or conductor (`isBot`) is offered no role or Settings; the other line splits a \
          thread's `kind:card`",
     ),
-    ("ui/src/views/channel.tsx", 10, CLIENT_AS_A_BOT),
+    ("ui/src/views/channel.tsx", 8, CLIENT_AS_A_BOT),
+    // The composer that came out of the channel's view (card 1168): who is offered after `@`, and who the agents pill
+    // lists, a project's conductor among the bots, as the channel's view did before.
+    ("ui/src/views/composer.tsx", 2, CLIENT_AS_A_BOT),
     ("ui/src/views/context.tsx", 6, CLIENT_AS_A_BOT),
     ("ui/src/views/conversed.tsx", 1, CLIENT_NO_BOT_COUNTED),
     (
@@ -500,6 +560,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "a discussion is begun by a person and carried by agents; any other author begins and \
          carries none (the third line splits a form's `name: what for`)",
     ),
+    ("crates/requested/src/rows.rs", 3, NOT_AN_ACTOR),
 ];
 
 fn top() -> PathBuf {

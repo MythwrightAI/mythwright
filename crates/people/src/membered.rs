@@ -767,6 +767,14 @@ impl Opener {
         self.membered.with(|kept| kept.opened(actor, groups))
     }
 
+    /// What `actor` would open as a member of `groups` alone, were what is kept changed as `change` says: for whoever
+    /// an invitation lets in, and the groups it names (card 1065).
+    pub fn opens_after_in(&self, actor: &str, groups: &[String], change: impl FnOnce(&mut Kept)) -> Opens {
+        let mut kept = self.membered.kept();
+        change(&mut kept);
+        kept.opened(actor, groups)
+    }
+
     /// The ids of the groups `actor` is in now.
     pub fn groups_of(&self, actor: &str) -> Vec<String> {
         self.groups.of(actor).into_iter().map(|group| group.id).collect()

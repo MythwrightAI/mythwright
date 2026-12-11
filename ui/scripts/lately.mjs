@@ -245,8 +245,9 @@ try {
   // Its Open is shown as the row is pointed at, as any table's is.
   // Its row is called what it does (The board), the blueprint it runs beside (card 901).
   const board = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^The board$/ }) }).first();
+  // Its page in a tab of its own: a plain Open peeks at it in the drawer (card 1103).
   await board.locator('td.grid-title').hover();
-  await board.locator('.grid-open').click();
+  await board.locator('.grid-open').click({ modifiers: ['Control'] });
   await page.locator('.tab[aria-selected="true"]', { hasText: 'The board' }).waitFor();
   const runs = await showingTab();
   // A process with a name is called by it alone in its tab, as its page's title is (card 930's tab title).

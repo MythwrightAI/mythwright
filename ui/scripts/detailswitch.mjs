@@ -61,6 +61,8 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
+  /** What a control says: its title, or what the client's tip holds of it while the pointer rests there (`data-title`, card 1062). */
+  const saysOf = async (one) => (await one.getAttribute('title')) ?? (await one.getAttribute('data-title'));
 
   await page.goto(url);
   await page.getByLabel('Email').fill('ada@example.com');
@@ -195,6 +197,9 @@ try {
 
   // On, it is drawn as on and is not turned off there: it says where that is done.
   expect('the switch of a project that has A/B testing to be on and closed', (await line.isChecked()) && (await line.isDisabled()));
+  // Its words are the client's tip while the pointer rests on it (card 1062): read once the pointer has gone.
+  await page.mouse.move(1, 1);
+  await line.evaluate((one) => new Promise((done) => (one.getAttribute('title') !== null ? done() : new MutationObserver((_, seen) => one.getAttribute('title') !== null && (seen.disconnect(), done())).observe(one, { attributes: true }))));
   expect(`the closed switch to say where it is turned off, got ${await line.getAttribute('title')}`, /stopped under Activity/.test((await line.getAttribute('title')) ?? ''));
   expect(`the Details to say that it is on and what stopping it comes to; got ${(await lines()).join(' | ')}`, (await lines())[1] === `A/B testing: On | ${ON}`);
   await line.click({ force: true });
@@ -240,8 +245,8 @@ try {
   await begun;
   // Meanwhile the switch is closed, saying that it is being given, and a press there asks nothing.
   expect(
-    `the switch to be closed while it is being given, saying so; got ${await line.getAttribute('title')}`,
-    (await line.isDisabled()) && (await line.getAttribute('title')) === 'It is being given: what it is is being applied.',
+    `the switch to be closed while it is being given, saying so; got ${await saysOf(line)}`,
+    (await line.isDisabled()) && (await saysOf(line)) === 'It is being given: what it is is being applied.',
   );
   await line.click({ force: true });
   expect('the switch not to say it is on before the daemon has answered', !(await line.isChecked()));

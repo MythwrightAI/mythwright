@@ -270,6 +270,7 @@ impl Engine {
                         started: self.inner.own.now_ms(),
                         finished: None,
                         steps: Vec::new(),
+                        archived: None,
                     })
                     .await?;
                 (id, Vec::new())

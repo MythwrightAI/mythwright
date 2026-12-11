@@ -51,7 +51,6 @@ import { pageErrors } from './networked.mjs';
 import { boardDetails, boardDetailsAt, boardDetailsOnPhone } from './boarddetails.mjs';
 import { closeTools, detailGroups, detailLine, detailLines, openDetails, openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
-import { actsOf } from './drawer.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -298,7 +297,7 @@ try {
   await tree('shop').waitFor();
 
   // ---- the head on each kind of page: what is drawn, and what is not
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await page.locator('table.grid tr[data-row]').first().waitFor();
   await edited.waitFor();
   expect(`a table's head to say when it was changed, and then Follow, its address, its pin and the gear of its panel (Page settings), which holds what a gear did, with nothing to share it by; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Copy link | Pin | Page settings');
@@ -306,7 +305,7 @@ try {
   await page.screenshot({ path: `${out}/head-01-table.png` });
 
   // A table kept private says so in a word, and is still shared by nothing here.
-  await open('/table/shop/ledger', 'Shop ledger');
+  await open('/table/shop/ledger', 'Ledger');
   await edited.waitFor();
   expect(`a table kept private to say so beside when it was changed; got ${await drawn()}`, (await drawn()) === 'edited | private | Follow | Copy link | Pin | Page settings');
   const kept = await acts.locator('.head-quiet').getAttribute('title');
@@ -335,8 +334,8 @@ try {
   await frame("on a project's files");
 
   // What has no address and no pin has none of it: a channel, the fleet, what is always listed, settings.
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect('nothing of it in Settings', (await acts.count()) === 0);
   await resources.locator('.nav > .tree > div > .nav-row > button.nav-item', { hasText: 'Activity' }).click();
   await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
@@ -346,7 +345,7 @@ try {
   const asked = [];
   page.on('request', (request) => /\/api\/records\/[^/]+\/history/.test(request.url()) && asked.push(request.url()));
   const at = async () => Number(await edited.getAttribute('data-at'));
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await edited.waitFor();
   // Who is said once the history of its newest record is in: the one thing asked for it.
   await page.waitForFunction(() => /^Last edited by Ada/.test(document.querySelector('.view-head .head-edited')?.getAttribute('title') ?? ''));
@@ -365,7 +364,7 @@ try {
   expect('the page not to have been read again', (await page.evaluate(() => performance.timeOrigin)) === began);
   expect(`no history to be asked for again as a record changes, and ${asked.length - reads} were`, asked.length === reads);
   // A table that keeps no history says when and names nobody.
-  await open('/table/shop/plain', 'Shop plain');
+  await open('/table/shop/plain', 'Plain');
   await edited.waitFor();
   const plain = await at();
   await cli('record', 'set', 'shop-plain-1', 'points=3');
@@ -373,7 +372,7 @@ try {
   const nobody = await edited.getAttribute('title');
   expect(`a table with no history to say when and name nobody, got "${nobody}"`, /^Last edited \d/.test(nobody ?? ''));
   // Its Details say the same, whole: a table's page has no gear, and what it held is the Details of its Tools panel.
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await page.waitForFunction(() => /^Last edited by Ada/.test(document.querySelector('.view-head .head-edited')?.getAttribute('title') ?? ''));
   expect('no gear in the head of a table', (await gear.count()) === 0);
 
@@ -386,12 +385,12 @@ try {
   await page.waitForFunction(() => /^Ada · /.test(document.querySelector('.table-details .tools-group[data-heading="Last edited"] .table-details-lines')?.textContent?.trim() ?? ''));
   const grouped = (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
   expect(
-    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and what is done with it, the table as a file and one read in, its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
-    grouped.length === 5 &&
+    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and what is done with it, the table as a file and one read in, a chat about it (card 1105), its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
+    grouped.length === 6 &&
       /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Dependencies (On|Off) \| Load limit 50 per page \| Conditional colour None \| Chart \| Copy link to view$/.test(grouped[0]) &&
       /^Table settings: Rename… \| Rows written by People \| Save as type… \| Edit properties \d+ properties \| Automations \| View archived tickets \| Remove table…$/.test(grouped[1]) &&
-      grouped.slice(2, 4).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
-      /^Last edited: Ada · /.test(grouped[4]),
+      grouped.slice(2, 5).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Chat: Chat about this… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
+      /^Last edited: Ada · /.test(grouped[5]),
   );
   // Nothing moves as a line is pressed and what it opened is put away: the panel stays, with the table beside it.
   const [headBefore, tableBefore] = [await boxes(), await tableAt()];
@@ -401,14 +400,14 @@ try {
   await page.locator('[data-source]').click();
   await page.locator('.blueprint-page[data-blueprint^="tables"]').waitFor();
   // What a project runs, held to the project as its own page holds it.
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   expect('the head and the table where they were with the panel open on Details again', (await boxes()) === headBefore && (await tableAt()) === tableBefore);
   await detailLine(page, 'Activity of Shop');
   await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
   const held = await page.locator('.view-head select').first().evaluate((one) => one.selectedOptions[0]?.textContent);
   expect(`Activity to be held to the project, got "${held}"`, held === 'Shop');
-  await open('/table/shop/tickets', 'Shop tickets');
-  await toolsOf(page).getByRole('button', { name: 'Close the tools panel' }).click();
+  await open('/table/shop/tickets', 'Tickets');
+  await toolsOf(page).getByRole('button', { name: 'Close settings' }).click();
   await toolsOf(page).waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
 
@@ -479,7 +478,7 @@ try {
       [read, wanted],
     ).catch(async () => expect(`${what}: "${wanted}", got "${await section(read)}"`, false));
   };
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await away();
   expect(`nothing to be pinned yet, got "${await section('Pinned')}"`, (await section('Pinned')) === '(not drawn)');
   expect('the pin in the head to say it is not pinned', (await pin.getAttribute('aria-pressed')) === 'false' && (await pin.getAttribute('aria-label')) === 'Pin');
@@ -502,12 +501,12 @@ try {
   await menu.getByText('Pin to the top', { exact: true }).click();
   await open('/project/shop', 'Shop');
   expect("a project pinned from its row to be pinned in its page's head", (await pin.getAttribute('aria-pressed')) === 'true');
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await pin.click();
   await away();
   await listed('Pinned', 'Shop | Shop tickets', 'two things pinned, in the order they were');
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop tickets', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Tickets', level: 1 }).waitFor();
   expect('the pin to be kept when the page is read again', (await pin.getAttribute('aria-pressed')) === 'true');
   await listed('Pinned', 'Shop | Shop tickets', 'what is pinned to be kept when the page is read again');
 
@@ -573,7 +572,7 @@ try {
   expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
   // Its action row, in its top or over the drawer while the drawer is open beside it (card 1013).
-  const docRow = actsOf(page, docTop);
+  const docRow = docTop;
   const docGear = docRow.locator('.topic-drawer-open');
   const docDrawer = page.locator('.drawer[data-rest] .topic-drawer');
   const changed = () => docDrawer.locator('.doc-detail', { hasText: /^Changed/ }).locator('dd').textContent();
@@ -746,7 +745,7 @@ try {
     );
   const B = String.fromCharCode(92);
   await ask('PATCH', '/api/records/shop-tickets-2', { fields: { title: 'Crates, "large"', state: 'open', tags: ['wood', 'a; b'], urgent: true, notes: 'two\nlines' } });
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await page.locator('table.grid tr[data-row="shop-tickets-2"]', { hasText: 'Crates, "large"' }).waitFor();
   // Both are lines of the Details of the Tools panel beside the page.
   const save = async (name) => {
@@ -848,9 +847,9 @@ try {
 
   // ---- at every width, the side panel open and folded, and a long name
   const pages = [
-    ['/table/shop/tickets', 'Shop tickets', 'a table'],
+    ['/table/shop/tickets', 'Tickets', 'a table'],
     ['/board/shop', 'Shop board', 'the board'],
-    [`/table/${long}/tickets`, 'A workshop with a long name for its sign tickets', 'a table of a project with a long name'],
+    [`/table/${long}/tickets`, 'Tickets', 'a table of a project with a long name (its name alone, card 1112)'],
     [`/files/${long}`, 'A workshop with a long name for its sign repo', 'the files of a project with a long name'],
     [`/board/${long}`, 'A workshop with a long name for its sign board', 'the board of a project with a long name'],
     [`/library/${long}/docs`, 'A workshop with a long name for its sign docs', 'the library of a project with a long name'],
@@ -858,7 +857,7 @@ try {
     [`/mockups/${long}/mockups`, 'A workshop with a long name for its sign mockups', 'the mockups of a project with a long name'],
   ];
   // The panels the Details were read in are put away: the head is held first as it is with none beside it.
-  for (const [hash, heading] of [['/table/shop/tickets', 'Shop tickets'], ['/board/shop', 'Shop board'], ['/library/shop/docs', 'Shop docs']]) {
+  for (const [hash, heading] of [['/table/shop/tickets', 'Tickets'], ['/board/shop', 'Shop board'], ['/library/shop/docs', 'Shop docs']]) {
     await open(hash, heading);
     await closeTools(page);
   }
@@ -872,7 +871,7 @@ try {
         await frame(`on ${what} at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`);
       }
       // A table's Details beside it, the head narrowed beside the panel and whole there too.
-      await open('/table/shop/tickets', 'Shop tickets');
+      await open('/table/shop/tickets', 'Tickets');
       await openDetails(page);
       await frame(`on a table with its Details open at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`);
       if (width === 600 && folded) await page.screenshot({ path: `${out}/head-10-narrow.png` });
@@ -894,7 +893,7 @@ try {
   await small.getByLabel('Email').fill('ada@example.com');
   await small.getByLabel('Password').fill('correct horse');
   await small.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
-  await small.getByRole('heading', { name: 'Shop tickets', level: 1 }).waitFor();
+  await small.getByRole('heading', { name: 'Tickets', level: 1 }).waitFor();
   const onPhone = async (hash, heading, what) => {
     await small.evaluate((to) => (location.hash = to), hash);
     await small.getByRole('heading', { name: heading, level: 1 }).waitFor();
@@ -918,12 +917,12 @@ try {
     await centred(small, `on a phone, on ${what}`);
   };
   for (const [hash, heading, what] of pages) await onPhone(hash, heading, what);
-  await onPhone('/table/shop/tickets', 'Shop tickets', 'a table');
+  await onPhone('/table/shop/tickets', 'Tickets', 'a table');
   await small.locator('table.grid tr[data-row]').first().waitFor();
   // When it was changed is not in a phone's head, which has no room for it: the Details say it.
   await small.locator('.view-head .head-edited').waitFor({ state: 'attached' });
   expect("when it was changed not to take room in a phone's head", !(await small.locator('.view-head .head-edited').isVisible()));
-  await onPhone('/table/shop/tickets', 'Shop tickets', 'a table once it is read');
+  await onPhone('/table/shop/tickets', 'Tickets', 'a table once it is read');
   const theirDetails = await openDetails(small, 'tap');
   const [detailsAt, room] = [await theirDetails.boundingBox(), small.viewportSize()];
   // As wide as the screen and no wider; as long as they are, scrolled in the panel.
@@ -939,7 +938,7 @@ try {
   // ---- the other of dark and light
   const other = (process.env.SCHEME ?? 'dark') === 'dark' ? 'light' : 'dark';
   await litAs(page, other);
-  await open('/table/shop/tickets', 'Shop tickets');
+  await open('/table/shop/tickets', 'Tickets');
   await openDetails(page);
   await page.screenshot({ path: `${out}/head-12-${other}.png` });
   await litAs(page, process.env.SCHEME ?? 'dark');

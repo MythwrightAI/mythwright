@@ -62,7 +62,7 @@ with more authority than whoever asked for it.
   Nobody else may apply `std/conductor`, or anything at the top under the
   key `conductor` (`conducting::answer`, refused in the runner's apply).
 - Every described event says who may hear it, with
-  `blueprint::events::heard` at the end of its crate's `events.rs`; one
+  `behaviour::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.
 
 ## Sign-in and sessions
@@ -142,7 +142,7 @@ with more authority than whoever asked for it.
   checks again (`Identity::withdrawn`); what was done with it stays done.
   Each change is one write emitting `identity.given` or `identity.taken`.
   Doors: `PUT`/`DELETE /api/accounts/{id}/given/{scope}`,
-  `mw give <email> <scope> [--not]`, and Settings' People
+  `mw give <email> <scope> [--not]`, and System's People
   (`views/given.tsx`, `ui/src/given.ts`), which offers only what the
   daemon would allow (`holds` of `/api/accounts`).
 - A group (`people::groups`) is people and agents (`user:<account>`,
@@ -165,11 +165,33 @@ with more authority than whoever asked for it.
   (`not_its_own`). Groups are held in memory for synchronous checks
   (`Groups`, `Identity::grouped`), changed one at a time and set before
   each write to the union of before and after, and after it to the new
-  value (`change_or`), so memory never says more than the rows. Events
+  value (`change_or`), so memory never says more than the rows. Since
+  what is said of a change is heard a moment before the memory follows,
+  `GET /api/groups` is answered from the rows (`groups_written`), so a page
+  that reads on hearing it is never told the group as it was. Events
   are `identity.group.*`; membership is heard as `/people` is read
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from
   `Agents::remove`).
+- Groups are chosen at the door too (card 1065, `people::joined`): an agent
+  added (`POST /api/agents`, `/api/channels/{id}/agents`, `/api/agent/invite`,
+  `groups` beside what its template names) or a person invited
+  (`POST /api/invites`, `groups`). Each group is asked of whoever asks as
+  putting somebody in it is (`groups::may_join`: `admin`, elevated,
+  holding all it holds, never an agent's own place) and held to the
+  board's work (`fleetheld::joining_held`, `invited_held`), every group
+  before anything is made (`Identity::may_join_all`), so a refusal makes
+  nothing; whoever may add agents but not change groups adds one in none.
+  A new agent put in groups and given no scopes holds nothing of its own.
+  An invitation keeps each group with what it held when made
+  (`invites.groups`); accepted, the person is put in each in the write
+  that makes their account, said as done by whoever invited
+  (`identity.group.joined`), and one taken away since or holding more
+  than it did is passed over (`identity.group.passed`). A template that
+  names `groups` is vouched for only by whoever holds what they hold.
+  `/api/accounts` says each account's `own` (role and given) beside
+  `holds`, so that the client says which group gives each scope
+  (`ui/src/heldby.ts`).
 - Nothing is sent off the factory but by somebody, or something, holding
   `http:send`: a saved request whose path is an address
   (`requests::outside`, which asks it before a byte is sent, by
@@ -185,6 +207,11 @@ with more authority than whoever asked for it.
   keeps a table private and reads it as somebody else gives that key the
   scope. What reads a kept channel one is not in is `elevated:read`,
   held only while elevated (*Elevated access*).
+- `emoji:read` and `emoji:write` (card 1253, decision 0030): seeing the factory's own emoji and their pictures, and
+  adding one and removing one's own; removing another's takes `admin` too. A member holds the area `emoji`; an
+  agent, a key made with scopes said and a published site's reader hold neither until given them. Written by name
+  (`:shipit:`) an emoji takes nothing, and reacting with one takes what reacting takes. A picture is served inert
+  (`nosniff`, a sandbox that loads and runs nothing), since an SVG may hold a script.
 - `records:arrange` (card 905, B1b) lets its holder reorder pages and move
   one under another page of its own project or workspace, and nothing
   that changes what a page says: no save, live step, rename, new page,
@@ -456,10 +483,24 @@ said here.
   log, another machine), and one that carried elevation would be an
   elevation anybody holding it could use. A script on this machine is
   elevated as its terminal is; a script elsewhere does nothing dangerous.
+- An agent's take of what somebody else applied (`told::taken`,
+  `behaviour::taking`) is never made on the agent's authority: it is asked of
+  whoever applied it (a person, who alone approves the take of their own;
+  for the factory, a conductor or another agent, a person who holds all
+  that holds now), and approved, each instance is applied again with the
+  version asked for (`Engine::apply_again_to`, no version loaded since) as
+  whoever applied it, holding what they hold now: never as the agent and
+  never as the approver. The take is credited to the agent with the
+  approver named (`blueprint.taken`). An agent's own instances it takes as
+  itself. API suite `takeasked.rs`.
 - An agent's approved ask (`told::asks`) stays one change made as the agent
   with every check asked of the approver: where the change takes an
   `elevated:*` scope the approver is asked it as they approve (their
   principal, elevated or not), and nothing of it outlives that write.
+  A cell whose `takes` names an `elevated:*` scope refuses a person who
+  holds it at rest in the elevate kind, asking them to confirm
+  (`typed::Takes::refusal`), so `mw approve` and the conductor's
+  `approve` are asked again elevated as any route is.
 
 ### The record
 
@@ -486,7 +527,7 @@ said here.
   `project.trusted`, `trash.gone`, ...).
 - The record is read by `GET /api/elevations`, by a person signed in and
   never with a key (`all=true` takes `admin`; otherwise one's own),
-  `mw elevations`, and Settings, *Elevated access*, in the client: a plain
+  `mw elevations`, and System, *Elevated access*, in the client: a plain
   table, with the addresses asked at.
 - What the API can do to history: no route deletes or rewrites an event or
   a record's history line, but for the one exception below. Events go only
@@ -521,7 +562,19 @@ said here.
   sealed, and its daemon does what is owed as it starts, so lets it go too.
 - Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
   and the search index drops its words as they go (FTS5's `secure-delete`),
-  so removed words are in no file once the log is put away.
+  so removed words are in no file once the log is put away. SQLite's own
+  overwriting misses one place: a page rebuilt as its table grows keeps, in
+  its unused middle, the bytes of the rows it moved to the page beside it
+  (`rebuildPage`), so a row cleared later is still in the file as it was
+  before it moved. A removal has those copies written over before it is
+  settled (`journal::scrubbed`, read and written a page at a time through
+  `sqlite_dbpage`, which `LIBSQLITE3_FLAGS` builds in): every journal's
+  pages, where what no row uses holds a piece of its words, and in the
+  settling write the `kv` table's, where its owed row was. What a row says
+  stays. A journal of more than 2^25 pages (64 GB at 2 KB pages), or kept
+  with `auto_vacuum`, is passed over, since a page's first byte no longer
+  says for certain what it is; `words.scrubbed` is measured as failing then.
+  The search index's own file is not yet written over so.
 
 ### What the client and the terminal show
 
@@ -562,6 +615,58 @@ said here.
 - **Per-person encryption** of what is kept private (tables, kept channels,
   drafts) is the later answer for hosted teams, where the machine's holder
   is not the people whose things are kept. It is not built.
+
+## Grants: an agent says something for a person
+
+Decision 0029 (card 1192). A person gives an agent a **grant**: leave to
+post words in one channel, addressed to one member of it, for them, for
+as long as they say (`people::granted`, `api::routes::granted`, `mw grant`,
+Settings › Grants).
+
+- **Given** only by a person signed in themselves (`granted::not_given_by`:
+  never a key, an agent or a device) and never under `commands::Within`
+  (the bot, a saved request), who may write in the channel; its agent is a
+  member there and `naming` is another member. Said in the channel by its
+  speaker. **Withdrawn** by its giver or `admin`. Each is one write with its
+  event (`grant.given`, `.withdrawn`, `.ended`, `.used`), heard by the
+  giver, the agent and whoever holds `admin` alone
+  (`kernel::principal::own_by`, answered by `journal::told` with
+  `principal::owns`), and read by the same three.
+- **How long:** seven days unless said (`grants.usual_days` in `kv`,
+  `PUT /api/grants/usual`, nought for never), any length, or no end. Nothing
+  caps it, on the owner's word. A grant also ends after its uses, or when its
+  giver, agent or channel goes, or a card or record it names reaches a value
+  (`ends_when`, which the giver may read as they give it). Each is worked
+  out where the grant is read (`api::granted::settled`), and a condition
+  also as its card or record changes (`api::granted::watch`, following
+  `record.updated` and the board's items), and latched in `ended`: a card
+  done ends it, and back from done it stays ended. The agent is told only
+  "by its condition", never what the condition was.
+- **Used** by its agent alone, with its own credential, naming the grant in
+  `x-grant` on `POST /api/channels/{id}/messages` and nothing else. One layer
+  in front of every route, beside the one that elevates a request and
+  outside the doors (`api::granted::layer`), reads the header and the bearer
+  itself and refuses before any route: another path (a `route_service` or
+  `nest_service` one, or no route of the API, matched on the path as it
+  came), a session, a key or a device, a request the daemon asks of itself
+  (`commands::Within`: the bot, a saved request), `x-elevate`, a grant not
+  the agent's or no longer live, and a second request while one is under
+  way. It puts a `people::Voucher` on the request's extensions beside who
+  is asking, **never on the principal**: nothing that clones, narrows, keeps
+  or serializes a principal (what the bot hears, an instance's stored
+  principal) carries it, and every check that reads who someone is sees the
+  agent. The message route alone takes it (`channelled::vouched`), and lets
+  the message through only in the grant's channel, the agent a member
+  there, words alone, naming exactly `naming` by `talk::channels::mentions`
+  (so no bot or council beside it), the giver holding, at rest and now,
+  what writing there takes (`Identity::holder`). A use is counted then,
+  before the message is written, one write with `grant.used`; a refusal is
+  written down under the grant and not counted; a use cut by a stop is
+  closed `stopped` as grants open again, still counted.
+- **Read** as the agent's act: the message's author and its event's actor
+  are the agent; `vouched` (`for`, `for_name`, `grant`) on the message and
+  `for`, `for_name`, `grant`, `naming` on `channel.message` say for whom.
+  The client and `mw read` show the person first, "Ada · through helper".
 
 ## Commands run for somebody
 
@@ -636,7 +741,8 @@ session. So whoever could have a command run could be the owner.
   says so in its log, and why (`Fence::walled`). A record changed to what
   it says already is no change and stamps nobody: the owner says `on`,
   then `off`.
-- **What still runs with no wall**: the factory's own upkeep (`system`),
+- **What still runs with no wall** (from a clean environment all the same,
+  below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
   daemon's git (`kernel::git`, no hooks, no `fsmonitor`); a package's own
   program for its declared actions (`extensions::performed`); an agent
@@ -646,6 +752,39 @@ session. So whoever could have a command run could be the owner.
   wall, the step's log says so.
 - **A service** keeps its wall in its spec (`ServiceSpec::walled`), and is
   started behind it every time, its health check too.
+- **What a command is handed** (card 1182): never the daemon's own
+  environment, walled or not, whoever it is for (the factory's own
+  included). Whoever started the daemon may have kept a session's token in
+  their shell, and it reached every service, step and build run with no
+  wall. A program started for a project (`proc::Launch`: every `shell`
+  step, so a pipeline's, a fleet's, a deploy's build and a builder's; every
+  service; a hub's step on this device) and a service's health check start
+  from a clean environment: behind a wall `Held::dress`, with none
+  `proc::clean` (`hosting::clean_env`: what any program needs to run at
+  all, `SystemRoot` and the rest on Windows, `wall::INHERITED`, the `XDG_`
+  folders and the toolchains' variables, places and never a credential).
+  Then what the application tells it (`proc::dress`: `FACTORY_CLI`,
+  `FACTORY_URL`, `FACTORY_PROFILE`), and then exactly what its step and
+  its environment hand it: the variables its blueprint says, `FACTORY_ENVIRONMENT`
+  and the secrets it names. A step's `clear_env` is still the almost empty
+  one (`cleared_env`). A page's block of code clears its own (`ran`).
+  What a program needs beyond that its environment hands it, as a
+  variable or a secret. Agents' programs keep their own rule (`agents.md`).
+  A package's own program for its declared actions (`extensions::performed`,
+  card 1188) starts from the same clean environment, then what the
+  application tells it and what its step hands it (the key the factory
+  keeps), and of the daemon's own environment only the variables its
+  manifest declares (`variables`, read in `extensions::variables`, kept by
+  `hosting::clean_keeping`), said where the package is added and listed: a
+  package somebody else wrote does not receive every secret of whoever
+  installed it. A name the application sets itself, or one that names no
+  variable, is refused as the manifest is read. Its sign-in kept in its own
+  folder under the home still works, since `HOME` is kept. Every
+  place the program starts another is listed, with whom it is for, by the
+  hosting suite's `spawned.rs`: a new one fails there until it is said;
+  the API suite's `cleanstart.rs` plants a variable in the daemon's
+  environment and finds it in nothing a project's step, pipeline,
+  service, health check or builder is handed.
 - **Where no wall can be held** (no `bwrap`, a system that refuses one;
   Windows and macOS always): the owner's command runs with none, as the
   owner chose to run the factory there, and its log says so; a command for
@@ -725,6 +864,20 @@ session. So whoever could have a command run could be the owner.
 - Who emitted an event is `source.actor` (`user:`, `key:<id>`,
   `caller:<name>`), set by the route and never by what was sent. A key is
   named by its id, since its name is chosen by its maker.
+- A project's telemetry key (`otel-<project>`) holds its three
+  `otel.<signal>.<project>` topics and sends as any service. A service key
+  (card 1121, `resources::servicekeys`) holds the same three narrowed to one
+  `service.name` (`emit:otel.spans.shop/checkout`): a topic has no `/`, so it
+  says nothing through `/api/emit`, and the OTLP route takes it only where
+  every item a request keeps says that service, refusing the whole request
+  otherwise (403). What it holds is what says it is one, kept nowhere else,
+  so it cannot be found unnarrowed after a failed write. It is made only by
+  a signed-in person holding the project's signals or the service's (a key
+  holds no more than its maker), only while telemetry is on, and is
+  withdrawn as any key is (`theirs`); telemetry switched off withdraws it
+  with the project's key, and the project's key withdrawn leaves it. Its
+  list (`GET /api/projects/{id}/telemetry`, `services`) is given to whoever
+  may read the project, never a key.
 
 ## Fields, rows and deputies
 
@@ -801,7 +954,8 @@ session. So whoever could have a command run could be the owner.
   written and refused when its card comes if it says what is not its own
   (`crates/api/tests/suite/steering.rs`). A cell that only names the
   blueprint a stage runs (`does`, `review`, `proposal`) takes what the
-  row takes: a project's own blueprint runs only as it was vouched for.
+  row takes: a project's own blueprint runs only as somebody who may
+  load it loaded it.
 - A field may record who last wrote another field (`writer_of: <field>`,
   `fields::stamp`), written by the factory at the doors every write of a
   record's cells goes through (`Collections::add_numbered`,
@@ -811,20 +965,16 @@ session. So whoever could have a command run could be the owner.
   environment a triggers row runs its pipeline under). Such a field is
   `quiet` and `hidden`. Something new that writes a record's cells goes
   through one of those doors.
-- A project's own blueprint runs for a running instance only as it was
-  vouched for (`crates/texts/src/vouched.rs`): by whoever applied the
-  instance or something above it, or saved the file through the daemon
-  holding what the instance runs with. A test that changes a project's
-  blueprint under a running instance saves it through
-  `PUT /api/projects/{id}/file` as the factory's owner or applies again
-  with `take`; a file written with `std::fs` is not taken up. Something new
-  that has an instance load a text by name calls as that instance
-  (`Engine::apply_within`, or `apply_from` with the step), never
-  `Engine::apply`, which is somebody asking and vouches for the files as
-  they stand.
-- A project's own file in its repository under a shipped name is used
-  only when the project is trusted (`Library::passed_over`); one in the
-  factory's place for its own (`@blueprints/`) always is.
+- A project's own blueprint runs only once somebody holding
+  `blueprints:run`, and what it uses (`Engine::needs_of`), loaded it
+  (`mw blueprint load --project`), or a file saved as
+  `<product>/blueprints/<name>.js` was loaded as whoever follows the
+  project's files (`crates/api/src/filed.rs`). A test that changes it
+  under a running instance loads it so and applies again with `take`; a
+  file written with `std::fs` where nothing follows the files is not
+  taken up. Something new that has an instance start another by name
+  calls as that instance (`Engine::apply_within`, or `apply_from` with the
+  step), never `Engine::apply`, which is somebody asking.
 
 ## A block's hidden tests
 
@@ -929,6 +1079,11 @@ session. So whoever could have a command run could be the owner.
   door, a miss the one sentence, and only the asker's own sends, so the
   owner and whoever may change the table read nobody else's there, as
   they are told nobody else's `form.sent` on the stream.
+- A card's Waits on may name a card of another board (card 1079), whose
+  id names its project: something new that hands out a board's rows hands
+  them through `Collections::withheld` (`withheld_rows`, `Board::seen_by`,
+  `list_for`, `get_for`), which takes out what the reader may not read and
+  counts it (card 1119, *What a card waits on* in board.md).
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -988,7 +1143,7 @@ session. So whoever could have a command run could be the owner.
 - Tests read the source for readings of `takes`, for runs handed out
   past `api::handed`, and for runner sources that take nothing, each
   against a list with reasons (`crates/api/tests/suite/told.rs`); the
-  runner suite's `handlers.rs` covers resumed and left runs, and the API
+  runner suite's `plays/handlers.rs` covers resumed and left runs, and the API
   suite's `filledkept.rs` and `connected.rs` a private table filled and a
   private file connected. What any other handler does with what it heard
   (a step's output of a private record it read for an open event) is its
@@ -1033,6 +1188,26 @@ session. So whoever could have a command run could be the owner.
   machine: the data folder holds every view and draft.
 - API suite `ownviews.rs`.
 
+## Private notes on members
+
+- A private note (`people::noted`, card 1279) is what a person or an agent keeps about a member, a
+  person or an agent: one row of the factory's own `notes` per writer and member, the writer being
+  `Principal::actor` of whoever asks (a key's maker for a key). No route names a writer: every one
+  (`/api/notes`, `/api/notes/{member}`, `mw note`) answers the asker's own, so nobody's scope reaches
+  another's note, `admin` and the factory's owner included, and the member is never told of it. One
+  that is not kept and one that is somebody else's are answered alike (`note: null`, `nth: 0`), so a
+  reader learns not even that one is there. Reading takes `notes:read`, keeping and clearing
+  `notes:write`: a member holds both, an agent neither until it is given them.
+- `note.kept` takes `member:own:<writer>` and carries the member and whether one is kept, never the
+  words, so the journal, which keeps events for days and goes into a copy, holds none of them.
+- Cleared, a note is deleted in the write and not put in the Trash: it is a field of the writer's
+  own saved as typed, as a draft of a view is, and a Trash row would keep its words where the Trash's
+  own rules, not the writer's alone, say who lists them. An agent taken away takes the notes it kept
+  and those kept on it (`noted::forget_actor`, in the write that removes it). A copy of the factory
+  keeps them, as it keeps accounts. Private means from the factory's other people, not from whoever
+  runs the machine: the data folder holds them.
+- API suite `privatenotes.rs`, CLI suite `privatenotes.rs`.
+
 ## Secrets
 
 - The installation's secret (`<data>/installation.secret`) is in no
@@ -1046,7 +1221,7 @@ session. So whoever could have a command run could be the owner.
   environment of a program as it is started (`Hosting::hand_over`), and
   nowhere else: not `ActionCx::env`, not a service's spec (which keeps the
   name), not an argument, event or error. A blueprint names one only in
-  `env`, as `{ secret: <name> }` (`blueprint::secrets`); the name may be an
+  `env`, as `{ secret: <name> }` (`runs::model::secret_named`); the name may be an
   expression, and an empty name sets nothing. Something new that starts a
   program for a step reads `cx.secrets()` at the start and keeps nothing
   (a package's program too: `Hosting::dress_handed`). A step sent to
@@ -1065,6 +1240,39 @@ session. So whoever could have a command run could be the owner.
   every file. Where this program cannot say where it is, a program handed
   a secret is not started. A step handed a secret that leaves something
   holding its output is over only when that is.
+- What a project's telemetry receives (card 1122, O8) is redacted as it
+  is decoded, before any of it is an item, an event, a run or a row
+  (`received::redact`): every value its environments keep is masked as
+  `‹secret›` wherever it appears in a text (one shorter than 6 bytes is
+  not sought), and bearer tokens, `Authorization` and `Cookie` headers by
+  their keys, private key blocks, Luhn-checked card numbers and emails
+  each as its mark unless the project turns that pattern off. A project
+  may keep only the attribute keys it names, and keep those it groups by
+  as an HMAC-SHA-256 with a key of its own, sealed beside the secrets and
+  carried by no copy, never the value. What is counted is how many values
+  each rule met, never what. The values are read for each request and
+  held only while it is read; nothing of them is kept or said. A test
+  plants each kind, sends it, and searches every file of the data folder,
+  what the daemon printed and what it said on its error stream
+  (`redacted.rs`, `unredacted.rs`); something new that keeps what is
+  received does so through `Redacting`.
+- A project's captured exports (card 1120, O6) are kept only as
+  `Redacting` left them: what a decoder read, written again as OTLP's
+  JSON, so that nothing a decoder passes over (a log record's
+  attributes, a span's links) is ever on disk, and nothing the project's
+  rules mask. Off unless the project says, 7 days and 64 MiB a day unless
+  it says; its attributes still carry what an application sent, which
+  the client says where it is switched on. A window is downloaded by
+  whoever holds `records:read` and opens the project, and read again by
+  whoever holds `records:write`; its address is one a page's browser
+  fetches by itself (`by`, `served::carried::shown`), since a page saves
+  it as a file. Its files are the owner's alone (0600, 0700), never said
+  in an event or a channel, carried by no copy of the factory, deleted by
+  the project's night past their days (not through the Trash: a window
+  the project chose, as events past 14 days are) and with the project.
+  The API suite's `telemetried/captured.rs` plants each kind of secret,
+  captures it, and searches every file of the data folder, gzip files
+  inflated (`found_in`).
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
@@ -1147,6 +1355,16 @@ session. So whoever could have a command run could be the owner.
   framed from (`no-referrer`). Asking the site for it is the reader's
   browser, as a tab of it would be: the factory fetches nothing as a page
   is viewed.
+- An address pasted into a page and chosen as a bookmark, a mention or
+  an embed (card 1217) has its page fetched as it is chosen
+  (`POST /api/bookmarks`, `paging::bookmarked`), by whoever may write the
+  page (`records:write` and the page's table's `may_change`), never by a
+  reader: writing the address would have it fetched all the same. It is
+  the same fetch as a bookmark written (`fetched::Fetcher`: once a key,
+  however many ask at once, behind the setting, said to whoever may read
+  the page), and nothing is fetched as the menu is shown or the page is
+  viewed. An embed is the factory's framing page above, in a frame of
+  the page, only where the page let itself be framed.
 - The row a link of a page is (card 1048, `GET /api/pages/{id}/rowed`,
   `topics::rowlinked`) is asked only of an address the page says, by
   whoever may read the page, and answered only with rows of tables of the
@@ -1155,6 +1373,21 @@ session. So whoever could have a command run could be the owner.
   `may_read_row` and where it is opened); a table they may not read says
   nothing, as if it held nothing. Its fields are set through the record as
   anywhere, the row's permissions holding.
+- The client's page itself may hold a factory's own loading screen
+  (`start/booting.svg` and `start/booting.css`, `shaped::booted`), written
+  into it by the daemon as it is served to anybody, signed in or not. The
+  page's policy names no `script-src`, so what goes in is read and written
+  again from an allow-list (`shaped::cleaned`): elements that draw, group,
+  paint, filter and animate and their attributes, never `on...`, a
+  `<script>`, a `<foreignObject>`, an `<a>`, a link out of the picture or
+  an animation of a link or a handler; every name written again from the
+  list and every value and text escaped, the sheet unable to end its
+  `<style>`, an escaped letter outside a string refused (it can hide a
+  `url(`); what they name beside them put in the page as `data:` (a file
+  of the daemon's would need a credential the page has not yet sent), any
+  other `url()` taken out. The ids the page has of its own are not given.
+  Played by `crates/shaped/tests/suite/cleaned.rs` and the API suite's
+  `booting.rs`.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it

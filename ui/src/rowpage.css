@@ -1,0 +1,99 @@
+/* A row's page (card 1114, `views/rowpage.tsx`): under the row's properties, over what else is said of it, set apart
+   from both by a line; and a row as a page of its own, in a tab, its title and its table at its head. */
+.row-page { margin: 14px 0 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.row-page .row-page-text { min-height: 96px; }
+.row-page-foot { margin-top: 0; }
+.row-tab { display: flex; flex-direction: column; min-height: 0; }
+.row-tab-body { max-width: 880px; width: 100%; }
+.row-tab-title { margin: 0; overflow-wrap: anywhere; }
+.row-tab-table { margin-left: 10px; color: var(--dim); }
+
+/* A row's properties, each changed in place (card 1131, `docprops.tsx`): within the row's Details as a document's are
+   in its peek, a group's heading across both columns, a required one that says nothing said under its value. */
+.row-props { padding: calc(4px * var(--density)) 0 calc(10px * var(--density)); }
+.doc-prop-band { grid-column: 1 / -1; }
+.doc-prop-band > .form-band { margin: 4px 0 0; font-size: calc(12px * var(--size)); }
+.doc-prop-unsaid { flex-basis: 100%; color: var(--bad); font-size: calc(12px * var(--size)); }
+.doc-prop-read { min-width: 0; overflow-wrap: break-word; }
+.doc-prop-pick.doc-prop-long { max-width: none; }
+.doc-prop-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; }
+.row-making-said { margin: 0 0 calc(8px * var(--density)); }
+
+/* The mark on a table's line where its row's page says something (card 1131): at the end of its title, quiet, and
+   out of the way of the row's Open, which shows there as the line is pointed at. */
+.grid-paged { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--faint); pointer-events: none; }
+.grid tr:hover .grid-paged { visibility: hidden; }
+
+/* A property's value runs to as many lines as it takes, within its column, never over the line under it, wherever a
+   row's or a document's properties are drawn (`PropLines`): a row's Details, its tab, a document's peek and the row a
+   link is over the page it leads to (card 1187, where a Why of three lines was drawn over Picked on under it in a
+   button as tall as one line). A long word breaks only where it is wider than the whole column (`break-word`, not
+   `anywhere`, which would let the value shrink beside what stands next to it until its words broke a letter a line);
+   a list's chips go to the next line whole (`.tag`, `style.css`). */
+.doc-prop .doc-prop-value { height: auto; padding-top: 2px; padding-bottom: 2px; white-space: normal; overflow-wrap: break-word; }
+.doc-prop .doc-prop-value .cell-tags { flex-wrap: wrap; min-width: 0; }
+
+/* Pressed by a finger, a property's value is as tall as the phone's own button and runs the width of its column, as a
+   cell's value does (`phone.css`), and what changes a relation is as tall. */
+@media (pointer: coarse), (max-width: 760px) {
+  .topic-details .topic-details-list > .doc-prop .doc-prop-value { flex: 1 1 auto; min-height: calc(34px * var(--tall)); }
+  .topic-details .topic-details-list > .doc-prop .doc-prop-change { height: calc(34px * var(--tall)); min-width: 44px; }
+}
+/* A property's grip (card 1138, views/carrylines.tsx): in the gutter at the left of its name, shown as the pointer rests
+   on its line or the grip has the caret, as Notion's; its mark drawn here, so that the name is all its line's words.
+   The line carried is drawn faint where it would stand while it is carried. */
+/* A gutter of its own (card 1210): the grip's box no wider than its mark and 6px clear of the name, in the 20px or more
+   every list of properties has at its left, so that its mark touches neither the name nor the panel's edge. */
+.carry-grip { position: absolute; width: 12px; height: calc(20px * var(--tall)); margin-left: -18px; padding: 0; border: 0; background: transparent; opacity: 0; }
+.carry-grip::before { content: '⠿'; }
+/* Placed in its own list, which scrolls with what it is in: placed in something round the drawer's scrolling body
+   instead, a grip stood where its line had been before the drawer was scrolled, by the article's heading, far from its
+   line (card 1211). */
+dl:has(> .doc-prop > dt > .carry-grip) { position: relative; }
+/* A page's Details in the drawer has 14px at its left, less than a grip's gutter: where its properties have grips, all
+   it shows moves over to 24px, its headings and other lists with it, so that they still stand in one line (card 1210). */
+.drawer-body:has(.topic-drawer[data-pane="details"] .carry-grip) { padding-left: 24px; }
+.carry-grip:disabled { cursor: default; }
+:is(.doc-prop, .tools-carry):hover .carry-grip, .carry-grip:focus-visible, .carried .carry-grip { opacity: 1; }
+.carry-grip:focus-visible { outline: 2px solid var(--ring); border-radius: calc(4px * var(--round)); }
+.doc-prop.carried > *, .tools-carry.carried > .table-detail { opacity: 0.55; }
+.tools-carry { position: relative; display: flex; align-items: center; min-width: 0; }
+.tools-carry:has(> .carry-grip) { padding-left: 18px; }
+.tools-carry > .table-detail { flex: 1; min-width: 0; }
+.tools-carry > .carry-grip { position: absolute; left: 0; margin-left: 0; }
+@media (hover: none) { .carry-grip { opacity: 1; } }
+/* Pressed by a finger (card 1223): a grip, always shown on a touch screen, is as large as the phone's own button (34px
+   each way, `phone.css`), its mark in its middle and the middle of its box at the middle of its name, where at 12 by 20
+   a finger missed it (`phonetables.mjs`, since card 1138). Its gutter is as much wider, 22px more, so that it is still
+   6px clear of its name and starts where the 12px one did: a list of properties moves over inside itself, its headings
+   with it, and Edit properties' line keeps 40px at its left. */
+@media (pointer: coarse) {
+  .carry-grip { width: 34px; height: calc(34px * var(--tall)); margin: calc(-8px * var(--tall)) 0 0 -40px; }
+  dl:has(> .doc-prop > dt > .carry-grip) { padding-left: 22px; }
+  .tools-carry:has(> .carry-grip) { padding-left: 40px; }
+  .tools-carry > .carry-grip { margin: 0; }
+}
+
+/* A row opened in place under the row it names (card 1185, `views/linkedopen.tsx`): its properties set in under its
+   line, by a rule at their left as what is under it is, no wider than they read well, and held at the left of a table
+   scrolled sideways so that they stay in sight on a phone. */
+.within-props { position: sticky; left: 0; box-sizing: border-box; width: min(720px, calc(var(--room, 100vw + 28px) - 100px)); margin: 2px 0 8px 32px; padding: 6px 12px 4px; border-left: 1px solid var(--line); }
+.within-head { display: flex; align-items: center; gap: 6px; }
+.within-view { height: calc(22px * var(--tall)); padding: 0 6px; border: 0; color: var(--dim); font-size: calc(11px * var(--size)); letter-spacing: normal; text-transform: none; }
+.within-view:hover { color: var(--text); }
+.within-view-said { margin: 2px 8px 6px; font-size: calc(12px * var(--size)); }
+/* Long words folded to their first three lines: cut where a line ends, never inside a word, with no mark over the last;
+   Show more under them (`Words` of `docprops.tsx`). */
+.doc-prop-words.doc-prop-folded, .doc-prop-words.doc-prop-whole { display: block; -webkit-line-clamp: none; line-height: 1.45; }
+.doc-prop-words.doc-prop-folded { max-height: calc(3 * 1.45em); overflow: hidden; }
+.doc-prop-words.doc-prop-whole { overflow: visible; }
+.doc-prop-more { height: auto; padding: 0 2px; border: 0; color: var(--dim); font-size: calc(12px * var(--size)); }
+.doc-prop-more:hover { color: var(--text); }
+/* Among a row's properties, what names it (`NamedLines`): a link each, each with what opens it in place, and what is
+   open drawn under the property, across both columns. */
+.named-openers { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.named-opener { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.named-opener .within-turn { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); }
+.named-opened { grid-column: 1 / -1; min-width: 0; }
+.named-opened .within-props { position: static; width: auto; margin: 0 0 6px 8px; }
+.within-props-name { margin: 0 0 4px; color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 600; }

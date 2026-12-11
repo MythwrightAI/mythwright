@@ -81,6 +81,11 @@ pub const SCOPES: &[(&str, &str)] = &[
          follows one to any browser",
     ),
     ("clock:write", "change how a time is written for oneself"),
+    (
+        "notes:read",
+        "read one's own private notes on members (people and agents), which nobody else reads, the member included",
+    ),
+    ("notes:write", "keep, change and clear one's own private notes on members"),
     ("board:read", "read work items"),
     ("board:write", "create, change and move work items"),
     ("records:read", "read the records of the collections blueprints declared"),
@@ -105,6 +110,19 @@ pub const SCOPES: &[(&str, &str)] = &[
         "read, and change, what a table says is kept private; `private:<word>` is what is kept under one word",
     ),
     ("search", "search the knowledge base"),
+    (
+        "react",
+        "add and take back one's own reactions (an emoji) on messages and comments one may read, and nothing else; \
+         whoever may write in a channel, or say something on a record, reacts there without it",
+    ),
+    (
+        "emoji:read",
+        "see the factory's own emoji, those people added beside the built-in ones, and their pictures",
+    ),
+    (
+        "emoji:write",
+        "add one of the factory's own emoji, and remove one added oneself; removing another's takes `admin` too",
+    ),
     (
         "environments:secrets",
         "set, replace, take away and mark for agents the secrets of a project's environments, without ever being \
@@ -292,6 +310,7 @@ pub const MEMBER_SCOPES: &[&str] = &[
     "themes",
     "arranged",
     "clock",
+    "notes",
     "board",
     "records",
     "columns",
@@ -299,6 +318,7 @@ pub const MEMBER_SCOPES: &[&str] = &[
     "agents",
     "fleet",
     "search",
+    "emoji",
     "secrets:use",
     "emit",
     "extensions",
@@ -338,6 +358,25 @@ pub const OWN: &str = "own:";
 /// What an event of something that is `actor`'s alone takes.
 pub fn own(actor: &str) -> String {
     format!("{MEMBER}{OWN}{actor}")
+}
+
+/// What an event of something that is several actors' takes, heard too by
+/// whoever holds `scope` (a grant: its giver, its agent, and `admin`):
+/// `member:own:` and each actor, then the scope after a `+`, apart by
+/// spaces. Answered where `member:` is read, by [`owns`].
+pub fn own_by(actors: &[&str], scope: Option<&str>) -> String {
+    let scope = scope.map(|scope| format!("+{scope}"));
+    let all: Vec<&str> = actors.iter().copied().chain(scope.as_deref()).collect();
+    format!("{MEMBER}{OWN}{}", all.join(" "))
+}
+
+/// Whether `actor`, holding `held`, is of what follows `member:own:`
+/// ([`own`], [`own_by`]): one of its actors, or holding a scope it names.
+pub fn owns(of: &str, actor: &str, held: &[String]) -> bool {
+    of.split(' ').any(|one| match one.strip_prefix('+') {
+        Some(scope) => covers(held, scope),
+        None => one == actor,
+    })
 }
 
 /// Whether whoever holds `held` holds `scope`: the scope itself, the area

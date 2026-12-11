@@ -61,6 +61,14 @@ test('every key the client answered before is bound to the command that does wha
   // The rail's places from its top.
   assert.deepEqual(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].map((code) => heard(alt(code))), ['side.channels', 'side.topics', 'side.resources', 'side.inbox', 'search.side', 'side.packages', null]);
   assert.equal(heard(press('1', { code: 'Digit1' })), null, 'a number typed is a number');
+  // Search this panel (card 1165): Alt and the slash, with the side panel's views, from anywhere and from a box being
+  // written in; the slash alone is still the composer's, and a board's search on a board.
+  assert.equal(heard(press('/', { code: 'Slash', altKey: true })), 'side.seek');
+  assert.equal(heard(press('÷', { code: 'Slash', altKey: true }), contexts(), { mac: true, typing: false }), 'side.seek', 'on a Mac, where ⌥ and / types ÷');
+  assert.equal(heard(press('/', { code: 'Slash', altKey: true }), contexts('editor'), { mac: false, typing: true }), 'side.seek', 'heard where something is written, since it writes nothing');
+  assert.equal(heard(press('/', { code: 'Slash', altKey: true }), contexts('editor', 'vim_normal'), { mac: false, typing: true }), 'side.seek', 'and in Vim mode, whose / is its own search');
+  assert.equal(heard(press('/', { code: 'Slash' })), 'composer.focus');
+  assert.equal(heard(press('/', { code: 'Slash' }), contexts('board')), 'board.search');
   assert.equal(heard(press('Tab', { ctrlKey: true })), 'tab.next');
   assert.equal(heard(press('t', { ctrlKey: true })), 'tab.new', 'a new tab, as a browser opens its own');
   assert.equal(heard(press('t', { metaKey: true }), contexts(), { mac: true, typing: false }), 'tab.new', '⌘ on a Mac');

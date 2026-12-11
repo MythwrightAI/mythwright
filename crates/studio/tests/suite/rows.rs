@@ -285,3 +285,36 @@ fn what_the_kernel_writes_out_of_the_language_is_the_languages_own() {
         assert_eq!(kernel::rows::display(&value), kernel::text::display(&value), "{value}");
     }
 }
+
+#[test]
+fn rows_whose_text_begins_with_what_is_asked_are_chosen_and_only_what_is_named_is_given_back() {
+    let rows = [
+        json!({ "title": "built from abcdef01 of release: Train 4" }),
+        json!({ "title": "built from abcdef0123 of main" }),
+        json!({ "title": "built from 12345678 of release" }),
+        json!({ "title": "", "seats": 3 }),
+    ];
+    let asked =
+        json!({ "saying": { "title": { "starts": "built from abcdef01 " } }, "only": ["chosen", "count"] });
+    let read = read(&rows, asked);
+    // The table is not given back: the row chosen and how many there are, and nothing else.
+    let keys: Vec<&str> = read.as_object().unwrap().keys().map(String::as_str).collect();
+    assert_eq!(keys, ["chosen", "count"], "{read}");
+    assert_eq!((read["chosen"][0]["id"].clone(), read["count"].clone()), (json!("shop-rows-1"), json!(4)));
+    assert_eq!(read["chosen"].as_array().unwrap().len(), 1, "{read}");
+    // A cell that says nothing, or no text, begins with nothing asked.
+    let read = self::read(&rows, json!({ "saying": { "seats": { "starts": "3" } }, "only": ["those"] }));
+    assert_eq!(read, json!({ "those": [] }));
+    // What is not text is no form `starts` takes, and `only` names what is given back.
+    for (asked, why) in [
+        (
+            json!({ "saying": { "title": { "starts": 3 } } }),
+            "`{ starts: <text> }` for text that begins with it",
+        ),
+        (json!({ "only": ["table"] }), "`only` names what is given back"),
+        (json!({ "only": "chosen" }), "`only` names what is given back"),
+    ] {
+        let refused = told("rows", &fields(), &self::rows(&rows), asked.as_object().unwrap()).unwrap_err();
+        assert!(refused.contains(why), "{asked}: {refused}");
+    }
+}

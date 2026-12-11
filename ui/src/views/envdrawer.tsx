@@ -17,7 +17,7 @@ import { call } from '../api.ts';
 import { nameOf } from '../behaving.ts';
 import { goneBy } from '../drawerkept.ts';
 import { environmentsOf, readEnvironments } from '../envsheld.ts';
-import { type May, type Named, type Secret, type Variable, handedAs, handedTo, mayOf, secretSaid, valueOf, written } from '../projectenvs.ts';
+import { type May, type Named, type Secret, type Variable, builtAs, handedAs, handedTo, mayOf, secretSaid, valueOf, written } from '../projectenvs.ts';
 import { type Drawer, drawer, me, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { ago } from '../util.ts';
@@ -263,16 +263,6 @@ function Opened({ project, name, openedAt = 'top' }: { project: string; name: st
 function SecretLine(props: { base: string; name: string; secret: Secret; named?: Named; may: May; onSet: () => void; onLeave: () => void; onChanged: () => void }) {
   const { name, secret, may } = props;
   const handed = props.named ? handedTo(props.named, secret.agents) : [];
-  const [variable, setVariable] = useKept(`env-hand:${props.base}/${name}`, secret.agents ?? '');
-  // What is written follows what the daemon says only when that changes: set on the line's first drawing too, an
-  // effect that runs a frame after it was drawn took away what had been typed in that frame.
-  const said = useRef(secret.agents);
-  useEffect(() => {
-    if (said.current === secret.agents) return;
-    said.current = secret.agents;
-    setVariable(secret.agents ?? '');
-  }, [secret.agents]);
-  const mark = (agents: string | null) => void asking(() => call('PUT', `${props.base}/secrets/${encodeURIComponent(name)}/agents`, { agents })).then(props.onChanged);
   return (
     <div class="envs-secret" data-secret={name}>
       <div class="envs-secret-head">
@@ -289,22 +279,45 @@ function SecretLine(props: { base: string; name: string; secret: Secret; named?:
         )}
       </div>
       {handed.length > 0 && <span class="muted envs-secret-handed">Handed to {handed.join(', ')}</span>}
-      <div class="envs-secret-agents">
-        <span class="muted">{handedAs(secret)}</span>
-        {may.secrets && (
-          <form class="row envs-hand" onSubmit={(event) => (event.preventDefault(), variable.trim() && mark(variable.trim()))}>
-            <input aria-label={`What an agent is handed ${name} as`} placeholder="STRIPE_KEY" spellcheck={false} value={variable} onInput={(event) => setVariable(event.currentTarget.value)} />
-            <button type="submit" disabled={variable.trim() === '' || variable.trim() === secret.agents}>
-              Hand to agents
+      <SecretMark {...props} to="agents" said={handedAs(secret)} label={`What an agent is handed ${name} as`} placeholder="STRIPE_KEY" press="Hand to agents" />
+      <SecretMark {...props} to="builder" said={builtAs(secret)} label={`What its builder hands ${name} to what it runs as`} placeholder="STRIPE_KEY" press="Hand by its builder" />
+    </div>
+  );
+}
+
+/**
+ * What a secret is handed as by one of the two who are handed it (card 1183): an agent working under the environment
+ * (`agents`), or its builder's commands and the service they start (`builder`); a variable, or nothing.
+ */
+function SecretMark(props: { base: string; name: string; secret: Secret; may: May; onChanged: () => void; to: 'agents' | 'builder'; said: string; label: string; placeholder: string; press: string }) {
+  const { name, secret, to } = props;
+  const now = secret[to] ?? null;
+  const [variable, setVariable] = useKept(`env-${to === 'agents' ? 'hand' : 'build'}:${props.base}/${name}`, now ?? '');
+  // What is written follows what the daemon says only when that changes: set on the line's first drawing too, an
+  // effect that runs a frame after it was drawn took away what had been typed in that frame.
+  const said = useRef(now);
+  useEffect(() => {
+    if (said.current === now) return;
+    said.current = now;
+    setVariable(now ?? '');
+  }, [now]);
+  const mark = (as: string | null) => void asking(() => call('PUT', `${props.base}/secrets/${encodeURIComponent(name)}/${to}`, { [to]: as })).then(props.onChanged);
+  return (
+    <div class={`envs-secret-agents envs-secret-${to}`}>
+      <span class="muted">{props.said}</span>
+      {props.may.secrets && (
+        <form class="row envs-hand" onSubmit={(event) => (event.preventDefault(), variable.trim() && mark(variable.trim()))}>
+          <input aria-label={props.label} placeholder={props.placeholder} spellcheck={false} value={variable} onInput={(event) => setVariable(event.currentTarget.value)} />
+          <button type="submit" disabled={variable.trim() === '' || variable.trim() === now}>
+            {props.press}
+          </button>
+          {now && (
+            <button type="button" onClick={() => mark(null)}>
+              Not handed
             </button>
-            {secret.agents && (
-              <button type="button" onClick={() => mark(null)}>
-                Not handed
-              </button>
-            )}
-          </form>
-        )}
-      </div>
+          )}
+        </form>
+      )}
     </div>
   );
 }

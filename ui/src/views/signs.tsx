@@ -43,6 +43,8 @@ const LINK = 'M6.9 9.1a2.5 2.5 0 0 0 3.5 0l2.3-2.3a2.5 2.5 0 0 0-3.5-3.5l-.9.9M9
 const PIN = 'M9.6 2.4l4 4-1.2.5-2.2 2.2-.3 2.5-5.5-5.5 2.5-.3 2.2-2.2zM7.1 8.9L2.8 13.2';
 // A message saved to come back to (card 707): a bookmark, filled while it is saved.
 const BOOKMARK = 'M4.5 2.5h7v11l-3.5-2.7-3.5 2.7z';
+// A face that smiles: an emoji put in what is written, or put on a message as a reaction (card 1168).
+const SMILE = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM5.6 9.3c1.3 1.5 3.5 1.5 4.8 0M6 6.3v.4M10 6.3v.4';
 const SHARE = 'M8 10V2.6M5.3 5.2L8 2.5l2.7 2.7M3.5 8.6v4.6h9V8.6';
 // A bell: what is followed tells whoever follows it.
 const BELL = 'M4.2 11.2V7.4a3.8 3.8 0 0 1 7.6 0v3.8l1.2 1.2H3zM6.6 13.4a1.5 1.5 0 0 0 2.8 0';
@@ -186,6 +188,11 @@ const SOUND = 'M6.2 12a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 1 1 3.6 0zM6.2 12V3.2l6-1.2
 const KEYS = 'M1.8 4.2h12.4v7.6H1.8zM4.2 6.6h.01M6.8 6.6h.01M9.2 6.6h.01M11.8 6.6h.01M5 9.4h6';
 const SLOT = 'M2.8 4.8v-2h2M7 2.8h2M11.2 2.8h2v2M13.2 7v2M13.2 11.2v2h-2M9 13.2H7M4.8 13.2h-2v-2M2.8 9V7';
 const ENTER = 'M12.8 3.2v4.4a1.6 1.6 0 0 1-1.6 1.6H3.4M6 6.4L3.2 9.2 6 12';
+// Of Settings' list of sections (card 1108), where nothing else fitted: code between its brackets, a flask of what is
+// tried before it is kept, and a laptop, a device signed in.
+const CODE = 'M5.6 4.4L2 8l3.6 3.6M10.4 4.4L14 8l-3.6 3.6M9 3.2L7 12.8';
+const FLASK = 'M6.2 2.4h3.6M6.8 2.4v4L3 12.6a.9.9 0 0 0 .8 1.2h8.4a.9.9 0 0 0 .8-1.2L9.2 6.4v-4M4.6 10h6.8';
+const DEVICE = 'M3.4 3.6h9.2v6.6H3.4zM1.6 12.6h12.8';
 const CHOICE = 'M2.4 4.4h11.2v7.2H2.4zM8.4 7l1.6 1.6L11.6 7';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
@@ -210,6 +217,7 @@ export const signs = {
   /** Filled once the thing is pinned. */
   pin: (on = false) => <Sign d={PIN} filled={on} />,
   bookmark: (on = false) => <Sign d={BOOKMARK} filled={on} />,
+  smile: () => <Sign d={SMILE} name="emoji" />,
   share: () => <Sign d={SHARE} />,
   clock: () => <Sign d={CLOCK} />,
   bell: (on = false) => <Sign d={BELL} filled={on} />,
@@ -320,6 +328,15 @@ const DRAWINGS: Record<Exclude<Drawn, 'mark'>, { d: string; solid?: string; fill
   slot: { d: SLOT },
   enter: { d: ENTER },
   choice: { d: CHOICE },
+  link: { d: LINK },
+  clock: { d: CLOCK },
+  bell: { d: BELL },
+  eye: { d: EYE },
+  shield: { d: SHIELD },
+  key: { d: KEY },
+  code: { d: CODE },
+  flask: { d: FLASK },
+  device: { d: DEVICE },
 };
 
 /**

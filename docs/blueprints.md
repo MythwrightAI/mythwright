@@ -280,7 +280,7 @@ each with its cases:
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
 | `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
 | `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
-| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand: four pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
+| `insights/` | Builds, deployments, merge trains and each card's cost and times, kept as tables nobody writes by hand: five pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
 ### A table whose rows name pages
@@ -413,8 +413,8 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
   can be set side by side; `mw run <id>` shows what a run of the one that
   ships decided, step by step. A blueprint of yours may also do what ships
   and something more: a round of your own that says something in the
-  channel and then calls `std/lane-round@16` (the one that ships, by its
-  version) with what it was given, and ends with what that said.
+  channel and then calls `std/lane-round@17` (the one that ships, by the
+  version `mw blueprint show std/lane-round` says) with what it was given, and ends with what that said.
 - **What is in hand** as yours is loaded finishes on the version it began
   with: a card being worked, a review in session, a stop of the daemon in
   the middle of either. **What begins after** runs yours: the next card's
@@ -423,7 +423,10 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
   runs until it is applied again by hand: `mw blueprint take <name>
   --project <project>` applies again each of that name there that runs
   another version, and `mw apply --process <id> --take` one. Nothing else
-  moves it, a change of the project's rows included.
+  moves it, a change of the project's rows included. An agent takes at
+  once only what it applied itself: what somebody else applied is asked
+  of them, and once approved it takes the version and still runs as them
+  (*A take an agent asks for* in [approvals.md](approvals.md)).
 - **Taken away** (`mw blueprint remove`), what begins in the project finds
   what ships again; what stands keeps yours until it is taken.
 - Loaded with no `--project`, it is the factory's, for every project that
@@ -463,7 +466,7 @@ through).
 ## The settings files
 
 ```sh
-mw settings export shop                # the project's team, board, pipelines, pages and hosting written as TOML files
+mw settings export shop                # each of the project's settings written as a TOML file
 mw settings show shop board            # one, as the rows say it now
 mw settings apply shop board           # the file applied to the rows, as one write, or nothing with why
 mw settings versions shop board        # what changed at each version, and who changed it
@@ -618,6 +621,7 @@ How to read the table:
 | `rows.read` | `saying.*` | each | a cell, with what a row is to say in it: a value for exactly that, or a form |
 | `rows.read` | `saying.*.not` | any | anything but this value |
 | `rows.read` | `saying.*.in` | list | any one of these values |
+| `rows.read` | `saying.*.starts` | string | text that begins with this |
 | `rows.read` | `saying.*.said` | bool | `true` for something, `false` for nothing |
 | `collection.ensure` | `fields.*` | each | a field of the collection, by its name |
 | `collection.ensure` | `fields.*.type` | string | what it holds: `text` where it is not said |
@@ -627,7 +631,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.type.list` | word | several words |
 | `collection.ensure` | `fields.*.type.number` | word | a number |
 | `collection.ensure` | `fields.*.type.flag` | word | true or false |
-| `collection.ensure` | `fields.*.type.date` | word | a day, written `2026-11-30` |
+| `collection.ensure` | `fields.*.type.date` | word | a day, written `2026-11-30`, or with its time, `2026-11-30T18:17+01:00` |
 | `collection.ensure` | `fields.*.type.record` | word | a record of the collection `of` names, by its id |
 | `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
@@ -651,6 +655,9 @@ How to read the table:
 | `collection.ensure` | `fields.*.description` | string | what the column is for, in a sentence: shown on hovering its head and under its name in a form, until somebody who may change its columns says another |
 | `collection.ensure` | `fields.*.descriptions` | object | for a choice what each option means, by the option (`c: "processors 16-23"`), shown wherever the option is read (a cell, a filter, a group, a chart's legend, a form); the row keeps the option's word |
 | `collection.ensure` | `fields.*.labels` | object | for a choice a longer name of each option than its word, by the option (`c: "Lane C"`), shown beside the word where there is room; the row keeps the word |
+| `collection.ensure` | `fields.*.label` | string | what its column is headed by, in words, where its name is a word a person does not say (`label: Runs` for `on`); a record, a view and a blueprint go on calling it by its name |
+| `collection.ensure` | `fields.*.shown_if` | object | where it is shown in a row's form: only where each field named holds one of the words given (`shown_if: { on: [every] }`); a field that says something is shown still, and nothing is held to it |
+| `collection.ensure` | `fields.*.offers` | string | what whoever fills it is offered beside the words it suggests: `blueprints`, those of the table's project |
 | `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
@@ -723,7 +730,7 @@ How to read the table:
 | `record.add` | `declaring.*.type.list` | word | several words |
 | `record.add` | `declaring.*.type.number` | word | a number |
 | `record.add` | `declaring.*.type.flag` | word | true or false |
-| `record.add` | `declaring.*.type.date` | word | a day, written `2026-11-30` |
+| `record.add` | `declaring.*.type.date` | word | a day, written `2026-11-30`, or with its time, `2026-11-30T18:17+01:00` |
 | `record.add` | `declaring.*.type.record` | word | a record of the collection `of` names, by its id |
 | `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
@@ -747,6 +754,9 @@ How to read the table:
 | `record.add` | `declaring.*.description` | string | what the column is for, in a sentence: shown on hovering its head and under its name in a form, until somebody who may change its columns says another |
 | `record.add` | `declaring.*.descriptions` | object | for a choice what each option means, by the option (`c: "processors 16-23"`), shown wherever the option is read (a cell, a filter, a group, a chart's legend, a form); the row keeps the option's word |
 | `record.add` | `declaring.*.labels` | object | for a choice a longer name of each option than its word, by the option (`c: "Lane C"`), shown beside the word where there is room; the row keeps the word |
+| `record.add` | `declaring.*.label` | string | what its column is headed by, in words, where its name is a word a person does not say (`label: Runs` for `on`); a record, a view and a blueprint go on calling it by its name |
+| `record.add` | `declaring.*.shown_if` | object | where it is shown in a row's form: only where each field named holds one of the words given (`shown_if: { on: [every] }`); a field that says something is shown still, and nothing is held to it |
+| `record.add` | `declaring.*.offers` | string | what whoever fills it is offered beside the words it suggests: `blueprints`, those of the table's project |
 | `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |

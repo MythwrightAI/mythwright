@@ -257,7 +257,7 @@ impl Collections {
             }
         }
         for one in std::iter::once(&mut record).chain(&mut with) {
-            one.data.retain(|name, _| collection.field(name).is_some());
+            one.data.retain(|name, _| collection.field_or_page(name).is_some());
         }
         // Back in its place, or after the last of what it is shown with.
         let column = record.data.get(crate::board::COLUMN).and_then(Value::as_str).map(str::to_string);
@@ -285,6 +285,18 @@ impl Collections {
         } else {
             created(&collection, &record, &actor, None)
         };
+        // A card given back takes the turn what cards wait on is changed under, and leaves out of what it waits on
+        // a card that would wait on it in a ring by now (card 1079): said in its history, in the same write.
+        let _across =
+            match crate::across::may_change(&collection, &record, &[]) && collection.store == Store::Local {
+                true => Some(self.holding_across().await?),
+                false => None,
+            };
+        let unringed = match &_across {
+            Some(_) => crate::depended::unringed(&self.across, &collection, &mut record, &actor),
+            None => None,
+        };
+        let across = _across.as_ref().map(|_| self.across.clone());
         let entry = entry.clone();
         if collection.store != Store::Local {
             self.save(&collection, &record, vec![said]).await?;
@@ -312,6 +324,10 @@ impl Collections {
                     _ => created(&collection, one, &actor, Some(&top)),
                 };
                 writing.say(&said.topic, said.source, said.data)?;
+            }
+            if let Some(across) = &across {
+                crate::depended::let_go(writing, &collection, &all[0], unringed)?;
+                crate::across::keep(writing, across, &collection, &all[0], std::iter::empty());
             }
             let mut more = json!({});
             if all.len() > 1 {
@@ -347,7 +363,7 @@ fn created(collection: &Collection, record: &Record, actor: &str, with: Option<&
 /// to have been taken away with it (`with`, and what it is in the Trash,
 /// `trash`, where it was moved there): those records, as they were, and
 /// how many rows went.
-fn taken_out(
+pub(crate) fn taken_out(
     writing: &mut journal::Writing<'_>,
     keeper: &dyn crate::factory::Written,
     collection: &Collection,

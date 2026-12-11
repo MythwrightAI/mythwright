@@ -331,7 +331,7 @@ component the component purple, and nothing is in the accent.
   (`commandspecs.ts`), so a key pressed on the board is heard by the keymap
   (`keyed.ts`), which runs the command on the canvas the keyboard is in
   (`actOn`, done by name by the canvas's `act`); each is in the palette
-  (Ctrl+Shift+P) and in Settings › Keys to be bound again, and the buttons
+  (Ctrl+Shift+P) and in System › Hotkeys to be bound again, and the buttons
   say the keys bound now. Space held to pan is the board's own. A letter by
   itself does nothing, but C (Comment, *Designing together*).
 
@@ -372,8 +372,8 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   column where they sit down, its gap what was between them; Remove auto
   layout (Ctrl+Alt+Shift+A, since Alt+Shift+A asks the designer) puts a
   frame's children in its place; Stack here makes a row a column at a narrower breakpoint
-  alone. Each is a command of the canvas, in the palette and Settings ›
-  Keys (`designautoact.ts`). In a breakpoint's frame, a drag or a resize
+  alone. Each is a command of the canvas, in the palette and System ›
+  Hotkeys (`designautoact.ts`). In a breakpoint's frame, a drag or a resize
   writes into `at.<breakpoint>` as the inspector does, and taking a value
   away writes one where a wider style says it: Hug `auto`, Place in flow
   `position: static` (`styleAt` lays every wider style over the
@@ -556,7 +556,7 @@ to a slot is drawn as the node it was (`data-node`), inside the slot.
   (`design.detach`, Ctrl+Alt+B) and Go to main component
   (`design.go-to-main`, Alt+G: its frame, put on the page shown where no
   page has it). A child of an instance has a Slot field.
-- **Create component** (`design.create-component`, Ctrl+Alt+K): the
+- **Create a component from the selection** (`design.create-component`, Ctrl+Alt+K): the
   selected nodes (side by side) become a new component's file
   (`design/components/<name>.json`, named from the first node; several are
   held in a frame), with an instance of it in their place keeping where
@@ -716,7 +716,7 @@ by its file and path, `design/screens/sign-in.json#submit` (inside an
 instance, `#cta/label`). It comes from the canvas (*Ask the designer…*,
 `design.ask`, Alt+Shift+A; with nodes selected *Change selection with the
 designer…*, `design.change-selection`, Alt+Shift+C: both commands of the
-canvas list, so in the palette and bound again in Settings › Keys), from
+canvas list, so in the palette and bound again in System › Hotkeys), from
 the command line (`mw design ask <project> <words> [--select …]`) or from
 anything that applies the blueprint. The agent asked is the project's in
 the role `designer` (`role`, a setting of the blueprint with that default),
@@ -1223,7 +1223,7 @@ on its frame and says so. The page that moved a pinned node keeps where
 the pin is now as its last place. The Comments panel
 (`canvas.toggle-comments`, Shift+C) lists every pin, the resolved shown
 or not, a press going to one and opening it. All are commands of the
-`canvas` context, so in the palette, bound again in Settings › Keys, and
+`canvas` context, so in the palette, bound again in System › Hotkeys, and
 heard with Vim mode on as any canvas key is.
 
 **History and versions.** The project's files are on the disk and in its

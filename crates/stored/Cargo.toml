@@ -1,0 +1,26 @@
+[package]
+name = "stored"
+description = "Records kept by a store service: the application's half of the protocol a store speaks, and the address of one as it is kept; offered by studio under the names it had."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# The studio's suite and the API suite's stores play it against a store.
+test = false
+doctest = false
+
+[dependencies]
+brand = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+link = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+typed = { workspace = true }
+windowed = { workspace = true }

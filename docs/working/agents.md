@@ -59,7 +59,7 @@ the stand-in program (`crates/hosting/standin`).
   is kept: `ensure` refuses only a slot that does not yet exist. Nothing may
   tell the two apart by name; an actor says its kind (`agent:`, `bot:`).
 - An agent never changes its own slot, even within what it holds: a slot is
-  set by a person or another agent (`own::not_its_own` in `crates/agents/src/own.rs`).
+  set by a person or another agent (`own::not_its_own` in `crates/slotted/src/own.rs`).
 - A slot made before walls existed has none until told (the column's
   default; `ensure` gives a new one a wall). Do not wall them in a migration:
   their programs were never run behind one.
@@ -72,7 +72,9 @@ the stand-in program (`crates/hosting/standin`).
   gives an external agent its own `inbox` alone). It answers what it is asked
   all the same: its answers are said on the asker's leave (*Answers and
   posts*). One that is there keeps what it holds where nothing is said, and
-  `scopes: []` (`--no-scopes`) takes everything away.
+  `scopes: []` (`--no-scopes`) takes everything away. Put in groups at the
+  door (`groups`, `mw agent add --group`, card 1065; security.md), it holds
+  what they hold and nothing of its own unless more is chosen.
 - How: `std/agent`'s `usual` (`on` unless said) says whether `holds` left
   empty is what an agent usually holds or nothing, and `agent.ensure` takes it
   as `usual`. `byhand` always says `usual: off`, and `params_of` says it with
@@ -87,7 +89,8 @@ the stand-in program (`crates/hosting/standin`).
   (`shaped::catalog::Kind::Template`); five ship, the texts
   `behaviours/std/agents/*.toml` (`behaviours::TEMPLATES`). One is read by
   `shaped::templates::read`: a template's own keys (`title`, `says`,
-  `project` `ask`|`none`, `offered`, `first`, `works`) and the settings of
+  `project` `ask`|`none`, `offered`, `first`, `works`, `groups`: groups its
+  agents are put in, by name, asked of whoever adds one as joining is) and the settings of
   `std/agent` it may give many agents; never what the door asks each time
   (name, adapter, model, channel) nor what lets a program past its wall, at a
   secret or beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
@@ -102,7 +105,7 @@ the stand-in program (`crates/hosting/standin`).
   `POST /api/agent/templates/{name}/vouch`; an upgrade's merge taken
   (`mw part take`) as whoever takes it. Each takes `admin` (the owner and
   whoever manages the factory, security.md), `agents:write` and holding
-  every scope it gives; one changed since is refused at every door with what to
+  every scope it gives, its groups' included; one changed since is refused at every door with what to
   do. The routes are `resources`' (`template_routes`), merged by `api` under
   `/api/agent/templates` behind its caller layer, like the resource types'.
 - Applied at a door (`Shaped::from_template`, then `byhand::add`): the template
@@ -303,6 +306,67 @@ the stand-in program (`crates/hosting/standin`).
   at work on a card (pressed, the card opens), with the bar of its steps.
   Checked by `ui/scripts/carried.mjs` and `planbar.mjs`.
 
+### What an agent does beyond the hard rules: the blueprints its slot activates (card 1177)
+
+- Decision 0026: an agent's behaviour is blueprints its slot activates, and the daemon keeps the hard
+  rules as actions. Which blueprints is `activates` of `std/agent` (a list: each blueprint by name,
+  `usual` for those that ship for every agent, `agents::reacting::BASE`, and `none` alone for nothing;
+  empty, the usual), handed to `agent.ensure`, which applies each as a child of what brings the agent up
+  (`std/agent`'s instance, or a role's), keyed `activates:<agent>:<blueprint>`, as whoever applied that,
+  handed `slot`, the agent's name; one it no longer names is stopped as it is applied again, and all stop
+  with it (`Agents::activate`). An agent from before, or one whose instance of it was stopped by hand, is
+  given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
+  so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
+  start activates nothing: it reacts itself, through `mw react`.
+- **Where it is set and seen (card 1204).** By hand: `POST /api/agents` with `params`
+  (`{"params": {"activates": ["none"]}}`), which `mw agent add|set <name> --activates <blueprint>...` sends (`usual`,
+  `none`, each said once or with commas; `set` refuses a name that is no agent; `mw help activates`), and the agent's
+  setup in the client (What it activates, a line each, with what `usual` stands for). What it names is refused at the
+  door before anything of the agent changes (`agents::reacting::may_activate`: `none` beside others, or a name no
+  blueprint is found by for its project), and again by `agent.ensure` before the slot is touched; said of an agent
+  this factory does not start, or of a fleet's (whose row says it), it is refused with where it is said. A fleet's:
+  the `activates` cell of its row of `agents` (a list, empty the usual), filled `[]` by `std/arrangement` and handed
+  by `std/role` to each `std/agent` it calls; naming anything takes `blueprints:run` and stands (the fleet applies it
+  as its owner), so whoever may change the team without applying blueprints changes none of a row that names any.
+  Seen: `GET /api/agents` says each agent's `activates` (`said`, as its slot says it; `blueprints`, what that comes
+  to; `running`, each `blueprint` and `instance` alive now, read from the live instances keyed
+  `activates:<agent>:<blueprint>`: `Agents::activating`) and, once, `activates_usual` (what `usual` stands for, each
+  with its blueprint's description); the answer of `POST /api/agents` says it too. `mw agent list` says it in a few
+  words (`activates std/agent-reactions, the usual`, `activates nothing`, and what is not running); the client's
+  setup and the agent's details (Activates) say the same (`ui/src/activated.ts`). Nothing of it is a column of
+  `slots`: what an instance holds is the truth, as whose an agent is is (`bringing`). Played by the API suite's
+  `activating.rs`, the CLI's `activated.rs` and `ui/scripts/agentactivates.mjs`.
+- The one that ships is `std/agent-reactions` (`behaviours/std/agent-reactions.js`): as a turn of its
+  agent is queued for a message or a comment it puts the agent's 👍 there (`taken`), as the turn begins
+  its ⏳ (`working`), and as the turn ends, however it ends, it takes the ⏳ off; each a setting, none
+  where emptied. It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
+  agent of no project working anywhere), one run at a time in the order they were said, and passes by a
+  turn that answers nothing (a card's round). `agent.turn.finished` says `reply_to` for it. Version 2 (card
+  1204) also hears `agent.turn.handed` of its agent: a turn waiting for an agent stopped with `hand_on`, given to
+  another of its role, has the first agent's 👍 taken off (`agent.react` with `from`, which acts only where the
+  journal that keeps the turn says it was handed from that agent: `Agents::handed_from`) and the taker's put on.
+  It is heard by the taker's: the agent that was stopped may hear nothing more. `agent.turn.handed` says
+  `reply_to`.
+- **Whose a reaction is** is the action's, `agent.react` (`agents::reacting`): the agent's own emoji,
+  credited to it, on what one of its turns answers (its message, or a card's or a page's comment,
+  `<record>#<number>`) and nowhere else. Whoever runs the step holds `agents:write` and everything the
+  agent holds, as asking it work takes. It is put on the leave the agent's answer is said on there: as the
+  agent, given what reading and reacting there takes beside what its credential holds (an agent added by
+  hand holds nothing unless given it), and nothing more.
+- **What it marked.** `GET /api/reactions?emoji=⏳&by=<agent or actor>` (whoever asks, where `by` is
+  unsaid), `mw reactions --mine ⏳` or `--by <agent> ⏳`, and the action `agent.marked` (`slot`, `emoji`)
+  list what carries that emoji of theirs: messages across channels (`talk::Channels::marked`, by the
+  index `message_reactions_actor`) and comments across cards and pages (`topics::Comments::marked`, the
+  lines of what was said that name the actor, read in each journal), of what whoever asks may read. So an
+  agent, after a restart or in a loop, finds the work it began and did not finish.
+- **Restarts.** A turn the daemon finds in hand as it starts is said to begin again (`again`), and its ⏳
+  is put again, which changes nothing; its end is said whenever it comes, and the blueprint's handlers
+  take up what was said while they were not listening, so the ⏳ goes then, after a stop as before one. A
+  turn called off, or ended because its agent was stopped, ends saying so as ever, and its ⏳ goes.
+- The client says nothing more under a message an agent is at work on: the line "… is on it" is gone
+  (`ui/src/athand.ts`), and what waits says who has it as before. Played by the API suite's
+  `agentreacted.rs` and `ui/scripts/agentreactions.mjs`.
+
 ### What a turn says as it goes: its words and its steps
 
 - What a turn's program prints is read by its package's rules
@@ -361,6 +425,34 @@ the stand-in program (`crates/hosting/standin`).
   slot is written), so choosing asks no database more than it did.
 - Kept turns are rows of `turns`, so a daemon started meanwhile finds
   them waiting still. Played by the API suite's `stopping.rs`.
+- **One turn called off** (card 715, `crate::calledoff`): `POST
+  /api/turns/{id}/stop` (`api`'s `routes/calledoff.rs`), `mw agent turn
+  stop <turn>` (`mw agent turns <name>` lists the ids), and Stop on an
+  agent's line among those at work and Stop turn… in its menu, asked first
+  (`ui/src/views/turnstop.tsx`, who is offered it in `ui/src/turnstop.ts`).
+  The agent, its slot and the rest of its queue are kept. One in hand: its
+  row is given why it ends (`<name> called it off`) in the write that says
+  `agent.turn.called_off` (`by`, the actor), then its `Cancel` is called, so
+  its program is stopped where it is, behind its wall, as `agent stop` stops
+  one; it ends `failed` as a turn called off (`called_off` on
+  `agent.turn.finished`, counted as not failing, `Agents::as_called_off`
+  giving it the row's words), said where it was asked as any failed message
+  turn is (`<agent> could not answer: Ada called it off`), and its worker
+  takes the next. One waiting is ended where it waits
+  (`call_off_unbegun`). One that has ended is refused, 409. One whose
+  program answered in the instant it was called off ends with that answer:
+  the answer is kept over the calling off, which came too late for it.
+- Who may, asked in `Agents::call_off` (the route says whether whoever asks
+  holds `agents:write`): whoever may stop its agent (`agents:write`, as `DELETE
+  /api/agents/{name}` takes), or whoever wrote the channel message the turn
+  answers and still reads that channel, who needs `agents:read` and nothing
+  more; nobody else (403, saying who may). An agent not shown to whoever
+  asks (decision 0012) has no turn there for them (404). An agent holds no
+  `agents:write` by default, so calls off only what it asked. A card's or a
+  page's comment asking an agent is not read for who asked: there it is
+  whoever may stop the agent. The client offers it on the same terms, for a
+  message it holds. Played by the API suite's `calledoff.rs`, the CLI
+  suite's `calledoff.rs` and the client's `turnstop.mjs`.
 
 ### A turn that met a file of its own being written
 
@@ -517,15 +609,38 @@ the stand-in program (`crates/hosting/standin`).
   `docs/working/security.md`): a program past its wall can read the data
   folder, and so act as the owner. What brings an agent up again (a fleet's
   row, `std/agent`) asks `shell` alone of whoever applied it.
-- So does turning on a program outliving the daemon (`Agents::outlives_of`;
+- So does turning on a program outliving the daemon (`extensions::unasked::outlives`;
   `takes: { on: shell }`), and letting it use the web unasked
-  (`Agents::web_of`, the slot's `web`), since a wall does not hold the network.
+  (`extensions::unasked::web`, the slot's `web`), since a wall does not hold the network.
 - An agent's program is told by its package that the factory's own command
   needs no permission prompt (`turn.cli`, `turn.cli_path`); that command is
   checked by the slot's key at the factory. Nothing else is allowed on the
   application's say-so; `web` is a word the package maps to its tools. A
   package declares its start command for each kind of wall
   (`examples/starts.json`), checked by a test.
+- **The commands it may run unasked** (card 483): a slot's `commands`, a
+  list of command prefixes (`npm test`), between `edit` (any command it
+  would ask about is refused) and `full` (anything). A column of `slots`
+  (JSON), a list param of `std/agent` and `std/role`, a cell of the fleet's
+  `agents` row (`takes: shell`, `stands`), `--command`/`--no-commands` of
+  `mw agent add`, a box of the agent's setup in the client. Each entry is
+  checked where it is said (`extensions::commands::checked`: letters,
+  digits, spaces and `-_./=:+@%`, nothing that joins, redirects, quotes,
+  expands or matches, not beginning with `-`, 30 at most); naming one the
+  slot did not have takes `shell` (`extensions::unasked::commands`), since a command
+  that runs the project's code runs whatever the agent wrote there.
+  A turn is handed them as `turn.commands` under `edit` alone
+  (`extensions::commands::handed`); the package maps them
+  (`extensions/<name>/extension.yaml`, `each` or `join`). A package whose
+  `args` never read `turn.commands` cannot hold its program to a list, and
+  `ensure` refuses a non-empty list for an agent on it (`refused_by`),
+  saying the package's sentence (`agent.commands`): never kept to no
+  effect, never widened. On `read` or `full` the list is kept and unused,
+  and what changing the agent answers (`byhand::came_to`) says so. A
+  template never gives them (`shaped::templates::DEVICE`). Tests: the
+  extensions suite's `commanded.rs` and each package's `starts.json`, the
+  agents suite's `extensions.rs`, the API suite's `unasked.rs`, the CLI
+  suite's `allowedrun.rs` and the client's `agentcommands.mjs`.
 
 ### Repositories and keys
 
@@ -672,6 +787,28 @@ the stand-in program (`crates/hosting/standin`).
   copy kept once as `extension.was.yaml`, `package.added`, `settle_kept`);
   an identical one writes nothing; one not installed is refused.
 
+## Making a package: Create extension (card 1123)
+
+- Create extension (the Extensions panel's +, the menu of Factory › Extensions;
+  `ui/src/views/extensionmade.tsx`) is From a file (`POST /api/packages`, as
+  the + always was; `admin`) or With an agent: `POST /api/packages/create`
+  (`channelled/src/extending.rs`), which takes `channels:write` and
+  `agents:write`, refuses an agent that is not active, is stopping or runs
+  elsewhere, and makes `extension-<name>` with the person, brings the agent
+  in, and has the factory's conductor (`post_speaker`, the channel being of
+  no project) say two messages: `prompts/conductor/extension.md` for the
+  person, which names the agent without `@` so that it starts no turn, and
+  `prompts/conductor/extension-asked.md`, which names it with `@` and so is
+  its first turn. Both are `Prompt`s of `extensions::prompts`
+  (`EXTENSION_EXPLAINED`, `EXTENSION_ASKED`), told through
+  `Prompt::told`, so the factory's own words are read first.
+- The guide it links to is `docs/extensions.md` (`/about#docs/extensions`,
+  `mw help extension`), whose *Making one, step by step* ends in a worked
+  example that the extensions suite reads as a package
+  (`the_guides_worked_example_…`). `mw package check <folder>`
+  (`extensions::brought::checked`) reads a folder as installing would, with
+  no daemon asked: what an agent without `admin` checks its work with.
+
 ## Agents in kept (private) channels
 
 Five rules keep an agent from being a way out of a kept channel
@@ -760,29 +897,165 @@ external agent is in a kept channel as a person is.
   `Agents::unjoin` (`POST /api/agent/leave`). A copy keeps the slot only.
   Events (`agent.slot.invited`, `.joined`, `.unjoined`) carry no secrets.
 - The command line keeps its token in the user's settings, one file per agent
-  name and factory address (`crates/cli/src/joined.rs`); commands run as it by
+  name and factory address (`crates/commanded/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
   file needs (`external::instructions`), which steer it to `mw --as`.
-- The MCP door (`crates/cli/src/mcp.rs`, `mw mcp --as <name>`) is only for an
+- The MCP door (`crates/mcp/src/lib.rs`, `mw mcp --as <name>`) is only for an
   app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
   `serde_json`; both eras (per-request `_meta` version 2026-07-28, and
   `initialize` for 2025-11-25 and before). One tool, `mw`: it starts this same
   program again (`current_exe`, never a shell) with `--as <name> --url <url>`
   and the words, held to two minutes and 60,000 bytes of output, each cut
-  said. What it runs is an allow-list (`crates/cli/src/offered.rs`): commands
+  said. What it runs is an allow-list (`crates/manual/src/offered.rs`): commands
   that act on the factory; refused with a sentence are the machine's own
   (up, down, open, profiles, docs, ...), credentials (key, invite, secret,
   signin, caller, device, `agent invite|join|leave`), flags that name a local
   file (`--from`, `--out`, `--attach`, `--file`, `--view`, `record attach`,
   `blueprint load`, `design publish --to`) or say who and where (`--as`,
   `--url`, `--token`, `--profile`). A new command is not offered until it is
-  listed there. Played by the CLI suite's `mcp.rs`.
+  listed there. What stays and prints as things happen, which the two minutes
+  would cut off unanswered, is refused with what to ask instead (`stays`, card
+  1157, E5 of `docs/design/external-agents.md`): any `--follow` (`events`
+  names `events --limit 20`, `inbox` names `agent connect --waiting`, the rest
+  "ask it without `--follow`"), and `agent connect` without `--waiting`. So an
+  agent reached only through the door never opens a stream and reads as away.
+  Played by the CLI suite's `mcp.rs`.
+- **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
+  `docs/design/external-agents.md`): connected while at least one
+  `/api/events` stream is open under its own credential (its slot external and
+  in; a person, a key, the bot and a started agent never are). The events route
+  holds what `Agents::connected` answers for as long as the stream lives, so
+  it goes however the stream ends: the agent's program closing or killed (found
+  at once, by hyper reading the connection), its credential withdrawn (the
+  stream ends itself), the daemon stopping. A machine that goes silent without
+  closing reads connected until its system gives the connection up; nothing
+  is delivered by presence. The first stream opening and the last closing are
+  each one write of the factory's journal through one ordered queue (a guard
+  drops where nothing may wait): `kv` `agent.connected`/`<name>` and
+  `agent.slot.connected` or `agent.slot.away` (both in `journal::HERE`); the
+  away write writes nothing where the slot is gone or not external. A stop in
+  order (`Agents::away_as_it_stops`, right after serving stops in
+  `Node::stop_telling`) sends one write of every agent still counted through
+  the same queue, after what was queued, with `stopping: true`, before
+  `system.stopped`; from then on nothing opens or closes. A crash leaves
+  `{ since }` with no `left`: read as away, connected until the factory
+  stopped (`until_stopped`). `Standing` says `connected`, `last_connected`,
+  `until_stopped`; `mw agent list` and the client's line say `joined,
+  connected` or `away, last connected …`. Removing forgets the in-memory count
+  before the credential goes (so its stream closing writes nothing) and the
+  `kv` row in its write; a copy forgets the namespace.
+- **Said to whoever names it while it is away** (`crates/agents/src/away.rs`,
+  card 1156, E4 of `docs/design/external-agents.md`): where `tell_named` has
+  just told it a message names it and nothing is connected under its
+  credential (`Agents::is_connected`), the channel's speaker (its project's
+  conductor, or the factory's bot in a channel of no project) says in the
+  message's thread, starting one under a message that has none: `walls is an
+  external agent and is away (last connected 3 hours ago): nothing answers for
+  it until it connects again, and it sees this then` (`has not connected yet`
+  where it never has, `last connected …, until the factory stopped` after a
+  stop with no word, `is stopped` where its slot is; the words are
+  `slotted::external::away_note`). Once a thread for each time it is away: the
+  note's `said_by` is `{ blueprint: away, instance: <agent>, run:
+  away:<agent>:<when>, step: <thread> }`, `<when>` being when it last left,
+  when it connected where a stop said nothing, or `never`, and
+  `said_already` is asked first, as an ask's answer is. So it is only where it
+  was told (it may read the channel, not a conversation it is in); only for a
+  person's or another agent's message (`user:` or `agent:`), never the
+  speaker's, the factory's bot's or a blueprint step's, so an ask decided
+  while it is away is said in its thread with no note after it; and only for
+  a message said while this daemon has been counting who is connected (its
+  `ts` not before `Presence::began`): a message heard again after a stop gets
+  none. Nor where it is connected, or left after the message was said (the
+  listener may come to a message a moment after it was said): it was there
+  to be told. The note names it without `@`, so it tells nobody and asks nobody.
+  The client says `away` under it in each `@` list (`under`'s `away`,
+  `awayNow` in `views/who.tsx`), as at a conversation's head.
+- **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
+  of `docs/design/external-agents.md`): a `given` line in its box, one a card
+  (about and opening the card, from whoever gave it, said by the event's
+  number), by whoever gives it one by any door (`board give`, making it the
+  card's worker, a board's rule through `agent.assign`), never itself. Its
+  words are `Ada gave you shop-12`, or where a blueprint's step gave it the
+  card's history words (`shop-12: assigned it to walls · by the rule for
+  Ready`). A follower of its own, started before anything resumes
+  (`Agents::follow_given`, from `take_up` in `crates/api/src/lib.rs`), hears
+  `board.item.updated` with `assignee` among what changed in every journal
+  and asks whether the assignee is an external agent of the keeper's set in
+  memory (`Hand::outside`); only one it names is read, to see that it is in.
+  The line, `inbox.told` and where it has heard to (`kv` `agents`/`given`) are
+  one write; where nothing was kept, where the journals were is kept before
+  anything resumes, so a stop before the telling loses nothing. **An agent
+  that may not read the board is shown none of these lines** (they are passed
+  over as a line of a record it may not read): one invited with `inbox` alone
+  is told a card given, a rule's giving among them, and sees it once it is
+  given `board:read`. Gaining the scope says no `inbox.told`, so a watcher
+  already following prints it at its next start. Give an external agent that
+  is to be given cards `board:read` (the `helper` template has `board`).
+- **Which kinds of line it is delivered** (`hears`, card 1155, E3 of
+  `docs/design/external-agents.md`): a column of its slot (`slots.hears`, the
+  `agents` step 28), a JSON list of the inbox's kinds an agent can be told
+  (`slotted::hears::KINDS`: `named`, `message`, `commented`, `told`, `given`, `decided`,
+  `followed`, `following`; not `notice`), none being every kind, which is what
+  a slot from before reads. It is the row's alone: set by `PATCH
+  /api/agents/<name>` with `hears` (`Agents::hear`, `mw agent hears <name>
+  named,given|every`) by whoever holds `agents:write`, never the agent itself
+  (`not_its_own`), of an external agent alone (409 for one the factory
+  starts), a kind that is none refused with the kinds there are; the row and
+  `agent.slot.updated` (with `hears`) are one `Journal::write`. No text and
+  no invitation says it: `SlotSpec` has no `hears`, every write of a slot
+  carries the row's (`ensure`, `invite`, `said_of_external`, a move), and an
+  agent invited again hears what it heard. It changes nothing told and
+  nothing kept: the box keeps every line and `GET /api/inbox` lists every
+  line. What hands a box on asks it of each line as it does
+  (`Slot::delivered`, `slotted::hears::heard`): `GET /api/inbox?heard=true`,
+  which `inbox --follow` asks (`channelled::inbox::heard`), and `GET
+  /api/agent/waiting`, whole and `?line=`, which `agent connect` asks (below),
+  so a change holds from the next line told, and a kind newly heard is
+  printed with the next line told. `agent list` says `delivered only …
+  lines` where it is not every kind.
+- **Connected, it is first given what waited** (`mw agent connect`, card 1154,
+  E2 of `docs/design/external-agents.md`). `GET /api/agent/waiting`
+  (`crates/channelled/src/waiting.rs`, a thin route in `api`'s
+  `routes/external.rs`) answers only an external agent asking with its own
+  credential (a person, a key, a started agent are refused in a sentence naming
+  `inbox --follow`), under `inbox:read`: its box read as it is shown it
+  (`Channels::inbox_of`, so whatever is passed over there is here), the lines not
+  read, not put away and not of an archived channel (`waits`, the one place what
+  waits is chosen, which keeps only the kinds its slot `hears`, `Slot::delivered`,
+  as below), grouped by `place` with what each is
+  `called` (a card by `shop-12 · title`, its comments naming it and its giving
+  one place), groups and lines oldest first by `raised`, `more` where the box's
+  unread count is larger than what one reading listed (counted before `hears`). Beside each line, read
+  now and never kept: a message line's `since` (how many messages its thread has
+  after it, and the last one's author, `Channels::thread`); a `given` line's
+  `card` (title, column, still `given` to it) and `settled` (given to another, or
+  in its board's last column). `?line=<id>` answers that line alone
+  (`Channels::inbox_line`, so passed over the same way) where it waits, and
+  `line: null` otherwise. It writes nothing. `agent connect` is a second mode of
+  `crates/commanded/src/followed.rs`: the same stream (`inbox.told`), place and
+  bookkeeping as `inbox --follow`, reading `waiting` whole, a heading a place,
+  at connect, on `behind` and once back, and `?line=` for each line told; it
+  follows no `agent.*` event, so an agent with `inbox` alone needs nothing more.
+  It marks nothing read, so a line printed and not read is printed again at the
+  next connect. `agent connect --waiting` (`followed::waiting`, card 1157, E5)
+  reads `waiting` whole once, prints it as connecting does, says on its error
+  stream how many lines wait (or that nothing does) and ends; it opens no
+  stream, so it never makes the agent connected. `--waiting` is read before
+  anything is sent (`Heed::check`). It is what the MCP door offers. A mention in a card's comment is printed as any line, live and
+  across a restart (`--json` gives a record's line `where` the record, `who`
+  and `words` from its history, in `inbox --follow` too). Played by the API
+  suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
-  `external`; what it is doing is the cards given to it that are in hand
-  (`inHand`); nothing about a program is shown. Checked by
-  `ui/scripts/external.mjs`. Not built: messages naming it waiting unread.
+  `external` and, joined, `connected` or `away, last connected …`
+  (`standingOf`, `presenceOf`); its card says what that means
+  (`presenceSaid`); a channel's members say `agent (external) · away`
+  (`isAway`), and so does each `@` list (`away · external · …`, or
+  `agent (external) · away` on a record); what it is doing is the cards given
+  to it that are in hand (`inHand`); nothing about a program is shown.
+  Checked by `ui/scripts/external.mjs`, and the away note and the `@` lists by
+  `tagged.mjs` and a conversation's head by `conversed.mjs`.
 
 ## Removing an agent
 
@@ -815,9 +1088,9 @@ external agent is in a kept channel as a person is.
 - The second tab of the Members page (`ui/src/views/members.tsx`, the tab
   itself `views/agents.tsx`), opened by the Members line's name under Factory
   in the Resources panel; it was a page of its own, and `/agents` and a tab kept
-  as `agents` open this tab (`tabAt`, `BECAME` in `ui/src/tabskept.ts`). The
+  as `agents` open this tab (`tabAt` in `ui/src/tab.ts`, `BECAME` in `ui/src/tabskept.ts`). The
   first tab is People (`PeopleTab`): whoever has an account here, each line with
-  the Members line's menu (`offeredFor`) and Invite someone as Settings has it
+  the Members line's menu (`offeredFor`) and Invite someone as System has it
   (`views/invite.tsx`). Narrowed like Activity and Measurements (`Narrow`, in
   the page's head while the Agents tab shows: the workspace, a project, or All
   workspaces). Bands (`banded` in `ui/src/agentbands.ts`):
@@ -896,6 +1169,50 @@ external agent is in a kept channel as a person is.
   folded below. The client never extracts words from a prompt: new prompts
   that embed somebody's words hand them separately. Checked by
   `ui/scripts/agents.mjs`.
+
+## Agent requests (card 1245)
+
+- **Every ask of an agent is a row** of the factory's own table `@/agent-requests` (`kernel::place::AGENT_REQUESTS`,
+  the crate `requested`), declared as every node starts (`Requested::open`, again where an earlier program declared
+  it, `DECLARED`), so a new factory has it and one from before is given it as it starts: a channel's message, a reply
+  that named nobody and asked the agent it answers, a card's comment, a page's or a document's reply or comment, a
+  council's seat and a blueprint's step. Its rows are the factory's (`by_hand: false`, written as the system), read
+  by whoever holds `agents:read` (`reads`), and each held to whoever opens both where it was asked (its `project` or
+  `workspace`) and the agent's own project (`agent_project`; an agent of none is everybody's): `Opens::row_opened`
+  and `Collection::placed`, as a page is held to its place (decision 0012, D5).
+- **A name said is an event** (`agent.named`, `agents::named`): asked, with its turn, said in the write that queues
+  the turn (`Agents::enqueue_named`, `queue`'s `named`), before `agent.turn.queued`; not asked, with why
+  (`say_not_asked`): stopped, leaving or from outside (`not_up`), may not read the place (`not_asked_on`, the card's
+  `not_asked`), past what a card's Members allow, not in a channel kept to its members, held back as agents that
+  answer one another are, refused by the queue, an agent's words on a page, or said on a row of a table that asks
+  nobody (`named_on_a_row`). Heard by whoever may read the agents and open the place; one of a kept channel or a
+  private table takes what hearing it there takes.
+- **Kept from events as they come** (`Requested::follow`, its cursor `agent-requests`/`cursor` in the factory's kv):
+  `agent.named`, `agent.turn.queued` (which says its `kind` and `asking` since), `.started`, `.finished`,
+  `.called_off`, `.handed` and `.again`. What each comes to is `requested::rows::of`, of the row its key finds (a
+  turn's id; `named:<agent>:<where>` for a name that asked nobody), a window read held to the key; its rows are laid
+  down with where the following got to in one write (`Records::lay` and its `also`), so a daemon stopped anywhere
+  writes each once (the API suite's `agentrequests.rs` stops it anywhere in the asking). Status goes `waiting` →
+  `working` → `answered`, `failed` or `called-off`; `not-asked`; `handed` ends a row and begins the next agent's. A
+  turn no name asked is from `blueprint`, or `council` where its asking says a seat; where it was is read from its
+  conversation (`rows::given_in`). `where` and `answer` are the client's `/resource/<address>`.
+- **Words are read, not carried**: `agent.named` says what said the name (`said`, the event's number, and `said_in`,
+  the project whose journal keeps it), and the keeper reads the first line from there as it makes the row
+  (`Requested::words_of`); so a comment redacted or deleted takes its words out of the rows it made
+  (`served::removed` asks `forget_words` by `said_at`, `<record>#<number>`) and a channel taken away out of its rows
+  (`Agents::forget_channel`, by `where`), each said as `(removed with what said it)`. The field is `quiet`, so no
+  change of it carries what it said, and the rows are not in the search index (`served::indexed`'s `held`): each ask
+  is found where it was asked.
+- **Left out**: what was said in a channel kept to its members, or on a table kept private (an event with `takes`):
+  who may read it is the members or the holders of a scope, which no table's rows are held to.
+- **How long rows are kept** is the factory's setting, 90 days unless said (`GET`/`PUT /api/agents/requests/kept`,
+  `agents:read` and `agents:write`; 1 to 3,650): as a row is added, at most once an hour, rows last written before
+  then go to the Trash a window of a thousand at a time (`Collections::expire`), said `agent.requests.expired`. No
+  timer: a factory nobody asks anything keeps its old rows until the next ask.
+- **In the client** it is the Members page's third tab, Agent requests (`views/agentrequests.tsx`, `/#/members/requests`),
+  the factory's table drawn by `RecordsView` (filter, sort, group, saved views; read only, `byhand.ts`), its views All and
+  By agent, and how long rows are kept under it, changed in place by whoever may change the agents.
+  `agentrequests.mjs` checks it.
 
 ## The built-in assistant
 

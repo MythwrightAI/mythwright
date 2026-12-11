@@ -106,3 +106,28 @@ async fn a_boards_columns_are_said_with_their_colours_and_drawn_in_another_from_
     let refused = rig.run(&["board", "columns", "shop", "--colour", "green"]).await;
     assert!(refused.code != 0 && refused.err.contains("says a column and its colour"), "{}", refused.err);
 }
+
+#[tokio::test]
+async fn a_column_is_put_somewhere_else_among_its_tables_from_the_terminal_and_said_among_them() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("days.bp");
+    std::fs::write(&file, DAYS).unwrap();
+    assert!(rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok().contains(" ok in "));
+
+    // Each said with the order it now stands in, which is the table's for everybody.
+    let first = column(&rig, &["week", "--first"]).await.ok();
+    assert!(first.contains("\nstands among: week, "), "{first}");
+    let after = column(&rig, &["mood", "--after", "week"]).await.ok();
+    assert!(after.contains("\nstands among: week, mood, "), "{after}");
+    let last = column(&rig, &["week", "--last"]).await.ok();
+    assert!(last.contains("\nstands among: mood, ") && last.trim_end().ends_with(", week"), "{last}");
+
+    // One place at a time, and the daemon's sentence where it cannot stand.
+    let two = column(&rig, &["week", "--first", "--last"]).await;
+    assert!(two.code != 0 && two.err.contains("one thing of the column at a time"), "{}", two.err);
+    let itself = column(&rig, &["week", "--after", "week"]).await;
+    assert!(itself.code != 0 && itself.err.contains("cannot stand after itself"), "{}", itself.err);
+    let nowhere = column(&rig, &["week", "--after", "nothing"]).await;
+    assert!(nowhere.code != 0 && nowhere.err.contains("has no field called `nothing`"), "{}", nowhere.err);
+}

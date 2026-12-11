@@ -116,7 +116,13 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* A tag: a word on a colour of its own, which is always the same for the same word. The colours are the theme's
    own, so every theme has them, one somebody made too; the word is the theme's text on a tint light enough to
    read it on (a test holds that, in each theme, dark and light), and the edge says the colour more strongly. */
-.tag { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: calc(21px * var(--tall)); padding: 0 7px; border-radius: calc(4px * var(--round)); font-size: calc(12.5px * var(--size)); line-height: calc(21px * var(--tall)); color: var(--text); background: color-mix(in srgb, var(--tag, var(--faint)) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--faint)) 46%, transparent); }
+.tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: calc(21px * var(--tall)); padding: 0 7px; overflow: hidden; white-space: nowrap; border-radius: calc(4px * var(--round)); font-size: calc(12.5px * var(--size)); line-height: calc(21px * var(--tall)); color: var(--text); background: color-mix(in srgb, var(--tag, var(--faint)) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--faint)) 46%, transparent); }
+/* A chip is never broken inside (cards 1181 and 1187): its words stay on its one line, and one longer than the room it
+   is in is cut with an ellipsis, its whole words its title (`views/tag.tsx`). Chips side by side, as a list's are
+   (`.cell-tags`), keep their own width and go to the next line whole where the line wraps, or past a cell's edge where
+   it does not; they never shrink until their words break a letter a line, as they did under `overflow-wrap: anywhere`. */
+.tag-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cell-tags > .tag { flex: none; }
 .tag-x { width: 14px; height: 14px; padding: 0; justify-content: center; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: inherit; opacity: 0.6; font-size: calc(13px * var(--size)); line-height: 1; }
 .tag-x:hover { opacity: 1; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .tag-0 { --tag: var(--faint); }
@@ -491,7 +497,10 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
    row was put in or taken out (the board's table, a window at a time, at every step of the wheel). */
 .messages > :not(:first-child) { margin-top: calc(6px * var(--density)); }
 .message { display: grid; grid-template-columns: var(--said-face) 1fr; gap: var(--said-gap); padding: calc(7px * var(--density)) var(--said-pad); border-radius: calc(8px * var(--round)); }
-.message:hover { background: var(--bg1); }
+/* What a message is drawn on, said as `--said-ground` for what is held over its words as they scroll (a table's first
+   column, `prosetables.css`): the panel's ground where it is not the page's (`--ground`), or its own. */
+.message { --said-ground: var(--ground, var(--bg0)); }
+.message:hover { background: var(--bg1); --said-ground: var(--bg1); }
 .message { position: relative; }
 /* While an edge is held (`edge-held`, `held.ts`), and only then, what is said out of sight is not laid out (a drag laid
    thousands out at each width), standing as tall as it last was (`inview.ts`); the newest fifty always are (`said-far`
@@ -507,7 +516,7 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
 .message .earlier-updates { display: block; height: auto; padding: 2px 0; font-size: calc(12px * var(--size)); }
 /* What stands for whoever said it is as tall as their picture and no taller: the rest of that column, beside a long message, is not them, and pointing at it shows nothing. */
 .message > .who-anchor { align-self: start; justify-self: start; }
-.message.in-thread { background: var(--bg2); }
+.message.in-thread { background: var(--bg2); --said-ground: var(--bg2); }
 /* What can be done with a message, shown while it is pointed at: on the
    line that says who said it and when, after them. Its room is kept when
    it is not shown, so the line is no longer or taller for being pointed at. */
@@ -704,14 +713,16 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .composer > .composer-box textarea { padding-left: 9px; }
 .thread .composer > .composer-box { width: auto; }
 .thread .composer > .composer-box textarea { padding-left: 4px; }
-/* Where there is not the width for them the tools go on to a second line, under the first.
-   They stand in the middle of the box; what is written still starts at its left. */
-.composer-foot { display: flex; align-items: flex-start; justify-content: center; gap: 6px; }
+/* The tools are one line at any width: where there is not the width for them, what is used least goes under "…"
+   (`views/composerfold.tsx`; card 1071). They stand in the middle of the box; what is written still starts at its left. */
+.composer-foot { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 6px; }
+.composer-foot > * { flex: none; }
 /* Being tried: the tools over what is written. Take this line out to have the tools under it again. */
 .composer-box > .composer-foot { order: -1; margin-bottom: 6px; }
 /* The tools, under what is written, after the button that attaches. Quiet,
    each until it is pointed at: the words are what the box is about. */
 .format { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 1px; min-height: calc(30px * var(--tall)); }
+.composer-foot > .format { flex: none; flex-wrap: nowrap; }
 .composer-foot > .format-rule { align-self: flex-end; margin: 0 2px 7px; }
 .format button.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); font: calc(14px * var(--size)) var(--sans); color: var(--faint); opacity: 0.6; }
 .format button.icon:hover, .format button.icon:focus-visible, .format button.icon.on { opacity: 1; }

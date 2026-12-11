@@ -303,6 +303,32 @@ async fn a_service_that_died_while_the_conductor_was_down_is_reported_not_assume
     assert_eq!(rig.hosting.services()[0].status, Status::Exited);
 }
 
+/// A machine too busy to keep up, played by an order: the service's
+/// supervisor has it stopped, and keeps that only once whoever stopped it
+/// has waited all it waits and forgotten it (card 101).
+#[tokio::test]
+async fn a_service_forgotten_before_its_stop_is_kept_is_not_found_again_after_a_restart() {
+    let mut rig = Rig::new().await;
+    let quick = json!({ "name": "late", "cmd": idles(), "stop_grace": "0ms" });
+    let applied = rig.apply(starts("late", &[], quick), json!({})).await;
+    rig.finished(&applied).await;
+    rig.event("service.healthy", |_| true).await;
+
+    let (reached, go) = (kernel::Cancel::new(), kernel::Cancel::new());
+    rig.hosting.holds_a_stop_once(reached.clone(), go.clone());
+    // Stopped with its instance, which waits as long as a stop may take
+    // and then forgets it.
+    rig.engine.stop(&applied.instance).await.unwrap();
+    assert!(reached.is_cancelled() && !go.is_cancelled(), "its stop was still to be kept");
+    assert!(rig.hosting.services().is_empty(), "it was forgotten");
+    go.cancel();
+    rig.event("service.stopped", |event| event.data["service"] == "late").await;
+
+    rig.restart().await;
+    let found: Vec<_> = rig.hosting.services().into_iter().map(|info| (info.name, info.status)).collect();
+    assert_eq!(found, [], "a service forgotten was found again from what was kept of it late");
+}
+
 #[tokio::test]
 async fn starting_the_same_service_again_is_a_no_op_and_a_different_one_is_refused() {
     let rig = Rig::new().await;

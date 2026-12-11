@@ -22,6 +22,7 @@ mw apply std/council --key council-shop-review \
 | `channel` | the channel it is a member of | |
 | `name` | what it is asked as, after `@` | `council` |
 | `seats` | who sits on it: `agent:<name>` (a turn of that agent), `person:<handle>` (asked in their inbox, answering in the thread) or `bot:<command>` (what the command prints) | |
+| `askers` | which agents may ask it beside people, each `agent:<name>`; an agent that sits on it may not | none: only a person |
 | `mode` | `independent`: each answers for itself; `discuss`: its agents talk it over in the thread first | `independent` |
 | `outcome` | `verdict` (approved or not), `score`, or `summary` | `verdict` |
 | `needed` | of a verdict, how many have to approve; more than half where 0 | `0` |
@@ -32,7 +33,8 @@ mw apply std/council --key council-shop-review \
 | `waits` | how long a person's seat is waited for, as `4h` | `1d` |
 
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
-than two agents) are refused as it is applied, in a sentence. It is listed
+than two agents, an asker that is no agent or sits on it) are refused as
+it is applied, in a sentence. It is listed
 by `mw bots` and on the Members page's Bots, its blueprint `std/council`;
 `mw stop <instance>` takes it out of the channel. To change its settings,
 apply it again under the same key, or press its Settings… under Running
@@ -49,9 +51,27 @@ Say its name in the channel with what it is to look at:
 A session is held in the thread under your message. The council says
 there who it asks; each seat answers there, as itself; and the council
 says what they came to, with each seat's word and the first line of what
-it said. You are told in your inbox, the line opening the thread. Only a
-person asks a council: what its seats say in its thread never asks it
-again.
+it said. You are told in your inbox, the line opening the thread. A person asks
+a council, and so does an agent it lists among its `askers`, which is
+heard as a person is and named as who asked; any other agent, a bot or
+a council naming it asks nothing, so what its seats say in its thread
+never asks it again. To let an agent ask one already added, apply it
+again under its key with the agent among its askers (its key is the
+instance's key, `mw bots --json`):
+
+```sh
+mw apply std/council --key council-shop-review --param channel=shop \
+  --param name=review --param 'seats=["agent:shop-architect", "agent:shop-critic"]' \
+  --param 'askers=["agent:shop-helper"]'
+```
+
+An agent may also ask a council **for you**, under a grant you give it
+(`mw help grant`): `mw grant give shop-helper --channel shop --to @review`.
+What it posts under the grant names the council alone, and the council
+hears it as your ask, through the agent: the session is asked by you
+("Ada · through shop-helper"), and what it came to is told to you and said
+in the thread, which the agent reads. An agent that sits on the council
+is never heard so.
 
 An agent's seat works in its project's folder, as any of its turns in the
 channel does, so a branch, a commit or a file of the project's repository

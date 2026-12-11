@@ -135,7 +135,8 @@ async fn std_docs_makes_a_library_of_a_projects_folder_and_a_document_is_written
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(edited)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    kept(&rig, id, "Ada took away the tag news and changed its title from Release notes to Releases").await;
+    // Its changes are said in the order its fields stand in, as `std/docs` declares them (card 1057).
+    kept(&rig, id, "Ada changed its title from Release notes to Releases and took away the tag news").await;
 
     let (status, answer) =
         rig.call(Method::DELETE, &format!("/api/records/{id}"), Some(&rig.token), None).await;
@@ -151,7 +152,7 @@ async fn std_docs_makes_a_library_of_a_projects_folder_and_a_document_is_written
             "Ada wrote it",
             "Ada changed its body and added the tag news",
             "Ada said: Is this the place for 0.2?",
-            "Ada took away the tag news and changed its title from Release notes to Releases",
+            "Ada changed its title from Release notes to Releases and took away the tag news",
             "Ada took it away"
         ]
     );

@@ -25,10 +25,14 @@
 // the table into the round (`rows.read`): a table whose rows came to more
 // than a round may hold (64 MB) stopped every round (card 843). A round
 // of 2 taken up mid-way goes on with what its `had` read.
+//
+// Version 5 says how many of an event's items its contract's `[source]
+// where` passed over (`filtered`, card 1206): `fill.items` makes no row of
+// them. Where the contract says no `where`, a round is 4's.
 
 var meta = {
   name: "std/fill",
-  version: "3",
+  version: "5",
   labels: ["pipeline"],
   // Called by its pipeline's name (Build times), not by what runs it (card 901).
   process_name: "${params.pipeline}",
@@ -48,14 +52,58 @@ var meta = {
       { key: "shaped", says: "shape the fields" },
       { key: "had", says: "find the row by its key" },
       { key: "row", says: "write the row" },
+      { key: "items", says: "write the rows of its items" },
     ],
   },
   // One event at a time: two said at once for one key are one row.
   one_at_a_time: true,
-  does: ["fill.contract", "fill.shape", "collection.ensure", "rows.keyed", "record.add", "record.update"],
+  does: ["fill.contract", "fill.shape", "fill.items", "collection.ensure", "rows.keyed", "record.add", "record.update"],
   holds: ["records", "projects", "board", "blueprints"],
   ends: ["filled"],
   cases: [
+    {
+      name: "an event of many items is one step that writes them together, and the round says what it came to",
+      view: {
+        about: about(),
+        heard: heard({ project: "shop", items: [{ id: "a" }, { id: "b" }], part: 1, of: 1 }),
+        done: [listed(contract({ key: "id" }))],
+      },
+      answer: { do: [read(), { key: "items", must: true, do: "fill.items", with: { project: "shop", contract: items(keyed("id")) } }] },
+    },
+    {
+      name: "a round of many items says how many it added, changed and refused, and those past the most it carries",
+      view: {
+        about: about(),
+        heard: heard({ project: "shop", items: [], part: 1, of: 1 }),
+        done: [
+          listed(contract({ key: "id" })),
+          { key: "items", do: "fill.items", status: "ended", output: {
+            added: 2, changed: 1, refused: 1, over: 3, items: 1004, left: [{ item: 4, field: "id", why: "no id" }], diff: { added: [], changed: [] },
+          } },
+        ],
+      },
+      answer: { end: "filled", said: {
+        added: 2, changed: 1, removed: 0, refused: [{ item: 4, field: "id", why: "no id" }], over: 3, items: 1004, filtered: 0, none: "",
+        diff: { added: [], changed: [] },
+      } },
+    },
+    {
+      name: "a round of many items says how many its contract's where passed over",
+      view: {
+        about: about(),
+        heard: heard({ project: "shop", items: [], part: 1, of: 1 }),
+        done: [
+          listed(contract({ key: "id" })),
+          { key: "items", do: "fill.items", status: "ended", output: {
+            added: 1, changed: 0, refused: 0, over: 0, items: 3, filtered: 2, left: [], diff: { added: [], changed: [] },
+          } },
+        ],
+      },
+      answer: { end: "filled", said: {
+        added: 1, changed: 0, removed: 0, refused: [], over: 0, items: 3, filtered: 2, none: "",
+        diff: { added: [], changed: [] },
+      } },
+    },
     {
       name: "as it is started it makes the table its contract fills where there is none",
       view: { about: about(), done: [contract({ made: false })] },
@@ -194,6 +242,16 @@ function contract(given) {
   } };
 }
 
+function items(contract) {
+  contract.source.items = "items";
+  return contract;
+}
+
+function listed(step) {
+  items(step.output.contract);
+  return step;
+}
+
 function makesNone(step) {
   step.output.contract.sync.makes = false;
   return step;
@@ -251,6 +309,16 @@ function next(view) {
     if (!got.made) s.need("table", "collection.ensure", got.declare);
     if (!view.heard) return { end: "filled" };
     var contract = got.contract;
+    // Many rows in one event: one step writes them together, reading the items from the event itself.
+    if ((contract.source || {}).items) {
+      var filled = s.need("items", "fill.items", { project: about.project, contract: contract });
+      var came = {
+        added: filled.added || 0, changed: filled.changed || 0, removed: 0, refused: filled.left || [],
+        over: filled.over || 0, items: filled.items || 0, filtered: filled.filtered || 0, none: "",
+      };
+      if (contract.sync && contract.sync.history !== false) came.diff = filled.diff || { added: [], changed: [] };
+      return { end: "filled", said: came };
+    }
     var data = (view.heard && view.heard.data) || {};
     if (contract.shape) {
       var given = {};

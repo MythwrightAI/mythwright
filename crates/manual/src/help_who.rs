@@ -10,7 +10,7 @@ pub fn topic(name: &str) -> Option<String> {
         "agent" | "agents" => format!(
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
-{cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave     one this factory does not start
+{cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave | connect     one this factory does not start
 
 An agent lives in a slot: a name, a project to work in, channels to listen in,
 and an adapter that runs it. `{cli} agent adapters` lists what this device can
@@ -47,6 +47,11 @@ the agent may read, whatever project it works in. This gives it that, and
 setting a project up besides:
 
   {cli} agent add helper --scope projects --scope channels --scope board --scope records --scope blueprints --scope agents:read --scope fleet:read --scope search
+
+`--group`, said once for each, puts it in that group too: it holds what
+the group holds beside its own (nothing else, given no `--scope`). Each is
+asked before the agent is made, as putting it in the group is (`{cli} help
+group`), so a refusal makes nothing; a template may name `groups` too.
 
 An agent of a fleet holds what its row in the project's `agents` says, and
 is changed there. In the client, what any agent holds is under its name in
@@ -306,7 +311,9 @@ go on, is its stage's to say, in two cells of its row in `stages`:
 again; or `leave`: it is left where it is for a person, and the channel
 says why) and `restarts` (how many times at most a daemon is started in the
 middle of the same work before it is left for a person whatever was said;
-3 unless said)."
+3 unless said). A turn somebody called off (`{cli} agent turn stop`, `help
+queue`) is never begun again, whatever either says, even where the daemon
+stopped as it was being called off."
         ),
         "signin" | "signins" => format!(
             "{cli} signin list
@@ -440,7 +447,8 @@ what they held.",
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
-{cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss]
+{cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
+{cli} attachment remove <message> <id>
 
 `{cli} post` says something in a channel, with whatever is attached to it
 (`--attach`, once for each file). `--thread <message>` says it under that
@@ -450,12 +458,20 @@ while it is answering somebody in a thread of that channel, is said in
 that thread without being told so, as its answer is: `--top` says it in
 the channel itself. Anybody else, and an agent that is not answering
 there, posts in the channel unless a thread is said.
+An agent given a grant posts for whoever gave it with `--grant <id>`:
+words alone, addressed to the one member the grant names, and shown as
+theirs through the agent, as `{cli} read` prints it: `[Ada (through
+helper)]` (`{cli} help grant`).
 
 A file attached that is one of the channel's project's files, which you
 may read, is posted as that file and not as a copy: the message names
 it by its project and path, and whoever reads the message reads the file
 as it is then, as far as they may read that project's files. `--copy`
-posts a copy of it all the same.
+posts a copy of it all the same; a file moved to the Trash since is said
+to be there, with Restore for whoever may give it back.
+`{cli} attachment remove <message> <id>` takes something off a message,
+for whoever said it or manages the channel, which says what was taken off
+and by whom; a file of a project stays, a copy goes to the Trash.
 
 `--mark` says what the message is, where the channel's agents talk things
 over (`std/discuss`): `plan`, a plan or proposal of an agent's, which the
@@ -596,8 +612,10 @@ each as `{cli} help` writes it (`@conductor help` lists them whole), with or
 without `{cli}` before it, and in a project's channel with the project left
 out. Each is done as whoever said it, with what their key holds and never
 more than the bot may ask: nobody is let do by asking the bot what `{cli}`
-would refuse them. Anything else it answers once, with this list. To be understood in
-ordinary words, ask an agent in the channel by its name.
+would refuse them. A command it cannot read is answered with what is wrong,
+words near one with that one, anything else once with this list; a name in
+code or a quotation (a line that begins with `>`) is shown, not said, and
+not answered. To be understood in ordinary words, ask an agent by its name.
 
 In a project's channel the bot is that project's. What is running and who
 is up are that project's there; another project's board is not read, its
@@ -637,7 +655,9 @@ it had got to and prints what was told meanwhile, once. A line told twice
 before it is read is printed once, as it was told last. It ends well when it
 is interrupted or asked to stop, and with why where it is refused or nothing
 answers when it begins. An agent this factory does not start follows its
-own the same way, `{cli} inbox --follow --as <name>`.
+own the same way, `{cli} inbox --follow --as <name>`, or connects
+(`{cli} --as <name> agent connect`), which prints what waited first, by
+place with what happened there since (`{cli} help invite`).
 
 What a blueprint told you is from the factory's bot, in the blueprint's own
 words, with what it is about where the words do not say. A fleet tells
@@ -686,9 +706,12 @@ there. An agent has one too. One this factory does not start
 a conversation written to it: each is put in its box, which it reads as
 itself, `{cli} inbox --as <name>`, and it reads and answers a
 conversation it is in, and writes one, the same way (`{cli} read <id> --as
-<name>`, `{cli} to <who> <words...> --as <name>`). An agent the factory
-starts is given a turn by what names it, and no line: it holds no inbox
-yet.
+<name>`, `{cli} to <who> <words...> --as <name>`). A card given to it is
+put in its box too, once, saying who gave it (or the card's history, where
+a board's rule did), and is shown only while it may read the board: one
+that holds its inbox alone is shown it once it is given `board:read`. An
+agent the factory starts is given a turn by what names it, and no line: it
+holds no inbox yet.
 
 Who a word after `@` names is every account called so and every agent
 called so: an account that is called what an agent, or the factory's bot,
@@ -701,86 +724,6 @@ the box of whoever made it; a key and an agent made before there was an
 inbox hold neither until they are given it (`{cli} help key`,
 `{cli} help agent`).",
             cli = brand::CLI
-        ),
-        "ask" | "asked" | "approve" | "decline" => format!(
-            "{cli} ask <record> <field=value>... [--to WHO] [--why WORDS] [--channel C [--thread M]]
-{cli} asked [<ask>]
-{cli} approve <ask>
-{cli} decline <ask> [--why WORDS]
-
-A change of a record you may not make yourself is asked for, and somebody
-who could make it decides. `ask` makes the change there and then where you
-may; where you lack only scopes (a cell that takes `shell`, a table that
-takes `admin`) it is kept unmade and told, as a line of their inbox, to the
-person `--to` names (an id, a name or an email) where they could make it,
-and otherwise to everybody who could and may read the record. Anything else
-is refused as the change would be, and so is the row an agent is brought up
-by: that is a person's to change. You have twenty waiting at most.
-
-An agent that asks while it is answering in a channel is told there, in the
-thread it was asked in, what came of it; otherwise its inbox is. `--channel`
-and `--thread` say where to tell you yourself.
-
-`{cli} asked` lists what you asked for and what waits on you to decide,
-each cell from what it held to what it is to hold, with what it takes and
-whether you hold it. `approve` makes the change in the one write that says
-it was approved: it is made as whoever asked, with every check asked of
-you as things stand, and its history says who approved it. `decline` makes
-nothing, with why where you say. An ask whose record was changed since is
-stale, and one seven days old has expired: either makes nothing, and is
-asked again. Pressed twice, either is as it was decided.
-
-A run may wait for a person to let it go on (a step of `approval.ask`):
-that is an ask too, listed by `asked` among the rest, and `approve` lets
-the run go on and `decline` fails its step with why. It is decided by a
-person who holds `blueprints:run` and did not start the run, or, where it
-names an environment that says who approves, by one of them, whoever
-started it among them only where they are named (`help environments`). It
-waits as long as its step is given, and seven days where it says nothing."
-        ),
-        "names" | "name" => format!(
-            "{cli} names | names add <name> | names remove <name>
-
-The daemon answers a request only when it was asked at an address, at
-`localhost`, or under a name it has been told is its own. A page somewhere
-else can give a name of its own an address of this machine; asked under such
-a name, the daemon does not answer.
-
-Whatever is put in front of the daemon (a tunnel, a proxy, this machine's
-name on a network of your own) asks it under a name too. Say that name once,
-as the factory's owner: `{cli} names add box.example.net`. A blueprint that
-puts the daemon behind another address says it as it does (`system.answer_as`).
-
-Say only names that are yours. `{cli} names remove <name>` takes one back."
-        ),
-        "git" => format!(
-            "{cli} project git <project> [--branch <branch>] [--parts]
-{cli} git show <project> <commit>
-
-A project whose folder is a git repository of its own, as its Git page shows
-it: the branch the folder is on and how it stands against the one it follows,
-what is changed and what of that is staged, the last fifty commits of what the
-folder is on, or of `--branch` (whole, as it is listed: `refs/heads/dev`,
-`refs/remotes/origin/dev`), its branches and its remotes, each address said
-without a name and password written into it. Git is asked only to read, and
-takes no lock that reading can do without. It takes reading the project.
-
-A package may say it shows parts of a repository it serves (the pull
-requests, issues and checks of the service the repository is hosted on, for
-one), each read by its own program as whoever runs the daemon, signed in
-there. `--parts` reads each of those now, which reaches the service; reading
-one takes what using the package's actions takes (`extensions:<package>`).
-What a package shows is the package's (`docs/extensions.md`, *What a package
-shows of a repository*).
-
-`{cli} git show` is one commit, named by its id or the first seven letters
-of it or more: who wrote and committed it and when, its parents, the
-branches that hold it, its message, and each file it changed against its
-first parent with the change itself. Where a remote's branch holds it and
-the remote's address is one a browser can open (`https://`, or SSH written
-`git@host:path`), the page the host shows it on is said with it, and
-nothing is asked of the host. A commit id written in somebody's words is a
-link to the same on the project's Git page."
         ),
         "environment" | "environments" => crate::help_envs::environments(),
         "project" | "projects" => format!(

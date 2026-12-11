@@ -260,6 +260,25 @@ impl Engine {
         (force, take): (bool, bool),
         changed: kernel::Fields,
     ) -> Result<Applied> {
+        self.again(id, by, (force, take), changed, None).await
+    }
+
+    /// Applies the live instance `id` again as it is, for `by`, with the
+    /// text `source` names (`behaviour:<name>@<version>`) and no other: a
+    /// take somebody approved of that version, which a version loaded in
+    /// the meantime is not to stand in for.
+    pub async fn apply_again_to(&self, id: &str, by: Principal, source: String) -> Result<Applied> {
+        self.again(id, by, (false, true), kernel::Fields::new(), Some(source)).await
+    }
+
+    async fn again(
+        &self,
+        id: &str,
+        by: Principal,
+        (force, take): (bool, bool),
+        changed: kernel::Fields,
+        source: Option<String>,
+    ) -> Result<Applied> {
         let by = by.for_later();
         // Before anything is said of the instance: it needs what applying needs.
         by.require("blueprints:run")?;
@@ -270,7 +289,7 @@ impl Engine {
         // Applied again by the conductor that keeps it.
         let conductor = self.of(process.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
-            return Box::pin(conductor.apply_again_changed(id, by, (force, take), changed)).await;
+            return Box::pin(conductor.again(id, by, (force, take), changed, source)).await;
         }
         let (mut name, key) = (process.behaviour.clone(), process.key.clone());
         if take && let Some((bare, _)) = behaviour::of_source(&process.source) {
@@ -288,7 +307,11 @@ impl Engine {
         }
         // Said here, where it can be said what to do about it: it was
         // started with params that only what started it knows how to give.
-        if let Some(there) = self.source_named(&name, process.project.as_deref()).await
+        let there = match &source {
+            Some(pinned) => Some(pinned.clone()),
+            None => self.source_named(&name, process.project.as_deref()).await,
+        };
+        if let Some(there) = there
             && let Ok(shape) = self.check_own(&there)
             && let Err(wrong) = shape.resolve_params(&process.params)
         {
@@ -302,7 +325,7 @@ impl Engine {
         let request = Apply {
             supervisor: None,
             behaviour: name,
-            source: None,
+            source,
             params,
             key: Some(process.key),
             parent: process.parent,

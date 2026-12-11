@@ -21,7 +21,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
-            .maybe("model", String, "the model its program says it runs on"),
+            .maybe("model", String, "the model its program says it runs on")
+            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind"),
         slot("agent.slot.stopped", "An agent was stopped taking work.").maybe("project", String, "the project its agent is in, where it is in one"),
         slot("agent.slot.removed", "An agent was taken away for good, by a person: its slot, its credential and its place in every channel. What it said and did stays.")
             .field("turns", Int, "how many pieces of work it was asked, which stay as they are")
@@ -38,13 +39,50 @@ pub fn events() -> Vec<EventSpec> {
         slot("agent.slot.unjoined", "An agent this factory does not start gave its credential up: it is let in again by an invitation.")
             .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot(
+            "agent.slot.connected",
+            "An agent this factory does not start is connected: the first event stream under its own credential was \
+             opened. Said once, however many it opens.",
+        )
+        .field("since", Int, "when it connected, in milliseconds since 1970")
+        .maybe("project", String, "the project the agent is listed with, where it is with one"),
+        slot(
+            "agent.slot.away",
+            "An agent this factory does not start is away: the last event stream under its own credential closed, or \
+             the daemon stopped in order with one open.",
+        )
+        .field("since", Int, "when it connected, in milliseconds since 1970")
+        .field("left", Int, "when it left, in milliseconds since 1970")
+        .maybe("project", String, "the project the agent is listed with, where it is with one")
+        .maybe("stopping", Bool, "true where the daemon said it as it stopped, with the stream still open"),
+        slot(
             "agent.slot.leaving",
             "An agent is given no more work, and is stopped when it has finished what it has.",
         )
         .field("in_hand", Int, "how many turns it has yet to finish")
         .maybe("project", String, "the project its agent is in, where it is in one"),
+        slot(
+            "agent.named",
+            "A name said in words was taken to be an agent's (card 1245): in a channel's message, a page's or a \
+             document's reply or comment, or on a card. It says whether the agent was asked, with the turn it was \
+             given, which is said in the same write, or that it was not, and why. Heard by whoever may read the \
+             agents and open where it was said; of a channel kept to its members, by its members alone.",
+        )
+        .field("by", String, "who said it, as an actor")
+        .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document` or `row` (a comment on a row of another table, which asks nobody)")
+        .field("place", String, "what it was said on, as a resource's address (`record:shop/board/shop-3`)")
+        .field("at", String, "the message or comment that said it: its id, or `<record>#<number>`")
+        .field("said", Int, "the event that said it, by its number: what was said is read from there, and carried by nothing said of it")
+        .maybe("said_in", String, "the project whose journal keeps that event, where it is not the factory's")
+        .field("asked", Bool, "whether the agent was asked")
+        .maybe("turn", String, "the turn it was given, where it was asked")
+        .maybe("why", String, "why it was not asked, where it was not")
+        .maybe("project", String, "the project of where it was said, where it is a project's")
+        .maybe("workspace", String, "the workspace of where it was said, where it is a workspace's own")
+        .maybe("agent_project", String, "the project of the agent named, where it is in one"),
         turn("agent.turn.queued", "A turn was put in an agent's queue.")
             .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("kind", String, "what kind of turn: a message, a task, a consultation")
+            .maybe("asking", String, "what the asking is, in a word of the asker's own, where it says one (a council's seat is `<word>:<seat>`)")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .maybe("channel", String, "the channel it answers in")
             .maybe("reply_to", String, "the message it answers, where a message asked for it"),
@@ -55,7 +93,14 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("from", String, "the agent that was stopped, whose turn it was")
         .field("kind", String, "what kind of turn it is")
+        .maybe("reply_to", String, "what it answers: a message, or a comment as `<record>#<number>`, where something asked for it")
         .maybe("project", String, "the project its agents are in, where they are in one"),
+        turn(
+            "agent.turn.called_off",
+            "Somebody called off a turn an agent had in hand, which ends where it is; the agent goes on to what waits.",
+        )
+        .field("by", String, "who called it off")
+        .maybe("project", String, "the project its agent is in, where it is in one"),
         turn("agent.turn.started", "An agent began a turn.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
@@ -71,6 +116,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")
             .field("kind", String, "what kind of turn it was")
             .maybe("channel", String, "the channel it answered in")
+            .maybe("reply_to", String, "what it answered, as its beginning said it, where something asked for it")
             .field("ok", Bool, "whether it ended well")
             .maybe("error", String, "why it did not")
             .maybe("called_off", Bool, "that it did not because somebody called it off, which is not the agent failing at it")

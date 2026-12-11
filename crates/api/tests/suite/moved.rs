@@ -78,6 +78,63 @@ async fn conductor_at_rest(rig: &Rig, project: &str) {
     .await;
 }
 
+/// Waits until what a start since `mark` began for the conductor of `project` is over, and for what keeps its runs:
+/// each is work a move waits for (`in_the_way`), which a factory stopped just after it started may have under way.
+/// One applied by that start (`fresh`) runs its steps, which apply what keeps its runs, whose own first steps run
+/// beside; then it listens, and runs again for that. Listening by the time the start said `system.started`, or taken
+/// up from before, it runs again for that too (K1, its runs kept at each start; train 132's crowd found each of them
+/// under way at a stop).
+async fn settled(rig: &Rig, project: &str, mark: u64, fresh: bool) {
+    let said = rig.event("system.started", |event| event.seq > mark).await.seq;
+    let finished = |id: String, flow: &'static str, after: u64| {
+        rig.event("run.finished", move |event| {
+            event.seq > after
+                && event.source.instance.as_deref() == Some(id.as_str())
+                && event.data["flow"] == flow
+        })
+    };
+    let id = match fresh {
+        true => {
+            let applied = |key: &'static str| {
+                rig.event("instance.started", move |event| {
+                    event.seq > mark && event.data["project"] == project && event.data["key"] == key
+                })
+            };
+            let id =
+                applied("conductor").await.source.instance.clone().expect("an instance says which it is");
+            let mine = id.clone();
+            let active = rig
+                .event("instance.active", move |event| {
+                    event.seq > mark && event.source.instance.as_deref() == Some(mine.as_str())
+                })
+                .await;
+            finished(id.clone(), "on.listening", mark).await;
+            let kept =
+                applied("runs-kept").await.source.instance.clone().expect("an instance says which it is");
+            rig.event("instance.active", move |event| {
+                event.seq > mark && event.source.instance.as_deref() == Some(kept.as_str())
+            })
+            .await;
+            if active.seq > said {
+                return;
+            }
+            id
+        }
+        false => {
+            let filter = runner::ProcessFilter {
+                live_only: true,
+                project: Some(project.to_string()),
+                limit: 100,
+                ..runner::ProcessFilter::default()
+            };
+            let live = rig.node().app.engine.processes(filter).await.unwrap();
+            let conductor = live.into_iter().find(|one| one.key == "conductor");
+            conductor.expect("the project has its conductor").id
+        }
+    };
+    finished(id, "on.started", said).await;
+}
+
 /// How often the counter of `project` said it heard something.
 async fn heard_times(rig: &Rig, project: &str) -> usize {
     let query = journal::EventQuery { topics: "s.heard".into(), limit: 10_000, ..Default::default() };
@@ -174,8 +231,8 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
         (said.data["moved"].as_str(), said.data["journal"].as_str()),
         (Some("shop"), Some("project:shop"))
     );
-    // The counter, and the project's conductor, which goes with it.
-    assert_eq!(said.data["rows"]["instances"], json!(2), "{}", said.data);
+    // The counter, and the project's conductor and what keeps its runs, which go with it.
+    assert_eq!(said.data["rows"]["instances"], json!(3), "{}", said.data);
     assert_eq!(said.data["at"], json!(moved[0].at));
     assert_eq!(rig.count_of("system.move_cleared").await, 0);
     let one = rig.read(&format!("/api/processes/{shop}")).await;
@@ -220,8 +277,13 @@ async fn a_project_with_something_under_way_is_left_where_it_is_and_whoever_aske
     }
     rig.stop().await;
     from_before(&data);
+    let mark = rig.mark();
     rig.start().await;
-    // One project at rest, and one with a run of its steps waiting.
+    // One project at rest, its conductor's own work that the start began over too, and one with a run of its steps
+    // waiting.
+    for project in ["yard", "shop"] {
+        settled(&rig, project, mark, true).await;
+    }
     let (yard, _) = counter(&rig, "yard").await;
     let waits = rig.send("/api/apply", json!({ "source": WAITS, "project": "shop" })).await;
     let waits = waits["instance"].as_str().unwrap().to_string();
@@ -265,6 +327,7 @@ async fn a_project_with_something_under_way_is_left_where_it_is_and_whoever_aske
 
     // What was under way goes on where it was, with the factory's own
     // conductor; stopped, and the factory stopped, it is moved.
+    let begun = rig.mark();
     rig.start().await;
     let one = rig.read(&format!("/api/processes/{waits}")).await;
     assert_ne!(one["instance"]["status"], "stopped", "{one}");
@@ -278,6 +341,7 @@ async fn a_project_with_something_under_way_is_left_where_it_is_and_whoever_aske
         event.seq > mark && event.source.instance.as_deref() == Some(waits.as_str())
     })
     .await;
+    settled(&rig, "shop", begun, false).await;
     rig.stop().await;
     let moved = api::moved::run(&data, Some("shop"), None, |_| {}).await.unwrap();
     assert_eq!(moved.len(), 1);

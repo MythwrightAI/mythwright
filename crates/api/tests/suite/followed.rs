@@ -180,6 +180,8 @@ async fn a_stream_gone_on_from_a_place_before_what_was_passed_on_says_first_that
     assert!(topics.contains(&json!("run.finished")) && topics.contains(&json!("step.started")), "{said}");
     // What was passed on and not kept is not all there is to read again: nothing was taken out (J1).
     assert!(said.get("all").is_none(), "{said}");
+    // And it is of what came before the stream began, which a page that came back has read again (card 1140).
+    assert_eq!(said["at_start"], true, "{said}");
     assert!(heard[1..].iter().all(|(kind, _)| kind == "message"), "{heard:?}");
     drop(stream);
 
@@ -221,6 +223,7 @@ async fn a_stream_gone_on_from_a_place_whose_events_were_taken_out_says_behind_w
     let alls: Vec<&(String, Value)> =
         heard.iter().filter(|(kind, data)| kind == "behind" && data["all"] == true).collect();
     assert_eq!(alls.len(), 1, "told once, with all: {heard:?}");
+    assert_eq!(alls[0].1["at_start"], true, "before anything was handed on: {heard:?}");
     let ns: Vec<&Value> =
         heard.iter().filter(|(kind, _)| kind == "message").map(|(_, data)| &data["data"]["n"]).collect();
     assert_eq!(ns, [&json!("0"), &json!("2")], "and then what is kept");
@@ -247,6 +250,7 @@ async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_str
         .position(|(kind, data)| kind == "behind" && data["all"] == true)
         .expect("said mid-stream");
     assert!(at > 3, "after what was read before it: {at}");
+    assert!(heard[at].1.get("at_start").is_none(), "said as it went on, not of before it began: {heard:?}");
     assert_eq!(heard.iter().filter(|(_, data)| data["all"] == true).count(), 1, "and once");
     assert!(
         !heard.iter().any(|(_, data)| data["data"]["n"] == "2900"),

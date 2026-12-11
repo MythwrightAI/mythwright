@@ -112,6 +112,22 @@ impl Takes {
             format!("takes {all}, and {} does not hold {}", by.name, listed(lacking))
         })
     }
+
+    /// The refusal of `by` doing what `doing` says, where they lack any of
+    /// its scopes. Where all they lack is what they hold once they confirm
+    /// it is them (an `elevated:*` scope, at rest), it is of that kind and
+    /// asks them to, as any route does; otherwise it says what they lack.
+    pub fn refusal(&self, by: &Principal, doing: &str) -> Option<Error> {
+        let why = self.refused(by)?;
+        let lacking = self.lacking(by);
+        Some(match lacking.iter().all(|scope| by.holds_back(scope)) {
+            true => match by.require(lacking[0]) {
+                Err(elevate) => Error::elevate(format!("{doing}: {}", elevate.message)),
+                Ok(()) => Error::denied(format!("{doing} {why}")),
+            },
+            false => Error::denied(format!("{doing} {why}")),
+        })
+    }
 }
 
 /// Scopes as a sentence says them: "`a`", "`a` and `b`", "`a`, `b` and `c`".

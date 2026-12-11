@@ -29,7 +29,7 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // So is what a channel keeps to hand, and the tabs it pins.
         "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // And what somebody saved of what was said there.
-        "saved_messages" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        "saved_messages" | "message_reactions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // A line of somebody's inbox they saved, by the line.
         "saved_lines" => "kept.line",
         // Which tellings raised a line, by the line.
@@ -46,6 +46,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // So is how somebody arranged the side panel, and what they changed of a view.
         "arranged" | "drafted" => "kept.account",
         "clocked" | "appearance" | "keymaps" => "kept.account",
+        // A private note is its writer's.
+        "notes" => "kept.writer",
         "group_members" => "kept.actor",
         // Who opens what, by what it opens.
         "project_members" | "project_reach" => "kept.project",
@@ -67,6 +69,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "automation_acts" => "kept.act",
         // Each time a form was sent, by which form.
         "form_sent" => "kept.form",
+        // One of the factory's own emoji, by its name (card 1253).
+        "emoji" => "kept.name",
         _ => "kept.id",
     };
     let mut found = Vec::new();

@@ -81,7 +81,16 @@ export type Drawn =
   | 'keys'
   | 'slot'
   | 'enter'
-  | 'choice';
+  | 'choice'
+  | 'link'
+  | 'clock'
+  | 'bell'
+  | 'eye'
+  | 'shield'
+  | 'key'
+  | 'code'
+  | 'flask'
+  | 'device';
 
 /** What a line is drawn with: one of the client's drawings, or a letter every font has (a channel's `#`), or none. */
 export type Mark = { sign: Drawn } | { glyph: string };

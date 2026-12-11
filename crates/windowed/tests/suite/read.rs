@@ -62,6 +62,7 @@ fn a_record_written_as_a_file_is_read_back_as_it_was() {
         updated: 2,
         edited: 2,
         edited_by: Some("user:bea".into()),
+        withheld: Default::default(),
     };
     let text = windowed::files::write(&fields, &record);
     assert!(text.starts_with("---\nstatus: \"ready\"\n"));

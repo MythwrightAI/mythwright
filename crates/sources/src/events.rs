@@ -1,4 +1,4 @@
-//! What smart connect says. Each is under `project.`, a namespace only
+//! What smart connect says, and a round of a pipeline whose event carries many items (`fill.items`). Each is under `project.`, a namespace only
 //! the system says under, so that nobody says one from outside (`mw
 //! emit`): a decision heard by the run that waits for it is a person's at
 //! the door, never a script's. What one says of a row's values it says
@@ -17,6 +17,8 @@ pub const LOADED: &str = "project.connect.loaded";
 pub const SYNCED: &str = "project.connect.synced";
 /// A window of a round's rows was taken away into the Trash, in the write that took them.
 pub const REMOVED: &str = "project.connect.removed";
+/// The rows an event's list of items came to were added and changed, in the write that wrote them (card 951, O3).
+pub const ITEMS: &str = "project.fill.items";
 /// A file kept in sync as it changes changed, and has been quiet since.
 pub const CHANGED: &str = "project.connect.changed";
 /// A file kept in sync as it changes changed, and is waited on to be quiet: passed on, never kept.
@@ -94,6 +96,22 @@ pub fn events() -> Vec<EventSpec> {
         .field("rows", List, "each by its id, and its key where the table is not kept private")
         .maybe("doing", String, "which of the things done under its step's name took them"),
         EventSpec::new(
+            ITEMS,
+            "The rows a pipeline's event of many items (`[source] items`) comes to were added and changed in its \
+             table, in the one write that says this (`fill.items`, `std/fill` 4): so a round stopped anywhere writes \
+             nothing twice and counts what it wrote.",
+        )
+        .field("project", String, "the project")
+        .field("instance", String, "the pipeline's process")
+        .field("table", String, "the table")
+        .field("added", Int, "how many rows it added")
+        .field("changed", Int, "how many rows it changed")
+        .field("refused", Int, "how many values or items were left out")
+        .field("over", Int, "how many items were past the most one event carries, and refused")
+        .maybe("left", List, "what was left out, each `{ item, field, why }`, where the table is not kept private")
+        .maybe("diff", Object, "the rows added with their fields, and changed with what each was and is now, where the contract keeps history and the table is not private")
+        .maybe("doing", String, "which of the things done under its step's name wrote it"),
+        EventSpec::new(
             CHANGED,
             "The file of a pipeline kept in sync as it changes (`[sync] when = \"watch\"`) changed, and has been \
              quiet since (`source.follow`): `std/synced` begins a round of it, or one more after the round under way.",
@@ -112,5 +130,5 @@ pub fn events() -> Vec<EventSpec> {
         .field("path", String, "the file, from the top of the project's folder")
         .field("until", Int, "when it will have been quiet long enough, where nothing changes meanwhile, in ms"),
     ];
-    behaviour::events::heard(all, &[("project.connect", "records:read")])
+    behaviour::events::heard(all, &[("project.connect", "records:read"), ("project.fill", "records:read")])
 }

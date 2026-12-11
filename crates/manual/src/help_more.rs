@@ -112,7 +112,7 @@ often they looked in it: reading the board or a card whole, in the
 client or through the API, an agent's reading included. Whether views
 are kept is the factory's to say, on unless its manager said otherwise
 (PUT /api/system/views); each person may say theirs are not kept, and is
-then shown among nobody's (Settings, or PUT /api/me/views).
+then shown among nobody's (System, or PUT /api/me/views).
 
 --counts: who did what over the span: how many cards each made, moved,
 finished (moved into the last column), changed and commented on, and how
@@ -201,163 +201,18 @@ whoever adds it, and somebody is put in a group only by whoever holds all
 it holds. An agent never changes a group it is in, nor puts itself in one
 or takes itself out. A group holds no group.
 
+A group is chosen at the door too: `{cli} agent add <name> --group
+reviewers` puts a new agent in it, and `{cli} invite --group reviewers`
+a person, as they accept the invitation; an agent template may name
+groups (`groups = [\"reviewers\"]`). Each is asked as putting somebody in
+the group is. In the client, an agent's details and a person's say which
+group gives each scope they hold, and what leaving each would take.
+
 Somebody who holds less by a group (taken out of it, a scope taken from
 it, the group forgotten) holds less at once, and so do the keys they
 made, which hold no more than they do. A key is not given more by a
 group its maker is put in: it holds what it was made with. An agent taken
 away leaves every group it was in."
-    )
-}
-
-/// `help topic`: a forum's topics beside the channels.
-pub fn pages() -> String {
-    let cli = brand::CLI;
-    format!(
-        "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed]
-{cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
-{cli} page show <page>
-{cli} page discussion <page> on | off
-{cli} page reply <page> <words...> [--to <reply>]
-{cli} page answer <page> <reply> | --none
-{cli} page move <page> --under <page> | --top [--before <page>]
-{cli} page move <page> --workspace W | --project P
-{cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
-{cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
-{cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
-{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]
-{cli} page visualise <page> --again <visual> [--changes W]
-{cli} page visualise <page> --stop <visual>
-{cli} page visualise <page> --pick [--agent A]
-{cli} page visuals <project> [on|off] [--most N]
-{cli} page unvisualise <page> <visual>
-
-A page is made for one purpose and carries what makes it useful: a title,
-a body written as a document and a summary of what is known now. It is a
-workspace's or a project's, as a channel is, and is named by its title,
-whatever its capitals, or by its id (`@-topics-3`).
-
-A page may have a discussion: replies, each under the page or under the
-reply it answers, an answer, where it stands (open, answered, closed or
-standing) and who follows it. A page is made without one, and `make
---discussion` makes one with it (New discussion in the client, beside New
-page); `discussion <page> on` or `off` switches it later, as its Details
-do, and `{cli} record set <page> discussion=false` would. Switched off,
-what was said is kept and comes back as it was switched on again, and
-nothing more is said, answered or followed there until then; comments on
-a few of its words are the page's own, and taken either way. `list
---discussions` lists the pages with a discussion, `--status open` what is
-asked, `--status answered` what was answered and `--followed` what you
-follow.
-
-A discussion has no status unless one is said: a thread that gathers what
-is known needs none. `make --status open` makes a question,
-`--status standing` one that is kept up to date and never answered, each
-with its discussion on; `{cli} record set <page> status=open` gives one
-later, and `status=` with nothing takes it away. `show` and `list` leave
-its column blank.
-
-A page may hold pages under it, to any depth: a page with nothing above
-it is a wiki. `make --under` makes one under a page; `move --under` moves
-one there and `--top` makes it a wiki of its own, before the page
-`--before` names or at the end, with every page under it. A page and the
-page above it are of one project (or one workspace): a page moves only
-among its own project's pages, and moving it never makes it another
-project's. `--workspace` or `--project` gives a page, with every page under
-it, to another, and a page under another comes out from under it there.
-`show` says where a page is and the pages under it.
-
-A project's library is a wiki too, its folders and documents the pages
-under it, each document still the Markdown file it is: `shop-docs` is
-Shop's `docs`, `shop-docs:guides` its folder and `shop-docs:guides:install`
-the file `guides/install.md`. `show` reads one, `make --under` one of them
-writes a document named by its title in that folder, and what it has of a
-page (icon, cover, summary, discussion, status, followers, visuals) is kept
-beside its file, never in it. A document's discussion is off until it is
-switched on; a library and its folders have none of their own. A
-document's history is its file's git history. `move <document> --under <page>`
-moves it under another page of its library, and its file with it: what was
-said on it and the links to it go with it to its new id.
-
-Its replies are nested eight deep (`--to`, the number `show` prints before
-one); a reply to one at the eighth stands beside it. `answer` marks the
-reply that answered the page, which is then answered; `--none` opens it
-again. A page with no status is answered by nothing until it is given one.
-
-A page links another as `[words](topic:<id>)`, or one of its replies as
-`topic:<id>#<reply>`; a new title or a move leaves it leading there, and
-the page linked to says it is linked from this one. A source is a
-footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
-own, listed at the end of the page as its References.
-
-A page's icon stands before its title wherever it is named: an emoji
-(`page icon Handbook 📘`), or the name of an icon of the client's set in
-small letters and dashes (`page icon Handbook book-open`, as the client's
-picker names them), or `none` for the plain page's. An icon of the set is
-drawn in the colour of the text, or in one of the theme's said after a
-colon or with `--colour` (`book-open:blue`): grey, accent, amber, green,
-blue, red, purple, rose or olive. It is the page's `icon` field, which
-`icon` sets as `record set <page> icon=📘` would.
-
-A page's cover is a wide picture across the top of its page, above its
-icon and title: a picture from a file (`page cover Handbook --file
-map.png`), attached to the page and so read by whoever may read it; a
-picture of its project's library, by its path from the top of the project
-(`--library guides/map.png`), read by whoever may read the library; or one
-of the gallery's, made of the theme's colours: a gradient (dusk, dawn, sea,
-forest, ember, orchid, slate, meadow; `gradient:dusk` or `dusk`) or a
-colour (`colour:blue` or `blue`). `none` takes it away. `--position` says
-how far down a picture the band shows, from 0 at its top to 100 at its
-foot, the middle where nothing is said. They are the page's `cover` and
-`cover_position` fields (`record set <page> cover=gradient:dusk`);
-nothing written there is ever fetched from anywhere.
-
-A page of a project may have visuals: short moving pictures one of the
-project's agents makes of some of its words, or simulations of a
-section's ideas at work, each an HTML file of the project
-(`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
-(and of the section `--heading` names), or of a section with `--simulation
---heading H`, with what to show said in `--changes`; the project's agent
-in the role `tutor` makes it unless `--agent` names another, which costs
-one turn. A page of no project has its visuals made by an agent of the
-factory's (of no project, in the role `tutor`: the template Visual maker
-gives one) unless `--agent` names another, and keeps each as an
-attachment of the page, since it has no folder; a tutor holding what
-whoever asks does not is passed over, and said so where none is left. An agent asked in a reply on the page may ask for one so, and is
-let do it there; how it came out is said under that reply. `--again` asks
-for one made before again, with the changes `--changes` says. `--stop` stops one
-being made, and its agent's turn with it. `--pick` asks the agent named
-(the tutor where none is) to name the passages of the page a moving
-picture would help most, and makes a visual of each. An agent that writes
-or rewrites a page of a project is asked so as it writes it, after the
-text, while `visuals <project>` says on (as it does unless it was turned
-off), and names up to `--most` a page (3 unless said, 10 at most); each is
-an agent's turn. That is the project's setting Visuals picked as a page is
-written, the row of its table `page-visuals` and of its `pages` settings
-file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
-each stands (making, made or failed, and why). `unvisualise` takes one
-away, its file into the Trash. In the client they are Simulate on the bar
-over words chosen, and the drawer's Visual.
-
-Its title, body, summary, status and discussion are changed as any
-record's are: `{cli} record set <page> body=...`, from any door alike. Each change of
-what it says is a revision of it, kept whole. Where it is and the page it
-is under (`move`, `make --under`), and who follows it (`follow`), are
-written by these commands and by nothing else.
-
-Whoever follows a page has one line of it in their inbox, raised by each
-change somebody else makes: a reply, a new title, body or summary, its
-being answered, closed, opened again or marked standing, its discussion
-switched on or off, and its being
-moved under another page, to the top or (a wiki) elsewhere. It says who
-changed it last and what that did, and opens the page at the reply where
-that was a reply. Following a page follows no page under it, unless it is
-followed `--with-pages`: then a change of any page under it, and a page
-made under it later, raises the same line, opening the page that changed.
-A follower named in a reply is told by that line alone. How often you are
-told, and everything else that can be followed, is `{cli} help follow`.
-
-The first page is made by whoever manages the factory: it sets the
-pages up, applying `std/topics`, which takes `admin`."
     )
 }
 
@@ -390,6 +245,8 @@ summary). Its settings are what it was applied with:
 
 An agent's seat works in its project's folder, so a branch or commit of
 the project's repository named in what was asked is there for it to read.
+Only a person asks it, and each agent of its `askers` (none unless set:
+`--param 'askers=[\"agent:shop-helper\"]'`, an agent with no seat on it).
 `--json` says a council's `settings` to whoever may read what is applied."
     )
 }
@@ -525,7 +382,10 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             the project (a stage, a pool, the fleet) and runs another version
             than the name finds there now, so each takes it. Nothing else
             moves what stands onto or off a project's own: whatever started
-            it, starting it again, keeps what it runs
+            it, starting it again, keeps what it runs. An agent takes at
+            once only what it applied itself: what somebody else applied is
+            asked of them (`help asked`), and approved, takes the version
+            asked for and still runs as them
   remove    takes the project's own (or the factory's) away: what begins
             there finds what ships again; what runs the version goes on with
             it, and what stands takes what ships once taken (`take`)
@@ -619,7 +479,8 @@ A project's settings are rows of its tables: who is in its fleet
 (`agents`), what is done with a card in each column (`stages`), what more
 is done with one (`segments`), what is pressed on one (`actions`), who is
 told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
-its commands are shown (`command-wall`) and its flags (`flags`). Each
+its commands are shown (`command-wall`), how long its runs are kept
+(`runs-kept`) and its flags (`flags`). Each
 kind of them is also a TOML file of the project's folder, which says the
 rows and nothing else:
 
@@ -635,6 +496,10 @@ rows and nothing else:
   {folder}/commands/<project>.toml    command-wall: What its commands are
                                       shown behind their wall: `toolchains`,
                                       `reads`, `changes`, `wall` (help wall)
+  {folder}/runs/<project>.toml        runs-kept: How long its runs are kept:
+                                      `whole_days` (or `always = true`), `at`
+                                      with its zone, `within` minutes (help
+                                      logs); given as it is first exported
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
@@ -795,7 +660,7 @@ Everything the client does is a command with an id (`format.bold`,
 commands (Ctrl+Shift+P or F1 in the client). The client binds keys to many
 of them itself; the keys you bind yourself are kept with your account, so
 they are yours in every browser you sign in to, and they come before the
-client's. Settings › Keys in the client lists every command with its keys,
+client's. System › Hotkeys in the client lists every command with its keys,
 and says where two commands are bound to the same keys.
 
 Keys are a press, as `ctrl+shift+p`, or presses one after another, apart,
@@ -825,7 +690,7 @@ r plays it again, f is full screen and Escape goes back to the page; with
 Vim on, `] v` and `[ v` go from one to the next on the page.
 
 Vim mode is built into the client and off until you turn it on (`vim on`,
-or Settings › Keys › Vim mode); it is kept with your account. With it on,
+or System › Hotkeys › Vim mode); it is kept with your account. With it on,
 a page's editor and the message box have Vim's Normal, Insert, Visual and
 Visual Line modes, and outside them j and k move the page, `g g` and G go
 to its top and foot, and `:` lists the commands. Its contexts are heard
@@ -853,6 +718,7 @@ pub fn part() -> String {
 {cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
 {cli} part start
+{cli} part booting
 
 A new factory is given the {product} workspace: an application project whose
 folder holds every part the factory runs as a file, and an internal project
@@ -937,53 +803,28 @@ the command palette (Open the Start page).
 
   {cli} part start            whether the file is used, and its sections
 
+The application project may also hold a loading screen of the factory's own:
+`start/booting.svg`, shown in place of the product's mark while the client
+starts, and beside it, if you like, `start/booting.css`, worn while it shows
+(`#booting` is the screen, `#booting > svg` the picture). Both are put in the
+page the daemon serves, so they are there from its first frame. A picture that
+moves by its own animations (`<animate>`) is put in as an image of its own
+(`#booting > img`), since a browser begins those in the page only once it has
+loaded: the sheet places it but does not reach inside it. They draw and
+move by themselves (SVG and CSS animations) and run nothing: a `<script>`, an
+`on...` attribute, a `<foreignObject>`, a link out of the picture and anything
+named elsewhere are left out. A picture or a font beside them, named by a path
+from where they are (`url(glow.png)`), is put in the page with them. Nothing of
+it ships, an upgrade never touches it, and it goes with the stylesheet: `{cli}
+part css off` and `?nocss` show the usual mark. Whoever opens the client's page
+sees it, signed in or not.
+
+  {cli} part booting          whether each file is used, and what was left out
+
 Saying what becomes of a part, giving the workspace and switching the
 stylesheet take admin. A
 factory started with `{cli} up --workspace off` is given and offered nothing.
 A blueprint that may run a command or use a secret is not loaded from a file
 heard saved: load it by hand (`{cli} blueprint load`)."
-    )
-}
-
-pub fn code() -> String {
-    let cli = brand::CLI;
-    format!(
-        "{cli} code
-{cli} code on | {cli} code off
-{cli} code block <page> <n> [--seconds N] [--allow open|gpu|theirs]...
-{cli} code page <page>
-{cli} code shown <project> [all|own]
-
-A block of code on a topic's page, or in a document of a library, whose
-language has a runner here has Run: the daemon writes it to a scratch folder
-of its own, builds it there where its runner builds, and runs it as whoever
-asked, behind the wall, with no network at all (not the daemon either), held
-to a time, a memory and an output limit. What it printed, its errors, the
-code it ended with and how long it took are kept with the page: the last run
-of each block. Only the toolchains already on this machine are used; a
-language whose tool is not here has no Run, and `{cli} code` says why.
-
-It is off until it is turned on: `{cli} code on` installs the package that
-came with the program and says the runners (a line for each language, its
-limits, and how a GPU is reached), and `{cli} code off` removes it. Turning it
-on or off takes what installing a package takes (`admin`); running a block
-takes what using that package takes (`extensions:<package>`), and reading
-the page.
-
-A page is `topic:<id>`, or `file:<project>:<path>` for a document. A block
-is counted among the page's blocks that name their language, from nought.
-`code block` runs it as the page keeps it, and is how an agent checks what a
-page says a block prints (as the action `code.run` does in a blueprint);
-`--seconds` holds it to less time than its runner allows.
-
-A person is asked once before a block runs where no wall is held (a factory
-started with `--walls off`, Windows, macOS: `open`), before the first run
-on the GPU (`gpu`), and before running a block of a page somebody else wrote
-in, for each block as it is written (`theirs`). Answered in the client, or
-here with `--allow`. An agent is asked nothing, and is refused where a
-person would be asked about the wall or the GPU.
-
-`code shown` says whether a project keeps the last run of each block for
-whoever reads its pages (`all`, the usual) or for who ran it alone (`own`)."
     )
 }

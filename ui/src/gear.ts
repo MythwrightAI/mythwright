@@ -1,6 +1,6 @@
 // What a table's page lists of what else is done with it, as words: which
 // lines there are and what each says, before anything is drawn or done.
-// On a table, a library and a board they are lines of the Details tab of
+// On a table, a library and a board they are lines of the Settings list of
 // the Tools panel beside it (`views/tabledetails.tsx`), which has the gear's
 // place; on a page with no such panel (a gallery of mockups), lines of its
 // gear (`views/pagehead.tsx`). The tables that sit beside a table are under
@@ -43,7 +43,7 @@ export function besideLines(sat: Sat[]): Worded<string>[] {
   return [{ says: 'Tables' }, ...sat.map(({ table, rows }) => ({ label: table.title_chosen || table.title || headed(table.name), hint: counted(table, rows) || 'being read', does: table.name }))];
 }
 
-/** What can be done to a board from its Details. */
+/** What can be done to a board from its Settings. */
 export type Tool = 'card' | 'column' | 'arrange';
 
 /**

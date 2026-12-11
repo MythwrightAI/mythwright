@@ -104,7 +104,7 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'credentials');
   const panel = page.locator('.credentials-panel');
   const line = (name) => panel.locator('tr', { has: page.getByRole('cell', { name, exact: true }) });

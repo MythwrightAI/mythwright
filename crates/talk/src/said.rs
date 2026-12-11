@@ -74,10 +74,13 @@ impl Channels {
             thread,
             replies: 0,
             attachments: Vec::new(),
+            removed: Vec::new(),
+            reactions: Vec::new(),
             said_by: place.said_by.cloned(),
             mark,
             about: place.about.filter(|about| !about.is_empty()).map(str::to_string),
             offers: place.offers.cloned(),
+            vouched: place.vouched.cloned(),
             created: self.journal.now_ms(),
         };
         // Somebody who comes into the channel by what they say comes in
@@ -178,7 +181,7 @@ impl Channels {
             }
             writing.transaction().execute(
                 &format!(
-                    "INSERT INTO messages ({STORED}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
+                    "INSERT INTO messages ({STORED}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
                 ),
                 params![
                     row.id,
@@ -193,7 +196,8 @@ impl Channels {
                     row.said_by.as_ref().map(|said| json!(said).to_string()),
                     row.mark,
                     row.about,
-                    row.offers.as_ref().map(|offers| offers.to_string())
+                    row.offers.as_ref().map(|offers| offers.to_string()),
+                    row.vouched.as_ref().map(|vouched| json!(vouched).to_string())
                 ],
             )?;
             if let Some((namespace, key)) = &once {

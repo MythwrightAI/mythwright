@@ -30,6 +30,8 @@ import { ManagerLine } from './channeldetails.tsx';
 import { LastAsked } from './lastasked.tsx';
 import { PlanBar } from './planbar.tsx';
 import { AgentFacts } from './agentfacts.tsx';
+import { HeldBy, PersonHeldBy } from './heldby.tsx';
+import { PrivateNote } from './privatenote.tsx';
 import { Standing } from './who.tsx';
 
 /**
@@ -118,7 +120,9 @@ export function AgentSeen({ slot }: { slot: string }) {
       </div>
       {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
       <AgentFacts key={kept.name} slot={kept} />
+      <PrivateNote actor={`agent:${slot}`} />
       <AgentHolds slot={kept} />
+      <HeldBy actor={`agent:${slot}`} own={kept.scopes} />
       <h3>What it was told it is for</h3>
       {kept.instructions ? <div class="context-card-body">{kept.instructions}</div> : <p class="faint">Nothing beyond what every agent here is told.</p>}
       <h3>What it was last asked</h3>
@@ -135,7 +139,9 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
   return (
     <>
       {theirs.map((message) => {
-        const said = message.said_by;
+        // Only a run a blueprint's step said it in is opened: what the factory says beside any run (an ask's answer,
+        // that an external agent is away) names no run there is a page of.
+        const said = message.said_by?.run.startsWith('run_') ? message.said_by : null;
         return (
           <div key={message.id} class="context-turn">
             <div class="row">
@@ -237,7 +243,9 @@ export function PersonSeen({ channel, member, messages }: { channel?: Channel; m
       </div>
       <p class="muted">{you ? `Signed in here as ${me.value?.principal.name}.` : 'Has an account on this installation.'}</p>
       {channel && <ManagerLine channel={channel} member={member} />}
+      <PrivateNote actor={member.actor} />
       <PersonHolds you={you} />
+      <PersonHeldBy actor={member.actor} />
       {messages ? (
         <>
           <h3>What they said here lately</h3>

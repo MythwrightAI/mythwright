@@ -40,7 +40,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("marked", List, "the variables now handed to agents, or no longer")
         .field("secrets", List, "the secrets set, or set again: by name, never what they are")
         .field("secrets_removed", List, "the secrets no longer kept")
-        .field("secrets_marked", List, "the secrets now handed to agents as another variable, or no longer")
+        .field("secrets_marked", List, "the secrets now handed to agents, or by its builder, as another variable, or no longer")
         .field("deploy", Bool, "whether the blueprint it is loaded by, for a branch, was said, changed or taken away")
         .field("rules", Bool, "whether what it holds to (who approves what goes under it) was said, changed or taken away")
         .field("members", Bool, "whether who it is kept to was said, changed or taken away")

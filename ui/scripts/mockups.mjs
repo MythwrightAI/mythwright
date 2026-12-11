@@ -159,6 +159,8 @@ try {
   await comments.getByLabel('Add a comment').fill('The middle plan should stand out.');
   await comments.getByRole('button', { name: 'Comment', exact: true }).click();
   await comments.locator('.comment-words', { hasText: 'The middle plan should stand out.' }).waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.journey-spoken.sending, .comment.sending').waitFor({ state: 'detached', timeout: 10000 });
   // What happened to it is after what was said on it, and holds none of what was said.
   await drawer.locator('.journey').getByText('changed its status').waitFor();
   expect('what was said to be among the comments and not said again in the history', (await drawer.locator('.journey .journey-spoken').count()) === 0);
@@ -177,7 +179,7 @@ try {
   await page.getByLabel('Beside it').selectOption({ label: 'Alone' });
   await page.getByRole('button', { name: 'Variant', exact: true }).click();
   await page.getByLabel('What it is called').fill('Pricing, lighter');
-  await page.getByRole('button', { name: 'Make it', exact: true }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('heading', { name: 'Pricing, lighter', level: 1 }).waitFor();
   await shown('Pricing, lighter').getByRole('heading', { name: 'Four plans' }).waitFor();
   const copied = await readFile(join(mockups, 'pricing-lighter', 'mockup.yaml'), 'utf8');

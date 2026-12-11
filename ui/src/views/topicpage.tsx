@@ -99,6 +99,7 @@ import { Appearance } from './appearance.tsx';
 import { CONTENTS_FROM } from '../contents.ts';
 import { Contents, headingMarks, useSections } from './topiccontents.tsx';
 import { FollowButton } from './followbutton.tsx';
+import { LinkButton } from './pagehead.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { forgetLive, openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
@@ -397,7 +398,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
   // and otherwise its article's heading it was taken to, or nothing.
-  const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0) : null, revision, parts?.article ? sections.jump?.section : undefined);
+  const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0 || visuals.waiting) : null, revision, parts?.article ? sections.jump?.section : undefined);
   useEffect(() => {
     if (topic && !peek) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
   }, [topic?.id, showing.part, showing.at, showing.section]);
@@ -473,6 +474,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
         <PageTop
+          inHead={peek}
           where={
             <PageWhere
               path={read.path}
@@ -489,8 +491,17 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
             />
           }
         >
-          {/* Peeked at in the drawer, its path alone: its title has the room, and what else its page offers is a tab away. */}
-          {!peek && (
+          {/* Peeked at in the drawer, its row is the drawer's head (card 1218): its Source, Aa, link and pin act on it there,
+              its Aa on what is read in the drawer alone, and its gear opens it whole at its Details. */}
+          {peek ? (
+            <>
+              {/* Not Share, which its Public among its properties is, for its path to have the room. */}
+              {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} shares={false} />}
+              <Appearance peeked />
+              {filed && <DocumentPlace file={filed.file} />}
+              <DrawerGear open={false} label={`Open it in a tab at its ${parts.article ? 'details, comments and history' : 'details and history'}`} onPress={() => openAt(pane)} />
+            </>
+          ) : (
             <>
             {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
             {parts.writeArticle && (
@@ -517,6 +528,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
             {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
             <Appearance />
             {filed && <DocumentPlace file={filed.file} />}
+            {/* A page of a wiki copies its address as a document's does (its tools hold its own): by its title's words and its number. */}
+            {!filed && <LinkButton tab={{ kind: 'topic', id: topic.id, title: topic.title }} />}
             <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
             </>
           )}
@@ -549,7 +562,22 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
           }
         />
         {/* Peeked at, its properties stand over its text, changed there (`docpeek.tsx`). */}
-        {peek && filed?.of && hasProps && <PeekProps project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
+        {peek && filed?.of && (
+          <PeekProps
+            project={filed.file.project}
+            library={filed.of.library}
+            record={filed.of.record}
+            title={topic.title}
+            setTitle={
+              mayChange
+                ? async (title) => {
+                    await api.setRecord(topic.id, { title });
+                    changed();
+                  }
+                : undefined
+            }
+          />
+        )}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
           {mayChange && <EditingTools held={held} onComment={parts.article && !peek ? commentOnPage : undefined} />}
         </div>

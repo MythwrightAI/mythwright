@@ -12,7 +12,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/discuss", "2"),
     ("std/discussion", "2"),
     ("std/bot", "4"),
-    ("std/council", "3"),
+    ("std/council", "5"),
     ("std/council-session", "3"),
     ("std/watch", "4"),
     ("std/timed", "3"),
@@ -37,6 +37,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/synced", "3"),
     ("std/tutorial", "1"),
     ("std/starter", "1"),
+    ("std/agent-reactions", "2"),
 ];
 
 #[test]

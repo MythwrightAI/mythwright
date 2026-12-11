@@ -19,12 +19,142 @@ application uses a product it does not know, even when no agent is
 involved. See [Actions a package brings](#actions-a-package-brings) and
 [Blueprints a package brings](#blueprints-a-package-brings).
 
+## Making one, step by step
+
+This is the way to make a package of your own, written to be followed a
+step at a time: by a person, or by an agent asked to make one. In the
+client, **Create extension** (the **+** at the head of the Extensions
+panel, or the menu of **Extensions** under Factory in the side panel)
+offers two ways: **From a file**, which installs a package you have, and
+**With an agent**, which opens a channel named for the extension to be
+(`extension-<name>`) with you, an agent of the factory that is running,
+and the factory's conductor. The conductor says there how an extension
+is made, with a link to this page, and tells the agent what the channel
+is for; what it says is the factory's words, `prompts/conductor/extension.md`
+and `prompts/conductor/extension-asked.md` of its application project,
+which may be changed while it runs. An agent asked so follows these steps.
+
+1. **Find out what it is for.** Which program it runs, and what is to be
+   done with it: run agents on it (an `agent`), have blueprints run it a
+   named way (`actions`), decide what is done with a product step by step
+   (`blueprints`), or several of these. Ask the person where they have
+   not said. A package names its program and nothing else: never a key,
+   a password or a sign-in (`signin` says how one the factory holds is
+   handed over).
+2. **Make its folder.** A folder named as the package is to be called,
+   with one file in it, `extension.yaml`. The name is small letters,
+   digits and dashes, and not `builtin`, `std` or `external`; `extension:`
+   in the file says the same name.
+3. **Write the manifest.** `extension`, `title` and `description` always;
+   `install` to say how somebody who lacks the program gets it; then what
+   it brings. Every field there is is listed under
+   [The manifest](#the-manifest), and a field it does not list is an
+   error. For an agent, read the program's own documentation for a mode
+   that prints one JSON value a line, and write `args` and `input` for one
+   turn ([`args` and `input`](#args-and-input-one-turn)), `output` for
+   what it prints ([`output`](#output-reading-what-it-prints)) and
+   `models` for what can be chosen. For actions, see
+   [Actions a package brings](#actions-a-package-brings); for blueprints,
+   [Blueprints a package brings](#blueprints-a-package-brings).
+4. **Keep what its program printed.** For an agent, the lines it printed
+   for one small request, in `examples/<what it was>.jsonl`, and beside
+   them what they come to, `examples/<what it was>.expect.json`: the
+   reply, the session, the model, what was shown, what was used and the
+   failure ([Examples keep a package honest](#examples-keep-a-package-honest)).
+   They are what says the manifest reads its program right, now and when
+   the program changes.
+5. **Check it**, with no daemon asked and nothing installed:
+
+   ```sh
+   mw package check path/to/folder
+   ```
+
+   It reads the folder as installing it would, and says what the package
+   brings (`` `hello` checks: it brings an agent, which runs `hello-agent` ``),
+   or every problem at once, each a sentence that begins with the field
+   it is about. Put each right and check again.
+6. **Install it**, which takes `admin`, since a package decides what the
+   factory runs: `mw package add path/to/folder`, or **Create extension**,
+   **From a file**, in the client. It is checked again as it is installed.
+   An agent that is not given `admin` does not install what it wrote: it
+   says where the folder is and how it checked it, and the person installs
+   it once they have looked at it.
+7. **Try it.** An agent on it: `mw agent add trial --adapter <name>`, then
+   `mw agent try trial`, which starts the program and asks it which models
+   it offers and nothing more, and a message to `@trial` in a channel.
+   Its actions: `mw actions <name>.<action>`. Its blueprints:
+   `mw apply <name>/<blueprint>`.
+
+### A worked example
+
+A package for a program called `hello-agent`, which answers a request on
+its standard input and prints one JSON value a line: `{"type": "text"}`
+as it writes, and `{"type": "done"}` with its answer and its session at
+the end. Its folder is `hello/`, and its `hello/extension.yaml` is:
+
+```yaml
+extension: hello
+title: Hello Agent
+description: Agents that run on the hello-agent command line, signed in as whoever runs the daemon.
+install: Install hello-agent, and sign in with `hello-agent login`.
+
+agent:
+  program: hello-agent
+  args:
+    - ["run", "--json"]
+    - when: ${ turn.model != null }
+      args: ["--model", "${ turn.model }"]
+    - when: ${ turn.session != null }
+      args: ["--resume", "${ turn.session }"]
+  input: ${ turn.system + "\n\n" + turn.prompt }
+  output:
+    - when: ${ event.type == "text" }
+      show: ${ event.text }
+    - when: ${ event.type == "done" }
+      reply: ${ event.text }
+      session: ${ event.session }
+    - when: ${ event.type == "error" }
+      failed: true
+      error: ${ event.message }
+  models:
+    list:
+      - { id: hello-small, label: Hello Small, default: true }
+      - { id: hello-large, label: Hello Large }
+```
+
+What it printed for one request, kept as `hello/examples/a-turn.jsonl`:
+
+```jsonl
+{"type":"text","text":"Hello, Ada."}
+{"type":"done","text":"Hello, Ada.","session":"s-1"}
+```
+
+and what that comes to, `hello/examples/a-turn.expect.json`:
+
+```json
+{
+  "reply": "Hello, Ada.",
+  "session": "s-1",
+  "model": null,
+  "shown": ["Hello, Ada."],
+  "cost_usd": null,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "failure": null
+}
+```
+
+`mw package check hello` says it checks and brings an agent. A test of
+the application reads this example as a package's own are read, so what
+this page shows is what the factory does.
+
 ## Installing and listing packages
 
 In the client, open **Extensions** on the rail at the left. The packages
 that came with the product are listed with an **Install** button each.
-The **+** at the top installs any other package from its
-`extension.yaml`. Each extension opens as a page of its own, listing the
+**Create extension** (the **+** at the top) installs any other package
+from its `extension.yaml` (**From a file**), or opens a channel to make one
+with an agent (**With an agent**, [above](#making-one-step-by-step)). Each extension opens as a page of its own, listing the
 models its program offers. An installed package that is not the one that
 came with this version says so in its line and on its page, with an
 **Update** button for whoever may install packages (see
@@ -44,8 +174,13 @@ mw package remove codex
 
 `mw package list` says what each package brings (`agents`, the names of
 its blueprints, or both), and under that, the actions the installed
-packages bring, each with what it takes and gives. `mw actions` lists
-those among all other actions, and `mw actions <name>` shows one.
+packages bring, each with what it takes and gives, and what the program
+of each reads from your environment, as its manifest declares
+([`variables`](#variables-what-its-program-takes-of-your-environment)):
+`` `github` reads from your environment: GH_TOKEN, ... ``. `mw package add`
+says the same of the one it installs, and so does its page in the client.
+`mw actions` lists the actions among all other actions, and
+`mw actions <name>` shows one.
 
 The program must be installed on the daemon's device. It signs in to its
 model's provider as the user who runs the daemon, unless its agent is
@@ -146,6 +281,8 @@ description: One line about it.
 
 install: Get it from example.com, and sign in with `example login`.   # optional: shown to someone who does not have the program
 
+variables: [EXAMPLE_TOKEN, EXAMPLE_HOST]   # optional: what the program its actions run may take of your environment
+
 agent:                      # optional: a package brings an agent, actions, blueprints, or several
   program: example          # found on the PATH, or a path
 
@@ -190,10 +327,12 @@ repository:                 # optional: what it shows of a repository it serves,
   serves: ${ contains(remote.url, "example.com") }
   parts:
     - { name: open, title: Open requests, action: open, columns: [{ field: title, title: Title }], link: url }
+
+runners: / limits: / gpu:   # optional: how a page's blocks of code are run (Running a page's blocks of code, below)
 ```
 
-A package with none of `agent`, `actions` and `blueprints` brings
-nothing and is refused. One of 0.1.0 whose `blueprints:` holds texts in
+A package with none of `agent`, `actions`, `blueprints` and `runners`
+brings nothing and is refused. One of 0.1.0 whose `blueprints:` holds texts in
 that version's language loads, and the texts are passed over
 (*Blueprints a package brings*).
 
@@ -203,6 +342,41 @@ is what is looked for on the daemon's device to tell whether the package
 can be used there, and what [the rule](#the-rule) at the end of this page
 keeps out of the application. A package whose blueprints run no program
 need not name one.
+
+### `variables`: what its program takes of your environment
+
+The program a package's actions run starts from a clean environment, as
+everything the factory starts for a project does (decision 0027): what any
+program needs to run at all (the `PATH`, the home and the user's folders,
+the locale, temporary folders, the proxies, where the toolchains are), what
+the application tells it (`FACTORY_URL`, `FACTORY_CLI`, `FACTORY_PROFILE`,
+`FACTORY_ENVIRONMENT`), and what the blueprint that does the action hands
+it (its `env`, and a key the factory keeps). Of everything else in the
+environment of whoever started the daemon, it is handed only the variables
+its manifest lists under `variables`:
+
+```yaml
+program: example
+variables: [EXAMPLE_TOKEN, EXAMPLE_HOST]
+```
+
+A package somebody else wrote so cannot quietly read every secret kept in
+the shell that started the factory: what it may read is written in its
+manifest, and said where it is added and listed
+(`` `example` reads from your environment: EXAMPLE_TOKEN, EXAMPLE_HOST ``).
+A variable it lists that is not set is not handed. One the blueprint
+hands under the same name (a key the factory keeps) stands over the
+person's own. Each name is letters, digits and `_`, not starting with a
+digit, and said once; one the application sets itself (`FACTORY_URL` and
+the rest above, or one of its own that starts with its prefix) is refused,
+with where. Left out, the program takes nothing of the person's
+environment beyond what any program needs. A sign-in a program keeps in
+its own folder under the home is found all the same, since the home is
+kept.
+
+It is for the program its actions run. An agent's program keeps the
+agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
+[`signin`](#signin-a-sign-in-the-factory-holds)).
 
 ### `args` and `input`: one turn
 
@@ -218,10 +392,22 @@ need not name one.
 | `turn.slot`, `turn.workdir` | The slot's name, and the folder it works in (also the program's working directory). |
 | `turn.web` | `true` where the slot says its program may use the web without asking (`mw help web`), else `false`. Which of the program's own tools that covers is the package's to say; a package that says nothing of it leaves the program as it is. |
 | `turn.steps` | `true` where the slot asks its agent to list its steps before it starts (`mw help steps`), else `false`. Where its program keeps a list of tasks only when told to, the package turns that on for such a turn (with `args`, or with `env`, below); a package that says nothing of it leaves the program as it is. |
+| `turn.commands` | The commands the slot lets its program run unasked (`mw help commands`), each a program and its first words (`npm test`), checked to hold nothing that joins, redirects or expands commands: a list under `edit`, and the empty list under any other mode, where they have no effect. Map each to the program's own allowance for a command, as written alone and with anything after it, usually with `each` (below). A package whose `args` never read it cannot hold a program to a list, and an agent on it is refused one (`commands`, below). |
 | `turn.cli`, `turn.cli_path` | The factory's own command: its name, and its full path as the program finds it (it is first on the program's `PATH`, and visible behind a wall). `turn.cli_path` is `null` where there is no factory around the turn. |
 
 An entry of `args` is either a list of arguments that are always passed,
-or a mapping with `when` and `args`. Map each permission to the program's
+or a mapping with `when` and `args`, and `each` where its arguments are
+passed once for every element of a list (each being `item` in them, and
+nothing passed for an empty one):
+
+```yaml
+  - each: ${ turn.commands }
+    args: ["--allow", "Bash(${ item } *)", "--allow", "Bash(${ item })"]
+```
+
+A program that takes such a list as one argument is given it with `join`
+(`'${ join(turn.commands, ",") }'`). `each` is for an agent's turn; an
+action's `args` that say it are refused. Map each permission to the program's
 options with three such entries. A program with no place for
 `turn.system` can be given it at the start of `input`.
 
@@ -342,10 +528,12 @@ Here each line the program prints is `line`: its JSON value, or for a
 line that is not JSON, its text.
 
 An agent is shown with the name its provider gives its model: the one
-chosen for it; else the one its program last said it was using; else the
-one marked `default`. Where a program does not say which model it uses
-when none is named, an agent left on the default is shown as running on
-the package, with no model named.
+chosen for it; else the one its program last said it was using, on any
+turn it took (a `model:` of its `output`), whether or not the turn said
+anything in a channel; else the one marked `default`. Where none of these
+names one yet, an agent left on the default is shown as running on its
+program's default, not reported yet: nothing runs its program to find
+out, and the first turn it takes says.
 
 ### `permissions`: what its program can be held to
 
@@ -362,11 +550,34 @@ refused, with what it can be given instead. If `permissions` is left out,
 the program is taken to honour every mode, so leave it out only when
 `args` really does hold it to each.
 
+### `commands`: what a list of commands is to its program
+
+A slot may name commands its agent's program runs unasked on `edit`
+(`turn.commands`, above). A package whose `args` read
+`turn.commands` holds its program to that list; one whose `args` do not
+cannot, and an agent on it is refused a list, with why, rather than kept
+to one that has no effect or run more freely. Either way it says, in a
+sentence under `agent.commands`, what such a list is to its program:
+
+```yaml
+  commands: 'Under acceptEdits it runs each command named unasked, as it is written and with anything after it.'
+```
+
+or, for a program that cannot be held to one:
+
+```yaml
+  commands: 'It runs any command where it works unasked, held by its own sandbox, so it cannot be held to a list of commands'
+```
+
+The client says it under the box an agent's commands are named in, and
+`mw package modes <name>` says it. Left out, the factory says one of two
+sentences of its own, as the `args` read the list or not.
+
 ### `modes`: its program's own approval modes
 
 How much a program does without asking is its own approval mode: the
 program enforces it, not the factory, and it differs from one program to
-another (card 918). A package says its program's modes in the program's own
+another. A package says its program's modes in the program's own
 words, each with a sentence of what it may do unasked, which of the
 factory's three words it stands for (`is`: `read`, `edit` or `full`, which a
 slot keeps and `args` start a turn by), and which is its default:
@@ -727,9 +938,14 @@ not take) is refused when the package is checked, with where.
   system, so there is nothing to quote and nothing that works on one
   system only. The program is found the same way as an agent's: on the
   daemon's `PATH`, or by its path.
-- **With the same environment a `shell` step's command gets**:
-  `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, and the `env` of
-  the blueprint (its meta's `env`). Its standard input is empty. It runs in the
+- **From a clean environment, as a `shell` step's command is**: what any
+  program needs, `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, the
+  `env` of the blueprint (its meta's `env`, and the secrets it names), and
+  of the rest of the daemon's environment only the variables the manifest
+  declares ([`variables`](#variables-what-its-program-takes-of-your-environment)).
+  It acts as whoever is signed in to it on the device, with what its
+  program keeps in its folder under the home, which is kept, or as the
+  key it is handed. Its standard input is empty. It runs in the
   folder of the project its instance was applied to, which is how a
   program that finds a repository from where it runs finds the
   project's.
@@ -861,8 +1077,9 @@ sent: `card.pushed`, with the `card`, the `project`, the `branch`, the
 `remote` and the card's `title`.
 
 The package in `extensions/github/` is the one for GitHub, and its
-program is that service's own command-line tool, `gh`. It declares three
-actions (`github.account`, `.find` and `.open`). Its blueprint, applied
+program is that service's own command-line tool, `gh`. Its blueprint
+`github/pull-requests` uses three of its actions (`github.account`,
+`.find` and `.open`): applied
 once to a project, listens for `card.pushed` for that project and opens
 a pull request for the branch, with the card's title as its title and the
 card's body and id in its description, unless the branch already has
@@ -1222,7 +1439,7 @@ repository:
 A package may say how blocks of code are run: a **runner** for each
 language, one line of its manifest. One that does comes with the program
 (`extensions/run-blocks`), and is offered, not installed: running blocks is
-off until whoever manages the factory turns it on, in Settings › Code
+off until whoever manages the factory turns it on, in System › Code
 blocks or with `mw code on`, which install it (and `mw code off` removes
 it). That is all a core extension is here: a package that came with the
 program, off until somebody turns it on, as Vim mode is built into the
@@ -1362,7 +1579,7 @@ the package, not in the application's tests.
 Every action of the client is a command with an id (`format.bold`,
 `tab.next`), and keys are bound to commands per context in layers: the
 client's, then a package's, then the person's own, kept with their account
-(Settings › Keys, `mw keymap`). A package will add commands and bindings of
+(System › Hotkeys, `mw keymap`). A package will add commands and bindings of
 its own through its manifest, as a layer between the client's keys and the
 person's: in the client that layer is `packagedKeys` (`ui/src/keymapkept.ts`),
 whose bindings say `layer: "package"`, and the person's own keys still come

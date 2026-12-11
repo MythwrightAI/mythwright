@@ -44,8 +44,14 @@ const OF_A_SLOT: &[&str] = &[
 ];
 
 /// The channels' events that are said of a channel that is there.
-const OF_A_CHANNEL: &[&str] =
-    &["channel.joined", "channel.left", "channel.message", "channel.renamed", "channel.typing"];
+const OF_A_CHANNEL: &[&str] = &[
+    "channel.joined",
+    "channel.left",
+    "channel.message",
+    "channel.reaction",
+    "channel.renamed",
+    "channel.typing",
+];
 
 impl Whose {
     /// What is wrong with an event as it is said, if anything: it is of

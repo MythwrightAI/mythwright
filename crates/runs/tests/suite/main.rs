@@ -16,7 +16,10 @@
 mod addressed;
 mod answered;
 mod apart;
+mod archived;
 mod before;
+mod deletedcost;
+mod givenback;
 mod holes;
 mod laid;
 mod moved;
@@ -91,6 +94,7 @@ fn run(id: &str, of: &str) -> RunInfo {
         started: 2,
         finished: None,
         steps: Vec::new(),
+        archived: None,
     }
 }
 
@@ -146,7 +150,8 @@ fn told_apart(connection: &rusqlite::Connection) -> rusqlite::Result<Vec<(String
             runs::apart::Told::Says => "id",
             runs::apart::Told::Process(column)
             | runs::apart::Told::SaysOrProcess(column)
-            | runs::apart::Told::Run(column) => column,
+            | runs::apart::Told::Run(column)
+            | runs::apart::Told::Gone(column) => column,
         };
         let reads = told.reads();
         let mut statement = connection.prepare(&format!("SELECT kept.{named}, {reads} FROM {table} kept"))?;

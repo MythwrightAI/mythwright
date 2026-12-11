@@ -99,7 +99,10 @@ pub const OPENS: &[&str] =
 pub const GIVEN: &[&str] = &["who", "project"];
 /// The kinds with no event: the inbox's own lines that are news, on the
 /// bell for a person.
-pub const LINES: &[&str] = &["named", "followed", "following"];
+pub const LINES: &[&str] = &["named", REPLIED, "followed", "following"];
+/// The kind of a line of something said that replies to what its owner
+/// said, naming them not (card 1169): told unless they turn it off.
+pub const REPLIED: &str = crate::inbox::REPLIED;
 /// What changing the kinds takes, and a project's choices.
 pub const KINDS: &str = "admin";
 pub const PROJECT: &str = "projects:write";
@@ -278,6 +281,7 @@ pub fn shipped() -> Vec<NoticeKind> {
             true,
         ))),
         ships("named", "Somebody names you in a channel", "", "", "", "", false),
+        ships(REPLIED, "Somebody replies to what you said", "", "", "", "", false),
         chosen_only(ships("followed", "A page you follow changes", "", "", "", "", false)),
         chosen_only(ships("following", "Something else you follow changes", "", "", "", "", false)),
     ]
@@ -734,7 +738,13 @@ pub(crate) fn shelf_of(
             let of =
                 connection
                     .query_row("SELECT project FROM channels WHERE id = ?1", [&tell.place], |row| row.get(0));
-            ("named".to_string(), optional(of)?.flatten())
+            // A reply that names them not is of a kind of its own, which they may turn off.
+            let kind = if tell.why == crate::inbox::REPLIED { REPLIED } else { "named" };
+            (kind.to_string(), optional(of)?.flatten())
+        }
+        // Of a record it waits in the inbox, as a line of one naming them does, unless they turned replies off.
+        Kind::Commented if person && tell.why == crate::inbox::REPLIED => {
+            return Ok(chosen(connection, &tell.owner, "", REPLIED)?.then_some(false));
         }
         Kind::Followed if person => ("followed".to_string(), None),
         Kind::Following if person => ("following".to_string(), None),

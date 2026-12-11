@@ -160,6 +160,26 @@ fn the_defaults_hold_one_whole_request_written_and_two_received() {
     let rates = Rates::default();
     assert_eq!(rates.written, (256 * 1024, 4 * MIB));
     assert_eq!(rates.received, (8 * MIB, 8 * MIB));
+    assert_eq!(rates.events, (60, 60), "one event a second, holding a minute's");
+}
+
+#[test]
+fn a_signal_says_at_most_its_events_a_minute_however_small_each_is() {
+    let rates = Rates::default();
+    let mut held = Held::full(&rates, 0);
+    // A request of one small item is one event: the bytes let sixty in at once, and the events hold the next back.
+    for _ in 0..60 {
+        held.admit(&rates, 100, 4 * MIB, 0).unwrap();
+        held.settle(4 * MIB, (600, 1));
+    }
+    assert!(held.events_spent());
+    let Err(Wait(wait)) = held.admit(&rates, 100, 4 * MIB, 0) else { panic!("let in past its events") };
+    assert!((1_000..=1_001).contains(&wait), "one event comes back in a second at sixty a minute: {wait}");
+    held.admit(&rates, 100, 4 * MIB, wait).unwrap();
+    // One request that says many is let in while any are left, and is counted whole: the bucket is in debt.
+    held.settle(4 * MIB, (600, 61));
+    let Err(Wait(owed)) = held.admit(&rates, 100, 4 * MIB, wait) else { panic!("let in in debt") };
+    assert!((60_999..=61_001).contains(&owed), "a minute and a second to pay back: {owed}");
 }
 
 #[test]
@@ -172,7 +192,7 @@ fn a_request_reserves_the_most_it_may_write_and_is_given_back_what_it_did_not() 
     // Another at the same moment waits: what is held back is not there to write.
     let Err(Wait(wait)) = held.admit(&rates, 1_000, 4 * MIB, 0) else { panic!("let in past the bucket") };
     assert!(wait >= 1, "{wait}");
-    held.settle(4 * MIB, 10_000);
+    held.settle(4 * MIB, (10_000, 0));
     assert_eq!(held.written.level, (4 * MIB - 10_000) as f64, "what it did not write is given back");
     held.admit(&rates, 1_000, 4 * MIB, 0).unwrap();
 }
@@ -182,14 +202,14 @@ fn a_request_that_wrote_its_whole_most_holds_its_signal_back_for_some_sixteen_mi
     let rates = Rates::default();
     let mut held = Held::full(&rates, 0);
     held.admit(&rates, 1_000, 4 * MIB, 0).unwrap();
-    held.settle(4 * MIB, 4 * MIB);
+    held.settle(4 * MIB, (4 * MIB, 0));
     let Err(Wait(wait)) = held.admit(&rates, 1_000, 4 * MIB, 0) else {
         panic!("let in with nothing written")
     };
     assert!(wait <= 1_000, "a byte comes back within a second at 256 KiB a minute: {wait}");
     // What came back in a second lets one more in, and once it has written its whole 4 MiB the bucket is in debt.
     held.admit(&rates, 1_000, 4 * MIB, 1_000).unwrap();
-    held.settle(4 * MIB, 4 * MIB);
+    held.settle(4 * MIB, (4 * MIB, 0));
     let Err(Wait(wait)) = held.admit(&rates, 1_000, 4 * MIB, 1_000) else { panic!("let in in debt") };
     let minutes = wait as f64 / 60_000.0;
     assert!((15.0..=16.1).contains(&minutes), "{minutes}");
@@ -208,22 +228,22 @@ fn many_requests_at_once_write_no_more_than_the_bucket_held_and_one_request() {
     }
     assert_eq!(let_in, 1, "the reserve is taken in the same step as the bucket is read");
     // At a rate that holds four requests, four are let in at once and the fifth waits.
-    let roomy = Rates { written: (MIB, 16 * MIB), received: (64 * MIB, 64 * MIB) };
+    let roomy = Rates { written: (MIB, 16 * MIB), received: (64 * MIB, 64 * MIB), ..Rates::default() };
     let mut held = Held::full(&roomy, 0);
     let let_in = (0..16).filter(|_| held.admit(&roomy, 1_000, 4 * MIB, 0).is_ok()).count();
     assert_eq!(let_in, 4);
     for _ in 0..4 {
-        held.settle(4 * MIB, 4 * MIB);
+        held.settle(4 * MIB, (4 * MIB, 0));
     }
     assert_eq!(held.written.level, 0.0, "what they wrote is what the bucket held");
 }
 
 #[test]
 fn bytes_received_are_charged_before_decoding_and_refuse_once_spent() {
-    let rates = Rates { received: (MIB, 2 * MIB), written: (4 * MIB, 64 * MIB) };
+    let rates = Rates { received: (MIB, 2 * MIB), written: (4 * MIB, 64 * MIB), ..Rates::default() };
     let mut held = Held::full(&rates, 0);
     held.admit(&rates, 2 * MIB, 0, 0).unwrap();
-    held.settle(0, 0);
+    held.settle(0, (0, 0));
     let Err(Wait(wait)) = held.admit(&rates, MIB, 0, 0) else { panic!("let in with nothing received left") };
     assert!((59_000..=61_000).contains(&wait), "a MiB at a MiB a minute: {wait}");
     held.admit(&rates, MIB, 0, wait).unwrap();

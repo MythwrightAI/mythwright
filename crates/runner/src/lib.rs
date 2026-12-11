@@ -15,7 +15,6 @@
 mod action;
 mod anew;
 mod applied;
-mod apply;
 mod asked;
 mod beside;
 mod carry;

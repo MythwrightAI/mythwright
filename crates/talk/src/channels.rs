@@ -163,6 +163,13 @@ pub struct Message {
     pub replies: u32,
     /// What is attached to it: pictures, documents, anything.
     pub attachments: Vec<Attachment>,
+    /// What was attached to it and taken off since, in the order it was
+    /// taken off (`crate::unattached`): the message goes on saying so.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<crate::unattached::Removed>,
+    /// The emoji put on it, each with who put it there (`crate::reacted`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub reactions: Vec<crate::reacted::Reaction>,
     /// For one a behaviour's step said: which, and in which run. The name
     /// on it is the bot's it was said as; this is what was speaking.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -178,12 +185,25 @@ pub struct Message {
     /// what a program from before this kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub about: Option<String>,
+    /// Whom an agent said it for, under which grant (decision 0029): shown with that person first.
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub vouched: Option<Vouched>,
     /// What a conductor's message offers to begin, each a button that
     /// applies a blueprint as whoever presses it (`conductor.say`):
     /// `[{ key, title, says, blueprint, with }]`. Nothing on any other.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offers: Option<serde_json::Value>,
     pub created: i64,
+}
+
+/// Whom an agent's message was said for, as an actor and by name, and under which grant (decision 0029): written
+/// only by the message route, under a grant its agent used, and kept as one column (`vouched`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Vouched {
+    #[serde(rename = "for")]
+    pub for_actor: String,
+    pub for_name: String,
+    pub grant: String,
 }
 
 /// Where a message goes and what it answers.
@@ -216,6 +236,8 @@ pub struct Place<'a> {
     /// what they say, to say what it is asked ([`Member::listens`]).
     /// Anything else an agent says is said only where it is in already.
     pub answers: bool,
+    /// Whom it is said for, under a grant ([`Message::vouched`]).
+    pub vouched: Option<&'a Vouched>,
 }
 
 #[derive(Clone)]
@@ -270,31 +292,22 @@ pub(crate) fn taken(refused: Error, name: &str) -> Error {
     }
 }
 
-/// Names mentioned as `@name` in `body`, lowercase, in order, without repeats.
-pub fn mentions(body: &str) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-    let mut rest = body;
-    while let Some(at) = rest.find('@') {
-        let before = rest[..at].chars().next_back();
-        let name: String = rest[at + 1..]
-            .chars()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
-            .collect();
-        // `user@example.com` is not a mention.
-        if !name.is_empty() && !before.is_some_and(|c| c.is_alphanumeric()) {
-            let name = name.to_lowercase();
-            if !found.contains(&name) {
-                found.push(name);
-            }
-        }
-        rest = &rest[at + 1..];
-    }
-    found
+/// Names mentioned as `@name` in a message, lowercase, in order, without repeats: the one rule, which a council
+/// matches its name by too (it reads them from the message's event).
+pub use kernel::spoken::mentions;
+
+/// Names a message speaks to with `@`: those it names outside code and
+/// quotations (`kernel::spoken`). A name in a block of code, a span of
+/// code or a quotation is shown to whoever reads it, as a command written
+/// for somebody else to post is, and is said to nobody. What addresses the
+/// factory's bot is this, wherever it is asked; `mentions` is every name.
+pub fn addressed(body: &str) -> Vec<String> {
+    mentions(&kernel::spoken::spoken(body))
 }
 
 /// What is said of a message as it is said.
 pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value {
-    json!({
+    let mut said = json!({
         "channel": channel.id,
         "channel_name": channel.name,
         "project": channel.project,
@@ -312,12 +325,18 @@ pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value
         "mark": message.mark,
         "about": message.about,
         "offers": message.offers,
-    })
+    });
+    if let Some(vouched) = &message.vouched {
+        // Whom it names is the one member its grant does, which the message route held it to.
+        let naming = mentions(&message.body).into_iter().next();
+        (said["for"], said["for_name"]) = (json!(vouched.for_actor), json!(vouched.for_name));
+        (said["grant"], said["naming"]) = (json!(vouched.grant), json!(naming));
+    }
+    said
 }
 
 /// What is stored of a message.
-pub(crate) const STORED: &str =
-    "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers";
+pub(crate) const STORED: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers, vouched";
 /// A channel's row, as it is read.
 const CHANNEL: &str = "id, name, project, topic, created, kept, title, alone, conversation, archived";
 
@@ -609,6 +628,7 @@ impl Channels {
             transaction.execute("DELETE FROM channel_docs WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_pins WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM saved_messages WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM message_reactions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;
@@ -629,6 +649,7 @@ impl Channels {
         self.discussed.forget(&channel.id);
         let attachments = self.attachments.forget_channel(&channel.id).await?;
         self.journal.forget_in_every("channel.message", "channel", &channel.id).await?;
+        self.journal.forget_in_every("channel.reaction", "channel", &channel.id).await?;
         let data = json!({
             "channel": channel.id,
             "name": channel.name,

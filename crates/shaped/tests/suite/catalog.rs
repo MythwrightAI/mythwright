@@ -19,6 +19,9 @@ fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
         ("insights/builds.toml", Some(Kind::Insight)),
         ("insights/test-runs.toml", Some(Kind::Insight)),
         ("insights/coverage.toml", None),
+        ("telemetry/spans.toml", Some(Kind::Insight)),
+        ("telemetry/logs.toml", Some(Kind::Insight)),
+        ("telemetry/traces.toml", None),
         ("README.md", None),
         ("prompts/../x.md", None),
         ("blueprints/", None),
@@ -134,4 +137,37 @@ fn every_insight_that_ships_is_a_part_and_its_contract_reads_for_a_project() {
         shaped::insights::wrong("name = \"Builds\"\n").is_some(),
         "a contract with nothing it fills is said wrong"
     );
+}
+
+/// The owner, 2026-12-08 (card 1173): before writing a script to time, record, schedule or automate
+/// something, an agent sees whether the factory's own command does it. The fleet's worker is told so
+/// each round (`prompts/lane-round.md`), and its architect in what it is told as a new fleet makes it
+/// (`settings/std/fleet.toml`, its `agents` row); each is a part, so a factory that changed its own
+/// is offered the new words as a merge, never written over.
+#[test]
+fn the_worker_and_the_architect_are_told_to_use_the_factorys_own_command_before_writing_a_script() {
+    let all = catalog::shipped(None);
+    let text = |path: &str| {
+        all.iter().find(|part| part.path == path).unwrap_or_else(|| panic!("{path}")).text.clone()
+    };
+    let round = text("prompts/lane-round.md");
+    assert!(
+        round.contains("Before you write a script to time, record, schedule, check or automate something"),
+        "{round}"
+    );
+    let fleet = text("settings/std/fleet.toml");
+    let architect =
+        fleet.lines().find(|line| line.contains("You are an architect")).unwrap_or_else(|| panic!("{fleet}"));
+    for told in [round.as_str(), architect] {
+        for command in [
+            "`measure`",
+            "`emit` with a pipeline that fills a table",
+            "blueprints and their triggers",
+            "`page`",
+            "`api`",
+        ] {
+            assert!(told.contains(command), "{command}: {told}");
+        }
+        assert!(told.contains("only where it cannot, and say so"), "{told}");
+    }
 }

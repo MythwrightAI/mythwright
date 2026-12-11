@@ -12,7 +12,8 @@
 // with no box and nothing said. Which shows is kept by the tab the drawer
 // is beside: another tab shown and the board again, the drawer is back on
 // History. In the box, an @ offers the people and the agents from
-// outside, never Ada herself, narrowed by what is typed, under the box,
+// outside, one that follows nothing said to be away (card 1156), never
+// Ada herself, narrowed by what is typed, under the box,
 // moving nothing and over nothing of the drawer's edge; the arrows go
 // through it, Enter puts the one marked in, and Escape puts the list away
 // and leaves the drawer. Said, Nell is told on the rail of her page, and
@@ -37,7 +38,9 @@
 // `LOOK="size=largest density=compact"`. The environment variables are
 // those of walkthrough.mjs. A page of a wiki she follows, changed twice by
 // Ada, is one line of her box saying who changed it, on which page and what
-// the change did, which opens the page.
+// the change did, which opens the page. Naming the agent from outside in
+// a channel while it follows nothing, she is told in her message's thread,
+// once, that it is away and nothing answers for it (card 1156).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -49,6 +52,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { inPane } from './topicdrawer.mjs';
+import { boxCounted, showNotifications } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -58,6 +62,8 @@ const repo = resolve('..');
 const data = join(out, 'tagged-data');
 const home = join(out, 'tagged-home');
 const hers = join(out, 'tagged-home-nell');
+// Where an agent from outside runs its commands: another home, as on another machine.
+const porters = join(out, 'tagged-home-porter');
 const looked = process.env.LOOK ? '-looked' : '';
 
 /** What a fleet attaches does when a card's agent asks: the question said on the card, put to Nell. */
@@ -81,8 +87,8 @@ const PLAN = blueprint({
 });
 
 await mkdir(out, { recursive: true });
-for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
-for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
+for (const dir of [data, home, hers, porters]) await rm(dir, { recursive: true, force: true });
+for (const dir of [home, hers, porters]) await mkdir(dir, { recursive: true });
 const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -111,10 +117,13 @@ try {
   await cli('record', 'add', 'shop', 'sprints', 'title=November');
   await cli('record', 'add', 'shop', 'notes', 'title=Pricing');
   await cli('channel', 'create', 'general');
+  // An agent from outside that may read the channels, joined from a home of its own and following nothing: away.
+  const invitation = (await cli('agent', 'invite', 'porter', '--template', 'helper')).stdout.match(/enrol_[a-z0-9]+/)[0];
+  await run(binary, ['agent', 'join', invitation, '--url', url], { cwd: repo, env: as(porters) });
   // By the id it was made with: Shop's parts' rows may be numbered before it (card 905, B3).
   const deploying = (await cli('page', 'make', '--discussion', 'Deploying')).stdout.match(/@-topics-\d+/)[0];
   await nell('page', 'follow', 'Deploying');
-  // A page she follows rings her bell once she chooses it (card 760).
+  // A page she follows is among her notifications once she chooses it (card 760).
   await nell('notices', 'on', 'followed');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -150,7 +159,7 @@ try {
 
   // Nell's page is opened once, and is never read again from here to the end.
   const theirs = await signedIn('nell@example.com');
-  const tray = (unread) => theirs.locator('.rail .rail-inbox').and(theirs.getByRole('button', { name: unread ? `Inbox, ${unread} unread` : 'Inbox', exact: true }));
+  const tray = (unread) => theirs.locator('.rail .rail-inbox').and(theirs.getByRole('button', { name: boxCounted(unread) }));
   await tray(0).waitFor();
   let loads = 0;
   theirs.on('load', () => (loads += 1));
@@ -214,6 +223,10 @@ try {
   await offered.waitFor();
   const everyone = (await offered.getByRole('option').allInnerTexts()).join(' ');
   expect(`Ada not offered to herself, got ${everyone}`, !everyone.includes('@ada') && everyone.includes('@nell'));
+  // The agent from outside that follows nothing is offered as away: naming it, nothing answers for it yet (card 1156).
+  const porterSaid = (await offered.getByRole('option').filter({ hasText: '@porter' }).innerText()).replace(/\s+/g, ' ').trim();
+  await page.screenshot({ path: `${out}/tagged-2-away${looked}.png` });
+  expect(`the agent from outside offered as away, got "${porterSaid}"`, porterSaid.includes('away · external'));
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
@@ -310,15 +323,14 @@ try {
   expect('her page never read again', loads === 0);
 
   // ── A page she follows ──────────────────────────────────────────
-  // Changed by Ada, the page she follows is one line of her bell (news, and nothing of it in her inbox), saying
+  // Changed by Ada, the page she follows is one line of her notifications (news, and nothing of it in her inbox), saying
   // who, on what and what the change did; changed again it is the same line, raised; pressed, it opens the page.
   for (const body of ['Tag, then push.', 'Tag, then push, then watch.']) await cli('record', 'set', deploying, `body=${body}`);
   await theirs.mouse.move(640, 500);
-  await theirs.locator('button.bell').click();
-  const follows = theirs.locator('.bell-log .bell-line', { hasText: 'Deploying' });
+  const follows = (await showNotifications(theirs)).locator('.notice-line', { hasText: 'Deploying' });
   await follows.filter({ hasText: 'Revised the page' }).waitFor();
-  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.bell-what', { hasText: 'Ada changed Deploying' }).count()) === 1);
-  const wrongFollowed = await pageCrowded(theirs, '.bell-log');
+  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.notice-what', { hasText: 'Ada changed Deploying' }).count()) === 1);
+  const wrongFollowed = await pageCrowded(theirs, 'nav.notices-side');
   expect(`nothing of a followed page's line over anything else${looked}, got ${wrongFollowed.join('; ')}`, wrongFollowed.length === 0);
   await theirs.screenshot({ path: `${out}/tagged-6a-followed${looked}.png` });
   await follows.click();
@@ -328,6 +340,20 @@ try {
   await theirs.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   await theirs.getByRole('navigation', { name: 'Channels' }).locator('.grouped-channel', { has: theirs.locator('.nav-item .truncate', { hasText: /^general$/ }) }).locator('.nav-item').first().click();
   await theirs.getByLabel('Message').waitFor();
+
+  // ── Naming an agent from outside that is away (card 1156) ────────────────
+  // Nell names porter in the channel: the factory's bot says in her message's thread, once, that it is away and
+  // nothing answers for it until it connects, naming it with no @.
+  await nell('post', 'general', '@porter is the gate hung?');
+  const asked = theirs.locator('.channel > .split .message', { hasText: 'is the gate hung?' });
+  await asked.getByRole('button', { name: '1 reply' }).click();
+  const awayNote = theirs.locator('.thread .message', { hasText: 'porter is an external agent' });
+  await awayNote.waitFor();
+  await toolsAtRest(theirs).waitFor();
+  const noteSaid = (await awayNote.innerText()).replace(/\s+/g, ' ');
+  expect(`the note to say it has not connected and that nothing answers for it, got "${noteSaid}"`, noteSaid.includes('porter is an external agent and has not connected yet: nothing answers for it until it connects, and it sees this then') && !noteSaid.includes('@porter'));
+  await theirs.screenshot({ path: `${out}/tagged-5b-away-note${looked}.png` });
+  await theirs.keyboard.press('Escape');
 
   // ── A question asked on a card, put to Nell ──────────────────
   // Something asked on the card is said there by whoever asked, naming whom it is put to: being named is what tells
@@ -372,6 +398,16 @@ try {
   await small.getByRole('button', { name: /^Waiting on an answer from @nell/ }).tap();
   await small.getByLabel('Your answer').waitFor();
   expect('Comments showing on a phone', (await tabOf(small, 'Comments').getAttribute('aria-selected')) === 'true');
+  // The agent from outside that follows nothing is offered as away on a phone too (card 1156).
+  const answer = small.getByLabel('Your answer');
+  await answer.tap();
+  await phone.keyboard.type('@po');
+  const offeredSmall = phone.locator('.tag-offered').getByRole('option').filter({ hasText: '@porter' });
+  await offeredSmall.waitFor();
+  await phone.screenshot({ path: `${out}/tagged-8a-phone-away${looked}.png` });
+  expect(`the agent from outside offered as away on a phone, got "${await offeredSmall.innerText()}"`, (await offeredSmall.innerText()).replace(/\s+/g, ' ').includes('away · external'));
+  await phone.keyboard.press('Escape');
+  await answer.fill('');
   await crowded(phone, 'on a phone, on Comments');
   await tabOf(small, 'History').tap();
   await small.locator('.journey-said', { hasText: 'Ada added it to backlog' }).waitFor();
@@ -396,6 +432,8 @@ try {
   const offeredThere = (await inTopic.getByRole('option').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
   const nellThere = offeredThere.find((one) => one.includes('@nell'));
   const scoutThere = offeredThere.find((one) => one.includes('@scout'));
+  const porterThere = offeredThere.find((one) => one.includes('@porter'));
+  expect(`the agent from outside offered as away there too, got ${JSON.stringify(porterThere)}`, porterThere?.includes('away · external'));
   expect(`Nell offered as herself and scout as an agent that answers, never Ada, got ${JSON.stringify(offeredThere)}`, nellThere?.includes('Nell') && scoutThere?.includes('answers when named') && !offeredThere.some((one) => one.includes('@ada')));
   const [boxThere, listThere] = [await replyBox.boundingBox(), await inTopic.boundingBox()];
   expect(`the list clear of the reply box, got ${JSON.stringify({ boxThere, listThere })}`, listThere.y >= boxThere.y + boxThere.height - 0.5 || listThere.y + listThere.height <= boxThere.y + 0.5);
@@ -408,6 +446,8 @@ try {
   await forum.keyboard.type('which linker is faster? Not @nobody.');
   expect(`both names put in, got "${await replyBox.inputValue()}"`, (await replyBox.inputValue()) === '@nell and @scout which linker is faster? Not @nobody.');
   await topicAt.getByRole('button', { name: 'Post', exact: true }).click();
+  // Drawn at once on its way, and again as it is kept (card 1243): what is looked at is the one kept.
+  await topicAt.page().locator('.topic-reply.sending').waitFor({ state: 'detached', timeout: 10000 });
   const posted = topicAt.locator('.topic-reply-words', { hasText: 'which linker is faster? Not' }).first();
   const nellNamed = posted.locator('.mention', { hasText: '@nell' });
   const scoutNamed = posted.locator('.mention', { hasText: '@scout' });
@@ -450,7 +490,7 @@ try {
 } finally {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
-  for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
+  for (const dir of [data, home, hers, porters]) await rm(dir, { recursive: true, force: true });
 }
 if (failed) {
   console.error(failed);

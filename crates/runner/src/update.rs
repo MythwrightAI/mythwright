@@ -83,7 +83,7 @@ use runs::{Definition, InstanceStatus, ProcessInfo, RunStatus, Started};
 use serde_json::json;
 use tokio::sync::OwnedMutexGuard;
 
-use crate::apply::Apply;
+use crate::Apply;
 use crate::engine::{Applied, Engine, Live, initial_state};
 use crate::reach::Read;
 
@@ -124,18 +124,7 @@ pub(crate) struct How {
     pub held: bool,
 }
 
-/// How an instance came to what was applied over it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Took {
-    /// Its steps ran again.
-    Again,
-    /// It was carried over: what the text says under `on_update` was done
-    /// in place of its steps.
-    Carried,
-    /// It took the text where it was, and nothing was run again.
-    InPlace,
-}
+pub use runs::applying::Took;
 
 pub(crate) use runs::ran::may_apply_over;
 

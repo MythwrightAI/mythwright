@@ -7,6 +7,11 @@
 .sametab-crumb:hover { color: var(--text); }
 .sametab-here { flex: 0 1 auto; min-width: 0; padding: 0 5px; color: var(--text); }
 .sametab-sep { flex: none; color: var(--faint); }
+/* Over a table's own head, the path to its project alone (card 1112): a short line, the head close under it, so that the
+   table stands nearly where it did with no path. */
+.table-main > .sametab-trail { padding-top: calc(6px * var(--density)); }
+@media (min-width: 761px) { .table-main > .sametab-trail > .sametab-crumb { height: calc(20px * var(--tall)); } }
+.table-main > .sametab-trail + .split > .view-head:first-child { padding-top: 0; }
 @media (max-width: 760px) {
   .sametab-trail { padding: calc(8px * var(--density)) 12px 0; }
   .sametab-crumb { height: calc(36px * var(--tall)); }

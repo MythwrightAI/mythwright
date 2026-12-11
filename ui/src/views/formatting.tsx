@@ -46,6 +46,11 @@ export function write(area: HTMLTextAreaElement, next: Written): void {
   area.setSelectionRange(next.from, next.to);
 }
 
+/** Runs a tool on a box of text as its button does: as the command of its name (`format.bold`), as its keys and the palette run it. */
+export function runTool(box: HTMLTextAreaElement, tool: Tool): void {
+  runCommand(`format.${tool}`, { el: box, here: contextsAt(box) });
+}
+
 /** Uses a tool on what is selected in the box. */
 export function use(area: HTMLTextAreaElement | null, tool: Tool): void {
   if (area) write(area, format(tool, { text: area.value, from: area.selectionStart, to: area.selectionEnd }));
@@ -170,7 +175,7 @@ export function Formatting({ area, apply, offers, tabbed = true, hide = [] }: { 
   const used = (tool: Tool) => {
     const box = area?.current ?? null;
     if (apply || !box) return apply?.(tool);
-    runCommand(`format.${tool}`, { el: box, here: contextsAt(box) });
+    runTool(box, tool);
   };
   // The box of text says what the commands do to it: the tools, used on what is selected in it.
   useEffect(() => {

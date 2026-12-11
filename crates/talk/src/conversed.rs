@@ -163,10 +163,13 @@ impl Channels {
             thread: None,
             replies: 0,
             attachments: Vec::new(),
+            removed: Vec::new(),
+            reactions: Vec::new(),
             said_by: None,
             mark: None,
             about: None,
             offers: None,
+            vouched: None,
             created: channel.created,
         };
         let _turn = self.memory.changing().await;

@@ -16,6 +16,8 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { QueryLine, readLine, withRead } from '../queryline.ts';
+import type { Queried } from '../queryline.ts';
 import { begun, conditionSaid } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { heading } from '../table.ts';
@@ -142,8 +144,12 @@ export function useTuned(given: TuneProps): Tuned {
   };
 }
 
-/** The Filter and Sort buttons, the chips of what is in force, and the panel one of them opened: drawn apart, opened as one. */
-function useTune(given: TuneProps): { buttons: ComponentChildren; chips: ComponentChildren } {
+/**
+ * The Filter and Sort buttons, the chips of what is in force, and the panel one of them opened: drawn apart, opened as
+ * one. `sortless`, of a chart (card 1060), offers no Sort and says none: a chart puts its bars in an order of its own,
+ * and a sort its view was saved with stays with it.
+ */
+export function useTune(given: TuneProps, sortless = false): { buttons: ComponentChildren; chips: ComponentChildren; query: (line: string) => Promise<Queried> } {
   const props = useTuned(given);
   const [open, setOpen] = useState<Open | null>(null);
   // Another view looked at puts away what was open on the one before.
@@ -174,21 +180,26 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
   }, [wanted, props.at]);
   const toggle = (next: Open) => setOpen((was) => (was && was.opener === next.opener && was.what !== 'edit' ? null : next));
   const filtered = props.filter.length > 0;
-  const sorted = props.sorts.length > 0;
+  const sorted = !sortless && props.sorts.length > 0;
   const named = (name: string) => heading(props.fields.find((field) => field.name === name) ?? { name });
   const kindOf = (name: string) => props.fields.find((field) => field.name === name)?.kind ?? 'text';
   // The condition being edited: as the filter has it, or as it last had it while the view is read again under it.
   const lastEdited = useRef<Condition | undefined>(undefined);
   const editing = open?.what === 'edit' ? (props.filter[open.at] ?? lastEdited.current) : undefined;
   lastEdited.current = editing;
+  // With no sort, Sort is the columns to sort by and never an editor of nothing (card 1062): opened so, or come to it
+  // as the last sort is taken away.
+  const what = open?.what === 'sort' && props.sorts.length === 0 ? 'sortpick' : open?.what;
 
   const panel = open && !(open.what === 'edit' && !editing) && (
     <Dropdown
       opener={open.opener}
-      width={open.what === 'pick' || open.what === 'sortpick' ? 260 : 340}
-      label={open.what === 'pick' ? 'Add a filter' : open.what === 'edit' ? `Filter by ${editing ? named(editing.field) : ''}` : open.what === 'sortpick' ? 'Sort by' : 'Sort this view'}
-      step={open.what === 'edit' ? `edit ${open.at}` : open.what}
-      shows={`${open.what}${open.what === 'edit' ? JSON.stringify(editing) : ''}${JSON.stringify(props.sorts)}`}
+      width={what === 'pick' || what === 'sortpick' ? 260 : 340}
+      // The sorts are as wide as what they hold, no wider than that (card 1062).
+      fit={what === 'sort'}
+      label={what === 'pick' ? 'Add a filter' : what === 'edit' ? `Filter by ${editing ? named(editing.field) : ''}` : what === 'sortpick' ? 'Sort by' : 'Sort this view'}
+      step={open.what === 'edit' ? `edit ${open.at}` : what}
+      shows={`${what}${what === 'edit' ? JSON.stringify(editing) : ''}${JSON.stringify(props.sorts)}`}
       onClose={close}
     >
       {open.what === 'pick' && <ColumnPick fields={props.fields} label="Filter by" onPick={(field) => added(field, open.opener)} />}
@@ -206,7 +217,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
           }}
         />
       )}
-      {open.what === 'sortpick' && (
+      {what === 'sortpick' && (
         <ColumnPick
           fields={props.fields}
           label="Sort by"
@@ -216,7 +227,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
           }}
         />
       )}
-      {open.what === 'sort' && <SortEditor fields={props.fields} sorts={props.sorts} single={props.single} onChange={(next) => latest.current.onSorts(next)} />}
+      {what === 'sort' && <SortEditor fields={props.fields} sorts={props.sorts} single={props.single} onChange={(next) => latest.current.onSorts(next)} />}
     </Dropdown>
   );
 
@@ -234,7 +245,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
       >
         {signs.filter()}
       </button>
-      <button
+      {!sortless && <button
         ref={sortButton}
         type="button"
         aria-label="Sort"
@@ -245,7 +256,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
         onClick={(event) => toggle({ what: sorted ? 'sort' : 'sortpick', opener: event.currentTarget })}
       >
         {signs.sort()}
-      </button>
+      </button>}
       {panel}
     </>
   );
@@ -298,7 +309,13 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
         )}
       </div>
     ) : null;
-  return { buttons, chips };
+  // A line typed in the search, read by the daemon: what it says held at once with what is in force, as a chip each.
+  const query = async (line: string) => {
+    const read = await readLine(props.at, line);
+    if (read.filter.length > 0) latest.current.onFilter(withRead(latest.current.filter, read.filter));
+    return read;
+  };
+  return { buttons, chips, query };
 }
 
 /**
@@ -314,7 +331,7 @@ export function TuneRow({ children, end, adds, gear, ...props }: TuneProps & { c
     <>
       <ViewTools>
         {tune.buttons}
-        {children}
+        <QueryLine.Provider value={tune.query}>{children}</QueryLine.Provider>
         {adds}
         {end}
         {gear}

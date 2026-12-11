@@ -4,13 +4,145 @@
 
 What each release of Mythwright is, the newest first, after what is in
 none yet (*Unreleased*). A release is a heading of the second level in
-this file, and the client's list of releases under Help is read from
-those headings.
+this file, and the client's list of releases in System › Version is read
+from those headings.
 
 ## Unreleased
 
-What is on the line since 0.4.0 and in no release yet. It becomes the
+What is on the line since 0.5.0 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.5.0: telemetry, agents that are let in, and pages that ask
+
+The fifth version, and still a preview. A project can receive the
+telemetry of what it runs and keep it in its tables. An agent holds
+nothing until it is given something, may be one that runs elsewhere and
+connects, and may say things for a person only under a grant they give.
+Pages ask their questions where they are written and are answered there,
+and every composer has emoji.
+
+**Telemetry.** A project receives OpenTelemetry (spans, metric points
+and log records, over OTLP in protobuf or JSON) and keeps each in tables
+of its own, with nothing sent anywhere. It is turned on by one switch,
+Telemetry, in the project's Settings, where it says who may send; a
+service is given a key of its own, and what is sent is redacted as it is
+read (the project's own secrets, bearer tokens, private keys, card
+numbers and emails among what is masked) before anything is kept. Each table's gear
+says what it keeps: which signal, from which services, a filter, which
+attributes become columns, the log level and for how many days. Any new
+table may fill from telemetry, and a table's filter can say at least and
+at most. What was left out of what was sent is counted and said.
+
+**Agents hold nothing until they are given it.** A new agent may read
+and do nothing in a project until it is let in, and an agent of no
+project works where it is asked, behind that project's wall, with no
+more than it holds. What an agent does as a member of a fleet is the
+blueprints its slot activates (decision 0026), set and seen wherever an
+agent is set up (`mw agent add|set --activates`); among them are its
+reactions (`std/agent-reactions`): a thumbs-up on what it is asked, an
+hourglass while it works, taken off when it is done.
+
+**Agents that run elsewhere.** An agent the factory does not start
+connects as itself (`mw agent connect`), is told once of a card given to
+it, says when it is away and why, chooses what it hears, and may reach
+the factory through `mw mcp`, the command line as one MCP tool for an
+app with no terminal (decision 0023).
+
+**An agent speaking for a person.** A person may give an agent a grant,
+its leave to say something for them in one channel (`mw grant give`), and
+withdraw it whenever they like. What the agent says under it is shown as
+theirs, through the agent (decision 0029). With no grant an agent never
+speaks as a person.
+
+**What the factory starts gets only what it was granted.** A program a
+project starts, and a package's agent program, starts from a clean
+environment with only the variables it declares and the secrets marked
+for it, never the daemon's own (decision 0027).
+
+**Pages that ask.** A page's questions are written as decide blocks and
+answered where they are written; each answer is kept beside the page
+with who gave it and when, and whoever asked is told in their inbox. An
+agent named in a library document's comments is asked there, a reply
+goes to whoever it replies to, and every factory keeps its Agent
+requests: each ask of an agent, in flight and done, and each name that
+asked nobody.
+
+**Emoji and reactions.** Every composer has an emoji picker and `:`
+shortcodes, and messages, comments and replies take reactions, in the
+client, in `mw react` and from a blueprint. People may add the factory's
+own emoji, a name and a small picture each, used wherever an emoji goes
+(`mw emoji add`).
+
+**Private notes on members.** Anybody may keep a note on a member, a
+person or an agent, in that member's details: only its writer reads it,
+not the member and not an admin, and it is saved as it is typed (`mw
+note <who>`). An agent left on its program's default is said to run on
+the model its program last reported.
+
+**Pages and what they hold.** A page's address is its title's words and
+its number, the number alone deciding the page, and every older address
+still opens it. A film or a sound attached to a page plays where its
+text names it, a Markdown file attached is read formatted, and an
+address pasted on a line of its own is offered as a mention, a bookmark,
+an embed or the address. A page's discussion is switched on from its
+Comments, and the drawer beside a page opens a link, a row or a record
+next to it.
+
+**Forms.** A table can have forms: what a form asks, who may send it,
+and one row added for each send, writing only what it asks. A form may
+be placed on a page.
+
+**Tables.** A linked row opens in place under the row that names it,
+its fields editable there. A table's properties keep an order people
+choose, for everybody; a grouped view's groups follow its sort; charts
+zoom, have a bar of their own, and keep each series' colour. Attaching
+many files asks first past ten, shows each one's progress and checks
+sizes before anything is sent.
+
+**Councils.** Every council is in one table, and a council may say which
+agents may ask it besides people (`std/council`, askers; people only by
+default).
+
+**Links between devices.** A device's link to the factory is
+post-quantum, and every connection the program makes over TLS offers a
+post-quantum exchange first.
+
+**At rest, nothing is looked at on a timer.** A factory with nothing to
+do does nothing, a table redraws only what changed, and the cost of a
+factory at rest is measured and held to a budget.
+
+**On Windows.** The desktop window is built for Windows, and `mw` run in
+WSL is asked without a shell.
+
+**Why it is as it is.** The application's philosophy (anything can be
+changed by whoever runs it; everything can be observed; the factory's
+behaviour is flexible, a change holding near instantly) and the ledger
+of its architectural decisions are in the repository, with a glossary of
+each word people read beside the code's.
+
+**System, with Version.** The page the rail's gear opens is called System
+(at `/system`; `/settings` still opens it), and what the ? at the top
+right said of the install is its Version section: the version and commit,
+where it runs, its data folder, the extensions installed, what's new in
+each release and the guides. The ? is gone; the palette's Open System at
+Version opens it, and the gear has the dot while a release is new.
+Its Keys is called Hotkeys (`/system/hotkeys`; `/settings/keys` still
+opens it); `mw keymap` keeps its name, and a factory's keys (`mw key`)
+are still keys.
+
+**Triggers read plainly.** A row of a project's triggers says each field in
+words, with what it is for as its tip: Runs (By hand, As a branch moves, As
+a card comes to a column, Every…, At a time of day), Branch, Column, Every
+or At only where Runs says that way, and Handed to it for what more the
+pipeline is handed, each `name=value`. Pipeline offers the project's own
+blueprints. A table may say the same of its own fields (`label`,
+`shown_if`, `offers`).
+
+**Chat about this…** A table's Settings (the gear at the end of its head) has a line Chat about this…:
+it lists the channels you may write in, the table's project's first, and
+opens the one chosen in the panel under Settings › Chat › #channel. What
+you send there names the table, at its view and filter, and the table can
+be kept in the channel's Docs (`table:<project>/<name>`).
 
 **Processes named for what they do.** A process is called what it does
 (Build times, an agent's name, The board), with the blueprint that does
@@ -21,6 +153,39 @@ or runs (`build.ran → Build times`), the same in Activity and on its
 project's Pipelines page, and `mw pipeline list` lists every pipeline so.
 What only keeps others going (labelled `keeper`) is out of the way but
 in All processes, and always shown when it fails.
+
+**Runs packed after 90 days.** Each project's conductor keeps its runs
+with a nightly process of its own (`std/runs-kept`, labelled `keeper`):
+at three in the morning in your zone, a run that ended more than 90 days
+ago has its steps and what set it off packed into the project's archive
+(`archive/runs/<project>/` of the data folder, gzip that `zcat` reads),
+and opens from there as before; its row stays where it is. The first
+pack is told once in your inbox. `mw logs --runs-whole DAYS|always` says
+the factory's span, and a project says its own, its time of day and its
+zone in its `runs` settings file (`mw settings show <project> runs`). A
+factory from before packs nothing until its first night after the
+upgrade; the journal's file does not shrink by itself, and `mw repack`,
+on a stopped factory, gives the room back.
+
+**Runs deleted after a year, through the Trash.** After packing, the
+same nightly process deletes a packed run that ended more than 365 days
+ago, but any a process still needs (its latest run, the latest that
+ended well, and those of a process called by one under way). Nothing is
+deleted at a start: the first night that finds runs due tells you in
+your inbox from which day, fourteen days on, and how many; none goes
+before. A night's runs are in the Trash as *Runs deleted*, which only
+you see, and give back with their logs. `mw logs --runs-deleted
+DAYS|never` says the factory's span; a project says a longer one in its
+`runs` settings file (`deleted_days`, or `never_deleted = true`).
+
+## 0.4.1: the Windows package starts
+
+0.4.0 with one fix: the Windows package of 0.4.0 could not be built, and
+stopped with a stack overflow while the JavaScript engine was compiled
+ahead of time, because Windows gives a program's main thread a smaller
+stack than Linux and macOS do. It is now compiled on a thread of its own
+with room to work. Nothing else changed: a factory 0.4.0 ran is taken up
+by 0.4.1 as it is.
 
 ## 0.4.0: conductors, resources and tables that fill themselves
 

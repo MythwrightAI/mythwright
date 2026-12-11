@@ -88,6 +88,7 @@ pub fn given_back(field: &mut Field, was: Option<&Field>) {
     field.shown_chart = was.and_then(|was| was.shown_chart.clone()).filter(|_| field.points_at().is_some());
     field.file_chosen = was.and_then(|was| was.file_chosen);
     field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
+    field.freed = was.and_then(|was| was.freed.clone()).filter(|_| field.depends);
     field.colours_chosen = was.map(|was| was.colours_chosen.clone()).unwrap_or_default();
     crate::described::given_back(field, was);
     if field.kind != "choice" {
@@ -218,6 +219,10 @@ pub enum Change {
     /// What moving a card it says is blocked to where cards are begun does
     /// (`blocked_start`, `typed::depends::Start`): of a table's dependency.
     BlockedStart(String),
+    /// What becomes of a card in Backlog once the last card it waits on is
+    /// done (`freed`, `typed::depends::Freed`), chosen by whoever says it:
+    /// of a table's dependency.
+    Freed(String),
     /// What a press of a button somebody added does (`typed::button::read`).
     Button(serde_json::Value),
     /// Whether the rows a relation names show the rows that name them
@@ -232,6 +237,8 @@ pub enum Change {
     /// What the column and each option of a choice say of themselves
     /// beside their words (`typed::described::read`).
     Described(serde_json::Value),
+    /// Where it stands among the table's columns (`crate::placed`, card 1138).
+    Placed(crate::placed::Placed),
 }
 
 /// The field called `field`, where somebody added it: what is declared

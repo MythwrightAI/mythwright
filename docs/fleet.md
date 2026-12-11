@@ -56,7 +56,8 @@ A row of **`agents`** is so many agents of one role:
 | `count` | how many there are. One if not said; 0 means none, the row waiting for when there should be some |
 | `rank` | how they rank among everyone of their role, higher first; 0 if not said. Read only by a stage whose `picks` is `rank` |
 | `adapter`, `model` | what runs them, and on which model; the device's default if not said |
-| `permission` | `read`, `edit` or `full`: how much one may do unasked. `full` means running commands as whoever runs the daemon. It needs whoever applied the fleet to hold `shell`, and whoever gives the cell that value to hold it too (`takes: { full: shell }`) |
+| `permission` | how much one may do unasked: its program's own approval mode, by the program's name for it (`mw package modes <package>`), or as `read`, `edit` or `full`. `full` means running commands as whoever runs the daemon. Any word but `read` or `edit` needs whoever applied the fleet to hold `shell`, and whoever gives the cell that value to hold it too |
+| `commands` | the commands its program may run unasked under `edit` (`mw help commands`). Naming any takes `shell` |
 | `holds` | what each one's credential holds, as a list of scopes (`board`, `channels:read`): what it may ask of the factory. If not said, what an agent usually holds (`mw help agent`). Never more than whoever applied the fleet holds, and no scope that whoever wrote the row (any cell of it) does not hold themselves (`takes: each`) |
 | `outlives` | `on` or `off`: whether each one's program keeps working when the daemon is not running. `off` if not said: the program ends with the daemon, and the next daemon starts it again for the same turn. `on`: it is started so that it does not end, and the next daemon takes it up where it is, still working or finished, without asking it again. Such a program works unwatched while the daemon is down, and nobody can stop it through the daemon. So setting `on` takes `shell` of whoever changes the cell, beside what changing the row takes, as removing a wall does; setting `off` again takes only what changing the row takes (*When the daemon is stopped in the middle*) |
 | `web` | `on` or `off`: whether each one's program may use the web unasked, searching and fetching pages with its own tools. `off` if not said: a program that asks permission for it is refused, since nobody is there to give it. A wall does not hold the network, a page may say anything to an agent, and a search carries whatever the agent puts in it. So setting `on` takes `shell` of whoever changes the cell, beside what changing the row takes, as showing a program more of the device does; setting `off` again takes only what changing the row takes. Which of a program's tools this covers is its package's to say (`mw help web`) |
@@ -67,6 +68,11 @@ A row of **`agents`** is so many agents of one role:
 | `listens` | whether they listen in the project's channel |
 | `plans` | whether they are told how to write a plan so that its tickets become cards |
 | `told` | what each is told on every turn |
+| `prompt` | words that stand in for what each is usually asked |
+| `steps` | `on` or `off`: whether each is asked to list its steps before it starts (`mw help steps`) |
+| `order` | the order each takes what waits for it: `oldest`, `people_first` or `cards_first` |
+| `on_stop` | what stopping one does to what waits for it: `fail`, `keep` or `hand_on` |
+| `activates` | the blueprints each activates beyond the usual, by name; `usual` for those that ship for every agent, `none` for nothing. Naming any takes `blueprints:run` |
 
 ### Who may change the fleet's tables
 
@@ -95,7 +101,7 @@ Some cells take `shell` on top:
 | `wall` | `off` (`takes: { off: shell }`) | removing a wall is the same; saying there is a wall is not |
 | `outlives` | `on` (`takes: { on: shell }`) | a program working unwatched is the same kind of thing; stopping that is not |
 | `web` | `on` | as `outlives` |
-| `permission` | `full` | as `outlives` |
+| `permission` | any word but `read` or `edit` | as `outlives` |
 
 `stages` also says `steers: agents`. A stage gives the fleet's agents
 their work, as whoever applied the fleet: whichever agents its row comes
@@ -112,22 +118,24 @@ gives.
 
 All three of the fleet's tables say `beside: board`, and `stages` also
 says `about: column`. They are how the board is worked, so the client
-reaches them from the board's page and lists none of them under the
-project, and a column's head shows the stage that is about it. This
+reaches them from the board's Settings, lists only `agents` under the
+project (as Team), and a column's head shows the stage that is about it. This
 affects only how they are shown.
 
 ### How `agents` groups its columns
 
-`agents` puts its columns in five `groups`, because a row says three
+`agents` puts its columns in seven `groups`, because a row says three
 kinds of limit that look like one when they stand side by side:
 
 | Group | Columns | What it is |
 |---|---|---|
 | *Who they are* | `role`, `count`, `rank` | which role, how many, and how they rank |
-| *What they are told* | `told`, `listens`, `plans` | their instructions, and what they hear |
+| *What they are told* | `prompt`, `told`, `listens`, `plans` | their instructions, and what they hear |
 | *What they may ask* | `holds` | what each one's credential lets it ask of the factory, which the factory enforces |
-| *How their program works* | `permission`, `adapter`, `model`, `outlives`, `web` | what the agent's own program does unasked, which the program keeps to |
+| *How their program works* | `permission`, `commands`, `adapter`, `model`, `outlives`, `web`, `steps` | what the agent's own program does unasked, which the program keeps to |
+| *How their work waits* | `order`, `on_stop` | the order they take what waits for them, and what stopping one does to it |
 | *What their program can reach* | `wall`, `reads`, `changes`, `git`, `secrets` | what of the device the wall around the program lets through |
+| *What they activate* | `activates` | the blueprints each one activates |
 
 `permission` and `holds` are not two words for one thing. An agent held
 to `read` by its program may still hold `board` at the factory. One its
@@ -852,8 +860,8 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
 ```
 
 - The stage then goes through what is laid after. The card is moved to
-  the stage's `pass`, with what was said (`says`), by something that
-  first checks the card is still there as it was (`std/onward`). A card
+  the stage's `pass`, with what was said (`says`), by the stage itself,
+  which first checks the card is still there as it was. A card
   somebody moved meanwhile is theirs.
 - Nothing is sent back from such a column. A thing that says `back` or
   `left` leaves the card where it is, and the channel says why.
@@ -981,9 +989,9 @@ card with a sentence that says so.
 
 ### How a list is gone through
 
-Where cards are reviewed, the stage that has the card's column has the
-list gone through, in the card's turn, by something that keeps nothing
-(`std/segments`). It calls each thing in order until there is a review
+Where cards are reviewed, the stage that has the card's column goes
+through the list itself, in the card's turn, as steps of its own run. It
+calls each thing in order until there is a review
 to begin, and once that review has passed, goes on from where the review
 was.
 
@@ -1005,10 +1013,9 @@ finds done what was done: its agent is given the turn it had, and what
 is committed is not committed again. A failure in one of them fails the
 round, and the card is left in `doing` saying why.
 
-Either way, the first thing is called by what goes through the list, and
-the rest by `std/through`. That calls the next thing, asks what comes
-after it, and calls itself with that: one level of the tree for each
-thing done.
+Either way, what goes through the list calls a thing, asks what comes
+after it (`segments.next`), and calls that, with no process for the list
+and no level of the tree for each thing done.
 
 ### How many things at most
 
@@ -1017,9 +1024,7 @@ list. Its row says how many (`most` of `stages`):
 
 - 6 where cards are worked and 5 where they are reviewed or planned, if
   it says none;
-- 0 for no bound but the list's own length. A list is gone through one
-  level of the tree per thing, so a list of more than about a hundred
-  and twenty meets how deep a run may call within itself first.
+- 0 for no bound but the list's own length.
 
 A card whose list holds more is left for a person, and what is said
 tells how to raise the number on the stage's row:
@@ -1230,6 +1235,17 @@ printed, and the merged card goes on; `after_fail = "revert"` takes the
 merge back as a commit of its own and sends the card back to whoever
 worked it with what the command printed (and adds the card where the
 merge cannot be taken back).
+
+With `after` said, the cards are merged one at a time: a card's merge,
+its command and its being taken back are done holding the project's one
+place to merge, and the next card's merge waits until they are over.
+The command runs in the project's folder, and another card merged while
+it ran would be in what it tests: a card whose own work was sound was
+taken back for what the card merged before it broke. The place is a
+pool of one, a process of the project called `merging`; it is given back as the command has
+said, or as the card's merge ends however it ends, and a daemon stopped
+in the middle takes it up held by the same card. A row with no `after`
+waits for nothing, as before.
 
 ```toml
 [[stages]]

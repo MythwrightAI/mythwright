@@ -6,7 +6,7 @@
 use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use kernel::{Error, ErrorKind, Principal};
 use serde::Deserialize;
@@ -25,6 +25,9 @@ pub struct Handles {
     pub agents: agents::Agents,
     /// The factory's own parts, for where its application project is (`crate::typefile`).
     pub shaped: shaped::Shaped,
+    /// What a project's environments keep secret, which its captured exports are redacted by as they are read again
+    /// (`crate::captured`); none for a factory told nowhere to keep secrets.
+    pub secrets: Option<hosting::secrets::Secrets>,
 }
 
 /// Who is asking, as `api` let them in: their principal, and what an event of what they do says did it (`key:<id>`
@@ -75,12 +78,19 @@ pub fn routes() -> Router<Handles> {
 }
 
 /// The routes at their whole paths under `/api`, which `api` hands to this router as they come: a workspace's tree
-/// (`/workspaces/{id}/tree`), a project's insights (`/projects/{id}/insights`), and what a page measured of its own
+/// (`/workspaces/{id}/tree`), a project's insights (`/projects/{id}/insights`) and its telemetry
+/// (`/projects/{id}/telemetry`, its service keys under `/keys` and its captured exports under `/captured`), and what a
+/// page measured of its own
 /// frames (`/client/frames`) and whether it is kept (`/client/frames/kept`).
 pub fn trees() -> Router<Handles> {
     Router::new()
         .route("/workspaces/{id}/tree", get(tree).post(arrange))
         .route("/projects/{id}/insights", get(insights).put(insights_switch))
+        .route("/projects/{id}/telemetry", get(telemetry).put(telemetry_switch))
+        .route("/projects/{id}/telemetry/keys", post(service_key_make))
+        .route("/projects/{id}/telemetry/keys/{service}", delete(service_key_withdraw))
+        .route("/projects/{id}/telemetry/captured", get(crate::captured::download))
+        .route("/projects/{id}/telemetry/captured/again", post(crate::captured::again))
         .route("/client/frames", post(frames_said))
         .route("/client/frames/kept", get(frames_kept).put(frames_keep))
 }
@@ -149,6 +159,62 @@ async fn insights_switch(
     }))
 }
 
+/// `GET /api/projects/{id}/telemetry`: whether the project's telemetry is on, each table, and whether its key is out.
+async fn telemetry(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.telemetry(workspace(&said), &caller.who).await?))
+}
+
+/// What switching telemetry says.
+#[derive(Deserialize)]
+struct TelemetrySwitched {
+    on: bool,
+}
+
+/// `PUT /api/projects/{id}/telemetry`: `{ "on": true }`, answered with the key's token once where it made it.
+async fn telemetry_switch(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+    Json(asked): Json<TelemetrySwitched>,
+) -> Result<Json<Value>, Refused> {
+    let project = workspace(&said);
+    Ok(Json(match asked.on {
+        true => handles.telemetry_on(project, &caller.who).await?,
+        false => handles.telemetry_off(project, &caller.who).await?,
+    }))
+}
+
+/// What making a service's key says: the service, as its `service.name` says it.
+#[derive(Deserialize)]
+struct ServiceAsked {
+    service: String,
+}
+
+/// `POST /api/projects/{id}/telemetry/keys`: `{ "service": "checkout" }`, a key that sends the project's telemetry as
+/// that service alone, answered with its token once (card 1121, `crate::servicekeys`).
+async fn service_key_make(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+    Json(asked): Json<ServiceAsked>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.service_key_made(workspace(&said), &asked.service, &caller.who).await?))
+}
+
+/// `DELETE /api/projects/{id}/telemetry/keys/{service}`: the service's key withdrawn, and no other.
+async fn service_key_withdraw(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+) -> Result<Json<Value>, Refused> {
+    let service = said.get("service").map(String::as_str).unwrap_or_default();
+    Ok(Json(handles.service_key_withdrawn(workspace(&said), service, &caller.who).await?))
+}
+
 /// `GET /api/workspaces/{id}/tree`: the tree as whoever asks may see it, the implied nodes in place.
 async fn tree(
     State(handles): State<Handles>,
@@ -159,10 +225,10 @@ async fn tree(
 }
 
 /// What the path says: `api` hands this router the route it matched, whose parameters come with this one's.
-type Said = std::collections::HashMap<String, String>;
+pub(crate) type Said = std::collections::HashMap<String, String>;
 
 /// The workspace, or the project, the path names.
-fn workspace(said: &Said) -> &str {
+pub(crate) fn workspace(said: &Said) -> &str {
     said.get("id").map(String::as_str).unwrap_or_default()
 }
 

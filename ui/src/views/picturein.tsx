@@ -13,6 +13,7 @@ import { refusedBefore } from '../recordfiles.ts';
 import { attempt, toast } from '../store.ts';
 import type { Picturing, Put } from '../write/pictured.ts';
 import { Clip, pasted } from './attaching.tsx';
+import { toAttach } from './attachmany.tsx';
 
 /** What a file attached to a record is, as the daemon hands it back. */
 interface Attached {
@@ -46,7 +47,7 @@ export const attachingOf = (record: string): Picturing => ({
   record,
   attach: async (files) => {
     const put: Put[] = [];
-    for (const file of files) {
+    for (const file of await toAttach(files)) {
       const one = await attachTo(record, file);
       if (one) put.push({ to: `${ATTACHED}${one.id}`, caption: captionOf(one.name, one.media), picture: takenIn(one.media || mediaOf(file)), name: one.name });
     }
@@ -57,11 +58,13 @@ export const attachingOf = (record: string): Picturing => ({
 /** Those of `files` that are put in a text, attached to `record`; any other is said not to be. */
 async function attachedAll(record: string, files: File[]): Promise<Attached[]> {
   const taken: Attached[] = [];
-  for (const file of files) {
-    if (!takenIn(mediaOf(file))) {
-      toast(`${file.name || 'That file'} is not a picture or a page, so it is not put in the text.`, true);
-      continue;
-    }
+  const pictures = files.filter((file) => {
+    if (takenIn(mediaOf(file))) return true;
+    toast(`${file.name || 'That file'} is not a picture, a page, a video or a sound, so it is not put in the text.`, true);
+    return false;
+  });
+  // Any too large named in one line, and many asked about first, as everywhere files are attached (card 1184).
+  for (const file of await toAttach(pictures)) {
     const one = await attachTo(record, file);
     if (one) taken.push(one);
   }
@@ -112,7 +115,7 @@ export function usePicturesIn(record: string, text: string, onText: (text: strin
       event.preventDefault();
       void take(files);
     },
-    /** The button that chooses a picture, an SVG or a page from the device, and the chooser it opens. */
+    /** The button that chooses a picture, an SVG, a page, a video or a sound from the device, and the chooser it opens. */
     chooseButton: (
       <>
         <input
@@ -127,7 +130,7 @@ export function usePicturesIn(record: string, text: string, onText: (text: strin
             void take(files);
           }}
         />
-        <button type="button" class="ghost topic-reply-picture" title="Put in a picture, a diagram as SVG, or a page" aria-label="Attach a picture or a page" onClick={() => chooser.current?.click()}>
+        <button type="button" class="ghost topic-reply-picture" title="Put in a picture, a diagram as SVG, a page, a video or a sound" aria-label="Attach a picture, a page, a video or a sound" onClick={() => chooser.current?.click()}>
           <Clip />
         </button>
       </>

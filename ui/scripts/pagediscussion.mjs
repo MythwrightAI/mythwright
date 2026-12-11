@@ -12,7 +12,7 @@
 // as the daemon says; off again, they go. New discussion makes one with it
 // on. A reply said there while it is on is kept, and with it switched off its
 // Comments say the discussion is off, draw no reply to the page as a whole
-// and offer no box for one. Its address is `/page/<title>`. The environment
+// and offer no box for one. Its address is `/page/<title's words>-<number>`. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -23,8 +23,8 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { closePane, inPane, openPane, paneTab } from './topicdrawer.mjs';
-import { BAND } from './drawer.mjs';
 import { saysWhere } from './where.ts';
+import { pageSlug } from '../src/pageaddress.ts';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -106,11 +106,11 @@ try {
   const details = () => page.locator('.drawer .topic-details');
   const toggle = () => details().getByRole('switch', { name: 'Discussion', exact: true });
   // At its head, or over the drawer while the drawer is open beside the page (card 1013).
-  const follow = () => page.locator(`.topic-page .head-follow, ${BAND} .head-follow`);
+  const follow = () => page.locator('.topic-page .head-follow');
 
   // ── New page: no discussion ─────────────────────────────────────────────
   await made('New page', 'Naming branches', true);
-  await page.waitForFunction(() => location.pathname === '/page/Naming%20branches');
+  await page.waitForFunction((pattern) => new RegExp(pattern).test(location.pathname), `^/page/${pageSlug('Naming branches')}-[0-9]+$`);
   expect('the terminal to read it with no discussion', (await discussionOf('Naming branches')) === false);
   await openPane(page, 'details', "its drawer opened at Details");
   await shown(toggle(), 'Discussion in its Details');
@@ -140,7 +140,7 @@ try {
 
   // ── New discussion: on from the first ───────────────────────────────────
   await made('New discussion', 'Which store');
-  await page.waitForFunction(() => location.pathname === '/page/Which%20store');
+  await page.waitForFunction((pattern) => new RegExp(pattern).test(location.pathname), `^/page/${pageSlug('Which store')}-[0-9]+$`);
   expect('the terminal to read it with its discussion on', (await discussionOf('Which store')) === true);
   await shown(follow(), 'Follow at the head of a new discussion');
   await openPane(page, 'details', 'its Details');

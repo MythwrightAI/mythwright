@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { buttonCalled, buttonsOf, doneSaid, facing, opening, press, pressOf, shownAs } from '../buttons.ts';
+import { buttonCalled, buttonsOf, doneSaid, facing, GEAR, opening, press, pressOf, shownAs } from '../buttons.ts';
 import type { Button } from '../buttons.ts';
 import { iconSet, wantIcons } from '../iconset.ts';
 import { fileName } from '../machinefile.ts';
@@ -27,6 +27,7 @@ import { MachineFile } from './machinefile.tsx';
 import { FieldMark, IconDrawing } from './mark.tsx';
 import { openRow, showRow } from './records.tsx';
 import { openNamed } from './relation.tsx';
+import { signs } from './signs.tsx';
 import { iconOf } from '../icons.ts';
 
 /** Where a button is pressed: the table's project and name, and its fields. */
@@ -180,6 +181,8 @@ function RowButton({ field, button: own, which, row, at, class: more }: { field:
 /** A button's icon by its name, drawn from the set once it is read; a dot where the set has no such icon. */
 export function ButtonIcon({ name, size = 15 }: { name: string; size?: number }) {
   useEffect(() => wantIcons(), []);
+  // The client's own gear, which a pipeline's details are opened by (card 1100), is no icon of the set.
+  if (name === GEAR) return signs.gear();
   const nodes = iconSet.value?.[name]?.[0] ?? null;
   return nodes ? <IconDrawing name={name} nodes={nodes} size={size} /> : <span class="row-button-dot" aria-hidden="true" />;
 }

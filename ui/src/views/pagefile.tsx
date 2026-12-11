@@ -167,10 +167,10 @@ export function useDocumentFile(file: FileOf, of: { library: Collection; record:
 export type DocumentFile = ReturnType<typeof useDocumentFile>;
 
 /** What a document's page offers at its head, after a page's own: its pictures, Share, Preview while it is so, Source, and (after Aa) its address and pin. */
-export function DocumentTools({ file, of, doc, onShow }: { file: FileOf; of: { library: Collection; record: string } | null; doc: DocumentFile; onShow: (shown: Shown) => void }) {
+export function DocumentTools({ file, of, doc, onShow, shares = true }: { file: FileOf; of: { library: Collection; record: string } | null; doc: DocumentFile; onShow: (shown: Shown) => void; shares?: boolean }) {
   const [gallery, setGallery] = useState(false);
   const { used, shown, unkept, saving } = doc;
-  const share = of && marksPublic(of.library) ? async () => documentShare(file.project, of.library, of.record, file.path, !(await saving.now())) : undefined;
+  const share = shares && of && marksPublic(of.library) ? async () => documentShare(file.project, of.library, of.record, file.path, !(await saving.now())) : undefined;
   return (
     <>
       {used.length > 0 && (

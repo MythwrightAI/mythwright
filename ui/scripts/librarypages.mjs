@@ -6,8 +6,8 @@
 // Ada owns the factory, with a page of a wiki and a project, Shop, whose
 // library holds an overview, a guide in a folder of its own, and a how-to
 // with a page under it in the folder called what it is. The Pages panel has
-// the wiki first and Project documents after it, its one line called Shop
-// (`projectdocs.mjs` checks the section); unfolded, its folders and documents
+// the wiki first and beside it the library, a line of the panel's own called
+// Shop (card 1167; `projectdocs.mjs` checks the lines); unfolded, its folders and documents
 // by name, the how-to holding its page. A document opens as its file, drawn as every page is (card 735). A folder's menu makes a page under
 // it, asking its title first, which is a document of the library named by
 // that title in that folder, opened as its file; a document's menu renames it,
@@ -91,15 +91,14 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // ── The library is its project's line of Project documents, after the wiki ──
+  // ── The library is its project's line, beside the wiki ──
   await side(page, 'Pages');
   const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
   const line = (id, within = panel) => within.locator(`.topic-line[data-topic="${id}"]`);
   const named = (id, within = panel) => line(id, within).locator(':scope > .nav-row .nav-item').first();
-  await panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }).click();
-  await shown(line('shop-docs'), 'the library among the projects\' documents');
+  await shown(panel.locator('.wikis > .topic-line[data-topic="shop-docs"]'), 'the library a line of the panel\'s own');
   const wikis = await panel.locator('.wikis > .topic-line').evaluateAll((all) => all.map((one) => one.dataset.topic));
-  expect(`the wiki of pages alone among the wikis, got ${wikis.join(', ')}`, wikis.length === 1 && wikis[0].startsWith('@-topics-'));
+  expect(`the wiki of pages first and the library after it, got ${wikis.join(', ')}`, wikis.length === 2 && wikis[0].startsWith('@-topics-') && wikis[1] === 'shop-docs');
   expect('the library called by its project', (await named('shop-docs').innerText()).trim() === 'Shop');
   expect('the library named where it is pointed at', (await named('shop-docs').getAttribute('title')) === 'Shop Docs');
   expect('the library not carried in the tree', (await line('shop-docs').getAttribute('data-place')) === null);

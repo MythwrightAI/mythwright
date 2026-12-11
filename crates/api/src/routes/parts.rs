@@ -11,6 +11,9 @@
 //! And the start screen (`shaped::started`), what a window shows where no
 //! tab is open: read as a theme is, as the file says it where it reads, and
 //! as it ships otherwise, with why.
+//!
+//! And the loading screen (`shaped::booted`), which the daemon writes into
+//! the client's page itself: how it stands, read as a theme is.
 
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
@@ -36,6 +39,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/parts/style/file", get(style_file))
         .route("/parts/css", get(styled).put(switch))
         .route("/parts/start", get(start))
+        .route("/parts/booting", get(booting))
 }
 
 #[derive(serde::Deserialize)]
@@ -161,4 +165,11 @@ async fn switch(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 async fn start(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require(READ)?;
     Ok(Json(app.shaped.start_screen()))
+}
+
+/// How the factory's own loading screen stands: its files, whether each is
+/// used, why one is not, and what was left out of them.
+async fn booting(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require(READ)?;
+    Ok(Json(app.shaped.booting_stands()))
 }

@@ -1,16 +1,18 @@
 /* Writing quiets the frame (`quietwriting.ts`, card 925): while somebody types in a page, the rows of tabs (or the bar
-   over the one thing shown) and the rail fade away over a moment, and come back at once as the pointer moves, Escape is
-   pressed or the page is left. They keep their room, so nothing under them moves; where the side panel is folded away,
-   the frame's ground the rail leaves is the page's, so no band of another grey stands at its left. Nothing else goes:
-   a dialog, a menu, the drawer and a toast are none of these. */
+   over the one thing shown) fade away over a moment, and come back at once as the pointer moves, Escape is pressed or
+   the page is left. The rail stays while the side panel is open beside it, and fades with the tabs only where the side
+   panel is put away (card 1115; the owner: "make sure the left rail displays as well as the left sidenav, but if the
+   sidenav is collapsed then make the left rail disappear"). They keep their room, so nothing under them moves; where
+   the side panel is folded away, the frame's ground the rail leaves is the page's, so no band of another grey stands
+   at its left. Nothing else goes: a dialog, a menu, the drawer and a toast are none of these. */
 .shell > .rail, .panes > .tabs, .placebar, .tabs-corner { transition: opacity 120ms ease-out; }
 .shell { transition: background-color 120ms ease-out; }
-:root[data-quiet] :is(.shell > .rail, .panes > .tabs, .placebar, .tabs-corner) { opacity: 0; transition: opacity 600ms ease-in-out; }
+:root[data-quiet] :is(.shell.side-closed > .rail, .panes > .tabs, .placebar, .tabs-corner) { opacity: 0; transition: opacity 600ms ease-in-out; }
 :root[data-quiet] .shell.side-closed { background: var(--bg0); transition: background-color 600ms ease-in-out; }
 /* Where the system asks for less motion they are hidden and shown, and nothing fades. */
 @media (prefers-reduced-motion: reduce) {
   .shell, .shell > .rail, .panes > .tabs, .placebar, .tabs-corner,
-  :root[data-quiet] :is(.shell, .shell > .rail, .panes > .tabs, .placebar, .tabs-corner) { transition: none; }
+  :root[data-quiet] :is(.shell, .shell.side-closed > .rail, .panes > .tabs, .placebar, .tabs-corner) { transition: none; }
 }
 
 /* The rail hidden by its key (`railshown.ts`, `rail.fold`): the side panel, or the page, takes its room. Never on a

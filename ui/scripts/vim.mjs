@@ -1,6 +1,6 @@
-// Vim mode, built in and off until it is turned on (`vim.ts`, `vimkeys.ts`, Settings › Keys).
+// Vim mode, built in and off until it is turned on (`vim.ts`, `vimkeys.ts`, System › Hotkeys).
 //
-// Off, `j` in a page's editor types a j. Turned on in Settings › Keys (and kept: the terminal's `keymap vim` says
+// Off, `j` in a page's editor types a j. Turned on in System › Hotkeys (and kept: the terminal's `keymap vim` says
 // so), a topic's page is written in as Vim writes: `dw` deletes a word, `3j` goes three lines down, `ciw` changes a
 // word, `u` and Ctrl and R undo and redo it, `/` finds, `v` and `l l` choose three letters that Ctrl and B makes bold
 // and nothing else, `yy p` puts a copy of a line under it. Escape in Insert mode leaves the drawer open, and only
@@ -151,7 +151,7 @@ try {
   await page.keyboard.press('Control+z');
   await blocksUntil(page, 'the j undone', (all) => all.includes('Spare line.'));
 
-  // ── Turned on in Settings › Keys, and kept ──
+  // ── Turned on in System › Hotkeys, and kept ──
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
   await page.keyboard.type('settings keys');
@@ -255,6 +255,8 @@ try {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
   await page.locator('.view .message', { hasText: 'hello vim' }).first().waitFor();
+  // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+  await page.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
 
   // ── Light, and at a phone's width ──
   const light = await signedIn({ width: 1280, height: 800 }, 'light');

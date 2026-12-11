@@ -106,6 +106,89 @@ reviews, segments and its tables) is in `fleet.md`.
   (`depends::ring`, with cases in the studio suite's `depends.rs`). A card
   taken away is left named where it was, as any relation's is, and given
   back from the Trash both sides are whole again.
+- **Waiting on a card of another board** (card 1079): `after` may name a
+  card of another project's board, where whoever names it may read that
+  board (and that card, `may_read_row`) as well as change this one
+  (`Collections::may_name_elsewhere`, asked before `pointed`, which takes
+  such a card as there). One they may not read and one that is not there
+  are refused in the same words, with nothing written.
+  - **Only the waiting card keeps the link.** The other card's `blocking`
+    is never written: the two cards' rows are in two projects' journals
+    wherever those keep their records, and one write is one transaction of
+    one database (`journal.md`, *A write is one journal's*). What waits on
+    a card from other boards is read as it is asked for
+    (`Collections::waiting_elsewhere`, `Board::across`,
+    `GET /api/board/items/{id}/across`), as Linked entries are; a card the
+    reader may not read is `{ "hidden": true }`, never its id, title or
+    column.
+  - **Nothing of a card the reader may not read** (card 1119; an id names
+    its project). Every door that hands a board's rows to somebody takes
+    out of `after` and `blocking` each card of another board they may not
+    read (as its row is read; one taken away, as its board is) and says how
+    many by field in the row's `withheld` (`studio::withheld`,
+    `Collections::withhold`, one answer asking each card once): a record
+    read, a table's records, the rows a window at a time (and `around`,
+    `ids`), the board, its lanes and a column of them, a card read, added
+    or changed, and what is counted of a view gathered by Waits on, whose
+    band of such a card is left out and counted (`withheld`). The client
+    draws each as *A card you cannot read*, with nothing to press or
+    remove (`RelationPick`'s `withheld`, `Shown`'s). A write of `after` by
+    somebody who may not read one keeps it, named once
+    (`Collections::kept_unseen`, in `Board::change`): taking one out is only
+    for whoever may read it. A history is one text for every reader, so
+    every line says a card of another board only as `a card of another
+    board` (`typed::depends::ELSEWHERE`): a change of what a card waits on
+    (`became::called`), a move begun while blocked and a move refused, a
+    ring dropped on a restore (whose `dropped` names only this board's),
+    and what a card waits for (`board.after`'s `says`, `card.waiting`;
+    its `left` names only this board's). The `was` and `now` of an event of
+    such a change carry each as `elsewhere:<n>` (`depends::unnamed`, in
+    `typed::changed::carry`), and `after.again` names only the card to be
+    looked at. Search hands no field's value; a filter by such an id
+    answers only whether a card the reader may read names it. API suite
+    `hiddenacross.rs`; client `hiddenacross.mjs`.
+  - **What every card waits on** is held in memory (`studio::across`),
+    read from every board the first time it is asked for, and kept by each
+    write that may change it (`across::may_change`, `across::keep` in the
+    write's `once_kept`). Every such write takes one turn for the whole
+    factory first (`Collections::holding_across`), after the record's own
+    turn and never before one: so a ring across boards is walked
+    (`depended::in_step`, a card of another file followed by what it was
+    last kept to wait on) with nothing changing under it. A card taken
+    away is let go of under the same turn (`Board::remove`); a card given
+    back from the Trash takes it too, and leaves out of what it waits on
+    any card that would wait on it in a ring by now
+    (`depended::unringed`, `let_go`), said in its history in the write
+    that gives it back (`board.item.unringed`).
+  - **Moved, or taken away**, a card's waiters on other boards are told
+    `after.again` in their own projects' journals once the move is kept
+    (`Board::came_to`, `tell_elsewhere`). That is a second write: a daemon
+    stopped between the two leaves it unsaid, which the look `std/cards`
+    takes at every card that says it waits as it comes up holds, and
+    `Board::settle` says it again of each card written about when the
+    daemon stopped.
+  - **Who reads it**: `board.after` (what the fleet's round waits for,
+    `after.clear`) and `blocked_start` (`Board::blocking`) take a card of
+    another board as waited on until it is in its own board's last column.
+    What reads only its own board's, and says so: a plan's
+    `tickets.placed` (it names the cards it makes), the Order view (a card
+    it waits on that is not on the board is placed by the rest), the merge
+    train and `std/merge`'s fixer (they read `fixes`, which names only the
+    board's own), `board.held` and `board.came`'s `holds` (cards of the
+    same board; one of another is told by `after.again`).
+  - **A card freed** (`freed` on the board's `after`, `typed::depends::Freed`:
+    `stays`, the usual, or `ready`, with who chose it): once the last card a
+    card waits on comes to its own board's last column, a card of a board
+    that says `ready`, in Backlog (or the board's first column,
+    `depends::freed_from`), is moved to Ready by the factory's bot as whoever
+    chose it, asked again each time (`Board::free`, `FREED_BY` as its
+    `through`, so its history says the bot moved it and why). Where they are
+    nobody any more or may not move it, it stays and its history says why
+    (`board.item.stays`). Chosen with `PATCH …/fields/after` `{ "freed": … }`,
+    `mw table column <project> board after --freed ready`, the board's file
+    (`freed`) or the Dependencies part of its Tools panel; said in Ready's
+    rules (`served::rules`). API suite `waitsacross.rs`; client
+    `waitsacross.mjs`.
 - A board from before `blocking` is given it as the daemon starts
   (`Collections::grow` pairs `after` with it and fills it from what each
   card waits on, in the grow's write, `paired` of `collection.grown`); a
@@ -205,8 +288,8 @@ reviews, segments and its tables) is in `fleet.md`.
   and a stop could fall between), or for a board not kept in the database.
   The two are reconciled after the daemon starts by the board itself
   (`Board::settle` in `crates/studio/src/unsaid.rs`, called as
-  `board.settle` by `std/owed`, which a working stage calls from
-  `started`, and by `started` and `first` in `std/cards`).
+  `board.settle` by a working stage's step `owed` as it starts, and by
+  `started` and `first` in `std/cards`).
 - A card whose row is in another column than it was last said to be in
   has that move emitted then, late (`late` on `board.item.moved`), by the
   system. From there it is a move like any other, heard once by whatever
@@ -418,10 +501,15 @@ reviews, segments and its tables) is in `fleet.md`.
   (`views/cardwork.tsx`, cut up by `ui/src/worked.ts` with its cases): where it waits on a person (the review route's
   `person`: in the column its stage reviews, with nobody of the role or no seat; or left there for a person), *Waiting on
   you to review* with how much its work changed and Approve beside Send back, Approve being the same move to the row's
-  `pass` (the route's `pass` and `by_hand`), so it merges where the row says so; then what its worker handed back last
-  (what `std/asks` said on the card for it), in its three parts (What I did, How I checked it, What is left / what I need
-  from you: what `lane-round.md` and `turn/told.md` ask for) where it has them and as it came otherwise, with the
-  pictures its worker attached first; then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
+  `pass` (the route's `pass` and `by_hand`), so it merges where the row says so; then each hand-back of its worker
+  (what `std/asks` said on the card for it, every round's, the latest first) as one line, as an attachment is in its
+  tab: who handed it back, the first thing it says it did and when (card 1038; the owner, 2026-12-06: "it should just be
+  an attachment ... that I can read in its own space"). Pressed, or Enter on it, it opens over the window as an
+  attachment does (`views/handback.tsx`, in the viewer's look and keys): its worker's pictures of that round first, then
+  its three parts (What I did, How I checked it, What is left / what I need from you: what `lane-round.md` and
+  `turn/told.md` ask for) each under its name where it has them, as it came otherwise; the arrows, the buttons at its
+  sides and the strip at its foot step between hand-backs, Escape gives the keyboard back to its line, and on a phone it
+  has the whole screen. Its words are nowhere in Details. Then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
   each with the lines it adds and takes away and folded until it is opened to its change, unified or side by side, a
   new file whole, the commits and the branch on the Git page; then the card's own fields. What a worker hands back is
   said on the card by its round as the worker's own comment wherever its stage says it first on the card (`asks_first:
@@ -584,6 +672,13 @@ reviews, segments and its tables) is in `fleet.md`.
   was given it keeps that table and what keeps it; nothing new is given it.
   API suite `timeline.rs` (and `timed.rs` for the table), client check
   `cardtimes.mjs`.
+
+- **What changed on a board, for a blueprint** (card 1049). `board.activity` hands a blueprint the board's
+  changes since a time, newest first, as the board's Analytics read them: each card made, moved (with `from` and
+  `to`), given (`assignee`), commented on (`comment`) and finished, with who did it and when; held to kinds, a card,
+  who and a span, 50 at a time and 200 at most. It takes `board:read` and a project the asker opens (*A table's
+  whole history* in `data.md`). So a blueprint that writes a day's note is handed what changed, and works nothing
+  out from the cards.
 
 - **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
   (`card` of `agent.turn.finished`, by its conversation: `deciding::spent::card_in`), and a card that comes to its
@@ -868,6 +963,34 @@ reviews, segments and its tables) is in `fleet.md`.
   as written), `behaviours`' `fleeted.rs` (what `std/board` declares) and
   `ui/scripts/cardreleases.mjs`.
 
+## Why a card was closed
+
+- **A card in its board's last column is closed, and says why where it was not completed** (card mythwright-36; the
+  owner, 2026-11-16: the board's items follow the model people know from issue trackers): `closed_as`, a choice of
+  `completed`, `not-planned` and `duplicate` (labelled Completed, Not planned, Duplicate), and `duplicate_of`, the card
+  of the same board it duplicates, both declared by `std/board` 24 (`hidden`: no column of a view to begin with) and
+  fields of the card's model (`typed::models::CARD`, `Card::closed_as`, set by name as its review policy is,
+  `models::set_by_name`). A closed card that says nothing was completed, which is what closing means where nobody
+  says otherwise: nothing is written for it.
+- **What they come to is `typed::closing`** (pure, with cases in the studio suite's `closing.rs`): said with the move
+  to the last column, in its write (`Board::moved_here`, `Moving::closing`; `closed_as`, `duplicate_of` and `closed`,
+  in words, on `board.item.moved`, and its history says *moved it from doing to done as not planned*, *as a duplicate
+  of shop-3*); said again of a card already there with nowhere else to go, or changed in its form, as a change of it
+  (`Board::change`); and let go of by any move out of the last column, which is opening it again. Refused, with
+  nothing written: a reason said of a move anywhere else or of an open card, a word that is none of the three (any
+  case, `_` or a space for `-`), a card named that is not on the board or is the card itself, and `duplicate_of`
+  beside a reason that is no duplicate. A card named as what it duplicates is closed as a duplicate; closed as
+  something else, it lets go of the card it named. A board whose declaration keeps no `closed_as` refuses a reason in
+  a sentence and is given the fields as the daemon starts (`setup::grown`).
+- Every door: the route (`PATCH /api/board/items/{id}` with `status` and `closed_as`, `duplicate_of`, top-level or in
+  `fields`), `mw board move <card> done --closed-as not-planned`, `--duplicate-of <card>`, `mw board set <card>
+  closed_as=…` of a closed card, a blueprint's `board.move` (`closed_as`, `duplicate_of`), and in the client the
+  card's form, which offers Closed as and Duplicate of only while the card stands in the last column (and not for a
+  card being added) and sends them only then, so a card opened again in the same save is told no reason
+  (`ui/src/closing.ts`, with cases). A closed card's face says Not planned or Duplicate of shop-3 on the line of its
+  kind (`views/cardkind.tsx`); a completed one says nothing.
+- API suite `cardsclosed.rs`, CLI suite `closedas.rs`, client check `cardclosed.mjs`.
+
 ## Pools
 
 - A place in a pool (`std/pool`) is held by an instance and freed when the
@@ -1034,8 +1157,8 @@ reviews, segments and its tables) is in `fleet.md`.
   in `ui/src/next.ts`, with cases; drawn by `views/home.tsx`): the board,
   the table whose rows say what the fleet's agents run on (found by what it
   declares, never by name), the example put among the project's
-  blueprints, and Settings for inviting a device. Help's menu reopens the
-  guide (`views/help.tsx`). A line is added only where pressing it does
+  blueprints, and System for inviting a device. System › Version reopens
+  the guide (`views/versionpanel.tsx`). A line is added only where pressing it does
   something.
 - A package carries the first-run notes (`FIRST-RUN.md`,
   `package::notes`): `docs/first-run.md` as it stands under a head saying

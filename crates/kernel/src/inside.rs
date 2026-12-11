@@ -31,7 +31,7 @@ pub const FIELDS: &[Row] = &[
     ("*.type.list", "word", "several words"),
     ("*.type.number", "word", "a number"),
     ("*.type.flag", "word", "true or false"),
-    ("*.type.date", "word", "a day, written `2026-11-30`"),
+    ("*.type.date", "word", "a day, written `2026-11-30`, or with its time, `2026-11-30T18:17+01:00`"),
     ("*.type.record", "word", "a record of the collection `of` names, by its id"),
     ("*.type.records", "word", "several records of the one collection `of` names, by their ids"),
     ("*.type.document", "word", "a document: its Markdown, kept in the row, as a topic's body is"),
@@ -132,6 +132,23 @@ pub const FIELDS: &[Row] = &[
         "object",
         "for a choice a longer name of each option than its word, by the option (`c: \"Lane C\"`), shown beside the \
          word where there is room; the row keeps the word",
+    ),
+    (
+        "*.label",
+        "string",
+        "what its column is headed by, in words, where its name is a word a person does not say (`label: Runs` for \
+         `on`); a record, a view and a blueprint go on calling it by its name",
+    ),
+    (
+        "*.shown_if",
+        "object",
+        "where it is shown in a row's form: only where each field named holds one of the words given (`shown_if: \
+         { on: [every] }`); a field that says something is shown still, and nothing is held to it",
+    ),
+    (
+        "*.offers",
+        "string",
+        "what whoever fills it is offered beside the words it suggests: `blueprints`, those of the table's project",
     ),
     (
         "*.takes",
@@ -415,5 +432,6 @@ pub const SAYING: &[Row] = &[
     ("*", "each", "a cell, with what a row is to say in it: a value for exactly that, or a form"),
     ("*.not", "any", "anything but this value"),
     ("*.in", "list", "any one of these values"),
+    ("*.starts", "string", "text that begins with this"),
     ("*.said", "bool", "`true` for something, `false` for nothing"),
 ];

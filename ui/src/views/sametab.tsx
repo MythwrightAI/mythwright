@@ -8,8 +8,9 @@
 // (`Build-times › insights › Run`, `Build times › Pipelines › Run`), and
 // what is opened from them that is of the same kinds (a run of the
 // blueprint, an instance in Activity, a pipeline's round) goes on along the
-// path. Anything else (another table, a card, a page, a channel)
-// opens as it always did.
+// path. What a relation names (a card, a row) opens in the table's place
+// too, at its Details, without a path back (card 1096, `relation.tsx`).
+// Anything else (another table, a page, a channel) opens as it always did.
 //
 // What is shown so says what it was shown in the place of (`from`, `tab.ts`),
 // which is part of the key it is known by and of its address
@@ -42,6 +43,7 @@ import { runsKnown } from '../runread.ts';
 import { active, collections, drawer, letGoOf, narrowTo, openTab, projectName, tabs } from '../store.ts';
 import { bare, fromOf, placed, tabKey, trailOf } from '../tab.ts';
 import type { Tab } from '../tab.ts';
+import type { Hint } from '../store.ts';
 import { goesBack } from '../toolsback.ts';
 import { pressedIn } from './backline.tsx';
 import { whatIs } from './running.tsx';
@@ -66,22 +68,23 @@ const hosts = (tab: Tab): boolean => tab.kind === 'table' || tab.kind === 'libra
  * Opens a thing from what was pressed: in the place of the page the press was on, where that is a table or something
  * shown in one's place, and as it always opened anywhere else (the side panel, search, the palette, a page of its own).
  * With Ctrl or ⌘ held, or by the middle button, in a tab of its own. `within` is the page, by its key, that what was
- * pressed outside every page is of: a drawer opened from it (a pipeline's Runs).
+ * pressed outside every page is of: a drawer opened from it (a pipeline's Runs). `hint` is where on it it opens: a
+ * card on its board (`item`), as a relation's item is opened (card 1096).
  */
-export function placeFrom(tab: Tab, within?: string | null): void {
+export function placeFrom(tab: Tab, within?: string | null, hint?: Hint): void {
   const pressed = pressNow();
-  if (pressed && opensApart(pressed)) return apart(tab);
+  if (pressed && opensApart(pressed)) return apart(tab, hint);
   const host = openOf(pressedIn('.view')?.getAttribute('data-tab') ?? within);
-  if (!host || !hosts(host)) return openTab(tab);
+  if (!host || !hosts(host)) return openTab(tab, hint);
   const shown = placed(bare(tab), host);
-  if (inPlace) openTab(shown);
-  else openTab(shown, undefined, tabKey(host));
+  if (inPlace) openTab(shown, hint);
+  else openTab(shown, hint, tabKey(host));
 }
 
 /** Opens a thing as itself in a tab of its own: the window's, or the browser's. */
-function apart(tab: Tab): void {
+function apart(tab: Tab, hint?: Hint): void {
   if (inPlace) openApart(bare(tab));
-  else openTab(bare(tab));
+  else openTab(bare(tab), hint);
 }
 
 /**

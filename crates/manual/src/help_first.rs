@@ -79,7 +79,9 @@ sign-in for an account that has a password (`{cli} help register`)."
 Whether a daemon is running where commands look for one, which program and
 version it is, and what it has: how many instances, services and agents. Of
 a factory nobody has registered at yet (one an earlier program started) it
-says so, with the command that makes the first account."
+says so, with the command that makes the first account. It says how long
+its last start took to answer and to take up everything it was doing, and
+the slowest phases of each (`up` prints the same as it starts)."
         ),
         "register" | "login" | "logout" | "whoami" => format!(
             "\
@@ -99,7 +101,7 @@ a flag instead. The email is only what the account is
 known by here: nothing is sent to it, and nothing leaves this machine.
 
 Anybody else registers with an invitation (`--invite CODE`), which
-somebody who may invite makes in the client's Settings, and signs this
+somebody who may invite makes in the client's System, and signs this
 terminal in to the account made.
 
 `login` signs this terminal in to an account that has a password; with
@@ -114,12 +116,14 @@ Signing in is to one factory. What is kept is which daemon this terminal is
 signed in to, and that is where its commands go until it is told another
 (`--url`, or `--profile NAME` for a factory with a profile)."
         ),
-        "invite" | "join" | "leave" | "external" => format!(
+        "invite" | "join" | "leave" | "external" | "hears" => format!(
             "\
 {cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h]
 {cli} agent join [<invitation>] --url ADDRESS
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
+{cli} agent hears <name> [<kinds>|every]
+{cli} --as <name> [--url ADDRESS] agent connect [--waiting] [--json]
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this
@@ -127,9 +131,11 @@ command. It has a slot like any agent: a name, listed with the others, a
 project, what it may ask. So what it does says `agent:<name>` did it, and a
 card can be given to it. The factory starts nothing for it and gives it no
 work: nothing is asked of it by a blueprint, a role or a message that names
-it. What names it, and a conversation written to it, is put in its inbox
-(`{cli} help inbox`), and in a channel kept to its members it is as a
-person is: it reads what it is in. It takes work up itself:
+it. What names it, a conversation written to it, and a card given to it
+are put in its inbox (`{cli} help inbox`); a card given is shown there only
+while it may read the board, so give one that is to be given cards
+`board:read`. In a channel kept to its members it is as a person is: it
+reads what it is in. It takes work up itself:
 
   {cli} --as walls board give shop-4 walls     the card is its own
   {cli} --as walls board move shop-4 doing     and in hand, saying who moved it
@@ -166,7 +172,53 @@ again, and joining replaces the credential it had, which is how a lost one
 is replaced. `agent leave`, asked as the agent, gives its credential up and
 forgets it here. `{cli} agent remove <name>` takes it away for good.
 
-A message that names it waits unread: nothing here hands it messages yet.
+It is connected while an event stream is open under its own credential
+(`{cli} --as <name> agent connect`, `inbox --follow`, or any `--follow` asked as it), and
+away when the last one closes: `{cli} agent list` says which, and when it
+was last connected. Connected says that a stream is open and no more: a
+program that ends, or is killed, is away at once, but a machine that goes
+silent without closing its stream (asleep, off the network) reads as
+connected until its system gives the connection up, a quarter of an hour
+or so. A factory that stops says every connected agent away first; one
+that stopped without a word says it was connected until it stopped.
+Nothing is delivered by being connected: what names it is in its inbox
+either way. A person, a key and an agent this factory starts are never
+said to be connected. Whoever names it while it is away, where it may read
+the channel and in no conversation it is in, is told so in their message's
+thread by the channel's conductor (the factory's bot in a channel of no
+project), once a thread each time it is away: nothing answers for it until
+it connects again, and it sees what was said then.
+
+`agent connect`, asked as the agent and kept running, is how it is told as
+it happens. It first prints what waited: every line of its inbox it has
+not read nor put away, under a heading for each place (a channel, a card),
+the places and the lines oldest first, each with what happened there since
+(how many said something in its thread after it, and who last; for a card
+given, the column it is in, and `settled` where it was given to another
+since or is in its board's last column). Then it prints each line as it is
+told, once, asking the factory for that line alone. It looks for nothing on
+a timer, and goes on from where it was once a lost daemon is back,
+printing what was told meanwhile. It marks nothing read: a line printed
+and not read (`{cli} --as <name> inbox read <line>`) is printed again at
+the next connect. `--json` prints each line as one object, with `called`
+(its place), `since`, `card` and `settled` beside what `inbox --follow
+--json` prints. Only an external agent connects; a person follows their
+own inbox (`{cli} inbox --follow`).
+
+`agent connect --waiting` prints what waited, as connecting does, and
+ends: for a program that asks now and then and cannot stay, as an app
+through `{cli} mcp` (`{cli} help mcp`). It opens no stream, so the agent
+is not connected by it and reads as away, and it marks nothing read.
+
+`agent hears <name> named,given` says which kinds of line of its inbox it
+is delivered: `named`, `message`, `commented`, `told`, `given`, `decided`,
+`followed`, `following`, or `every` (as it is unless said). It is said by
+whoever may change agents, never by the agent itself, and holds from the
+next line told: `inbox --follow` and `agent connect` asked as it print
+only those kinds, and what waited is only those kinds. Its inbox keeps
+every line, and `inbox` lists every one. With no kinds, it says what the
+agent is delivered now; `agent list` says it where it is not every kind.
+
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a
 person to register.)",
@@ -207,7 +259,14 @@ writing a file here (`--from`, `--out`, `--attach`, `--file`, `--view`,
 `record attach`, `blueprint load`, `design publish --to`); and `--as`,
 `--url` and `--token`, since the agent and the factory are the door's
 own. The commands offered are listed in the program, and one added to it
-later is not offered until it is listed."
+later is not offered until it is listed.
+
+A command that stays and prints as things happen would be cut off
+unanswered, so it is refused with what to ask instead: any `--follow`,
+and `agent connect`, which is asked as `agent connect --waiting` here,
+once and again later. So an agent reached only through this door is
+never connected, and reads as away: what names it waits in its inbox
+until it asks."
         ),
         "file" | "files" => format!(
             "\
@@ -225,6 +284,8 @@ it is from its page. `read` writes the file to standard output as it is
 (`{cli} file read shop docs/logo.png > logo.png`), or with `--json` the
 daemon's answer for a file of text. `remove` moves it to the Trash, which
 says how long it is kept there; `{cli} trash restore <id>` gives it back.
+It says first which messages attach the file (or a file in the folder):
+each says it is in the Trash from then on.
 `mkdir` makes an empty folder, with the folders it is in, and is refused
 where anything is there under its name already.
 

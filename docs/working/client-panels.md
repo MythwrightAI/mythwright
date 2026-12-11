@@ -1,6 +1,6 @@
 # The web client: side panel and page heads
 
-This file covers the client's side panel (Resources, Channels, Topics, the inbox and Search panels, their
+This file covers the client's side panel (Resources, Channels, Pages, the inbox and Search panels, their
 folds, search box and foot), workspaces as the client shows them, what a person arranges for
 themselves, a project's outline, the right of a page's head with its gear or its Tools panel, addresses as paths, and a
 project's Repo and Git pages. Read it before changing anything in the side panel, a page head, or
@@ -71,6 +71,15 @@ checks in `client-checks.md`.
   it is put at the group's end through the arrangement (`placed`), the group unfolds and it opens.
   One made in another workspace still goes in the group; messages about it are `madeSaid` in
   `ui/src/channelgroups.ts`.
+- **Every group's head in the Channels panel has a ⋯ at its right** (card 1109; the owner: "a three dot icon to modify
+  properties of this group (includes renaming and deleting) IF i have permission to do so"), shown as a row's are
+  (`RowActs`: pointed at, or with the keyboard on the head, always under a finger), and only where it offers a line.
+  A project's group offers what the project's own menu does with the project (`forProjectChannels` in
+  `views/spaces.tsx`, its lines shared with `forProject`): New channel… for `channels:write`, made the project's in the
+  one channel dialog (told by `madeFor`, which says it belongs there and asks no workspace), and for `projects:write`
+  Rename…, Move to… (another workspace, or a new one) and Move to Trash…, which asks first what goes with it. A group of
+  one's own offers New channel… and, for whoever may change what is kept with their account (`arranged:write`),
+  Rename… and Remove group, which says its channels stay. `groupmenu.mjs` checks it.
 
 ## Pinned and Recents
 
@@ -157,12 +166,12 @@ checks in `client-checks.md`.
   the panel's box finds a thing by its folder's name (`projectItem` built from `laidOut`). Something
   new a project lists is a key of `keysOf` and a case of `Thing`. `outlined.mjs` checks it.
 - **Menus** (`views/outline.tsx`, for `projects:write` only, but for hiding a line, which is
-  anybody's own: *A line's toggle and mark*): a project's row offers New… (Folder…,
+  anybody's own: *A line's toggle and mark*): a project's row offers New… (Page…, below; Folder…,
   a dialog that refuses a name a sibling folder has; Table…), Rename…, and, where arranged, Forget
   the arrangement… behind a question. A folder line offers New…, Rename…, Move to… and Remove folder
   (no question; its contents take its place; Undo calls `restore`). A table's, a library's or mockups'
   line ends with Remove… (`views/tableremoved.tsx`, for whoever holds `projects:write`, `records:write`
-  and `columns`), as a library's line does in the Pages panel's Project documents and a table's settings
+  and `columns`), as a library's line does in the Pages panel (beside the wikis) and a table's settings
   (Remove table…): one question says what goes into the Trash with it and how it comes back; done, its
   tabs close and Moved to Trash is said with Undo; what the daemon refuses is said in the question.
   Other lines offer Move to…
@@ -251,11 +260,22 @@ checks in `client-checks.md`.
   what a landing does (`land`), and optionally `step` and `allows`. The Pages panel uses it for a
   wiki's pages (`views/wikitree.tsx`). Something else drawn as a tree whose lines are carried uses
   it the same way. `outlinedrag.mjs` checks it.
+- **A page is made from the side panel** with New… then Page…, first, on a project or folder line (card 1110; the
+  owner: "here we should be able to create a new page"; `views/newpage.tsx`, over `ui/src/newpage.ts`), for whoever
+  may arrange the project and write records. It is the project's own: a document of its library where it has one
+  (`docs` where it has several), made under the library's page as the Pages panel makes one; a page of its wiki
+  (`topicsApi.make` with the project) where it has pages of its own and no library; and where it has neither, the
+  page that begins its wiki. Its title is asked first, since a document's file is named by it, with one sentence
+  under it that says which of the three it is, why, and where it is shown (`madeSaid`). Made, it is put in the
+  folder the menu is of (a document by its file, `entry:<path>`, which the tree now draws as a line of its own,
+  called by the document's title, that opens it; a wiki's page as `link:page:<id>`), the folder unfolded, and
+  opened to be written. `newpage.mjs` checks it.
 - **A table is made from the side panel** with New… then Table… on a project or folder line
   (`views/tablemade.tsx`, over `ui/src/tablemade.ts`), offered to whoever may write the project and
   holds `blueprints:run`. It applies `std/table` for the project as the caller under key
   `table-<name>` and puts the table in the folder asked; a stop between the two leaves it at the end
-  of the list.
+  of the list. Its dialog asks its name alone (and the environment, below): it is made as a table, and its
+  views, laid out any way, are chosen after, as Notion's are (card 1087).
 - A name the project already has a table of is refused before asking, by the daemon's slug rule
   (`slugOf`, `reader::expr::slug`), and again by the daemon: `std/table` passes `anew` to
   `collection.ensure`, which refuses a table something else declared. Something new that makes a
@@ -276,7 +296,8 @@ checks in `client-checks.md`.
   declared for it but the fields that name, and nothing on disk changes: each table keeps its
   own folder.
 - **How the panel knows the tree.** Of the tables the panel lists (`listedOf` in the store: the
-  libraries, and the other tables but the board, mockups and those that sit beside another), a
+  libraries, and the other tables but the board, mockups, those that sit beside another and a
+  project's settings kept as tables, its pipelines that fill among them: `sitsApart`), a
   table hangs under the table its first `record` or `records` field names (`upOf`). So each
   table is in one place: a day naming its week and its month by two fields is under the week. A
   table naming one the panel does not list (the board) is at the top as before; tables that name
@@ -378,7 +399,7 @@ checks in `client-checks.md`.
   `joined.mjs` checks it. A fold's mark is `Twist` (`ui/src/ui.tsx`), in a square of 14 pixels that
   the tree's lines run to: by default a box with a plus while folded and a minus while unfolded
   (the owner, 2026-11-30: boxes are the usual, chevrons a person's choice); where the reader chose
-  chevrons in Settings (*Tree folds*, `folds` of their appearance, worn as `data-folds` on the page
+  chevrons in System (*Tree folds*, `folds` of their appearance, worn as `data-folds` on the page
   and before anything is drawn by `index.html`), a chevron pointing at the name while folded and
   turned down while unfolded, as Notion's. Both are drawn and the page's mark says which shows, so
   nothing is drawn again as the choice changes; every tree of the panels draws it. A wiki's page
@@ -395,7 +416,7 @@ checks in `client-checks.md`.
   rows, and the Factory's lines.
 - The line showing (`.nav-row.current`, a line's `aria-current`) is the client's grey of a thing chosen
   (`--bg3`, as a chosen line of a list is), and so is the rail's sliding mark (the words' colour): never the
-  accent, which the owner keeps out of the chrome but for the bell's dot (card 809).
+  accent, which the owner keeps out of the chrome but for the notification dot (card 809; the bell's until card 1255).
 - A mark is a letter its tab is drawn with too (`MARKS`), or one of the client's drawn signs where a
   letter says the wrong thing: Pipelines is `signs.pipeline` (two steps joined by the way work goes
   from one to the next, card 809; it was ▶, which read as Play), on its line, its tab, its page's
@@ -495,20 +516,21 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the bell at the top right says them (a dot where nothing rings on the bell, and its
-  name), and its log has a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
-  `elsewhereOf` in `ui/src/bell.ts`), the most first, which shows that workspace. Each workspace in
+  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox's
+  Notifications have a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
+  `elsewhereOf` in `ui/src/bell.ts`, `views/noticesside.tsx`), the most first, which shows that
+  workspace; the bell at the top right said them before card 1255. Each workspace in
   the menu shows its count too.
 - The foot's menu is `RowMenu` (`views/rowmenu.tsx`, from `views/grouped.tsx`, handed `up`, `wide`,
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
   (arrows, Home, End; Escape gives it back), and is closed by pressing the strip again. It lists
   what existed when opened, so a check waits for a new workspace to be read before looking for it.
-- The menu reads top down (`offered` in `views/chosen.tsx`): the current workspace with its project
-  count, who is signed in, the workspaces, New workspace (`forSpace` in `views/spaces.tsx`), then
-  set apart Settings (opens Settings at its Workspace section: `showSettings`, `/settings/workspace`), Invite members only
+- The menu reads top down (`offered` in `views/chosen.tsx`): the current workspace with how many
+  workspaces there are, who is signed in, the workspaces, New workspace (`forSpace` in `views/spaces.tsx`), then
+  set apart System (opens System at its Workspace section: `showSettings`, `/system/workspace`), Invite members only
   for somebody who may invite (`can_invite`), and Log out (`signOut`).
-- Settings has a Workspace section for the panel's workspace (`views/spacesettings.tsx`, first of the
-  Workspace group in Settings' list, card 984): its name is a field saved on Enter or blur, sent once and only if changed, with the
+- System has a Workspace section for the panel's workspace (`views/spacesettings.tsx`, first of the
+  Workspace group in System's list, card 984): its name is a field saved on Enter or blur, sent once and only if changed, with the
   daemon's refusal shown under it, following terminal renames while not being edited. Removal is at
   the foot of that section (`SpaceRemoval`, Remove this workspace), only while another workspace
   exists. Both need `projects:write`; others see the name as text. The removal question
@@ -594,6 +616,17 @@ checks in `client-checks.md`.
   (`aside`), unless it failed, when it is always shown, its note red; views this browser kept from
   before are offered Processes once (`offerOnce`). Each colours the note's cell red where the process failed and amber where
   it went on past what it says (`NOTE_COLOURS`, the view's own colours).
+- **A row's Open peeks at what it names in the drawer** (card 1103, `views/rowpeek.tsx`, as a library's documents are,
+  card 872): a process's Open (and its title pressed) in Processes and on a project's Pipelines page, and a run of
+  Recent runs pressed, open its page in the drawer (`InstanceView`, `PipelineRun`), Activity staying the tab and the
+  row marked; the drawer's head offers Open in new tab; Down and Up, where nothing written in has the keyboard, take it
+  to the row after or before; Ctrl or Cmd, or the middle button, open it as it opened before (`placeFrom`: in a
+  table's place where it was pressed there, else a tab of its own); on a phone it is opened as its page. A conductor's
+  Open reads about it in the drawer, as it did.
+- **Its card reaches the window's foot** (card 1104, `.activity-filled` in `activity.css`): while Processes shows the
+  page is as tall as the window, the card takes what is left under the head and its table scrolls inside it, its
+  count and page controls held at its bottom (sticky in the table's foot). A window too short for that (under 560 px
+  tall) keeps the card as it was, at most 72% of the window.
 - **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
   with cases): under it each project's conductor and what was applied for no project; under a
   project's conductor what it looks after, and what of the project nothing looks after (so that
@@ -701,16 +734,19 @@ checks in `client-checks.md`.
   project list (`only` of `shown`). A check about what is nobody's chooses All workspaces first.
   `narrowed.mjs` checks it.
 
-## The foot and Help
+## The foot, and what Help said (System › Version)
 
 - The foot (`SpaceFoot`) holds the workspace alone; before workspaces are read it says nothing.
-- **Help is at the top right of the window** (`ui/src/views/help.tsx`, card 706, where Split was):
-  in the desktop window at the end of the row of tabs that reaches the window's right, in
-  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both
-  (the + that opens a new tab stands just before it, `client.md`);
-  in a browser at the right of the bar over what is shown (which is therefore always drawn:
-  `barShown`). Its menu holds a support link, what to say in a report, and what is new, and opens
-  downward with its right edge at the button's, kept inside the window by `RowMenu`.
+- **The ? that stood at the top right is System › Version** (card 1116; it was there from card 706,
+  where Split was): `ui/src/views/versionpanel.tsx`, a section of System (`views/settings.tsx`)
+  in a group of its own. It shows what the About page's Technical tab shows (`Technical` of
+  `views/about.tsx`: version, the commit a nightly says after its `+`, client build, where it runs,
+  the system, the data folder, the extensions installed and whether each came with this version,
+  what to say in a report), then What's new (the latest releases, View all releases) and the guides
+  (the Setup Guide, each public guide opening the About page at it, and the support link where one
+  is written). The program's mark is at the top of the rail, over Channels, and opens the About
+  page, with its name as its tip (card 1255; at the top right, beside the bell, from card 1020);
+  the bell's notifications are the inbox's (`views/noticesside.tsx`). The palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address
@@ -720,14 +756,15 @@ checks in `client-checks.md`.
 - What to say in a report (`whatToSay`: program and version, client build, daemon's system from
   `/api/fleet`, browser) goes on the clipboard only.
 - What is new is `docs/releases.md`, built into the program (`api::releases`, `GET /api/releases`),
-  so installs have it offline. A release is a `## ` heading; the menu's list is read from the
+  so installs have it offline. A release is a `## ` heading; Version's list is read from the
   headings. A test fails if the newest heading is not this program's version
   (`crates/api/tests/suite/releases.rs`). The notes open as a page in a tab (`views/releases.tsx`,
   made like a document page via `studio::pages`, drawn by `WholePage`, which scrolls the requested
   release into view: `shows`).
-- The dot on Help shows while the newest release is not the one this browser last opened the menu at
-  (`ui/src/releases.ts`, kept per account).
-- The foot's menu and Help's are `RowMenu`, which takes non-pressable lines (`Said`: headings, who is signed
+- The dot on the rail's gear (System; on Help before card 1116) shows while the newest release is not the one this
+  browser last listed in System › Version (`ui/src/releases.ts`, kept per account); the gear's name stays System,
+  the dot said beside it (`aria-description`).
+- The foot's menu is a `RowMenu`, which takes non-pressable lines (`Said`: headings, who is signed
   in; skipped by the keyboard), a drawing before a line (`mark`, with room kept so names align), and
   a style (`look`). Lines are found by position, not by name (a workspace may be called Settings). A
   line is as wide as its menu and its words wrap (`foot.css`).
@@ -743,7 +780,7 @@ checks in `client-checks.md`.
   where every font has it: a channel's `#`, a design's text `T`. Something new with a mark of its own
   is a name of `Drawn` and a drawing beside the others. `glyphless.mjs` checks it.
 - Something new in either menu that leads outside the daemon is an address from `brand.toml`, or it
-  is not drawn. `foot.mjs` checks it, and `bell.mjs` Help's place beside the bell.
+  is not drawn. `foot.mjs` checks it.
 
 ## Rows and heads of the side panel
 
@@ -766,7 +803,7 @@ checks in `client-checks.md`.
   channel's and a group's rows, Pinned and Recents, a wiki's pages, the inbox); something new with
   buttons at a row's end does too. A check finds a row's button by `:scope > .nav-acts >
   .row-more`. `rowacts.mjs` checks it by boxes.
-- A panel's head shows what the panel is (Channels, Topics, Resources, Inbox, Search, Extensions), whole at
+- A panel's head shows what the panel is (Channels, Pages, Resources, Inbox, Search, Extensions), whole at
   the usual width beside every head button; dragged narrow, the title and the search button's words
   give way before anything pressable leaves the panel. Head buttons are one group at its right
   (`.brand-acts`), which on a phone goes under the title. Something new at a panel's head goes in
@@ -779,11 +816,11 @@ checks in `client-checks.md`.
 
 ## The panel search box
 
-- Each panel that lists things (Resources, Channels, Topics, inbox) has one box under its head
+- Each panel that lists things (Resources, Channels, Pages, inbox) has one box under its head
   (`PanelSeek` in `ui/src/views/panelseek.tsx`) that narrows everything the panel lists: in
   Resources pinned and recents, the Factory lines and Members, and each project with its contents
   (its Blueprints line among them) and files as far as read; in Channels
-  each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Topics
+  each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Pages
   each topic by title, summary's first line, status and project (`topicsFound`); in the inbox each
   line by sender, place and words.
 - **It narrows what the panel has read and asks the daemon nothing**; a fold it holds open reads
@@ -805,16 +842,20 @@ checks in `client-checks.md`.
 - Files under one project's Repo are drawn two hundred at a time with a line that draws the next
   (`filesBounded`, `MOST_FILES`, `drawnFirst`, `moreSaid`). The narrowing applies after a held-still
   list is held.
-- **It is the panel's only box, and searching everything starts from it.** While empty it shows the
-  search shortcut keys at its right (pressing them opens search empty; `seekHint`; not under a
-  finger), in room it always keeps (`.panel-seek.keyed`). While something is typed it offers one
-  line, Search everything for "…" (`everywhere`, words whole up to `MOST_SAID` letters, wrapping),
-  which, Enter, and Ctrl+K in the box open search with the text (`searchEverything`, taken up by
+- **It is the panel's only box, and searching everything starts from it.** While empty it shows at
+  its right the keys that put the keyboard in it from anywhere, Search this panel (`side.seek`,
+  Alt+/, card 1165: the panel shown first where it is folded away, the box of whichever panel is
+  drawn taking the keyboard as it is drawn, `seekasked.ts`; the Extensions panel has no box, and
+  there the key goes on), as they are bound now (`seekHint`; not under a finger), in room it always
+  keeps (`.panel-seek.keyed`). The slash alone stays the composer's, and a board's search on a
+  board. While something is typed it offers one line, Search everything for "…" (`everywhere`,
+  words whole up to `MOST_SAID` letters, wrapping), with that search's keys at its end, which,
+  Enter, and Ctrl+K in the box open search with the text (`searchEverything`, taken up by
   `paletteWith`). Ctrl+K elsewhere opens it empty. That line belongs to the box, not the list.
   Something new that searches more than the panel read starts from the box, never a second box.
   `sought.mjs` checks it.
 - **Search is a place of the rail, below the inbox** (`view('search', …)` in `app.tsx`), over
-  Packages: pressed, it shows the Search panel; pressed again, the panel is put away, as the other
+  Extensions: pressed, it shows the Search panel; pressed again, the panel is put away, as the other
   places do. Its tip says the keys of the dialog (`searchKeys` in `shortcuts.ts`: Ctrl K · Ctrl
   Shift F, ⌘ on a Mac), which open the search of everything over the page as they always did, empty
   from anywhere but a panel's box. It has no Alt number. `sidesearch.mjs` and `boardsearch.mjs`
@@ -884,18 +925,20 @@ checks in `client-checks.md`.
   (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
-  its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
+  its note); Pin (to a channel, `pinLines`: the last channel by name, every other in Pin to another channel…'s picker, `views/pinpicker.tsx`); Activity (a table's or a library's Analytics, the
   project's Activity and Measurements); and Last edited (who and when, `saidOf(..).detail`, what it
   leaves out as its title). No Copy link but the view's (the page's is the head's link button). A
-  line is never cut short, its word going under it at the right. The palette's *Details of this
-  page, in its Tools panel* (`tools.details`) opens the panel at its list on the page in front, with
+  line is never cut short, its word going under it at the right. The palette's *Settings of this
+  page* (`tools.settings`) opens the panel at its list on the page in front, with
   the keyboard on the view's name.
 - **The Pipelines page's settings are its Tools panel** (card 883; the owner: "the two buttons on the left and the layout
   should be in the settings button and that should open a drawer"): its head holds Copy link, Pin and the gear alone;
   the gear opens the panel beside the page (`TableWith`, `ViewsTools` handed `list`), whose list is no table's Details
   (`PipelinesDetails` in `views/pipelinetools.tsx`): the view's name and View settings as a table's (without
   Dependencies and Copy link to view, which are a daemon's table's), then Pipelines (New pipeline that fills a table,
-  Smart connect…), Pin, and Activity. What those open is in the drawer, which the panel gives way to (card 881).
+  Smart connect…), Project settings (Telemetry, On or Off, opening the project's Telemetry in the list's place: a part
+  of the page's own, `parts` of `TableTools`, card 1191; the project's page's gear has a line that opens it there), Pin,
+  and Activity. What those open is in the drawer, which the panel gives way to (card 881).
   `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear
   (Members, which opens its drawer, and Add an environment, its primary action as a table's New is): left as they are.
 - A gallery of mockups has no Tools panel, and keeps its gear (`GearActs` in `views/tablehead.tsx`):
@@ -967,9 +1010,13 @@ checks in `client-checks.md`.
   open). The gear opens the shared drawer (`openPageDrawer`, which `pageOfDrawer` answers for)
   with a tab each (`DrawerTabs`, the card drawer's tabs, a count after a name where it says one);
   the page says what it has to its drawer as it is drawn (`saidTo`), and which tab was last open
-  is kept by the page's tab. On a page that is not scrolled whole (a document, a page run), the
-  row's right is left in the part the drawer leaves in sight while it is open (`pagetop.css`), so
-  the gear that puts it away is pressed there.
+  is kept by the page's tab. While a drawer is open beside the page, the page narrows and its row
+  stays its own (card 1241, *The drawer* in `client.md`): its path at the left and Source, Aa, Copy
+  link, Pin and the gear at the page's right edge, the gear putting the drawer away; never drawn in
+  the drawer. Where the drawer lies over the page, the row ends where the drawer begins
+  (`--drawer-over`). A document peeked at in the drawer has its own row in the drawer's head
+  (`PageTop`'s `inHead`, `drawerband.ts`), its Aa the Text of what is read there alone
+  (`drawerread.ts`).
 - **A library's document** is a page (card 735): its file tab draws `DocumentPage` (in
   `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's
   tables are read (`FileView` in `views/file.tsx` says Opening until then). Its row is a page's

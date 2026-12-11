@@ -22,6 +22,7 @@ fn topic(name: &str, says: &str) -> EventSpec {
             String,
             "the library it is a document of, where it is one: a page in its project's journal",
         )
+        .maybe("table", String, "the table it is a row of, where it is a row's page (card 1114)")
         .maybe("by", String, "who did it, as an actor")
 }
 
@@ -54,6 +55,14 @@ pub fn events() -> Vec<EventSpec> {
             "A comment was deleted by a person who manages the factory: its place stays, and its words are removed.",
         )
         .maybe("note", String, "why, as they said it"),
+        comment(
+            "comment.reacted",
+            "An emoji was put on a comment by somebody who may read its record, or taken back by them (card 1168): \
+             the line of it says who put each now.",
+        )
+        .field("by_name", String, "who reacted, by name")
+        .field("emoji", String, "the emoji, as itself")
+        .field("did", String, "`added` or `removed`"),
         EventSpec::new(
             "comment.settled",
             "Nothing more is owed of a comment whose words were removed: they are gone from everything the factory \
@@ -124,6 +133,16 @@ pub fn events() -> Vec<EventSpec> {
             "A page's discussion was switched off: what was said is kept, and nothing more is said, answered or \
              followed there until it is switched on again.",
         ),
+        topic(
+            "topic.decided",
+            "A question of a page was answered where it is written, in a `decide` block (card 1237): a choice, a \
+             comment or both, kept beside the page and written into nothing of it.",
+        )
+        .field("block", String, "the block, by its id on the page: its `name`, or its question written small")
+        .field("question", String, "the question it stands under, as the page reads it")
+        .maybe("choice", String, "what was chosen, as the block writes it; nothing where only a comment was said")
+        .maybe("comment", String, "what was said with it")
+        .field("nth", Int, "the how-manyth answer of the block this is: an answer changed keeps those before it"),
         topic("topic.followed", "Somebody follows a page now, or follows it no longer.")
             .field("follows", Bool, "whether they follow it now"),
         topic(
@@ -131,7 +150,7 @@ pub fn events() -> Vec<EventSpec> {
             "Steps a page writing it with others sent, taken by the daemon at the version they come to: passed on \
              to whoever reads the page, and never kept (`live`).",
         )
-        .field("field", String, "the document they are of: `body` or `summary`")
+        .field("field", String, "the document they are of: `body` or `summary`, or a row's `page` (card 1114)")
         .field("from", Int, "the version they were taken at")
         .field("version", Int, "the version they come to")
         .field("steps", List, "the steps, as the page that sent them wrote them")

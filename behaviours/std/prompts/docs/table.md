@@ -1,0 +1,1 @@
+- ${title}: the table `${table}` of `${project}` (`${cli} record list ${project} ${table}`)

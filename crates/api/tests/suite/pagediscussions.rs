@@ -216,11 +216,12 @@ async fn topics_a_program_from_before_left_with_replies_and_followers_come_throu
     rig.send(&format!("/api/pages/{gathered}/follow"), json!({ "follows": true })).await;
     rig.stop().await;
     // As a program from before topics were pages left them: no word of a discussion in their rows, and the step
-    // that writes one not yet taken.
+    // that writes one not yet taken, nor any made after it (the answers to pages' questions, card 1237).
     let database = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
     database
         .execute_batch(
             "UPDATE records SET data = json_remove(data, '$.discussion') WHERE project = '@' AND collection = 'topics';
+             DROP TABLE topic_decided;
              UPDATE schema_versions SET version = 3 WHERE namespace = 'topics';",
         )
         .unwrap();

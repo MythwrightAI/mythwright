@@ -76,7 +76,7 @@ makes a key that holds what they do not hold themselves, and a key made
 with a key holds no more than that key.
 
 In the client, the factory's owner and whoever holds `admin` find
-**Settings → Credentials**, which lists every key with what it holds;
+**System → Credentials**, which lists every key with what it holds;
 **Make a key for scripts** there makes one that holds what they hold.
 
 ```sh
@@ -123,6 +123,7 @@ with what it allows, as the program says it.
 | `projects:read`, `projects:write` | list projects and read their files; make projects and change their files |
 | `board:read`, `board:write` | read cards; add, change and move them |
 | `records:read`, `records:write` | read the records of the tables blueprints declared; add, change and remove them, other than cards |
+| `records:arrange` | reorder pages and move a page under another, changing what none says |
 | `columns` | add a column to a table for everybody, change it and take it away |
 | `channels:read`, `channels:write` | read channels and messages; make channels and post in them |
 | `inbox:read`, `inbox:write` | read one's own inbox; mark it read, put lines away |
@@ -130,14 +131,17 @@ with what it allows, as the program says it.
 | `agents:read`, `agents:write` | see agents; add, change and talk to them |
 | `fleet:read`, `fleet:write` | see devices, services and measurements; change them |
 | `search` | search |
+| `react` | add and take back one's own reactions on messages and comments one may read |
 | `emit`, `emit:<topic>` | say an event of a topic of your own from outside; one topic's |
 | `secrets:use` | have the factory use a secret it keeps, without being shown it |
 | `environments:secrets` | set the secrets of a project's environments, never shown one |
 | `shell` | run commands on a device |
+| `http:send` | send a request to an address outside the factory, from the daemon |
 | `extensions`, `extensions:<package>` | run the programs of installed packages; one package's |
 | `private`, `private:<word>` | read and change what a table keeps private; what is kept under one word |
 | `themes`, `arranged`, `clock` | a person's own looks, side panel and clock (each `:read` and `:write`) |
 | `admin` | manage accounts, keys, devices and the factory's settings |
+| `elevated:read`, `elevated:grant`, `elevated:erase` | held only while a person is elevated: read a kept channel one is not in; hand power on; do what cannot be put back |
 
 `admin` holds nothing else: a key that is to manage and also read cards
 holds both. A table may ask more than its area: one that keeps its rows
@@ -220,6 +224,11 @@ id: at-0~factory~13~project:shop~1332
 - A stream that resumes, or that fell behind, may say `event: behind`
   with the topics of passing events it may have missed (`run.started`,
   `step.finished` and the like). Read again whatever is shown of those.
+  With `"all": true`, events after the place were taken out of the
+  journal: read again everything that is shown. With `"at_start": true`,
+  it is said before anything else, of what came before the stream began:
+  whoever read everything again as the stream came back need not read it
+  again for it.
 - A comment, `: still here`, is sent every twenty seconds, so that what
   is in between does not close a quiet stream.
 - The stream ends when the key that opened it is withdrawn.
@@ -576,6 +585,6 @@ gives). An agent is never given more than whoever changes it holds.
 [Every route, by area](api/routes.md): signing in; keys, accounts and
 groups; events; projects and their files; the board; tables and records;
 blueprints, instances and runs; environments, deploys and flags; agents
-and packages; channels and messages; the inbox, following and topics;
+and packages; channels and messages; the inbox, following and pages;
 secrets and the Trash; the daemon, its device and its fleet; a person's
 own settings; and the pages served beside the API.

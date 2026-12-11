@@ -7,11 +7,13 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
+use api::Node;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use crate::{PATIENCE, Rig};
+use crate::{PATIENCE, Rig, in_time, soon};
 
 /// What the keeper keeps of `project`'s parts: each part's key, the id of its row.
 async fn parts(rig: &Rig, project: &str) -> BTreeMap<String, String> {
@@ -429,7 +431,13 @@ async fn a_column_called_home_before_is_called_something_else_with_its_cells_and
         .unwrap();
     assert_eq!(changed, 1);
     drop(db);
-    rig.start().await;
+    // Read the moment it answers, held before it takes up anything or starts what follows (card 1246): read as the
+    // parts keeper's sweep beside it came to the column, or before, the column was as it was, now and then.
+    let held = Arc::new(api::resuming::Held::default());
+    let mut config = rig.config.clone();
+    config.held = Some(held.clone());
+    let starting = tokio::spawn(Node::start(config));
+    rig.url = format!("http://{}", soon("the start to reach its taking up", held.reached()).await);
 
     let tables = rig.read("/api/collections?project=@").await;
     let fields = tables.to_string();
@@ -450,6 +458,10 @@ async fn a_column_called_home_before_is_called_something_else_with_its_cells_and
     let read = rig.read(&format!("/api/records/{kept}")).await;
     assert_eq!(read["data"][&renamed], "downstairs", "{read}");
     assert!(read["data"].get("home").is_none(), "{read}");
+    held.go();
+    let node = in_time("the node to take up what it was doing", starting).await.unwrap().unwrap();
+    rig.url = node.url();
+    rig.node = Some(node);
 
     let trash = rig.read("/api/trash").await;
     let entry =

@@ -31,7 +31,7 @@ use std::collections::BTreeMap;
 
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
-use windowed::window::figures::{Counting, ordered_bands};
+use windowed::window::figures::{Counting, follows, ordered_bands_by};
 use windowed::window::filter::Reader;
 use windowed::window::found::{self, Find};
 use windowed::window::read::{From, window as in_hand};
@@ -103,14 +103,25 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
 /// A row as a window hands it: the fields its table declares (those
 /// asked, where some are), and how many things were said on it.
 fn handed(table: &Collection, mut record: Record, fields: Option<&[String]>, commented: u64) -> Value {
+    // Whether its page says anything (card 1114): its words are read with the row alone, never in a window.
+    let paged = table.page_field().is_some()
+        && record
+            .data
+            .get(typed::paged::PAGE)
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.trim().is_empty());
     record.data.retain(|name, _| {
         table.field(name).is_some() && fields.is_none_or(|fields| fields.iter().any(|one| one == name))
     });
-    json!({
+    let mut handed = json!({
         "id": record.id, "number": record.number, "data": record.data, "position": record.position,
         "created_by": record.created_by, "created": record.created, "updated": record.updated,
         "edited": record.edited, "edited_by": record.edited_by, "commented": commented,
-    })
+    });
+    if paged {
+        handed["paged"] = json!(true);
+    }
+    handed
 }
 
 impl Collections {
@@ -385,14 +396,18 @@ impl Collections {
         let group = viewed.group.clone().filter(|_| asked.band.is_none());
         let of = self.count(table).await? as u64;
         let figured: Vec<Column> = figures.iter().map(|(column, _)| column.clone()).collect();
-        let off_index = match viewed.held.is_empty() && viewed.find.is_none() {
+        // Bands that follow the sort are put in order by their rows, which the indexes do not say (card 1195).
+        let sorted =
+            group.as_ref().is_some_and(|group| follows(group, &viewed.order)).then_some(&viewed.order);
+        let off_index = match viewed.held.is_empty() && viewed.find.is_none() && sorted.is_none() {
             true => self.off_index(table, of, group.as_ref(), &figures).await?,
             false => None,
         };
-        let (count, counted_bands, said, whole, looked) = match off_index {
-            Some((bands, said)) => (of, bands, said, true, of),
+        let (count, counted_bands, firsts, said, whole, looked) = match off_index {
+            Some((bands, said)) => (of, bands, BTreeMap::new(), said, true, of),
             None => {
-                let (counting, whole) = self.counting(table, &viewed, group.as_ref(), &figured).await?;
+                let (counting, whole) =
+                    self.counting(table, &viewed, (group.as_ref(), sorted), &figured).await?;
                 let said = figures
                     .iter()
                     .enumerate()
@@ -400,10 +415,13 @@ impl Collections {
                         counting.tallies.get(at).and_then(|tally| tally.figure(&column.kind, which))
                     })
                     .collect();
-                (counting.count, counting.bands, said, whole, if whole { of } else { counting.looked })
+                let looked = if whole { of } else { counting.looked };
+                (counting.count, counting.bands, counting.firsts, said, whole, looked)
             }
         };
-        let bands = group.as_ref().map(|group| ordered_bands(group, &counted_bands));
+        let bands = group
+            .as_ref()
+            .map(|group| ordered_bands_by(group, &counted_bands, sorted.map(|order| (order, &firsts))));
         let said_figures: Map<String, Value> = figures
             .iter()
             .zip(said)
@@ -457,30 +475,34 @@ impl Collections {
     }
 
     /// What is counted of a view, so far: from what was kept of it where
-    /// nothing was written since, on from where that got to.
+    /// nothing was written since, on from where that got to. Where the
+    /// bands of `group` follow the view's order (`sorted`), where the first
+    /// row of each stands in it is kept too.
     async fn counting(
         &self,
         table: &Collection,
         viewed: &Viewed,
-        group: Option<&Column>,
+        (group, sorted): (Option<&Column>, Option<&Order>),
         figured: &[Column],
     ) -> Result<(Counting, bool)> {
         if table.store != Store::Local {
             let mut counting = Counting::default();
             for record in self.records(table).await? {
                 if viewed.find.as_ref().is_none_or(|find| find.finds(&record.data)) {
-                    counting.take(&viewed.held, group, figured, &stamped(table, &record));
+                    let at = sorted.map(|order| (order, record.number));
+                    counting.take_at(&viewed.held, group, figured, &stamped(table, &record), at);
                 }
             }
             return Ok((counting, true));
         }
         let asked = format!(
-            "{}|{}|{:?}|{:?}|{:?}",
+            "{}|{}|{:?}|{:?}|{:?}|{:?}",
             table.project,
             table.name,
             viewed.find,
             viewed.held,
-            (group.map(|group| &group.name), figured.iter().map(|column| &column.name).collect::<Vec<_>>())
+            (group.map(|group| &group.name), figured.iter().map(|column| &column.name).collect::<Vec<_>>()),
+            sorted,
         );
         let written = self.counted.mark(&table.project, &table.name);
         let kept = self.counts.kept(&asked, written);
@@ -492,14 +514,24 @@ impl Collections {
         wanted.extend(group.cloned());
         wanted.extend(figured.iter().cloned());
         wanted.extend(viewed.find.iter().flat_map(|find| find.columns.iter().cloned()));
+        if let Some(order) = sorted {
+            wanted.extend(order.column.iter().cloned());
+            wanted.extend(order.then.iter().map(|(column, _)| column.clone()));
+        }
         wanted.sort_by(|one, two| one.name.cmp(&two.name));
         wanted.dedup_by(|one, two| one.name == two.name);
         let mut through = false;
         for _ in 0..PIECES {
             let piece = self.piece(table, &wanted, from).await?;
-            for (_, data) in &piece {
+            for (number, data) in &piece {
                 if viewed.find.as_ref().is_none_or(|find| find.finds(data)) {
-                    counting.take(&viewed.held, group, figured, data);
+                    counting.take_at(
+                        &viewed.held,
+                        group,
+                        figured,
+                        data,
+                        sorted.map(|order| (order, *number)),
+                    );
                 }
             }
             counting.looked += piece.len() as u64;
@@ -537,7 +569,11 @@ impl Records {
     /// A window of a table, for whoever may read its records.
     pub async fn window(&self, project: &str, table: &str, asked: &Asked, by: &Principal) -> Result<Answer> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window(&table, asked, by).await
+        let mut answer = self.collections.window(&table, asked, by).await?;
+        // Each row as whoever asks is handed it (card 1119).
+        let around = answer.around.as_mut().and_then(|around| around.get_mut("row"));
+        self.collections.withheld_rows(&table, answer.rows.iter_mut().chain(around), by).await?;
+        Ok(answer)
     }
 
     /// Each of `ids` as a view of a table shows it.
@@ -550,7 +586,10 @@ impl Records {
         by: &Principal,
     ) -> Result<Vec<Value>> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window_ids(&table, asked, ids, by).await
+        let mut found = self.collections.window_ids(&table, asked, ids, by).await?;
+        let rows = found.iter_mut().filter_map(|one| one.get_mut("row")).filter(|row| row.is_object());
+        self.collections.withheld_rows(&table, rows, by).await?;
+        Ok(found)
     }
 
     /// What is counted of a view of a table.
@@ -563,7 +602,9 @@ impl Records {
         by: &Principal,
     ) -> Result<Value> {
         let table = self.readable(project, table, by).await?;
-        self.collections.counted_rows(&table, asked, figures, by).await
+        let mut counted = self.collections.counted_rows(&table, asked, figures, by).await?;
+        self.collections.withheld_bands(&table, &mut counted, by).await?;
+        Ok(counted)
     }
 
     /// The table `table` of `project`, where `by` may read it: as every read of its rows asks, and as a live view of

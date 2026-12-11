@@ -3,8 +3,9 @@
 // what `mw board diff` reads) cut into its files, each with the lines it
 // adds and takes away, its lines for a unified view and paired for one side
 // by side; and git's summary said short ("5 files, +57 lines"). What a
-// card's worker handed back is read here too: its three parts, where it
-// has them. Nothing of the page is here (`worked.test.ts`).
+// card's worker handed back is read here too: every hand-back, the latest
+// first, its three parts where it has them, the line it is listed by and the
+// pictures that go with it. Nothing of the page is here (`worked.test.ts`).
 
 /** One line of a file's change. */
 export interface Line {
@@ -165,19 +166,59 @@ interface Said {
 }
 
 /**
- * What a card's worker handed back last: what its round said on the card for it, as the worker's own words
- * (`std/asks`, a `report` or a card left for a person); nothing where it said none there.
+ * Every hand-back of a card, the latest first: each thing its rounds said on it for its worker (`std/asks`, a
+ * `report` or a card left for a person), as `handedBack` finds the last.
  */
-export function handedBack<T extends Said>(lines: readonly T[]): T | null {
-  let last: T | null = null;
-  for (const line of lines) {
-    const through = line.data?.through;
-    const body = line.data?.body;
-    if (line.topic !== 'record.commented' || typeof through !== 'string' || !through.startsWith('std/asks')) continue;
-    if (typeof body !== 'string' || body.trim() === '') continue;
-    if (!last || line.seq > last.seq) last = line;
-  }
-  return last;
+export function handedBackAll<T extends Said>(lines: readonly T[]): T[] {
+  return lines
+    .filter((line) => {
+      const through = line.data?.through;
+      const body = line.data?.body;
+      return line.topic === 'record.commented' && typeof through === 'string' && through.startsWith('std/asks') && typeof body === 'string' && body.trim() !== '';
+    })
+    .sort((one, other) => other.seq - one.seq);
+}
+
+/** How long the gist of a hand-back is at most, in characters, before it is cut with an ellipsis. */
+export const GIST_MOST = 140;
+
+/**
+ * A hand-back said in one line, for its line among the card's things: the first thing said under What I did where it
+ * has its parts, or its first words otherwise, without the marks Markdown writes them with.
+ */
+export function gistOf(text: string): string {
+  const parts = partsOf(text);
+  const from = parts ? parts[0] : text;
+  const first =
+    from
+      .split('\n')
+      .map((line) =>
+        line
+          .trim()
+          .replace(/^#{1,6}\s+/, '')
+          .replace(/^([-*+]|\d+[.)])\s+/, '')
+          .replace(/\*\*|__|`/g, '')
+          .trim(),
+      )
+      .find((line) => line !== '') ?? '';
+  return first.length > GIST_MOST ? `${first.slice(0, GIST_MOST - 1).trimEnd()}…` : first;
+}
+
+/** Something attached, as much of it as says who attached it and when. */
+interface AttachedBy {
+  by: string;
+  at: number;
+}
+
+/**
+ * The pictures of the hand-back `all[nth]` (`all` the latest first): those its worker attached after the hand-back
+ * before it and no later than it; the latest also takes those attached since, which no later hand-back has.
+ */
+export function picturesOf<T extends AttachedBy>(all: readonly Said[], nth: number, pictures: readonly T[]): T[] {
+  const one = all[nth];
+  if (!one) return [];
+  const after = all[nth + 1]?.ts ?? -Infinity;
+  return pictures.filter((picture) => picture.by === one.actor && picture.at > after && (nth === 0 || picture.at <= one.ts));
 }
 
 /** Whether a file is a document the client draws as a page draws one: Markdown, there at the branch's tip. */

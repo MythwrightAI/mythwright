@@ -56,6 +56,13 @@ pub async fn add(
     let name = kernel::text::slug(&spec.name);
     let existing = agents.find(&name).await?;
     if spec.adapter.as_deref() == Some(EXTERNAL) || existing.as_ref().is_some_and(Slot::external) {
+        if more.contains_key("activates") {
+            return Err(Error::invalid(format!(
+                "`{name}` is an external agent, which this factory does not start, so it activates nothing here: \
+                 it shows what it took and is at work on with its own reactions (`{} react`)",
+                brand::CLI
+            )));
+        }
         return agents.ensure(spec, who).await;
     }
     agents.may_ensure(spec.clone(), who, false).await?;
@@ -65,7 +72,14 @@ pub async fn add(
         who.require("elevated:grant")?;
     }
     let brought = agents.brought_by(&name, engine).await?;
-    if let Brought::By(_) = brought {
+    if let Brought::By(by) = &brought {
+        if more.contains_key("activates") {
+            return Err(Error::invalid(format!(
+                "`{name}` is brought up by `{}`, which says what it activates: an agent of a fleet is changed in \
+                 its row, in `activates` of its project's `agents` table",
+                by.key
+            )));
+        }
         return agents.ensure(spec, who).await;
     }
     may_apply(who)?;
@@ -83,6 +97,10 @@ pub async fn add(
             existing.as_ref().filter(|slot| slot.project == project).map(|slot| slot.environment.clone())
         })
         .unwrap_or_default();
+    // What it is to activate, refused before anything is applied (card 1204).
+    if let Some(said) = more.get("activates") {
+        agents::reacting::may_activate(engine, project.as_deref(), Some(said)).await?;
+    }
     let mut params = base(&brought, existing.as_ref());
     params.extend(said(&spec));
     params.extend(more);
@@ -289,6 +307,7 @@ pub fn params_of(slot: &Slot) -> Fields {
         ("outlives", json!(on(slot.outlives))),
         ("web", json!(on(slot.web))),
         ("steps", json!(on(slot.steps))),
+        ("commands", json!(slot.commands)),
         ("on_stop", json!(slot.on_stop)),
         ("order", json!(slot.order)),
         ("works", json!(slot.works)),
@@ -321,6 +340,7 @@ fn said(spec: &SlotSpec) -> Fields {
         ("outlives", on(&spec.outlives)),
         ("web", on(&spec.web)),
         ("steps", on(&spec.steps)),
+        ("commands", spec.commands.as_ref().map(|said| json!(said))),
         ("on_stop", spec.on_stop.as_ref().map(|said| json!(said))),
         ("order", spec.order.as_ref().map(|said| json!(said))),
         ("works", spec.works.as_ref().map(|said| json!(said))),
@@ -370,6 +390,7 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     spec.changes = spec.changes.take().or_else(|| list(more, "changes"));
     spec.secrets = spec.secrets.take().or_else(|| list(more, "secrets"));
     spec.signins = spec.signins.take().or_else(|| list(more, "signins"));
+    spec.commands = spec.commands.take().or_else(|| list(more, "commands"));
     spec.git = spec.git.take().or_else(|| text(more, "git"));
     spec.channel = spec.channel.take().or_else(|| text(more, "joins"));
     spec.on_stop = spec.on_stop.take().or_else(|| text(more, "on_stop"));
@@ -393,7 +414,7 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     }
     for name in [
         "changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web", "steps", "on_stop",
-        "order", "works",
+        "order", "works", "commands",
     ] {
         more.remove(name);
     }
@@ -407,7 +428,7 @@ pub fn came_to(before: Option<&Slot>, after: &Slot) -> Option<String> {
     fn program(slot: &Slot) -> impl PartialEq + '_ {
         let words = (&slot.adapter, &slot.model, &slot.permission_mode, &slot.git, &slot.environment);
         let more = (slot.web, slot.outlives, slot.steps);
-        (words, slot.wall, &slot.reads, &slot.changes, more, &slot.signins, &slot.secrets)
+        (words, slot.wall, &slot.reads, &slot.changes, more, &slot.signins, &slot.secrets, &slot.commands)
     }
     let mut came = Vec::new();
     if !before.active && after.active {
@@ -427,6 +448,13 @@ pub fn came_to(before: Option<&Slot>, after: &Slot) -> Option<String> {
             "what waits for it is taken {} from now, and stopping it does `{}` with what waits",
             after.order.replace('_', " "),
             after.on_stop
+        ));
+    }
+    let moved = (&before.commands, &before.permission_mode) != (&after.commands, &after.permission_mode);
+    if moved && !after.commands.is_empty() && after.permission_mode != "edit" {
+        came.push(format!(
+            "the commands it may run unasked are kept, and used only on `edit`: on `{}` they have no effect",
+            after.permission_mode
         ));
     }
     if before.project != after.project {

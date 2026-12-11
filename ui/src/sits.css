@@ -48,9 +48,8 @@
 .sits-table .view-head .menu-anchor { position: static; }
 .sits-table .view-head .menu, .sits-table .view-head .layout-menu {
   left: 14px; right: 14px; top: auto; width: auto; margin-top: 4px; overflow-y: auto;
-  /* 260 px of the window was what lay above it and below it with the drawer at the window's top; the drawer now
-     starts under the page's action row (`--drawer-top`, card 995), so that much more is taken off. */
-  max-height: calc(100dvh - 260px - (var(--drawer-top, 37px) - 37px));
+  /* 260 px of the window is what lies above it and below it with the drawer at the workbench's top. */
+  max-height: calc(100dvh - 260px);
 }
 /* The way back from a row's form to the table it was opened from. */
 .sits-back { justify-self: start; padding: 0; }

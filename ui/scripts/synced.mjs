@@ -215,7 +215,8 @@ try {
   // Once quiet, the round it began has written Ada's age: two changed today.
   await writes.filter({ hasText: '~2 changed' }).waitFor();
   await about.getByRole('button', { name: 'Runs', exact: true }).click();
-  await drawn.getByText(/As the file changed/).first().waitFor();
+  // Its Runs, a table of what each round wrote (card 1099): the row it changed says what began the round as its Source.
+  await drawn.locator('.pipeline-runs tbody tr[data-row]', { hasText: 'As the file changed' }).first().waitFor();
   await page.screenshot({ path: `${out}/synced-2-watched.png` });
 
   // ── Every hour: the drawer says when it next syncs ──

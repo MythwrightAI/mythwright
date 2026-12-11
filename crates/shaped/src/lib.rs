@@ -35,7 +35,9 @@
 //! theirs and be offered no more of that part, or to hand to an agent
 //! ([`settled`]).
 
+pub mod booted;
 pub mod catalog;
+pub mod cleaned;
 pub mod events;
 pub mod given;
 pub mod insights;
@@ -46,6 +48,7 @@ pub mod settled;
 pub mod sheet;
 pub mod started;
 pub mod styled;
+pub mod telemetry;
 pub mod templated;
 pub mod templates;
 pub mod themes;

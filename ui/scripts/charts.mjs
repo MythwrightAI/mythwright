@@ -311,7 +311,7 @@ try {
   const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
   if (await twist.count()) await twist.click();
   await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Stock', exact: true }).first().click();
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).waitFor();
   await page.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
   const tools = page.locator('.table-with > .table-tools[data-rest]');
   await tools.waitFor();

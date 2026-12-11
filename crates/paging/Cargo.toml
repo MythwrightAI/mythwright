@@ -1,0 +1,36 @@
+[package]
+name = "paging"
+description = "The routes of pages and what is around them (designs, outlines, workspaces, the page about the program) and what the factory fetches of the web for pages; merged by api into its router, every path as it was."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+agents = { workspace = true }
+axum = { workspace = true }
+behaviour = { workspace = true }
+brand = { workspace = true }
+channelled = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+link = { workspace = true }
+manual = { workspace = true }
+outline = { workspace = true }
+reqwest = { workspace = true }
+resources = { workspace = true }
+runner = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+served = { workspace = true }
+studio = { workspace = true }
+tokio = { workspace = true }
+topics = { workspace = true }

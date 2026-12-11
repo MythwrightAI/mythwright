@@ -27,6 +27,8 @@
 //! `reached` says which files of a crate's suite no test program compiles.
 //! `ways` is the other ways
 //! the suites are played, and what a test program is told for each.
+//! `warmth` says whether a measured build began warm or cold, from what
+//! cargo said of each thing it built.
 
 pub mod brought;
 pub mod changes;
@@ -45,5 +47,6 @@ pub mod sha256;
 pub mod sharing;
 pub mod shipped;
 pub mod tools;
+pub mod warmth;
 pub mod ways;
 pub mod zip;

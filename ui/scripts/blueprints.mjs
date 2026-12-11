@@ -126,9 +126,11 @@ try {
   // ── Followed, not read again by hand: a blueprint applied from a terminal is listed as it begins ────
   await cli('apply', 'greeter', '--project', 'shop', '--param', 'greeting=hi');
   await row('greeter').waitFor();
-  // The project's conductor is a process of it too (card 859), listed with the rest by name.
+  // The project's conductor is a process of it too (card 859), listed with the rest by name, and so is what keeps its
+  // runs, which its conductor applies as it first runs (`std/runs-kept`, card 1041).
+  await row('std/runs-kept').waitFor();
   const order = (await shown.locator('tr.blueprint-row').evaluateAll((rows) => rows.map((one) => one.dataset.blueprint))).join();
-  expect(`the order by name, got ${order}`, order === ['greeter', 'std/bot', 'std/conductor'].join());
+  expect(`the order by name, got ${order}`, order === ['greeter', 'std/bot', 'std/conductor', 'std/runs-kept'].join());
   await cell('greeter', 'Latest run').locator('a.blueprint-run').waitFor();
   const greeterSettings = (await cell('greeter', 'Settings').textContent()).trim();
   expect(`greeter's settings, the one said and the other as usual, got ${greeterSettings}`, greeterSettings === 'greeting: hi, 1 more as usual');

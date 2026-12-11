@@ -9,7 +9,7 @@
 // in the side panel has Secrets: with no environment it says the project keeps its secrets per environment and makes
 // one, dev, in one step, opening it in the drawer at its Secrets, where a secret set is listed by its name alone. The
 // Environments page says what of Shop needs a key (mail-key, named by shop-mailer) with Set. The palette's Open
-// secrets opens Settings at its Secrets (`/settings/secrets`), and Add a secret asks for one there. Settings lists
+// secrets opens System at its Secrets (`/system/secrets`), and Add a secret asks for one there. Settings lists
 // its sections down the left, and Secrets among them shows its section alone (card 984)
 // (`secretsplace-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -96,7 +96,7 @@ try {
   expect('the project said to keep its secrets per environment', (await first.innerText()).includes('keeps its secrets per environment'));
   expect('dev offered as its name', (await first.getByLabel('Its name').inputValue()) === 'dev');
   await page.screenshot({ path: `${out}/secretsplace-2-first-${scheme}.png` });
-  await first.getByRole('button', { name: 'Make it and open its secrets' }).click();
+  await first.getByRole('button', { name: 'Create and open its secrets' }).click();
   const secrets = page.locator('.drawer .envs-secrets');
   await secrets.waitFor({ timeout: 15000 });
   // Kept there as what is above it is read: looked at once the drawer has stood still for a few frames.
@@ -140,7 +140,7 @@ try {
   await command('Open secrets');
   await page.locator('.settings-shown[data-section="secrets"]').waitFor();
   await page.locator('.secret-kept[data-secret="stripe-key"]').waitFor();
-  expect(`the address to say the section, got ${page.url()}`, new URL(page.url()).pathname === '/settings/secrets');
+  expect(`the address to say the section, got ${page.url()}`, new URL(page.url()).pathname === '/system/secrets');
   await command('Add a secret');
   await page.locator('.modal', { hasText: 'Add a secret' }).waitFor();
   await page.screenshot({ path: `${out}/secretsplace-4-palette-${scheme}.png` });

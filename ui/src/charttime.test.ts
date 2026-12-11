@@ -81,3 +81,17 @@ test('a ruling of minutes says its minutes, and a moment says its day and, where
   assert.equal(momentSaid(at('2026-11-23T18:05:00'), true), 'Nov 23, 2026, 6:05 PM');
   assert.equal(momentSaid(at('2026-11-23T00:00:00'), false), 'Nov 23, 2026');
 });
+
+test('a span of seconds is ruled at seconds, each said with its seconds, and a moment there says them too (card 1183)', () => {
+  // Thirty seconds of telemetry: every five seconds, where minutes ruled at most one line.
+  const half = timeScale(at('2026-11-23T18:05:01'), at('2026-11-23T18:05:29'), 5);
+  assert.deepEqual(half.step, { unit: 'second', every: 15 });
+  assert.deepEqual(half.said, ['6:05:15 PM']);
+  const scale = timeScale(at('2026-11-23T18:05:01'), at('2026-11-23T18:05:29'), 8);
+  assert.deepEqual(scale.step, { unit: 'second', every: 5 });
+  assert.deepEqual(scale.said, ['6:05:05 PM', '6:05:10 PM', '6:05:15 PM', '6:05:20 PM', '6:05:25 PM']);
+  // Two minutes: every thirty seconds, the whole minute said as one.
+  const two = timeScale(at('2026-11-23T18:04:50'), at('2026-11-23T18:06:10'), 5);
+  assert.deepEqual(two.said, ['6:05 PM', '6:05:30 PM', '6:06 PM']);
+  assert.equal(momentSaid(at('2026-11-23T18:05:07'), true), 'Nov 23, 2026, 6:05:07 PM');
+});

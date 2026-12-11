@@ -107,6 +107,10 @@ pub fn names_in(source: &str, params: &kernel::Fields) -> Vec<String> {
 /// listed with them.
 const PROJECTS: &str = "@projects";
 
+/// The folder the keys each project's telemetry hashes with are kept in, beside the factory's secrets and never
+/// listed with them (card 1122, O8).
+const TELEMETRY: &str = "@telemetry";
+
 impl Secrets {
     pub(crate) fn new(dir: PathBuf, seal: link::kept::Seal) -> Secrets {
         Secrets { dir, seal }
@@ -131,6 +135,12 @@ impl Secrets {
         if value.is_empty() {
             return Err(Error::invalid(format!("`{name}` was given nothing to keep")));
         }
+        self.sealed_at(&file, name, value, true)
+    }
+
+    /// Writes `value` sealed under `name` at `file`: in place of what is there where `replace`, else only where
+    /// nothing is, so that of two written at once the first stands.
+    fn sealed_at(&self, file: &std::path::Path, name: &str, value: &str, replace: bool) -> Result<()> {
         let dir = file.parent().map(PathBuf::from).unwrap_or_else(|| self.dir.clone());
         std::fs::create_dir_all(&dir)?;
         for folder in dir.ancestors().take_while(|folder| folder.starts_with(&self.dir)) {
@@ -145,10 +155,52 @@ impl Secrets {
         std::fs::write(&beside, "")?;
         only_owner(&beside, false);
         std::fs::write(&beside, sealed)?;
-        std::fs::rename(&beside, &file).inspect_err(|_| {
+        let placed = match replace {
+            true => std::fs::rename(&beside, file),
+            // A link is made only where nothing is called that: one made at the same time stands, and this goes.
+            false => std::fs::hard_link(&beside, file).or_else(|err| match file.is_file() {
+                true => Ok(()),
+                false => Err(err),
+            }),
+        };
+        if !replace || placed.is_err() {
             let _ = std::fs::remove_file(&beside);
-        })?;
+        }
+        placed?;
         Ok(())
+    }
+
+    /// Every value kept for `project`'s environments, which what its telemetry receives is masked by (card 1122, O8).
+    pub fn values_of(&self, project: &str) -> Result<Vec<String>> {
+        self.environment_dir(project, "x")?;
+        let mut values = Vec::new();
+        for environment in
+            std::fs::read_dir(self.dir.join(PROJECTS).join(project)).into_iter().flatten().flatten()
+        {
+            let environment = environment.file_name().to_string_lossy().into_owned();
+            let Ok(dir) = self.environment_dir(project, &environment) else { continue };
+            for kept in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let name = kept.file_name().to_string_lossy().into_owned();
+                if refused(&name).is_none() && kept.path().is_file() {
+                    values.push(self.open(&environments::project::sought(project, &environment, &name))?);
+                }
+            }
+        }
+        Ok(values)
+    }
+
+    /// The key `project`'s telemetry hashes the values it groups by with (card 1122, O8), made the first time it is
+    /// asked for: kept sealed beside the secrets and as they are, so that no copy of the factory carries it, and a
+    /// value's hash says nothing to whoever reads the rows alone.
+    pub fn telemetry_key(&self, project: &str) -> Result<String> {
+        self.environment_dir(project, "x")?;
+        let (file, name) = (self.dir.join(TELEMETRY).join(project), format!("{TELEMETRY}/{project}"));
+        if !file.is_file() {
+            self.sealed_at(&file, &name, &kernel::id::secret(), false)?;
+        }
+        let kept = std::fs::read(&file)?;
+        let plain = self.seal.open(&name, &kept).map_err(|err| Error::invalid(err.message))?;
+        String::from_utf8(plain).map_err(|_| Error::invalid(format!("what is kept as `{name}` is not text")))
     }
 
     /// The folder of `project`'s `environment`, refused where either is
@@ -209,6 +261,7 @@ impl Secrets {
     pub fn forget_project(&self, project: &str) -> Result<()> {
         self.environment_dir(project, "x")?;
         let _ = std::fs::remove_dir_all(self.dir.join(PROJECTS).join(project));
+        let _ = std::fs::remove_file(self.dir.join(TELEMETRY).join(project));
         Ok(())
     }
 
@@ -307,4 +360,26 @@ fn only_owner(path: &std::path::Path, folder: bool) {
     {
         let _ = (path, folder);
     }
+}
+
+/// What a request `project`'s telemetry receives is redacted by (card 1122, O8): `rules`, every value its environments
+/// keep, and its key where it hashes. A factory told nowhere to keep secrets has none to mask, and no key to hash with.
+pub fn redaction(
+    secrets: Option<&Secrets>,
+    project: &str,
+    rules: &received::redact::Rules,
+) -> Result<received::Redaction> {
+    let Some(secrets) = secrets else {
+        if !rules.hashed.is_empty() {
+            return Err(Error::unavailable(
+                "this factory keeps no secrets, so it has no key to hash a project's telemetry with",
+            ));
+        }
+        return Ok(received::Redaction::new(rules.clone(), Vec::new(), &[]));
+    };
+    let key = match rules.hashed.is_empty() {
+        true => String::new(),
+        false => secrets.telemetry_key(project)?,
+    };
+    Ok(received::Redaction::new(rules.clone(), secrets.values_of(project)?, key.as_bytes()))
 }

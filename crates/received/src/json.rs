@@ -304,5 +304,6 @@ fn log(one: &Map<String, Value>) -> Result<Log, Refused> {
         body: field(one, "body").map(|body| any(body, 1)).transpose()?,
         trace: hex(one, "traceId")?,
         span: hex(one, "spanId")?,
+        attrs: attrs(one, "attributes")?,
     })
 }

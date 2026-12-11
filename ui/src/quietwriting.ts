@@ -2,12 +2,13 @@
 // row disappears (fades away) can we do something like that too? as well as the chat rail?").
 //
 // Typing in a long-form writer (a page's or a document's, or a file's opened as a page: `LONG_FORM`) fades the rows of
-// tabs and the rail away over a moment; the pointer moved, Escape, or the keyboard leaving the writer brings them back
+// tabs away over a moment, and the rail with them where the side panel is put away (beside an open side panel the rail
+// stays, as the panel does: card 1115); the pointer moved, Escape, or the keyboard leaving the writer brings them back
 // at once. Only typing does it: reading and scrolling never do. They keep their room while they are away, so nothing
 // under them moves: had the page grown into it, the column would move and its lines wrap anew under the caret as it
 // came and went, which reads as the page jumping; Notion keeps the room of what it fades too.
 //
-// Only the tabs and the rail go: a dialog, a menu, the drawer and a toast are none of them, and with a dialog or a
+// Only the tabs and the rail go, the rail only where the side panel is put away: a dialog, a menu, the drawer and a toast are none of them, and with a dialog or a
 // menu open nothing fades (`OVER`). The reader's Appearance says whether it happens at all (`writing`: `fades`, or
 // `stays`). What is faded is marked on the page (`data-quiet` on its root) and drawn by `quietwriting.css`, which fades
 // nothing where the system asks for less motion: they are then hidden and shown at once.
@@ -22,6 +23,16 @@ import { appearance } from './appearancekept.ts';
 export const LONG_FORM = '.writer.page [contenteditable="true"], .panes > .view .cm-content[contenteditable="true"]';
 /** What, while it is open, keeps everything in sight: a dialog, a menu, a picker. */
 export const OVER = '.scrim, [role="menu"], [role="dialog"], [role="alertdialog"]';
+
+/**
+ * Whether any of what `OVER` found is open. One kept on the page while it is hidden, itself or within something hidden
+ * (the Paste as menu waits beside every page's writer so, card 1217; a view not shown), keeps nothing in sight: counted,
+ * a page with such a menu would never go quiet. Read by the attribute, so a key typed asks for no layout.
+ */
+export const overOpen = (found: Iterable<{ closest(selector: string): unknown }>): boolean => {
+  for (const one of found) if (one.closest('[hidden]') === null) return true;
+  return false;
+};
 /** How far the pointer is moved, from where it was as they went, before they come back: not a hand resting on it. */
 export const STIRRED = 4;
 
@@ -80,7 +91,7 @@ export function followWriting(): () => void {
   };
   const inWriter = (at: EventTarget | null) => at instanceof Element && at.closest(LONG_FORM) !== null;
   const typed = (event: Event) =>
-    go({ kind: 'typed', writer: inWriter(event.target), fades: appearance.peek().writing === 'fades', over: document.querySelector(OVER) !== null });
+    go({ kind: 'typed', writer: inWriter(event.target), fades: appearance.peek().writing === 'fades', over: overOpen(document.querySelectorAll(OVER)) });
   const moved = (event: PointerEvent) => go({ kind: 'moved', x: event.clientX, y: event.clientY });
   const woken = () => go({ kind: 'woken' });
   const keyed = (event: KeyboardEvent) => event.key === 'Escape' && woken();

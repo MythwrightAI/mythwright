@@ -17,8 +17,8 @@ import { showAbout } from '../aboutshown.ts';
 import { attempt, collections, meta, openTab, projects, refreshCollections } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { onClipboard } from './codeblock.tsx';
-import { InsightsSwitch } from './insightsswitch.tsx';
 import { tableTab } from './relation.tsx';
+import { openTelemetrySettings } from './telemetry.tsx';
 import builds from '../../../examples/insights/build-times.toml';
 import deployments from '../../../examples/insights/deployments.toml';
 import trains from '../../../examples/insights/merge-trains.toml';
@@ -80,15 +80,25 @@ export function InsightsView({ project }: { project: string }) {
   return (
     <div class="insights-page">
       <div class="view-head">
+        {/* No switch here (card 1100): the ready-made Builds, Test runs and Deploys are New on its Pipelines page, Telemetry in its Settings (card 1191). */}
         <h1 class="grow truncate">{name} insights</h1>
-        {/* Its ready-made Builds, Test runs and Deploys in one press, filled from what `measure` says (card 949). */}
-        <InsightsSwitch project={project} />
       </div>
       <div class="view-body insights-body">
         <section class="insights-lead">
           <p>
             An insight table keeps a row for each thing your own scripts say happened: a build ran, a release went out, a test
             suite finished. Nobody types into it. A script runs one line, and a pipeline turns what it says into a row.
+          </p>
+          <p class="faint insights-ready">
+            Ready-made Builds, Test runs and Deploys, filled from what measure says, are offered by New on the project's{' '}
+            <button type="button" class="ghost link insights-pipelines" onClick={() => openTab({ kind: 'pipelines', project })}>
+              Pipelines
+            </button>
+            , and Telemetry from an application is set up in its{' '}
+            <button type="button" class="ghost link insights-telemetry" onClick={() => openTelemetrySettings(project)}>
+              Settings
+            </button>
+            .
           </p>
           <p class="faint">
             The whole of it is in the guide{' '}

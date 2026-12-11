@@ -7,7 +7,10 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { attempt, draftOf, keepDraft } from '../store.ts';
+import { draftOf, keepDraft } from '../store.ts';
+import { commentsOnWay } from '../onway.ts';
+import { wordsBack } from '../sending.ts';
+import { Refused, useSender } from './sendingbox.tsx';
 import { replyCalled } from '../threads.ts';
 import { TagBox } from './tagbox.tsx';
 
@@ -27,11 +30,15 @@ export function ReplyBox({ reply, parent, who, onDone }: { reply: Replying; pare
     setWords(text);
     keepDraft(kept, text.trim() ? { text, base: '' } : null);
   };
+  // Drawn under the thread at once, faint, the box emptied and kept open until it is kept; refused, its words back in it
+  // and what the daemon said under it (`onway.ts`).
+  const sender = useSender(commentsOnWay);
   const send = async () => {
     const said = words.trim();
-    if (!said) return;
-    if (await attempt(() => api.say(reply.record, said, false, undefined, parent))) {
-      write('');
+    if (!said || sender.busy) return;
+    write('');
+    const back = (body: string) => write(wordsBack(body, draftOf(kept)?.text ?? ''));
+    if (await sender.send({ place: reply.record, parent, body: said }, () => api.say(reply.record, said, false, undefined, parent).then(() => null), back)) {
       onDone();
       reply.onSaid?.();
     }
@@ -63,10 +70,11 @@ export function ReplyBox({ reply, parent, who, onDone }: { reply: Replying; pare
         <button type="button" class="ghost" onClick={onDone}>
           Cancel
         </button>
-        <button type="button" class="reply-send" disabled={!words.trim()} onClick={() => void send()}>
-          Reply
+        <button type="button" class="reply-send" disabled={!words.trim() || sender.busy} aria-busy={sender.busy || undefined} onClick={() => void send()}>
+          {sender.busy ? 'Replying…' : 'Reply'}
         </button>
       </div>
+      <Refused failed={sender.failed} />
     </div>
   );
 }

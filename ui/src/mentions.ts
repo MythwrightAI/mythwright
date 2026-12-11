@@ -22,12 +22,14 @@ export interface Mentionable {
  * it is cut off where the list is narrow.
  *
  * `state` is how an agent stands just now and `on` what it runs on, as
- * it is said everywhere else; `takes` is whether a bot is the factory's
- * own, which takes commands.
+ * it is said everywhere else; `away` is whether it is an external agent
+ * with nothing connected, whom nothing answers for until it connects
+ * (`isAway`); `takes` is whether a bot is the factory's own, which takes
+ * commands.
  */
-export function under(one: Mentionable, about: { state?: 'working' | 'idle' | 'stopped' | null; on?: string | null; takes?: boolean } = {}): string {
+export function under(one: Mentionable, about: { state?: 'working' | 'idle' | 'stopped' | null; on?: string | null; away?: boolean; takes?: boolean } = {}): string {
   if (one.kind === 'agent') {
-    const stands = about.state === 'stopped' ? 'not running' : about.state;
+    const stands = about.away ? 'away' : about.state === 'stopped' ? 'not running' : about.state;
     return [stands ?? 'agent', about.on].filter(Boolean).join(' · ');
   }
   if (one.kind === 'bot') return about.takes ? 'bot · takes commands' : 'bot · answers by itself';
@@ -223,9 +225,25 @@ export function topical(people: Member[], agents: readonly { name: string }[], m
  * everywhere (`under`), and of an agent the factory starts and is running,
  * that it answers there when named.
  */
-export function offeredUnder(one: Mentionable, about: Parameters<typeof under>[1] & { answers?: boolean } = {}): string {
+export function offeredUnder(one: Mentionable, about: Parameters<typeof under>[1] & { answers?: boolean; unasked?: string } = {}): string {
   const said = under(one, about);
+  if (one.kind === 'agent' && about.unasked) return `${said} · not asked here: ${about.unasked}`;
   return one.kind === 'agent' && about.answers ? `${said} · answers when named` : said;
+}
+
+/**
+ * The agents `text` names that would not be asked where it is said, each with why, as the daemon said it of the page
+ * (`GET /api/pages/<id>/agents`, `unasked` by name): said over the box as they are named (card 1244), so that nobody
+ * asks into nothing. Each once, in the order named.
+ */
+export function namedUnasked(text: string, unasked: ReadonlyMap<string, string>): { name: string; why: string }[] {
+  const named: { name: string; why: string }[] = [];
+  for (const piece of saidIn(text)) {
+    if (typeof piece === 'string') continue;
+    const why = unasked.get(piece.handle);
+    if (why !== undefined && !named.some((one) => one.name === piece.handle)) named.push({ name: piece.handle, why });
+  }
+  return named;
 }
 
 /** A piece of what somebody wrote: words as they are, or `@handle` as it was written (`written`), lowercase in `handle`. */

@@ -32,6 +32,7 @@ mod attached;
 mod carried;
 pub mod comments;
 pub mod context;
+pub mod decided;
 pub mod designs;
 mod erased;
 pub mod events;
@@ -49,8 +50,10 @@ mod picked;
 mod placed;
 mod placing;
 pub mod printed;
+pub mod reacted;
 mod revised;
 pub mod rowlinked;
+mod rowpage;
 mod shelf;
 mod tree;
 pub mod visuals;
@@ -117,6 +120,7 @@ fn reply_of(line: &studio::history::Line) -> Value {
         "resolved": line.data.get(studio::records::RESOLVED),
         "changes": line.data.get(comments::CHANGES),
         "deleted": line.data.get(comments::GONE),
+        "reactions": line.data.get(reacted::REACTIONS),
     })
 }
 
@@ -533,6 +537,10 @@ impl Topics {
         by: &Principal,
     ) -> Result<(Record, Map<String, Value>)> {
         by.require("records:write")?;
+        // A row's page (card 1114): saved as the row's field.
+        if let Some((_, row)) = self.row_paged(named, by).await? {
+            return self.save_row(rooms, &row, fields, base, sitting, by).await;
+        }
         let found = match self.shelved(named, by).await? {
             Some(shelf::Shelved::Document(_, record)) => record,
             Some(other) => return Err(other.refused("written: what it says is its documents'")),
@@ -608,12 +616,15 @@ impl Topics {
     /// once (`live`): the text the room's steps go from and the version it is
     /// at, the steps since, the version they come to, and who is here.
     pub async fn join(&self, rooms: &live::Rooms, named: &str, field: &str, by: &Principal) -> Result<Value> {
+        if let Some((_, row)) = self.row_paged(named, by).await? {
+            return self.join_row(rooms, &row, field);
+        }
         let record = self.page(named, by).await?;
         let field = live_field(field)?;
         let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
         let joined = rooms.join(&record.id, field, saved);
         Ok(json!({
-            "page": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
+            "page": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based, "doc": joined.doc,
             "version": joined.version, "steps": joined.steps.iter().map(stepped).collect::<Vec<_>>(),
             "here": rooms.present(&record.id, self.journal.now_ms()),
         }))
@@ -633,6 +644,9 @@ impl Topics {
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
+        if let Some((table, row)) = self.row_paged(named, by).await? {
+            return self.send_row(rooms, (&table, &row), (field, room, client, version), steps, by).await;
+        }
         let record = self.page(named, by).await?;
         // Steps taken into a part's row's room would be typing that is never kept (card 905, B3).
         not_a_part(&record)?;
@@ -677,6 +691,9 @@ impl Topics {
         here: Option<live::Said>,
         by: &Principal,
     ) -> Result<Value> {
+        if let Some((table, row)) = self.row_paged(named, by).await? {
+            return self.here_row(rooms, (&table, &row), client, here, by).await;
+        }
         let record = self.page(named, by).await?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
         let mut said = revised::about_of(&record);
@@ -808,7 +825,7 @@ fn live_field(field: &str) -> Result<&'static str> {
 }
 
 /// A step as it is handed to a page: the version it made, what it says, and which page sent it.
-fn stepped(one: &live::Stepped) -> Value {
+pub(crate) fn stepped(one: &live::Stepped) -> Value {
     json!({ "version": one.version, "step": one.step, "client": one.client })
 }
 
@@ -858,8 +875,10 @@ fn none(named: &str) -> Error {
 /// how many steps of them this build knows; and each table, which goes
 /// into a copy of the factory as it is.
 pub const KNOWS: &[(&str, usize)] = &[("topics", kernel::topics::STEPS.len())];
-/// A design's history and versions (`designs`, `design::history`) are kept beside them, and go too.
-pub const TABLES_COPIED: &[&str] = &["topic_revisions", "design_revisions", "design_versions"];
+/// A design's history and versions (`designs`, `design::history`) are kept beside them, and go too; so do the answers
+/// to pages' questions (`decided`).
+pub const TABLES_COPIED: &[&str] =
+    &["topic_revisions", "design_revisions", "design_versions", "topic_decided"];
 
 /// The keeper's own tables, each with how its rows are told apart by
 /// project: a revision of a topic is the factory's, whatever project the
@@ -869,6 +888,7 @@ pub const APART: &[(&str, journal::apart::Told)] = &[
     ("topic_revisions", journal::apart::Told::Factory),
     ("design_revisions", journal::apart::Told::Says("project")),
     ("design_versions", journal::apart::Told::Says("project")),
+    ("topic_decided", journal::apart::Told::Factory),
 ];
 
 /// The categories' table is the topics' too: what `std/topics` declares.

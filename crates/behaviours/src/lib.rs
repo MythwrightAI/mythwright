@@ -96,6 +96,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/flags", include_str!("../../../behaviours/std/flags.js")),
     ("std/pipeline", include_str!("../../../behaviours/std/pipeline.js")),
     ("std/pipeline-at", include_str!("../../../behaviours/std/pipeline-at.js")),
+    ("std/runs-kept", include_str!("../../../behaviours/std/runs-kept.js")),
     ("std/discuss", include_str!("../../../behaviours/std/discuss.js")),
     ("std/visualise", include_str!("../../../behaviours/std/visualise.js")),
     ("std/design", include_str!("../../../behaviours/std/design.js")),
@@ -136,6 +137,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
     ("std/tutorial", include_str!("../../../behaviours/std/tutorial.js")),
     ("std/starter", include_str!("../../../behaviours/std/starter.js")),
+    ("std/agent-reactions", include_str!("../../../behaviours/std/agent-reactions.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each
@@ -145,6 +147,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// which a run begun so goes on with.
 pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "5"),
+    ("std/pipeline", "6"),
     ("std/plan", "5"),
     ("std/feature", "6"),
     ("std/told", "6"),
@@ -158,16 +161,23 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/design", "1"),
     ("std/council", "1"),
     ("std/council", "2"),
+    ("std/council", "3"),
+    ("std/council", "4"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/fill", "1"),
     ("std/fill", "2"),
+    ("std/fill", "3"),
+    ("std/fill", "4"),
     ("std/fills", "1"),
     ("std/fills", "2"),
     ("std/connect", "2"),
     ("std/synced", "1"),
     ("std/synced", "2"),
     ("std/log-feed", "3"),
+    ("std/runs-kept", "1"),
+    ("std/runs-kept", "2"),
+    ("std/agent-reactions", "1"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
@@ -194,8 +204,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(seat::behaviour()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
-    for (name, version) in merge_each::STANDS_IN {
-        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version)));
+    into.add(Arc::new(merge_each::MergeEach::unheld()));
+    for (name, version, holds) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *holds)));
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
@@ -220,6 +231,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::fourth()));
     into.add(Arc::new(conducts::third()));
     into.add(Arc::new(conducts::before()));
     into.add(Arc::new(conducts::was()));

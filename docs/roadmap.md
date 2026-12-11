@@ -81,7 +81,7 @@ was wiring. Keeping the language usable took its own reader, checker,
 formatter, schema, editor, summary, preview, sandbox and Reference, and
 still a person reading one could not easily tell what it did.
 
-So the language is being retired, and how work goes is said in two kinds
+So the language was retired, and how work goes is said in two kinds
 of thing ([blueprints.md](blueprints.md);
 [working/behaviours.md](working/behaviours.md) has the design and what
 each step built):
@@ -110,14 +110,9 @@ and counted side by side. The line between a setting, a behaviour and
 compiled code is still how often a thing changes and whether it is worth
 trying two ways.
 
-**Every shipped blueprint is replaced**, each only after a race against
-it comes out the same; most already are, and what runs under their names
-is the behaviour. What is left, in order: the stages, how approved work
-is merged (each card on its own, or a train gated once), the pools, and
-what sets a project's board and fleet up (which become settings). The
-language itself is then removed in one landing, with the tooling made
-for it; what of that tooling is worth having for behaviours is made again
-for them, and the rest goes. A factory in use is carried across by an
+**Every shipped blueprint was replaced**, each only after a race against
+it came out the same, and the language was removed in 0.2.0 with the
+tooling made for it. A factory in use was carried across by the
 upgrade.
 
 ### Components (leaning)
@@ -248,7 +243,7 @@ comparing two running components on what they answered.
     2026-11-20 and 2026-11-24 while the code grew by half, brought back
     under 120 s after 0.1.0.
 
-## The conductor, and the blueprint language it is leaving
+## The conductor, and the blueprint language it left
 
 The conductor stays: a behaviour runs on it as a blueprint did, as an
 instance with its runs, steps, handlers, pins, comparisons and restarts,
@@ -280,15 +275,8 @@ it.
   changes its meaning. It is worth adding once there are released versions
   to name.
 
-**One way of laying a blueprint out** (built). One formatter, which the
-editor, `fmt` in the terminal and the check on shipped blueprints all
-call; a project's own settings in `blueprint-format.yaml`; and laying out
-is never an update ([blueprints.md](blueprints.md), *Laying one out*).
-
-- *Not built:* an instance's own stored text is not brought up to a new
-  layout; blueprints inside a package's manifest or in Rust are not laid
-  out; comments at the ends of neighbouring lines are not lined up; a long
-  sentence or expression with no braces to open is not broken.
+**One way of laying a blueprint out** went with the language: its
+formatter, `mw fmt` and `blueprint-format.yaml` are gone.
 
 **How a running instance takes a text** (built). An instance says which
 text it runs and whether it is behind the one now there. How it comes to
@@ -365,7 +353,7 @@ share one; a blueprint reads it as `profile.name` and its variables as
 `profile.vars.<name>` ([profiles.md](profiles.md)). The word environment
 is a project's own (`dev`, `staging`, `prod`): named sets of variables and
 secrets, one of which an instance of the project is applied under, read
-as `environment.name` and `environment.vars.<name>` (being built).
+as `environment.name` and `environment.vars.<name>`.
 
 - *Not built:* promoting a blueprint from one profile to another; an
   address by name for each profile; anything that copies data between
@@ -405,7 +393,7 @@ out, logged and watched stays in blueprints.
 
 **Decided: the client is a workbench**, not a page with a settings screen.
 It holds many kinds of view, and people arrange them. Anything that would
-crowd Settings gets a view of its own on the rail.
+crowd System gets a view of its own on the rail.
 
 Built ([architecture.md](architecture.md), *The client*): a rail that
 chooses what the side panel shows; tabs in groups that split, join, resize
@@ -469,8 +457,8 @@ choices beside that, not modes.
 - The standard for how writing should feel is the best block editors. A
   good four fifths of that comes quickly; the last of the polish (handles
   to drag a block by, nested blocks, flawless paste) is long work.
-- *Not built:* handles to drag a block by, a toolbar on selected text,
-  links and images from the menu, nested blocks beyond lists, and tables.
+- *Not built:* links and images from the menu, nested blocks beyond
+  lists, and tables.
   A document with a table, raw HTML or a footnote is not opened as blocks,
   because writing it back would change it; it opens as its source.
 - The libraries this would be built on are to be checked for size and
@@ -554,7 +542,7 @@ Not built:
   template of a project's own; following a file that is moved, which is
   another document where it then is; a library kept anywhere but in a
   project's files; and listing one without reading every document in it.
-- The other layouts: timeline, chart, feed and map.
+- The other layouts: timeline, feed and map.
 - Of a table's columns (built: a column added, called something else,
   made another kind where every row fits and deleted from the table's
   page, by whoever holds `columns`, kept beside what the blueprint
@@ -563,10 +551,8 @@ Not built:
   left out and put in order, each saved with the view): converting
   what rows hold as a column is made another kind; changing a column a
   blueprint declares anywhere but in the blueprint; a column added to
-  a library or to mockups; and sorting kept with a view, which is the
-  reader's own and kept in their browser.
-- Taking a collection away: stopping the instance that holds one leaves
-  it and its records where they are.
+  a library or to mockups.
+- Taking a collection away is built (`mw table remove`, into the Trash).
 - Choosing a record by typing where there are too many to read down;
   anything happening to the records that name one that is taken away.
   (A field holds several records of one table, `records`, and a row is
@@ -621,14 +607,17 @@ See *Interrupting*, below.
   reaches a cloud. This does not undo the first point: git is the first
   layer of history, not an assumption.
 
-Built: browsing a project's files with no source control at all.
+Built: browsing a project's files with no source control at all;
+creating and deleting files from the client; and a git repository's
+history on its project's Git page, and one commit with what it changed
+(`mw git show`).
 
-- *Not built:* anything about history. Its shape is an extension point: a
-  package says how history is read for a project (what changed, who
+- *Not built:* history of any other kind. Its shape is an extension point:
+  a package says how history is read for a project (what changed, who
   changed it, what a file was at some point), and the browser shows what
   it is told.
 - *Not built:* a link to a line of a file, searching within a project from
-  its page, creating or deleting files from the client.
+  its page.
 - *Leaning:* diffs with the merge view the client's code editor already
   has, and a view of changes on the rail.
 - *Design:* a lane that names no program, under *Source control*, below.
@@ -679,10 +668,11 @@ package ([extensions.md](extensions.md)).
 
 Built: a package brings an agent, blueprints, actions, or several. Its
 blueprints are in the library as `<package>/<name>`; its actions are each
-a way its program is run, with no shell, the answer read as JSON. Two
-packages that are not agents ship: one opens a pull request for each
-branch a project's lanes send to its remote, and one runs a program in a
-container of its own as a service of the factory.
+a way its program is run, with no shell, the answer read as JSON. Four
+packages that are not agents ship: GitHub's (a pull request for each
+branch sent, issues kept in step with cards), Jira's and Notion's (their
+tickets kept in step with cards), and one that runs a page's blocks of
+code behind the wall.
 
 **Leaning:** grow the same format, declaratively, to bring more: table
 field types and views, panels on the rail. Anything that draws its own
@@ -723,8 +713,9 @@ agent's program signs in as whoever runs the daemon. A slot may instead
 draw, in order, from the sign-ins the factory holds: a subscription, or a
 key. Each is held by one turn at a time unless it is given more; at a
 limit it is set aside until it is good again, and the work that met the
-limit begins again on the next. Which one is handed out is a blueprint
-(`std/signin`), asked and not run. A key is never in an event, a
+limit begins again on the next. Which one is handed out is the program's
+own rule, which a blueprint the factory keeps called `signin` replaces,
+asked and not run. A key is never in an event, a
 measurement, a log, an argument, the database or a copy of a factory
 ([extensions.md](extensions.md); `mw help signin`).
 
@@ -783,8 +774,9 @@ would hold it.
   inviting someone by email. What the application holds is links whose
   contents nothing in between can read, so that whatever carries them
   need not be trusted.
-- **A scope for one project.** A scope is for the whole factory: an agent
-  whose slot is in one project can ask about another.
+- **A scope for one project.** A scope is for the whole factory. Which
+  projects an agent opens is held apart (`mw help member`), and `mw agent
+  narrow` keeps one to its own project.
 - **A credential for a store service.** One answers anyone on the machine
   it runs on ([stores.md](stores.md)).
 - **A first account that only its owner can make on a machine others
@@ -838,11 +830,10 @@ the reason for threads. The other ways, considered and not built:
 - *A channel of one's own with one agent.* Already how it works: with one
   agent in a channel, everything a person writes there is for it.
 
-Not built: taking a member out of a channel from the client; a bot that is
-a program of its own with its own credential, outside any blueprint;
-anything happening when a person is mentioned; a bot following a thread
-unnamed; a view that asks the daemon for what is happening now; links
-opening from the desktop window; media from before what a channel has
+Not built: taking another person out of a channel from the client; a bot
+that is a program of its own with its own credential, outside any
+blueprint; a bot following a thread unnamed; a view that asks the daemon
+for what is happening now; media from before what a channel has
 loaded; a tools panel's tabs in another order, or a tab of the reader's
 own making.
 
@@ -874,7 +865,9 @@ appear when someone is invited ([first-run.md](first-run.md), step 1).
 
 ## Designs
 
-Six proposals, none built. Each is what it is for, what is proposed, and
+Six proposals, each written before it was built; Experiments is largely
+built as comparisons (`mw help compare`), and stopping one turn is built
+(`mw agent turn stop`). Each is what it is for, what is proposed, and
 what is still open. They were written while blueprints were how work was
 said: where one says a blueprint, read a behaviour and the settings that
 name it, which is what each would be built as now.
@@ -1032,14 +1025,13 @@ it.
 Work that takes several cards is a feature (`std/features`): a board of
 its own, each feature planned by an agent, accepted by a person, come to
 cards that wait on each other, and done when they are. Which of a role's
-agents work goes to is a rule that is asked (`std/dispatch`), which a
-project replaces with its own.
+agents work goes to is the program's own rule, which a blueprint the
+factory keeps called `dispatch` replaces.
 
 Open: a rule that has work wait (for an agent that is busy, a time of
 day, a budget) and not only choose; a feature whose plan is looked over
 by agents before a person accepts it; a second stage that works a card (one agent changing what another
-made, on the same branch); which card is taken next, by a rule of the
-stage's own, where today it is the one whose turn came first; a way of
+made, on the same branch); a way of
 choosing an agent that is none of the four, said in a row and not in a
 blueprint; a card's journey measured for each arrangement, so that two
 can be compared; and none of it has been run with real agents in every
@@ -1105,9 +1097,9 @@ busy for long and hears every move of its card at once, as a param:
 | `stop` | is stopped, with why | the lane goes round again at once |
 | `clear` | is stopped | the lane is stopped and its place tidied; the card stays where it was put |
 
-It needs three things that are not there: stopping one turn; a note kept
-for an agent's next turn without asking it for work; and a round that was
-stopped being told from one that failed.
+It needs two things that are not there: a note kept for an agent's next
+turn without asking it for work; and a round that was stopped being told
+from one that failed.
 
 Open: the four choices and which is the default; whether the choice may
 differ by where the card was moved to.

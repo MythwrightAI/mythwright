@@ -54,6 +54,12 @@ impl Held {
         crate::pass(&self.work, 8);
     }
 
+    /// Lets go whoever works, once: the one there now, or else the next
+    /// to come, and nobody after.
+    pub(crate) fn work_once(&mut self) {
+        crate::pass(&self.work, 1);
+    }
+
     /// And whoever reviews.
     pub(crate) fn look(&mut self) {
         crate::pass(&self.look, 8);
@@ -200,7 +206,7 @@ async fn an_answer_read_by_a_daemon_that_went_before_it_kept_that_the_turn_ended
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "agent.output");
     held.work();
-    journal.shut().await;
+    rig.shut("as the agent's program says something").await;
     rig.stop().await;
     rig.start().await;
 
@@ -533,7 +539,7 @@ async fn a_card_sent_back_while_its_round_is_begun_again_after_a_restart_is_not_
         event.topic == "board.item.moved" && event.data["id"] == its.as_str() && event.data["to"] == "review"
     });
     held.work();
-    journal.shut().await;
+    rig.shut("as the card is moved to review").await;
     let kept_in = rig.kept_in("shop");
     rig.stop().await;
 
@@ -689,7 +695,7 @@ async fn an_instance_stopped_as_the_daemon_went_is_said_to_be_stopped_and_to_be_
         _ = rig.send(&stop, json!({})) => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the stop is asked").await;
     rig.restart().await;
 
     let its = id.clone();

@@ -19,7 +19,10 @@
 // offers the workspace showing first, and it is listed for both among
 // their channels. Nothing of the dialog, the line or the conversation's
 // head lies over anything else or scrolls sideways, at three widths and
-// a phone's. The environment variables are those of walkthrough.mjs.
+// a phone's. The agent from outside, joined from a home of its own and
+// following nothing, is said to be away among those at the head of a
+// conversation with it (card 1156). The environment variables are those
+// of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -37,10 +40,12 @@ const repo = resolve('..');
 const data = join(out, 'conversed-data');
 const home = join(out, 'conversed-home');
 const hers = join(out, 'conversed-home-nell');
+// Where the agent from outside runs its commands: another home, as on another machine.
+const scouts = join(out, 'conversed-home-scout');
 
 await mkdir(out, { recursive: true });
-for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
-for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
+for (const dir of [data, home, hers, scouts]) await rm(dir, { recursive: true, force: true });
+for (const dir of [home, hers, scouts]) await mkdir(dir, { recursive: true });
 // No walls: an agent this factory starts is then in no private channel, and so in no conversation, which the daemon says in a sentence this reads.
 const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
@@ -62,7 +67,8 @@ try {
   await cli('workspace', 'create', 'Front');
   // An agent the factory starts, and one it does not: each is listed saying which it is.
   await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
-  await cli('agent', 'invite', 'scout', '--template', 'helper');
+  const invitation = (await cli('agent', 'invite', 'scout', '--template', 'helper')).stdout.match(/enrol_[a-z0-9]+/)[0];
+  await run(binary, ['agent', 'join', invitation, '--url', url], { cwd: repo, env: as(scouts) });
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
@@ -155,6 +161,8 @@ try {
     await box.fill(words);
     await on.keyboard.press('Enter');
     await on.locator('.channel > .split .message', { hasText: words }).waitFor();
+    // Drawn at once on its way, and again as it is kept (card 1247): what is looked at is the one kept.
+    await on.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   };
   const head = (on) => on.locator('.view[data-focused="true"] .channel .view-head');
 
@@ -359,6 +367,16 @@ try {
   await phone.locator('.channel > .split .message', { hasText: 'it is on the garden side' }).waitFor();
   await apart(phone.locator('.channel .view-head'), HEAD, 'the head of a conversation on a phone');
   await phone.screenshot({ path: `${out}/conversed-10-phone-open.png` });
+  // Among those at its head, the agent from outside that follows nothing is said to be away: nothing answers for it yet.
+  await sideSettled(phone);
+  await phone.locator('.channel .view-head .participants').tap();
+  const there = phone.getByRole('menu', { name: 'Participants' });
+  const scoutThere = there.locator('[data-actor="agent:scout"] .person-kind');
+  await scoutThere.waitFor();
+  expect(`the agent from outside said to be away at the head, got "${await scoutThere.innerText()}"`, (await scoutThere.innerText()).trim() === 'agent (external) · away');
+  await apart(there, '.person', 'those at the head of a conversation on a phone');
+  await phone.screenshot({ path: `${out}/conversed-11-phone-away.png` });
+  await phone.keyboard.press('Escape');
   await waits(owners, 1, "on the owner's page, once the phone wrote to her");
 
   await browser.close();
@@ -368,7 +386,7 @@ try {
 } finally {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
-  for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
+  for (const dir of [data, home, hers, scouts]) await rm(dir, { recursive: true, force: true });
 }
 if (failed) {
   console.error(failed);

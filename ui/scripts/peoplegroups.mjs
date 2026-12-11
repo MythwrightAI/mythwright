@@ -100,16 +100,16 @@ try {
   expect("a member not to set an environment's secret before she is in a group that holds it", (await sets()) === 403);
 
   // The owner's Settings: no group yet, and one made.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'groups');
   const part = page.locator('.people-groups');
   await part.getByText('No group yet').waitFor();
   await part.getByRole('button', { name: 'New group', exact: true }).click();
   const named = part.getByLabel('What the new group is called');
   await named.fill('  ');
-  expect('Make it closed while the group is called nothing', await part.getByRole('button', { name: 'Make it' }).isDisabled());
+  expect('Create closed while the group is called nothing', await part.getByRole('button', { name: 'Create' }).isDisabled());
   await named.fill('Deploys');
-  await part.getByRole('button', { name: 'Make it' }).click();
+  await part.getByRole('button', { name: 'Create' }).click();
   // A group hands power on: the owner confirms it's them first, and is elevated for the rest (`elevated.mjs`).
   await confirmItsYou(page, { password: 'correct horse' });
   const line = part.locator('.group-line[data-group="Deploys"]');
@@ -119,7 +119,7 @@ try {
   await part.getByRole('button', { name: 'New group', exact: true }).click();
   await part.getByLabel('What the new group is called').fill('deploys');
   await part.getByText('There is a group called Deploys already.').waitFor();
-  expect('Make it closed for a name another group has', await part.getByRole('button', { name: 'Make it' }).isDisabled());
+  expect('Create closed for a name another group has', await part.getByRole('button', { name: 'Create' }).isDisabled());
   await part.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   // What its members may ask, by area: the environments' secrets given by the owner, who holds them.
@@ -187,8 +187,8 @@ try {
   expect('the group gone from the page', (await part.locator('.group-line').count()) === 0);
 
   // A member manages nothing: no Groups, and refused by the route.
-  await theirs.getByRole('button', { name: 'Settings', exact: true }).click();
-  await theirs.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await theirs.getByRole('button', { name: 'System', exact: true }).click();
+  await theirs.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect('a member not shown Groups', (await theirs.locator('.people-groups').count()) === 0);
   const refused = await theirs.evaluate(async () => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };

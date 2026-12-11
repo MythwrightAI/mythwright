@@ -36,7 +36,7 @@ use kernel::{BoxFut, Error, Principal, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::channels::{Message, mentions};
+use crate::channels::{Message, addressed};
 
 /// The namespace of the journal's small durable state the name is kept in.
 pub const NAMESPACE: &str = "speaker";
@@ -278,10 +278,10 @@ impl Speaker {
         let Some(hearing) = self.hearing.get() else { return };
         // Itself, or a project's conductor (`<project>-<name>`): which
         // one, and whether it is that channel's, is answered where the
-        // channel is read (`bidden::answer`).
+        // channel is read (`bidden::answer`). Named in code or a quotation, it is shown, not spoken to.
         let name = self.name();
         let conductor = format!("-{name}");
-        if mentions(&message.body).iter().any(|one| *one == name || one.ends_with(&conductor)) {
+        if addressed(&message.body).iter().any(|one| *one == name || one.ends_with(&conductor)) {
             tokio::spawn(hearing(by.clone(), message.clone()));
         }
     }

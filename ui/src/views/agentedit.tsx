@@ -22,18 +22,19 @@ import { useEffect, useId, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Fields, GraphParam, Slot } from '../api.ts';
 import { answered, startOf, written as writtenAs } from '../applyasked.ts';
-import { bodyOf, closedOf, outsideChange, OWN_PARAMS, sameWritten, setupOf, stoppedSaid, writtenOf } from '../agentedit.ts';
+import { bodyOf, closedOf, commandsSaid, outsideChange, OWN_PARAMS, sameWritten, setupOf, stoppedSaid, writtenOf } from '../agentedit.ts';
 import type { Closed, Setup, SetupSlot, Written } from '../agentedit.ts';
 import { held } from '../chosen.ts';
 import { namesOf } from '../envsheld.ts';
 import { isExternal } from '../external.ts';
 import { covers, scopesAfter } from '../holds.ts';
-import { agents, collections, drawer, me, meta, projects, refreshAgents } from '../store.ts';
+import { agents, collections, drawer, me, meta, projects, providers, refreshAgents } from '../store.ts';
 import type { Field, Row } from '../table.ts';
 import { workspaces } from '../spaces.ts';
 import { listed } from '../workspaces.ts';
 import { ProgramFields, WhereFields, modeOf } from './addagent.tsx';
 import { ParamField } from './applying.tsx';
+import { ActivatesAbout } from './activates.tsx';
 import { HoldsTable } from './holds.tsx';
 import { One } from './records.tsx';
 import { useKept } from './returned.tsx';
@@ -187,6 +188,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
         fullClosed={closed.full}
         fresh={form.adapter !== start.adapter}
       />
+      <Commands quiet={!!all} form={form} closed={shut(closed.device, false)} onChange={(commands) => write({ ...form, commands })} />
       <Check
         quiet={!!all}
         label="Ask it to list its steps before it starts"
@@ -212,6 +214,9 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
           <option value="hand_on">Hand what waits to another agent of its role</option>
         </select>
       </label>
+      <h3>What it activates</h3>
+      <Lines quiet={!!all} label="The blueprints it activates beyond the hard rules, a line each" value={form.activates} closed={all} onChange={(activates) => write({ ...form, activates })} />
+      <ActivatesAbout activates={slot.activates} />
       <h3>Where it works</h3>
       <WhereFields
         project={form.project}
@@ -287,6 +292,23 @@ function Check({ label, about, on, closed, quiet, onChange }: { label: string; a
   );
 }
 
+/** The commands it may run unasked on edit, a line each (card 483), with what they come to on its program and mode said under the box. */
+function Commands({ form, closed, quiet, onChange }: { form: Written; closed: string | null; quiet?: boolean; onChange: (text: string) => void }) {
+  const about = useId();
+  const program = providers.value.find((one) => one.name === form.adapter);
+  const { said, bad } = commandsSaid(program, modeOf(form.adapter, form.permission), form.commands);
+  return (
+    <label class="setup-commands">
+      Commands it may run unasked on edit, a line each
+      <textarea rows={2} value={form.commands} placeholder="npm test" disabled={!!closed} title={closed ?? undefined} aria-describedby={about} onInput={(event) => onChange(event.currentTarget.value)} />
+      <span id={about} class={bad ? 'setup-commands-bad' : 'faint'}>
+        {said}
+      </span>
+      {closed && !quiet && <span class="faint">{closed}</span>}
+    </label>
+  );
+}
+
 /** A box that holds one thing a line, closed with why, said as a check's is. */
 function Lines({ label, value, closed, quiet, onChange }: { label: string; value: string; closed: string | null; quiet?: boolean; onChange: (text: string) => void }) {
   return (
@@ -314,6 +336,9 @@ function InItsRow({ slot, setup, closed }: { slot: Listed; setup: Extract<Setup,
   };
   return (
     <>
+      {/* What its row's `activates` means, and what runs for it, over the row that says it. */}
+      <h3>What it activates</h3>
+      <ActivatesAbout activates={slot.activates} />
       {row === null ? (
         <p class="faint">Reading its row</p>
       ) : row === 'gone' ? (

@@ -191,7 +191,7 @@ try {
       const away = frames.slice(1).map((one) => Math.round(Math.abs(one.right - one.x)));
       return {
         widths, frames: gaps.length, middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), slowest: Math.round(gaps.at(-1) ?? 0), slow: gaps.filter((gap) => gap > 34).length, longest: Math.round(seen.longest), drawn: (window.__drawn?.channel ?? 0) - seen.drawn,
-        away, loose: most(frames.map((one) => Math.abs(one.line - one.right))), gap: most(frames.map((one) => Math.abs(one.begins - one.right))), resized: seen.resized,
+        away, loose: most(frames.map((one) => Math.abs(one.line - one.right))), gap: most(frames.map((one) => Math.abs(one.begins - frames[0].begins))), resized: seen.resized,
       };
     });
 
@@ -262,7 +262,8 @@ try {
   // The panel itself follows the pointer, its line at its edge and the page beside against it, and the page is not laid out on the way.
   expect(`the panel's edge within 3 px of where the pointer was at every frame, got ${cost.away.join(' ')}`, cost.away.length > 10 && Math.max(...cost.away) <= 3);
   expect(`the edge's line where the panel ends at every frame, ${cost.loose} px from it at the most`, cost.loose <= 1);
-  expect(`the page beside against the panel at every frame, ${cost.gap} px from it at the most`, cost.gap <= 1);
+  // The panel is drawn over the page, which stays where it was (card 1055): nothing of it is moved past the window.
+  expect(`the page beside where it was at every frame, ${cost.gap} px from it at the most`, cost.gap <= 1);
   expect(`the page beside not laid out at another width while the edge is held, got ${cost.resized.join(', ')}`, cost.resized.length === 0);
   console.log(`the edge dragged 300 across in 60 steps beside ${SAID} things said: drawn at ${cost.widths.length} widths over ${cost.frames} frames, the middle one ${cost.middle} ms, the slowest ${cost.slowest} ms, ${cost.slow} over 34 ms, the longest task ${cost.longest} ms; ${cost.styles} ms working out styles and ${cost.layout} ms laying out`);
   // Every frame to a budget, as the Tools panel's edge is held to (`tools.mjs`): what is left is the browser laying out the channel at each width.

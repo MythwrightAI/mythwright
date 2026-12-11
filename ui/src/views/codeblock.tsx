@@ -13,7 +13,8 @@
 // A block written in a language something draws (a diagram) is drawn by
 // that, from `RENDERERS`, the one place a renderer is plugged in: a
 // `mermaid` block is drawn as its diagram (`diagram.tsx`), and an
-// `infobox`, `series` or `note` block as its box (`boxes.tsx`), and a `linked`
+// `infobox`, `series` or `note` block as its box (`boxes.tsx`), a `decide`
+// block as its question's choices (`decideblock.tsx`), and a `linked`
 // block as the rows that name its page (`namedhere.tsx`). A block in a
 // language that is a diagram nothing here draws stays its code, with a
 // faint line under it saying so (`undrawnSaid`).
@@ -25,11 +26,13 @@ import type { Copied } from '../codeblocks.ts';
 import { LAYOUT_LANGUAGES } from '../layouts.ts';
 import { Prose } from '../ui.tsx';
 import { BoxBlock } from './boxes.tsx';
+import { DecideBlock } from './decideblock.tsx';
 import { layoutRenderer } from './layoutblocks.tsx';
 import { Diagram } from './diagram.tsx';
 import { LinkedEntries } from './namedhere.tsx';
 import { TableBlock } from './pageblock.tsx';
 import { ModelBlock } from './modelblock.tsx';
+import { EmbedBlock } from './embedblock.tsx';
 import { PathsIn, useAskedPaths } from './pathlink.tsx';
 
 // How long the button says what it did before it says Copy again. Nothing
@@ -73,6 +76,10 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   table: (text, code, record) => <TableBlock text={text} code={code} record={record} />,
   // A 3D model of the page's project, drawn by card 559's viewer (card 910, C8, `modelblock.tsx`).
   model: (text, code, record) => <ModelBlock text={text} code={code} record={record} />,
+  // A page outside in a frame, where it lets itself be framed (card 1217, `embedblock.tsx`).
+  embed: (text) => <EmbedBlock text={text} />,
+  // A question of the page answered where it is written (card 1237, `decideblock.tsx`).
+  decide: (text, _code, record) => <DecideBlock text={text} record={record} />,
   // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
   linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).

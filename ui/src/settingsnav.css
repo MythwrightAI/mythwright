@@ -7,6 +7,13 @@
 .settings-nav-heading { font-size: calc(11.5px * var(--size)); color: var(--dim); padding: 0 8px 4px; }
 .settings-nav .settings-nav-item { justify-content: flex-start; text-align: left; height: auto; padding: 4px 8px; border-radius: calc(5px * var(--round)); color: var(--text); font-weight: 400; }
 .settings-nav .settings-nav-item.on { background: var(--bg2, var(--line)); font-weight: 600; }
+/* Each section's mark before its name (card 1108), as a line of the side panel has one: as wide, as far from the words
+   and in its muted ink, the chosen one's in the words' own; so every name begins at one line. */
+.settings-nav .settings-nav-item { display: flex; align-items: center; gap: 7px; }
+.settings-nav-mark { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: none; color: var(--faint); }
+.settings-nav-mark > svg { display: block; }
+.settings-nav .settings-nav-item.on .settings-nav-mark { color: var(--text); }
+.settings-nav-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-menu { display: none; }
 .settings-shown { min-width: 0; gap: 20px; }
 /* A whole page drawn as a section (Secrets, Logs of runs, Trash) begins where a panel does, not a page's inset in. */

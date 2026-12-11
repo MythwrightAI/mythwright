@@ -12,7 +12,8 @@ import { api } from '../api.ts';
 import type { Attachment, Entry } from '../api.ts';
 import { showDoc } from '../docshown.ts';
 import { PICTURES } from '../pasted.ts';
-import { chipOf, foldersOf, mayPlace, pathFor, placeAttachment, seenOf } from '../posted.ts';
+import { chipOf, foldersOf, mayPlace, pathFor, placeAttachment } from '../posted.ts';
+import type { Removed } from '../unattached.ts';
 import { workspaces } from '../spaces.ts';
 import { channels, collections, me, projects } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
@@ -23,6 +24,7 @@ import { signs } from './signs.tsx';
 import { settle } from './viewframe.tsx';
 import { ShownView } from './viewshown.tsx';
 import { Peek } from './peek.tsx';
+import { Restore, TakenOff, useSeen } from './unattached.tsx';
 
 /** What a view is: an attachment that is a page, drawn where it is posted. */
 const VIEW = 'text/html';
@@ -39,7 +41,7 @@ function writer() {
 }
 
 /** What is attached to a message of `channel`: pictures and pages shown, files by name, and a project's file as that file. */
-export function Attached({ attachments, channel }: { attachments: Attachment[]; channel: string }) {
+export function Attached({ attachments, channel, removed = [] }: { attachments: Attachment[]; channel: string; removed?: Removed[] }) {
   const [opened, setOpened] = useState<Attachment | null>(null);
   const [placing, setPlacing] = useState<Attachment | null>(null);
   // A file that is no picture and no page, looked at before it is saved (`peek.tsx`, card 932).
@@ -119,6 +121,7 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
           </span>
         ),
       )}
+      <TakenOff removed={removed} />
       {looked && <Peek one={looked} saves onClose={() => setLooked(null)} />}
       {opened && (
         <Modal wide onClose={() => setOpened(null)}>
@@ -155,23 +158,13 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
  * A file of a project posted as that file: its name, and under it where it
  * is and how big while it is there. Pressed, it is read in the Docs tab
  * beside the channel; one that went, or that is not the reader's to read,
- * says so and opens nothing. One that came by what was said of it is read
- * for this reader as it is first drawn.
+ * says so and opens nothing: one in the Trash says so, with Restore for
+ * whoever may give it back. One that came by what was said of it is read
+ * for this reader as it is first drawn, and each is read again as files go
+ * into the Trash and come back (`useSeen`).
  */
 function FileChip({ one, channel }: { one: Attachment; channel: string }) {
-  const [seen, setSeen] = useState<Attachment>(one);
-  useEffect(() => {
-    setSeen(one);
-    if (one.file?.state) return;
-    let stale = false;
-    seenOf(one.id).then(
-      (now) => !stale && setSeen(now),
-      () => {},
-    );
-    return () => {
-      stale = true;
-    };
-  }, [one.id, one.file?.project, one.file?.path, one.file?.state]);
+  const seen = useSeen(one);
   const chip = chipOf(seen);
   const file = seen.file;
   if (!chip || !file) return null;
@@ -195,6 +188,7 @@ function FileChip({ one, channel }: { one: Attachment; channel: string }) {
     <span class={`attached-file attached-posted ${file.state ?? 'reading'}`} data-file={`${file.project}/${file.path}`}>
       {signs.sheets()}
       {words}
+      <Restore one={seen} />
     </span>
   );
 }

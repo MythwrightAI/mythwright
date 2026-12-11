@@ -242,7 +242,7 @@ try {
     // On a phone the panel is put away as the page opens, and is let go once it has gone: what it was left as is read where it is still drawn.
     await sideSettled(on);
     if (await membersLine(on).isVisible()) expect('pressing the name to neither fold nor unfold the line', (await membersLine(on).getAttribute('aria-expanded')) === folded);
-    expect(`People, Agents and Bots, People showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === '*People Agents Bots');
+    expect(`People, Agents, Agent requests and Bots, People showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === '*People Agents Agent requests Bots');
     await addressIs(on, '/#/members', 'at People');
     await on.waitForFunction(`${PEOPLE} === ${JSON.stringify(who.people)}`, null, { timeout: 8000 }).catch(async () => {
       throw new Error(`expected People to list "${who.people}", got "${await on.evaluate(PEOPLE)}"`);
@@ -280,7 +280,7 @@ try {
     await membersTab(on, 'Agents')[press]();
     // The workspace's agents, as the choice starts: shop-worker, of its project, and none of the factory's own.
     await on.locator('.agents-listed .agent-line[data-agent="shop-worker"]').waitFor();
-    expect(`Agents showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === 'People *Agents Bots');
+    expect(`Agents showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === 'People *Agents Agent requests Bots');
     await addressIs(on, '/agents', 'at Agents');
     expect('the choice of whose agents in the head while Agents shows', (await on.locator('.members-page > .view-head').getByLabel(/^What is shown of /).count()) === 1);
     const agents = await pageCrowded(on, '.members-page');
@@ -301,7 +301,7 @@ try {
     const heading = [...nav.querySelectorAll('h3.nav-section')].find((one) => one.textContent.trim() === 'Factory');
     return [...heading.nextElementSibling.querySelectorAll(':scope > .nav-item .truncate, :scope > div > .nav-row > .nav-item .truncate, :scope > .members-part > div > .nav-row > .nav-item .truncate')].map((one) => one.textContent.trim()).join(' ');
   });
-  expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements API Members Trash');
+  expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements API Members Extensions Trash');
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   await page.getByRole('navigation', { name: 'Channels' }).waitFor();
   expect('no Members in the Channels panel', (await page.getByRole('navigation', { name: 'Channels' }).locator('.members-part, .member-line').count()) === 0);
@@ -501,7 +501,7 @@ try {
   await before.goto(`${url}/agents`);
   await before.getByRole('heading', { name: 'Members', level: 1 }).waitFor();
   await before.locator('.agents-listed').waitFor();
-  expect(`the old address to land on Agents, got "${await tabsOf(before)}"`, (await tabsOf(before)) === 'People *Agents Bots');
+  expect(`the old address to land on Agents, got "${await tabsOf(before)}"`, (await tabsOf(before)) === 'People *Agents Agent requests Bots');
   await addressIs(before, '/agents', 'kept as it was asked');
   await before.context().close();
 

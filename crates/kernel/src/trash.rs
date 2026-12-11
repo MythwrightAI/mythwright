@@ -109,6 +109,10 @@ pub fn beside(path: &str, taken: impl Fn(&str) -> bool) -> String {
     }
 }
 
+/// What a file or a folder kept in the Trash is called in the folder of
+/// its row there (`trash/<id>/kept` in the data folder).
+pub const KEPT: &str = "kept";
+
 /// What kind of thing is in the Trash.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -127,6 +131,18 @@ pub enum Kind {
     /// A table, its rows and what is kept of each staying where they are
     /// while its own row is here (`trash::tabled`).
     Table,
+    /// A night's runs of a project deleted after the days it keeps them,
+    /// kept whole in its archive and listed from the rows that say so
+    /// (`runs::archive::deleted`): seen, given back and deleted for good by
+    /// the factory's owner alone.
+    Runs,
+    /// Something uploaded to a message and taken off it (`talk::unattached`):
+    /// the attachment's id is what it is known by, and the message keeps a
+    /// line saying it was taken off.
+    Posted,
+    /// One of the factory's own emoji, removed: its row stays, marked, and
+    /// its name is held while it is here (`emojis`).
+    Emoji,
 }
 
 impl Kind {
@@ -138,6 +154,9 @@ impl Kind {
             Kind::Channel => "channel",
             Kind::Attachment => "attachment",
             Kind::Table => "table",
+            Kind::Runs => "runs",
+            Kind::Posted => "posted",
+            Kind::Emoji => "emoji",
         }
     }
 
@@ -148,6 +167,9 @@ impl Kind {
             "channel" => Kind::Channel,
             "attachment" => Kind::Attachment,
             "table" => Kind::Table,
+            "runs" => Kind::Runs,
+            "posted" => Kind::Posted,
+            "emoji" => Kind::Emoji,
             _ => Kind::Record,
         }
     }
@@ -224,7 +246,7 @@ impl Trashed {
     /// factory's, as its row is, and so is a channel's.
     pub fn about(&self) -> Value {
         let mut data = json!({ "id": self.id, "kind": self.kind, "thing": self.thing });
-        if !matches!(self.kind, Kind::Project | Kind::Channel) {
+        if !matches!(self.kind, Kind::Project | Kind::Channel | Kind::Posted | Kind::Emoji) {
             data["project"] = json!(self.project);
         }
         data

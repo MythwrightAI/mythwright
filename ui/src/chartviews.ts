@@ -84,7 +84,8 @@ export function choiceFor(said: ChartSaid | null | undefined, columns: Column[])
   if (!said || (!said.kind && !said.x)) return chartGuess(columns);
   const y = (said.y ?? []).map((one) => nameOf(columns, one)).filter((one): one is string => one !== null);
   const kept = { kind: said.kind ?? undefined, x: nameOf(columns, said.x) ?? undefined, series: y.length > 0 ? y : undefined, count: said.count ?? false, log: said.log ?? false, colour: nameOf(columns, said.colour) };
-  return choiceOf(kept, columns);
+  const choice = choiceOf(kept, columns);
+  return said.order === 'value' ? { ...choice, order: 'value' } : choice;
 }
 
 /** A chart's choice as its view keeps it, by fields' names; `time` is the text column of the time of day, where the x axis is a date. */
@@ -99,6 +100,7 @@ export function saidOf(choice: Choice, columns: Column[], time: string | null): 
   if (colour && !choice.count) said.colour = colour;
   if (choice.count) said.count = true;
   if (choice.log) said.log = true;
+  if (choice.order === 'value') said.order = 'value';
   return said;
 }
 
@@ -177,6 +179,8 @@ export function changedChart(was: ChartSaid | null | undefined, fields: Field[],
     delete next.y;
     delete next.colour;
   }
+  // Bars in the order of the axis is what saying none is.
+  if (next.order === 'axis') delete next.order;
   for (const key of Object.keys(next) as (keyof ChartSaid)[]) if (next[key] === null || next[key] === false || (Array.isArray(next[key]) && next[key].length === 0)) delete next[key];
   return next;
 }

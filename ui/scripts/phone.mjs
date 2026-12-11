@@ -212,7 +212,7 @@ async function walk(browser, url, width, whole, problems) {
   await nav.getByText('general', { exact: true }).waitFor();
   const lying = await onScreen(panel, 'the side panel');
   expect(`some of the page to be left beside the side panel, to touch to put it away, and the panel reaches ${lying.x + lying.width} of ${width}`, lying.x + lying.width <= width - 40);
-  for (const name of ['Channels', 'Resources', 'Packages', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
+  for (const name of ['Channels', 'Resources', 'Extensions', 'System']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
   await touchable(page.getByRole('button', { name: 'Collapse the side panel', exact: true }), 'what puts the side panel away');
   await seen('side-panel-channels');
   // Touching the page beside it puts it away.
@@ -222,15 +222,15 @@ async function walk(browser, url, width, whole, problems) {
   // So does its own button; and it comes back showing what it showed.
   await opener.tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
-  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
+  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
   await seen('side-panel-extensions');
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).tap();
   await sideSettled(page);
   await panel.waitFor({ state: 'detached' });
   await opener.tap();
   await sideSettled(page);
-  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
+  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).tap();
   // Choosing something shows it, with the panel out of its way.
   await nav.getByText('general', { exact: true }).tap();
@@ -289,20 +289,25 @@ async function walk(browser, url, width, whole, problems) {
   await send.tap();
   const sent = said.filter({ hasText: mine });
   await sent.waitFor();
+  // Drawn at once as it goes, and again as it is kept (card 1247): what is measured is the one kept, not the one
+  // swapped out under the measuring (train 175: its box read as none).
+  await channel.locator('.message.sending').waitFor({ state: 'detached', timeout: 10000 });
   expect('the box to be empty once it is sent', (await box.inputValue()) === '');
   expect('the caret to stay in the box once it is sent, so that the keyboard stays up for the next', await box.evaluate((area) => document.activeElement === area));
   await newestAboveBox('what was just sent');
-  // The tools are one line that scrolls; the last of them is reached by scrolling it, and what sends stays.
+  // The tools are one line that fits, what does not under "…" (card 1071: scrolled, the line was cut off at the
+  // window's edge); the last of them is reached there, and what sends stays.
   const tools = channel.getByRole('toolbar', { name: 'Formatting' });
-  expect('the tools to scroll within their line', await tools.evaluate((row) => row.scrollWidth > row.clientWidth));
-  await tools.getByRole('button', { name: 'Block of code' }).scrollIntoViewIfNeeded();
-  await touchable(tools.getByRole('button', { name: 'Block of code' }), 'the last of the tools', 36);
-  await touchable(send, 'what sends, with the tools scrolled');
-  await tools.evaluate((row) => (row.scrollLeft = 0));
-  await tools.getByRole('button', { name: 'Kind of line' }).tap();
-  await onScreen(page.getByRole('menu').first(), 'the menu of kinds of line');
+  const more = channel.locator('.composer').getByRole('button', { name: 'More tools', exact: true });
+  expect('the tools to fit their line, the rest under "…"', (await tools.evaluate((row) => row.scrollWidth <= row.clientWidth + 0.5)) && (await more.count()) === 1);
+  await touchable(more, 'what opens more tools', 36);
+  await touchable(send, 'what sends, beside more tools');
+  await more.tap();
+  const moreMenu = page.getByRole('menu', { name: 'More tools' });
+  await onScreen(moreMenu, 'the menu of more tools');
+  await touchable(moreMenu.getByRole('menuitem', { name: /^Block of code/ }), 'the last of the tools', 36);
   await seen('channel-tools-menu');
-  await page.getByRole('menuitem', { name: 'Text', exact: true }).tap();
+  await moreMenu.getByRole('menuitem', { name: 'Text', exact: true }).tap();
   await box.evaluate((area) => area.blur());
 
   // A long message, and what is attached, are no wider than the screen.
@@ -658,7 +663,7 @@ async function walk(browser, url, width, whole, problems) {
   // ---- settings ----------------------------------------------------------------------------
   await opener.tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).tap();
   await panel.waitFor({ state: 'detached' });
   await page.locator('.settings-shown[data-section="appearance"]').waitFor();
   await seen('settings');
@@ -754,7 +759,7 @@ async function walk(browser, url, width, whole, problems) {
     // An extension, and who is signed in.
     await opener.tap();
     await sideSettled(page);
-    await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
+    await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
     await page.locator('.ext-open').first().waitFor();
     // The page of a package that is installed here, with its program on this device, asks that program which
     // models it offers. This walk starts nobody's program: a factory made a moment ago has no package installed,

@@ -767,7 +767,7 @@ async fn what_is_said_on_a_card_that_asked_as_the_daemon_goes_is_its_answer_when
         _ = say(&rig, &id, "Without tax.") => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the comment is said without a through").await;
     rig.restart().await;
 
     // What looks after the board's cards takes it up where the journal
@@ -802,7 +802,7 @@ async fn a_question_answered_as_the_daemon_goes_before_its_round_is_over_is_aske
         _ = say(&rig, &id, "Without tax.") => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the comment is said without a through").await;
     rig.restart().await;
 
     // The answer is taken, and the card goes round again told it. The

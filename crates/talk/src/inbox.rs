@@ -92,6 +92,10 @@ pub const WRITE: &str = "inbox:write";
 const OF: &str = "inbox:";
 /// The most lines one reading of a box hands out, the latest first.
 pub const MOST: usize = 500;
+/// Why a line is there where what it is about replies to something its
+/// owner said, naming them or not (card 1169): told as one naming them is,
+/// and a kind of notice of its own, which a person may turn off.
+pub const REPLIED: &str = "replied";
 
 pub(crate) const SCHEMA: &[&str] = &[
     "
@@ -155,6 +159,11 @@ pub enum Kind {
     /// News said from an event, on the bell (`crate::noticing`): about
     /// what it opens (`card:<id>`), `why` its kind, in words of its own.
     Notice,
+    /// A card was given to its owner, an external agent (`agents::given`):
+    /// about the card and opening it, from whoever gave it, in words of its own.
+    Given,
+    /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own.
+    Decided,
 }
 
 impl Kind {
@@ -167,6 +176,8 @@ impl Kind {
             Kind::Followed => "followed",
             Kind::Following => "following",
             Kind::Notice => "notice",
+            Kind::Given => "given",
+            Kind::Decided => "decided",
         }
     }
 
@@ -178,6 +189,8 @@ impl Kind {
             "followed" => Kind::Followed,
             "following" => Kind::Following,
             "notice" => Kind::Notice,
+            "given" => Kind::Given,
+            "decided" => Kind::Decided,
             _ => Kind::Named,
         }
     }
@@ -287,6 +300,21 @@ impl Tell {
         }
     }
 
+    /// That `message` of the channel `channel`, said by `from`, replies to
+    /// something `owner` said there (`reply_to`, or the message its thread
+    /// hangs from): told as one naming them is (card 1169), why
+    /// [`REPLIED`].
+    pub fn replied(owner: &str, message: &str, channel: &str, from: &str) -> Tell {
+        Tell { why: REPLIED.to_string(), ..Tell::named(owner, message, channel, from) }
+    }
+
+    /// That what `from` said on `record` at `seq` replies to something
+    /// `owner` said there (`parent`): told as one naming them is, why
+    /// [`REPLIED`].
+    pub fn replied_on(owner: &str, record: &str, seq: u64, from: &str) -> Tell {
+        Tell { why: REPLIED.to_string(), ..Tell::commented(owner, record, seq, from) }
+    }
+
     /// That `message` was said by `from` in the conversation `channel`,
     /// which `owner` is in: one line a conversation, which each message
     /// raises.
@@ -370,13 +398,14 @@ pub(crate) fn passed_over(
     let mut over = crate::noticing::passed_over(connection, memory, owner, held, lines)?;
     // A line of something said on a record its owner may no longer read
     // as things stand, or that no table there is owns, is passed over the
-    // same way, and so is one of a page they follow (a record too):
-    // asked of what keeps records, which knows what reading
+    // same way, and so is one of a page they follow (a record too), and
+    // one of a card given to them or of a page answered: asked of what keeps records, which knows what reading
     // each takes now ([`crate::commented`]). With nothing said of that,
     // none is.
     if let Some(records) = memory.records.get() {
-        let mut of_record = connection
-            .prepare("SELECT place FROM inbox WHERE id = ?1 AND kind IN ('commented', 'followed')")?;
+        let mut of_record = connection.prepare(
+            "SELECT place FROM inbox WHERE id = ?1 AND kind IN ('commented', 'followed', 'given', 'decided')",
+        )?;
         for id in lines {
             let Some(record) = optional(of_record.query_row([id], |row| row.get::<_, String>(0)))? else {
                 continue;
@@ -495,11 +524,7 @@ impl Inbox {
     }
 
     /// What `owner` holds now, as the write under way reads it.
-    pub(crate) fn held(
-        &self,
-        connection: &rusqlite::Connection,
-        owner: &str,
-    ) -> rusqlite::Result<Vec<String>> {
+    pub fn held(&self, connection: &rusqlite::Connection, owner: &str) -> rusqlite::Result<Vec<String>> {
         match self.holding.get() {
             Some(holding) => holding(connection, owner),
             None => Ok(vec![crate::kept::READ.to_string()]),

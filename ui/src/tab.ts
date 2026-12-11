@@ -4,6 +4,7 @@
 // were lately opened, which are pinned) can be tested without one.
 
 import { isSlug } from './contents.ts';
+import { pageNumberOf, pageWords } from './pageaddress.ts';
 import { isSettingsSection } from './settingsparts.ts';
 
 export type Tab =
@@ -39,8 +40,8 @@ export type Tab =
   | { kind: 'api' }
   /**
    * Everybody in the factory, a tab each for the people, the agents and the bots: the factory's page, under Resources. `at`
-   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `bots`), said where it was opened at the agents (a tab kept
-   * from when they were a page of their own) or by an address of the bots, and no part of what the tab is known by.
+   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `requests`, `bots`), said where it was opened at the agents (a tab kept
+   * from when they were a page of their own) or by an address of the bots or the agent requests, and no part of what the tab is known by.
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
@@ -74,8 +75,11 @@ export type Tab =
   | { kind: 'blueprints'; project: string }
   /** Settings, at the section the address says after `/settings/` (`settingsshown.ts`): no part of what the tab is known by. */
   | { kind: 'settings'; at?: string }
-  /** What was deleted, kept to be given back: the factory's page, under Resources. */
-  | { kind: 'trash' }
+  /**
+   * What was deleted, kept to be given back: the factory's page, under Resources. Opened from Settings it says so
+   * (`came`), its head a breadcrumb back (card 1059); its address is the same, and a page opened anew is the plain one.
+   */
+  | { kind: 'trash'; came?: 'settings' }
   /** The factory's secrets: the owner's page, reached from Settings. */
   | { kind: 'secrets' }
   | { kind: 'profile' }
@@ -105,9 +109,10 @@ export type Tab =
   /**
    * A forum's topic, a page of a wiki, by its id
    * (`@-topics-3`), which says nothing: `title` is what it was called as
-   * it was opened and `wiki` what its wiki was called, where it is under
-   * one, said in its address (`/page/<wiki>/<title>`, `/page/<title>`
-   * for a wiki), and no part of what the tab is known by.
+   * it was opened, said in its address with its number
+   * (`/page/<title's words>-3`), and `wiki` what its wiki was called, said
+   * only by an address of before, until it is found; no part of what the
+   * tab is known by.
    */
   | { kind: 'topic'; id: string; title?: string; wiki?: string }
   /**
@@ -127,7 +132,13 @@ export type Tab =
    * says the latest in `by` as it is read now, drawn by that row's title and opened as that row opens (`newestread.ts`).
    * Kept to hand as `/newest/<project>/<table>/<field>`, and moves to a later row as one is added, with nothing kept again.
    */
-  | { kind: 'newest'; project: string; name: string; by: string };
+  | { kind: 'newest'; project: string; name: string; by: string }
+  /**
+   * A row of a table as a page of its own (card 1114): its properties at the top and its page under them, as Notion
+   * opens a database's row as a full page (`views/rowpage.tsx`). At `/<project>/<table>/<id>`; `title` is what it was
+   * called as it was opened.
+   */
+  | { kind: 'row'; project: string; name: string; id: string; title?: string };
 
 /**
  * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
@@ -227,6 +238,8 @@ function keyOf(tab: Tab): string {
       return `form:${tab.project}:${tab.table}:${tab.form}`;
     case 'newest':
       return `newest:${tab.project}:${tab.name}:${tab.by}`;
+    case 'row':
+      return `row:${tab.project}:${tab.name}:${tab.id}`;
     default:
       return tab.kind;
   }
@@ -282,6 +295,8 @@ export function keptAs(tab: Tab): string | null {
       return `/machine/${encodeURIComponent(tab.path)}`;
     case 'newest':
       return `/newest/${[tab.project, tab.name, tab.by].map(encodeURIComponent).join('/')}`;
+    case 'row':
+      return `/row/${[tab.project, tab.name, tab.id].map(encodeURIComponent).join('/')}`;
     default:
       return null;
   }
@@ -299,7 +314,7 @@ export function fromKept(hash: string): Tab | null {
   }
   const [kind, first, ...rest] = parts;
   // So is the Members page, which has no word of its own a project could not take (`addressOf`).
-  if (kind === 'members') return !first ? { kind } : first === 'bots' && rest.length === 0 ? { kind, at: 'bots' } : null;
+  if (kind === 'members') return !first ? { kind } : (first === 'bots' || first === 'requests') && rest.length === 0 ? { kind, at: first } : null;
   if (!first || rest.some((one) => one === '')) return null;
   const more = rest.join('/');
   switch (kind) {
@@ -338,6 +353,8 @@ export function fromKept(hash: string): Tab | null {
       return more ? null : { kind, path: first };
     case 'newest':
       return rest.length === 2 ? { kind, project: first, name: rest[0]!, by: rest[1]! } : null;
+    case 'row':
+      return rest.length === 2 ? { kind, project: first, name: rest[0]!, id: rest[1]! } : null;
     default:
       return null;
   }
@@ -366,7 +383,7 @@ export const RESERVED = {
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
    * takes their word first.
    */
-  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph'],
+  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph', 'system'],
 } as const;
 
 const RESERVED_WORDS: ReadonlySet<string> = new Set(Object.values(RESERVED).flat());
@@ -457,6 +474,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       return at(UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? `/tables/${part(tab.name)}` : `/${part(tab.name)}`);
     case 'analytics':
       return at(`/analytics/${part(tab.name)}`);
+    case 'row':
+      return at(`${UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? '/tables' : ''}/${part(tab.name)}/${part(tab.id)}`);
     case 'file': {
       // A document is named by its library and where it is in it; any other file by where it is in the project.
       for (const library of (known(tab.project) ?? []).filter((one) => one.store === 'documents')) {
@@ -474,11 +493,15 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'run':
     case 'inbox':
       return `/${tab.kind}/${part(tab.id)}`;
-    case 'topic':
-      // By its wiki's title and its own, each whole in one part of the path whatever it holds: never the pages between,
-      // so that a page moved within its wiki keeps its address. Said by its id where it has no title to be said by.
+    case 'topic': {
+      // By its title's words and its number (`/page/release-notes-12`, `pageaddress.ts`), whatever wiki it is under and
+      // wherever in it: the number alone says which page it is, so one renamed or moved is still found by a link to it.
+      const words = pageWords(tab.id, tab.title);
+      if (words !== null) return `/page/${encodeURIComponent(words)}`;
+      // One not yet found among the pages read keeps the address it was opened by: by its title, its wiki's before it.
       if (tab.title && tab.wiki) return `/page/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
       return `/page/${encodeURIComponent(tab.title ?? tab.id)}`;
+    }
     case 'channel':
       return `/channels/${part(tab.id)}`;
     case 'extension':
@@ -489,9 +512,9 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/#${keptAs(tab)}`;
     case 'form':
       return `/form/${part(tab.project)}/${part(tab.table)}/${part(tab.form)}`;
-    // Settings at a section: `/settings/secrets` (card 984).
+    // System at a section: `/system/secrets` (card 984; `/settings/...` until card 1116, which still opens it).
     case 'settings':
-      return tab.at ? `/settings/${part(tab.at)}` : '/settings';
+      return tab.at ? `/system/${part(tab.at)}` : '/system';
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -505,6 +528,8 @@ function pathOf(tab: Tab, known: Known): string | null {
  * them by these as it keeps a project's things by their paths.
  */
 const PAGES = [
+  // System, the page the rail's gear opens (card 1116), and its word from before, which an address may still say.
+  ['system', 'settings'],
   ['settings', 'settings'],
   ['activity', 'activity'],
   ['measurements', 'metrics'],
@@ -551,9 +576,10 @@ function shownOf(tab: Tab, shown: Shown): string {
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
  * id after the `#`. Of what is no project's: `run/<id>`, `instance/<id>`,
- * `inbox/<line>`, `page/<wiki>` and `page/<wiki>/<page>` (a wiki
- * and a page of one, by their titles whole, a `/` in one written `%2F`;
- * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
+ * `inbox/<line>`, `page/<words>-<number>` (a page, a wiki's or one under
+ * it, by its title's words and its number, which alone says which: its
+ * number alone where its title has no letters; `page/<title>`,
+ * `page/<wiki>/<title>` and `page/<id>` still open it), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
  * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`; Activity
  * and Measurements narrowed to a project with `?project=<id>`), with
@@ -568,7 +594,7 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
   // taken, and are said as a thing is said whose word a project took (`/#/...`).
   if (tab.kind === 'members') {
     const part = shown.part ?? tab.at;
-    return part === 'agents' ? '/agents' : part === 'bots' ? '/#/members/bots' : '/#/members';
+    return part === 'agents' ? '/agents' : part === 'bots' || part === 'requests' ? `/#/members/${part}` : '/#/members';
   }
   // Settings at the section it shows, as a path and not after a `#`: `/settings/secrets` (card 984).
   if (tab.kind === 'settings') return pathOf({ kind: 'settings', at: shown.part ?? tab.at }, known);
@@ -717,11 +743,13 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     // A page's address, and what it was before topics were called pages, which a bookmark or a link may still say.
     case 'page':
     case 'topic': {
-      // By its title, or its id, and its wiki's before it where it is under one: which page that is, is the page's to
-      // find among the topics it read (`address.ts`).
+      // By its title's words and its number (`/page/release-notes-12`), as a page is said now; by its title, or its id,
+      // and its wiki's before it where it is under one, as it was said before. Which page the words are, is the page's to
+      // find among the topics it read (`address.ts`, `namedIn`): by the number first where they end in one.
       if (!second || rest.length > 1) return null;
       const page = rest[0];
-      return named(page ? { kind: 'topic', id: page, title: page, wiki: second } : { kind: 'topic', id: second, title: second });
+      if (page) return named({ kind: 'topic', id: page, title: page, wiki: second });
+      return named(pageNumberOf(second) === null ? { kind: 'topic', id: second, title: second } : { kind: 'topic', id: second });
     }
     case 'channels':
       return second && !more ? named({ kind: 'channel', id: second }) : null;
@@ -737,8 +765,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;
   const page = PAGES.find(([word]) => word === first);
-  // Settings at a section by its word, which the page shows (card 984).
-  if (first === 'settings' && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
+  // System at a section by its word, which the page shows (card 984), at its address from before too (card 1116).
+  if ((first === 'system' || first === 'settings') && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
   if (page) return second === undefined ? named({ kind: page[1] } as Tab) : null;
   if (isReserved(first)) return null;
   const project = first;
@@ -768,6 +796,10 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     const kind = table?.store === 'documents' ? 'library' : table?.store === 'mockups' ? 'mockups' : 'table';
     return named({ kind, project, name: name! });
   }
+  // A row of a table, as a page of its own (card 1114): by its table and its id.
+  const rowOf = second === 'tables' ? (rest.length === 2 ? rest : null) : rest.length === 1 ? [second, rest[0]!] : null;
+  const rowTable = rowOf && tables?.find((one) => one.name === rowOf[0] && one.store !== 'documents' && one.store !== 'mockups' && one.name !== 'board');
+  if (rowOf && rowTable) return named({ kind: 'row', project, name: rowOf[0]!, id: rowOf[1]! });
   if (second === 'tables') return null;
   // A document, by its library and where it is in it: where the library is not known, its folder is its name, as a library's is unless it says.
   if (!tables) return { reads: project };

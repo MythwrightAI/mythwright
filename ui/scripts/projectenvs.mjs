@@ -43,7 +43,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { actsOf, drawerAtRest } from './drawer.mjs';
+import { drawerAtRest } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
@@ -146,9 +146,9 @@ try {
   const naming = panel.locator('.envs-add input');
   await naming.fill('Staging Two');
   await panel.getByText('A name is lowercase letters').waitFor();
-  expect('Make it closed for a name that is no name', await panel.getByRole('button', { name: 'Make it', exact: true }).isDisabled());
+  expect('Create closed for a name that is no name', await panel.getByRole('button', { name: 'Create', exact: true }).isDisabled());
   await naming.fill('staging');
-  await panel.getByRole('button', { name: 'Make it', exact: true }).click();
+  await panel.getByRole('button', { name: 'Create', exact: true }).click();
   const drawer = drawerAtRest(page);
   const opened = drawer.locator('[data-opened="staging"]');
   await opened.waitFor();
@@ -204,6 +204,13 @@ try {
   await stripe.getByRole('button', { name: 'Hand to agents', exact: true }).click();
   await stripe.getByText('Handed to agents as STRIPE_KEY', { exact: true }).waitFor();
   await stripe.getByText('Handed to the agent crawler as STRIPE_API', { exact: true }).waitFor();
+  // Marked for the environment's builder too, which hands it to its commands and service as its own variable (card 1183).
+  await stripe.getByText('Not handed by its builder', { exact: true }).waitFor();
+  await stripe.getByLabel('What its builder hands stripe to what it runs as').fill('STRIPE_SECRET');
+  await stripe.getByRole('button', { name: 'Hand by its builder', exact: true }).click();
+  await stripe.getByText('Handed by its builder as STRIPE_SECRET', { exact: true }).waitFor();
+  await stripe.getByText('Handed to agents as STRIPE_KEY', { exact: true }).waitFor();
+  await page.screenshot({ path: `${out}/projectenvs-builder-mark.png` });
   // It runs under the environment, which is counted below as what runs there: it goes once it has been said.
   await cli('agent', 'remove', 'crawler');
   await row.getByText('2 entries', { exact: true }).waitFor();
@@ -340,10 +347,11 @@ try {
   const line = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^The board$/ }) }).first();
   await line.getByText('staging', { exact: true }).waitFor();
   await page.screenshot({ path: `${out}/projectenvs-5-activity.png` });
+  // Its page in a tab of its own: a plain Open peeks at it in the drawer (card 1103).
   await line.locator('td.grid-title').hover();
-  await line.locator('.grid-open').click();
+  await line.locator('.grid-open').click({ modifiers: ['Control'] });
   await page.locator('.view-head', { hasText: 'std/board · 1 child · under staging' }).first().waitFor();
-  await actsOf(page, page.locator('.view-head')).getByRole('button', { name: 'Details', exact: true }).click();
+  await page.locator('.view-head').getByRole('button', { name: 'Details', exact: true }).click();
   await page.locator('[data-under]', { hasText: 'under staging' }).waitFor();
   await page.screenshot({ path: `${out}/projectenvs-6-instance.png` });
 
@@ -464,7 +472,7 @@ try {
   expect('no Members button in the head', (await theirs.locator('.view-head').getByRole('button', { name: /^Members/ }).count()) === 0);
   await theirs.screenshot({ path: `${out}/projectenvs-12-rules-read.png` });
   // The head's gear: over the drawer while the drawer is open beside the page (card 1013).
-  const theirGear = actsOf(theirs, theirs.locator('.view-head')).getByRole('button', { name: 'Settings', exact: true });
+  const theirGear = theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true });
   await theirGear.click();
   const settings = drawerAtRest(theirs).locator('[data-page-details]');
   await settings.locator('dt', { hasText: /^Everyone in the project$/ }).waitFor();
