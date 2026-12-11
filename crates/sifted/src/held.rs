@@ -40,6 +40,15 @@ impl Held {
         Held::made(Connection::open(path).map_err(failed)?)
     }
 
+    /// The index in a database file made before by [`Held::file`], as it
+    /// was left: nothing of it made again. A connection just opened has
+    /// read none of it, which is what a search measured cold is asked on.
+    pub fn open(path: &Path) -> kernel::Result<Arc<Held>> {
+        let connection =
+            Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE).map_err(failed)?;
+        Ok(Arc::new(Held { connection: Mutex::new(connection) }))
+    }
+
     /// The index over `connection`, a new database: every step of the
     /// search's tables run on it, in order, as one whole.
     pub fn made(mut connection: Connection) -> kernel::Result<Arc<Held>> {
