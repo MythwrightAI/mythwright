@@ -66,6 +66,13 @@
 //!                              --last, the last run shown again (and with
 //!                              --emit said again); --levels, rows with no
 //!                              levels given those of the commit each names
+//! cargo xtask search-costs [--last]
+//!                              the search's measuring set (twenty queries
+//!                              on a seeded factory of 7,400 entries), each
+//!                              asked once and then five times, cold and
+//!                              warm: p50 and p95 a group and a query, a row
+//!                              each in docs/search-history.csv; --last, the
+//!                              last run shown again
 //! cargo xtask walks [--changed-since REV] [--only a,b] [--except a,b]
 //!                   [--groups N] [--out DIR] [--rounds N] [--limit SECONDS]
 //!                              the client's checks of ui/scripts, built for
@@ -104,6 +111,7 @@ mod rating_repo;
 mod reinstalling;
 mod rename;
 mod repo;
+mod searchcosts;
 mod suites;
 mod tls;
 mod unsafety;
@@ -175,6 +183,10 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
+        Some("search-costs") => match searchcosts::run(&repo, &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => fail(&message),
+        },
         Some("install") => match install::run_install(&repo, &args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
@@ -211,7 +223,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | walks [--changed-since REV] [--only a,b] [--except a,b] [--groups N] [--out DIR] [--rounds N] [--limit SECONDS] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | walks [--changed-since REV] [--only a,b] [--except a,b] [--groups N] [--out DIR] [--rounds N] [--limit SECONDS] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }

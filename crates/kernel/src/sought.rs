@@ -93,7 +93,10 @@ pub fn heading_at(text: &str, passage: &str, (start, end): (char, char)) -> Opti
     }
     let at = text.find(piece)? + into;
     let line = text[..at].matches('\n').count() + 1;
-    let heading = text[..at]
+    // Through the end of the line what matched is on: a heading it matched
+    // in is that heading whole, never the words of it before the match.
+    let through = text[at..].find('\n').map_or(text.len(), |end| at + end);
+    let heading = text[..through]
         .lines()
         .enumerate()
         .filter(|(_, said)| said.starts_with('#') && said.trim_start_matches('#').starts_with(' '))

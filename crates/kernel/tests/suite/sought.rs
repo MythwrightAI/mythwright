@@ -74,6 +74,8 @@ fn a_passage_found_in_a_document_stands_under_the_heading_nearest_above_it() {
         ("Intro words … Stop the [service], then … Nothing", Some((5, Some("Rolling back")))),
         ("[Intro] words.", Some((1, Some("Handbook")))),
         ("[Nothing] here.", Some((9, Some("Notes")))),
+        // Found in a heading: that heading, whole (card 1299 found "Rolling").
+        ("## Rolling [back]", Some((5, Some("Rolling back")))),
         // Not in it.
         ("[Elsewhere] entirely", None),
         // Nothing marked.

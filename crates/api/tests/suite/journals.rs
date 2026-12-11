@@ -290,7 +290,10 @@ async fn what_a_projects_journal_says_is_read_and_followed_with_the_factorys_fro
     assert_eq!(sorted(said(&recent)), [1, 2], "{recent}");
     let cursor = recent["cursor"].as_str().unwrap().to_string();
     assert!(cursor.parse::<u64>().is_err() && cursor.contains("project:shop"), "{cursor}");
-    assert_eq!(recent["last_seq"].as_u64(), first.iter().copied().max());
+    // The highest number any journal has given: what was said here or after it, since the factory itself may say
+    // something of its own in between (a busy machine's conductors and indexing do).
+    let last_seq = recent["last_seq"].as_u64().unwrap();
+    assert!(last_seq >= *first.iter().max().unwrap(), "{recent}");
 
     // Read again from that place there is nothing; and what each says
     // next is what there is after it, whichever journal keeps it.

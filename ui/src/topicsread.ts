@@ -79,12 +79,19 @@ export interface Saved {
   conflicts?: Record<string, Choosing>;
 }
 
+/** A branch of a page as its page lists it (card 1221, P7). */
+export interface BranchLine {
+  id: string;
+  name: string;
+  title: string;
+}
+
 /** What the daemon does with pages (the code's topics), as whoever is signed in (`/api/pages`). */
 export const topicsApi = {
   // A part's row is drawn nowhere until its project's tree is (card 905, B3): the daemon lists none, and none is kept here.
   list: () => call<{ pages: Handed[] }>('GET', '/pages').then((read) => read.pages.filter((one) => !isPartRow(one as { home?: unknown }))),
   /** A topic whole, by its id or its title, with its replies, oldest first. */
-  read: (named: string) => call<{ page: Handed; replies: Record<string, unknown>[]; path?: unknown[]; pages?: unknown[] }>('GET', `/pages/${at(named)}`),
+  read: (named: string) => call<{ page: Handed; replies: Record<string, unknown>[]; path?: unknown[]; pages?: unknown[]; branches?: unknown[] }>('GET', `/pages/${at(named)}`),
   /** Each revision of what it says, oldest first: its title, post and summary whole each time, who and when. */
   revisions: (named: string) => call<{ revisions: Record<string, unknown>[] }>('GET', `/pages/${at(named)}/revisions`).then((read) => read.revisions),
   /** Makes one, where it is said to be or in the usual workspace; whoever manages the factory makes the first, which sets topics up. */
@@ -124,6 +131,12 @@ export const topicsApi = {
   /** Stops a visual being made, and its agent's turn with it. */
   stopVisual: (topic: string, visual: string) => call<Handed>('POST', `/pages/${at(topic)}/visuals/${encodeURIComponent(visual)}/stop`, {}),
   unvisualise: (topic: string, visual: string) => call<Handed>('DELETE', `/pages/${at(topic)}/visuals/${encodeURIComponent(visual)}`),
+  /** A page's branches (card 1221, P7): the page (or a branch's page), and each branch by its id, name and title. */
+  branches: (page: string) => call<{ page: Handed; branches: BranchLine[] }>('GET', `/pages/${at(page)}/branches`),
+  /** Makes a branch of a page called `name`: a copy of the page, or of its branch `from` names. */
+  branch: (page: string, name: string, from: string | null) => call<{ page: Handed; branch: Handed }>('POST', `/pages/${at(page)}/branches`, { name, from }),
+  /** Makes a branch's text and settings the page's, as one revision naming it; the others sent to the Trash where asked. */
+  choose: (page: string, branch: string, trashOthers: boolean) => call<{ page: Handed; changed: boolean; trashed: BranchLine[] }>('POST', `/pages/${at(page)}/choose`, { branch, trash_others: trashOthers }),
   /** Whoever asks follows it, or follows it no longer. */
   follow: (topic: string, follows: boolean) => call<Handed>('POST', `/pages/${at(topic)}/follow`, { follows }),
 };

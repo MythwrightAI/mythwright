@@ -434,7 +434,48 @@ out**. A library made before the text sizes and schemes shipped is offered
 
 **Blocks** puts on the page what its `/` menu offers and each component of
 its design library: after the block chosen, or where the caret is.
-Branches of a page are the panel's next part.
+
+### Branches
+
+A **branch** is a concept of a page kept as a page beside it, with a
+name: Calm, Bold. The Design panel's **Branches** lists the page and its
+branches, the one open marked *Open here*. **Make** names a new one and
+makes it from the page, or from one of its branches (*From Calm*): a copy
+of the page's text and its settings (template, width, cover, colours and
+the Web page switch). Its title, icon and place are its page's.
+
+A branch is a page in every other way: it is written in place, live with
+whoever else has it open, in a room of its own; it has its own History;
+it goes to the Trash and comes back as a page does, and goes there with
+its page, and comes back with it. It is in no page's tree, in no list of
+pages, on no route of a site (a route that names one draws it as not
+there) and in no search: it is reached from its page. A page that has
+branches says so over its words (*2 branches: Calm, Bold*), and a branch
+says whose it is.
+
+**Open** opens a branch where the page was; **Beside** draws it beside the
+page in the same view, each written by its own editor (one over the other
+on a phone). From a branch, Beside draws the page or another branch beside
+it, so two branches can be read side by side. **Put away** takes it away.
+
+**Choose…** makes a branch's text and settings the page's, as one revision
+of the page, which its History names (*chosen from the branch Calm*). The
+others are kept, or sent to the Trash (*Send the others to the Trash*);
+the one chosen is kept. Making and choosing a branch take writing the
+page; whoever may read the page reads its branches.
+
+```sh
+mw page branch Shop make Calm
+mw page branch Shop make Bold --from Calm
+mw page branch Shop
+mw page branch Shop choose Calm --trash-others
+```
+
+A branch's id is a page's (`@-topics-12`), which `page show`, `record set`
+and an agent's turn take as any page's: an agent drafts a concept on a
+branch of its own as it writes any page. The page it is of and its name
+are its fields `branch_of` and `branch`, written by these doors alone.
+A library's document has no branches yet.
 
 ## History
 

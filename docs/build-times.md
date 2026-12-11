@@ -346,6 +346,130 @@ did. The rows of 2026-12-10 were given their levels afterwards
 first run's tree had a change besides (`65a2db7b4+`) and is counted as
 committed, what it had besides not being known.
 
+## What a search costs
+
+The owner finds the search box slow (card 1299, from the search review
+of 2026-12-10: `a` took 1.2 to 1.9 s, `se` 0.4 to 0.7 s, documents five to
+eight times a card). Before anything is made faster, what a search takes
+and what it finds are measured on a fixed set, so that each change after
+(cards 1300 to 1303) is judged by the same figures, and none changes what
+is found without saying so.
+
+```sh
+cargo xtask search-costs          # the set timed; a row a group and a query in docs/search-history.csv
+cargo xtask search-costs --last   # the last run shown again
+```
+
+**What is measured.** The engine alone (`sifted`), on a connection of its
+own: twenty queries the analyst chose, in six groups, each asked as the
+search box asks (30 at most, words typed wrong tried again), and two of
+them asked again by a reader who may read less:
+
+| Group | Queries | What it is about |
+|---|---|---|
+| `short` | Q1 `a`, Q2 `se`, Q3 `sea`, Q4 `sea ` | a beginning of one to three letters, a word's every ending merged; three letters finished |
+| `words` | Q5 `search`, Q6 `search index`, Q7 `"search index"`, Q8 `search -trigram`, Q9 `rareidentifier99` | a word said everywhere, two, a phrase, a word left out, a word said twice |
+| `parts` | Q10 `arch`, Q11 `5vocab`, Q12 `検索` | the index of parts of words: beside many words, alone, and words with no spaces |
+| `kinds` | Q13 to Q17 `kind:<kind> search`, Q18 `search label:urgent after:7d` looked at from `atlas` | each kind (a document's heading, a topic's replies, files of 60 KB), and the project looked at with a label and a time |
+| `named` | Q19 `shop` | as the search's route asks: what is called so (a third of the page), then what says it |
+| `typos` | Q20 `serach`, Q20z `zzxqwkj` | a word typed wrong, and one nothing says (the index's words read for it) |
+| `restricted` | Q5r, Q17r | Q5 and Q17 by a reader who opens two projects of five fewer and is not in a private channel: the index read further to fill the page |
+
+**The corpus** (`crates/sifted/tests/suite/corpus.rs`) is drawn from a
+fixed seed, the same on every machine: five projects, 7,394 entries,
+16 MB of what they say (a database of 70 MB with both indexes): 402 source
+files from 1 KB to 100 KB, 909 documents under headings, 401 topics and
+1,206 replies, 1,873 cards with labels, 2,003 messages in eight channels
+(one private, some Japanese), 600 records; and 243 things found by name
+(5 projects, 8 channels, 20 people, 10 agents, 200 runs). Filler is written
+in the words a factory says (`search` and `research` among them, so a
+query for them has hundreds to rank) and in made-up words; no filler is
+called by a word of the set (`UNTITLED`), so what is called by one was
+planted. A planted ("golden") entry is what each query is to find first,
+or, where the set's query finds something else first today, how far down
+the planted one may be at most.
+
+**What it finds is held in every gate**, whatever the machine: the test
+`each_query_of_the_measuring_set_finds_first_what_it_is_to` (`sifting.rs`)
+asks each query and holds what it finds first, and for many more besides
+(a phrase never where its words are apart, a document's heading, the
+golden card of Q18 74th of 118 without the project looked at and third
+with it). A first marked `today` is what the set found when it was
+written, not what was planted: Q1, Q2, Q3, Q6, Q10 and Q18. A change that
+moves one changes the test, and says why.
+
+**How it is timed.** `cargo xtask search-costs` builds the engine's suite
+in the profile an installed copy is built in (`fast`) and runs its test
+`timed` with `SEARCH_COSTS_TO` naming where to write; a gate runs the
+same test with nothing named, and it does nothing. Each query is asked
+once to warm and then five times, each pass the whole set in order:
+*warm* on the index in memory, *cold* on a connection just opened to the
+seeded file for each query of each pass (SQLite's own cache empty,
+nothing prepared, as the first search after a start; the system's cache
+of the file is warm, as on a machine where the daemon has run). Each
+group's p50 and p95 are of all its queries' times together (the nearest
+rank), and each query's of its five. A run is quiet where the load was at
+most an eighth a processor (4 on 32) as it began and as it ended.
+
+**What is not in it.** The factory's search thread and the queue before
+it (a search waits behind the index's writes there), the HTTP route
+(asking what is called so, the readers of the factory's sources, the
+status's count), the client's wait before it asks, and the network: what
+the owner feels is all of it, and an API-level figure is a measure of its
+own, later. Nor how long indexing takes (`seeding_ms` is said, not held).
+
+**Held** in `[search]` of `build-budget.toml`: each group's p50 and p95,
+cold and warm, by the `budget` gate from the last run of
+`docs/search-history.csv`, and only where that run was quiet; a group of
+the run with no figure fails quiet or not, so that a group added is given
+one. The gate's passing line says the worst p95 of each mode and whether
+it was held.
+
+**How to read it.** A change to the engine is run before and after, on
+quiet machines, and set group beside group: a group's p95 is its slowest
+query, so a change for one query shows there and in that query's own row.
+Cold and warm are nearly the same here: the file is in the system's cache
+and the work is FTS5's, which a page cache spares little of. The `fast`
+profile and the debug build are within a fifth of each other: SQLite is
+built optimised in both (`[profile.dev.package.libsqlite3-sys]`), and it
+is where the time goes.
+
+**The first run**, 2026-12-11 at b32799850, the `fast` profile: provisional,
+the machine busy (a load of 2.79 as it began and 4.72 as it ended, a
+train and two other workers beside it), so its figures are set in the
+budget and not yet held. In ms, each group's p50 and p95 of all its
+queries' times, the slowest query of each group beside it:
+
+| Group | cold p50 | cold p95 | warm p50 | warm p95 | its slowest query, warm p50 |
+|---|---|---|---|---|---|
+| `short` | 106.6 | 322.3 | 96.9 | 314.1 | Q1 `a` 313.7 (Q2 `se` 73.5, Q3 `sea` 138.8) |
+| `words` | 130.6 | 143.2 | 119.8 | 135.9 | Q6 `search index` 135.5 (Q9 a rare word 1.3) |
+| `parts` | 9.1 | 129.0 | 7.9 | 123.5 | Q10 `arch` 120.4 (Q11 0.5, Q12 7.9) |
+| `kinds` | 13.0 | 100.2 | 10.6 | 92.5 | Q15 files 92.0 (Q13 documents 45.8, Q16 cards 9.9) |
+| `named` | 85.6 | 88.0 | 79.3 | 80.7 | Q19 `shop` 79.3 |
+| `typos` | 1.3 | 136.6 | 1.0 | 126.9 | Q20 `serach` 123.4 (Q20z 1.0) |
+| `restricted` | 9.7 | 135.7 | 7.7 | 127.9 | Q5r 125.3 (Q5 as everybody 122.6) |
+
+A run at a load of 22 earlier the same day read a third slower (Q1 407 ms
+warm). The time goes with how many entries a query matches before the
+page is cut, whatever the kind: every query that matches hundreds takes a
+tenth of a second or more, every one that matches a few takes a few ms.
+
+What the set found as it was written, besides the times:
+
+- A topic's replies carry its title, so every reply of a topic called by
+  a word comes before a document called by it (Q5, Q14: the golden
+  topic's replies first), and a short reply that says two words in
+  passing before the document called by both (Q6, the document 19th).
+- A beginning of three letters and of four (Q3, Q10) fills its page from
+  the words index: what only a part of a word says is weighed at half and
+  none reaches the page. Asking parts only where words find too little
+  (card 1302) leaves those pages as they are.
+- A document whose match was in a heading was opened at the words of the
+  heading before the match (`The` for *The search index*):
+  `kernel::sought::heading_at` read the heading's line only as far as the
+  match. Mended with the set.
+
 ## The rules
 
 ### Debug info is line tables only

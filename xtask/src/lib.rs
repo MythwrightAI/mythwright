@@ -31,7 +31,8 @@
 //! the suites are played, and what a test program is told for each.
 //! `warmth` says whether a measured build began warm or cold, from what
 //! cargo said of each thing it built. `costs` is what each crate costs, read
-//! from cargo's timings report and metadata, the system and the history.
+//! from cargo's timings report and metadata, the system and the history;
+//! `searched` what a search costs, from the times the measuring set wrote.
 
 pub mod brought;
 pub mod changes;
@@ -47,6 +48,7 @@ pub mod package;
 pub mod played;
 pub mod rate;
 pub mod reached;
+pub mod searched;
 pub mod sha256;
 pub mod sharing;
 pub mod shipped;
