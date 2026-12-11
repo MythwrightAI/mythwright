@@ -55,6 +55,8 @@ pub struct Inner {
     pub names: Arc<served::Names>,
     /// The ways in to mockups and pages that are open now (`served::ways`).
     pub ways: served::ways::Ways,
+    /// The client's files gzipped once each, as they were first asked for (`served::squeezed`).
+    pub squeezed: served::squeezed::Kept,
     /// The calls taken lately from callers that sign (`crate::callers`).
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
@@ -170,6 +172,7 @@ impl App {
             addr,
             names,
             ways: served::ways::Ways::default(),
+            squeezed: Default::default(),
             seen: Default::default(),
             otlp: Default::default(),
             deciding: Default::default(),

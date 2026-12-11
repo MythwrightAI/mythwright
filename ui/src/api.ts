@@ -22,6 +22,7 @@ import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
 export type { SentAnswer } from './saved.ts';
 import { type Elevation, elevating } from './elevate.ts';
 import { ApiError, sentOnce } from './sent.ts';
+import { gathered } from './gathered.ts';
 export { ApiError } from './sent.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
@@ -559,7 +560,8 @@ export const api = {
   /** `channel`: a channel there is for its fleet to report in, in the place of one of its own. */
   createProject: (name: string, setUp: unknown[] | { setup: string; rows: unknown[] } | boolean, workspace?: string, path?: string, channel?: string) =>
     call<Project & { set_up?: { left?: string[] } & Record<string, string | string[] | undefined> }>('POST', '/projects', { name, set_up: setUp, workspace, path, channel }),
-  tree: (project: string) => call<{ entries: Entry[] }>('GET', `/projects/${id(project)}/tree`).then((r) => r.entries),
+  // Asked with whatever else is asked in the moment (`gathered.ts`): each project's, as the page starts.
+  tree: (project: string) => gathered<{ entries: Entry[] }>(`/projects/${id(project)}/tree`).then((r) => r.entries),
   /** Has the daemon look at a project's folder for what was changed outside it. */
   scanProject: (project: string) => call<{ changes: unknown[] }>('POST', `/projects/${id(project)}/scan`, {}),
   readFile: (project: string, path: string) =>
@@ -581,7 +583,7 @@ export const api = {
 
   apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
-  instances: (params: { live?: boolean; project?: string | string[]; limit?: number; supervisor?: string; label?: string } = {}) =>
+  instances: (params: { live?: boolean; project?: string | string[]; limit?: number; supervisor?: string; label?: string; fields?: string } = {}) =>
     call<{ instances: Instance[] }>('GET', `/processes${query(params)}`).then((r) => r.instances),
   /** Adds labels to a process and takes others from it: its labels now. */
   labelProcess: (instance: string, change: { add?: string[]; remove?: string[] }) =>
@@ -666,7 +668,7 @@ export const api = {
   },
   /** The tables declared for a project. */
   collections: (project: string) =>
-    call<{ collections: Collection[] }>('GET', `/collections${query({ project })}`).then((answer) => answer.collections),
+    gathered<{ collections: Collection[] }>(`/collections${query({ project })}`).then((answer) => answer.collections),
   /** The records of one collection, in the order they were made: what a field that names one is chosen from. */
   records: (project: string, collection: string) =>
     call<{ records: Row[] }>('GET', `/collections/${id(project)}/${id(collection)}/records`).then((answer) => answer.records),

@@ -133,13 +133,20 @@ impl Outlines {
                 .collect(),
             Err(_) => HashSet::new(),
         };
-        let mut pages = HashSet::new();
         let wiki = format!("{}-{}-", kernel::place::FACTORY, kernel::topics::TOPICS);
-        for id in named.iter().filter_map(|key| key.strip_prefix(PAGE)).filter(|id| id.starts_with(&wiki)) {
-            if !pages.contains(id) && self.studio.records.get(id, who).await.is_ok() {
-                pages.insert(id.to_string());
-            }
-        }
+        let linked: HashSet<&str> = named
+            .iter()
+            .filter_map(|key| key.strip_prefix(PAGE))
+            .filter(|id| id.starts_with(&wiki))
+            .collect();
+        // Asked all at once, so that the database takes them one after another with nothing between: one at a time,
+        // an outline linking 200 pages took 90 ms to read alone, and 600 ms with a page's other first reads beside it
+        // (card 1296).
+        let read = futures_util::future::join_all(
+            linked.iter().map(|id| async move { (*id, self.studio.records.get(id, who).await.is_ok()) }),
+        )
+        .await;
+        let pages = read.into_iter().filter(|(_, seen)| *seen).map(|(id, _)| id.to_string()).collect();
         let readable = self
             .studio
             .collections

@@ -693,6 +693,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   second time. Channels read and their threads are read again by `readSaidAgain`
   (`ui/src/said.ts`); the inbox and its notifications read again on every return as they did
   (`onStatus`). `streamback.mjs` holds it.
+- **A read made of every project goes with the rest** (card 1296). What the page reads of each
+  project or workspace as it starts (its files, tables, outline, environments, a workspace's
+  tree) is asked through `gathered` (`ui/src/gathered.ts`), not `call`: every read asked before
+  the page next turns goes as one `GET /api/together`, answered by each route as it would be
+  alone. A browser sends six requests at a time, and over a link between two machines each
+  waits the link's time there and back: a hundred were seconds. A read that is slow to answer
+  (a long list) is not gathered, since the rest would wait for it. What the page draws first
+  waits for nothing it does not draw (`enter` in `ui/src/store.ts`); `firstload.mjs` holds the
+  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`.
 
 ## What an agent is doing, and who is typing
 

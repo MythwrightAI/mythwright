@@ -47,6 +47,11 @@ How to read the tables:
 | `GET /api/routes` | signed in | Every route the daemon serves, by area, as this page writes it: `method`, `path`, the `scope` it takes (and the `scopes` it names), what it `does`, and an `example` (the path and body sent, and the answer) where the guide writes one out; and `sender`, the program the guide sends its requests with. |
 | `PUT /api/me/name` | person, holding everything their account holds | Names the account: `name`. |
 | `PUT /api/me/password` | person, holding everything their account holds | Sets a password on an account that has none: `password`, `email`. |
+| `GET /api/together` | signed in; each read what its own route takes | Several reads in one request: `get` once for each, a path of the API as written after `/api` with its own query (`get=/projects/shop/tree`), at most 200. Each is asked of its own route as whoever asks them all, and answered as it would be alone (`answers`, in the order asked: each its `get`, `status` and `body`), refused in the same words; never this route itself, and never a stream or what is not JSON, which is answered `400`, unread, to be asked alone. |
+
+Whatever a route answers to a `GET`, whole and of a kilobyte or more, in a kind that is text (JSON,
+script, a style sheet, SVG, HTML), is gzipped for whoever says they take it (`Accept-Encoding: gzip`),
+and says `Vary: Accept-Encoding`; nothing answered to anything but a `GET` is, nor a stream or a part.
 
 A request sent with the owner's session and `x-elevate: <nonce>.<proof>`
 (a nonce from `POST /api/auth/once/asked`, proved with the data folder) is
@@ -341,7 +346,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 |---|---|---|
 | `POST /api/apply` | `blueprints:run` | Starts or updates a process of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
-| `GET /api/processes` | `blueprints:read` | Processes (each kept as an instance: `instances`), by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `supervisor` (what a conductor looks after), `label` and `limit`; each with its `labels`, `supervisor` and `decided`. |
+| `GET /api/processes` | `blueprints:read` | Processes (each kept as an instance: `instances`), by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `supervisor` (what a conductor looks after), `label` and `limit`; each with its `labels`, `supervisor` and `decided`; with `fields` (names and a comma between, as `project,blueprint`), only those of each. |
 | `GET /api/processes/{id}` | `blueprints:read` | One process: what it runs, recent runs, children and graph. |
 | `PUT /api/processes/{id}/labels` | `blueprints:run` | Adds to its labels and takes from them (`add`, `remove`, each a list of words): its `labels` now, its blueprint's with what was added and without what was taken. |
 | `POST /api/processes/{id}/apply` | `blueprints:run` | Applies a running process again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |

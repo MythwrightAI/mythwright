@@ -25,7 +25,7 @@ are in `client.md`.
 - A check is of the client built from the files beside it: build the client (`cd ui && npm run
   build`) and the daemon first, or the check fails at once saying so (`ui/scripts/built.ts`).
 - `cargo xtask walks` builds what they need and walks every check, in groups side by side and
-  the resting-rate ones alone after; `--changed-since REV` walks those changed since a commit
+  the resting-rate ones and `firstload` alone after; `--changed-since REV` walks those changed since a commit
   (and those importing a changed helper) with the walkthrough, and `--only a,b` / `--except a,b`
   name them. What each printed is kept in `target/xtask/walks/<name>.out`; the last line names
   each that failed. `testing.md` (*The client's checks, walked*) says the rest.
@@ -850,6 +850,15 @@ part of itself; that one is not run alone.
   955). It says, from the browser's trace, the frames, the longest tasks and the time spent
   working out styles, laying out, painting and running script, at rest and per change of the row
   pointed at.
+- `firstload.mjs`: the client's first load over a remote link (card 1296): a factory of 25 projects
+  across five workspaces, the client opened cold at `/about` and at `/` in a browser whose network
+  is made a remote one (Chromium's emulation: `LATENCY=` 50 ms to each answer, `DOWN=` 5000 and
+  `UP=` 1000 kbit/s), three times each: the requests made, the kB that came over the network for
+  them as sent (gzipped where they were) and the ms until the client was drawn (its rail, the
+  loading screen going), the middle of each held to `[firstload]` of `build-budget.toml`; the
+  time only where the machine was quiet. `LIST=1` says each request before it was drawn with its
+  bytes and encoding, `FRAMES=1` what the event stream said meanwhile, `SHOTS=1` keeps a picture of
+  each address, `MEASURE=1` only says what it measured. Walked alone, as the resting-rate ones are.
 - `restrate.mjs`: a factory at rest, four projects with their fleets and stand-in agents and
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's

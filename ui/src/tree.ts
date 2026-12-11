@@ -9,6 +9,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
+import { gathered } from './gathered.ts';
 import { stream } from './events.ts';
 import { workspaces } from './spaces.ts';
 import type { Tab } from './tab.ts';
@@ -53,7 +54,7 @@ const refused = new Set<string>();
 export async function readTree(workspace: string): Promise<void> {
   asking.add(workspace);
   try {
-    const read = await call<Read>('GET', `/workspaces/${encodeURIComponent(workspace)}/tree`);
+    const read = await gathered<Read>(`/workspaces/${encodeURIComponent(workspace)}/tree`);
     if (workspaces.peek().some((one) => one.id === workspace)) trees.value = { ...trees.value, [workspace]: read };
   } finally {
     asking.delete(workspace);
