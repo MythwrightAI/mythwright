@@ -25,7 +25,17 @@ export interface CouncilSettings {
   turns?: number;
   /** `yes`: each agent seat in a channel of its own; `no`: the room; empty: blind where every seat can be kept apart. */
   blind?: string;
+  /** The blueprint each session runs (`std/council` 9): the one that ships, or one of the factory's own. */
+  procedure?: string;
+  /** What a seat is handed of the round before: `own` (its usual), `fresh`, `all`. */
+  memory?: string;
+  /** Of a score: the least mean that passes it, none where 0; how many scores it takes. */
+  pass?: number;
+  least?: number;
 }
+
+/** The procedure a council's sessions run unless it says another. */
+export const SHIPPED_PROCEDURE = 'std/council-session';
 
 /** What is asked of whoever adds one. */
 export interface CouncilForm {
@@ -60,11 +70,15 @@ export function settingsSaid(settings: CouncilSettings): string[] {
   lines.push(settings.mode === 'discuss' ? `They talk it over first, ${settings.turns ?? 6} turns at most, then each answers.` : 'Each answers for itself.');
   if (settings.blind === 'yes') lines.push('Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
   if (settings.blind === 'no') lines.push('Open: every seat answers in the council’s room, which anybody who reads channels reads.');
+  if (settings.procedure && settings.procedure !== SHIPPED_PROCEDURE) lines.push(`Its sessions run the procedure ${settings.procedure}.`);
+  if (settings.memory === 'fresh') lines.push('Each seat is handed nothing of the round before.');
+  if (settings.memory === 'all') lines.push('Each seat is handed every seat’s reasons of the round before, named by nobody.');
   const needed = settings.needed && settings.needed > 0 ? `${settings.needed} of ${seats.length}` : 'more than half';
   if ((settings.outcome ?? 'verdict') === 'verdict') {
     lines.push(`A verdict: approved when ${needed} choose ${settings.yes ?? 'approve'}, not when one says ${settings.no ?? 'reject'}.`);
   } else if (settings.outcome === 'score') {
-    lines.push(`A score from 0 to ${settings.scale ?? 10}: the mean, the middle and the spread of what they gave.`);
+    const pass = settings.pass && settings.pass > 0 ? ` It passes at a mean of ${settings.pass}${settings.least ? `, ${settings.least} scores at least` : ''}.` : '';
+    lines.push(`A score from 0 to ${settings.scale ?? 10}: the mean, the middle and the spread of what they gave.${pass}`);
   } else {
     lines.push('A summary of what each said.');
   }

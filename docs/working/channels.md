@@ -807,6 +807,30 @@ value said as `null` (`usual`) is said no more.
   not the owner making a seat channel; `channel.bring` taking
   `agents:write`), the simulation's `balloted.rs` played blind, and
   `upgraded.rs` (a council left on 7 asks in its room until taken onto 8).
+- **Its procedure and formats** (card 1076, P4). `std/council` 9 takes
+  `procedure` (the blueprint its sessions `start`; `std/council-session`),
+  `memory` (`own`, `fresh`, `all`), and a score's `pass` and `least`, and keeps
+  `kept.procedured`, from which it starts its procedure and hands its
+  sessions `memory`, and `pass` and `least` where set; a council kept with
+  none starts `std/council-session` and hands none. A start that fails says
+  so in the asking thread as the council (`unstarted`). `std/council-session`
+  7 asks its `questions` in turn (one in the session's format where none is
+  said): each question's steps are the first's keys behind `q<n>-`
+  (`q2-asks`, `q2-ballot-row-1`, `q2-seat-1`, `q2-tally`), a seat's channel is
+  one step for every question (`Steps.decide` decides a key once an
+  answer), each ballot row says its `question` and the format it was handed
+  with, and `leads[came]` names the next question; the asking thread is told
+  each question's count ("Question 1: …"), the session's row and end are the
+  last's, and `said.questions` holds each. A seat's memory is
+  `seat-<n>-remembers` (`own`, words `council/before-own.md`) or `remembers`
+  (`all`, `council/before-all.md`, the reasons in the order of their words),
+  of the first question's ballots of the round before (`wordsBefore`), put
+  after what every seat is asked. A score's bar is `blocks::council::Bar`
+  (`counted_by`, `council.tally`'s `pass` and `least`). Checked by
+  `procedured.rs` (a procedure loaded live runs the next session and one
+  under way finishes as it began; a ballot keeps its format; the pass mark;
+  memory own, all, fresh), the cases of `deciding`'s `council.rs`, and the
+  simulation's `balloted.rs` played with the example of two questions.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a

@@ -14,10 +14,7 @@ use crate::Rig;
 use crate::sat::{council, ended, rig, rows_of, say, shop, thread};
 
 /// The procedure of two questions that ships as an example.
-fn two() -> String {
-    let at = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/councils/two-questions.js");
-    std::fs::read_to_string(at).unwrap_or_else(|_| panic!("no example at {at}"))
-}
+const TWO: &str = include_str!("../../../../examples/councils/two-questions.js");
 
 /// What each of an agent's turns was asked, oldest first, as the owner is shown them.
 async fn prompts(rig: &Rig, slot: &str) -> Vec<String> {
@@ -74,7 +71,7 @@ async fn a_procedure_loaded_while_the_daemon_runs_is_what_the_next_session_runs_
     let after = rig.mark();
     let first = say(&rig, &channel, "@review look at the branch shop-12").await;
     crate::soon("ann to be asked", async { began.next_line().await.unwrap() }).await;
-    let loaded = rig.send("/api/blueprints", json!({ "source": two(), "file": "two-questions.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": TWO, "file": "two-questions.js" })).await;
     assert_eq!(loaded["name"], "two-questions", "{loaded}");
     let applied =
         council(&rig, json!({ "seats": ["agent:ann", "agent:bo"], "procedure": "two-questions" })).await;
@@ -108,7 +105,7 @@ async fn a_procedure_loaded_while_the_daemon_runs_is_what_the_next_session_runs_
     let ballots = rows_of(&rig, "council-ballots").await;
     let mut kept: Vec<(i64, String, String)> = ballots
         .iter()
-        .filter(|one| one["handed"].as_str().is_some_and(|handed| handed.ends_with("again")))
+        .filter(|one| one["handed"].as_str().is_some_and(|handed| handed.contains("shop-12 again")))
         .map(|one| {
             let said = |key: &str| one[key].as_str().unwrap_or_default().to_string();
             (one["question"].as_i64().unwrap_or_default(), said("title"), said("format"))

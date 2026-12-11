@@ -3821,6 +3821,24 @@ asks in its room; taken onto 8 and applied again whole, `take` with
 and leaves it open), and the simulation's `balloted.rs` plays the blind
 council at every place: no seat channel made twice, nobody brought in twice.
 
+### Procedure and formats (card 1076, P4)
+
+`std/council` 9 starts its `procedure` and hands `memory`, `pass` and `least`
+where it keeps `procedured`; `std/council-session` 7 asks `questions`, each
+counted, with memory and a score's bar (`docs/working/channels.md`, *Its
+procedure and formats*). 8 is answered by 9 and 6 by 7 (`behaviours::WAS`): a
+council kept with no `procedured` starts `std/council-session` and hands none
+of them, and a session handed none asks one question with no memory and no
+bar under the keys 6 used, so one under way at an upgrade finishes as it
+began. Not raced through a comparison: a session handed nothing new decides
+as 6 did, step for step (its cases, and every earlier council test, run
+unchanged); what is new is reached only through a param. The simulation's
+`balloted.rs` plays the procedure of two questions at every place.
+
+The two scripts' cases are files of their own (`behaviours/std/cases/`), a
+function `cases()` the meta calls, joined before each text by `concat!` in
+`behaviours::SCRIPTS`: one text as it ships, as a factory keeps it.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

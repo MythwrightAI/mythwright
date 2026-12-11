@@ -50,6 +50,13 @@ test('a council says whether its seats are kept apart, and why not where they co
   assert.deepEqual(apartOf({ instance: { state: { open_because: '`cleo` works with no wall' } } } as never), { blind: false, because: '`cleo` works with no wall' });
   assert.equal(apartOf({ instance: { state: { room: { id: 'c2', name: 'shop-review-room' } } } } as never), null);
   assert.deepEqual(settingsSaid({ seats: ['agent:ann'], blind: 'yes' })[2], 'Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
+  assert.deepEqual(settingsSaid({ seats: ['agent:ann'], outcome: 'score', pass: 7, procedure: 'two-questions', memory: 'all' }), [
+    'One seat: ann.',
+    'Each answers for itself.',
+    'Its sessions run the procedure two-questions.',
+    'Each seat is handed every seat’s reasons of the round before, named by nobody.',
+    'A score from 0 to 10: the mean, the middle and the spread of what they gave. It passes at a mean of 7.',
+  ]);
 });
 
 test('a council is a member of its own kind, listed after the bots', () => {

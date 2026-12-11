@@ -79,6 +79,17 @@
 // open otherwise, and keeps why (`open_because`). `blind = no` is open, as 7
 // was. A council of 7 not applied again since is open, and its sessions do
 // as 5 did.
+//
+// Version 9 (card 1076, P4): its sessions run its **procedure**
+// (`procedure`), the blueprint named: `std/council-session` as it ships, or
+// one of a person's own, loaded while the daemon runs (`mw blueprint load`),
+// which the next session runs; a session under way finishes on what it began
+// with. Each is handed what a seat's ballot hands it of the round before
+// (`memory`: `own`, its usual; `fresh`; `all`) and a score's bar (`pass`,
+// `least`). A procedure that cannot be started is said in the asking thread,
+// with what to do. A council of 8 not applied again since (kept with no
+// `procedured`) starts `std/council-session` and hands it none of these, as 8
+// did.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
@@ -90,11 +101,17 @@ var BALLOTS = "council-ballots";
 var PRIVATE = "private:councils";
 // How a council that may be blind is open instead, set so or by its usual (version 8).
 var OPEN = "make the council open (`blind` = `no`)";
+// What a seat may be handed of the round before (version 9).
+var MEMORIES = ["own", "fresh", "all"];
+
+function or(value, otherwise) {
+  return value === undefined || value === null ? otherwise : value;
+}
 
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 8,
+  version: 9,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -120,12 +137,17 @@ var meta = {
       name: "blind", kind: "text", default: "",
       says: "`yes`: each agent that sits answers in a channel of its own, kept to it and whoever applied the council, and reads no other seat's answer; it takes walls, agents for every seat, `independent` answers and `agents:write`. `no`: every seat answers in the council's room, which anybody who reads channels reads. Empty: blind where every seat can be kept apart, else open.",
     },
+    { name: "procedure", kind: "text", default: "std/council-session", says: "The blueprint each session runs: the one that ships, or one of your own, loaded with `mw blueprint load`. The next session runs it; one under way finishes as it began." },
+    { name: "memory", kind: "text", default: "own", says: "What a seat is handed of the round before about the same thing: `own`, its own word and reason; `fresh`, nothing; `all`, every seat's reasons, named by nobody." },
+    { name: "pass", kind: "number", default: 0, says: "Of a score: the least mean that passes it. None, if 0." },
+    { name: "least", kind: "number", default: 0, says: "Of a score: how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0." },
   ],
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.
   // And as the daemon starts, to carry what it kept before into its project's tables of councils (version 3).
   hears: [{ name: "asked", on: "channel.message", scope: "fleet" }, { name: "started", on: "system.started" }],
-  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure", "council.carried", "channel.may_bring"],
+  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure", "council.carried", "channel.may_bring",
+    "channel.post"],
   ends: ["on"],
   stops: [{ do: "channel.leave", with: { channel: "${state.channel}", name: "${params.name}", kind: "council" } }],
   // Its cases are in `cases/council.js`, put before this text as it ships (`behaviours::SCRIPTS`).
@@ -318,6 +340,7 @@ function steps(view) {
   }
   return {
     decided: decided,
+    find: find,
     // Refused, it fails saying `refused` where that is said, else which step failed.
     need: function (key, does, given, refused) {
       decided.push({ key: key, do: does, with: given });
@@ -352,6 +375,14 @@ function next(view) {
         s.decided.push({ key: "failed-for", do: "fail", with: { message: "`blind` is `yes`, `no`, or empty for its usual (blind where every seat can be kept apart); `" + about.blind + "` is none of them" } });
         throw WAIT;
       }
+      if (MEMORIES.indexOf(or(about.memory, "own")) < 0) {
+        s.decided.push({ key: "failed-for", do: "fail", with: { message: "`memory` is `own`, `fresh` or `all`; `" + about.memory + "` is none of them" } });
+        throw WAIT;
+      }
+      if (!String(or(about.procedure, "std/council-session")).trim()) {
+        s.decided.push({ key: "failed-for", do: "fail", with: { message: "`procedure` names the blueprint each session runs, such as `std/council-session`" } });
+        throw WAIT;
+      }
       var seats = s.need("seats", "council.seated", setting);
       var channel = s.need("channel", "channel.ensure", { name: about.channel });
       var join = s.need("join", "channel.join", { channel: channel.id, name: about.name, kind: "council" });
@@ -359,7 +390,9 @@ function next(view) {
       var room = s.need("room", "channel.ensure", roomOf(channel, join.called, project));
       // Applied, its sessions and ballots are kept private (version 7).
       var tables = project ? privately(s, project, join.called) : null;
-      var remembered = { channel: channel.id, called: join.called, seats: seats.seats, tables: tables, room: { id: room.id, name: room.name }, ballots: true };
+      // Its sessions run its procedure, handed its memory and a score's bar (version 9).
+      var remembered = { channel: channel.id, called: join.called, seats: seats.seats, tables: tables, room: { id: room.id, name: room.name }, ballots: true,
+        procedured: true };
       if (askers.length || kept.askers) remembered.askers = seats.askers || [];
       // Blind where it is set so, or where its usual and every seat can be kept apart (version 8).
       if (blind !== "no") {
@@ -403,8 +436,9 @@ function next(view) {
       if (now !== tables) s.need("tables", "set", { tables: now });
       tables = now;
     }
+    var procedure = kept.procedured ? String(or(about.procedure, "")).trim() || "std/council-session" : "std/council-session";
     var session = {
-      blueprint: "std/council-session",
+      blueprint: procedure,
       as: "council-" + kept.called + "-" + data.id,
       with: {
         channel: data.channel,
@@ -437,7 +471,21 @@ function next(view) {
     if (kept.ballots) session.with.ballots = true;
     // Kept from version 8: each agent that sits answers in a channel of its own.
     if (kept.blind) session.with.blind = true;
-    s.need("session", "start", session);
+    // Kept from version 9: what a seat is handed of the round before, and a score's bar, said where set.
+    if (kept.procedured) {
+      session.with.memory = or(about.memory, "own");
+      if (about.pass > 0) session.with.pass = about.pass;
+      if (about.least > 0) session.with.least = about.least;
+    }
+    s.decided.push({ key: "session", do: "start", with: session });
+    var started = s.find("session");
+    if (!started || started.status === "in hand") throw WAIT;
+    // A procedure that could not be started is said where it was asked, so that whoever asked is not left waiting.
+    if (started.status === "failed") {
+      s.need("unstarted", "channel.post", { channel: data.channel, thread: data.thread || data.id, as: kept.called, kind: "council",
+        body: "@" + kept.called + " could not hold a session: its procedure `" + procedure + "` could not be started: " + or(started.why, "") +
+          ". Load it (`mw blueprint load`), or set its `procedure` to one that is there." });
+    }
     return { end: "on" };
   } catch (e) {
     if (e === WAIT) return { do: s.decided };

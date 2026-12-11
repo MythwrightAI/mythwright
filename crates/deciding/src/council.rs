@@ -7,7 +7,9 @@ use behaviour::ValueType as T;
 use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
-pub use blocks::council::{Came, MODES, OUTCOMES, SEAT_KINDS, Seat, asking, counted, listed, read, seated};
+pub use blocks::council::{
+    Bar, Came, MODES, OUTCOMES, SEAT_KINDS, Seat, asking, counted, counted_by, listed, read, seated,
+};
 
 use crate::add;
 use crate::tally::{NO, YES};
@@ -29,7 +31,17 @@ pub fn register(registry: &mut Registry) {
             .arg("yes", T::String, "of a verdict: the word counted for it; `approve`, if not said")
             .arg("no", T::String, "of a verdict: the word counted against it; `send_back`, if not said")
             .arg("scale", T::Int, "of a score: the highest there is (default 10)")
-            .output("came", "`passed`, `failed`, `undecided`; `scored`, `unscored`; `answered`, `unanswered`")
+            .arg("pass", T::Number, "of a score: the least mean that passes it; none, if 0 or not said")
+            .arg(
+                "least",
+                T::Int,
+                "of a score: how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0",
+            )
+            .output(
+                "came",
+                "`passed`, `failed`, `undecided`; `scored`, `unscored`, or `passed` and `failed` of a score with `pass`; \
+                 `answered`, `unanswered`",
+            )
             .output("says", "a sentence that says what it came to")
             .output("figures", "what was counted: how many seats, and of a verdict or a score its figures")
             .output("decisions", "the word each seat was counted by, in the order of the seats")
@@ -67,8 +79,9 @@ pub fn register(registry: &mut Registry) {
                     false => seat,
                 })
                 .collect();
+            let bar = Bar { pass: args.get("pass").and_then(Value::as_f64), least: count("least", 0) };
             let came =
-                counted(&word("outcome", ""), &seats, count("needed", 0), (&yes, &no), count("scale", 10))
+                counted_by(&word("outcome", ""), &seats, count("needed", 0), (&yes, &no), count("scale", 10), bar)
                     .map_err(ActionError::new)?;
             let decisions: Vec<&str> = seats.iter().map(|seat| seat.decision.as_str()).collect();
             Ok(
