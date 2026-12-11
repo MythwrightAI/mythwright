@@ -7,6 +7,7 @@ mod corpus;
 mod near;
 mod queried;
 mod ranked;
+mod read;
 mod sifting;
 mod timed;
 mod tuned;
