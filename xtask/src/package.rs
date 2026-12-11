@@ -753,7 +753,8 @@ and that licence's text.
 
 fn windows(about: &About) -> String {
     let notes = NOTES;
-    let About { display, cli, id, version, processor, built_on, address, elsewhere, window, nightly, .. } = about;
+    let About { display, cli, id, version, processor, built_on, address, elsewhere, window, nightly, .. } =
+        about;
     let revision = revision_said(about);
     // The folder the zip unpacks to, which this page is in.
     let folder = named(id, if *nightly { NIGHTLY } else { version }, System::Windows, processor);

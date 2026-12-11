@@ -22,7 +22,10 @@ fn args(said: &[&str]) -> Vec<String> {
     said.iter().map(|one| one.to_string()).collect()
 }
 
-fn opened(asked: Asked, seen: Seen) -> Result<(Vec<String>, Onto), Refused> {
+/// What the window is told and what it opens onto, or why nothing is opened.
+type Opened = Result<(Vec<String>, Onto), Refused>;
+
+fn opened(asked: Asked, seen: Seen) -> Opened {
     opening(&asked, &seen).map(|Opening { args, onto }| (args, onto))
 }
 
@@ -30,7 +33,7 @@ fn opened(asked: Asked, seen: Seen) -> Result<(Vec<String>, Onto), Refused> {
 fn on_windows_told_nothing_the_window_opens_onto_wsl_only_where_wsl_is_there_and_no_factory_is_set_up() {
     let link = "http://127.0.0.1:7700/#once=abc".to_string();
     let url = "http://127.0.0.1:7701".to_string();
-    let cases: Vec<(&str, Asked, Seen, Result<(Vec<String>, Onto), Refused>)> = vec![
+    let cases: Vec<(&str, Asked, Seen, Opened)> = vec![
         (
             "told nothing, WSL there, nothing set up",
             Asked::default(),
