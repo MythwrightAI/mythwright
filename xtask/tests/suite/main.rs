@@ -35,6 +35,7 @@ mod played;
 mod rate;
 mod reached;
 mod scope;
+mod searched;
 mod sha256;
 mod sharing;
 mod systems;

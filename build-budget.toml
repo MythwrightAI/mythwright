@@ -769,6 +769,82 @@ firstload_requests = 60
 firstload_kb = 1800
 # ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
 firstload_ms = 4000
+# What a search takes (card 1299), held by the `budget` gate from the last
+# run of docs/search-history.csv (`cargo xtask search-costs`): the measuring
+# set of twenty queries in six groups, and two again by a reader who may
+# read less, on a seeded factory of 7,394 entries and 16 MB of text, asked
+# by the engine alone (no thread of the factory's, no route), once to warm
+# and five times timed, cold (a connection just opened to the seeded file)
+# and warm (in memory), in the profile an installed copy is built in. Each
+# group's p50 and p95 of all its queries' times, in ms. Held only where the
+# run was quiet as it began and as it ended (a load of at most 4 on 32);
+# what each query finds is held in every gate by the set's own test. A
+# ceiling met is a query that got slower: its own row says which.
+#
+# PROVISIONAL: set from the run of 2026-12-11 at b32799850, which began at a
+# load of 2.79 and ended at 4.72 (a train and two other workers on the
+# machine), so the run is said busy and these are not yet held; a quiet run
+# replaces them. Each ceiling is half again what was measured, and at least
+# 5 ms more, rounded up to 5 ms: the spread between passes on a quiet
+# machine was within 5%, and between this run and one at a load of 22 a
+# third.
+[search]
+# short, cold, p50 (106.6 measured).
+search_cold_short_p50_ms = 160
+# short, cold, p95 (322.3 measured).
+search_cold_short_p95_ms = 485
+# words, cold, p50 (130.6 measured).
+search_cold_words_p50_ms = 200
+# words, cold, p95 (143.2 measured).
+search_cold_words_p95_ms = 215
+# parts, cold, p50 (9.1 measured).
+search_cold_parts_p50_ms = 15
+# parts, cold, p95 (129.0 measured).
+search_cold_parts_p95_ms = 195
+# kinds, cold, p50 (13.0 measured).
+search_cold_kinds_p50_ms = 20
+# kinds, cold, p95 (100.2 measured).
+search_cold_kinds_p95_ms = 155
+# named, cold, p50 (85.6 measured).
+search_cold_named_p50_ms = 130
+# named, cold, p95 (88.0 measured).
+search_cold_named_p95_ms = 135
+# typos, cold, p50 (1.3 measured).
+search_cold_typos_p50_ms = 10
+# typos, cold, p95 (136.6 measured).
+search_cold_typos_p95_ms = 205
+# restricted, cold, p50 (9.7 measured).
+search_cold_restricted_p50_ms = 15
+# restricted, cold, p95 (135.7 measured).
+search_cold_restricted_p95_ms = 205
+# short, warm, p50 (96.9 measured).
+search_warm_short_p50_ms = 150
+# short, warm, p95 (314.1 measured).
+search_warm_short_p95_ms = 475
+# words, warm, p50 (119.8 measured).
+search_warm_words_p50_ms = 180
+# words, warm, p95 (135.9 measured).
+search_warm_words_p95_ms = 205
+# parts, warm, p50 (7.9 measured).
+search_warm_parts_p50_ms = 15
+# parts, warm, p95 (123.5 measured).
+search_warm_parts_p95_ms = 190
+# kinds, warm, p50 (10.6 measured).
+search_warm_kinds_p50_ms = 20
+# kinds, warm, p95 (92.5 measured).
+search_warm_kinds_p95_ms = 140
+# named, warm, p50 (79.3 measured).
+search_warm_named_p50_ms = 120
+# named, warm, p95 (80.7 measured).
+search_warm_named_p95_ms = 125
+# typos, warm, p50 (1.0 measured).
+search_warm_typos_p50_ms = 10
+# typos, warm, p95 (126.9 measured).
+search_warm_typos_p95_ms = 195
+# restricted, warm, p50 (7.7 measured).
+search_warm_restricted_p50_ms = 15
+# restricted, warm, p95 (127.9 measured).
+search_warm_restricted_p95_ms = 195
 
 # A start of a factory of the size of one in use (card 862): the daemon
 # stopped and started again by `cargo xtask reinstall`, whose factory has

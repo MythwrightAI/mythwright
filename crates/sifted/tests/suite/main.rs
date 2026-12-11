@@ -3,8 +3,10 @@
 //! what the defaults rank first), and the whole of it driven with seeded
 //! entries and no factory.
 
+mod corpus;
 mod near;
 mod queried;
 mod ranked;
 mod sifting;
+mod timed;
 mod tuned;
