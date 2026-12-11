@@ -2,7 +2,8 @@
 //!
 //! What it holds is a table of entries (`entries`), and two indexes of
 //! their words kept from it by triggers: one of words (`words`, split as
-//! Unicode says, or brought to their stems) and one of every run of three
+//! Unicode says, or brought to their stems, each with its first letters
+//! kept beside it, [`PREFIXES`]) and one of every run of three
 //! letters (`parts`, FTS5's `trigram`), kept only while the setting
 //! `analysis` asks for it. What it knows of its words is read through
 //! `fts5vocab` (`vocab`), for a word typed wrong.
@@ -96,7 +97,34 @@ pub const SCHEMA: &[&str] = &[
     INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
     INSERT INTO parts (parts, rank) VALUES ('secure-delete', 1);
 ",
+    "
+    -- The words index keeps each word's first one, two and three letters
+    -- (card 1303), so that a word's beginning, which every keystroke asks,
+    -- is read as one word of it rather than by merging every word it
+    -- begins. Made again with the words split as Unicode says, and read
+    -- again from the entries it is kept from: a factory that splits them
+    -- to their stems has them split so again as it starts (`analyse`).
+    DROP TABLE vocab;
+    DROP TABLE words;
+    CREATE VIRTUAL TABLE words USING fts5(
+        title, body, content = 'entries', content_rowid = 'rowid',
+        tokenize = 'unicode61 remove_diacritics 2', prefix = '1 2 3'
+    );
+    CREATE VIRTUAL TABLE vocab USING fts5vocab(words, row);
+    INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
+    INSERT INTO words (words) VALUES ('rebuild');
+    DELETE FROM analysis WHERE name IN ('words', 'stems');
+    INSERT INTO analysis (name) VALUES ('words');
+",
 ];
+
+/// The beginnings of each word the words index keeps beside it, in
+/// letters, as the last step of [`SCHEMA`] made it, and as it is made again
+/// where the way of splitting changes. On the measuring set (card 1303) a
+/// letter's beginning was ranked in 3 ms rather than 16 and two letters in
+/// 2 rather than 7, for a file a fifth larger; `2 3` left a letter at 11 ms,
+/// and a fourth letter is not asked slowly without one.
+pub const PREFIXES: &str = "1 2 3";
 
 /// How long a passage is, in words, where it is made here.
 const PASSAGE: usize = 14;
@@ -548,7 +576,8 @@ pub fn analyse(transaction: &Connection, analysis: &[String]) -> rusqlite::Resul
             "DROP TABLE vocab;
              DROP TABLE words;
              CREATE VIRTUAL TABLE words USING fts5(
-                 title, body, content = 'entries', content_rowid = 'rowid', tokenize = '{splits}'
+                 title, body, content = 'entries', content_rowid = 'rowid', tokenize = '{splits}',
+                 prefix = '{PREFIXES}'
              );
              CREATE VIRTUAL TABLE vocab USING fts5vocab(words, row);
              INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
