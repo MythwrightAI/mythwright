@@ -215,3 +215,51 @@ async fn fts5_keeps_parts_of_words_only_while_asked_and_splits_words_to_their_st
     assert!(found(&index, whole("cart")).await.is_empty());
     assert_eq!(found(&index, whole("carts")).await, ["file:p/b.md"]);
 }
+
+/// What the words index was made as, as its database says it.
+async fn words_made_as(db: &journal::Db) -> String {
+    db.call(|connection| {
+        connection.query_row("SELECT sql FROM sqlite_master WHERE name = 'words'", [], |row| row.get(0))
+    })
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn an_index_made_before_its_words_kept_their_beginnings_is_carried_whole_as_it_is_opened() {
+    // A search database as a program before card 1303 left it: its steps
+    // run, entries put in, parts of words kept and words split to stems.
+    let db = journal::Db::memory().unwrap();
+    db.migrate("search", &search::fts::SCHEMA[..3]).await.unwrap();
+    let entries = vec![
+        entry("file:p/a.md", "file", "p", "a.md", "The checkout is charging the cards."),
+        entry("item:p-1", "card", "p", "Search box", "Answers at every keystroke."),
+    ];
+    db.call(move |connection| {
+        let within = journal::whole(connection)?;
+        within.execute_batch("INSERT INTO analysis (name) VALUES ('parts')")?;
+        search::fts::put(&within, &entries)?;
+        within.commit()
+    })
+    .await
+    .unwrap();
+    assert!(!words_made_as(&db).await.contains("prefix"), "made before: {}", words_made_as(&db).await);
+
+    // Opened by this program, as the factory's search opens it, and split
+    // again as the factory's settings say (`Search::open`).
+    let index = search::fts::Fts::open(db.clone()).await.unwrap();
+    assert!(words_made_as(&db).await.contains("prefix = '1 2 3'"), "{}", words_made_as(&db).await);
+    assert_eq!(index.count().await.unwrap(), 2, "nothing it held is lost");
+    assert_eq!(found(&index, words("s")).await, ["item:p-1"], "a letter's beginning, from what it held");
+    assert_eq!(found(&index, words("ch")).await, ["file:p/a.md"]);
+    assert_eq!(found(&index, whole("eckou")).await, ["file:p/a.md"], "parts of words still kept");
+    index.analyse(vec!["stems".into(), PARTS.into()]).await.unwrap();
+    assert!(words_made_as(&db).await.contains("prefix = '1 2 3'"), "split to stems, beginnings kept");
+    assert_eq!(found(&index, whole("charge")).await, ["file:p/a.md"], "split to stems again");
+    assert_eq!(found(&index, words("ke")).await, ["item:p-1"]);
+    // What is put and taken out after is kept in it as before.
+    index.put(vec![entry("file:p/b.md", "file", "p", "b.md", "Kestrel notes")]).await.unwrap();
+    assert_eq!(sorted(&index, words("ke")).await, ["file:p/b.md", "item:p-1"]);
+    index.take_out(vec![Gone::One("item:p-1".into())]).await.unwrap();
+    assert_eq!(found(&index, words("ke")).await, ["file:p/b.md"]);
+}
