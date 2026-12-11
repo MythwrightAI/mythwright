@@ -26,7 +26,6 @@ pub mod archived;
 pub mod arranging;
 mod asking;
 pub mod attachments;
-pub mod bell;
 pub mod bidden;
 pub mod bots;
 pub mod channels;

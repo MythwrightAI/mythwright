@@ -20,7 +20,7 @@
 .followed-change { display: flex; gap: 10px; min-width: 0; }
 .followed-change > .truncate { flex: 1 1 auto; min-width: 0; }
 .followed-change > .faint { flex: none; }
-/* Settings → Notifications (views/noticespanel.tsx): one line a kind of notice, what it is called over where it is said
+/* System → What you are told (views/noticespanel.tsx): one line a kind of notice, what it is called over where it is said
    from, then its switches; on a narrow page the switches go under what it is called. */
 .notice-kinds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .notice-kind { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; min-width: 0; }

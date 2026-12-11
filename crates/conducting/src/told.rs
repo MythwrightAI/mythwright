@@ -329,7 +329,7 @@ impl Conducting {
             said_by: format!("once conductor {}", row.id),
             parts: Vec::new(),
             agent: String::new(),
-            bell: None,
+            notice: None,
         };
         let told = self.channels.tell(&Principal::system(), telling).await.map_err(failed)?;
         Ok(json!({ "told": told.told }))

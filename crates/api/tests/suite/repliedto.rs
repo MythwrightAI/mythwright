@@ -33,7 +33,7 @@ async fn since(rig: &Rig, mark: u64) -> Vec<String> {
     rig.said(query).await.into_iter().map(|event| event.topic).collect()
 }
 
-/// Every line of `token`'s at `path` (`/api/notices` or `/api/inbox`), put away or not.
+/// Every line of `token`'s at `path` (`/api/inbox`), put away or not.
 async fn lines(rig: &Rig, token: &str, path: &str) -> Vec<Value> {
     let (status, found) = rig.call(Method::GET, &format!("{path}?all=true"), Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{found}");
@@ -71,7 +71,7 @@ async fn a_person_replied_to_in_a_thread_is_told_as_if_named_once_and_never_of_t
     let ripe = say(&rig, &nell.token, &general, json!({ "body": "Ripe yet?", "thread": top })).await;
     // She comes into the channel by saying it, in the same write.
     assert_eq!(since(&rig, mark).await, ["channel.joined", "channel.message", "inbox.told"]);
-    let mira_told = lines(&rig, &mira.token, "/api/notices").await;
+    let mira_told = lines(&rig, &mira.token, "/api/inbox").await;
     assert_eq!(told(&mira_told), [(ripe.clone(), "replied".to_string())], "{mira_told:?}");
     assert_eq!((&mira_told[0]["kind"], &mira_told[0]["from"]), (&json!("named"), &json!(nell.actor)));
 
@@ -82,20 +82,20 @@ async fn a_person_replied_to_in_a_thread_is_told_as_if_named_once_and_never_of_t
     let taste =
         say(&rig, &mira.token, &general, json!({ "body": "Taste one.", "thread": top, "reply_to": ripe }))
             .await;
-    let nell_told = lines(&rig, &nell.token, "/api/notices").await;
+    let nell_told = lines(&rig, &nell.token, "/api/inbox").await;
     assert_eq!(told(&nell_told), [(taste, "replied".to_string())], "{nell_told:?}");
 
     // A reply that names her too tells her once, as named.
     let mark = rig.mark();
     let done = say(&rig, &nell.token, &general, json!({ "body": "@mira done.", "thread": top })).await;
     assert_eq!(since(&rig, mark).await, ["channel.message", "inbox.told"]);
-    let mira_told = lines(&rig, &mira.token, "/api/notices").await;
+    let mira_told = lines(&rig, &mira.token, "/api/inbox").await;
     let of_done: Vec<_> = told(&mira_told).into_iter().filter(|(about, _)| *about == done).collect();
     assert_eq!(of_done, [(done.clone(), "named".to_string())], "{mira_told:?}");
 
     // Turned off for her, a reply tells her nothing; a name still does.
     let (status, chosen) = rig
-        .call(Method::PUT, "/api/notices/chosen/replied", Some(&mira.token), Some(json!({ "told": false })))
+        .call(Method::PUT, "/api/inbox/chosen/replied", Some(&mira.token), Some(json!({ "told": false })))
         .await;
     assert_eq!(status, StatusCode::OK, "{chosen}");
     let mark = rig.mark();
@@ -120,7 +120,7 @@ async fn a_person_replied_to_in_a_channel_they_no_longer_read_is_not_told() {
     let mark = rig.mark();
     say(&rig, &mira.token, &kept, json!({ "body": "By how much?", "thread": top })).await;
     assert_eq!(since(&rig, mark).await, ["channel.message"], "Nell reads it no more, and is told nothing");
-    assert!(lines(&rig, &nell.token, "/api/notices").await.is_empty());
+    assert!(lines(&rig, &nell.token, "/api/inbox").await.is_empty());
 }
 
 #[tokio::test]

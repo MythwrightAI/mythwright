@@ -210,10 +210,10 @@ ceilings, one test binary per crate) are at the end.
   commands (`talk::bidden`, `asking`, `commanded`), and telling whoever
   follows something what changed and each digest as it is due
   (`talk::followers`, asking the factory what things are called through
-  `followers::Named`), and each person's bell: the kinds of notice and
-  the choices of them (`talk::notices`), what tells them from events
-  (`talk::noticing`, asking the factory through `noticing::Factory`) and
-  the bell read a window at a time (`talk::bell`), and the messages each
+  `followers::Named`), and each person's notices, lines of their inbox:
+  the kinds of notice and the choices of them (`talk::notices`), and what
+  tells them from events (`talk::noticing`, asking the factory through
+  `noticing::Factory`; the bell that listed them apart went in card 1307), and the messages each
   person saved (`talk::saved`, card 707). What both ask of the
   node is `served::told`. Knows no project
   table or file. Its actions are added from `acting::register`; its
@@ -611,7 +611,7 @@ ceilings, one test binary per crate) are at the end.
   `automation.held` past its limit in an hour or at the end of a chain of
   three. `std/automations` hears that and decides `automation.due` (what
   is to be done, or why nothing), `automation.do` (one thing: a told line,
-  a bell's notice by `talk::telling::Telling::bell`, a message as the
+  a notice by `talk::telling::Telling::notice`, a message as the
   factory's bot, a field set with the chain said in its event so that it
   never sets itself off; or what `agent.task` is to ask) and
   `automation.done` (`automation.acted`). Each is done as the writer of
@@ -635,7 +635,7 @@ ceilings, one test binary per crate) are at the end.
   conductor owes deciding of what failed (reads 2 and 3), `process.decided`,
   `conductor.say` (its project's channel, never why) and `conductor.tell`
   (the applier's inbox, with why), the policy being
-  `behaviours::conducts::policy`; `answer::follow` rings the owner's bell
+  `behaviours::conducts::policy`; `answer::follow` tells the owner a notice
   once as the factory's conductor fails. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
   (C8): the factory's conductor's own channel, `#conductor`, made by
@@ -708,7 +708,7 @@ ceilings, one test binary per crate) are at the end.
   (`frames`, said as `frames.measured`).
 - **`channelled`** (card 954): the routes of channels (what is said and
   attached there, who is in each, documents and pins, kept, renamed,
-  archived, limits), conversations, the inbox and bell, follows and asks
+  archived, limits), conversations, the inbox and the kinds of notice, follows and asks
   (`asked`), out of `api` when it was at its ceiling. `api` merges its
   router whole (`routes::channels`), behind the layer that puts who is
   asking on the request for `resources` (`resources::Caller`); a refusal

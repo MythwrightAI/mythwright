@@ -216,7 +216,7 @@ async fn a_projects_conductor_that_fails_is_told_by_the_factorys_across_journals
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_rings_no_bell() {
+async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_is_no_notice() {
     let (mut rig, data, _) = shop_with_a_counter("watched-factory").await;
     let was = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
     rig.stop().await;
@@ -229,8 +229,9 @@ async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_
     assert_ne!(now, was);
     assert_eq!(told.data["conductor"], now.as_str(), "taken over by the one applied anew: {:?}", told.data);
     assert_eq!(told_of(&rig, &was).await.len(), 1);
-    let bell = rig.read("/api/notices").await;
-    assert!(!bell.to_string().contains(&was), "no bell at a start, which nobody heard: {bell}");
+    let inbox = rig.read("/api/inbox").await;
+    let rung = inbox["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == "notice");
+    assert!(rung.into_iter().all(|line| !line.to_string().contains(&was)), "no notice at a start: {inbox}");
     // Started again, it is told no more.
     rig.restart().await;
     conducted(&rig, "@").await;

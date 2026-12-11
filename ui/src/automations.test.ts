@@ -22,10 +22,10 @@ test('what one does is a sentence', () => {
   assert.equal(said('matches', [slow, { field: 'result', is: 'any', value: ['failed'] }], tell), 'When a row comes to match Seconds is greater than 1200 and Result is any of failed, send you an inbox message.');
   assert.equal(said('matches', [], tell), 'When a row is added, send you an inbox message.');
   assert.equal(said('added', [], { do: 'say', channel: 'shop', says: 'x' }), 'When a row is added, say it in #shop.');
-  assert.equal(said('changed', [{ field: 'public', is: 'checked' }], { do: 'ring', to: ['user:me'], says: 'x' }), 'When a row is added or changed and Public is checked, ring your bell.');
+  assert.equal(said('changed', [{ field: 'public', is: 'checked' }], { do: 'ring', to: ['user:me'], says: 'x' }), 'When a row is added or changed and Public is checked, send you an inbox notice.');
   assert.equal(
     said('matches', [slow], { do: 'ring', to: ['user:Bo'], says: 'x' }, { do: 'set', field: 'result', to: 'failed' }, { do: 'ask', agent: 'ada', says: 'x' }),
-    'When a row comes to match Seconds is greater than 1200, ring Bo’s bell, set Result to failed and ask ada.',
+    'When a row comes to match Seconds is greater than 1200, send Bo an inbox notice, set Result to failed and ask ada.',
   );
   assert.equal(said('matches', [slow]), 'When a row comes to match Seconds is greater than 1200, do nothing.');
   assert.equal(conditionWords({ field: 'time', is: 'contains', value: '20 min' }, FIELDS, AS.say), 'How long contains 20 min');

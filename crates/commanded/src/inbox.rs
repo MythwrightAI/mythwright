@@ -1,6 +1,7 @@
 //! Commands about one's own inbox: what was addressed to whoever asks
-//! (a person, or with `--as` an agent), saying a line was read or is to
-//! wait unread again, and putting one away; writing a conversation
+//! (a person, or with `--as` an agent) and the news they are told, saying
+//! a line was read or is to wait unread again, and putting one away; which
+//! news is told (`crate::noticed`); writing a conversation
 //! to somebody; and the messages one saved to come back to.
 
 use serde_json::{Value, json};
@@ -9,17 +10,18 @@ use crate::args::Args;
 use crate::client::{Client, encode};
 use crate::shown::{list, show, text};
 
-/// How many lines wait unread where the line changed is (in the inbox, or
-/// on the bell), as a change to a box was answered with it: nothing where
-/// it was not, for a key that changes the box and does not read it.
+/// How many lines wait unread in the inbox, as a change to a box was
+/// answered with it: nothing where it was not, for a key that changes the
+/// box and does not read it.
 fn waiting(answer: &Value) -> String {
-    let shelf = if answer["line"]["bell"] == true { "notices" } else { "unread" };
-    answer[shelf].as_u64().map(|unread| format!("; {unread} unread")).unwrap_or_default()
+    answer["unread"].as_u64().map(|unread| format!("; {unread} unread")).unwrap_or_default()
 }
 
 pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") if args.has("follow") => return crate::followed::follow(client).await,
+        // Which news reaches the inbox (`crate::noticed`).
+        Some("kinds" | "kind" | "on" | "off" | "usual") => return crate::noticed::kinds(client, args).await,
         None | Some("list") => {
             let all = if args.has("all") { "?all=true" } else { "" };
             let found = client.get(&format!("/api/inbox{all}")).await?;

@@ -6,7 +6,7 @@
 //!
 //! What it does is one of the things an automation does, asked of the
 //! presser as an automation's are asked of whoever wrote it
-//! ([`Automations::may`]): somebody told in their inbox or on their bell,
+//! ([`Automations::may`]): somebody told in their inbox, as a told line or a notice,
 //! something said in a channel, a field of the row set, an agent asked.
 //! An agent is asked as a person asks one: named in the project's channel
 //! by whoever pressed, in their words, and answering there.
@@ -30,7 +30,7 @@ use typed::changed::known_by;
 
 use crate::{Automations, scope};
 
-/// Why a line is in somebody's inbox or on their bell: a button was pressed.
+/// Why a line is in somebody's inbox: a button was pressed.
 pub const WHY: &str = "button";
 
 impl Automations {
@@ -97,14 +97,14 @@ impl Automations {
         row: &Record,
         field: &str,
         (to, says): (&[String], String),
-        (by, bell): (&Principal, bool),
+        (by, notice): (&Principal, bool),
     ) -> Result<Value> {
         let rung = Noticed {
             project: Some(table.project.clone()),
             takes: table.reads.clone(),
             hears: Some(scope(table, "read")),
         };
-        let about = match (bell, table.name == BOARD) {
+        let about = match (notice, table.name == BOARD) {
             (false, _) => row.id.clone(),
             (true, true) => format!("card:{}", row.id),
             (true, false) => format!("record:{}", row.id),
@@ -120,7 +120,7 @@ impl Automations {
             said_by: format!("once press {} {field} {} {at}", row.id, by.actor()),
             parts: Vec::new(),
             agent: String::new(),
-            bell: bell.then_some(rung),
+            notice: notice.then_some(rung),
         };
         let told = self.studio.channels.tell(by, telling).await?;
         Ok(json!({ "told": told.told }))

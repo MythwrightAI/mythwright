@@ -182,7 +182,7 @@ impl Channels {
                      ORDER BY saved DESC, rowid DESC"
                 ))?;
                 let rows: Vec<(Line, i64)> = statement
-                    .query_map([&owner], |row| Ok((read_line(row)?, row.get(18)?)))?
+                    .query_map([&owner], |row| Ok((read_line(row)?, row.get(17)?)))?
                     .collect::<rusqlite::Result<_>>()?;
                 let ids: Vec<String> = rows.iter().map(|(line, _)| line.id.clone()).collect();
                 let over = passed_over(connection, &memory, &owner, &held_now, &ids)?;

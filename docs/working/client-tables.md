@@ -803,7 +803,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   words' colour, not the accent), Edit, Duplicate and Delete, and when it last acted and on what
   (which opens that row), what is wrong with it in red; New automation opens the editor at
   `automations/new` (`automations/<id>` for one there is): a name, When, If (the view filter's
-  own `FilterEditor` and `ColumnPick`), Then (an inbox message, a bell, a channel, a property set
+  own `FilterEditor` and `ColumnPick`), Then (an inbox message, an inbox notice, a channel, a property set
   where people write the rows, an agent asked, each with its words and the properties to put in
   them), a limit an hour, the sentence of what it will do, and Try it on a row (the newest or one
   chosen, nothing sent). What is being made is kept while the page is (`drafts`), so Escape loses

@@ -48,7 +48,6 @@ import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
 import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
-import { showNotices } from './views/noticesside.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
 import { SHOWN_VIEW } from './away.ts';
@@ -255,7 +254,6 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },
   'side.inbox': { run: sideShown('inbox'), offered: readsInbox },
-  'notifications.show': { run: () => showNotices(), offered: readsInbox },
   'side.packages': { run: sideShown('extensions') },
   'side.topics': { run: sideShown('topics') },
   'graph.open': { run: () => (openTab({ kind: 'graph' }), true) },

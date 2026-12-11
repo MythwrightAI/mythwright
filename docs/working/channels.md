@@ -565,7 +565,7 @@ value said as `null` (`usual`) is said no more.
   one from before, through `conductor.say` with `once`. The mark
   (`conductor/once:<word>`) is written in the write that posts
   (`talk::Place::once`, `talk::said`), so a start, a changed settings file
-  or a new version says neither again. No inbox line, no bell. Its words
+  or a new version says neither again. No inbox line, no notice. Its words
   are `prompts/conductor/greeting.md` and `note.md`, with `{owner}`,
   `{product}` and `{projects}` filled as it is said.
 - **Offers.** A message may carry `offers` (`messages.offers`, `channels

@@ -1,12 +1,11 @@
-// What the bell's lines and the kinds of notice come to, worked out with no
-// page: what a notice opens, how the kinds are listed in Settings and what
-// a switch says of where it stands, and what the bell comes to as
-// something is said of the box. What reads and follows is `noticed.ts`.
+// What notices and the kinds of notice come to, worked out with no page:
+// what a notice (a line of the inbox said from an event) opens, how the
+// kinds are listed in System's What you are told and what a switch says of
+// where it stands. What asks the daemon is `noticed.ts`.
 
-import { afterAway, afterRead, afterUnread } from './inbox.ts';
-import type { Changed, Line } from './inbox.ts';
+import type { Line } from './inbox.ts';
 
-/** One kind of notice, as Settings shows it to whoever asks. */
+/** One kind of notice, as What you are told shows it to whoever asks. */
 export interface Kind {
   kind: string;
   label: string;
@@ -15,7 +14,7 @@ export interface Kind {
   says: string;
   told: boolean;
   shipped: boolean;
-  /** Whether it rings for whoever asks, of the project asked of where one was. */
+  /** Whether it is told whoever asks, of the project asked of where one was. */
   told_now: boolean;
   /** What they chose themselves, and what the project chose; nothing where nobody did. */
   mine: boolean | null;
@@ -59,7 +58,7 @@ export function opensNotice(line: Line): Opened | null {
   }
 }
 
-/** The kinds as Settings lists them: those said from an event first, as they ship, then the inbox's own lines. */
+/** The kinds as What you are told lists them: those said from an event first, as they ship, then the inbox's own lines. */
 export function kindsListed(kinds: Kind[]): Kind[] {
   return [...kinds].sort((a, b) => Number(a.topic === '') - Number(b.topic === '') || Number(b.shipped) - Number(a.shipped) || a.label.localeCompare(b.label));
 }
@@ -70,23 +69,3 @@ export function choiceSaid(kind: Kind): string {
   if (kind.project !== null) return 'the project chose';
   return kind.told ? 'on unless you say' : 'off unless you say';
 }
-
-/** What the bell comes to as something is said of the box: its lines, its count, and whether it is to be read again. */
-export function heardOnBell(lines: Line[], unread: number, owner: string, event: Changed, now: number): { lines: Line[]; unread: number; again: boolean } {
-  const data = event.data;
-  if (data.owner !== owner) return { lines, unread, again: false };
-  const counted = typeof data.notices === 'number' ? data.notices : unread;
-  switch (event.topic) {
-    case 'inbox.told':
-      return { lines, unread: counted, again: data.bell === true };
-    case 'inbox.read':
-      return { lines: afterRead(lines, data.lines ?? [], now), unread: counted, again: false };
-    case 'inbox.unread':
-      return { lines: afterUnread(lines, data.lines ?? []), unread: counted, again: false };
-    case 'inbox.away':
-      return { lines: afterAway(lines, data.lines ?? []), unread: counted, again: false };
-    default:
-      return { lines, unread, again: false };
-  }
-}
-

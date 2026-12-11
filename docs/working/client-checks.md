@@ -202,9 +202,9 @@ part of itself; that one is not run alone.
   document peeked at, its drawer's head on the library's title's line (`headalign-*.png`).
 - `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
   bell, the page's own head at the top of its place; the program's mark the rail's last place, under System, as wide
-  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation waits
-  and nothing of the notification that waits too, its one dot grey over its own corner; no Notifications line at the
-  inbox's head, the notifications shown by their keys listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
+  as it and on its line, opening the About page with its name as its tip; the inbox's place counting a conversation
+  and a message that names her as one count, its one dot grey over its own corner; no Notifications line at the
+  inbox's head, the mention a line of the box, which opens its channel and is read; a board and then Activity opened from the side panel
   each in place of what showed, one view at its address; Ctrl-click opening a new browser page at the board's clean
   address, the first page unchanged; at 390 the side panel's button saying something waits and bringing the rail with
   the mark over Channels. Then a page told it is the desktop window as the window tells it: the row of tabs at the top
@@ -1574,22 +1574,22 @@ part of itself; that one is not run alone.
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, under Channels, Pages and Resources (the program's mark last on the rail), its grey dot
-  while anything waits (no number, never the accent), never orange and saying nothing of the notifications (card 1293); its lines (conversations
-  written to her, one raised in a thread), counts and reading; what names her in a channel counted among her
-  notifications and never in the box; Mark all as read reading nothing of the notifications.
-- `bell.mjs`: the notifications, a part of the inbox since card 1255 (the bell's log at the top right before): no bell,
-  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, saying nothing of two
-  mentions as they arrive (no orange dot, nothing in its name, card 1293), and a told line counted in the box alone
-  with a grey dot; Saved directly under the inbox's box and no Notifications line; the palette's Show notifications
-  listing them in the box's place without opening anything, their head saying how many wait, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
-  panel away), the head back to the box; a line opening its channel and read; Mark all read; what waits in another
-  workspace said on the inbox's place and as a line that shows it; at a phone's width, the rail saying nothing of them.
-- `notices.mjs`: the notifications list notices, the inbox what waits: empty, saying what rings as it ships and that
-  card moves ring once chosen; turned on from a terminal, a card added from a terminal one short line among the
-  notifications of whoever works in its project (shown by their keys, nothing on the rail saying it), pressed opening the card on its board in its
-  drawer; an approval in the inbox and nothing of it among the notifications; Choose what rings opening System at
-  Notifications, what rings as it ships listed apart from what else she may choose, a kind turned off there (said so in
-  the terminal) ringing nothing and another still ringing; the notifications and System at a phone's width.
+  while anything waits (no number, never the accent), never orange, one count (card 1307); its lines (conversations
+  written to her, one raised in a thread), counts and reading; Mark all as read; then what names her in a channel a
+  line of the box, counted and listed first, read with the rest.
+- `bell.mjs`: the inbox as the one place anybody is told anything (card 1307): no bell, no Help and no Split anywhere;
+  the inbox's place on the rail with no dot while nothing waits, then two mentions and a told line counted as one
+  count with one grey dot, never orange; no Show notifications in the palette and nothing shown by Alt, Shift and N;
+  Saved directly under the inbox's box, no Notifications line, and its gear opening System at What you are told; the
+  mentions and the told line listed the latest first; a mention opening its channel and read; Mark all as read; what
+  waits in another workspace said on the inbox's place and as a line at the box's head that shows it; at a phone's
+  width, the box inside the screen.
+- `notices.mjs`: notices are lines of the inbox (card 1307): empty, the box saying news she chose waits there too;
+  turned on from a terminal (`mw inbox on`), a card added from a terminal a notice in the inbox of whoever works in
+  its project, counted on the rail, headed Notice and said of Shop, pressed opening the card on its board in its
+  drawer; an approval a told line in the same box; the inbox's gear opening System at What you are told, what is told
+  as it ships listed apart from what else she may choose, a kind turned off there (said so in the terminal) telling
+  nothing and another still told; the inbox with its notices and What you are told at a phone's width.
 - `synced.mjs` (cards 821 and 822): a file kept in sync: Smart connect… with Keep in sync approved (its When it syncs offered, When I press Sync now unless another is chosen), saying the table is kept in sync and its Pipelines row saying `data/customers.csv → Clients`, On; the file changed and the row's Sync now pressed, the drawer's Writes coming to ~1 changed and Diff › showing Barbara added and Ada's age 36 → 40; the drawer saying plainly whose the rows are and what a change made there becomes; the drawer's Change… setting it to sync When the file changes, its row saying so and the file changed coming to a round by itself whose Runs line says As the file changed; changed again to every hour, the drawer saying Every hour and when next; half the table gone from the file and the drawer's Sync now pressed, A round waits for you opening the rows to take away, Take them away coming to −2 removed; Restore in that round's diff putting Grace back; Pause saying Paused in the drawer and the row, Sync now not to be pressed; the table's Automations naming the process that keeps it, Clients, and nothing else (card 904); the drawer's boxes at three widths; the page never read again (`synced-*.png`).
 - `connect.mjs` (card 808): smart connect, a CSV from this computer made a table once from the contract the stand-in agent (`cli-standin`, `STANDIN`) proposes: the Pipelines page's Smart connect… opening the drawer, the file put in `imports/` and chosen; Connect followed to Waits for you to approve it, with the file in a line, its columns and kinds, who proposed it and what it changed of the guess, the contract as text; a change that does not check refused in its sentence; Approve coming to Made clients: 3 rows added, 2 values left out, each left out with its row and why; Open clients showing its rows; the table's Automations naming what made it, Clients, and nothing else (card 904), pressed to open its page on its Runs; the table's columns in the contract's order, its bold title column the file's first (Name, not Email); that page's boxes at three widths; on a phone, the inbox line opening what came of it, nothing crowded or sideways; the page never read again (`connect-*.png`).
 - `fedby.mjs` (card 805): a project's pipelines that fill a table: the insights example's Build times and Merge trains set from a terminal and filled by a script (`--from gate.sh`); the Pipelines page listing both as rows of its table (what each does, `build.ran → Build times`, source with the event, the key, the script and the device, what it fills, On, today, the contract's version), a row opened in the drawer with its four steps (the event, the key, the script and the device; reads; the contract's version and fields; rows added and changed), no Sync now for an event; Merge trains' Diff › with each field's was and now, Runs listing both rounds and the first's diff; Pause (said in the drawer and the row; a build said meanwhile writes nothing) and Resume; Edit refused in a sentence, then saved as version 2, which the row says; the table's Automations naming the process that fills it, Build times, and nothing else nor of other tables (card 904), pressed to open that process's page on its Runs (in the table's place, `sametab.mjs` holds the path), its tab called Build times and nothing of its blueprint or key, its Steps tab saying each step laid out by what it does, its Triggers naming `build.ran` and no hole and its path `Shop › Build times › Build times` (card 928), a run of what it heard drawn with its steps as boxes as std/fill lays them out (one not run hollow) and its row step opened to what it Received; the page never read again; its boxes at three widths and a phone's (`fedby-*.png`).

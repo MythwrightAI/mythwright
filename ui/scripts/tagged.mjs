@@ -52,7 +52,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { inPane } from './topicdrawer.mjs';
-import { boxCounted, showNotifications } from './notified.mjs';
+import { boxCounted, showInbox } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -123,8 +123,8 @@ try {
   // By the id it was made with: Shop's parts' rows may be numbered before it (card 905, B3).
   const deploying = (await cli('page', 'make', '--discussion', 'Deploying')).stdout.match(/@-topics-\d+/)[0];
   await nell('page', 'follow', 'Deploying');
-  // A page she follows is among her notifications once she chooses it (card 760).
-  await nell('notices', 'on', 'followed');
+  // A page she follows is told her in her inbox once she chooses it (card 760).
+  await nell('inbox', 'on', 'followed');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -323,17 +323,17 @@ try {
   expect('her page never read again', loads === 0);
 
   // ── A page she follows ──────────────────────────────────────────
-  // Changed by Ada, the page she follows is one line of her notifications (news, and nothing of it in her inbox), saying
-  // who, on what and what the change did; changed again it is the same line, raised; pressed, it opens the page.
+  // Changed by Ada, the page she follows is one line of her inbox (card 1307), saying who, on what and what the change
+  // did; changed again it is the same line, raised; pressed, it opens the page.
   for (const body of ['Tag, then push.', 'Tag, then push, then watch.']) await cli('record', 'set', deploying, `body=${body}`);
   await theirs.mouse.move(640, 500);
-  const follows = (await showNotifications(theirs)).locator('.notice-line', { hasText: 'Deploying' });
+  const follows = (await showInbox(theirs)).locator('.inbox-line[data-kind="followed"]', { hasText: 'Deploying' });
   await follows.filter({ hasText: 'Revised the page' }).waitFor();
-  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.notice-what', { hasText: 'Ada changed Deploying' }).count()) === 1);
-  const wrongFollowed = await pageCrowded(theirs, 'nav.notices-side');
+  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.inbox-from', { hasText: 'Ada' }).count()) === 1 && (await follows.locator('.inbox-where', { hasText: 'on Deploying' }).count()) === 1);
+  const wrongFollowed = await pageCrowded(theirs, 'nav.inbox-side');
   expect(`nothing of a followed page's line over anything else${looked}, got ${wrongFollowed.join('; ')}`, wrongFollowed.length === 0);
   await theirs.screenshot({ path: `${out}/tagged-6a-followed${looked}.png` });
-  await follows.click();
+  await follows.locator('.inbox-open').click();
   await theirs.locator('.topic-page-title').first().waitFor();
   expect('the page she follows opened', (await theirs.locator('.topic-page-title').first().evaluate((one) => one.value ?? one.innerText)) === 'Deploying');
   await tray(0).waitFor();

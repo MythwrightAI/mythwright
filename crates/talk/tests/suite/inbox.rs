@@ -183,15 +183,13 @@ async fn a_box_is_read_and_changed_by_its_owner_and_a_line_of_anothers_is_as_one
     assert_eq!(inbox.read(&mira, &lines[0].id).await.unwrap(), read);
     let events = said(&rig).await;
     assert_eq!(events.len(), before + 1);
-    let expected =
-        json!({ "owner": "user:mira", "lines": [lines[0].id], "place": "ch_1", "unread": 3, "notices": 0 });
+    let expected = json!({ "owner": "user:mira", "lines": [lines[0].id], "place": "ch_1", "unread": 3 });
     assert_eq!(events[before], ("inbox.read".to_string(), expected));
     // Every line of one place: only what was unread there is said.
     assert_eq!(inbox.read_in(&mira, Some("ch_1")).await.unwrap(), 1);
     assert_eq!(inbox.read_in(&mira, Some("ch_1")).await.unwrap(), 0);
     let events = said(&rig).await;
-    let expected =
-        json!({ "owner": "user:mira", "lines": [lines[1].id], "place": "ch_1", "unread": 2, "notices": 0 });
+    let expected = json!({ "owner": "user:mira", "lines": [lines[1].id], "place": "ch_1", "unread": 2 });
     assert_eq!((events.len(), &events[before + 1].1), (before + 2, &expected));
     // One put away: listed no longer, and waiting no longer.
     let away = inbox.away(&mira, &lines[2].id).await.unwrap();
@@ -202,8 +200,7 @@ async fn a_box_is_read_and_changed_by_its_owner_and_a_line_of_anothers_is_as_one
     );
     assert_eq!(crate::whole::whole(inbox, &mira, true).await.len(), 4);
     let events = said(&rig).await;
-    let expected =
-        json!({ "owner": "user:mira", "lines": [lines[2].id], "place": "ch_2", "unread": 1, "notices": 0 });
+    let expected = json!({ "owner": "user:mira", "lines": [lines[2].id], "place": "ch_2", "unread": 1 });
     assert_eq!(events[before + 2], ("inbox.away".to_string(), expected));
     // And every line there is, the one put away with them.
     assert_eq!(inbox.read_in(&mira, None).await.unwrap(), 2);
@@ -257,7 +254,7 @@ async fn a_message_tells_the_people_it_names_who_read_its_channel_in_the_write_t
     assert_eq!(events.len(), 1);
     let expected = json!({
         "owner": "user:nell", "line": line.id, "kind": "named", "place": open.id, "about": message.id,
-        "count": 1, "bell": true, "unread": 0, "notices": 1,
+        "count": 1, "unread": 1,
     });
     assert_eq!(events[0], ("inbox.told".to_string(), expected));
     let event = rig.events("inbox.told").await.pop().unwrap();
@@ -329,7 +326,7 @@ async fn a_message_and_the_lines_it_raises_are_written_with_what_is_said_of_them
     // Nor is a line read, put away or told where that cannot be said.
     let line = crate::whole::whole(&channels.inbox, &nell, false).await.remove(0);
     assert!(channels.inbox.read(&nell, &line.id).await.is_err());
-    assert!(channels.inbox.read_notices(&nell).await.is_err());
+    assert!(channels.inbox.read_in(&nell, None).await.is_err());
     assert!(channels.inbox.away(&nell, &line.id).await.is_err());
     assert!(channels.inbox.tell(told("user:nell", "build", None)).await.is_err());
     assert_eq!(crate::whole::whole(&channels.inbox, &nell, true).await, [line]);
@@ -384,7 +381,7 @@ async fn a_line_goes_with_the_channel_it_opens_and_a_box_with_whoever_is_taken_a
     went.sort();
     let mut expected = gone;
     expected.sort();
-    assert_eq!((went, &of_nell.1["notices"]), (expected, &json!(1)));
+    assert_eq!((went, &of_nell.1["unread"]), (expected, &json!(1)));
     let heard = rig.events("inbox.away").await;
     let hers = heard.iter().find(|event| event.data["owner"] == "user:nell").unwrap();
     assert!(
@@ -465,8 +462,8 @@ async fn a_line_is_shown_with_the_words_its_owner_may_read_now_and_with_none_whe
     // what she is shown: the line that is passed over is not among it.
     channels.post(&open.id, &mira, "@nell damson", None).await.unwrap();
     let told = said(&rig).await.pop().unwrap().1;
-    // Her lines of what names her are on her bell, and the told one in her inbox.
-    let counted = told["unread"].as_u64().unwrap() + told["notices"].as_u64().unwrap();
+    // Her lines of what names her, and the told one, are all in her inbox.
+    let counted = told["unread"].as_u64().unwrap();
     assert_eq!((counted, crate::whole::waiting(&channels.inbox, &nell).await), (3, 3));
     // Back in the channel, the line is as it was: listed, and waiting.
     channels.join(&own(), &kept.id, "user:nell", "nell").await.unwrap();
@@ -477,8 +474,7 @@ async fn a_line_is_shown_with_the_words_its_owner_may_read_now_and_with_none_whe
     // Read with everything while she is out of it, it is not: it waits
     // when she is back.
     channels.leave(&own(), &kept.id, "user:nell").await.unwrap();
-    let read = channels.inbox.read_in(&nell, None).await.unwrap()
-        + channels.inbox.read_notices(&nell).await.unwrap();
+    let read = channels.inbox.read_in(&nell, None).await.unwrap();
     assert_eq!(read, 3);
     assert_eq!(crate::whole::waiting(&channels.inbox, &nell).await, 0);
     channels.join(&own(), &kept.id, "user:nell", "nell").await.unwrap();
