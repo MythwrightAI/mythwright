@@ -748,8 +748,9 @@ other_pages_wakes = 600
 # machine), so the run is said busy and these are not yet held; a quiet run
 # replaces them. Card 1300 (ranks first, then reads) took every group's p95
 # from 109-415 ms to 2-23 ms warm, measured busy (a load of 19 to 20, before
-# and after back to back), so these stay as they were until a quiet run sets
-# them again. Each ceiling is half again what was measured, and at least
+# and after back to back), and card 1303 (a word's beginning read as one
+# word) the short group's warm p95 from 21.8 to 3.7 ms, at a load of 14 to
+# 17, so these stay as they were until a quiet run sets them again. Each ceiling is half again what was measured, and at least
 # 5 ms more, rounded up to 5 ms: the spread between passes on a quiet
 # machine was within 5%, and between this run and one at a load of 22 a
 # third.
