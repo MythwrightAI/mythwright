@@ -1,0 +1,25 @@
+/* A page's tabs block (`views/tabsblock.tsx`, card 1275): a row of its tabs' names over a rule, the one open marked by
+   the text's own colour and a line under it (no orange), the rest dim; the row scrolls sideways where the names are
+   wider than the page, never wrapping under itself. The open tab's words under it as the page's are. Printed, the row
+   goes and every tab is there one after another, each under its heading, as a page with no tabs would be. */
+.tabs-block { margin: calc(8px * var(--density)) 0; min-width: 0; }
+.tabs-row { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--line-strong); }
+.tabs-tab {
+  flex: none; display: inline-flex; align-items: center; height: calc(32px * var(--tall)); margin-bottom: -1px; padding: 0 12px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--dim);
+  font: inherit; font-size: calc(14px * var(--size)); font-weight: 500; white-space: nowrap; cursor: pointer;
+  scroll-margin-top: calc(var(--top-row, 0px) + 8px);
+}
+.tabs-tab:hover { color: var(--text); }
+.tabs-tab.on { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
+.tabs-tab:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -2px; }
+.tabs-panel { padding-top: calc(8px * var(--density)); min-width: 0; }
+.tabs-panel > .tabs-printed { display: none; }
+@media (max-width: 760px) {
+  .tabs-tab { height: calc(40px * var(--tall)); }
+}
+@media print {
+  .tabs-row { display: none; }
+  .tabs-panel, .tabs-panel[hidden] { display: block !important; }
+  .tabs-panel > .tabs-printed { display: block; }
+}

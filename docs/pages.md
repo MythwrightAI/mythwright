@@ -801,6 +801,44 @@ one. They are the page's fields `page_template`, `page_width`,
 mw record set @-topics-12 page_template=article-page page_width=width.wide page_hero=title
 ```
 
+## Tabs
+
+Parts of a page can be shown one at a time, as tabs: a day's note with its
+Notes, its News and its Markets, each a tab. It is a block like the others,
+in the language `tabs`, in which each second-level heading is a tab and
+holds what is under it to the next; four marks round it where it holds
+blocks of code, three where it holds none:
+
+`````
+````tabs
+## Notes
+A quiet day.
+## News
+```text
+Kept as typed.
+```
+## Markets
+Shares rose a little.
+````
+`````
+
+It is drawn as a row of the tabs' names with one tab's words under it: the
+first, or the one you chose last on that page, which is kept for you in
+this browser. Tab reaches the row; the arrows move along it, Home and End to
+its ends, and Enter or Space chooses. In the `/` menu, **Tabs** puts in a
+block of three to be named; the block is drawn in the editor as it is read,
+and changed with **Edit as text**.
+
+What it holds is the page's own words. Its headings are the page's
+headings: listed in its Contents (an entry for one in a tab not shown opens
+that tab), read by search as the heading what it found stands under, and
+found by an agent or a blueprint that writes, or asks, under `## News` as
+anywhere else on the page. Its links count in **Linked from**. Printed, the
+row goes and every tab is there one after another under its heading, and so
+it is on a project's site and in a library written out as pages. Words
+before the first `## ` heading, or no such heading at all, cannot be read
+as tabs: the block is shown as its code with a line saying what is wrong.
+
 ## Replies
 
 The box over the replies (*Say something on this page*, sent with

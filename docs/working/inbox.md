@@ -1917,6 +1917,29 @@ environment deployment)". Nothing is in both.
   its choices with nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 
+## A page's tabs (card 1275)
+
+- **A `tabs` block** of a page's body (four marks round it where it holds blocks of code) is tabs, each `## `
+  heading one, holding what is under it to the next (`ui/src/tabsblock.ts`, `tabsIn`): words before the first,
+  or no such heading, is wrong, said under its code (`own.undrawn`).
+- **Its words are the page's.** Which lines of a page are code is read in one place on the daemon
+  (`paged::topics::tabs::seen`): a tabs block's lines are words, a block of code in it is code. So its headings
+  are found by `kernel::topics::visual::{headings, section}` (a section under a tab's heading ends with the block
+  at the latest), its links count in Linked from (`linked.rs`, a case in `ui/src/linkcases.json`), search says
+  the heading a passage stands under (`sought::heading_at`, which never minded blocks), and a library written out
+  as pages has every tab one after another (`pages::made`, `tabs::opened`). In the client `opened` makes its
+  blocks the page's for Contents (`headingsOf`) and sources (`notesOf`).
+- **Drawn** by `proseDrawn` (`tabbed`): each tab's heading counted among the article's (its slug on the tab,
+  `data-section`), what is under it drawn as the article's blocks; `Own.tabs` is `views/tabsblock.tsx`, a WAI-ARIA
+  tablist (arrows move, Enter or Space choose), every panel drawn and all but one `hidden`, each with its heading
+  `.tabs-printed`, shown only in print (`tabsblock.css`). Where no `tabs` is given (a page on a site,
+  `topicsite.ts`) every tab is drawn one after another under its heading. The tab chosen is kept per reader in
+  this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
+  names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
+  `/tabs` puts in three. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
+  (`revealTab`); the section being read is of what shows. Checked by `ui/src/tabsblock.test.ts`, the kernel's
+  `visuals.rs` and `sought.rs`, the pages suite's `files.rs` and `ui/scripts/tabsblock.mjs`.
+
 ## Blueprints telling somebody: `inbox.tell`
 
 - A blueprint tells somebody with a `told` line (`inbox.tell`,

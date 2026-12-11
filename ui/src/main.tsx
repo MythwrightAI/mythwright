@@ -121,6 +121,7 @@ import './bookmarks.css';
 import './article.css';
 import './boxes.css';
 import './decide.css';
+import './tabsblock.css';
 import './prosetables.css';
 import './charts.css';
 import './mentioned.css';

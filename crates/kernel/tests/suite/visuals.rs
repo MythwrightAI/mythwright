@@ -324,6 +324,32 @@ fn a_section_is_the_words_under_its_heading_to_the_next_as_great_and_a_line_of_c
 }
 
 #[test]
+fn a_heading_in_a_tabs_block_is_a_heading_of_the_page_and_its_section_ends_with_its_tab() {
+    let body = "# Thursday\n\nBefore.\n\n````tabs\n## Notes\nA quiet day.\n\n### Later\nMore.\n## News\n```button\ntext: Read\nto: /news\n```\n\
+                ## Markets\nUp a little.\n````\n\nAfter the tabs.\n";
+    assert_eq!(
+        headings(body),
+        [(1, "Thursday"), (2, "Notes"), (3, "Later"), (2, "News"), (2, "Markets")]
+            .map(|(level, said)| (level, said.to_string()))
+    );
+    let cases: &[(&str, Option<(&str, &str)>)] = &[
+        ("Notes", Some(("Notes", "A quiet day.\n\n### Later\nMore."))),
+        ("news", Some(("News", "```button\ntext: Read\nto: /news\n```"))),
+        // The last tab's section ends with the block, and not at the next heading after it.
+        ("Markets", Some(("Markets", "Up a little."))),
+        ("Thursday", Some(("Thursday", &body["# Thursday\n\n".len()..body.len() - 1]))),
+    ];
+    for (asked, found) in cases {
+        let found = found.map(|(said, words)| (said.to_string(), words.to_string()));
+        assert_eq!(section(body, asked), found, "{asked}");
+    }
+    // Written with three marks, where it holds no block of code, it is the same.
+    assert_eq!(headings("```tabs\n## Notes\n## News\n```").len(), 2);
+    // A block in another language is code, whatever it holds.
+    assert!(headings("```text\n## Notes\n```").is_empty());
+}
+
+#[test]
 fn a_page_whose_visuals_could_not_be_picked_as_it_was_written_says_why_once() {
     let names = vec!["dev".to_string(), "prod".to_string()];
     let why = unpicked_why("shop", &names, "@-topics-3", "mw");
