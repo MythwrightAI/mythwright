@@ -24,7 +24,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/sametab.tsx`, `Nephilim › Nephilim`), a short line at the top of the table's page, the Tools panel standing
   beside both from the top (`trail` of `RecordsView`; a table shown in another's place keeps the path the frame draws). Its tab keeps `project table`, but where
   the two are one word. Its rows are counted and added in its own words (`rowWords` in `sits.ts`), but a word that would
-  only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New).
+  only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New). Its own
+  words are a plural its title or its name ends in (`A/B attempts`, `test-runs`); a word is never made plural, so a
+  title that ends in no noun is counted as rows (card 1291, the owner read Bugs found's `373 founds`). No table
+  declares a word for its rows of its own.
+- **Its name is one line** (card 1291, `head.css`): whole where its line has room, cut with an ellipsis where it has
+  not, its whole name said where it is pointed at; never broken word by word into a tall block. The name's button
+  stands 4px out to the left and may be as wide as the heading and those 4px (held to 100% it was 4px short of its
+  words and broke the last onto a line of its own, with room beside it).
+- **A table not written by hand names what keeps it** at its head (card 1291, `views/keptby.tsx`, `keptBy` and
+  `keptWhy` in `byhand.ts`; the owner read `written by what keeps it` as saying nothing): what it is for, where it
+  says so of its own (not the words the daemon gives a table a pipeline made, `ownAbout`), then `Kept by the pipeline
+  Bugs found` or `Kept by` a blueprint's process, each name a link opening that process in the table's place, found
+  as its Automations part finds it (`useFeeders` in `rowsource.tsx`). Pointed at, it says plainly that nobody adds,
+  changes or removes a row there by hand.
 - **Its name is renamed in place in its head** (`views/tabletitle.tsx`, card 1111), as a page's title is (card 848,
   `Title` in `pagewhere.tsx`): pressed, or Enter on it, it is a field holding the name chosen, as wide as what is
   written in it; Enter, or leaving it (a press anywhere else, which need not take the keyboard), keeps what is
@@ -463,7 +476,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the table takes away what it no longer has), the sentence that says why under the fields.
   Comments, History and Attachments are as any row's: a table a pipeline fills, like one made from
   the side panel, keeps what is said on a row and what is attached to it (`typed::through::HISTORY`;
-  one made before is given it as the daemon starts, `setup::grown`). Its head says so (`keptSaid`).
+  one made before is given it as the daemon starts, `setup::grown`). Its head says so, naming what keeps it (`keptSaid`, `views/keptby.tsx`).
 - Who made and last edited such a row is the factory's bot for what wrote it where the factory
   wrote it for a pipeline or the blueprint that keeps the table (`system:Build times`, said
   `conductor · Build times` by `whoSaid` with the bot's name as it is now, `calling`; its history

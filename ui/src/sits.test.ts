@@ -131,10 +131,12 @@ test('how many rows a table has is said in its own words', () => {
   // The team, called Team for people (card 1050), counts its rows by its own name, not as "teams".
   const team = { name: 'agents', title: 'Team', setting: 'team' };
   assert.equal(counted(team, [row('agents', 1, {}), row('agents', 2, {}), row('agents', 3, {})]), '3 agents');
-  assert.equal(counted({ ...team, title_chosen: 'Crew' }, [row('agents', 1, {})]), '1 crew');
+  // Somebody's own word for it that is no plural is no word for one of its rows either (card 1291): its name's words stand.
+  assert.equal(counted({ ...team, title_chosen: 'Crew' }, [row('agents', 1, {})]), '1 agent');
+  assert.equal(counted({ ...team, title_chosen: 'Crew members' }, [row('agents', 1, {})]), '1 member');
 });
 
-test('what a table called something for people counts its rows by is the last word of that, made plural as English makes it', () => {
+test('what a table called something for people counts its rows by is the plural its title or its name ends in, never a word made plural', () => {
   // A case met in use: the A/B attempts and tests of a card, beside a table called by its name alone.
   const attempts = { name: 'entries', title: 'A/B attempts' };
   const rows = (many: number) => Array.from({ length: many }, (_, at) => row('entries', at + 1, {}));
@@ -142,7 +144,7 @@ test('what a table called something for people counts its rows by is the last wo
   assert.equal(counted(attempts, rows(1)), '1 attempt');
   assert.equal(counted(attempts, []), 'no attempts yet');
   assert.equal(counted({ name: 'contests', title: 'A/B tests' }, rows(1)), '1 test');
-  // Somebody's word stands over the blueprint's; a title that ends in one is made plural; one that is no word goes by the name.
+  // Somebody's word stands over the blueprint's; a title that ends in a word for one goes by the name; one that is no word goes by the name.
   assert.equal(counted({ ...attempts, title_chosen: 'Tries' }, rows(2)), '2 tries');
   assert.equal(counted({ name: 'test-runs', title: 'Test run' }, rows(2)), '2 runs');
   assert.equal(counted({ name: 'boxes', title: 'Lunch box' }, rows(3)), '3 boxes');
@@ -151,6 +153,24 @@ test('what a table called something for people counts its rows by is the last wo
   assert.equal(counted({ name: 'staff', title: 'Our status' }, rows(2)), '2 rows');
   assert.equal(counted({ name: 'git', title: 'Git' }, rows(1)), '1 row', 'a title that is only its name says nothing of a row');
   assert.deepEqual(rowWords({ name: 'entries', title: 'A/B attempts' }), { one: 'attempt', many: 'attempts' });
+});
+
+test('a table whose words end in no plural counts its rows as rows, and no word is made plural by an s (card 1291)', () => {
+  const rows = (many: number) => Array.from({ length: many }, (_, at) => row('bugs-found', at + 1, {}));
+  // The owner's table: a pipeline called Bugs found filling bugs-found read `373 founds`.
+  assert.equal(counted({ name: 'bugs-found', title: 'Bugs found' }, rows(373)), '373 rows');
+  assert.equal(counted({ name: 'bugs-found', title: 'Bugs found' }, rows(1)), '1 row');
+  assert.equal(counted({ name: 'bugs-found', title: 'Bugs found' }, []), 'no rows yet');
+  assert.equal(counted({ name: 'stuff', title: 'Lost and found' }, rows(2)), '2 rows');
+  assert.equal(counted({ name: 'inbox', title: 'Inbox' }, rows(2)), '2 rows');
+  assert.equal(newSaid(rowWords({ name: 'bugs-found', title: 'Bugs found' }).one), 'New');
+  // The last word of a name of several is what its rows are called, where it is a plural.
+  assert.deepEqual(rowWords({ name: 'test-runs' }), { one: 'run', many: 'runs' });
+  assert.deepEqual(rowWords({ name: 'work_weeks', title: 'Work weeks' }), { one: 'week', many: 'weeks' });
+  for (const [name, title] of [['bugs-found', 'Bugs found'], ['stuff', 'Lost and found'], ['git', 'Git'], ['test-runs', 'Test run'], ['boxes', 'Lunch box']] as const) {
+    const { many } = rowWords({ name, title });
+    assert.ok(many === 'rows' || name.split('-').includes(many) || title.toLowerCase().split(' ').includes(many), `${name}: ${many} is a word of its own`);
+  }
 });
 
 test('a table called as its project is, or whose rows would be called so, counts its rows as rows (card 1112)', () => {

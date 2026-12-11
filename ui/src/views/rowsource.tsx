@@ -62,7 +62,11 @@ function Feeds({ name, process, mark, data }: { name: string; process: string | 
  * wrote are read on the process's page, which its line opens. A pipeline that fills the table is read from the
  * project's pipelines until processes say which tables they feed; any other table is fed by what declared it.
  */
-export function RowSourceLines({ table, what }: { table: Collection; what: string }) {
+/**
+ * What feeds a table, as its Automations part and its head (`keptby.tsx`) name it: the pipelines that fill it, or else
+ * the process of the blueprint that declared it, and whether that is still being read.
+ */
+export function useFeeders(table: Collection): { reading: boolean; fed: Fill[]; declares: InstanceDetail | null | undefined; declared: string | null } {
   const fills = useFills(table.project);
   const fed = fedBy(fills ?? [], table.name);
   // Until the pipelines are read, nothing is said of where the rows come from: the blueprint that declared the table
@@ -72,11 +76,16 @@ export function RowSourceLines({ table, what }: { table: Collection; what: strin
   const typed = typeOf(table.owner);
   const process = useTypeProcess(!read || fed.length > 0 || !typed ? null : table.project, typed);
   const declares = useDeclares(!read || fed.length > 0 ? null : typed ? process : table.owner);
+  const declared = declares ? declares.instance.process_name || nameOf(declares.instance.blueprint) : null;
+  const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
+  return { reading, fed, declares, declared };
+}
+
+export function RowSourceLines({ table, what }: { table: Collection; what: string }) {
+  const { reading, fed, declares, declared } = useFeeders(table);
   const line = blueprintLine(table);
   const people_write = byHand(table);
-  const declared = declares ? declares.instance.process_name || nameOf(declares.instance.blueprint) : null;
   // Until what feeds it is read, a line of the size one takes, held quietly (card 912): nothing moves as it comes.
-  const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
   return (
     <>
       {people_write && (
@@ -113,6 +122,6 @@ export function HeldLine() {
 }
 
 /** The process of a pipeline's latest round, where it names none of its own: a file kept in sync, whose rounds are each one. */
-function roundOf(fill: Fill): string | null {
+export function roundOf(fill: Fill): string | null {
   return fill.rounds[0]?.instance ?? null;
 }
