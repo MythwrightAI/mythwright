@@ -255,12 +255,18 @@ try {
   expect(`the keyboard on Wide, got ${await focused()}`, (await focused()) === 'Wide');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.documentElement.dataset.readWidth === 'wide');
+  expect('Wide to be marked chosen', (await line(page, 'Wide').getAttribute('aria-checked')) === 'true' && (await line(page, 'Standard').getAttribute('aria-checked')) === 'false');
+  await laid(page, 'wide, with the panel open');
+  // The panel stands beside the page and narrows it, as the drawer does: the page's room is measured with it put away.
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('.main > .drawer'));
   const wide = await widthOf(page, POST);
   const room = await widthOf(page, '.topic-page');
   expect(`the post to widen to the page's room, from ${standard} to ${wide} of ${room}`, wide > standard + 100 && Math.abs(wide - Math.min(room, 1440)) < 2);
   expect('the side panel where it was', JSON.stringify(await page.locator('.sidebar').boundingBox()) === JSON.stringify(side));
-  expect('Wide to be marked chosen', (await line(page, 'Wide').getAttribute('aria-checked')) === 'true' && (await line(page, 'Standard').getAttribute('aria-checked')) === 'false');
-  await laid(page, 'wide, with the panel open');
+  await button(page).click();
+  await page.locator('.design-pane').waitFor();
   await page.screenshot({ path: `${out}/appearance-1-wide${looked}.png` });
 
   // ── Larger and Dark ─────────────────────────────────────────────────────
@@ -322,12 +328,14 @@ try {
   await button(page).click();
   await line(page, 'Standard').click();
   await page.waitForFunction(() => !document.documentElement.dataset.readWidth);
+  // Measured with the panel put away, which narrows the page beside it.
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('.main > .drawer'));
   const docStandard = await widthOf(page, DOC);
   expect(`the document back to the measure, got ${docStandard}`, docStandard <= 720.5 && docStandard > 600);
   await other.waitForFunction(() => !document.documentElement.dataset.readWidth);
   expect('the other browser to follow with nothing read again', Math.abs((await widthOf(other, POST)) - standard) < 2);
-  await page.keyboard.press('Alt+Shift+B');
-  await page.locator('.design-pane').waitFor({ state: 'detached' });
 
   // ── Settings ────────────────────────────────────────────────────────────
   await page.goto(`${url}/settings/appearance`);
