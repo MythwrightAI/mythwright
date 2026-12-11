@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blockOf, decidesIn, drawnOf, drawnText, slug, tabsDrawnText } from './decide.ts';
+import { blockOf, decidesIn, drawnOf, drawnText, readPlaced, slug, tabsDrawnText } from './decide.ts';
 import { parsed } from './write/markdown.ts';
 
 interface Case {
@@ -52,4 +52,20 @@ test('a question in a tab is drawn in the editor read in its page: its question 
   assert.deepEqual(lines.slice(0, 4), ['## Vote', 'Ship it?', '', '```decide'], 'the rest of the tabs as written');
   assert.ok(text.endsWith('## Other\n```text\n```decide\n```'), 'a block of code that only says decide is left as it is');
   assert.equal(decidesIn(doc).length, 2);
+});
+
+test('a page read has each question block read in it, its id and question as the editor reads them (card 1290)', () => {
+  const body = ['1. Ship it?', '', '```decide', 'Yes | No', '```', '', 'Ship it?', '', '```decide', 'Yes | No', '```', ''].join('\n');
+  const read = readPlaced(body).split('\n').filter((line) => line.startsWith('{'));
+  assert.deepEqual(
+    read.map((line) => [drawnOf(line).placed, drawnOf(line).block.id, drawnOf(line).block.question]),
+    [
+      [true, 'ship-it', 'Ship it?'],
+      [true, 'ship-it-2', 'Ship it?'],
+    ],
+  );
+  // One that cannot be matched to its block (in a quotation) leaves the words as written.
+  const quoted = ['Ship it?', '', '> ```decide', '> Yes | No', '> ```', ''].join('\n');
+  assert.equal(readPlaced(quoted), quoted);
+  assert.equal(readPlaced('No questions here.'), 'No questions here.');
 });
