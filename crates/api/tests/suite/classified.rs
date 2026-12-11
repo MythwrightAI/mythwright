@@ -123,7 +123,6 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
         ),
     ),
     ("/api/inbox", Door("D11: a line by what it is of")),
-    ("/api/notices", Door("D11: a notice by its event's project")),
     ("/api/pages", Door("D5: a page by its place")),
     ("/api/code", Door("D5: a page's code by its place")),
     ("/api/search", Door("D2, D3, D4 and D5: every hit by what it is of")),

@@ -2,7 +2,7 @@
 //! say in a terminal: what `mw inbox parts` prints. It came out of the
 //! command line (`cli`) when that crate was at its ceiling; it asks
 //! nothing but what the route answered. So did how a kind of notice is
-//! printed (`mw notices kinds`), how a line of the inbox is (`mw inbox`),
+//! printed (`mw inbox kinds`), how a line of the inbox is (`mw inbox`),
 //! and how a message somebody saved is (`mw saved`), and an ask of a
 //! change, or of a run let go on, as `mw asked` prints it.
 
@@ -58,7 +58,7 @@ pub fn part((at, part): (usize, &Value)) -> String {
     }
 }
 
-/// One kind as it is printed: its name, whether it rings for whoever asks,
+/// One kind as it is printed: its name, whether it is told whoever asks,
 /// what it is called, what it is said from, and who chose.
 pub fn kind(kind: &Value) -> String {
     let said = |on: bool| if on { "on" } else { "off" };
@@ -111,6 +111,9 @@ pub fn line(line: &Value) -> String {
         let at = if path.len() > 1 { format!(" ({})", path.join(" › ")) } else { String::new() };
         let words = on["did"].as_str().unwrap_or_else(|| text(on, "body"));
         format!("on {}{at}  [{}] {words}", text(on, "record"), text(on, "who"))
+    } else if line["kind"] == "notice" {
+        // News said from an event: its own words, which say who did what, and what it opens.
+        format!("{}  ({})", text(line, "says"), text(line, "about"))
     } else if line["kind"] == "given" || line["kind"] == "decided" {
         // A card given to an external agent, a page's question answered: its words say who did what.
         text(line, "says").to_string()

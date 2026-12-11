@@ -1,5 +1,6 @@
-//! What the command line says of the bell: the notices of what happened,
-//! and which of them one is told.
+//! What the command line says of what one is told: the notices of what
+//! happened, lines of the inbox, and which kinds of them one is told; and
+//! of automations, which tell somebody too.
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
@@ -19,7 +20,8 @@ and comes to match anew). Rows there before it was made are not acted on.
 `if` is the conditions, as a view's filter has them, written as JSON
 (`[{{\"field\": \"seconds\", \"is\": \"gt\", \"value\": 1200}}]`); none
 is every row. `then` is what is done, in order, as JSON: `tell` somebody in
-their inbox or `ring` their bell (`\"to\": [\"user:<id>\"]`), `say` it in a
+their inbox or `ring` them, a notice in their inbox that opens the row
+(`\"to\": [\"user:<id>\"]`), `say` it in a
 channel, `set` a field of the row, `ask` an agent (a turn of it, which its
 program is paid for). What is said may name the row's fields by their
 headings, `{{Title}} took {{Seconds}}`. `limit` is how often it acts in an
@@ -37,46 +39,36 @@ factory's database, has none. Each acting is done once wherever the daemon
 stops. A chain of automations setting one another off stops at three, and
 one never sets itself off. docs/automations.md says the rest."
         ),
-        "notices" | "notice" | "bell" => format!(
-            "{cli} notices [--all] [--limit N] [--after <notice>]
-{cli} notices read <notice> | notices read --all
-{cli} notices kinds [--project P]
-{cli} notices on|off|usual <kind> [--project P] [--everybody]
-{cli} notices kind <kind> [--topic T] [--fits F] [--whom W] [--says S] [--opens O] [--label L] [--own|--not-own] [--on|--off]
-{cli} notices kind <kind> --remove
+        "told" | "notices" | "notice" => format!(
+            "{cli} inbox kinds [--project P]
+{cli} inbox on|off|usual <kind> [--project P] [--everybody]
+{cli} inbox kind <kind> [--topic T] [--fits F] [--whom W] [--says S] [--opens O] [--label L] [--own|--not-own] [--on|--off]
+{cli} inbox kind <kind> --remove
 
-Your bell (Notifications, in your inbox's panel in the client, shown by
-Show notifications in the palette or Alt, Shift and N) is
-news: one short line for each thing that happened that you may want to
-know of, and asks nothing of you. Out of the box it rings for the
-factory's own news (a new version of the program running, a part of the
-factory's own that waits on your word or could not be used, a package that
-could not be read), a deployment that failed, and a message that names
-you. The work's news (a card added, a card come to Review or Done, a
-deployment ready, a card a merge train landed, a page or anything else you
-follow changed) rings only once you turn it on:
-`{cli} notices on card.review`, or Choose what rings under Notifications.
-Your inbox keeps what waits on you: an approval, a review asked of you, a
-question put to you, what a blueprint told you that asks a choice
-(`{cli} help inbox`).
+Your inbox is where you are told anything (`{cli} help inbox`): beside what
+waits on you, news of what happened that you may want to know of, a notice,
+one short line each that asks nothing of you and opens what it is of. It is
+listed, read, put away and saved as any line (`{cli} inbox`, `inbox read`,
+`inbox away`, `save`), and counted with them; in the client it is a line of
+the Inbox. Out of the box you are told the factory's own news (a new version
+of the program running, a part of the factory's own that waits on your word
+or could not be used, a package that could not be read), a deployment that
+failed, and a message that names you or replies to you. The work's news (a
+card added, a card come to Review or Done, a deployment ready, a card a
+merge train landed, a page or anything else you follow changed) is told you
+only once you turn it on: `{cli} inbox on card.review`, or What you are told
+in System, which the Inbox's gear shows. You are told nothing of what you
+did yourself, and nothing of what you may not read: a notice of a card, a
+row or a page you may no longer read is not listed and not counted.
 
-`{cli} notices` lists your bell, the latest first, a window at a time
-(`--limit`, 40 at first): each notice's id, whether you have read it, its
-words and what it opens (`card:shop-4`). `--after <notice>` lists the
-window after that one, and `--all` what you put away too (`{cli} inbox away
-<notice>`). `notices read --all` reads them all; `notices read
-<notice>` one. You are told nothing of what you did yourself, and nothing
-of what you may not read: a notice of a card, a row or a page you may no
-longer read is not listed and not counted.
-
-What rings it is the kinds of notice, each said from an event of the
-factory (`{cli} help events`). `{cli} notices kinds` lists them, whether
-each is told to you (on or off), and what you chose. `notices off <kind>`
-says you are told none of it, `notices on <kind>` that you are, and
-`notices usual <kind>` takes your choice back; with `--project P` of that
-project alone. Whoever manages a project (`projects:write`) says it for
-everybody of it with `--everybody`: what you chose yourself still stands
-for you.
+What you are told is the kinds of notice, each said from an event of the
+factory (`{cli} help events`), or one of the inbox's own lines. `{cli} inbox
+kinds` lists them, whether each is told you (on or off), and what you chose.
+`inbox off <kind>` says you are told none of it, `inbox on <kind>` that you
+are, and `inbox usual <kind>` takes your choice back; with `--project P` of
+that project alone. Whoever manages a project (`projects:write`) says it for
+everybody of it with `--everybody`: what you chose yourself still stands for
+you.
 
 On unless you say otherwise:
 
@@ -86,6 +78,7 @@ On unless you say otherwise:
   package.broken    a package could not be read               to whoever may see the agents
   deploy.failed     a deployment failed                       to its members, whoever ran it too
   named             somebody names you in a channel
+  replied           somebody replies to what you said
 
 Off until you turn them on:
 
@@ -103,7 +96,7 @@ nothing asks anywhere whether a newer one is out.
 A project's members are whoever is in one of its channels.
 
 Whoever manages the factory (`admin`) makes or changes a kind with
-`notices kind <kind>`, while the factory runs: from which event (`--topic`,
+`inbox kind <kind>`, while the factory runs: from which event (`--topic`,
 an event this factory describes), of which of those (`--fits to=review|done`,
 each `field=value` of what the event carries), to whom (`--whom
 members,followers,named,everybody`: the project's members, whoever follows

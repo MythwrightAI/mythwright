@@ -410,8 +410,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   its buttons, and stays as it was. **In a browser nothing is drawn over the page** (card 1255; the
   owner, 2026-12-09: "remove that grey nav bar on web", as a web app such as Notion's has none):
   no row of tabs, no bar, no bell; the page's own head row is the top of the page. The program's
-  mark is the rail's last item, under System's gear (card 1295), in the window too, and the bell's notifications
-  are a part of the inbox, shown by their command (card 1293; `inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
+  mark is the rail's last item, under System's gear (card 1295), in the window too, and what the bell listed
+  is lines of the inbox (card 1307; `inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
   width, the window's by telling a page it is the window as the window does. Which one the page is in is what the window says as it
   loads it (`window.desktop` with `window.ipc`, `desktop.ts`); `inPlace` is that and nothing
   else.
@@ -499,7 +499,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right holds the + alone, the
   window's buttons after it: the program's mark and the bell that stood there (cards 1020, 706) are the rail's mark
-  and the inbox's Notifications since card 1255. The browser tab's title says what shows (`titleShowing`).
+  and lines of the inbox (the inbox's Notifications from card 1255 to card 1307). The browser tab's title says what shows (`titleShowing`).
 - **A tab's keys are the window's** (card 1255): `tab.next`, `tab.prev`, `tab.close` and `tab.split` are offered in
   the desktop window alone (`offered` in `commandlist.ts`); in a browser the keys go on to the browser, whose tabs are
   the tabs, and the palette does not list them. `tab.new` there opens the start page in a new tab of the browser's.
@@ -691,7 +691,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   was shown of what it took out of the journal. Each is read once a return: what the daemon
   says first of what came before the stream came back (`behind` with `at_start`) is not read a
   second time. Channels read and their threads are read again by `readSaidAgain`
-  (`ui/src/said.ts`); the inbox and its notifications read again on every return as they did
+  (`ui/src/said.ts`); the inbox read again on every return as it did
   (`onStatus`). `streamback.mjs` holds it.
 - **A read made of every project goes with the rest** (card 1296). What the page reads of each
   project or workspace as it starts (its files, tables, outline, environments, a workspace's
@@ -1255,10 +1255,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A theme somebody makes is eight colours; its full list of colours is derived from them
   (`listOf` in `ui/src/themes.ts`), and a test checks that list against `themes.css`. A new
   theme colour is added to both and to `people::themes::COLOURS`. A token derived and not chosen
-  is added to both alone: `--unread`, the orange of the dot on the inbox's place of the rail (and on
-  Notifications at the inbox's head) while a notification waits unread (card 760, the owner's one
-  exception to no orange accents; the bell's dot until card 1255 took the bell away), set in each list that ships,
-  light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
+  is added to both alone: `--unread`, the orange that was the dot on the inbox's place of the rail (and on
+  Notifications at the inbox's head) while a notification waited unread (card 760, the owner's one
+  exception to no orange accents; the bell's dot until card 1255 took the bell away; worn by nothing since
+  card 1293, and card 1307 made notices lines of the inbox, whose dot is grey), set in each list that ships,
+  light and dark, and in a made theme by the lightness of its ground. Nothing wears it now.
   `--warn`, the same way: an amber, apart from the words and from an error's red and never the
   accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
@@ -1405,9 +1406,18 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a setting kept before it was a word reads as `drawer`) and `attaching` (`5`, `10`, `25`, `50`, `off`: how many
   files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
   Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
-- A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
-  `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
-  library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
+- A page that is read wraps its reading column in the class `reading-column` (`READING`) and offers
+  Aa's six in its head, one line each: a topic page and a library's document as For you in its Design
+  panel (card 1221, `views/designpanel.tsx`, the button Design in Aa's place, Alt+Shift+B, the command
+  `page.design`, `pagedesign.ts`), any other (the inbox's page, a file's) as `<Appearance />`
+  (`views/appearance.tsx`), as does a page peeked at in the drawer, its Text alone. The panel is the
+  page's drawer at the pane `design` (no tab of it, `topicdrawer.ts`); its This page is Details' Page
+  rows (`PageRows`, `topicpagetab.tsx`), the Web page switch first, which puts `data-web` on the page
+  (`designpanel.css`: the column as wide as `page_width` says, sections edge to edge, columns as
+  cards); its Preview puts `data-preview` on it (the article 390 or 768 wide, a container, so the
+  columns' container query lays them out as there); while it is open (`data-designing`) a press on a
+  layout block chooses it by its id (`blockPressed`), a block with none given one by its editor
+  (`askBlockNamed`, `write/blockmarked.ts`). Wide sets `--column` there to `--wide-column`; a text size sets `--size`
   (and `--tall`) there alone, from `--read-size` (`appearance.css`); Serif sets the letters of an
   article read (`.topic-page[data-shows="article"]`: its text, headings and title) and of a
   document's editor to `--read-face`, `STACKS.serif` (`readFace`, put on the page by `wear` and by

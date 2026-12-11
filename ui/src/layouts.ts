@@ -23,7 +23,8 @@
 //   ````
 //
 //   ```section                          a band across the page
-//   background: color.surface-raised   a colour token of the design library
+//   background: color.surface-raised   its keys: tokens of the design library (`blockstyles.ts`)
+//   spacing: space.8
 //   Words, of any blocks.
 //   ```
 //
@@ -70,6 +71,8 @@
 // read says what is wrong with it in a sentence, and is drawn as its code.
 
 import { namedOf } from './blockids.ts';
+import { isStyleKey, keysRead } from './blockstyles.ts';
+import type { StyleKey, Styled } from './blockstyles.ts';
 import { figureOf, written } from './pictures.ts';
 import type { Picture } from './pictures.ts';
 
@@ -90,9 +93,9 @@ export interface FormField {
 }
 
 export type Layout = (
-  | { is: 'columns'; columns: string[] }
-  | { is: 'section'; background: string | null; text: string }
-  | { is: 'cards'; cards: string[] }
+  | { is: 'columns'; keys: StyleKey[]; columns: string[] }
+  | { is: 'section'; keys: StyleKey[]; text: string }
+  | { is: 'cards'; keys: StyleKey[]; cards: string[] }
   | { is: 'button'; text: string; to: string; tone: 'primary' | 'secondary' }
   | { is: 'gallery'; pictures: Picture[] }
   | { is: 'component'; name: string; variant: string | null; props: [string, string][] }
@@ -104,6 +107,13 @@ export type Layout = (
 
 /** A block read as a layout, or what is wrong with it, in one line. */
 export type LayoutRead = { layout: Layout } | { wrong: string };
+
+/**
+ * Whether a key is one a layout block that holds blocks reads at its top besides its id (`blockids.ts`): its style
+ * (`blockstyles.ts`), what the editor keeps out of sight as it types the rest in place (`laidframe.ts`) and the Design
+ * panel changes. A line saying any other is words of the block.
+ */
+export const isHeadKey = (key: string): boolean => isStyleKey(key);
 
 /** How many columns a block of them has, at least and at most. */
 export const LEAST_COLUMNS = 2;
@@ -119,7 +129,7 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** A line as `key: value`, where it is one. */
 function keyed(line: string): { key: string; value: string } | null {
-  const found = /^([A-Za-z][\w-]*)[ \t]*:(?:[ \t]+(.*)|[ \t]*)$/.exec(line.trim());
+  const found = /^([A-Za-z][\w.-]*)[ \t]*:(?:[ \t]+(.*)|[ \t]*)$/.exec(line.trim());
   return found ? { key: found[1]!, value: (found[2] ?? '').trim() } : null;
 }
 
@@ -133,31 +143,43 @@ const said = (text: string) =>
 /** Text with the empty lines at either end taken off. */
 const trimmed = (text: string): string => text.replace(/^(?:[ \t]*\n)+/, '').replace(/(?:\n[ \t]*)+$/, '').replace(/^[ \t]*$/, '');
 
-/** What a block holds, in parts at each line `---` that is not inside a block of code it holds. */
-export function partsAt(text: string): string[] {
+/**
+ * What a block holds, in parts at each line `---` that is not inside a block of code it holds, each as the lines it is,
+ * and each line that parts them as it is written: what the editor types a column or a card in, and writes back with
+ * the very lines that parted them (`laidframe.ts`).
+ */
+export function partLines(lines: readonly string[]): { parts: string[][]; seps: string[] } {
   const parts: string[][] = [[]];
+  const seps: string[] = [];
   let fence: string | null = null;
-  for (const line of text.split('\n')) {
+  for (const line of lines) {
     const marks = /^\s*(`{3,}|~{3,})/.exec(line)?.[1] ?? null;
     if (fence === null && marks) fence = marks;
     else if (fence !== null && marks && marks[0] === fence[0] && marks.length >= fence.length && line.trim() === marks) fence = null;
-    if (fence === null && line.trim() === '---') parts.push([]);
-    else parts.at(-1)!.push(line);
+    if (fence === null && line.trim() === '---') {
+      seps.push(line);
+      parts.push([]);
+    } else parts.at(-1)!.push(line);
   }
-  return parts.map((lines) => trimmed(lines.join('\n')));
+  return { parts, seps };
 }
 
-/** The keys at a block's top that it knows, and the rest of it. */
-function headOf(text: string, known: readonly string[]): { keys: Map<string, string>; rest: string } {
+/** What a block holds, in parts at each line `---` that is not inside a block of code it holds. */
+export function partsAt(text: string): string[] {
+  return partLines(text.split('\n')).parts.map((lines) => trimmed(lines.join('\n')));
+}
+
+/** The keys at the top of a block that holds blocks, read (`blockstyles.ts`), and the rest of it: a key said again is words. */
+export function headOf(lang: Styled, text: string): { keys: StyleKey[]; rest: string } {
   const lines = text.split('\n');
-  const keys = new Map<string, string>();
+  const pairs: { key: string; value: string }[] = [];
   let at = 0;
   for (; at < lines.length; at += 1) {
     const pair = keyed(lines[at]!);
-    if (!pair || !known.includes(pair.key) || keys.has(pair.key)) break;
-    keys.set(pair.key, pair.value);
+    if (!pair || !isHeadKey(pair.key) || pairs.some((one) => one.key === pair.key)) break;
+    pairs.push(pair);
   }
-  return { keys, rest: trimmed(lines.slice(at).join('\n')) };
+  return { keys: keysRead(lang, pairs), rest: trimmed(lines.slice(at).join('\n')) };
 }
 
 /** Whether `to` is where a button may lead: a route of the site, or an address somewhere. */
@@ -214,14 +236,15 @@ function formOf(text: string): LayoutRead {
 
 /** Columns or cards: what they hold, in parts at each line `---`. */
 function partedOf(is: 'columns' | 'cards', text: string): LayoutRead {
-  const parts = partsAt(text);
+  const { keys, rest } = headOf(is, text);
+  const parts = partsAt(rest);
   if (is === 'columns' && (parts.length < LEAST_COLUMNS || parts.length > MOST_COLUMNS)) {
     return { wrong: `Columns are two or three, each ended by a line ---: this has ${parts.length}.` };
   }
   if (is === 'cards' && parts.length > MOST_CARDS) return { wrong: `A grid holds ${MOST_CARDS} cards at most: this has ${parts.length}.` };
   const empty = parts.findIndex((part) => part === '');
   if (empty >= 0) return { wrong: `${is === 'columns' ? 'Column' : 'Card'} ${empty + 1} says nothing.` };
-  return { layout: is === 'columns' ? { is, columns: parts } : { is, cards: parts } };
+  return { layout: is === 'columns' ? { is, keys, columns: parts } : { is, keys, cards: parts } };
 }
 
 /** A block in a layout's language, read as its layout, or what is wrong with it: its id taken off first, and kept on it. */
@@ -237,11 +260,9 @@ function unnamedOf(lang: LayoutLanguage, text: string): LayoutRead {
   if (lang === 'columns' || lang === 'cards') return partedOf(lang, text);
   if (lang === 'form') return formOf(text);
   if (lang === 'section') {
-    const { keys, rest } = headOf(text, ['background']);
-    const background = keys.get('background') ?? null;
-    if (background !== null && !NAME.test(background)) return { wrong: `${background || 'Nothing'} is no token: say a colour of the design library, background: color.surface.` };
-    if (rest === '') return { wrong: 'A section says nothing: write what it holds under its background.' };
-    return { layout: { is: 'section', background, text: rest } };
+    const { keys, rest } = headOf('section', text);
+    if (rest === '') return { wrong: 'A section says nothing: write what it holds under its keys.' };
+    return { layout: { is: 'section', keys, text: rest } };
   }
   if (lang === 'gallery') {
     const pictures: Picture[] = [];
@@ -276,6 +297,9 @@ function unnamedOf(lang: LayoutLanguage, text: string): LayoutRead {
   return { layout: { is: 'component', name, variant: value('variant'), props } };
 }
 
+/** A block's keys as lines, as written. */
+const keyLines = (keys: readonly StyleKey[]): string[] => keys.map((one) => `${one.key}: ${one.value}`.trimEnd());
+
 /** A layout as its block holds it, its id first where it has one: what `layoutOf` reads back to the same. */
 export function layoutText(layout: Layout): string {
   const text = unnamedText(layout);
@@ -285,11 +309,11 @@ export function layoutText(layout: Layout): string {
 function unnamedText(layout: Layout): string {
   switch (layout.is) {
     case 'columns':
-      return layout.columns.join('\n---\n');
+      return [...keyLines(layout.keys), layout.columns.join('\n---\n')].join('\n');
     case 'cards':
-      return layout.cards.join('\n---\n');
+      return [...keyLines(layout.keys), layout.cards.join('\n---\n')].join('\n');
     case 'section':
-      return layout.background === null ? layout.text : `background: ${layout.background}\n${layout.text}`;
+      return [...keyLines(layout.keys), layout.text].join('\n');
     case 'button':
       return [`text: ${layout.text}`, `to: ${layout.to}`, ...(layout.tone === 'secondary' ? ['tone: secondary'] : [])].join('\n');
     case 'gallery':

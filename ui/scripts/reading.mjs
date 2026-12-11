@@ -375,13 +375,15 @@ try {
   const face = () => read.locator('.topic-post .prose-text').first().evaluate((one) => getComputedStyle(one).fontFamily);
   const headingFace = () => read.locator('.topic-post .prose-heading').first().evaluate((one) => getComputedStyle(one).fontFamily);
   expect('sans letters before anything is chosen', !/Iowan|Georgia|serif$/.test(await face()));
-  await page.getByRole('button', { name: 'Appearance' }).click();
+  // Aa's Typeface is For you's in the Design panel (card 1221).
+  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
   await page.locator('[data-appearance="typeface=serif"]').click();
   await page.waitForFunction(() => /Iowan Old Style/.test(getComputedStyle(document.querySelector('.topic-post .prose-text')).fontFamily), null, { timeout: 5000 }).catch(() => {
     throw new Error('expected the article in serif once Serif is chosen');
   });
   expect('its headings in the same face', /Iowan Old Style/.test(await headingFace()));
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
   await page.screenshot({ path: shot('11-serif') });
   await page.reload();
   await shown(table, 'the article read again');
@@ -409,7 +411,7 @@ try {
   await phone.screenshot({ path: shot('14-phone-mindmap') });
 
   // Sans again, for whoever reads next.
-  await page.getByRole('button', { name: 'Appearance' }).click();
+  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
   await page.locator('[data-appearance="typeface=sans"]').click();
   await page.waitForFunction(() => !/Iowan/.test(getComputedStyle(document.querySelector('.topic-post .prose-text')).fontFamily), null, { timeout: 5000 }).catch(() => {
     throw new Error('expected sans again once Sans is chosen');

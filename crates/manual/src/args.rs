@@ -45,7 +45,7 @@ const TAKES_VALUE: &[&str] = &[
     // What an option of a choice means and its longer name (`table column --describe c=... --option-label c=...`).
     "describe",
     "option-label",
-    // A kind of notice: of which events, to whom, in what words, opening what (`notices kind`).
+    // A kind of notice: of which events, to whom, in what words, opening what (`inbox kind`).
     "fits",
     "opens",
     "says",

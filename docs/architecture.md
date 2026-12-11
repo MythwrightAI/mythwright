@@ -4233,8 +4233,8 @@ What is not held, and is said so that nobody relies on it:
 
 - **An agent the factory starts has no inbox.** A person's inbox holds
   lines of somebody named in a channel or on a record, a conversation,
-  what a blueprint told, a page or a thing followed that changed, news on
-  the bell, and a card given to an agent from outside. An agent the factory
+  what a blueprint told, a page or a thing followed that changed, a
+  notice of what happened, and a card given to an agent from outside. An agent the factory
   starts holds no `inbox`: adding it to what
   an agent usually holds changes what a row of a fleet's `agents` that
   says nothing gives (`std/fleet`, `unsaid`), so it is for whatever

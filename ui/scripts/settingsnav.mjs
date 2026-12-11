@@ -72,12 +72,12 @@ try {
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
   expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Version']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
-  for (const name of ['Appearance', 'Hotkeys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+  for (const name of ['Appearance', 'Hotkeys', 'Code blocks', 'Links', 'Time', 'Following', 'What you are told', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   // Each with its mark (card 1108), drawn as a side panel line's is.
-  const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', grants: 'link', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
+  const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', told: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', grants: 'link', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
   const marked = await nav.locator('.settings-nav-item').evaluateAll((all) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--faint)';

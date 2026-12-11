@@ -271,7 +271,7 @@ impl Conducting {
             said_by: "once runs-kept first pack".into(),
             parts: Vec::new(),
             agent: String::new(),
-            bell: None,
+            notice: None,
         };
         self.channels.tell(&Principal::system(), telling).await?;
         factory.kv_set(crate::take_up::KEPT, FIRST, &json!({ "place": place, "runs": packed.runs })).await

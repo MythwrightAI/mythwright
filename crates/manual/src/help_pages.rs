@@ -9,6 +9,7 @@ pub fn pages() -> String {
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
 {cli} page discussion <page> on | off
+{cli} page web <page> on | off
 {cli} page reply <page> <words...> [--to <reply>]
 {cli} page answer <page> <reply> | --none
 {cli} page decide <page> <block> [<choice>] [--comment TEXT]
@@ -188,7 +189,10 @@ one: the block by its id, the choice by its words or its number, and
 above or below it moves nothing; an answer changed keeps the ones before.
 Answers are kept beside the page, not in its words, and answering takes
 what saying something on the page takes. An agent never answers a block
-for people.
+for people: its choice there is refused. It replies under the question
+instead, with `--comment` and no choice, which is kept as the agent's
+and answers nothing; whoever made the page, whoever the block asks and
+whoever said something on it before are told, as of any answer.
 
 A page is laid out with layout blocks (columns, a section, cards, a
 button, a gallery, a component, a form), each a fenced block in its
@@ -200,6 +204,23 @@ layout blocks in the order they stand, each with its id (`-` where it
 says none), its kind and its first words, a block inside another under
 it; `blocks <page> <id>` shows the one block. To name a block, write the
 line into it as any change of the page is written.
+
+A section, columns and cards say how they are drawn in keys at their top,
+each a token of the project's design library, never pixels: `background`
+(a colour), `spacing`, `align` (start, centre or end), `width` (a width,
+or full), `columns` (how many to a row), `text` (a text size, as
+text.large) and `scheme` (a colour scheme, as scheme.dark); each again at
+one of the library's widths, `at.phone.columns: 1`. `blocks` lists each
+key a block says under it, with what is wrong with one that does not
+read (it is drawn as if it were not there).
+
+`web <page> on` draws a page as a web page where it is read in the
+factory: in its template and its design library's tokens, its sections
+across it, its columns as cards (its Web page switch, first in the
+Design panel's This page and in its Details' Page group). `off` draws it
+as a plain document again. It is the page's own, for everyone who reads
+it, saved as it is switched, as `{cli} record set <page> page_web=true`
+would; a site draws the page as a web page whatever it says.
 
 The first page is made by whoever manages the factory: it sets the
 pages up, applying `std/topics`, which takes `admin`."

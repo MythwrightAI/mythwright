@@ -240,7 +240,7 @@ impl Conducting {
             said_by,
             parts: Vec::new(),
             agent: String::new(),
-            bell: None,
+            notice: None,
         };
         self.channels.tell(&Principal::system(), telling).await?;
         Ok(())

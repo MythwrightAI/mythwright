@@ -218,7 +218,7 @@ impl Shaped {
             said_by: format!("once part {path} {}", modules::hash(text.as_bytes())),
             parts: Vec::new(),
             agent: String::new(),
-            bell: None,
+            notice: None,
         };
         let _ = self.studio().channels.tell(&Principal::system(), telling).await;
     }

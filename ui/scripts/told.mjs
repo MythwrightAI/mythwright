@@ -157,8 +157,8 @@ try {
   let loads = 0;
   page.on('load', () => (loads += 1));
 
-  // The inbox is a place of the rail, which says how many wait, and nothing of the notifications (card 1293; card 1255
-  // had put the bell's count there): its name is the box's count alone.
+  // The inbox is a place of the rail, which says how many wait: one count of the box, what names her with the rest
+  // (card 1307; the bell's count apart from card 1255 to card 1293).
   const tray = (on, unread) => on.locator('.rail .rail-inbox').and(on.getByRole('button', { name: new RegExp(`^Inbox${unread ? `, ${unread} unread` : ''}$`) }));
   const waits = async (on, unread, why) => {
     await tray(on, unread)
@@ -523,23 +523,23 @@ try {
   expect(`the tab's tip to say the first sentence whole, got "${await tabTip.innerText()}"`, (await tabTip.innerText()).trim() === SENTENCE);
   await page.mouse.move(760, 520);
 
-  // ── What names her is news: on her bell, and nothing of it in the box ──
+  // ── What names her is a line of the box with what was told (card 1307), counted with it ──
   await nell('post', 'general', '@ada', 'the', 'quince', 'is', 'in');
-  const rung = (await cli('notices')).stdout;
-  expect(`what named her to ring her bell, got ${rung}`, rung.includes('[Nell] @ada the quince is in'));
-  await waits(page, 1, 'with what named her on the bell');
-  expect('no line of what named her in the box', (await line(box, 'the quince is in').count()) === 0);
+  const boxed = (await cli('inbox')).stdout;
+  expect(`what named her in her inbox, got ${boxed}`, boxed.includes('[Nell] @ada the quince is in'));
+  await waits(page, 2, 'with what named her in the box');
+  await line(box, 'the quince is in').waitFor();
   await page.mouse.move(760, 520);
 
   // ── A phone's width ──
   await cli('board', 'add', 'shop', 'Add a till');
   await cli('apply', 'leaves-shop-2', '--project', 'shop');
-  await waits(page, 2, 'once a second card was left');
+  await waits(page, 3, 'once a second card was left');
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
-  await waits(phone, 2, 'on a phone');
-  await tray(phone, 2).first().tap();
+  await waits(phone, 3, 'on a phone');
+  await tray(phone, 3).first().tap();
   const small = phone.getByRole('navigation', { name: 'Inbox' });
   await small.waitFor();
   await line(small, 'shop-2 is left for a person').waitFor();
@@ -577,7 +577,7 @@ try {
   await onItsPage.locator('.inbox-card-link').tap();
   await drawerAtRest(phone).getByLabel('Title').waitFor();
   await phone.screenshot({ path: `${out}/told-11-phone-card.png` });
-  await waits(page, 1, 'once it was read on the phone');
+  await waits(page, 2, 'once it was read on the phone');
   expect(`Ada's page never to have been read again, was ${loads} times`, loads === 0);
 
   await browser.close();

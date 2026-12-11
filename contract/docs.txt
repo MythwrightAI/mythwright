@@ -299,7 +299,6 @@ page commands/member.md
 page commands/metrics.md
 page commands/names.md
 page commands/note.md
-page commands/notices.md
 page commands/offer.md
 page commands/open.md
 page commands/package.md
@@ -806,7 +805,6 @@ page help/member.md
 page help/metrics.md
 page help/names.md
 page help/note.md
-page help/notices.md
 page help/open.md
 page help/otlp.md
 page help/outlives.md
@@ -840,6 +838,7 @@ page help/steps.md
 page help/stores.md
 page help/table.md
 page help/template.md
+page help/told.md
 page help/trash.md
 page help/tree.md
 page help/type.md

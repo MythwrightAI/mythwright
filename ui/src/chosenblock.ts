@@ -4,8 +4,10 @@
 // as it or another is opened as its text and drawn again, and as others
 // write the page (`blockids.ts`, `write/blockmarked.ts`).
 //
-// The panel (P1) chooses; until it is built, only a check does
-// (`window.__chooseBlock`, as `app.tsx` offers `__turnTabs`).
+// The Design panel chooses (`pagedesign.ts`, a press on the page while it is
+// open); a check may too (`window.__chooseBlock`, as `app.tsx` offers
+// `__turnTabs`). A block that says no id is given one by the editor it is
+// drawn in, asked by an event from where it is drawn (`askBlockNamed`).
 
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
@@ -19,6 +21,19 @@ export function chooseBlock(page: string | null, id: string | null): void {
 }
 
 if (typeof window !== 'undefined') (window as unknown as { __chooseBlock: typeof chooseBlock }).__chooseBlock = chooseBlock;
+
+/** What a block drawn in an editor asks it, from where it is drawn: to be given an id where it says none. */
+export const NAME_ASKED = 'block-name-asked';
+
+/**
+ * The id of the block drawn at `drawn`, given one by the editor it is drawn in where it says none (written into its
+ * text, `write/blockmarked.ts`); nothing where no editor that may be written heard.
+ */
+export function askBlockNamed(drawn: Element): string | null {
+  const asked = { id: null as string | null };
+  drawn.dispatchEvent(new CustomEvent(NAME_ASKED, { bubbles: true, detail: asked }));
+  return asked.id;
+}
 
 /** An id as a value of a selector, quoted. */
 const quoted = (id: string) => `"${id.replace(/["\\]/g, '\\$&')}"`;

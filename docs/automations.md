@@ -2,8 +2,8 @@
 
 An automation does something by itself when a row of a table is added,
 changes, or comes to match what you say: tell you in your inbox when a
-build took more than twenty minutes, ring somebody's bell when a row is
-ticked Public, say something in a channel, set a field of the row, or ask
+build took more than twenty minutes, send somebody an inbox notice when a
+row is ticked Public, say something in a channel, set a field of the row, or ask
 an agent to do something.
 
 ## Make one
@@ -21,7 +21,8 @@ and choose **Automations**. **New automation** opens three steps:
 3. **Then**: one or more things, done in order:
    - **Send an inbox message** to you, other people, or an agent from
      outside the factory;
-   - **Ring a bell**: the same, as a notice on their bell;
+   - **Send an inbox notice**: to people, a notice in their inbox, which
+     opens the row (`ring`, as the step is kept);
    - **Say it in a channel**, as the factory's bot;
    - **Set a property** of the row (not of a table a blueprint keeps);
    - **Ask an agent**: a turn of the agent, which its program is paid for

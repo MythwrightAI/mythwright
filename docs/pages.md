@@ -385,14 +385,56 @@ S, which leaves it open; until then the page says it is not saved, and
 keeps it while another tab is shown, or another tab of the client.
 **Cancel** leaves it, asking first where something typed would go.
 
-**Aa** at the head of the page is how it reads for you: its text a size
+**Design** at the head of the page (where Aa was) opens its **Design
+panel** on the right, in its drawer (a sheet at the foot of the screen on a
+phone, the page above it to press a block on), and
+pressed again closes it; so do Alt, Shift and B, and the command palette's
+*Design this page*. Its first part, **For you**, is how the page reads for
+you, Aa's six: its text a size
 larger or smaller, its width the usual measure (Standard) or the page's
 (Wide), the client light, dark or as your system asks, whether a
-long article's Contents are shown or hidden, and its **Typeface**: Sans,
+long article's Contents are shown or hidden, its **Typeface**: Sans,
 the client's own letters, or Serif, a book's, for an article's text, its
 headings and its title (a thread, its replies and the rest of the client
-keep their letters). Each is kept with your account and is the same on a
-library's documents; System has them under Appearance.
+keep their letters), and where its column stands. Each is kept with your
+account and is the same on a library's documents; System has them under
+Appearance. A page peeked at in the drawer keeps its own Aa, the size of
+its text there.
+
+**This page** is the page's own, for everyone who reads it, saved as each is
+changed, as its words are (no Save for everyone): first the **Web page**
+switch (On: drawn as a web page; Off: a plain document), then its template,
+width, cover and colours, the same rows as the Page group of Details. On,
+the page is drawn as a web page where it is read here: in its library's
+typeface, its column as wide as its width says (the library's wide one
+where it says none, unless you chose a width of your own), its sections
+across it edge to edge one after another, its columns as cards. Its words
+are not changed by it. A site draws a page so whatever it says. It is the
+page's field `page_web`, `mw page web <page> on|off`.
+
+**Preview** draws the page at a phone's (390) or a tablet's (768) width in
+place, its blocks laid out as they are there, and at a desktop's as it is;
+yours alone, and only while the panel is open. While it is open, a layout
+block pressed on the page is **the block chosen**: outlined, and named in
+the panel by its kind, its id and its first words; one that says no id is
+given one, a line `id:` written into its own text (*A block's id*).
+
+**The block chosen** shows a section's, columns' or cards' style (*Its
+style*, under *Laying a page out*) as choices of the library's tokens,
+called by their names (Background: Surface raised, Spacing: 8 · 64px,
+Text: Display, Scheme: Dark), Align and Columns as words; **Every width**,
+or one of the library's narrower widths (Tablet, Phone), where each says
+what holds there from a wider one (As wider). Each change is written into
+the block's own text where the page is written, live for everyone and
+undone as any change of the page is. A key that does not read is shown
+with its sentence under it, and one it has no row for (a section's
+`columns`, a width the library has not) under *Not drawn*, with **Take it
+out**. A library made before the text sizes and schemes shipped is offered
+**Add those that ship**, which puts them in its tokens.
+
+**Blocks** puts on the page what its `/` menu offers and each component of
+its design library: after the block chosen, or where the caret is.
+Branches of a page are the panel's next part.
 
 ## History
 
@@ -783,6 +825,57 @@ to: /guide
 ````
 `````
 
+**Typed in place.** A section's, each column's and each card's words are
+written where they are, as the rest of the page is: headings, lists, marks
+and links typed as anywhere else, live with whoever else has the page open,
+the block drawn as the page draws it. Its `key: value` lines are not shown
+(the Design panel changes them), and nothing of the block but the words
+typed changes: what is saved is the page's text with those words changed
+and every fence, key and line `---` as it was. **Edit as text**, at the
+block's top right, shows its text whole, keys first, to change what typing
+cannot (a key, a column more or less): **Done** writes it, **Cancel** puts
+it away. A block that cannot be read as its layout, a tabs block, a box
+and the blocks of keys alone (a button, a gallery, a component, a form)
+are drawn and changed with Edit as text, as before. An agent writes the
+same text as ever.
+
+**Its style.** A section, columns and cards say how they are drawn in a
+few keys at their top, each a token of the project's design library (or
+of the library that ships, for a page of no project), never a number of
+pixels: `background` (a colour), `spacing` (the room above and below what
+it holds, and between columns or cards), `align` (`start`, `centre` or
+`end`), `width` (how wide what it holds is drawn: a width, or `full`),
+`columns` (how many to a row: 1 to 3, cards 1 to 6), `text` (a text size:
+`text.small`, `text.body`, `text.large`, `text.display`) and `scheme` (a
+colour scheme: `scheme.light`, `scheme.dark`, `scheme.accent`, each its
+ground, its words and what is drawn on it, in light and dark). Each may be
+said again at one of the library's widths, `at.phone.columns: 1`, which
+holds below the next wider width (`at.tablet` below a desktop's), the
+narrower over the wider:
+
+`````
+```section
+background: color.surface-raised
+spacing: space.8
+align: centre
+# Tuesday, 9 December
+```
+
+````columns
+columns: 2
+at.phone.columns: 1
+## Doing
+---
+## Noted
+````
+`````
+
+They are drawn the same in the factory and on the site. A key that does
+not read (a word where a token is wanted, a token the library has not,
+one of the wrong kind, a width the library does not have) is drawn as if
+it were not there and said in a sentence: in the Design panel beside it,
+under its block in `mw page blocks`, and among a publish's notes.
+
 **A block's id.** Any layout block may say an id: a line `id: hero`
 among the `key: value` lines at its top (letters, digits, `-` and `_`,
 40 at most). It is what the Design panel, a blueprint and an agent point
@@ -810,7 +903,8 @@ project can offer its own. In the factory they are drawn as the site
 draws them; a button leads somewhere only on the site.
 
 **How the page is drawn on the site** is said in the **Page** group of
-its drawer's Details: the template (a component of the project's design library with a
+its drawer's Details (and its Design panel's This page), after its Web
+page switch: the template (a component of the project's design library with a
 slot), how wide its words are (a width of the library, or the whole
 width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
@@ -1047,21 +1141,28 @@ Besides its choices a block may say, each on a line of its own:
 - `asks:` names whoever is told of each answer, beside whoever made the
   page: `@name` for a person or an agent, with commas between.
 - `who:` says who answers it: `people` (where it says nothing), `agents`,
-  or `anyone`. An agent never answers a question for people.
+  or `anyone`. An agent never answers a question for people: its choice
+  there is refused. An agent asked (or any that may say something on the
+  page) **replies under the question** instead, with a comment and no
+  choice: it is listed with the comments, marked as an agent's, and in
+  History as a reply, never as a choice, and it answers nothing.
 
 **What is answered is kept beside the page**, never in its words: an answer
 is no change of the page, makes no revision, and races nobody writing it.
 Whoever may say something on the page (`records:write`, and what its table
 takes) answers; whoever may read it reads the answers. Each answer is said
-(`topic.decided`) and tells whoever made the page and whoever the block
-`asks`, in their inbox, where they may read the page: one line a question,
+(`topic.decided`) and tells whoever made the page, whoever the block
+`asks` and whoever said something on it before (so a person who asked
+under it hears an agent's reply, as of a comment on the page's words),
+in their inbox, where they may read the page: one line a question,
 raised by each answer, saying who chose what (`Ada chose Yes on “Ship it
 on Friday?” in Plans`) and opening the page. Whoever answered is not told.
 
 From a terminal, `mw page show <page>` prints each block with its id, the
 choice made and who made it, and what was said on it; `mw page decide
 <page> <block> <choice> [--comment TEXT]` answers one, the choice by its
-words or its number (a comment alone, too).
+words or its number (a comment alone, too: `mw page decide Plans restart
+--comment TEXT` is how an asked agent replies).
 
 ## Who sees what
 
@@ -1117,7 +1218,7 @@ as:
 | `GET /api/following`, `POST /api/following` | Everything you follow; follow one thing (`kind`, `thing`, `follows`, `pages`, `often`, `at`). |
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
 | `GET /api/pages/<page>/decided` | Each of its `decide` blocks in the order they stand: its `block` (its id), `question`, `choices`, `who`, `asks`, `wrong` (why it cannot be answered as written, or null), its `answer` (`choice`, `by`, `who`, `at`, or null) and its `history`, every answer the first first. |
-| `POST /api/pages/<page>/decide` | Answer a block: `block`, and `choice` (its words or its number), `comment`, or both. |
+| `POST /api/pages/<page>/decide` | Answer a block: `block`, and `choice` (its words or its number), `comment`, or both. A `comment` alone is a reply, which answers nothing: a person or an agent may give one on any block, an agent on one for people too. |
 | `GET /api/pages/<page>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
 | `GET /api/pages/<page>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
 | `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |

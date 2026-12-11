@@ -2,15 +2,27 @@
 // renderer of what somebody wrote (`prosedrawn.ts`), so that columns, a
 // section, cards, a button, a gallery, a component and a form are drawn the
 // same in the factory (reading, and in the block editor) and on a project's
-// site. What each place draws its own way is the drawing's `own`: what a
-// colour token is there, where a route leads from there, a picture, and a
+// site. A block's keys (`blockstyles.ts`) are drawn as custom properties
+// each place's sheet reads. What each place draws its own way is the
+// drawing's `own`: what a token's variable is called there, where a route leads from there, a picture, and a
 // component or a form, which is drawn by the design's renderer from the
 // tree made of it here (`embedOf`): the client's (`designrender.ts`) in the
 // factory, the daemon's (`design::render`) on the site, held to each other
 // by the cases of `designsitecases.json`.
 
+import { keysRead, styleMarks } from './blockstyles.ts';
+import type { StyleKey, StyleLibrary, Styled } from './blockstyles.ts';
 import { fieldName, layoutOf } from './layouts.ts';
 import type { Layout, LayoutLanguage } from './layouts.ts';
+
+/** The variable a token of the page's project's library is in the factory: as `PageTokens` puts them on the page. */
+export const tokenVariable = (path: string): string => `--page-${path.replace(/\./g, '-')}`;
+
+/** What a block in `lang` wears of its keys where tokens are the variables `variable` names: `data-keys`, and its style. */
+export function keysWorn(keys: readonly StyleKey[], variable: (path: string) => string): { 'data-keys'?: string; style?: Record<string, string> } {
+  const marks = styleMarks(keys, variable);
+  return marks.keys === '' ? {} : { 'data-keys': marks.keys, style: marks.style };
+}
 
 /** A node of a design's tree, as its file holds one (`design.md`, The tree of nodes). */
 export type TreeNode = Record<string, unknown>;
@@ -64,8 +76,12 @@ export interface LayoutDrawing<N> {
   text(words: string): N;
   /** Text of blocks, drawn as any text is where the layout is drawn. */
   blocks(text: string): N;
-  /** A colour token of the design library as CSS takes it. */
-  token(path: string): string;
+  /** The custom property a token of the design library is where it is drawn (`--color-accent`). */
+  variable(path: string): string;
+  /** The design library the page's keys are held to where it is known here; nothing where it is not. */
+  library?: StyleLibrary | null;
+  /** A key of a block drawn as if it were not there, said in a sentence where the place says such things. */
+  askew?(lang: string, key: StyleKey): void;
   /** What a link to a route of the site, or to an address, is marked with where it is drawn; nothing where it leads nowhere there. */
   route(to: string): Record<string, unknown> | null;
   /** A picture, as a figure of its own. */
@@ -82,15 +98,20 @@ export function layoutDrawn<N>(lang: LayoutLanguage, text: string, d: LayoutDraw
   if ('wrong' in found) return d.undrawn(lang, text, found.wrong);
   const layout = found.layout;
   // Its id, where it says one, is how the Design panel finds it drawn, in the factory and on the site (`chosenblock.ts`).
-  const marked = { class: `laid laid-${lang}`, 'data-layout': lang, ...(layout.id === undefined ? {} : { 'data-block': layout.id }) };
+  const marked: Record<string, unknown> = { class: `laid laid-${lang}`, 'data-layout': lang, ...(layout.id === undefined ? {} : { 'data-block': layout.id }) };
+  if ('keys' in layout) {
+    const keys = d.library ? keysRead(lang as Styled, layout.keys, d.library) : layout.keys;
+    for (const key of keys) if (key.wrong !== undefined) d.askew?.(lang, key);
+    Object.assign(marked, keysWorn(keys, d.variable));
+  }
   switch (layout.is) {
     case 'columns':
       return d.el('div', { ...marked, 'data-count': layout.columns.length }, layout.columns.map((column, at) => d.el('div', { class: 'laid-column', key: at }, [d.blocks(column)])));
     case 'cards':
       return d.el('div', marked, layout.cards.map((card, at) => d.el('div', { class: 'laid-card', key: at }, [d.blocks(card)])));
     case 'section': {
-      const style = layout.background ? { background: d.token(layout.background) } : undefined;
-      return d.el('section', { ...marked, 'data-background': layout.background ?? undefined, style }, [d.el('div', { class: 'laid-section-inner' }, [d.blocks(layout.text)])]);
+      const background = layout.keys.find((one) => one.key === 'background' && one.wrong === undefined)?.value;
+      return d.el('section', { ...marked, 'data-background': background }, [d.el('div', { class: 'laid-section-inner' }, [d.blocks(layout.text)])]);
     }
     case 'button': {
       const leads = d.route(layout.to);

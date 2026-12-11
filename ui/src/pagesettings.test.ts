@@ -11,7 +11,7 @@ test('each page setting holds what it may, as the daemon reads it', () => {
 
 test("a page's settings are read from its row, and what does not read is nothing said", () => {
   const settings = settingsOf({ page_template: ' article-page ', page_width: 'very wide', page_hero: 'title', page_backgrounds: 'header=color.a; footer=color.b' });
-  assert.deepEqual(settings, { template: 'article-page', width: null, hero: 'title', backgrounds: [['header', 'color.a'], ['footer', 'color.b']] });
+  assert.deepEqual(settings, { template: 'article-page', width: null, hero: 'title', backgrounds: [['header', 'color.a'], ['footer', 'color.b']], web: false });
   assert.equal(backgroundsWritten(settings.backgrounds), 'header=color.a; footer=color.b');
   assert.deepEqual(backgroundsOf(backgroundsWritten(settings.backgrounds)), settings.backgrounds);
 });
@@ -26,4 +26,11 @@ test("a page's settings offer the library's templates, its widths, its colours a
   });
   const root = { id: 'root', kind: 'frame', name: 'Page', children: [{ id: 'header', kind: 'frame', name: 'Header' }, { id: 'hero', kind: 'slot' }, { id: 'footer', kind: 'frame' }] };
   assert.deepEqual(partsOf(root), [{ id: 'root', name: 'Page' }, { id: 'header', name: 'Header' }, { id: 'footer', name: 'footer' }]);
+});
+
+test("a page's Web page switch is on only where its row says true, as the daemon reads it", () => {
+  assert.equal(settingsOf({}).web, false, 'a page that says nothing is a plain document');
+  assert.equal(settingsOf({ page_web: true }).web, true);
+  assert.equal(settingsOf({ page_web: false }).web, false);
+  assert.equal(settingsOf({ page_web: 'on' }).web, false, 'what does not read is nothing said');
 });

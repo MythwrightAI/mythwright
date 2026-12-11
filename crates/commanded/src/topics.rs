@@ -16,7 +16,7 @@ fn usage() -> String {
     format!(
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
-         discussion <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
+         discussion <page> on|off | web <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
          decide <page> <block> [<choice>] [--comment TEXT] | blocks <page> [<id>] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
@@ -88,6 +88,23 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                 )
             });
         }
+        Some("web") => {
+            // Its Web page switch (card 1221): drawn as a web page in its template and tokens, or a plain document; the
+            // page's own, for everyone who reads it, and switched as any field of its row is.
+            let on = match args.word(3) {
+                Some("on") => true,
+                Some("off") => false,
+                _ => return Err(usage()),
+            };
+            let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
+            let path = format!("/api/records/{}", encode(text(&read["page"], "id")));
+            let fields = json!({ (kernel::topics::page::WEB): on });
+            let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+            show(client, &now, || {
+                let said = if on { "on: drawn as a web page" } else { "off: a plain document" };
+                format!("web page {said}: {}", topics::printed::line(&now))
+            });
+        }
         Some("make") => {
             let body = args.value("body");
             let under = args.value("under");
@@ -124,6 +141,9 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                     out.push(format!("in {}", path.join(" › ")));
                 }
                 out.push(topics::printed::line(page));
+                if page["data"][kernel::topics::page::WEB].as_bool() == Some(true) {
+                    out.push("web page: on, drawn as a web page".to_string());
+                }
                 for (part, said) in
                     [("", text(&page["data"], "body")), ("summary: ", text(&page["data"], "summary"))]
                 {
@@ -411,7 +431,8 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
 /// A `decide` block as it is printed: its id, its question, its choices with the one chosen marked, who chose it and
 /// when, and each comment said on it.
 /// A page's layout blocks a line each: its place, its id (`-` where it says none), its kind and its first words, a
-/// block inside another two further in, and what is so of its id where something is.
+/// block inside another two further in, and what is so of its id where something is; under it each key of its style it
+/// says (card 1221), with what is wrong with one.
 fn blocks_printed(blocks: &[Value]) -> Vec<String> {
     let depth = |mut at: usize| {
         let mut n = 0;
@@ -439,7 +460,13 @@ fn blocks_printed(blocks: &[Value]) -> Vec<String> {
             if let Some(wrong) = block["wrong"].as_str() {
                 line.push_str(&format!("  ({wrong})"));
             }
-            line.trim_end().to_string()
+            let mut line = line.trim_end().to_string();
+            for key in list(&block["keys"]) {
+                let wrong = key["wrong"].as_str().map(|wrong| format!("  ({wrong})")).unwrap_or_default();
+                let said = format!("{}: {}", text(key, "key"), text(key, "value"));
+                line.push_str(&format!("\n     {}  {}{wrong}", "  ".repeat(depth(at)), said.trim_end()));
+            }
+            line
         })
         .collect()
 }
@@ -467,8 +494,10 @@ fn decided_line(block: &Value) -> String {
     } else {
         out.push_str("  not answered yet");
     }
+    // An agent's comment is marked as its own (card 1290): with no choice it is a reply, and answers nothing.
     for said in list(&block["history"]).iter().filter(|one| one["comment"].is_string()) {
-        out.push_str(&format!("\n    {}: {}", text(said, "who"), text(said, "comment")));
+        let agent = if text(said, "by").starts_with("agent:") { " (agent)" } else { "" };
+        out.push_str(&format!("\n    {}{agent}: {}", text(said, "who"), text(said, "comment")));
     }
     out
 }

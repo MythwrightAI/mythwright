@@ -516,10 +516,11 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox's
-  Notifications have a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
-  `elsewhereOf` in `ui/src/bell.ts`, `views/noticesside.tsx`), the most first, which shows that
-  workspace; the bell at the top right said them before card 1255. Each workspace in
+  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox
+  has a line at its list's head per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
+  `elsewhereOf` in `ui/src/elsewhere.ts`, `views/inbox.tsx`; the notifications' panel's until card
+  1307, the bell's at the top right before card 1255), the most first, which shows that
+  workspace. Each workspace in
   the menu shows its count too.
 - The foot's menu is `RowMenu` (`views/rowmenu.tsx`, from `views/grouped.tsx`, handed `up`, `wide`,
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
@@ -747,7 +748,7 @@ checks in `client-checks.md`.
   is written). The program's mark is the rail's last item, under System's gear, and opens the About
   page, with its name as its tip (card 1295; at the rail's top over Channels from card 1255; at the top right, beside the
   bell, from card 1020);
-  the bell's notifications are the inbox's (`views/noticesside.tsx`). The palette's Open System at Version (`system.version`) opens it.
+  what the bell listed is lines of the inbox (card 1307, `inbox.md`). The palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address
@@ -1022,8 +1023,8 @@ checks in `client-checks.md`.
   `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's
   tables are read (`FileView` in `views/file.tsx` says Opening until then). Its row is a page's
   (its library and folders as the path, Follow while its discussion is on), with what a file has
-  between the page's words and Aa: Pictures (n), Share, Preview while it is seen as published and
-  Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
+  between the page's words and Design (Aa's place, card 1221): Pictures (n), Share, Preview while it is seen as published and
+  Source (`DocumentTools`), and Copy link and Pin after Design (`DocumentPlace`), its file's. Source and
   Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
   file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
   its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`), the two one list (card 842: one
@@ -1094,8 +1095,10 @@ checks in `client-checks.md`.
 - A topic's page (`views/topicpage.tsx`) has no `PageActs`: its top row is `PageTop` (above), its
   wiki's path at the left, then Follow (`FollowButton`, offering This page and This page and the
   pages under it; a channel's head has it too, before its participants), Write an article or Add
-  post where `partsOf` offers them, Close or Open again, Appearance, and the gear, which opens the
-  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open.
+  post where `partsOf` offers them, Close or Open again, Design (Aa's place since card 1221: its Design panel, in
+  the drawer alone, `views/designpanel.tsx`), and the gear, which opens the
+  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open, or goes
+  back to them from the Design panel.
   Under the cover and icon, its head is the title (written in place), its status where it has one
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in

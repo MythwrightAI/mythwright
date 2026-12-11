@@ -89,7 +89,7 @@ pub async fn said(studio: &studio::Studio, (project, path): (&str, &str), why: &
         said_by: format!("once {project} {path} {why}"),
         parts: Vec::new(),
         agent: String::new(),
-        bell: None,
+        notice: None,
     };
     let _ = channels.tell(by, telling).await;
 }

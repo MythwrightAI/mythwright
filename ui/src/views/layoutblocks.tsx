@@ -20,6 +20,9 @@ import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { laidSheet, SHIPPED_BREAKPOINTS } from '../blockstyles.ts';
+import { breakpointsOf } from '../designbreakpoints.ts';
+import { PREVIEWS } from '../pagedesign.ts';
 import { COMPONENTS, componentsIn, TOKENS } from '../designlib.ts';
 import { drawTree, page } from '../designrender.ts';
 import type { Library } from '../designrender.ts';
@@ -107,8 +110,8 @@ export function offeredFor(project: string | null): Offered[] {
   return (project && kept.value[project]?.design.offered) || SHIPPED_OFFERED;
 }
 
-/** A colour token as a page of the factory draws it: the variable the project's tokens give it, or the theme's second ground. */
-export const tokenDrawn = (path: string): string => `var(--page-${path.replace(/\./g, '-')}, var(--bg1))`;
+/** The variable a token is as a page of the factory draws it (`layoutdrawn.ts`, said there for the editor too). */
+export { tokenVariable } from '../layoutdrawn.ts';
 
 /** The tokens of the library of `project` as the variables a page's layout blocks are drawn in (`--page-…`), on whatever is inside `.page-themed`. */
 export function PageTokens({ project }: { project: string | null }) {
@@ -118,6 +121,16 @@ export function PageTokens({ project }: { project: string | null }) {
   // The factory says its light on the page (`data-light`), and its dark by saying none.
   const css = tokensCss(tokens, { light: '.page-themed', dark: ':root:not([data-light]) .page-themed', system: '', prefix: '--page-' });
   return <style data-page-tokens={project ?? ''}>{css}</style>;
+}
+
+/** The places a page is drawn at a width whatever the window's: the Design panel's Preview (`pagedesign.ts`). */
+const PREVIEWED = PREVIEWS.flatMap((one) => (one.width === null ? [] : [{ selector: `.topic-page[data-preview="${one.at}"]`, width: one.width }]));
+
+/** The sheet a page's blocks' keys are laid out by at each width (`blockstyles.ts`): the project's library's breakpoints, or the shipped ones. */
+export function LaidSheet({ project }: { project: string | null }) {
+  const tokens = useDesign(project)?.library.tokens ?? null;
+  const widths = tokens ? breakpointsOf(tokens) : SHIPPED_BREAKPOINTS;
+  return <style data-laid-sheet={project ?? ''}>{laidSheet(widths, PREVIEWED)}</style>;
 }
 
 /** What a frame of a component or a form is laid out by, beside the tokens: the page's own ground left showing. */

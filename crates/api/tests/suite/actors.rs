@@ -184,6 +184,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/commanded/src/compare.rs", 1, NOT_AN_ACTOR),
     ("crates/commanded/src/followed.rs", 1, TAIL_AS_NAME),
     ("crates/commanded/src/follows.rs", 1, NOT_AN_ACTOR),
+    ("crates/commanded/src/topics.rs", 1, NO_AGENT),
     ("crates/cli/src/outlined.rs", 2, NOT_AN_ACTOR),
     ("crates/deciding/src/chain.rs", 2, NO_AGENT),
     ("crates/deciding/src/chosen.rs", 1, NOT_AN_ACTOR),
@@ -399,6 +400,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "a council's seat as written (`person:`, `bot:`) by its kind and tail, and the agents among a channel's \
          members that sit on its council; a conductor is no seat",
     ),
+    ("ui/src/decided.ts", 1, NO_AGENT),
     ("ui/src/designsite.ts", 1, NOT_AN_ACTOR),
     ("ui/src/direct.ts", 3, CLIENT_NO_BOT_COUNTED),
     ("ui/src/elevate.ts", 1, NOT_AN_ACTOR),

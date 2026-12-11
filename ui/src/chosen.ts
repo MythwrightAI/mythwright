@@ -14,7 +14,7 @@ import type { Tab } from './store.ts';
 import { trailOf } from './tab.ts';
 import { ALL, heldOf, sameHeld, spaceNear, standing, unseen, waitingIn } from './workspaces.ts';
 import type { Held } from './workspaces.ts';
-import { elsewhereOf } from './bell.ts';
+import { elsewhereOf } from './elsewhere.ts';
 
 const SAVED = 'client.workspace.held';
 const kept = (actor: string) => `${SAVED}:${actor}`;
@@ -117,7 +117,7 @@ effect(() => {
 /** How many wait unread in channels the panel leaves out, whichever choice they are of. */
 export const outOfSight = computed(() => unseen(channels.value, unread.value, held.value, workspaces.value, projects.value));
 
-/** The workspaces the panel is not of where anything waits unread in a channel, the most first: what the bell's log lists of them (`bell.ts`). */
+/** The workspaces the panel is not of where anything waits unread in a channel, the most first: what the inbox lists at its head (`elsewhere.ts`). */
 export const elsewhere = computed(() => {
   const now = held.value;
   return elsewhereOf(workspaces.value, now.kind === 'space' ? now.id : null, (id) => waiting({ kind: 'space', id }));

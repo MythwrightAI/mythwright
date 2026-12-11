@@ -229,6 +229,8 @@ pub const TOPIC: Model = Model {
         Has { name: kernel::topics::page::WIDTH, kind: "text", required: false, own: false },
         Has { name: kernel::topics::page::HERO, kind: "text", required: false, own: false },
         Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
+        // Whether it is drawn as a web page in the factory: its Web page switch (card 1221).
+        Has { name: kernel::topics::page::WEB, kind: "flag", required: false, own: false },
         // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
         Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
         // Whether it has a discussion: replies, an answer, a status, followers (`kernel::topics::discussion_of`).
@@ -247,6 +249,7 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::WIDTH,
         kernel::topics::page::HERO,
         kernel::topics::page::BACKGROUNDS,
+        kernel::topics::page::WEB,
         kernel::topics::visual::VISUALS,
         kernel::topics::DISCUSSION,
         kernel::topics::UNPLACED,
@@ -839,6 +842,9 @@ pub struct Topic {
     pub page_hero: String,
     #[serde(default, deserialize_with = "kept")]
     pub page_backgrounds: String,
+    /// Whether it is drawn as a web page in the factory (`kernel::topics::page::WEB`); nothing is off.
+    #[serde(default, deserialize_with = "kept")]
+    pub page_web: Option<bool>,
     /// The moving pictures agents made of its passages and sections, in the order they were asked for, each as JSON
     /// (`kernel::topics::visual::visuals_of` reads them).
     #[serde(default, deserialize_with = "kept")]

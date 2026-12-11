@@ -14,7 +14,8 @@
 // the one copied as it was.
 
 import { namedOf } from './blockids.ts';
-import { isLayoutLanguage } from './layouts.ts';
+import type { StyleKey, Styled } from './blockstyles.ts';
+import { headOf, isLayoutLanguage } from './layouts.ts';
 import type { LayoutLanguage } from './layouts.ts';
 import { read } from './prose.ts';
 import { TABS } from './tabsblock.ts';
@@ -32,6 +33,8 @@ export interface LaidBlock {
   again?: true;
   /** What is wrong with the line saying its id, where something is. */
   wrong?: string;
+  /** The keys of its style it says, as written, each with what is wrong with it (`blockstyles.ts`); none where it says none. */
+  keys?: StyleKey[];
 }
 
 /** How many words a block is known by in a list. */
@@ -127,6 +130,8 @@ export function laidBlocks(text: string): LaidBlock[] {
       const one: LaidBlock = { id: 'wrong' in named ? null : named.id, kind: block.lang, words: firstWordsOf(block.lang, rest), in: within };
       if ('wrong' in named) one.wrong = named.wrong;
       if (one.id !== null && found.some((other) => other.id === one.id)) one.again = true;
+      const keys = HOLDING.includes(block.lang) ? headOf(block.lang as Styled, rest).keys : [];
+      if (keys.length) one.keys = keys;
       const at = found.push(one) - 1;
       if (HOLDING.includes(block.lang)) walk(rest, at);
     }

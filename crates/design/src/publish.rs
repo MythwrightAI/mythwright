@@ -207,8 +207,10 @@ pub const SCRIPT: &str = r#"(function () {
 /// The site's style sheet: the reset, the tokens and what lays the pages out.
 pub fn css(design: &Design) -> String {
     let tokens = design.library.tokens.as_ref().map(render::tokens_css).unwrap_or_default();
-    let topics =
-        if design.site.pages.iter().any(|page| page.words().is_some()) { topical::SHEET } else { "" };
+    let topics = match design.site.pages.iter().any(|page| page.words().is_some()) {
+        true => format!("{}{}", topical::SHEET, topical::keys_sheet(&design.library)),
+        false => String::new(),
+    };
     format!("{RESET}\n{tokens}{SHEET}\n{topics}")
 }
 

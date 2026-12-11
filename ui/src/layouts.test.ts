@@ -42,12 +42,12 @@ test('a block a page keeps is read as a block of code in its language, in four m
 
 test('columns and cards are parted at a line of three dashes, but not one inside a block of code they hold', () => {
   assert.deepEqual(partsAt('a\n---\n```\n---\n```\n---\nc'), ['a', '```\n---\n```', 'c']);
-  assert.deepEqual(read_('columns', 'one\n\n---\n\ntwo'), { is: 'columns', columns: ['one', 'two'] });
+  assert.deepEqual(read_('columns', 'one\n\n---\n\ntwo'), { is: 'columns', keys: [], columns: ['one', 'two'] });
 });
 
 test('what each kind holds is what its lines say', () => {
-  assert.deepEqual(read_('section', WRITTEN.section), { is: 'section', background: 'color.surface-raised', text: '## Who we are\nA few words.' });
-  assert.deepEqual(read_('section', 'Only words.'), { is: 'section', background: null, text: 'Only words.' });
+  assert.deepEqual(read_('section', WRITTEN.section), { is: 'section', keys: [{ key: 'background', value: 'color.surface-raised' }], text: '## Who we are\nA few words.' });
+  assert.deepEqual(read_('section', 'Only words.'), { is: 'section', keys: [], text: 'Only words.' });
   assert.deepEqual(read_('button', 'to: https://example.com\ntext: Go'), { is: 'button', text: 'Go', to: 'https://example.com', tone: 'primary' });
   assert.deepEqual(read_('component', WRITTEN.component), { is: 'component', name: 'card', variant: 'Flat', props: [['title', 'Pro']] });
   const form = read_('form', WRITTEN.form);
@@ -64,7 +64,7 @@ test('a block that cannot be read says what is wrong with it, in one sentence', 
   assert.equal(wrong('columns', 'only one'), 'Columns are two or three, each ended by a line ---: this has 1.');
   assert.equal(wrong('columns', 'a\n---\nb\n---\nc\n---\nd'), 'Columns are two or three, each ended by a line ---: this has 4.');
   assert.equal(wrong('cards', 'a\n---\n\n---\nc'), 'Card 2 says nothing.');
-  assert.equal(wrong('section', 'background: color.accent'), 'A section says nothing: write what it holds under its background.');
+  assert.equal(wrong('section', 'background: color.accent'), 'A section says nothing: write what it holds under its keys.');
   assert.equal(wrong('button', 'text: Go\nto: somewhere'), 'A button leads to a route of the site, /pricing, or an https:// or mailto: address, and not somewhere.');
   assert.equal(wrong('button', 'text: Go\nto: /go\ncolour: red'), 'Line 3 says colour, which a button does not: it says text, to and tone.');
   assert.equal(wrong('gallery', 'a frog'), 'Line 1 is no picture: a gallery is a picture a line, ![what it shows](attachment:<id>).');

@@ -409,7 +409,7 @@ export function StepEditor({ step, table, as, conditions, rest, onChange, onRemo
           </button>
         )}
       </div>
-      {(step.do === 'tell' || step.do === 'ring') && <Whom chosen={step.to} bell={step.do === 'ring'} as={as} onChosen={(to) => onChange({ ...step, to })} />}
+      {(step.do === 'tell' || step.do === 'ring') && <Whom chosen={step.to} notice={step.do === 'ring'} as={as} onChosen={(to) => onChange({ ...step, to })} />}
       {step.do === 'say' && (
         <label class="automation-field">
           <span>Channel</span>
@@ -464,11 +464,11 @@ export function StepEditor({ step, table, as, conditions, rest, onChange, onRemo
 }
 
 /** Whom it tells, each a chip with its ×, and a list to add another from, you first. */
-function Whom({ chosen, bell, as, onChosen }: { chosen: string[]; bell: boolean; as: Saying; onChosen: (to: string[]) => void }) {
+function Whom({ chosen, notice, as, onChosen }: { chosen: string[]; notice: boolean; as: Saying; onChosen: (to: string[]) => void }) {
   const people = usePeople();
   const mine = me.value?.actor;
   // An agent the factory starts has no inbox: it is asked instead. One from outside is told in its own.
-  const outside = bell ? [] : agents.value.filter((slot) => isExternal(slot)).map((slot) => `agent:${slot.name}`);
+  const outside = notice ? [] : agents.value.filter((slot) => isExternal(slot)).map((slot) => `agent:${slot.name}`);
   const all = [...(mine ? [mine] : []), ...people.map((one) => one.actor).filter((actor) => actor !== mine), ...outside];
   const rest = all.filter((actor) => !chosen.includes(actor));
   return (

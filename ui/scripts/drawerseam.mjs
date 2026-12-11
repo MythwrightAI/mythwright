@@ -91,7 +91,7 @@ try {
       const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
       const drawn = document.querySelector('.main > .drawer');
       const view = [...document.querySelectorAll('.panes .view:not([data-away])')].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
-      const NAMES = [['away', /^Close$/], ['out', /^Open in new tab$/], ['source', /^Source$/], ['aa', /^Appearance$/], ['link', /^Copy link$/], ['pin', /^(Pin|Unpin)$/], ['gear', /details/i]];
+      const NAMES = [['away', /^Close$/], ['out', /^Open in new tab$/], ['source', /^Source$/], ['aa', /^(Appearance|Design)$/], ['link', /^Copy link$/], ['pin', /^(Pin|Unpin)$/], ['gear', /details/i]];
       /** Each button of `within` by what it is, its box, and whether it is pressed where it is drawn: what is under its middle is it. */
       const each = (within) =>
         Object.fromEntries(
@@ -173,20 +173,20 @@ try {
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor();
   await row.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor({ state: 'detached' });
-  // Aa, in the page's row, is the page's: its Text read larger there.
+  // Design, in the page's row where Aa was (card 1221), opens the page's Design panel in the drawer: its For you is the
+  // whole of Aa's, the page's, its Text read larger there.
   const before = await sizeIn('.view:not([data-away]) .topic-page .ProseMirror p');
-  await row.getByRole('button', { name: 'Appearance' }).click();
-  const menu = page.getByRole('menu', { name: 'Appearance' });
-  expect('the whole of Appearance offered for the page', (await menu.getByRole('group', { name: 'Width' }).count()) === 1);
+  await row.getByRole('button', { name: 'Design', exact: true }).click();
+  const menu = page.locator('.design-part[data-part="For you"]');
+  await menu.waitFor();
+  expect('the whole of Aa offered for the page', (await menu.getByRole('radiogroup', { name: 'Width' }).count()) === 1);
   await menu.locator('[data-appearance^="text="]').last().click();
-  await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) > was, before);
-  await menu.waitFor({ state: 'detached' });
-  await row.getByRole('button', { name: 'Appearance' }).click();
   await menu.locator('[data-appearance="text=usual"]').click();
-  await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) === was, before);
-  // The gear, in the page's row, puts the drawer away.
+  // The gear, in the page's row, goes back to the drawer's tabs from the panel, and then puts the drawer away.
+  await row.locator('.topic-drawer-open').click();
+  await menu.waitFor({ state: 'detached' });
   expect('the drawer still open beside the page', (await page.locator('.main > .drawer').count()) === 1);
   await row.locator('.topic-drawer-open').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
@@ -213,8 +213,9 @@ try {
   expect(`the library keeping its own row in sight (${library} buttons)`, library > 0);
   const [peeked, beside] = [await sizeIn('.drawer .doc-peek .ProseMirror p'), await sizeIn('.view:not([data-away]) .library-line')];
   await head.getByRole('button', { name: 'Appearance' }).click();
-  expect("the drawer's Aa offering its Text alone", (await menu.getByRole('group').count()) === 1 && (await menu.getByRole('group', { name: 'Text' }).count()) === 1);
-  await menu.locator('[data-appearance^="text="]').last().click();
+  const aaMenu = page.getByRole('menu', { name: 'Appearance' });
+  expect("the drawer's Aa offering its Text alone", (await aaMenu.getByRole('group').count()) === 1 && (await aaMenu.getByRole('group', { name: 'Text' }).count()) === 1);
+  await aaMenu.locator('[data-appearance^="text="]').last().click();
   await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.drawer .doc-peek .ProseMirror p')).fontSize) > was, peeked);
   const after = { peeked: await sizeIn('.drawer .doc-peek .ProseMirror p'), beside: await sizeIn('.view:not([data-away]) .library-line'), root: await page.evaluate(() => document.documentElement.dataset.readText ?? null) };
