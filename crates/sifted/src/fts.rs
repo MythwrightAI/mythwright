@@ -21,7 +21,7 @@ use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use serde_json::{Map, Value, json};
 
-use crate::index::{Asking, Entry, Filters, Found, Gone, PARTS, STEMS, WORDS};
+use crate::index::{Asking, Entry, Filters, Found, Gone, PARTS, STEMS, Unread, WORDS};
 use crate::{Hit, MARK_END, MARK_START};
 
 /// What the setting `index` calls it.
@@ -222,27 +222,12 @@ fn filtered(filters: &Filters, clauses: &mut Vec<String>, values: &mut Vec<Sql>)
     }
 }
 
-/// The columns every finding reads, after the passage and the score: of a document and of a page of a wiki, what it
-/// says, to say which heading what matched is under (a page's is read as a document's is, card 735).
-const READ: &str = "e.ref, e.kind, e.project, e.title, e.link, e.updated, CASE WHEN e.kind IN ('document', 'topic') THEN e.body END";
-
-fn found_of(row: &rusqlite::Row<'_>, snippet: String, score: f64) -> rusqlite::Result<Found> {
-    let link: Value = serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or(Value::Null);
-    Ok(Found {
-        hit: Hit {
-            reference: row.get(0)?,
-            kind: row.get(1)?,
-            project: row.get(2)?,
-            title: row.get(3)?,
-            snippet,
-            place: None,
-            link,
-        },
-        updated: row.get(5)?,
-        text: row.get(6)?,
-        score,
-    })
-}
+/// How what was ranked is read ([`Unread::from`]): by the passage of the
+/// index that matched it (`words`, `parts`), or from what it says, around
+/// the words too short for `parts` (`said`) or from its beginning where no
+/// word was asked (`latest`).
+const SAID: &str = "said";
+const LATEST: &str = "latest";
 
 /// A passage of `text` around the first of `words` it says, each marked.
 pub fn passage(text: &str, words: &[String]) -> String {
@@ -269,8 +254,11 @@ pub fn passage(text: &str, words: &[String]) -> String {
     format!("{lead}{}", marked.trim())
 }
 
-/// What matches in one of the two indexes, best first: `table` is
-/// `words` or `parts`.
+/// What matches in one of the two indexes, best first, as row and score: `table` is
+/// `words` or `parts`. Nothing of what an entry says is read, and no passage
+/// made: those are read of the few kept ([`read`]), where making one for
+/// every match before the best were cut was most of what a search took
+/// (card 1300).
 fn matching(
     connection: &Connection,
     table: &str,
@@ -278,7 +266,7 @@ fn matching(
     also: &[String],
     asking: &Asking,
     most: usize,
-) -> rusqlite::Result<Vec<Found>> {
+) -> rusqlite::Result<Vec<(i64, f64)>> {
     let mut clauses = vec![format!("{table} MATCH ?")];
     let mut values = vec![Sql::Text(expression.to_string())];
     for short in also {
@@ -286,32 +274,29 @@ fn matching(
         values.extend([Sql::Text(anywhere(short)), Sql::Text(anywhere(short))]);
     }
     filtered(&asking.filters, &mut clauses, &mut values);
+    // The entries are joined only where something of them is asked.
+    let joined =
+        if clauses.len() > 1 { format!("JOIN entries e ON e.rowid = {table}.rowid") } else { String::new() };
     let rank = format!("bm25({table}, {:?}, {:?})", asking.title.max(0.0), asking.body.max(0.0));
     let sql = format!(
-        "SELECT {READ}, snippet({table}, 1, '{MARK_START}', '{MARK_END}', ' … ', {PASSAGE}), {rank}
-         FROM {table} JOIN entries e ON e.rowid = {table}.rowid
-         WHERE {}
-         ORDER BY {rank} LIMIT {most}",
+        "SELECT {table}.rowid, {rank} FROM {table} {joined} WHERE {} ORDER BY {rank} LIMIT {most}",
         clauses.join(" AND ")
     );
     let mut statement = connection.prepare(&sql)?;
-    let rows = statement.query_map(params_from_iter(values), |row| {
-        let snippet: String = row.get(7)?;
-        let rank: f64 = row.get(8)?;
-        found_of(row, snippet, -rank)
-    })?;
+    let rows =
+        statement.query_map(params_from_iter(values), |row| Ok((row.get(0)?, -row.get::<_, f64>(1)?)))?;
     rows.collect()
 }
 
 /// What `filters` hold with no word asked for (and none of what is left
 /// out), the latest first; or what the words too short for `parts` say,
-/// written as they are.
+/// written as they are: as rows, each counting one.
 fn listing(
     connection: &Connection,
     asking: &Asking,
     says: &[String],
     most: usize,
-) -> rusqlite::Result<Vec<Found>> {
+) -> rusqlite::Result<Vec<(i64, f64)>> {
     let mut clauses: Vec<String> = Vec::new();
     let mut values: Vec<Sql> = Vec::new();
     for short in says {
@@ -328,39 +313,166 @@ fn listing(
         return Ok(Vec::new());
     }
     let sql = format!(
-        "SELECT {READ}, e.body FROM entries e WHERE {} ORDER BY e.updated DESC, e.ref LIMIT {most}",
+        "SELECT e.rowid FROM entries e WHERE {} ORDER BY e.updated DESC, e.ref LIMIT {most}",
         clauses.join(" AND ")
     );
     let mut statement = connection.prepare(&sql)?;
-    let rows = statement.query_map(params_from_iter(values), |row| {
-        let body: String = row.get(7)?;
-        found_of(row, passage(&body, says), 1.0)
-    })?;
+    let rows = statement.query_map(params_from_iter(values), |row| Ok((row.get(0)?, 1.0)))?;
     rows.collect()
 }
 
-/// What answers `asking`, the best first.
-pub fn find(connection: &Connection, asking: &Asking) -> rusqlite::Result<Vec<Found>> {
+/// Of `rows`, in their order, what ranking and a reader are asked of each:
+/// none of what it says.
+fn unread(
+    connection: &Connection,
+    rows: Vec<(i64, f64)>,
+    from: &'static str,
+) -> rusqlite::Result<Vec<Unread>> {
+    let mut statement = connection
+        .prepare_cached("SELECT ref, kind, project, title, link, updated FROM entries WHERE rowid = ?1")?;
+    let mut all = Vec::with_capacity(rows.len());
+    for (rowid, score) in rows {
+        let one = statement
+            .query_row([rowid], |row| {
+                let link: Value = serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or(Value::Null);
+                Ok(Found {
+                    hit: Hit {
+                        reference: row.get(0)?,
+                        kind: row.get(1)?,
+                        project: row.get(2)?,
+                        title: row.get(3)?,
+                        snippet: String::new(),
+                        place: None,
+                        link,
+                    },
+                    updated: row.get(5)?,
+                    text: None,
+                    score,
+                })
+            })
+            .optional()?;
+        all.extend(one.map(|found| Unread { found, from }));
+    }
+    Ok(all)
+}
+
+/// What answers `asking`, the best first, with no passage or text read.
+pub fn rank(connection: &Connection, asking: &Asking) -> rusqlite::Result<Vec<Unread>> {
     let most = asking.offset + asking.limit;
-    let mut found: Vec<Found> = match among_words(asking) {
-        Some(expression) => matching(connection, "words", &expression, &[], asking, most)?,
+    let mut found: Vec<Unread> = match among_words(asking) {
+        Some(expression) => {
+            let rows = matching(connection, WORDS, &expression, &[], asking, most)?;
+            unread(connection, rows, WORDS)?
+        }
         None if asking.has_words() => Vec::new(),
-        None => listing(connection, asking, &[], most)?,
+        None => unread(connection, listing(connection, asking, &[], most)?, LATEST)?,
     };
     let parts = asking.parts && kept(connection, PARTS)?;
     if parts && let Some((expression, short)) = among_parts(asking) {
         let more = match expression {
-            Some(expression) => matching(connection, "parts", &expression, &short, asking, most)?,
-            None => listing(connection, asking, &short, most)?,
+            Some(expression) => {
+                unread(connection, matching(connection, PARTS, &expression, &short, asking, most)?, PARTS)?
+            }
+            None => unread(connection, listing(connection, asking, &short, most)?, SAID)?,
         };
-        let known: HashSet<String> = found.iter().map(|one| one.hit.reference.clone()).collect();
-        found.extend(more.into_iter().filter(|one| !known.contains(&one.hit.reference)).map(|mut one| {
-            one.score *= asking.parts_weight;
-            one
-        }));
-        found.sort_by(|one, other| other.score.total_cmp(&one.score));
+        let known: HashSet<String> = found.iter().map(|one| one.found.hit.reference.clone()).collect();
+        found.extend(more.into_iter().filter(|one| !known.contains(&one.found.hit.reference)).map(
+            |mut one| {
+                one.found.score *= asking.parts_weight;
+                one
+            },
+        ));
+        found.sort_by(|one, other| other.found.score.total_cmp(&one.found.score));
     }
     Ok(found.into_iter().skip(asking.offset).take(asking.limit).collect())
+}
+
+/// The passages `table` makes of `rows` for `expression`, by row. The index
+/// is asked once, between the first and last of them, and a passage made
+/// only of those asked (`+` keeps their list from being asked of FTS5 one
+/// row at a time, which for a word's beginning merges all its words again
+/// for each).
+fn passages(
+    connection: &Connection,
+    table: &str,
+    expression: &str,
+    rows: &[i64],
+) -> rusqlite::Result<HashMap<i64, String>> {
+    let (Some(first), Some(last)) = (rows.iter().min(), rows.iter().max()) else { return Ok(HashMap::new()) };
+    let listed = vec!["?"; rows.len()].join(", ");
+    let sql = format!(
+        "SELECT rowid, snippet({table}, 1, '{MARK_START}', '{MARK_END}', ' … ', {PASSAGE}) FROM {table}
+         WHERE {table} MATCH ? AND rowid >= ? AND rowid <= ? AND +rowid IN ({listed})"
+    );
+    let mut values = vec![Sql::Text(expression.to_string()), Sql::Integer(*first), Sql::Integer(*last)];
+    values.extend(rows.iter().map(|row| Sql::Integer(*row)));
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params_from_iter(values), |row| Ok((row.get(0)?, row.get(1)?)))?;
+    rows.collect()
+}
+
+/// Of `unread`, what [`rank`] gave for `asking`, each with its passage, and
+/// of a document and a page of a wiki all it says (to say which heading
+/// what matched is under, card 735), in their order. One taken out since is
+/// left out; one whose words changed since so that its index no longer
+/// matches it has a passage made of what it says.
+pub fn read(connection: &Connection, asking: &Asking, unread: Vec<Unread>) -> rusqlite::Result<Vec<Found>> {
+    let mut rowid = connection.prepare_cached("SELECT rowid FROM entries WHERE ref = ?1")?;
+    let mut rows = Vec::with_capacity(unread.len());
+    for one in unread {
+        if let Some(at) =
+            rowid.query_row([&one.found.hit.reference], |row| row.get::<_, i64>(0)).optional()?
+        {
+            rows.push((at, one));
+        }
+    }
+    let mut made: HashMap<(&str, i64), String> = HashMap::new();
+    let matched =
+        [(WORDS, among_words(asking)), (PARTS, among_parts(asking).and_then(|(expression, _)| expression))];
+    for (table, expression) in matched {
+        let of: Vec<i64> = rows.iter().filter(|(_, one)| one.from == table).map(|(at, _)| *at).collect();
+        if let Some(expression) = expression.filter(|_| !of.is_empty()) {
+            made.extend(
+                passages(connection, table, &expression, &of)?
+                    .into_iter()
+                    .map(|(at, made)| ((table, at), made)),
+            );
+        }
+    }
+    let short = among_parts(asking).map(|(_, short)| short).unwrap_or_default();
+    let mut asked: Vec<String> = asking.words.iter().map(|word| word.text.clone()).collect();
+    asked.extend(asking.phrases.iter().cloned());
+    let mut body = connection.prepare_cached("SELECT body FROM entries WHERE rowid = ?1")?;
+    let mut all = Vec::with_capacity(rows.len());
+    for (at, Unread { mut found, from }) in rows {
+        let passage_made = made.remove(&(from, at));
+        let whole = matches!(found.hit.kind.as_str(), "document" | "topic");
+        let said: Option<String> = if whole || passage_made.is_none() {
+            body.query_row([at], |row| row.get(0)).optional()?
+        } else {
+            None
+        };
+        found.hit.snippet = match passage_made {
+            Some(made) => made,
+            None => {
+                let words = match from {
+                    SAID => &short[..],
+                    LATEST => &[],
+                    _ => &asked[..],
+                };
+                passage(said.as_deref().unwrap_or_default(), words)
+            }
+        };
+        found.text = if whole { said } else { None };
+        all.push(found);
+    }
+    Ok(all)
+}
+
+/// What answers `asking`, the best first, each read whole.
+pub fn find(connection: &Connection, asking: &Asking) -> rusqlite::Result<Vec<Found>> {
+    let ranked = rank(connection, asking)?;
+    read(connection, asking, ranked)
 }
 
 fn kept(connection: &Connection, analysis: &str) -> rusqlite::Result<bool> {

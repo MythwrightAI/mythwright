@@ -41,7 +41,7 @@ pub mod ranked;
 pub mod tuning;
 
 pub use finding::{Finding, Reader, Seeking};
-pub use index::{Asking, Entry, Filters, Found, Gone, Index, Word};
+pub use index::{Asking, Entry, Filters, Found, Gone, Index, Unread, Word};
 pub use named::{Named, found};
 pub use tuning::Tuning;
 

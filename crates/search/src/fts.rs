@@ -13,7 +13,7 @@ use rusqlite::Connection;
 pub use sifted::fts::*;
 
 use crate::Asked;
-use crate::index::{Asking, Entry, Found, Gone, Index};
+use crate::index::{Asking, Entry, Found, Gone, Index, Unread};
 
 /// Entries written in one transaction: few, so the index's thread is
 /// never busy for long and a search never waits behind a big batch.
@@ -69,6 +69,14 @@ impl Index for Fts {
 
     fn find(&self, asking: Asking) -> Asked<'_, Vec<Found>> {
         Box::pin(self.db.call(move |connection| find(connection, &asking)))
+    }
+
+    fn rank(&self, asking: Asking) -> Asked<'_, Vec<Unread>> {
+        Box::pin(self.db.call(move |connection| rank(connection, &asking)))
+    }
+
+    fn read(&self, asking: Asking, unread: Vec<Unread>) -> Asked<'_, Vec<Found>> {
+        Box::pin(self.db.call(move |connection| read(connection, &asking, unread)))
     }
 
     fn stamps(&self) -> Asked<'_, HashMap<String, String>> {
