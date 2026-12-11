@@ -380,7 +380,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 /** A tray with something in it, on the rail's grid: the inbox. */
 const INBOX = 'M2.5 10.5l2-6.5h9l2 6.5v4h-13zM2.5 10.5h3.6l.9 1.8h4l.9-1.8h3.6';
 
-/** The far-left strip: which view the side panel shows, and at its foot the page about the program and the way to System. */
+/** The far-left strip: which view the side panel shows, and at its foot who is signed in, the way to System and, last, the page about the program. */
 function Rail() {
   // One size and one weight of line for everything on the rail. Drawn on
   // a grid of 18 and shown a little larger: at 18 they read as small beside
@@ -406,11 +406,6 @@ function Rail() {
   );
   return (
     <div class="rail">
-      {/* The program itself, by its mark, at the top of the rail over the channels (card 1255; at the end of the row of tabs
-          from card 1020, and on a phone at the rail's foot): the page about it, opened as the settings are. */}
-      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
-        {signs.mark(20)}
-      </button>
       {view('channels', CHANNELS_CALLED, icon('M2.5 3.5h13v8.5H8.2L5 14.8V12H2.5z'))}
       {/* Just after the channels: the pages (the code's topics), a place of their own, drawn as the panel's own signs are. */}
       {view('topics', 'Pages', signs.topic(20))}
@@ -433,6 +428,12 @@ function Rail() {
       <button class="rail-button" aria-label="System" aria-description={news.value ? 'There is something new' : undefined} data-tip="System" onClick={() => openTab({ kind: 'settings' })}>
         {icon(COG)}
         {news.value && <span class="help-new" aria-hidden="true" />}
+      </button>
+      {/* The program itself, by its mark, the rail's last item, under System (card 1295: the owner asked for the logo as the
+          last item; at its top over the channels from card 1255, at the end of the row of tabs from card 1020): the page
+          about it, opened as the settings are. */}
+      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
+        {signs.mark(20)}
       </button>
       {/* The mark beside the place pressed, which slides to the one pressed next. */}
       <SlideMark axis="y" chosen='.rail-button[aria-pressed="true"]' />

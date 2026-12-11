@@ -181,14 +181,16 @@ try {
   await laid(page, 'as it opens', 'Channels');
   await page.screenshot({ path: `${out}/topics-01-channels.png` });
 
-  // The mark over the places opens About and is no place of its own (card 1255), so it is left out of their order.
   // ── The rail: Topics just after Channels, as big as the rest; Alt and 2, and pressed again put away ──
+  // The places begin it, with nothing over them: the program's mark, which opens About and is no place of its own, is the
+  // rail's last item, under System (card 1295; over Channels from card 1255).
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
-    return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button:not(.rail-about)')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
+    return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), about: one.classList.contains('rail-about'), box: one.getBoundingClientRect().toJSON() })) };
   });
   const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Extensions'];
   expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 6).map((one) => one.name).join() === order.join());
+  expect(`the mark the rail's last item, under System, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.at(-1).about && rail.places.at(-2).name === 'System' && rail.places.at(-1).box.top >= rail.places.at(-2).box.bottom - 0.5);
   rail.places.slice(1, 6).forEach((one, nth) => {
     const up = rail.places[nth].box;
     expect(`${one.name} under ${rail.places[nth].name}, as big and in the rail, got ${JSON.stringify({ up, it: one.box })}`, one.box.top >= up.bottom - 0.5 && Math.abs(one.box.width - up.width) < 0.5 && Math.abs(one.box.height - up.height) < 0.5 && Math.abs(one.box.left - up.left) < 0.5 && one.box.right <= rail.strip.right + 0.5);

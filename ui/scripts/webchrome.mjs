@@ -1,5 +1,5 @@
 // The top of the client in a browser (card 1255): no row of tabs and no
-// bar over the page, no bell, and the program's mark at the top of the rail.
+// bar over the page, no bell, and the program's mark the rail's last item.
 //
 //   DAEMON=../target/debug/factory node scripts/webchrome.mjs [out-dir]
 //
@@ -7,8 +7,9 @@
 // wide and at a phone's 390, and one more is told it is the desktop window,
 // as the window tells it (`window.desktop`, `src/desktop.ts`). In a browser
 // there is no row of tabs, no bar over what shows and no bell: the page's
-// own head is the top of the page. The mark stands at the top of the rail,
-// over Channels, and opens the About page as it did. The inbox's place on
+// own head is the top of the page. The mark is the rail's last item, under
+// System's gear (card 1295; at its top from card 1255), and opens the About
+// page as it did. The inbox's place on
 // the rail has the grey dot of what waits in the box and says nothing of a
 // notification waiting (card 1293), and the notifications are a part of the
 // inbox's panel, shown by their command, each line opening what it is of. What a line of the side
@@ -131,8 +132,8 @@ try {
     if (width > 600) expect(`no bar over the page at ${width} wide: the page's own head is its top, got ${JSON.stringify(found)}`, found.bars.length === 0 && Math.abs(found.view.top - found.main.top) <= 0.5);
     else expect(`no mark and no bell over the page at ${width} wide, got ${JSON.stringify(found.bars)}`, found.bars.every((bar) => bar.marks === 0));
   };
-  // The mark at the top of the rail, over Channels: the rail's first place, as wide as the others and on their line.
-  const markOnTop = async (page, where) => {
+  // The mark the rail's last item, under System's gear (card 1295): as wide as the others and on their line, inside the rail.
+  const markLast = async (page, where) => {
     const called = await about(page);
     const found = await page.evaluate(() => {
       const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
@@ -143,16 +144,16 @@ try {
         names: places.map((one) => one.getAttribute('aria-label')),
         mark: box(strip.querySelector('.rail-about')),
         drawn: strip.querySelector('.rail-about svg')?.querySelectorAll('path').length ?? 0,
-        channels: box(places.find((one) => one.getAttribute('aria-label') === 'Channels')),
+        system: box(places.find((one) => one.getAttribute('aria-label') === 'System')),
         elsewhere: document.querySelectorAll('.tabs-about').length,
       };
     });
-    const { mark, channels, strip } = found;
-    expect(`${where}: the mark the rail's first place and Channels the next, got ${JSON.stringify(found.names)}`, found.names[0] === called && found.names[1] === 'Channels');
+    const { mark, system, strip } = found;
+    expect(`${where}: the mark the rail's last place and System the one before, got ${JSON.stringify(found.names)}`, found.names.at(-1) === called && found.names.at(-2) === 'System' && found.names[0] === 'Channels');
     expect(`${where}: the mark drawn, and nowhere else, got ${JSON.stringify(found)}`, found.drawn > 0 && found.elsewhere === 0);
     expect(
-      `${where}: the mark over Channels, as wide as it and on its line, inside the rail, got ${JSON.stringify({ mark, channels, strip })}`,
-      mark.bottom <= channels.top + 0.5 && mark.top >= strip.top - 0.5 && Math.abs(mark.left - channels.left) < 0.5 && Math.abs(mark.width - channels.width) < 0.5 && mark.left >= strip.left - 0.5 && mark.right <= strip.right + 0.5,
+      `${where}: the mark under System, as wide as it and on its line, inside the rail, got ${JSON.stringify({ mark, system, strip })}`,
+      mark.top >= system.bottom - 0.5 && mark.bottom <= strip.bottom + 0.5 && Math.abs(mark.left - system.left) < 0.5 && Math.abs(mark.width - system.width) < 0.5 && mark.left >= strip.left - 0.5 && mark.right <= strip.right + 0.5,
     );
     expect(`${where}: the mark's tip to say what it opens`, (await rail(page, called).getAttribute('data-tip')) === called);
   };
@@ -195,7 +196,7 @@ try {
     expect("the page to be a browser's, told nothing of the window", await page.evaluate(() => window.desktop === undefined));
     await page.screenshot({ path: `${out}/webchrome-1-1280.png` });
     await bare(page, 1280);
-    await markOnTop(page, 'at 1280 wide');
+    await markLast(page, 'at 1280 wide');
     await inboxDot(page, 'at 1280 wide');
     expect(`nothing over anything else at 1280 wide: ${(await pageCrowded(page)).join('; ')}`, (await pageCrowded(page)).length === 0);
 
@@ -251,7 +252,7 @@ try {
     await page.locator('.tabs-side-waiting').waitFor();
     await menu.tap();
     await sideSettled(page);
-    await markOnTop(page, 'at a phone\'s width');
+    await markLast(page, 'at a phone\'s width');
     await inboxDot(page, 'at a phone\'s width');
     await page.screenshot({ path: `${out}/webchrome-6-390-rail.png` });
     await resourcesShown(page, 'tap');
@@ -283,7 +284,7 @@ try {
     });
     expect(`the row of tabs at the top of the window, with its +, got ${JSON.stringify(found)}`, Math.abs(found.row.top - found.main.top) <= 0.5 && found.row.height > 20 && found.plus && found.plus.width > 0);
     expect(`no bell and no mark in the row, got ${JSON.stringify(found)}`, found.bell === 0 && found.tail === 0);
-    await markOnTop(page, 'in the window');
+    await markLast(page, 'in the window');
     await inboxDot(page, 'in the window');
     const tabs = await row.locator('.tab').count();
     await resourcesShown(page);

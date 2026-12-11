@@ -1,6 +1,7 @@
 // The page about the program, opened from its mark
-// on the rail: the mark at the rail's top over Channels (card 1255), by the
-// boxes beside the rail's other places, drawn by the mark's own two
+// on the rail: the mark the rail's last item, under System's gear (card
+// 1295; at its top over Channels from card 1255), by the boxes beside the
+// rail's other places, drawn by the mark's own two
 // strokes in the colour of the rest; pressed, a tab called after what the
 // daemon says the program is called, opening on What is <name>, the page
 // `docs/about.md` came to, read in place with nothing in it run; Docs,
@@ -92,7 +93,7 @@ try {
   await signIn(page, 'ada@example.com');
   await page.locator('.rail').waitFor();
 
-  // ---- the rail: the mark at its top, over Channels (card 1255; at the end of the row of tabs from card 1020) ----------
+  // ---- the rail: the mark its last item, under System (card 1295; at its top from card 1255, the tabs' end from 1020) ---
   const mark = page.locator('.rail').getByRole('button', { name: `About ${NAME}`, exact: true });
   await mark.waitFor();
   const rail = await page.evaluate(() => {
@@ -100,25 +101,29 @@ try {
     const places = [...strip.querySelectorAll(':scope > .rail-button')];
     const drawn = strip.querySelector('.rail-about svg');
     const box = (one) => one.getBoundingClientRect().toJSON();
-    const channels = places.find((one) => one.getAttribute('aria-label') === 'Channels');
+    const system = places.find((one) => one.getAttribute('aria-label') === 'System');
     return {
       places: places.map((one) => one.getAttribute('aria-label')),
       paths: drawn.querySelectorAll('path').length,
       fill: drawn.getAttribute('fill'),
       drawn: box(drawn),
       about: box(strip.querySelector('.rail-about')),
-      channels: box(channels),
-      channelsSign: box(channels.querySelector('svg')),
+      strip: box(strip),
+      system: box(system),
+      systemSign: box(system.querySelector('svg')),
       elsewhere: document.querySelectorAll('.tabs-about, .tabs-tail').length,
     };
   });
   const told = JSON.stringify(rail);
-  expect(`the mark the rail's first place and Channels the next, and nowhere else: ${told}`, rail.places[0] === `About ${NAME}` && rail.places[1] === 'Channels' && rail.elsewhere === 0);
-  expect(`the mark as big as Channels, over it and on its line: ${told}`, Math.abs(rail.about.height - rail.channels.height) < 0.5 && Math.abs(rail.about.width - rail.channels.width) < 0.5 && rail.about.bottom <= rail.channels.top + 0.5 && Math.abs((rail.drawn.left + rail.drawn.right) / 2 - (rail.channelsSign.left + rail.channelsSign.right) / 2) <= 1);
+  expect(`the mark the rail's last place and System the one before it, and nowhere else: ${told}`, rail.places.at(-1) === `About ${NAME}` && rail.places.at(-2) === 'System' && rail.elsewhere === 0);
+  expect(
+    `the mark as big as System, under it and on its line, inside the rail: ${told}`,
+    Math.abs(rail.about.height - rail.system.height) < 0.5 && Math.abs(rail.about.width - rail.system.width) < 0.5 && rail.about.top >= rail.system.bottom - 0.5 && rail.about.bottom <= rail.strip.bottom + 0.5 && Math.abs((rail.drawn.left + rail.drawn.right) / 2 - (rail.systemSign.left + rail.systemSign.right) / 2) <= 1,
+  );
   expect(`the mark drawn by its own two strokes, got ${told}`, rail.paths === 2 && rail.fill === 'currentColor' && rail.drawn.width >= 14 && rail.drawn.width <= 22);
-  await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: 0, y: 0, width: 300, height: 140 } });
+  await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: 0, y: Math.max(0, rail.about.bottom - 140), width: 300, height: 140 } });
   await mark.hover();
-  await page.screenshot({ path: `${out}/about-1-rail-pointed.png`, clip: { x: 0, y: 0, width: 300, height: 140 } });
+  await page.screenshot({ path: `${out}/about-1-rail-pointed.png`, clip: { x: 0, y: Math.max(0, rail.about.bottom - 140), width: 300, height: 140 } });
 
   // ---- pressed: one tab, on What is <name> ------------------------------------------------------------------------
   const aboutPage = page.locator('.about-page');

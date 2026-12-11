@@ -143,10 +143,10 @@ try {
     const names = found.places.map((one) => (one.name.startsWith('Inbox') ? 'Inbox' : one.name));
     const at = (name) => found.places[names.indexOf(name)];
     expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
-    // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
-    // Over them the program's mark (card 1255), which opens the page about it.
+    // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next,
+    // beginning the rail. The program's mark, which opens the page about it, is its last item (card 1295; over them from 1255).
     const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Extensions'];
-    expect(`${what}: the rail's places to be the mark and then ${order.join(', ')}, got ${JSON.stringify(names)}`, names[0].startsWith('About ') && JSON.stringify(names.slice(1, order.length + 1)) === JSON.stringify(order));
+    expect(`${what}: the rail's places to be ${order.join(', ')} and the mark last, got ${JSON.stringify(names)}`, names.at(-1).startsWith('About ') && JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
       expect(`${what}: ${name} to stand under ${order[nth]}, as big as it is and inside the rail, got ${JSON.stringify({ up, down })}`, down.top >= up.bottom - 0.5 && Math.abs(down.left - up.left) < 0.5 && Math.abs(down.width - up.width) < 0.5 && Math.abs(down.height - up.height) < 0.5 && down.left >= found.strip.left - 0.5 && down.right <= found.strip.right + 0.5);
