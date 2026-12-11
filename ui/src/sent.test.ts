@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError, sentOnce } from './sent.ts';
+import { ApiError, sentOnce, stopped } from './sent.ts';
 
 /** A `send` the browser drops `drops` times (as it does every request in flight when the network changes), then answers. */
 function dropping(drops: number) {
@@ -41,5 +41,17 @@ test('an answer that says it failed is not sent again: only a request with no an
     return new Response('{}', { status: 503 });
   });
   assert.equal(response.status, 503);
+  assert.equal(times, 1);
+});
+
+test('a read stopped by whoever sent it is not sent again, and fails as it was stopped', async () => {
+  let times = 0;
+  const stop = new AbortController();
+  stop.abort();
+  const send = async () => {
+    times += 1;
+    return fetch('http://127.0.0.1:9/', { signal: stop.signal });
+  };
+  await assert.rejects(sentOnce('GET', send), (err: unknown) => stopped(err));
   assert.equal(times, 1);
 });

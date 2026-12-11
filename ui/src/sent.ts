@@ -21,11 +21,13 @@ export class ApiError extends Error {
  * to catch. A read sent again changes nothing and is answered. Nothing else is
  * sent again: the daemon may have done it before the answer was lost. A read
  * dropped twice, and anything else dropped once, is the daemon not answering.
+ * One stopped by whoever sent it (an `AbortError`) is not sent again, and fails as it was stopped.
  */
 export async function sentOnce(method: string, send: () => Promise<Response>): Promise<Response> {
   try {
     return await send();
-  } catch {
+  } catch (err) {
+    if (stopped(err)) throw err;
     if (method === 'GET') {
       try {
         return await send();
@@ -35,4 +37,9 @@ export async function sentOnce(method: string, send: () => Promise<Response>): P
     }
     throw new ApiError(0, 'unavailable', 'The daemon is not answering.');
   }
+}
+
+/** Whether `err` is a request stopped by whoever sent it. */
+export function stopped(err: unknown): boolean {
+  return err instanceof Error && err.name === 'AbortError';
 }

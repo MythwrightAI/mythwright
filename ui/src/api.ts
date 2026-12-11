@@ -368,8 +368,11 @@ export function shown(address: string): string {
 /** Where a project's file is fetched as it is, by the page or its browser: a picture drawn, a video played. */
 export const projectFileUrl = (project: string, path: string) => shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`);
 
-/** `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be kept as it goes. */
-export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
+/**
+ * `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be
+ * kept as it goes. `stop`: what stops it, where its answer is no longer wanted; stopped, it fails with an `AbortError`.
+ */
+export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean; stop?: AbortSignal } = {}): Promise<T> {
   return asked<T>(method, path, body, how).catch(async (err) => {
     // Refused for want of elevated access: asked once more, once the person confirmed it's them (`elevate.ts`).
     if (err instanceof ApiError && err.kind === 'elevate' && (await elevating.confirm(err.message, `${method} /api${path.split('?')[0]}`))) return asked<T>(method, path, body, how);
@@ -377,11 +380,12 @@ export async function call<T>(method: string, path: string, body?: unknown, how:
   });
 }
 
-async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
+async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean; stop?: AbortSignal } = {}): Promise<T> {
   const send = () =>
     fetch(`/api${path}`, {
       method,
       keepalive: how.keepalive,
+      signal: how.stop,
       headers: { ...pageKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
@@ -756,8 +760,9 @@ export const api = {
 
   /** What matches some words: everywhere, or with `project` only in that project. */
   /** What is found for `q` (filters and all); `here` is the project being looked at, whose things count for more. */
-  search: (q: string, project?: string, kind?: Hit['kind'], here?: string) =>
-    call<Searched>('GET', `/search${query({ q, kind, project, here, limit: SEARCH_LIMIT })}`),
+  /** `stop`: what stops it once a later search makes its answer stale (card 1301). */
+  search: (q: string, project?: string, kind?: Hit['kind'], here?: string, stop?: AbortSignal) =>
+    call<Searched>('GET', `/search${query({ q, kind, project, here, limit: SEARCH_LIMIT })}`, undefined, { stop }),
   searchStatus: () => call<Progress>('GET', '/search/status'),
   reindex: () => call<unknown>('POST', '/search/reindex', {}),
   metrics: (params: { name: string; since?: string; by?: string; step?: string; labels?: string }) =>
