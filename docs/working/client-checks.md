@@ -1876,7 +1876,8 @@ part of itself; that one is not run alone.
 - `settingsnav.mjs` (card 984): System (Settings until card 1116) as Notion's Settings are: its sections listed down
   the left under Account, Workspace, Security, This machine and Version, the first shown alone at the right of the list
   by their boxes, and no row of links across the top; Secrets pressed shown alone and marked, the address
-  `/system/secrets`; `/settings/devices` opening there;
+  `/system/secrets`; the pointer over another section, the chosen one still marked the strongest (`--bg3` and bold, the
+  one pointed at `--bg2`); `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
   the list does not name; at 600 px the list put away for a menu over the section, choosing Hotkeys showing it, nothing
   scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the
