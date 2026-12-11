@@ -431,3 +431,36 @@ async fn a_border_said_on_one_side_is_kept_and_published_after_every_sides_and_o
         "{said}"
     );
 }
+
+#[tokio::test]
+async fn a_sites_own_address_opened_in_a_browser_goes_through_the_client_and_on_to_the_site_with_its_query() {
+    let rig = shop().await;
+    let client = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let at = |path: &str| format!("{}{path}", rig.url);
+    let login = json!({ "email": "ada@example.com", "password": "correct horse", "page": true });
+    let response = client.post(at("/api/auth/login")).json(&login).send().await.unwrap();
+    let session = response.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let signed: Value = response.json().await.unwrap();
+    let shows = signed["shows"].as_str().unwrap().to_string();
+    let opened = |path: String, cookie: bool| {
+        let (client, session) = (&client, &session);
+        let mut asked = client.get(at(&path)).header("accept", "text/html");
+        if cookie {
+            asked = asked.header("cookie", session);
+        }
+        async move {
+            let answer = asked.send().await.unwrap();
+            assert_eq!(answer.status(), StatusCode::SEE_OTHER, "{path}");
+            answer.headers()["location"].to_str().unwrap().to_string()
+        }
+    };
+    // Signed out, or with the cookie alone: through the client's page, told where to go on to, its query kept.
+    for cookie in [false, true] {
+        assert_eq!(opened("/sites/shop?from=mail".into(), cookie).await, "/?to=/sites/shop%3Ffrom%3Dmail");
+    }
+    // Sent on from there with what the page shows beside the cookie: on to the site, as it was asked (card 1288).
+    let way = opened(format!("/sites/shop?from=mail&by={shows}"), true).await;
+    assert!(way.starts_with("/sites/in/") && way.ends_with("/?from=mail"), "{way}");
+    let site = client.get(at(&way)).send().await.unwrap();
+    assert_eq!(site.status(), StatusCode::OK, "a way in asks for no one");
+}

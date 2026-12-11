@@ -1176,7 +1176,8 @@ external agent is in a kept channel as a person is.
   the crate `requested`), declared as every node starts (`Requested::open`, again where an earlier program declared
   it, `DECLARED`), so a new factory has it and one from before is given it as it starts: a channel's message, a reply
   that named nobody and asked the agent it answers, a card's comment, a page's or a document's reply or comment, a
-  council's seat and a blueprint's step. Its rows are the factory's (`by_hand: false`, written as the system), read
+  comment on words of an article read beside a page (`from: article`, the article's address in `article`, card
+  1289), a council's seat and a blueprint's step. Its rows are the factory's (`by_hand: false`, written as the system), read
   by whoever holds `agents:read` (`reads`), and each held to whoever opens both where it was asked (its `project` or
   `workspace`) and the agent's own project (`agent_project`; an agent of none is everybody's): `Opens::row_opened`
   and `Collection::placed`, as a page is held to its place (decision 0012, D5).

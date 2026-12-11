@@ -97,6 +97,26 @@ pub fn named(id: &str, version: &str, system: System, processor: &str) -> String
     format!("{id}-{version}-{}-{processor}", system.word())
 }
 
+/// Whether a file or folder of where packages are put, by its name, is a package of this product (`id`) that says
+/// another version than `said` (a version, or [`NIGHTLY`]) where [`named`] puts one, or its one file, or that file's
+/// sum. What a release attaches is what that folder holds, and a build folder kept between runs once held the
+/// nightly's packages beside a version's, which were attached with it (card 1306); a package of another product,
+/// or anything else, is not.
+pub fn of_another_making(id: &str, said: &str, entry: &str) -> bool {
+    let Some(rest) = entry.strip_prefix(id).and_then(|rest| rest.strip_prefix('-')) else {
+        return false;
+    };
+    let Some(at) = [System::Linux, System::Macos, System::Windows]
+        .iter()
+        .filter_map(|system| rest.find(&format!("-{}-", system.word())))
+        .min()
+    else {
+        return false;
+    };
+    let made = &rest[..at];
+    made != said && (made == NIGHTLY || made.starts_with(|first: char| first.is_ascii_digit()))
+}
+
 /// What a nightly's package says in its name where a pinned release's
 /// says its version: `sample-nightly-linux-x86_64`. The `nightly` release
 /// is one release whose files are replaced each night, so they are

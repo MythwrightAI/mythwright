@@ -4,7 +4,8 @@
 // one; on the Site tab, pages added at their routes and a post page bound
 // to the posts table by its slug; the site opened live as the factory
 // serves it, the blog listing the real records, a form refused in its
-// sentence and then kept as a record of its table; then the site
+// sentence and then kept as a record of its table; its own address
+// opened by somebody not signed in, sent on to it once they sign in; then the site
 // published, and its index.html opened from the folder it was written to:
 // no script errors, headings in order, its language said. The Site tab in
 // the other scheme too, and at a phone's width nothing over anything else.
@@ -265,6 +266,20 @@ try {
   await live.getByRole('status').filter({ hasText: 'Thank you: it was sent.' }).waitFor();
   const leads = (await cli('record', 'list', 'shop', 'leads')).stdout;
   expect(`the form kept as a record of leads (${leads})`, leads.includes('ada@example.com'));
+  // The site's own address opened by somebody not signed in: they sign in, and are sent on to the site with what
+  // its address asked after its `?` (card 1288), not left at the client's page.
+  const stranger = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  const outside = await stranger.newPage();
+  outside.on('pageerror', (err) => problems.push(`outside: ${err.message}`));
+  await outside.goto(`${url}/sites/shop?from=mail`);
+  await outside.getByLabel('Email').fill('ada@example.com');
+  await outside.getByLabel('Password').fill('correct horse');
+  await outside.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await outside.getByRole('heading', { name: 'The shop', level: 1 }).waitFor();
+  const landed = new URL(outside.url());
+  expect(`signed in, to be sent on to the site with its query, got ${outside.url()}`, landed.pathname.startsWith('/sites/in/') && landed.searchParams.get('from') === 'mail');
+  await outside.screenshot({ path: join(out, `designsite-sent-on-${scheme}.png`) });
+  await stranger.close();
   // And the record seen in the client, in its table.
   await page.goto(`${url}/shop/leads`);
   await page.getByText('ada@example.com').first().waitFor();
