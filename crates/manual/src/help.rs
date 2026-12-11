@@ -211,7 +211,7 @@ extension opens a channel to write one in with an agent of the factory."
 {cli} record add <project> <collection> <field=value>... [--override]
 {cli} record show <record>
 {cli} record set <record> <field=value>... [--override]
-{cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>
+{cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--article <url>] [--resolve | --reopen]] <words...>
 {cli} record comment edit <record> <number> <words...>
 {cli} record comment redact <record> <number> [--note <why>] <words...>
 {cli} record comment delete <record> <number> [--note <why>]

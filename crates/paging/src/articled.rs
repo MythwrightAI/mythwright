@@ -65,7 +65,8 @@ fn made(url: &str) -> impl FnOnce(Got) -> Option<Vec<u8>> + Send + use<> {
 
 /// `POST /api/articles`: `{ "url", "page" }`, the article of the page at `url`, which the page `page` links to, as the
 /// factory read it: fetched the first time it is asked for, kept after. `said` is `read`, `kept` (for subscribers),
-/// `scripted`, `empty`, or `unreachable` where the page did not answer; nothing is fetched with the setting off.
+/// `scripted`, `empty`, or `unreachable` where the page did not answer; nothing is fetched with the setting off. `part`
+/// is what a comment on its words says it by, on the page (`kernel::onarticle`).
 async fn article(
     State(app): State<App>,
     Auth(who): Auth,
@@ -106,6 +107,8 @@ async fn article(
         let source = Source::actor(actor.clone()).taking(Some(&own(&actor)));
         (if kept { KEPT } else { MISSING }, json!({ "url": address }), source)
     };
+    // What a comment on its words names it by, as a part of the page that links to it (card 1272).
+    let part = kernel::onarticle::part_of(&url);
     let kept = fetcher.once_made((&key, &file), &url, (MOST, Read::Head), made(&url), said).await?;
     let read = kept
         .then(|| fetcher.kept(&file))
@@ -114,8 +117,9 @@ async fn article(
     Ok(Json(match read {
         Some(mut read) => {
             read["url"] = json!(url);
+            read["part"] = json!(part);
             read
         }
-        None => json!({ "url": url, "said": "unreachable", "blocks": [] }),
+        None => json!({ "url": url, "part": part, "said": "unreachable", "blocks": [] }),
     }))
 }

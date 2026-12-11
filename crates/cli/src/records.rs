@@ -377,6 +377,12 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 let (before, after) = (args.value("before").unwrap_or(""), args.value("after").unwrap_or(""));
                 let under = args.values("under");
                 asked["anchor"] = json!({ "quote": quote, "before": before, "after": after, "under": under });
+                // Words of an article the page links to, read beside it (card 1272): the part of the page they are in.
+                if let Some(url) = args.value("article") {
+                    asked["anchor"]["part"] = json!(kernel::onarticle::part_of(url.trim()));
+                }
+            } else if args.value("article").is_some() {
+                return Err("`--article` says whose words `--on` quotes: give the words with `--on`".into());
             }
             let path = format!("/api/records/{}/comments", encode(id));
             let on = client.post(&path, asked).await?;

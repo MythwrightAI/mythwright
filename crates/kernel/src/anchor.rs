@@ -14,7 +14,8 @@
 //! Words of a page that are not in its article's text (its References, a
 //! table or an info box drawn from it, its summary, a diagram's labels)
 //! say which part of the page they are in (`part`), so that they are looked
-//! for there, and marked there.
+//! for there, and marked there; words of an article outside that the page
+//! links to, read beside it, say that article (`onarticle`).
 //!
 //! Each part is checked where it is written, and bounded: whoever says
 //! something on a record writes what is kept for good in its history, and
@@ -64,7 +65,7 @@ pub const WITHIN: &[(&str, &str, &str)] = &[
     (
         "part",
         "string",
-        "the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text",
+        "the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which; `article:` and the key of an article the page links to, read beside it): left out, its text",
     ),
 ];
 

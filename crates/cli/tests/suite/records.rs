@@ -159,7 +159,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
         "{kept}"
     );
     assert!(rig.run(&["help", "record"]).await.ok().contains(
-        "record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>"
+        "record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--article <url>] [--resolve | --reopen]] <words...>"
     ));
     // Said with a key somebody made, it is the key that said it: the
     // history names whose key and which, in words.

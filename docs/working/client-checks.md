@@ -1154,6 +1154,12 @@ part of itself; that one is not run alone.
   `@` offers an agent of no project said to answer when named and one of another project said not to be
   asked there, with why (`GET /api/pages/<id>/agents`); named, the second is said over the box not to be
   asked, and the first is not; nothing of the list or the drawer over anything else, at 1280 and 390.
+- `articleasked.mjs` (card 1272): words of a link's article commented on in the drawer: a page linking to a stand-in
+  site on the machine's loopback, its link opened beside it, words of the article chosen and Comment pressed on the
+  bar over them, a comment naming a stand-in agent (`cat`) said in the card at the drawer's foot; the words marked,
+  the thread listed under *Comments on this article*, and the agent's answer (the article's words it was handed) in
+  the thread; nothing of the drawer over anything else, at 1280 and 390 (`articleasked-1-chosen-*.png`,
+  `articleasked-2-answered-*.png`).
 - `docpage.mjs`: a Markdown file of no library with a page's interface (`views/docpage.tsx`; a
   library's document is a page, `onepage.mjs`): its top row (where it is; the saved mark saying nothing and taking no
   room before anything is typed, while it saves and once saved, and a save refused saying Not saved in the row, in sight

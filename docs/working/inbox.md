@@ -1075,6 +1075,38 @@ member views. Channels themselves are in `docs/working/channels.md`.
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
   `wikis.mjs`, `wikidrag.mjs`, `pagemoved.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.
 
+
+### Words of an article read beside a page (card 1272)
+
+A link of a page opened beside it shows the article the factory read of it (`POST /api/articles`, `paging::articled`).
+The article is no record: it is a file of the factory's under `articles/`, by the key of its address, kept for
+whoever opens it from a page they may read. So what is said on its words is said **on the page whose link opened
+it**, as a comment on words of a part of the page that is not its text (`kernel::anchor`'s `part`): `article:` and
+the article's key (`kernel::onarticle::part_of`, which `POST /api/articles` answers as `part`). That keeps the
+comment with what already decides who reads it (the page: its place, its table, who may comment there), lists it
+in the page's Comments with the rest, and needs no new store, event or table; the page says its address, so the
+key leads back to it (`linked_as`), and a comment on an article the page says no link to is refused (`say_on`).
+An address that the page no longer says leaves the comment where it was, said of an article it no longer has.
+
+In the drawer (`views/articlewords.tsx`), words chosen in the article have the bar with Comment alone over them, as
+a page's References do (`pagewords.tsx`, whose finding of words it uses); what was said on them is marked by the
+browser's highlights (`commented-article`); a mark pressed, or a thread in *Comments on this article* after its
+words, opens its comments at the drawer's foot (`ThreadCard`, the article in sight over it). Among the page's own
+Comments it quotes its words as any comment on words does, and pressed opens the article beside again; the client
+finds the address by the same key (`articlepart.ts`), and says the words gone only once the page says the link no
+more. From a terminal:
+`mw record comment <page> --on <quote> --article <url> <words...>`.
+
+An agent named there is asked as on any of the page's words (`agents::topical`), held to the same: it must
+read the page, and whoever names it open all it opens, or it is not asked and the page says why, and the ask is a
+row of Agent requests (`from: page` or `document`). What it is handed differs (`agents::onarticle`,
+`topics::onarticle::prompt`): the article as the factory keeps it (address, title, site, its words as
+`onarticle::words_of` reads its blocks, 48 KB at most), the words quoted, and the thread on them from the first,
+and nothing of the page's own words, its wiki or the pages under it: a comment on an article is about the
+article. It is offered no command, and answers under the comment that asked it. The daemon hands the agents the
+folder articles are kept in (`Agents::reads_articles`). Checked by the API suite's `articleasked.rs`, the CLI
+suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked.mjs`.
+
 ## The inbox
 
 ### What a line is

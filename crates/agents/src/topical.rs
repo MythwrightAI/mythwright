@@ -144,6 +144,8 @@ impl Agents {
         if targets.is_empty() {
             return;
         }
+        // On words of an article read beside the page, it is given that article and the thread, not the page (card 1272).
+        let on_article = self.on_article(event, &record);
         let about = keeper.about(&record).await;
         // What it may ask a visual of: the section the reply is on, made by an agent of the page's project, or of the
         // factory's where the page is of none.
@@ -178,7 +180,10 @@ impl Agents {
                 slot: slot.name.clone(),
                 kind: "message".into(),
                 thread: format!("topic:{id}:{top}"),
-                prompt: prompt(&about, &earlier, &newest, may),
+                prompt: match &on_article {
+                    Some(article) => topics::onarticle::prompt(article, &earlier, &newest),
+                    None => prompt(&about, &earlier, &newest, may),
+                },
                 channel: None,
                 reply_to: Some(reply_to.clone()),
                 options: Vec::new(),

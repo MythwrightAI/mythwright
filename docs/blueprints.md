@@ -786,9 +786,9 @@ How to read the table:
 | `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
 | `record.comment` | `anchor.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
-| `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
+| `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which; `article:` and the key of an article the page links to, read beside it): left out, its text |
 | `topic.visualise` | `on.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
 | `topic.visualise` | `on.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
 | `topic.visualise` | `on.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `topic.visualise` | `on.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
-| `topic.visualise` | `on.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
+| `topic.visualise` | `on.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which; `article:` and the key of an article the page links to, read beside it): left out, its text |

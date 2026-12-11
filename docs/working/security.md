@@ -1572,3 +1572,12 @@ session. So whoever could have a command run could be the owner.
   is asked once (`open`), and an agent is refused. The GPU's devices are
   given only to a runner that says `gpu`, after the person allowed it
   once. New ways of running somebody's code go through `ran`.
+- What is said on words of an article read beside a page (card 1272) is
+  the page's comment (`anchor.part` `article:<key>`), so it is read, said
+  and resolved under the page's own rules and nothing of its own; a part
+  naming an article the page says no link to is refused. An agent named
+  there is asked only where it may read the page and whoever names it
+  opens all it opens, as on any of the page's words, and is handed the
+  article as the factory keeps it, the words and their thread, never the
+  page's own words or the pages round it (`topics::onarticle`): it learns
+  nothing of the page it could not read already, and is offered no command.
