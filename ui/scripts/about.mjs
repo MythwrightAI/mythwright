@@ -74,7 +74,9 @@ try {
   const problems = [];
   const asked = [];
   const opened = async (options = {}) => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: 'dark', ...options });
+    // As wide as leaves the guides' list beside the guide with the side panel open: narrower, it is a menu over it
+    // (card 1297, `aboutwide.mjs`).
+    const context = await browser.newContext({ viewport: { width: 1440, height: 860 }, colorScheme: 'dark', ...options });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);

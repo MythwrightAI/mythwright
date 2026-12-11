@@ -2075,6 +2075,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   /api/about/guides/<name>`), drawn by `WholePage` with nothing run and nothing fetched. New
   text for everybody goes in `docs/about.md` or a public guide; something technical is a line of
   `facts` with its case, shown only to whoever may read it. `ui/scripts/about.mjs` checks it.
+- What it reads is as wide as the room (card 1297): each page is handed to `WholePage` through
+  `roomy` (`ui/src/about.ts`), a style said after the page's own, so its prose stays at the reading
+  width every page has (`--column`, `page.css`) at the room's left while its code and tables take
+  the room beside it, scrolling in their own box only past the room's edge; the page as published
+  is unchanged. Docs keeps its list of guides beside the guide only while the guide still has its
+  reading width there (a container query on the page's body, `about.css`: 1002px, so at 1280 beside
+  the side panel it does not); narrower, the list is a menu over the guide, as System's sections
+  are. The guide read is the list's strongest mark, the pointer's a fainter one. Technical stays
+  900px wide. `ui/scripts/aboutwide.mjs` checks it at 1920, 1280, 900 and 390.
 
 ## How checks of the client behave
 

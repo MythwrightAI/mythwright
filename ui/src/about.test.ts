@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { ABOUT_TABS, asked, atOf, commitOf, facts, guideOfLink, guideShown, guidesOf, packageSaid, packagesOf, tabCalled } from './about.ts';
+import { ABOUT_TABS, ROOMY, asked, atOf, commitOf, facts, guideOfLink, guideShown, guidesOf, packageSaid, packagesOf, roomy, tabCalled } from './about.ts';
 
 const guides = [
   { name: 'first-run', title: 'The first run' },
@@ -90,4 +90,16 @@ test('what is technical is said only where it is known, the data folder among it
     { label: 'Version', said: '0.4.0' },
     { label: 'Runs from', said: 'the checkout it was built in' },
   ]);
+});
+
+test('a page the About page reads is made roomy by a style said after its own, and nothing else of it changes', () => {
+  const page = '<!doctype html>\n<html><head><style>.page > * { max-width: var(--column); }</style></head><body class="page"><main><p>Hi</p></main></body></html>';
+  const made = roomy(page);
+  assert.ok(made.indexOf(ROOMY) > made.indexOf('max-width: var(--column); }</style>'), 'said after the page own style, so it holds');
+  assert.equal(made.replace(ROOMY, ''), page);
+  // Prose held to the reading width every page has, code and tables as wide as the room.
+  assert.ok(ROOMY.includes('> :not(pre, table) { max-width: var(--column); }'));
+  assert.ok(/main pre \{[^}]*max-width: 100cqw/.test(ROOMY));
+  // A page with no head of its own is given it all the same.
+  assert.equal(roomy('<p>Hi</p>'), `<p>Hi</p>${ROOMY}`);
 });
