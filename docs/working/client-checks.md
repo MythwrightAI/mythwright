@@ -1367,6 +1367,14 @@ part of itself; that one is not run alone.
   Desktop as it is. At 1280 a block pressed on the page is chosen by its id, outlined and named in the panel; columns
   saying no id are given one, written into their own text and saved. Details' Page group has the switch first, on,
   and switched off there the page is a plain document again for both (`designpanel-*.png`).
+- `typedinplace.mjs`: a section's and a column's words typed in place (card 1221, P2; `docs/pages.md`, *Laying a page
+  out*), at 1280 and 390 wide: a page holding a section, columns (a button in one) and cards opens with their words as
+  words of the editor, no key in sight and only the button drawn as a block; a word typed in the section and one in a
+  column are saved, and `mw page show` reads the page's text with those two words alone changed (every fence, key and
+  line between columns as written); opened again, the words are where they were typed. Edit as text shows the
+  section's text, its keys first, as the page holds it, and Cancel changes nothing. At 1280 Ada and Grace type in one
+  column at once, each in a window of her own: both pages show both words and the text holds both. It prints how long a
+  page of 200 blocks, half of them layout blocks, takes to open in the editor (`typedinplace-*.png`).
 - `blockids.mjs`: a layout block chosen by its id stays the block chosen (card 1221, `docs/pages.md`,
   *A block's id*): at 1280 and 390 wide, the section saying `id: hero` chosen by its id is outlined,
   and stays the one outlined (by its words, not its place) as a section is put in above it by `/`,
