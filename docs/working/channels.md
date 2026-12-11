@@ -716,6 +716,33 @@ value said as `null` (`usual`) is said no more.
   the council in the thread, and told to whoever asked (`inbox.tell`,
   why `council`, a `message` part). The words seats are asked in are
   `behaviours/std/prompts/council.md` and `council/*.md`.
+- **Its room** (card 1076, P1 of `docs/design/councils.md`, decision
+  0031). `std/council` 6 makes sure, as it is applied, of an open channel
+  of its channel's project (or of none) named `<channel>-<name>-room`
+  (`channel.ensure`, kept as `kept.room`, handed to each session as
+  `room` and `room_name`), so that the council is the one member of it in
+  the asking channel. `std/council-session` 4, handed a room, says in the
+  asking thread only who it asks (saying the room) and what they came to;
+  each agent or person seat is handed a ballot (`ballot-<n>`, a
+  `channel.post` with no `as`, so the channel's bot says it: a project's
+  conductor), naming the seat and quoting what was asked with every `@`
+  made to name nobody (`@` and a zero-width space: what the bot says
+  naming a member of the room would ask it), and the seat is asked in its
+  thread (`channel` the room, `thread:<ballot>`), answering there as
+  itself and brought into the room to answer only (`joined.rs`). A
+  person's seat is told in their inbox with the ballot as its part and
+  waited for in its thread. In `discuss` the agents talk it over in a
+  thread of the room the bot opens (`talk`) and answer in it, with no
+  ballots of their own; an agent asked alone in its ballot is told so
+  (`council/ballot.md`). Handed no room (a session begun under 3, or one
+  of a council of 5 or before not applied again since, both answered by
+  these texts: `behaviours::WAS`), it asks in the asking thread as 3 did.
+  The client folds what the council came to (`foldOf`,
+  `views/councilsaid.tsx`: each seat's line under a button), says on the
+  council's card where its seats answer (`roomOf`) and lists its seats
+  that are members of the channel from before, each with Remove
+  (`seatsIn`, `RemoveAgent`). Checked by `sat.rs`, the simulation's
+  `roomed.rs` and `ui/scripts/council.mjs`.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a
@@ -728,7 +755,10 @@ value said as `null` (`usual`) is said no more.
 - In the client a council is a member of its own kind (`actorKind`
   `council`, `ui/src/council.ts`): offered as A council by Add or invite
   channel member (`views/addcouncil.tsx`, which applies `std/council`
-  with the channel's agents as seats), grouped as Councils under the
+  with the agents that can work where the channel is as seats: its
+  project's, and those of no project that work where they are asked, none
+  from outside, `seatableOf`; a new one from a template offered in its
+  place, `AddAgent`), grouped as Councils under the
   channel, offered after `@`, its messages marked council, and read about
   in the Tools panel with its settings in plain words (`CouncilSeen`,
   from `GET /api/bots`). Checked by `ui/scripts/council.mjs`.
@@ -738,19 +768,28 @@ value said as `null` (`usual`) is said no more.
   takes it up as any instance's steps (a seat's turn found again by its
   word). Checked by the API suite's `sat.rs` and `shippedjs.rs`, the
   deciding suite's `council.rs`.
-- **Its sessions and seats are tables** (card 780; `docs/councils.md`).
-  `std/council` 2 declares two in its channel's project (`channel.ensure`
-  says a channel's `project`; else the instance's; none for a channel that
-  is nobody's) as it is applied, named `<channel>-<council>-sessions` and
-  `-seats`, `by_hand: false`, the seats' `session` a record of the
-  sessions, kept in `kept.tables` and handed to each session as `project`,
-  `sessions`, `seats_table`. A council applied under 1 (found still in
-  `behaviours::WAS` and answered by 2) declares them the next time it is
-  asked where the message says a project. `std/council-session` 2 writes
-  its row as it begins (`record.add`, after `council.about`, which reads
+- **Its sessions and seats are tables** (cards 780 and 962;
+  `docs/councils.md`). `std/council` 3 declares two in its channel's
+  project (`channel.ensure` says a channel's `project`; else the
+  instance's; none for a channel that is nobody's) as it is applied, which
+  every council of the project shares: `review-councils` (Review councils)
+  and `review-council-seats` (Review council seats), `by_hand: false`, the
+  seats' `session` a record of the sessions, each row saying its
+  `council`, each table a shared view of each council's rows (`@<name>`,
+  saved by `council.carried`), kept in `kept.tables` and handed to each
+  session as `project`, `sessions`, `seats_table`. A council applied under
+  1 (found still in `behaviours::WAS` and answered by what ships now)
+  declares them the next time it is asked where the message says a
+  project. One of 2, which kept `<channel>-<council>-sessions` and `-seats`
+  of its own, has their rows carried into the shared two once
+  (`council.carried`, `agents::councilled`), as the daemon starts or as it
+  is next asked, and the emptied tables put in the Trash; while one of its
+  sessions is under way it keeps writing where that one began
+  (`behaviours.md`, *Every council's sessions in one table*).
+  `std/council-session` 3 writes its row as it begins (`record.add`, after `council.about`, which reads
   the branch, commit or card named: `talk::councilled`, with its cases),
   counts its round once its row is there (`rows.read` of the sessions
-  saying the same `about`, its place among them in the order made, so two
+  saying the same `about` and, in the shared tables, its `council`, its place among them in the order made, so two
   asked at once are two rounds), and as it ends a row a seat
   (`record.add`) and the session's outcome, sentence, cost and what changed
   since the round before (`record.update`; the round before read as it is

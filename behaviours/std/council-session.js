@@ -28,10 +28,21 @@
 // step, written with the event that says it, so a session taken up after a
 // stop writes none twice; a table taken away keeps no row, and the session
 // goes on.
+//
+// Version 4 (card 1076, P1 of `docs/design/councils.md`): handed its
+// council's **room** (`room`, `room_name`; `std/council` 6), it asks no seat
+// in the asking thread, which then holds only what the council says: who it
+// asks, and what they came to with each seat's word. Each agent seat is
+// handed a ballot, a message the channel's bot says in the room, and asked
+// in that ballot's thread, where it answers as itself; a person's seat is
+// told of their ballot in their inbox and answers in its thread; in
+// `discuss` the agents talk it over in a thread of the room and answer
+// there. Handed no room (a council of 5 or before, or a session begun under
+// 3), it asks in the asking thread, as 3 did.
 
 var meta = {
   name: "std/council-session",
-  version: 3,
+  version: 4,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -54,6 +65,8 @@ var meta = {
     { name: "project", kind: "text", default: "", says: "The project its council's tables are in." },
     { name: "sessions", kind: "text", default: "", says: "Its council's table of sessions, where it keeps one: this session is a row of it." },
     { name: "seats_table", kind: "text", default: "", says: "Its council's table of its seats' answers: each seat's answer is a row of it." },
+    { name: "room", kind: "text", default: "", says: "Its council's room, by its id: where each seat is handed its ballot and answers. None: in the asking thread." },
+    { name: "room_name", kind: "text", default: "", says: "What its council's room is called." },
   ],
   does: ["channel.post", "discussion.next", "text.put", "agent.task", "shell", "council.tally", "inbox.tell",
     "council.about", "record.add", "record.update", "record.get", "rows.read"],
@@ -127,6 +140,34 @@ var meta = {
         { key: "round", do: "record.update", with: { id: "s-3", fields: { round: 1 } } },
       ] },
     },
+    {
+      name: "with a room, says in the asking thread who is asked and where they answer",
+      view: { about: { channel: "c1", root: "m1", council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict",
+        room: "c2", room_name: "shop-review-room" }, done: [] },
+      answer: { do: [{ key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council",
+        body: "Asking 2 seats: ann and bo, each for itself, for a verdict. Each answers in #shop-review-room." } }] },
+    },
+    {
+      name: "with a room, hands each agent seat a ballot there and asks it in that ballot's thread",
+      view: {
+        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
+          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
+          room: "c2", room_name: "shop-review-room" },
+        done: [
+          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
+          { key: "ballot-1", do: "channel.post", status: "ended", output: { id: "b1" } },
+        ],
+      },
+      answer: { do: [
+        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict. Each answers in #shop-review-room." } },
+        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
+          mode: [{ from: "council/ballot.md", with: { room: "shop-review-room" } }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
+        { key: "ballot-1", do: "channel.post", with: { channel: "c2",
+          body: "Ballot 1 of 1, for ann: what review in #shop was asked by Ada, a verdict (approve or reject).\n\n> @\u200breview look" } },
+        { key: "seat-1", do: "agent.task", with: { slot: "ann", channel: "c2", thread: "thread:b1", prompt: "Look.", options: ["approve", "reject"], asking: "m1:seat-1", within: "" } },
+      ] },
+    },
   ],
 };
 
@@ -181,6 +222,13 @@ function options(about) {
 // The agents of the council talk it over in the thread, a turn at a time,
 // until they agree or have had as many turns as it allows.
 function discussed(s, about, agents) {
+  var place = { channel: about.channel, thread: about.root };
+  // With a room (version 4), in a thread of it the channel's bot opens, never in the asking thread.
+  if (about.room) {
+    var talk = s.need("talk", "channel.post", { channel: about.room, body: "Talking over what " + about.council + " in #" + about.channel_name +
+      " was asked by " + about.asker_name + ", before each answers.\n\n" + quoted(about.asked) });
+    place = { channel: about.room, thread: talk.id };
+  }
   var settings = { agents: agents, turns: or(about.turns, 6), agreeing: "all" };
   var at = s.need("first", "discussion.next", { settings: settings, stretch: { agents: agents, spoken: [], first: "" } });
   while (at.came === "turn") {
@@ -190,7 +238,7 @@ function discussed(s, about, agents) {
       asked: about.asked, nth: at.nth, turns: or(about.turns, 6),
     } }] });
     var turn = s.decide("turn-" + at.nth, "agent.task", {
-      slot: at.slot, channel: about.channel, thread: "thread:" + about.root, prompt: asks.text,
+      slot: at.slot, channel: place.channel, thread: "thread:" + place.thread, prompt: asks.text,
       options: ["reply", "agree"], asking: about.root + ":turn-" + at.nth, within: or(about.within, ""),
     });
     if (!turn) throw WAIT;
@@ -198,7 +246,29 @@ function discussed(s, about, agents) {
     var word = turn.status === "ended" ? or((turn.output || {}).decision, "reply") : "reply";
     at = s.need("next-" + at.nth, "discussion.next", { settings: settings, stretch: at.then, slot: at.slot, decision: word });
   }
-  return at;
+  return place;
+}
+
+// What was asked, quoted in the room, with no `@` in it read as naming anybody there: a ballot is the bot's, and what
+// it names would be asked.
+function quoted(asked) {
+  return String(or(asked, "")).split("\n").map(function (line) { return "> " + line.replace(/@/g, "@\u200b"); }).join("\n");
+}
+
+// What a seat is asked to come to, as its ballot says it.
+function asking(about) {
+  if (about.outcome === "verdict") return "a verdict (" + about.yes + " or " + about.no + ")";
+  if (about.outcome === "score") return "a score from 0 to " + or(about.scale, 10);
+  return "what they make of it";
+}
+
+// A seat's ballot, said in the room by the channel's bot (version 4): the `n`th of the session's, and its thread is
+// where the seat answers.
+function ballot(s, about, seat, n) {
+  var of = (about.seats || []).length;
+  return s.decide("ballot-" + n, "channel.post", { channel: about.room,
+    body: "Ballot " + n + " of " + of + ", for " + seat.who + ": what " + about.council + " in #" + about.channel_name + " was asked by " +
+      about.asker_name + ", " + asking(about) + ".\n\n" + quoted(about.asked) });
 }
 
 // How a person answers, as they are told it: what their answer begins with.
@@ -211,14 +281,15 @@ function answering(about) {
 // A person's seat: told in their inbox, the line opening the thread, and
 // their answer what they next say in it, waited for as long as the
 // council says. What they said is their seat's whole answer.
-function person(s, about, seat, key, opened) {
+function person(s, about, seat, key, place) {
   var told = s.decide(key + "-told", "inbox.tell", {
     to: "@" + seat.who,
-    says: "@" + about.council + " in #" + about.channel_name + " asks you as one of its seats: " + about.asked + " " + answering(about),
+    says: "@" + about.council + " in #" + about.channel_name + " asks you as one of its seats: " + about.asked + " " + answering(about) +
+      (about.room ? " Your ballot is in #" + about.room_name + "." : ""),
     why: "seat",
     about: about.root,
     once: key,
-    parts: [{ kind: "message", channel: about.channel, message: opened.id }],
+    parts: [{ kind: "message", channel: place.channel, message: place.message }],
   });
   // Not told yet, its seat is not yet waited for; not told at all, it could not be asked.
   if (!told) return null;
@@ -228,7 +299,7 @@ function person(s, about, seat, key, opened) {
   return s.decide(key, "wait", {
     event: "channel.message",
     scope: "fleet",
-    where: "event.data.thread == '" + about.root + "' && event.data.author == '" + who + "'",
+    where: "event.data.thread == '" + place.thread + "' && event.data.author == '" + who + "'",
     timeout: or(about.waits, "1d"),
   });
 }
@@ -243,19 +314,35 @@ function bot(s, about, seat, key) {
 
 // What each seat said, in the order of the seats, once all have; a seat
 // that could not answer said nothing, in the words of why.
-function seated(s, about, prompt, opened) {
+function seated(s, about, prompt, opened, talked) {
   var all = true;
   var said = [];
   (about.seats || []).forEach(function (seat, at) {
     var key = "seat-" + (at + 1);
     var one = null;
+    // Where it is asked: in the asking thread (before version 4); the room's thread it was talked over in; or the
+    // thread of a ballot of its own in the room.
+    var place = talked || { channel: about.channel, thread: about.root, message: opened.id };
+    if (about.room && seat.kind !== "bot" && !(talked && seat.kind === "agent")) {
+      var handed = ballot(s, about, seat, at + 1);
+      if (!handed) {
+        all = false;
+        return;
+      }
+      if (handed.status === "failed") {
+        said.push({ by: seat.kind === "person" ? "@" + seat.who : seat.who, decision: "", words: "could not answer: its ballot could not be handed: " + or(handed.why, ""), answered: false });
+        return;
+      }
+      var id = (handed.output || {}).id;
+      place = { channel: about.room, thread: id, message: id };
+    }
     if (seat.kind === "agent") {
       one = s.decide(key, "agent.task", {
-        slot: seat.who, channel: about.channel, thread: "thread:" + about.root, prompt: prompt,
+        slot: seat.who, channel: place.channel, thread: "thread:" + place.thread, prompt: prompt,
         options: options(about), asking: about.root + ":" + key, within: or(about.within, ""),
       });
     } else {
-      one = seat.kind === "person" ? person(s, about, seat, key, opened) : bot(s, about, seat, key);
+      one = seat.kind === "person" ? person(s, about, seat, key, place) : bot(s, about, seat, key);
     }
     if (!one) {
       all = false;
@@ -387,18 +474,23 @@ function next(view) {
     var opened = s.need("opened", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",
       body: "Asking " + seats.length + (seats.length === 1 ? " seat: " : " seats: ") + listed(seats.map(named)) + ", " + how +
-        ", for a" + (about.outcome === "verdict" ? " verdict." : " " + about.outcome + "."),
+        ", for a" + (about.outcome === "verdict" ? " verdict." : " " + about.outcome + ".") +
+        (about.room ? " Each answers in #" + about.room_name + "." : ""),
     });
     var kept = begun(s, about);
+    var talked = null;
     if (about.mode === "discuss") {
-      discussed(s, about, seats.filter(function (one) { return one.kind === "agent"; }).map(function (one) { return one.who; }));
+      talked = discussed(s, about, seats.filter(function (one) { return one.kind === "agent"; }).map(function (one) { return one.who; }));
     }
+    // Asked alone in a ballot's thread of the room, a seat is told so; talked over, or with no room, as before.
+    var mode = about.mode === "discuss" ? { from: "council/discussed.md" }
+      : about.room ? { from: "council/ballot.md", with: { room: about.room_name } } : { from: "council/independent.md" };
     var asks = s.need("asks", "text.put", { parts: [{ from: "council.md", with: {
       council: about.council, channel: about.channel_name, seats: seats.length, asker: about.asker_name, asked: about.asked,
-      mode: [{ from: about.mode === "discuss" ? "council/discussed.md" : "council/independent.md" }],
+      mode: [mode],
       how: [{ from: "council/" + about.outcome + ".md", with: { yes: about.yes, no: about.no, scale: about.scale } }],
     } }] });
-    var said = seated(s, about, asks.text, opened);
+    var said = seated(s, about, asks.text, opened, about.mode === "discuss" && about.room ? talked : null);
     var tally = s.need("tally", "council.tally", {
       outcome: about.outcome, seats: said, needed: about.needed, yes: about.yes, no: about.no, scale: about.scale,
     });

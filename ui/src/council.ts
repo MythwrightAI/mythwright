@@ -5,6 +5,7 @@
 // (`council.seated`) and refuses, in a sentence, what makes no sense.
 
 import type { Bot } from './bots.ts';
+import { isExternal } from './external.ts';
 
 /** The blueprint that ships for a council. */
 export const COUNCIL = 'std/council';
@@ -52,7 +53,7 @@ export function seatSaid(seat: string): string {
 export function settingsSaid(settings: CouncilSettings): string[] {
   const seats = settings.seats ?? [];
   const lines = [`${seats.length === 1 ? 'One seat' : `${seats.length} seats`}: ${listedSaid(seats.map(seatSaid))}.`];
-  lines.push(settings.mode === 'discuss' ? `They talk it over in the thread first, ${settings.turns ?? 6} turns at most, then each answers.` : 'Each answers for itself.');
+  lines.push(settings.mode === 'discuss' ? `They talk it over first, ${settings.turns ?? 6} turns at most, then each answers.` : 'Each answers for itself.');
   const needed = settings.needed && settings.needed > 0 ? `${settings.needed} of ${seats.length}` : 'more than half';
   if ((settings.outcome ?? 'verdict') === 'verdict') {
     lines.push(`A verdict: approved when ${needed} choose ${settings.yes ?? 'approve'}, not when one says ${settings.no ?? 'reject'}.`);
@@ -100,4 +101,42 @@ export function tablesOf(bot: Pick<Bot, 'instance'> | null | undefined): Council
   return kept && typeof kept.project === 'string' && typeof kept.sessions === 'string' && typeof kept.seats === 'string' && kept.project && kept.sessions
     ? { project: kept.project, sessions: kept.sessions, seats: kept.seats, ...(typeof kept.view === 'string' && kept.view ? { view: kept.view } : {}) }
     : null;
+}
+
+/** A council's room (`std/council` 6, card 1076): the open channel where its seats are handed their ballots and answer. */
+export interface CouncilRoom {
+  id: string;
+  name: string;
+}
+
+/** A council's room, as what runs it remembers it; none for a council applied before it had one, or what runs it is not read. */
+export function roomOf(bot: Pick<Bot, 'instance'> | null | undefined): CouncilRoom | null {
+  const kept = bot?.instance?.state?.room as Partial<CouncilRoom> | null | undefined;
+  return kept && typeof kept.id === 'string' && kept.id && typeof kept.name === 'string' ? { id: kept.id, name: kept.name } : null;
+}
+
+/** The agents that are members of a channel from before and sit on its council: each was brought in to answer there. */
+export function seatsIn(members: { actor: string }[], seats: string[] | undefined): string[] {
+  const sitting = new Set(seats ?? []);
+  return members.filter((one) => one.actor.startsWith('agent:') && sitting.has(one.actor)).map((one) => one.actor.slice('agent:'.length));
+}
+
+/**
+ * What a council said as it came to something, folded: what it came to, and each seat's word and reason after it, a
+ * line each (`- ann (approve): …`), which the client shows when asked. Nothing for what is not so said.
+ */
+export function foldOf(body: string): { head: string; seats: string; count: number } | null {
+  const at = body.indexOf('\n\n- ');
+  if (at < 0) return null;
+  const seats = body.slice(at + 2);
+  const count = seats.split('\n').filter((line) => line.startsWith('- ')).length;
+  return { head: body.slice(0, at), seats, count };
+}
+
+/** The agents a council of a channel of `project` may seat: its project's, and those of no project, which work where they are asked; never one from outside, whose turns this factory does not start. */
+export function seatableOf(slots: { name: string; project: string | null; adapter: string; active: boolean; works?: string }[], project: string | null | undefined): string[] {
+  return slots
+    .filter((slot) => slot.active && !isExternal(slot))
+    .filter((slot) => (project && slot.project === project) || (!slot.project && slot.works !== 'own'))
+    .map((slot) => slot.name);
 }

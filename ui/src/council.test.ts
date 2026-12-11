@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appliedOf, lacks, listedSaid, seatSaid, settingsSaid } from './council.ts';
+import { appliedOf, foldOf, lacks, listedSaid, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid } from './council.ts';
 import { kindOf, listed } from './members.ts';
 
 test('a council says what it is set to in plain words, a line each', () => {
@@ -13,7 +13,7 @@ test('a council says what it is set to in plain words, a line each', () => {
     [
       'talking it over first, two of three needed',
       { seats: ['agent:ann', 'agent:bo', 'person:ada'], mode: 'discuss', turns: 4, needed: 2, yes: 'ship', no: 'hold' },
-      ['3 seats: ann, bo and @ada.', 'They talk it over in the thread first, 4 turns at most, then each answers.', 'A verdict: approved when 2 of 3 choose ship, not when one says hold.'],
+      ['3 seats: ann, bo and @ada.', 'They talk it over first, 4 turns at most, then each answers.', 'A verdict: approved when 2 of 3 choose ship, not when one says hold.'],
     ],
     ['a score', { seats: ['agent:ann'], outcome: 'score', scale: 5 }, ['One seat: ann.', 'Each answers for itself.', 'A score from 0 to 5: the mean, the middle and the spread of what they gave.']],
     ['a summary, with a bot', { seats: ['bot:./check'], outcome: 'summary' }, ['One seat: the command ./check.', 'Each answers for itself.', 'A summary of what each said.']],
@@ -52,4 +52,43 @@ test('a council is a member of its own kind, listed after the bots', () => {
     listed(members).map((one) => one.kind),
     ['person', 'bot', 'council'],
   );
+});
+
+test('a council offers as seats the agents that can work where its channel is, never one from outside or of another project', () => {
+  const slot = (name: string, project: string | null, more: { adapter?: string; active?: boolean; works?: 'own' | 'asked' } = {}) => ({
+    name,
+    project,
+    adapter: more.adapter ?? 'builtin',
+    active: more.active ?? true,
+    works: more.works,
+  });
+  const slots = [
+    slot('ann', 'shop'),
+    slot('cleo', null),
+    slot('dan', null, { works: 'own' }),
+    slot('eve', 'farm'),
+    slot('fay', 'shop', { adapter: 'external' }),
+    slot('gus', 'shop', { active: false }),
+  ];
+  assert.deepEqual(seatableOf(slots, 'shop'), ['ann', 'cleo']);
+  assert.deepEqual(seatableOf(slots, null), ['cleo'], 'a channel of no project: only those of none that work where asked');
+});
+
+test('a council says where its seats answer and which of them are in the channel from before', () => {
+  assert.deepEqual(roomOf({ instance: { state: { room: { id: 'ch_2', name: 'shop-review-room' } } } } as never), { id: 'ch_2', name: 'shop-review-room' });
+  assert.equal(roomOf({ instance: { state: {} } } as never), null, 'applied before it had a room');
+  assert.equal(roomOf(null), null);
+  const members = [{ actor: 'agent:ann' }, { actor: 'agent:cleo' }, { actor: 'user:ada' }, { actor: 'council:review' }];
+  assert.deepEqual(seatsIn(members, ['agent:ann', 'agent:bo', 'person:ada']), ['ann']);
+  assert.deepEqual(seatsIn(members, undefined), []);
+});
+
+test("a council's answer folds each seat's word under what it came to", () => {
+  const said = 'Not approved: 1 of 2 chose `approve`, 1 `reject` (2 needed).\n\n- ann (approve): Fine.\n- bo (reject): The total is wrong.';
+  assert.deepEqual(foldOf(said), {
+    head: 'Not approved: 1 of 2 chose `approve`, 1 `reject` (2 needed).',
+    seats: '- ann (approve): Fine.\n- bo (reject): The total is wrong.',
+    count: 2,
+  });
+  assert.equal(foldOf('Asking 2 seats: ann and bo, each for itself, for a verdict.'), null, 'its opening line is not folded');
 });
