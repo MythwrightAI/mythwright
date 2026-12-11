@@ -227,6 +227,57 @@
           "who": "people"
         }
       ]
+    },
+    {
+      "says": "a block in a tab is the page's, asked by what stands above it in its tab, and one just after the tabs has no question",
+      "body": "Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Notes\nShip it?\n\n```decide\nYes | No\n```\n## News\n```decide\nRead | Skip\n```\n````\n```decide\nUp | Down\n```\n",
+      "blocks": [
+        {
+          "id": "ship-it",
+          "question": "Ship it?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "ship-it-2",
+          "question": "Ship it?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "news",
+          "question": "News",
+          "choices": [
+            "Read",
+            "Skip"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "decide",
+          "question": "",
+          "choices": [
+            "Up",
+            "Down"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "tabs inside a tab are not tabs but code, and a block in them is none",
+      "body": "`````tabs\n## Outer\nWords.\n\n````tabs\n## Inner\nGo?\n\n```decide\nYes | No\n```\n````\n`````\n",
+      "blocks": []
     }
   ]
 }

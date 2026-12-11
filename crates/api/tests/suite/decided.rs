@@ -167,3 +167,30 @@ async fn a_block_not_on_the_page_a_choice_not_its_own_and_a_reader_alone_are_ref
     assert!(refused.to_string().contains("records:write"), "{refused}");
     assert!(decided(&rig, &page).await.iter().all(|one| one["history"] == json!([])));
 }
+
+#[tokio::test]
+async fn a_question_in_a_tab_is_found_answered_kept_and_told_as_any_other() {
+    let (rig, _, walls) = rig("api-decided-tabbed").await;
+    let tabbed = format!(
+        "{BODY}\n````tabs\n## Notes\nA quiet day.\n## Vote\nShip it on Friday?\n\n```decide\nYes | No\nasks: \
+         @walls\n```\n````\n"
+    );
+    let made = rig.send("/api/pages", json!({ "title": "Thursday", "body": tabbed })).await;
+    let page = made["id"].as_str().unwrap().to_string();
+    let blocks = decided(&rig, &page).await;
+    let ids: Vec<&str> = blocks.iter().map(|one| one["block"].as_str().unwrap()).collect();
+    // The page's order, the one in the tab last, made unique against the same question above it.
+    assert_eq!(ids, ["ship-it-on-friday", "restart", "may-an-agent-say", "ship-it-on-friday-2"]);
+    assert_eq!(blocks[3]["question"], "Ship it on Friday?");
+    let mark = rig.mark();
+    let answered = rig
+        .send(&format!("/api/pages/{page}/decide"), json!({ "block": "ship-it-on-friday-2", "choice": "No" }))
+        .await;
+    assert_eq!(answered["block"]["answer"]["choice"], "No", "{answered}");
+    let said = rig.event("topic.decided", |event| event.seq > mark).await;
+    assert_eq!((&said.data["block"], &said.data["choice"]), (&json!("ship-it-on-friday-2"), &json!("No")));
+    assert_eq!(decided(&rig, &page).await[3]["answer"]["choice"], "No");
+    let told = inbox(&rig, &walls).await.into_iter().find(|line| line["kind"] == "decided");
+    let told = told.expect("whoever the block in the tab asks is told");
+    assert_eq!(told["about"], format!("{page}#ship-it-on-friday-2"), "{told}");
+}

@@ -30,7 +30,7 @@ import { linesOf } from './livepage.ts';
 import type { Named } from './livepage.ts';
 import type { Picture } from './pictures.ts';
 import { read, saidOf } from './prose.ts';
-import { isTabs, opened, tabsOf } from './tabsblock.ts';
+import { isTabs, NESTED, opened, TABS, tabsOf } from './tabsblock.ts';
 import type { Block, Span } from './prose.ts';
 import type { Align } from './tables.ts';
 
@@ -87,11 +87,12 @@ export interface Own<N> {
   tabs?(tabs: TabDrawn<N>[], same: number): N;
 }
 
-/** A tab of a tabs block as it is drawn: its heading's words, as they read and drawn, its slug where it is an article's heading (which its tab is known by), its heading drawn as a heading is with nothing beside it (what is printed), and what is under it. */
+/** A tab of a tabs block as it is drawn: its heading's words, as they read and drawn, its slug where it is an article's heading (which its tab is known by), what the article hands beside its heading (its link mark), its heading drawn as a heading is with nothing beside it (what is printed), and what is under it. */
 export interface TabDrawn<N> {
   title: string;
   words: N[];
   slug: string | null;
+  beside: N | null;
   heading: N;
   panel: N[];
 }
@@ -325,8 +326,10 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
         title: saidOf(tab.heading.spans).trim(),
         words: drawn(tab.heading.spans),
         slug: at?.heading.slug ?? null,
+        beside: at?.beside ?? null,
         heading: blockDrawn(tab.heading, m, own, drawn, held)!,
-        panel: tab.blocks.map((under, where) => one(under, `${nth}-${where}`)),
+        // Tabs inside a tab are not tabs: shown as their code, with why, as the daemon reads them as code (`tabs::seen`).
+        panel: tab.blocks.map((under, where) => (isTabs(under) ? m.all([own.undrawn(TABS, under.text, NESTED)], `${nth}-${where}`) : one(under, `${nth}-${where}`))),
       };
     });
     const names = tabs.map((tab) => tab.title).join('\n');

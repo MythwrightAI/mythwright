@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blockOf, decidesIn, drawnOf, drawnText, slug } from './decide.ts';
+import { blockOf, decidesIn, drawnOf, drawnText, slug, tabsDrawnText } from './decide.ts';
 import { parsed } from './write/markdown.ts';
 
 interface Case {
@@ -37,4 +37,19 @@ test('a block drawn by the editor carries its question and id, and words alone a
   assert.equal(drawn.block.id, 'ship-it');
   const alone = drawnOf('Yes | No');
   assert.deepEqual([alone.placed, alone.block.id, alone.block.choices], [false, 'decide', ['Yes', 'No']]);
+});
+
+test('a question in a tab is drawn in the editor read in its page: its question in its tab and its id among the page’s', () => {
+  const doc = parsed('Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Vote\nShip it?\n\n```decide\nYes | No\n```\n## Other\n```text\n```decide\n```\n````\n');
+  let pos = -1;
+  doc.forEach((child, at) => {
+    if (child.attrs.params === 'tabs') pos = at;
+  });
+  const text = tabsDrawnText(doc, pos, doc.nodeAt(pos)!.textContent);
+  const lines = text.split('\n');
+  const drawn = drawnOf(lines.find((line) => line.startsWith('{"decide":')) ?? '');
+  assert.deepEqual([drawn.placed, drawn.block.id, drawn.block.question], [true, 'ship-it-2', 'Ship it?']);
+  assert.deepEqual(lines.slice(0, 4), ['## Vote', 'Ship it?', '', '```decide'], 'the rest of the tabs as written');
+  assert.ok(text.endsWith('## Other\n```text\n```decide\n```'), 'a block of code that only says decide is left as it is');
+  assert.equal(decidesIn(doc).length, 2);
 });

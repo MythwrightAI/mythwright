@@ -6,7 +6,9 @@
 // keyboard is on. Every tab's words are drawn, the others hidden, so that a
 // printed page has them all one after another, each under its heading
 // (`tabsblock.css`), and a heading in a hidden tab can be taken to: its tab
-// is chosen first (`revealTab`).
+// is chosen first (`revealTab`). Beside the row, where the page is an article
+// read, is the open tab's link mark, as its other headings have one: the link
+// it copies opens that tab.
 
 import { useId, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -41,6 +43,7 @@ export function TabsBlock({ tabs, page, same = 0 }: { tabs: TabDrawn<ComponentCh
   };
   return (
     <div class="tabs-block">
+      <div class="tabs-top">
       <div class="tabs-row" role="tablist" aria-label="Tabs" ref={row}>
         {tabs.map((tab, nth) => (
           <button
@@ -60,6 +63,9 @@ export function TabsBlock({ tabs, page, same = 0 }: { tabs: TabDrawn<ComponentCh
             {tab.words}
           </button>
         ))}
+      </div>
+      {/* The open tab's heading has what the page's other headings have beside them: its link mark (`headingMarks`). */}
+      {tabs[open]?.beside ?? null}
       </div>
       {tabs.map((tab, nth) => (
         <section key={nth} class="tabs-panel" role="tabpanel" id={`${id}-panel-${nth}`} aria-labelledby={`${id}-tab-${nth}`} hidden={nth !== open}>

@@ -25,7 +25,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { copySaid, copyWord, drawerOf, partsOf, undrawnSaid } from '../codeblocks.ts';
 import type { Copied } from '../codeblocks.ts';
 import { fenced, LAYOUT_LANGUAGES } from '../layouts.ts';
-import { TABS } from '../tabsblock.ts';
+import { TABS, tabsPlacedOf } from '../tabsblock.ts';
+import type { Own, TabDrawn } from '../prosedrawn.ts';
 import { Prose } from '../ui.tsx';
 import { BoxBlock } from './boxes.tsx';
 import { DecideBlock } from './decideblock.tsx';
@@ -85,7 +86,12 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
   linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A tabs block, as the page draws one where it is written (card 1275, `views/tabsblock.tsx`): in the editor, and inside another block.
-  [TABS]: (text, _code, record) => <Prose text={fenced(TABS, text)} attached={record ?? undefined} />,
+  // In the editor it is handed its questions read in the page and how many of the same tabs stand before it (`tabsPlaced`).
+  [TABS]: (text, _code, record) => {
+    const placed = tabsPlacedOf(text);
+    const shape = (own: Own<ComponentChildren>): Own<ComponentChildren> => ({ ...own, ...(own.tabs ? { tabs: (tabs: TabDrawn<ComponentChildren>[], same: number) => own.tabs!(tabs, same + placed.same) } : {}) });
+    return <Prose text={fenced(TABS, placed.text)} attached={record ?? undefined} shape={placed.same > 0 ? shape : undefined} />;
+  },
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).
   ...Object.fromEntries(LAYOUT_LANGUAGES.map((lang) => [lang, layoutRenderer(lang, (text, record) => <Prose text={text} attached={record ?? undefined} />)])),
 };

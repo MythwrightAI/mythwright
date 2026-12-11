@@ -21,7 +21,8 @@
 // page in it, so that its tests can read it; `prosedrawn.ts` draws it, and
 // `views/tabsblock.tsx` makes its row of tabs a row the keyboard chooses in.
 
-import { read } from './prose.ts';
+import type { Node as Doc } from 'prosemirror-model';
+import { read, saidOf } from './prose.ts';
 import type { Block } from './prose.ts';
 
 /** The language of a tabs block, as `codeblocks.ts` keeps a language: in small letters. */
@@ -41,6 +42,9 @@ export type TabsRead = { tabs: Tab[] } | { wrong: string };
 
 /** Whether a block of code is a tabs block. */
 export const isTabs = (block: Block): block is Extract<Block, { is: 'code' }> => block.is === 'code' && block.lang === TABS;
+
+/** Why tabs inside a tab are not drawn as tabs: they are shown as their code with it (`proseDrawn`), as the daemon reads them as code. */
+export const NESTED = 'Tabs inside a tab are not drawn as tabs: put them beside this block, or make each a heading under the tab.';
 
 /** The tabs of the blocks a tabs block holds: each second-level heading begins one, and nothing but empty lines stands before the first. */
 export function tabsIn(blocks: Block[]): TabsRead {
@@ -97,3 +101,40 @@ export function openTab(titles: readonly string[], kept: string | null): number 
  * how many such stand before it (`same`), so that each is chosen in apart.
  */
 export const tabsKey = (page: string, titles: readonly string[], same = 0): string => `${page}|${titles.join('|')}${same > 0 ? `|#${same + 1}` : ''}`;
+
+/** The names of a tabs block's tabs, one a line, as a page read tells blocks of the same names apart; nothing where it reads as no tabs. */
+export function namesOf(text: string): string | null {
+  const found = tabsOf(text);
+  return 'tabs' in found ? found.tabs.map((tab) => saidOf(tab.heading.spans).trim()).join('\n') : null;
+}
+
+/**
+ * How many tabs blocks of the same tabs' names stand before the one at `pos` among a document's blocks, as a page
+ * read counts them (`same`, `proseDrawn`): what the editor draws the block at `pos` with, so that two blocks of the
+ * same names keep the tab chosen in each apart there too.
+ */
+export function sameBefore(doc: Doc, pos: number, text: string): number {
+  const names = namesOf(text);
+  let same = 0;
+  doc.forEach((child, at) => {
+    const lang = typeof child.attrs.params === 'string' ? (child.attrs.params.trim().split(/\s+/)[0] ?? '').toLowerCase() : '';
+    if (names !== null && at < pos && child.type.name === 'code_block' && lang === TABS && namesOf(child.textContent) === names) same += 1;
+  });
+  return same;
+}
+
+/** What a tabs block is drawn from in the editor: its text, and how many blocks of the same names stand before it (`sameBefore`). */
+export const tabsPlaced = (text: string, same: number): string => JSON.stringify({ [TABS]: { text, same } });
+
+/** A tabs block's text and how many of the same names stand before it, from what the editor hands it (`tabsPlaced`), or from its words alone (none before it). */
+export function tabsPlacedOf(text: string): { text: string; same: number } {
+  if (text.startsWith(`{"${TABS}":`)) {
+    try {
+      const placed = (JSON.parse(text) as Record<string, { text?: unknown; same?: unknown }>)[TABS];
+      if (placed && typeof placed.text === 'string' && typeof placed.same === 'number') return { text: placed.text, same: placed.same };
+    } catch {
+      // Words that only look so are the block's own.
+    }
+  }
+  return { text, same: 0 };
+}

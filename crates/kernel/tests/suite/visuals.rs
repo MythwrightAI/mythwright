@@ -350,6 +350,20 @@ fn a_heading_in_a_tabs_block_is_a_heading_of_the_page_and_its_section_ends_with_
 }
 
 #[test]
+fn tabs_inside_a_tab_are_code_as_the_client_shows_them_and_their_headings_none_of_the_page() {
+    let body = "`````tabs\n## Outer\nWords.\n\n````tabs\n## Inner\nDeeper.\n````\n## Second\nLast.\n`````\n\n# After\n";
+    assert_eq!(
+        headings(body),
+        [(2, "Outer"), (2, "Second"), (1, "After")].map(|(level, said)| (level, said.to_string()))
+    );
+    assert_eq!(section(body, "Inner"), None);
+    assert_eq!(
+        section(body, "Outer"),
+        Some(("Outer".to_string(), "Words.\n\n````tabs\n## Inner\nDeeper.\n````".to_string()))
+    );
+}
+
+#[test]
 fn a_page_whose_visuals_could_not_be_picked_as_it_was_written_says_why_once() {
     let names = vec!["dev".to_string(), "prod".to_string()];
     let why = unpicked_why("shop", &names, "@-topics-3", "mw");

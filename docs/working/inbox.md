@@ -1937,8 +1937,23 @@ environment deployment)". Nothing is in both.
   this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
   names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
   `/tabs` puts in three. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
-  (`revealTab`); the section being read is of what shows. Checked by `ui/src/tabsblock.test.ts`, the kernel's
-  `visuals.rs` and `sought.rs`, the pages suite's `files.rs` and `ui/scripts/tabsblock.mjs`.
+  (`revealTab`); the section being read is of what shows. In the editor, Contents (`sectionsIn`) reads each
+  tab's button followed by the headings of its panel (`[role=heading]`, not its printed heading), so an entry for
+  one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
+  beside the row (`.tabs-top`), its link the tab's slug, which `useSections` takes to the tab and chooses it.
+- **Two blocks of the same tabs in the editor** keep their choices apart as read mode does: the editor's drawing is
+  handed the block's `same` (`sameBefore`, counting top-level tabs blocks of the same names before its position)
+  in its text (`tabsPlaced`), which `RENDERERS.tabs` reads (`tabsPlacedOf`) and adds through `Prose`'s `shape`.
+- **A question in a tab** (`decide`) is the page's: the daemon reads a page's lines for its blocks through
+  `tabs::seen`, the tabs' marks an edge no question is read across (`decide.rs`, `TABS_EDGE`); the client's
+  `decidesIn` walks a tabs block's text as a document, each block found `within` it at the block's position, in
+  the page's order, so ids agree (cases in `decidecases.json`); in the editor `tabsDrawnText` puts each block's
+  reading in place of its words, so it is drawn answerable (`drawnOf`, placed). Checked by the API suite's
+  `decided.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/tabsblock.mjs`.
+- **Tabs inside a tab are refused, alike on both sides**: `tabs::seen` reads a tabs block opened inside another as
+  code (no heading, link or question of the page), and `proseDrawn` shows it as its code with why
+  (`own.undrawn`, `NESTED`). Refused rather than drawn nested: nested tabs would need a stack in `seen`, the
+  tabs' Contents and choices kept per depth and `revealTab` through each level, for a layout no page asked for.
 
 ## Blueprints telling somebody: `inbox.tell`
 

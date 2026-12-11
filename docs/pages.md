@@ -839,6 +839,15 @@ it is on a project's site and in a library written out as pages. Words
 before the first `## ` heading, or no such heading at all, cannot be read
 as tabs: the block is shown as its code with a line saying what is wrong.
 
+A question to decide (*Questions answered on the page*, below) written in a
+tab is the page's as any other: answered there, kept, and told of, known by
+its question in its tab. The tab open has the link mark the page's other
+headings have, beside the row; the link it copies opens the page at that
+tab. Tabs inside a tab are not tabs: they are shown as their code with a
+line saying so, and nothing in them is read as the page's (its headings,
+links or questions). Put them beside the block, or make each a heading
+under the tab.
+
 ## Replies
 
 The box over the replies (*Say something on this page*, sent with

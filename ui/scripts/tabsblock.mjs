@@ -16,6 +16,13 @@
 // entry for a heading inside a tab not shown opens that tab and takes the page
 // to it. On a phone the row fits the screen and nothing lies over anything.
 // `/tabs` in the editor puts in a block of three tabs, which saves itself.
+// In her editor a Contents entry for a heading inside a tab not shown opens
+// that tab and takes the page to it, at 1280 and on a phone. Read, the tab
+// open has the link mark the page's other headings have, and the link it
+// copies opens that tab. On a second page, Friday, two blocks of the same
+// tabs keep the tab chosen in each apart in her editor; a question in a tab
+// is answered there and kept by the daemon; and tabs inside a tab are shown
+// as their code with why, as the daemon reads them.
 // Judged by what the page shows, never by a longer wait. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
 import { execFile, spawn } from 'node:child_process';
@@ -63,6 +70,41 @@ const BODY = [
   '',
 ].join('\n');
 
+// Two blocks of the same tabs, a question in a tab (the same as one above it, so its id is the second), and tabs inside a tab.
+const FRIDAY = [
+  'Ship it?',
+  '',
+  '```decide',
+  'Yes | No',
+  '```',
+  '',
+  '`````tabs',
+  '## Plan',
+  'The first plan.',
+  '## Vote',
+  'Ship it?',
+  '',
+  '```decide',
+  'Yes | No',
+  '```',
+  '## Inside',
+  '````tabs',
+  '## Deeper',
+  'Hidden deeper.',
+  '````',
+  '`````',
+  '',
+  '```tabs',
+  '## Plan',
+  'The second plan.',
+  '## Vote',
+  'The second vote.',
+  '## Inside',
+  'The second inside.',
+  '```',
+  '',
+].join('\n');
+
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
@@ -77,6 +119,7 @@ let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   const made = JSON.parse((await cli('page', 'make', '--discussion', 'Thursday', '--body', BODY, '--json')).stdout).id;
+  const fridayId = JSON.parse((await cli('page', 'make', '--discussion', 'Friday', '--body', FRIDAY, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -97,7 +140,7 @@ try {
   const DESK = { viewport: { width: 1280, height: 860 } };
   const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
   /** A page signed in on Thursday; one that `reads` is told whoever is signed in holds no `records:write`. */
-  const signedIn = async ({ how = DESK, reads = false } = {}) => {
+  const signedIn = async ({ how = DESK, reads = false, at = 'Thursday' } = {}) => {
     const context = await browser.newContext({ ...how, colorScheme: process.env.SCHEME ?? 'dark' });
     const page = await context.newPage();
     lastPage = page;
@@ -111,12 +154,89 @@ try {
         await route.fulfill({ response: answer, json: me });
       });
     }
-    await page.goto(`${url}/page/Thursday`);
+    await page.goto(`${url}/page/${at}`);
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await shown(page.locator(`.topic-page[data-topic="${made}"]`), 'the page Thursday');
+    await shown(page.locator(`.topic-page[data-topic="${at === 'Thursday' ? made : fridayId}"]`), `the page ${at}`);
     return page;
+  };
+  // Each hold added for what the first piece left (card 1275's second piece) is kept apart: one that misses is said
+  // with the others at the end, and the rest are still held, so that each is seen to miss or hold on its own.
+  const missed = [];
+  const hold = async (name, run) => {
+    try {
+      await run();
+    } catch (err) {
+      missed.push(`${name}: ${err.message}`);
+    }
+  };
+  /** The Contents' entry `name` pressed (on a phone, its box opened first), and the heading `name` in a tab: `inTab` open and the heading in sight. */
+  const entryTaken = async (on, name, inTab, what) => {
+    const nav = on.locator('.topic-page nav.contents');
+    const fold = nav.locator('.contents-fold');
+    if (await fold.isVisible()) await fold.click();
+    await nav.locator('.contents-entry', { hasText: name }).first().click();
+    await shown(block(on).locator(`[role="tab"][aria-selected="true"][data-tab="${inTab}"]`), `${inTab} opened by the entry ${name} ${what}`);
+    const heading = block(on).locator('.tabs-panel:not([hidden]) > [role="heading"]', { hasText: name });
+    await on.waitForFunction((at) => {
+      const box = at?.getBoundingClientRect();
+      return !!box && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
+    }, await heading.elementHandle(), { timeout: 5000 }).catch(() => {
+      throw new Error(`expected the heading ${name} in sight ${what}`);
+    });
+  };
+  /** The link mark beside the tab open, read: shown, saying which, and leading to it. */
+  const markOf = async (on, name, what) => {
+    const mark = block(on).locator('.tabs-top .prose-heading-mark');
+    await block(on).locator('.tabs-top').hover().catch(() => {});
+    await shown(mark, `the link mark beside the tab open ${what}`);
+    expect(`the mark named for ${name} ${what}`, (await mark.getAttribute('aria-label')) === `Copy link to ${name}`);
+    const href = await mark.getAttribute('href');
+    expect(`the mark's link to the section ${name} ${what}, got ${href}`, href?.endsWith(`#s/${name.toLowerCase()}`));
+    return href;
+  };
+  /** Friday in Ada's editor: tabs in a tab shown as code, the two blocks of the same tabs kept apart, a question in a tab answered. */
+  const friday = async (how, what) => {
+    const on = await signedIn({ how, at: 'Friday' });
+    // The page's own blocks of tabs, and not one drawn inside a tab.
+    const first = () => on.locator('.topic-post .tabs-block:not(.tabs-panel .tabs-block)').first();
+    const second = () => on.locator('.topic-post .tabs-block:not(.tabs-panel .tabs-block)').nth(1);
+    await shown(second().locator('[role="tab"]').nth(2), `the second block of tabs drawn ${what}`);
+    const openIn = (one, name, where) => shown(one.locator(`[role="tab"][aria-selected="true"][data-tab="${name}"]`), `${name} open in the ${where} block ${what}`);
+    await hold(`tabs inside a tab ${what}`, async () => {
+      await first().locator('[role="tab"][data-tab="Inside"]').click();
+      await openIn(first(), 'Inside', 'first');
+      const said = first().locator('.tabs-panel:not([hidden]) .code-undrawn-said');
+      await shown(said, `tabs inside a tab shown as their code with why ${what}`);
+      expect(`why tabs inside a tab are not tabs ${what}`, (await said.innerText()).startsWith('Tabs inside a tab are not drawn as tabs'));
+      expect(`no row of tabs inside a tab ${what}`, (await first().locator('.tabs-panel [role="tablist"]').count()) === 0);
+    });
+    await hold(`two blocks of the same tabs kept apart in the editor ${what}`, async () => {
+      await first().locator('[role="tab"][data-tab="Inside"]').click();
+      await openIn(first(), 'Inside', 'first');
+      await second().locator('[role="tab"][data-tab="Vote"]').click();
+      await openIn(second(), 'Vote', 'second');
+      await openIn(first(), 'Inside', 'first, the second chosen in apart,');
+      await on.reload();
+      await shown(second().locator('[role="tab"]').nth(2), `the second block after reading again ${what}`);
+      await openIn(second(), 'Vote', 'second, after reading again,');
+      await openIn(first(), 'Inside', 'first, after reading again,');
+    });
+    await hold(`a question in a tab answered in the editor ${what}`, async () => {
+      await first().locator('[role="tab"][data-tab="Vote"]').click();
+      const asked = first().locator('.tabs-panel:not([hidden]) .decide[data-block="ship-it-2"]');
+      await shown(asked, `the question in the tab Vote known by its id in the page ${what}`);
+      await asked.getByRole('radio', { name: 'Yes', exact: true }).click();
+      await shown(asked.locator('[role="radio"][aria-checked="true"]', { hasText: 'Yes' }), `Yes chosen in the tab ${what}`);
+      await on.screenshot({ path: shot(`07-friday-${what.replace(/\W+/g, '-')}`) });
+      await on.reload();
+      await shown(on.locator('.decide[data-block="ship-it-2"] [role="radio"][aria-checked="true"]', { hasText: 'Yes' }), `the answer in the tab kept ${what}`);
+      const listed = (await cli('page', 'show', 'Friday')).stdout;
+      expect(`the daemon keeps the answer to the question in the tab: ${listed}`, listed.includes('[Yes] | No'));
+    });
+    await laid(on, `on Friday ${what}`);
+    return on;
   };
   const block = (on) => on.locator('.topic-post .tabs-block').first();
   const tab = (on, name) => block(on).locator(`[role="tab"][data-tab="${name}"]`);
@@ -125,6 +245,19 @@ try {
   const open = async (on, name, what) => {
     await shown(block(on).locator(`[role="tab"][aria-selected="true"][data-tab="${name}"]`), `${name} open ${what}`);
     const said = { Notes: 'A quiet day of notes.', News: 'The news of the day.', Markets: 'Shares rose a little.' };
+    // The editor draws a block again as it settles (read first, then written in): what shows is waited for, a while at
+    // most, and then each tab's words are judged as they are.
+    await on
+      .waitForFunction(
+        ({ name, said }) => {
+          const at = document.querySelector('.topic-post .tabs-block');
+          const shows = (line) => [...(at?.querySelectorAll('*') ?? [])].some((one) => one.childElementCount === 0 && one.textContent.trim() === line && one.checkVisibility());
+          return !!at && Object.entries(said).every(([one, line]) => shows(line) === (one === name));
+        },
+        { name, said },
+        { timeout: 5000 },
+      )
+      .catch(() => {});
     for (const [one, line] of Object.entries(said)) {
       const seen = await words(on, line).isVisible();
       expect(`${one}'s words ${one === name ? 'shown' : 'hidden'} with ${name} open ${what}`, seen === (one === name));
@@ -140,7 +273,7 @@ try {
     expect(`nothing of the page over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await on.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);
-    const row = await block(on).locator('[role="tablist"]').boundingBox();
+    const row = await block(on).locator('[role="tablist"]').first().boundingBox();
     const width = on.viewportSize().width;
     expect(`the row of tabs inside the screen ${what}, got ${JSON.stringify(row)}`, row && row.x >= 0 && row.x + row.width <= width + 1);
   };
@@ -207,6 +340,11 @@ try {
   await ada.screenshot({ path: shot('04-printed'), fullPage: true });
   await ada.emulateMedia({ media: 'screen' });
   await open(ada, 'News', 'on the screen again');
+  await hold('a Contents entry for a heading inside a hidden tab, in the editor at 1280', async () => {
+    await entryTaken(ada, 'Later', 'Notes', 'in the editor at 1280');
+    await open(ada, 'Notes', 'by the entry of a heading inside it in the editor');
+    await ada.screenshot({ path: shot('03-contents-later') });
+  });
 
   // ── `/tabs` puts in a block of three tabs, which saves itself ───────────
   const editor = ada.locator('.topic-post .ProseMirror');
@@ -236,6 +374,19 @@ try {
   expect(`the heading Later in sight, got ${JSON.stringify(later)}`, later && later.y >= 0 && later.y < 860);
   await laid(reader, 'read at 1280');
   await reader.screenshot({ path: shot('05-read') });
+  await hold('the link mark of the tab open, read at 1280', async () => {
+    await tab(reader, 'News').click();
+    const toNews = await markOf(reader, 'News', 'read at 1280');
+    await laid(reader, 'read at 1280, the mark shown');
+    await reader.screenshot({ path: shot('05-read-mark') });
+    await tab(reader, 'Notes').click();
+    await open(reader, 'Notes', 'chosen again before the link is followed');
+    // Followed as a link from elsewhere is: the page read afresh at it.
+    await reader.goto('about:blank');
+    await reader.goto(toNews);
+    await shown(block(reader).locator('[role="tablist"]'), 'the row after following the link');
+    await open(reader, 'News', 'by the link its mark copies');
+  });
 
   // ── On a phone ───────────────────────────────────────────────────────────
   const phone = await signedIn({ how: PHONE });
@@ -245,9 +396,32 @@ try {
   await open(phone, 'Markets', 'tapped on a phone');
   await laid(phone, 'at 390');
   await phone.screenshot({ path: shot('06-phone') });
+  await hold('a Contents entry for a heading inside a hidden tab, in the editor at 390', async () => {
+    await entryTaken(phone, 'Later', 'Notes', 'in the editor at 390');
+    await phone.screenshot({ path: shot('06-phone-later') });
+  });
+  await hold('the link mark of the tab open, read at 390', async () => {
+    const phoneReader = await signedIn({ how: PHONE, reads: true });
+    await shown(block(phoneReader).locator('[role="tablist"]'), 'the row read on a phone');
+    await block(phoneReader).scrollIntoViewIfNeeded();
+    await tab(phoneReader, 'Markets').tap();
+    const toMarkets = await markOf(phoneReader, 'Markets', 'read at 390');
+    await laid(phoneReader, 'read at 390, the mark shown');
+    await phoneReader.screenshot({ path: shot('06-phone-mark') });
+    await tab(phoneReader, 'Notes').tap();
+    await phoneReader.goto('about:blank');
+    await phoneReader.goto(toMarkets);
+    await shown(block(phoneReader).locator('[role="tablist"]'), 'the row after following the link on a phone');
+    await open(phoneReader, 'Markets', 'by the link its mark copies, on a phone');
+  });
+
+  // ── Friday: two blocks of the same tabs, a question in a tab, tabs in a tab ──
+  await friday(DESK, 'at 1280');
+  await friday(PHONE, 'at 390');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+  if (missed.length) throw new Error(`${missed.length} held not:\n${missed.join('\n')}`);
 } catch (err) {
   failed = err;
   await lastPage?.screenshot({ path: shot('failed') }).catch(() => {});
