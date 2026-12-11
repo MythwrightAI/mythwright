@@ -1072,6 +1072,13 @@ part of itself; that one is not run alone.
   ring turning by the sheet and the dots growing by the picture's own animations, nothing in it run and nothing asked
   of elsewhere; let go, the client starts and the screen goes with its sheet; `?nocss` and `part css off` show the
   usual mark (`ownbooting-3-nocss.png`); `part booting` says each thing left out.
+- `bootinglines.mjs` (card 1310): what the loading screen says, with the client's own script held on its way for each
+  look: under the mark, in the middle, one line at a time from those that ship, then another, by the page's own style
+  with nothing of the client's run (`bootinglines-1280.png`, `bootinglines-390.png`); let go, the lines go with the
+  screen and their sheet; the first line picked page by page; the factory's own `start/booting.txt` written from the
+  command line said as text (a line written as HTML shown as written, a remark and a line too long left out, `part
+  booting` saying so, `bootinglines-own.png`); none with an empty file, `?nocss` or `part css off`; nothing asked of
+  elsewhere.
 - `reloadflash.mjs` (card 1174): a page, a board and a channel hard-reloaded as Ctrl+Shift+R does (the cache
   bypassed), at 1280 and 390, dark and light as the system asks and each chosen against it, in the three themes that
   ship, with the style sheet held as a slow network holds it: the page as it stands then, drawn with no style sheet,
@@ -1082,7 +1089,7 @@ part of itself; that one is not run alone.
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
   start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
-  faint grey, no words, nothing turning, never the accent, the mark still (card 987: nothing in the screen animated, its
+  faint grey, no words but the lines it says one at a time under the mark (`bootinglines.mjs`), nothing turning, never the accent, the mark still (card 987: nothing in the screen animated, its
   strokes where they were half a second of frames later); then the animation kept ready for it asked for as it would go
   in, the check setting `data-animate` on the screen since nothing does today: a calm wave through the mark's strokes
   (card 974: each a sine of 1.6 s by transform and opacity, a third of a turn apart, stopped as it fades and never drawn
@@ -2087,8 +2094,8 @@ part of itself; that one is not run alone.
   Saved, the Checks box as saved.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
 - `extensionsline.mjs`: the side panel's Factory › Extensions (card 1080): the extensions the workspace uses, each
-  opening its page, and how many more are installed; a board's Pipelines opened in its place under a path back to it
-  (card 1081).
+  opening its page, and how many more are installed; Extensions drawn as a plug there and on the rail, each extension
+  under it as a package (card 1311); a board's Pipelines opened in its place under a path back to it (card 1081).
 - `extensionmade.mjs`: Create extension (card 1123), from the menu of Factory › Extensions and from the Extensions panel's +: a dialog of two ways, From a file and With an agent; With an agent, a name and a running agent (on the built-in assistant) open a channel named `extension-<name>`, where the conductor says how an extension is made with a link to the guide, and then tells the agent what the channel is for; the link pressed reads the guide in place on the About page, at its *Making one, step by step*. At 1280 and 390.
 - `modelshead.mjs`: an extension's Models head (card 1160), with a package of the check's own whose program is there
   and whose models are written in it: the title and its smaller muted note on one baseline (each first line's within

@@ -215,3 +215,130 @@ async fn how_the_loading_screen_stands_is_read_only_by_whoever_reads_themes() {
     let (status, said) = rig.call(Method::GET, "/api/parts/booting", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "{said}");
 }
+
+/// The lines the page served says under the mark, in the order it says them.
+fn lines_in(served: &str) -> Vec<String> {
+    let Some(at) = served.find("<p id=\"booting-lines\" aria-hidden=\"true\">") else { return Vec::new() };
+    let said = &served[at..at + served[at..].find("</p>").unwrap()];
+    said.split("<span style=\"--n:")
+        .skip(1)
+        .map(|one| one[one.find('>').unwrap() + 1..one.find("</span>").unwrap()].to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn the_loading_screen_says_its_lines_under_the_mark_as_text_and_none_where_it_is_told_none() {
+    let (rig, folder) = new_factory().await;
+    let shipped = kernel::booting::shipped();
+
+    // The lines that ship, as the workspace was given them: each in the screen, after the mark and before its end,
+    // with the style that shows them in turn in the head; the page's policy as it always is.
+    let (served, policy) = page(&rig, "/").await;
+    assert_eq!(policy, api::ui::CLIENT_POLICY);
+    let said = lines_in(&served);
+    let mut sorted = said.clone();
+    sorted.sort();
+    let mut expected = shipped.clone();
+    expected.sort();
+    assert_eq!(sorted, expected, "every line that ships, once: {served}");
+    let screen = served.find("id=\"booting\"").unwrap();
+    let lines_at = served.find("id=\"booting-lines\"").unwrap();
+    assert!(screen < served.find(MARK).unwrap() && served.find(MARK).unwrap() < lines_at);
+    assert!(!served[screen..lines_at].contains("</div>"), "the lines are in the screen: {served}");
+    let sheet_at = served.find("<style id=\"booting-lines-sheet\">").expect("the lines' style in the page");
+    assert!(sheet_at < served.find("</head>").unwrap() && sheet_at > served.find("app-one.css").unwrap());
+    assert!(!served.contains("data-own") && !served.contains(SHEET), "the usual mark: {served}");
+    // Which comes first is picked page by page: of a dozen pages, more than one begins with another line.
+    let mut firsts = std::collections::BTreeSet::new();
+    for _ in 0..12 {
+        firsts.insert(lines_in(&page(&rig, "/").await.0)[0].clone());
+    }
+    assert!(firsts.len() > 1, "{firsts:?}");
+    let stands = rig.read("/api/parts/booting").await;
+    assert_eq!(
+        stands["lines"],
+        json!({ "path": "start/booting.txt", "standing": "shipped", "count": shipped.len(), "shown": true, "why": null }),
+        "{stands}"
+    );
+
+    // The factory's own: said as text, never read as HTML; a remark and a line too long left out, the second said.
+    write(
+        &folder,
+        "start/booting.txt",
+        format!(
+            "# Our own.\n<b>Bold</b> & \"brave\" </p><script>alert(1)</script>\n\n  Oiling   the gears \n{}\n",
+            "x".repeat(81)
+        ),
+    );
+    let (served, _) = page(&rig, "/").await;
+    let mut said = lines_in(&served);
+    said.sort();
+    assert_eq!(
+        said,
+        [
+            "&lt;b&gt;Bold&lt;/b&gt; &amp; &quot;brave&quot; &lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;",
+            "Oiling the gears"
+        ]
+    );
+    assert!(!served.contains("<b>Bold") && !served.contains("alert(1)</script>"), "{served}");
+    let stands = rig.read("/api/parts/booting").await;
+    assert_eq!(
+        (&stands["lines"]["standing"], &stands["lines"]["count"]),
+        (&json!("own"), &json!(2)),
+        "{stands}"
+    );
+    assert!(
+        stands["left"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("start/booting.txt: line 5 is longer than 80 letters, so it is left out")),
+        "{stands}"
+    );
+
+    // With a sheet of the factory's own, the lines' style comes before it, so the sheet may place them elsewhere.
+    write(&folder, "start/booting.css", "#booting-lines { top: auto; bottom: 10vh; }");
+    let (served, _) = page(&rig, "/").await;
+    assert!(
+        served.find("<style id=\"booting-lines-sheet\">").unwrap() < served.find(SHEET).unwrap(),
+        "{served}"
+    );
+    std::fs::remove_file(folder.join("start/booting.css")).unwrap();
+
+    // Out of a window by `?nocss`, and off with the stylesheet: the screen says nothing.
+    for path in ["/?nocss", "/shop/board?nocss=1"] {
+        let (served, _) = page(&rig, path).await;
+        assert!(lines_in(&served).is_empty() && !served.contains("id=\"booting-lines"), "{path}: {served}");
+    }
+    rig.call(Method::PUT, "/api/parts/css", Some(&rig.token), Some(json!({ "on": false }))).await;
+    let (served, _) = page(&rig, "/").await;
+    assert!(!served.contains("id=\"booting-lines"), "{served}");
+    assert_eq!(rig.read("/api/parts/booting").await["lines"]["shown"], json!(false));
+    rig.call(Method::PUT, "/api/parts/css", Some(&rig.token), Some(json!({ "on": true }))).await;
+
+    // An empty file says none: the page as the client's build wrote it.
+    write(&folder, "start/booting.txt", "# Nothing said while it loads.\n\n");
+    let (served, _) = page(&rig, "/").await;
+    assert!(!served.contains("id=\"booting-lines") && usual(&served), "{served}");
+    assert_eq!(rig.read("/api/parts/booting").await["lines"]["count"], json!(0));
+
+    // One a merge still marks says the lines that ship until it is put right, and why.
+    write(
+        &folder,
+        "start/booting.txt",
+        format!(
+            "{}\nOurs\n{}\nTheirs\n{}\n",
+            kernel::merged::MINE,
+            kernel::merged::BETWEEN,
+            kernel::merged::NOW
+        ),
+    );
+    let (served, _) = page(&rig, "/").await;
+    assert_eq!(lines_in(&served).len(), shipped.len(), "{served}");
+    let stands = rig.read("/api/parts/booting").await;
+    assert_eq!(stands["lines"]["standing"], json!("refused"), "{stands}");
+
+    // Taken away: the lines that ship.
+    std::fs::remove_file(folder.join("start/booting.txt")).unwrap();
+    let (served, _) = page(&rig, "/").await;
+    assert_eq!(lines_in(&served).len(), shipped.len(), "{served}");
+}

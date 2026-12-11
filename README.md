@@ -550,7 +550,12 @@ Windows; `--url` says another), and signs in by a link it asks WSL's own
 `mw` for, as `mw open --link` makes one there: no password and no session
 is kept on Windows. Or run `mw open --link` in WSL yourself and give the
 window what it prints, within a minute: `mw desktop --link <the link>`
-(`mw help desktop`). What the window needs on Windows:
+(`mw help desktop`). The window opens at once on the loading screen and
+goes to the client once WSL's `mw` has given the link (a `wsl.exe` that is
+not yet running can take seconds). To see where the wait goes, start it
+with `$env:MW_WINDOW_TIMES=1` set: it says, in the terminal, how long it
+took until the window was shown, the link came and the client's page
+loaded. What the window needs on Windows:
 
 - **The WebView2 runtime** (Evergreen), which draws the client. It is part
   of Windows 11 and kept up to date by Windows; on Windows 10, Microsoft's

@@ -13,7 +13,21 @@ use tao::monitor::MonitorHandle;
 use tao::window::{Fullscreen, Icon, ResizeDirection, Theme, Window, WindowBuilder};
 use wry::WebViewBuilder;
 
+/// What the window's loop is told: what the client asks of the window, and, once the window knows it, where it is to
+/// go (or what is wrong), which is asked off the window's thread.
+enum Heard {
+    Asked(Ask),
+    Opening(Result<String, String>),
+}
+
 fn main() -> ExitCode {
+    let began = Instant::now();
+    let times = desktop::says_times(std::env::var(brand::env_var("WINDOW_TIMES")).ok().as_deref());
+    let say_time = move |what: &str| {
+        if times {
+            eprintln!("{}", desktop::time_line(what, began.elapsed()));
+        }
+    };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let asked = match desktop::Asked::read(&args) {
         Ok(asked) => asked,
@@ -40,7 +54,10 @@ fn main() -> ExitCode {
              --link LINK opens a link `{cli} open --link` printed, signed in by it,\n\
              onto the daemon it is of. It is good once, within a minute.\n\n\
              The window draws its own top bar. --system-frame gives it the\n\
-             system's title bar instead, for a system on which that works better.",
+             system's title bar instead, for a system on which that works better.\n\n\
+             It opens at once on the loading screen and goes to the client once\n\
+             it has the link. {prefix}_WINDOW_TIMES=1 has it say on its error\n\
+             stream how long each part took: the window shown, the link, the page.",
             name = brand::DISPLAY,
             cli = brand::CLI,
             prefix = brand::ENV_PREFIX,
@@ -64,24 +81,16 @@ fn main() -> ExitCode {
         .map(|exe| kernel::whole::whole(&exe).unwrap_or(exe))
         .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
     let program = desktop::daemon_program(beside.as_deref());
-    let trouble = if asked.starts_none() {
+    if asked.starts_none() {
         // Asked of the address and of nothing else, and before anything
-        // of a window is made: where nobody answers, nothing is shown.
+        // of a window is made: where nobody answers, nothing is shown. It
+        // is quick (a connection on this machine), so it is asked first.
         if !desktop::answers(&url) {
             eprintln!("error: {}", desktop::unanswered(&url));
             return ExitCode::FAILURE;
         }
-        None
-    } else {
-        desktop::ensure_running(&url, &program, Duration::from_secs(15)).err()
-    };
-    // Opened signed in, by a link the daemon's own program asks for.
-    let opening = match (&trouble, &asked.link) {
-        (None, Some(link)) => link.clone(),
-        (None, None) if asked.wsl => desktop::signed_in_through_wsl(&url),
-        (None, None) => desktop::signed_in_address(&url, &program),
-        (Some(_), _) => url.clone(),
-    };
+        say_time("the daemon answered");
+    }
     let framing = Framing::choose(asked.system_frame);
 
     // The client's messages arrive in the middle of the web view's own
@@ -92,8 +101,9 @@ fn main() -> ExitCode {
     // not as an application id, which would make a second window hand itself to the first.
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some(brand::APP_ID));
-    let event_loop = EventLoopBuilder::<Ask>::with_user_event().build();
+    let event_loop = EventLoopBuilder::<Heard>::with_user_event().build();
     let to_window = event_loop.create_proxy();
+    let told_where = event_loop.create_proxy();
     // The window's own icon, where a system gives a window one (Linux and
     // Windows; on macOS it is the application's, which a bundle carries).
     // Without it the window is still a window.
@@ -143,16 +153,22 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let builder = match &trouble {
-        None => WebViewBuilder::new().with_url(&opening),
-        Some(message) => WebViewBuilder::new().with_html(desktop::trouble_page(message)),
-    };
+    // At once on the loading screen (card 1310): whatever is slow, a daemon started or a link asked of WSL's program
+    // (a cold `wsl.exe` takes seconds), is waited on with the window already shown, and it goes on from there.
+    let first = kernel::booting::first(kernel::booting::shipped().len());
+    let builder = WebViewBuilder::new().with_html(desktop::loading_page(first));
     let builder =
         builder.with_initialization_script(desktop::page_setup(framing)).with_ipc_handler(move |request| {
             if let Some(ask) = Ask::from_message(request.body()) {
-                let _ = to_window.send_event(ask);
+                let _ = to_window.send_event(Heard::Asked(ask));
             }
         });
+    // How long until the client's page has loaded, its script in: a page of the daemon's, not the loading screen.
+    let builder = builder.with_on_page_load_handler(move |event, at| {
+        if matches!(event, wry::PageLoadEvent::Finished) && at.starts_with("http") {
+            say_time("page loaded");
+        }
+    });
     // The window shows the daemon it was opened for and nothing else. A
     // page of somewhere else is for the system's browser, which has no
     // session of this daemon's and no say over this window.
@@ -231,14 +247,46 @@ fn main() -> ExitCode {
             gtk::glib::Propagation::Stop
         });
     }
-    let _webview = webview;
+    say_time("window shown");
+    // Where it is to go, asked off the window's thread, which goes on drawing the loading screen meanwhile.
+    {
+        let (url, link, wsl, starts_none) = (url.clone(), asked.link.clone(), asked.wsl, asked.starts_none());
+        std::thread::spawn(move || {
+            let trouble = if starts_none {
+                None
+            } else {
+                desktop::ensure_running(&url, &program, Duration::from_secs(15)).err()
+            };
+            // Opened signed in, by a link the daemon's own program asks for.
+            let opening = desktop::opening(trouble, link.as_deref(), || {
+                if wsl {
+                    desktop::signed_in_through_wsl(&url)
+                } else {
+                    desktop::signed_in_address(&url, &program)
+                }
+            });
+            say_time(if opening.is_ok() { "link" } else { "no daemon" });
+            let _ = told_where.send_event(Heard::Opening(opening));
+        });
+    }
 
     let mut settling = placed::Settling::default();
     event_loop.run(move |event, _, control_flow| {
         match event {
+            Event::UserEvent(Heard::Opening(opening)) => {
+                let gone = match &opening {
+                    Ok(to) => webview.load_url(to),
+                    Err(message) => webview.load_html(&desktop::trouble_page(message)),
+                };
+                if let Err(err) = gone {
+                    eprintln!("error: the window could not go to the client: {err}");
+                    eprintln!("The client is also at {url} in any browser.");
+                }
+            }
             // Only the window closes. The daemon is the fleet's conductor
             // and carries on.
-            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(Ask::Close) => {
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. }
+            | Event::UserEvent(Heard::Asked(Ask::Close)) => {
                 keep(&window, &settings, &mut kept);
                 *control_flow = ControlFlow::Exit;
                 return;
@@ -252,10 +300,10 @@ fn main() -> ExitCode {
             // The client's bar standing in for the system's. Each of these
             // can be refused by the system (a tiling one will not be
             // dragged), and then nothing happens, which is right.
-            Event::UserEvent(Ask::Drag) => {
+            Event::UserEvent(Heard::Asked(Ask::Drag)) => {
                 let _ = window.drag_window();
             }
-            Event::UserEvent(Ask::Resize(edge)) => {
+            Event::UserEvent(Heard::Asked(Ask::Resize(edge))) => {
                 let _ = window.drag_resize_window(match edge {
                     Edge::North => ResizeDirection::North,
                     Edge::South => ResizeDirection::South,
@@ -267,8 +315,8 @@ fn main() -> ExitCode {
                     Edge::SouthWest => ResizeDirection::SouthWest,
                 });
             }
-            Event::UserEvent(Ask::Minimize) => window.set_minimized(true),
-            Event::UserEvent(Ask::Maximize) => window.set_maximized(!window.is_maximized()),
+            Event::UserEvent(Heard::Asked(Ask::Minimize)) => window.set_minimized(true),
+            Event::UserEvent(Heard::Asked(Ask::Maximize)) => window.set_maximized(!window.is_maximized()),
             _ => {}
         }
         if settling.settled(Instant::now()) {

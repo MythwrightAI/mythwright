@@ -729,7 +729,8 @@ of your own. The parts are the blueprints that ship written in JavaScript
 the packages that came with this installation (`packages/`), the client's
 themes (`themes/`), what the blueprints that ship written in Rust are
 applied with unless told (`settings/`), the start screen
-(`start/screen.toml`), and the agent templates (`agents/`, `{cli} help
+(`start/screen.toml`), what the loading screen says (`start/booting.txt`),
+and the agent templates (`agents/`, `{cli} help
 templates`). A file you change there is what the
 factory runs from then on, with no restart: a blueprint is loaded as the
 factory's own, words are read from it, a package's manifest is what came (and
@@ -820,6 +821,16 @@ from where they are (`url(glow.png)`), is put in the page with them. Nothing of
 it ships, an upgrade never touches it, and it goes with the stylesheet: `{cli}
 part css off` and `?nocss` show the usual mark. Whoever opens the client's page
 sees it, signed in or not.
+
+Under the mark the loading screen says a line at a time, changing every two
+seconds or so and beginning at any of them: `start/booting.txt`, a line each
+(`#booting-lines` to a sheet, which may place them elsewhere). A line that
+begins with `#` is a remark, a blank one is passed over, and one longer than
+80 letters is left out. Each is said as text, never read as HTML. Unlike the
+picture these ship, and are carried across an upgrade as the start screen is;
+taken away, the lines that ship are said, and an empty file says none. They go
+with the stylesheet too: `{cli} part css off` and `?nocss` say nothing. Anybody
+who opens the client's page reads them, signed in or not: nothing private.
 
   {cli} part booting          whether each file is used, and what was left out
 

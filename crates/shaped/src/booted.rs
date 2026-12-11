@@ -20,6 +20,17 @@
 //! name elsewhere is left out. Whoever opens the page sees it, signed in
 //! or not: it is no place for anything private.
 //!
+//! Beside them, `start/booting.txt` says the lines the screen says under the
+//! mark, one at a time (`kernel::booting`, card 1310). Unlike the picture and
+//! its sheet they ship: the workspace is given them as a part of the start
+//! folder, carried across an upgrade by the three-way merge as the start
+//! screen is (`catalog`), and where the factory has no file of them (no
+//! application project, or the file taken away) the lines that ship are
+//! said. An empty file says none; a file still marked by a merge says the
+//! lines that ship until it is put right. They go with the sheet too: `mw
+//! part css off` and `?nocss` leave the usual screen, saying nothing. They
+//! are text and nothing else, and anybody who opens the page reads them.
+//!
 //! A picture is put in the page as it is, so that its sheet reaches inside
 //! it and it may wear the theme's colours (`var(--faint)`); but one that
 //! moves by its own animations (`<animate>`) is put in as an image of its
@@ -42,6 +53,8 @@ pub const PICTURE: &str = "start/booting.svg";
 pub const SHEET: &str = "start/booting.css";
 /// The folder both are in, which what they name is read from.
 pub const FOLDER: &str = "start";
+/// Where the lines the screen says are.
+pub const LINES: &str = "start/booting.txt";
 
 /// How long the picture and the sheet may each be.
 const LONGEST: usize = 512 * 1024;
@@ -50,11 +63,12 @@ const MOST_NAMED: usize = 1024 * 1024;
 
 /// The loading screen as the page wears it: the picture, written again,
 /// where there is one; the sheet, where there is one, as it goes in a
-/// `<style>`.
+/// `<style>`; and the lines it says, as text, none where it says none.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Booting {
     pub picture: Option<String>,
     pub sheet: Option<String>,
+    pub lines: Vec<String>,
 }
 
 /// One of the two read: what it comes to, or why it is not used.
@@ -103,8 +117,10 @@ impl Shaped {
             },
             &mut left,
         );
-        let worn = Booting { picture: picture.used.clone(), sheet: sheet.used.clone() };
-        let shown = on && (worn.picture.is_some() || worn.sheet.is_some());
+        let (lines, standing, why) = self.lines(&mut left);
+        let count = lines.len();
+        let worn = Booting { picture: picture.used.clone(), sheet: sheet.used.clone(), lines };
+        let shown = on && (worn.picture.is_some() || worn.sheet.is_some() || !worn.lines.is_empty());
         let stands = json!({
             "path": PICTURE,
             "sheet": SHEET,
@@ -119,9 +135,36 @@ impl Shaped {
             // but does not reach inside it.
             "drawn": picture.used.as_deref().map(|used| if used.starts_with("<img") { "image" } else { "inline" }),
             "sheet_why": sheet.why,
+            "lines": {
+                "path": LINES,
+                // As it ships where there is no file of the factory's own or it says what ships; refused where a
+                // merge still marks it.
+                "standing": standing,
+                "count": count,
+                "shown": on && count > 0,
+                "why": why,
+            },
             "left": left,
         });
         (shown.then_some(worn), stands)
+    }
+
+    /// The lines the screen says, how they stand (`shipped`, `own` or
+    /// `refused`) and why where they are refused, what was left out of them
+    /// added to `left`.
+    fn lines(&self, left: &mut Vec<String>) -> (Vec<String>, &'static str, Option<String>) {
+        let Some(text) = self.file(LINES) else { return (kernel::booting::shipped(), "shipped", None) };
+        if crate::merged::has_conflicts(&text) {
+            let why = format!(
+                "it still marks a place both it and the new version changed (`{}`), so the lines that ship are said \
+                 until that is put right",
+                crate::merged::MINE
+            );
+            return (kernel::booting::shipped(), "refused", Some(why));
+        }
+        let read = kernel::booting::read(&text);
+        left.extend(read.left.into_iter().map(|said| format!("{LINES}: {said}")));
+        (read.lines, if text == kernel::booting::SHIPPED { "shipped" } else { "own" }, None)
     }
 
     /// One of the two files, read and cleaned by `clean`, what it leaves out
