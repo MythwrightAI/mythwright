@@ -17,8 +17,8 @@
 // not in Details. Two seats typed in, the expected review is redrawn as
 // it would be (waiting for a person: the role has one reviewer) before
 // anything is saved, and the card is as it was; emptied, it is as before.
-// The node of the review that sent it back opens that round of what it
-// cost, marked and in view. Nothing of the drawing lies over anything
+// The node of the review that sent it back opens what happened there,
+// whose round of what it cost opens that round, marked and in view. Nothing of the drawing lies over anything
 // else or leaves its width, at the drawer's width and a phone's, where it
 // is laid out down the screen with its branches under the node they
 // leave; in the dark theme and the light. Let approve, the card is in
@@ -210,6 +210,7 @@ try {
   // ── A node opens its round of what it cost ──
   await drawer.locator('.card-cost .cost-round[data-round="1"]').waitFor({ timeout: 20000 });
   await drawer.locator('.path-node[data-node="stay-3"]').click();
+  await drawer.locator('.stage-detail').getByRole('button', { name: 'Round 1 of what it cost' }).click();
   const marked = drawer.locator('.cost-round.cost-round-at');
   await marked.waitFor({ timeout: 5000 });
   expect(`round 1 marked, got ${await marked.getAttribute('data-round')}`, (await marked.getAttribute('data-round')) === '1');

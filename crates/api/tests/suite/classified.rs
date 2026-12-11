@@ -128,6 +128,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/code", Door("D5: a page's code by its place")),
     ("/api/search", Door("D2, D3, D4 and D5: every hit by what it is of")),
     ("/api/search/settings", Factory(MANAGED)),
+    (
+        "/api/together",
+        Door(
+            "each read asked of its own route as whoever asked them all, through every layer and door it has alone",
+        ),
+    ),
     ("/api/search/reindex", Factory(MANAGED)),
     ("/api/search/status", Factory("how many things the index holds, held to `admin`")),
     ("/api/events", Door("D6: an event by its project, its process or its row's place")),

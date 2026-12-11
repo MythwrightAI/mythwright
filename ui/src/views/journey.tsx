@@ -193,7 +193,7 @@ function Line({ line, said, bot, at, one, sending }: { line: HistoryLine; said: 
       {said.asks && who.record && <TabOfRecord line={line} record={who.record} />}
     </li>
   ) : (
-    <li key={line.seq} data-seq={line.seq}>
+    <li key={line.seq} data-seq={line.seq} class={at ? 'journey-at' : undefined}>
       <span class="journey-when faint">{when(line.ts)}</span>
       <span class="journey-said">
         <Speaking who={who} alone />
@@ -325,19 +325,29 @@ function ThreadOf({ thread, bot, at, reply }: { thread: Thread; bot: string | nu
 }
 
 /** What happened to a record, as a tab's panel (`happened` in `journey.ts`), with no box. */
-export function HappenedPanel({ lines, empty }: { lines: HistoryLine[] | null; empty?: string }) {
+/** `at` is a line asked for by its place in the history (from a stage of a card's path): marked, and brought into view once it is drawn. */
+export function HappenedPanel({ lines, empty, at = null }: { lines: HistoryLine[] | null; empty?: string; at?: number | null }) {
   const bot = speaker.value?.name ?? null;
   const rest = lines && happened(lines);
+  const sittings = rest ? sittingsOf(rest) : null;
+  // A line folded into a sitting is marked by the line it is folded into.
+  const marked = at === null || !sittings ? null : sittings.folded.has(at) ? ([...sittings.at.values()].find((one) => one.saves.some((save) => save.seq === at))?.line.seq ?? null) : at;
+  const list = useRef<HTMLOListElement>(null);
+  const there = marked !== null && (rest ?? []).some((line) => line.seq === marked);
+  useEffect(() => {
+    if (there) list.current?.querySelector(`[data-seq="${marked}"]`)?.scrollIntoView({ block: 'center' });
+  }, [marked, there]);
   return (
     <div class="talked-panel" role="tabpanel" aria-label="History">
       {lines === null && <p class="faint">Reading</p>}
       {rest?.length === 0 && <p class="faint">{empty ?? UNKEPT}</p>}
-      {rest && rest.length > 0 && (
-        <ol>
-          {(() => {
-            const sittings = sittingsOf(rest);
-            return rest.filter((line) => !sittings.folded.has(line.seq)).map((line) => <Line key={line.seq} line={line} said={null} bot={bot} one={sittings.at.get(line.seq)} />);
-          })()}
+      {rest && sittings && rest.length > 0 && (
+        <ol ref={list}>
+          {rest
+            .filter((line) => !sittings.folded.has(line.seq))
+            .map((line) => (
+              <Line key={line.seq} line={line} said={null} bot={bot} one={sittings.at.get(line.seq)} at={line.seq === marked} />
+            ))}
         </ol>
       )}
     </div>

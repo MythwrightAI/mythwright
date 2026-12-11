@@ -432,7 +432,8 @@ fn spent_json(spent: &Spent) -> Value {
     })
 }
 
-fn turn_json(turn: &Turn) -> Value {
+/// One turn as the card's cost lays it out, and its path's stays.
+pub fn turn_json(turn: &Turn) -> Value {
     let mut one = json!({
         "id": turn.id, "agent": turn.agent, "does": turn.does.word(), "status": turn.status,
         "chose": turn.chose, "sent": turn.sent, "wrote": turn.wrote,

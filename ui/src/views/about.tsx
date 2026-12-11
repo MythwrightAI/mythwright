@@ -14,7 +14,7 @@
 // page's tab (`useKept`), so the tab shown again is as it was left.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ABOUT_TABS, type AboutTab, type Guide, type Told, asked, atOf, facts, guideOfLink, guideShown, guidesOf, packageSaid, packagesOf, tabCalled } from '../about.ts';
+import { ABOUT_TABS, type AboutTab, type Guide, type Told, asked, atOf, facts, guideOfLink, guideShown, guidesOf, packageSaid, packagesOf, roomy, tabCalled } from '../about.ts';
 import { aboutAsked, readAbout, readGuide, sayAboutShowing } from '../aboutshown.ts';
 import { showRelease } from '../releases.ts';
 import { meta } from '../store.ts';
@@ -82,7 +82,7 @@ export function AboutView() {
         <div role="tabpanel" id={`about-panel-${tab}`} aria-label={tabCalled(tab, name)} class="about-panel" data-about-tab={tab}>
           {tab === 'about' ? (
             told?.html ? (
-              <WholePage html={told.html} name={tabCalled('about', name)} />
+              <WholePage html={roomy(told.html)} name={tabCalled('about', name)} />
             ) : (
               <div class="empty">Opening the page</div>
             )
@@ -128,8 +128,19 @@ function Docs({ guides, reading, choose }: { guides: Guide[]; reading: Guide | n
           </button>
         ))}
       </nav>
+      {/* Where the guide would be narrower than its reading width beside the list, the list is this menu over it. */}
+      <label class="about-guides-pick">
+        <span class="faint">Guide</span>
+        <select class="about-guides-menu" value={shown} onChange={(event) => choose((event.target as HTMLSelectElement).value)}>
+          {guides.map((one) => (
+            <option key={one.name} value={one.name}>
+              {one.title}
+            </option>
+          ))}
+        </select>
+      </label>
       <div class="about-read" data-reading={shown}>
-        {failed ? <p class="error">{failed}</p> : pages[shown] !== undefined ? <WholePage html={pages[shown]!} name={reading?.title ?? shown} onLink={follow} /> : <div class="empty">Opening the guide</div>}
+        {failed ? <p class="error">{failed}</p> : pages[shown] !== undefined ? <WholePage html={roomy(pages[shown]!)} name={reading?.title ?? shown} onLink={follow} /> : <div class="empty">Opening the guide</div>}
       </div>
     </div>
   );

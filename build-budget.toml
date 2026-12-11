@@ -726,6 +726,38 @@ other_pages_frames = 5
 # to 304 measured, the start page the most).
 other_pages_wakes = 600
 
+# The client's first load over a link between two machines (card 1296): the
+# owner opened it over one and waited 5.8 s for 133 requests and 6.1 MB.
+# Held by `ui/scripts/firstload.mjs`: a factory of 25 projects across five
+# workspaces, the client opened cold in a browser whose network is made a
+# remote one (Chromium's own emulation: 50 ms to each answer, 5 Mbit/s down
+# and 1 up), at `/about` and at `/`, three times each, the middle of each
+# held. Until the client is drawn (its rail, the loading screen going): the
+# requests made, the kB that came over the network for them, as sent, and
+# the ms it took. Requests and kB are held always; the time only where the
+# machine was quiet (`machine.mjs`), and said otherwise.
+#
+# Measured on 2026-12-10 at 17705de5f, before card 1296: 154 requests,
+# 6,338 kB and 9,431 ms. Nothing was compressed (the style sheet alone
+# 583 kB, the client's script 3 MB); each project's files, tables, outline
+# and environments were four requests each, six at a time; and the page
+# waited for every process alive (571 kB, read again as each conductor
+# woke) and for how far search had indexed. After it: 40 requests, 1,330 kB
+# and 2,678 ms, gzipped (`served::squeezed`), each project's reads asked
+# together (`GET /api/together`), and what runs where read with two fields
+# of each and not waited for. Of the kB, 1,009 are the client's own script,
+# which is loaded whole before anything is drawn: splitting it is what
+# would bring this down next. Each ceiling is room for the client to grow
+# and no more: a ceiling met is a read made for each project again, or a
+# part of the client that is no longer split out, to be found by `LIST=1`.
+[firstload]
+# Requests made before the client is drawn (40 measured).
+firstload_requests = 60
+# kB that came over the network for them (1,330 measured).
+firstload_kb = 1800
+# ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
+firstload_ms = 4000
+
 # A start of a factory of the size of one in use (card 862): the daemon
 # stopped and started again by `cargo xtask reinstall`, whose factory has
 # ten projects with their boards, fleets and eight pipelines each, 33

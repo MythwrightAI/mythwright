@@ -12,6 +12,13 @@ from those headings.
 What is on the line since 0.5.0 and in no release yet. It becomes the
 next release's notes when that is made.
 
+- The Inbox panel has no Notifications line, and the rail's Inbox says
+  nothing of notifications, by its name or by an orange dot. They are shown
+  in the inbox's panel by Show notifications in the palette, or Alt, Shift
+  and N; which kinds ring is still chosen in System › Notifications.
+- Mythwright's mark is the rail's last item, under System's gear, and
+  still opens the page about the program.
+
 ## 0.5.0: telemetry, agents that are let in, and pages that ask
 
 The fifth version, and still a preview. A project can receive the

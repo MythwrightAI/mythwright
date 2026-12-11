@@ -45,3 +45,4 @@ tokio = { workspace = true }
 axum = { workspace = true }
 futures-util = { workspace = true }
 rusqlite = { workspace = true }
+flate2 = { workspace = true }

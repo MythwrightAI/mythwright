@@ -437,6 +437,9 @@ struct ProcessesQuery {
     supervisor: Option<String>,
     /// Only those with this label (`pipeline`, `conductor`).
     label: Option<String>,
+    /// Only these of each, by name and a comma between (`project,blueprint`): what the client's side panel reads of
+    /// every process alive to say what runs where, a twentieth of each whole (card 1296).
+    fields: Option<String>,
 }
 
 /// The projects a query names: `project` said once, as it always was, or
@@ -506,6 +509,17 @@ async fn processes(
     if let Some(label) = &query.label {
         shown.retain(|one| one.labels.contains(label));
     }
+    let Some(fields) = query.fields.as_deref() else {
+        return Ok(Json(json!({ "instances": shown, "more": more })));
+    };
+    let fields: Vec<&str> = fields.split(',').map(str::trim).filter(|one| !one.is_empty()).collect();
+    let only = |one: Value| match one {
+        Value::Object(all) => {
+            Value::Object(all.into_iter().filter(|(name, _)| fields.contains(&name.as_str())).collect())
+        }
+        other => other,
+    };
+    let shown: Vec<Value> = shown.iter().map(|one| only(json!(one))).collect();
     Ok(Json(json!({ "instances": shown, "more": more })))
 }
 

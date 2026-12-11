@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use deciding::path::{Ahead, Kind, On, Step, TRIED, Visit, ahead, been, tried};
+use deciding::path::{Ahead, Kind, On, Step, TRIED, Visit, ahead, answered, been, tried};
 use deciding::spent::{Does, Said, Turn, rounds};
 use serde_json::{Map, Value, json};
 
@@ -600,4 +600,38 @@ fn what_a_worker_said_of_its_work_after_the_card_was_handed_on_is_of_the_stay_wh
     let stays = been(&columns(), &said, "review", "", &[]);
     assert_eq!(stays[4].who, ["shop-worker-1"]);
     assert!(stays[5].who.is_empty(), "{:?}", stays[5]);
+}
+
+#[test]
+fn each_turn_is_said_on_the_stay_it_was_taken_in_and_an_answer_on_the_stay_it_was_asked_in() {
+    let turns = vec![
+        turn(1, "shop-worker-1", Does::Works, 3),
+        turn(2, "shop-reviewer-1", Does::Looks, 7),
+        turn(3, "shop-worker-1", Does::Works, 9),
+    ];
+    let rounds = rounds(&columns(), &history(), turns);
+    let mut stays = been(&columns(), &history(), "review", "", &rounds);
+    let ids = |stays: &[Visit]| -> Vec<Vec<String>> {
+        stays
+            .iter()
+            .map(|stay| stay.turns.iter().map(|one| one["id"].as_str().unwrap().to_string()).collect())
+            .collect()
+    };
+    let named = |lists: &[&[&str]]| -> Vec<Vec<String>> {
+        lists.iter().map(|list| list.iter().map(|one| one.to_string()).collect()).collect()
+    };
+    assert_eq!(ids(&stays), named(&[&[], &[], &["turn-1"], &["turn-2"], &["turn-3"], &[]]), "{stays:#?}");
+    assert_eq!(
+        (&stays[2].turns[0]["agent"], &stays[2].turns[0]["does"]),
+        (&json!("shop-worker-1"), &json!("works"))
+    );
+    // Answering what was said on it: of the stay it was asked in, one asked as it moved of where it came, one asked
+    // before anything its history says of the first.
+    let asking = |nth: i64, at: i64| Turn { asked: at, ..turn(nth, "ada-helper", Does::Answers, 0) };
+    answered(&mut stays, &[asking(7, 500), asking(8, 7000), asking(9, 8500), asking(10, 20_000)]);
+    assert_eq!(
+        ids(&stays),
+        named(&[&["turn-7"], &[], &["turn-1"], &["turn-2", "turn-8", "turn-9"], &["turn-3"], &["turn-10"]])
+    );
+    assert_eq!(stays[5].turns[0]["does"], "answers");
 }

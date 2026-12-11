@@ -33,11 +33,10 @@ test('the inbox on the rail says how many wait, in no more than two digits, and 
   assert.equal(inboxCalled(3), 'Inbox, 3 unread');
 });
 
-test('the inbox on the rail says too that a notification waits, with no number, and how many wait in channels out of sight', () => {
-  assert.equal(inboxCalled(0, 2), 'Inbox, notifications unread');
-  assert.equal(inboxCalled(3, 1), 'Inbox, 3 unread, notifications unread');
-  assert.equal(inboxCalled(0, 0, 1), 'Inbox, 1 unread in a channel of another workspace');
-  assert.equal(inboxCalled(2, 5, 4), 'Inbox, 2 unread, notifications unread, 4 unread in channels of another workspace');
+test('the inbox on the rail says how many wait in channels out of sight, and nothing of the notifications', () => {
+  assert.equal(inboxCalled(0, 1), 'Inbox, 1 unread in a channel of another workspace');
+  assert.equal(inboxCalled(2, 4), 'Inbox, 2 unread, 4 unread in channels of another workspace');
+  for (const [unread, elsewhere] of [[0, 0], [3, 0], [0, 2], [5, 5]] as const) assert.doesNotMatch(inboxCalled(unread, elsewhere), /notification/i);
 });
 
 test('a line says who it is from, where it was said and its words, a private channel by what it is called', () => {

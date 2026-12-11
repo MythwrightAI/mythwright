@@ -77,6 +77,7 @@ mod signins;
 pub(crate) mod spaced;
 mod talked;
 mod themes;
+mod together;
 mod views;
 mod waited;
 mod work;
@@ -124,6 +125,8 @@ pub fn router(app: App) -> Router {
         .merge(calledoff::routes())
         .merge(requested::routes())
         .merge(batched::routes())
+        // Several reads in one request, each answered by its own route as whoever asked them all (card 1296).
+        .merge(together::routes())
         .merge(byhand::routes())
         .merge(routed::routes())
         .merge(talked::routes())
@@ -235,6 +238,9 @@ pub fn router(app: App) -> Router {
         // sent beyond what its route takes is read to its end before it
         // is told so (`sent`).
         .layer(middleware::from_fn(served::sent::read_through))
+        // Last, around everything: what is answered, gzipped where it is worth it and whoever asked takes it
+        // (`squeezed`); what never changes compressed once and kept with the node.
+        .layer(middleware::from_fn_with_state(app.squeezed.clone(), served::squeezed::layer))
         .with_state(app)
 }
 

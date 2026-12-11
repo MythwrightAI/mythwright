@@ -25,7 +25,7 @@ are in `client.md`.
 - A check is of the client built from the files beside it: build the client (`cd ui && npm run
   build`) and the daemon first, or the check fails at once saying so (`ui/scripts/built.ts`).
 - `cargo xtask walks` builds what they need and walks every check, in groups side by side and
-  the resting-rate ones alone after; `--changed-since REV` walks those changed since a commit
+  the resting-rate ones and `firstload` alone after; `--changed-since REV` walks those changed since a commit
   (and those importing a changed helper) with the walkthrough, and `--only a,b` / `--except a,b`
   name them. What each printed is kept in `target/xtask/walks/<name>.out`; the last line names
   each that failed. `testing.md` (*The client's checks, walked*) says the rest.
@@ -201,10 +201,10 @@ part of itself; that one is not run alone.
   the drawer's », title, path and buttons centred on it within 1 px, at Details, Comments and History; and a library's
   document peeked at, its drawer's head on the library's title's line (`headalign-*.png`).
 - `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
-  bell, the page's own head at the top of its place; the program's mark the rail's first place, over Channels, as wide
-  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation and a
-  notification wait, its one dot orange (`--unread`) over its own corner; Notifications at the inbox's head with the
-  dot, listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
+  bell, the page's own head at the top of its place; the program's mark the rail's last place, under System, as wide
+  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation waits
+  and nothing of the notification that waits too, its one dot grey over its own corner; no Notifications line at the
+  inbox's head, the notifications shown by their keys listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
   each in place of what showed, one view at its address; Ctrl-click opening a new browser page at the board's clean
   address, the first page unchanged; at 390 the side panel's button saying something waits and bringing the rail with
   the mark over Channels. Then a page told it is the desktop window as the window tells it: the row of tabs at the top
@@ -548,7 +548,9 @@ part of itself; that one is not run alone.
 - `members.mjs`: the Members line under Factory: people and agents, each line's menu, direct
   messages, and the factory's bot last; the Members page its name opens, People, Agents and Bots tabs, the line still folding,
   `/agents` landing on Agents.
+- `aboutwide.mjs` (card 1297): the About page's Docs at 1920, 1280, 900 and 390, by the boxes: the guide's column out to the window's edge, its prose at the reading width and its code and tables wider, the long `mw apply std/docs` line of A library whole at 1280 and above, nothing of a guide (the fleet's tables too) past its column or scrolling the page sideways; the list a menu over the guide where the guide beside it would be under its reading width (1280 and 900 beside the side panel, a phone), beside it again at 1280 with the side panel put away; one guide marked as read with the pointer over others, the pointer's mark fainter and not bold; What is and Technical at the same widths (`aboutwide-*.png`).
 - `about.mjs`: the About page from the rail's mark, at the rail's top over Channels and as big as it (card 1255): its three tabs and what a member is shown.
+- `about.mjs`: the About page from the rail's mark, the rail's last item under System and as big as it (card 1295): its three tabs and what a member is shown.
 
 ### Page heads
 
@@ -850,6 +852,15 @@ part of itself; that one is not run alone.
   955). It says, from the browser's trace, the frames, the longest tasks and the time spent
   working out styles, laying out, painting and running script, at rest and per change of the row
   pointed at.
+- `firstload.mjs`: the client's first load over a remote link (card 1296): a factory of 25 projects
+  across five workspaces, the client opened cold at `/about` and at `/` in a browser whose network
+  is made a remote one (Chromium's emulation: `LATENCY=` 50 ms to each answer, `DOWN=` 5000 and
+  `UP=` 1000 kbit/s), three times each: the requests made, the kB that came over the network for
+  them as sent (gzipped where they were) and the ms until the client was drawn (its rail, the
+  loading screen going), the middle of each held to `[firstload]` of `build-budget.toml`; the
+  time only where the machine was quiet. `LIST=1` says each request before it was drawn with its
+  bytes and encoding, `FRAMES=1` what the event stream said meanwhile, `SHOTS=1` keeps a picture of
+  each address, `MEASURE=1` only says what it measured. Walked alone, as the resting-rate ones are.
 - `restrate.mjs`: a factory at rest, four projects with their fleets and stand-in agents and
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's
@@ -1013,8 +1024,9 @@ part of itself; that one is not run alone.
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.
 - `cardcost.mjs`: what a card cost by round, in its drawer's Stages tab, and an agent named on it answering there, counted apart from its rounds and in the whole.
-- `cardpath.mjs`: a card's path at the top of its Stages tab, right after Details, on a board with a Staging column no rule moves cards out of: a card that went Backlog, Ready, Doing, Review, sent back, Doing and Review again, held there by its stand-in reviewer, is drawn with each stay solid (the review that sent it back marked so, with its reviewer; its worker on each stay it was worked), where it is now marked with its reviewer at work and its council of one said on that same node (no second node of Review), and dashed ahead Staging waiting for a person, Done, and back to Doing on fail from where it is, each branch's condition on its edge; Seats is there and not in Details; two seats typed in redraw the expected review as waiting for a person before anything is saved, the card unchanged, and emptied it is as before; the node of the review that sent it back opens round 1 of what it cost, marked and in view; nothing of the drawing over anything else or out of its width at two widths and a phone's, where its branches are under the node they leave; the light theme; let approve, it is in Staging waiting there for a person with only Done ahead, and `mw board path` says the same (`cardpath-*.png`).
-- `cardnow.mjs`: what is being done with a card now, on the stage it is in at the top of its Stages tab: a stand-in worker that says the step it is on and waits at a gate the check opens after each; Doing is one node saying the worker is working on it, for how long (going on by the page's own clock), its last step and a moving pulse, with no second node of Doing; the next step is on the node as it comes; pressed, it opens the turn's log, every step so far and the next put under them as it comes, with the way back to the card; `mw board path` says who has it in hand and the last step, and `--log` prints the log; a card given to Ada says she holds it and the last thing she said on it, not live; at a phone's width and in the light theme nothing of the drawing over anything else; the gates opened, nothing is live where it is (`cardnow-*.png`).
+- `cardpath.mjs`: a card's path at the top of its Stages tab, right after Details, on a board with a Staging column no rule moves cards out of: a card that went Backlog, Ready, Doing, Review, sent back, Doing and Review again, held there by its stand-in reviewer, is drawn with each stay solid (the review that sent it back marked so, with its reviewer; its worker on each stay it was worked), where it is now marked with its reviewer at work and its council of one said on that same node (no second node of Review), and dashed ahead Staging waiting for a person, Done, and back to Doing on fail from where it is, each branch's condition on its edge; Seats is there and not in Details; two seats typed in redraw the expected review as waiting for a person before anything is saved, the card unchanged, and emptied it is as before; the node of the review that sent it back opens what happened there, whose round 1 of what it cost opens marked and in view; nothing of the drawing over anything else or out of its width at two widths and a phone's, where its branches are under the node they leave; the light theme; let approve, it is in Staging waiting there for a person with only Done ahead, and `mw board path` says the same (`cardpath-*.png`).
+- `stagedetail.mjs` (card 1294): what a stage of a card's path opens, in its Stages tab: a card worked from Backlog to Done by a stand-in worker that says what its turn took, said something on in Done and sent back to Backlog with a reason longer than a line, worked again and done; every node a tab of one list (vertical, one reached by Tab) with no tooltip of its own; Done pressed opens under the drawing when it came and left and how long, the whole reason it was sent back with round 1, what was said there, and its line marked in History; the first Doing who brought it there, its turn with its tokens and cost, what its turns came to, Round 1 of what it cost marked, and the turn's log; by the keyboard the arrows, Home and End moving without opening, Enter and Space opening, Escape closing with the keyboard left on the stage; what was said opened marked in Comments; Times drawn with a bar for each column, the longest the whole track; nothing of what a stage opens over the drawing, past the drawer or scrolled sideways at 1280 and 900 (under the drawing) and 390 (in place under the stage pressed, over the next), in the dark theme and the light; `mw board path` saying the whole reason and each stay's turns. `SHOTS=before ONLY_SHOTS=1` takes the pictures of the path at each width and theme and holds nothing, for the code before (`stagedetail-*.png`).
+- `cardnow.mjs`: what is being done with a card now, on the stage it is in at the top of its Stages tab: a stand-in worker that says the step it is on and waits at a gate the check opens after each; Doing is one node saying the worker is working on it, for how long (going on by the page's own clock), its last step and a moving pulse, with no second node of Doing; the next step is on the node as it comes; pressed, it opens what is being done there, whose Its log opens the turn's log, every step so far and the next put under them as it comes, with the way back to the card; `mw board path` says who has it in hand and the last step, and `--log` prints the log; a card given to Ada says she holds it and the last thing she said on it, not live; at a phone's width and in the light theme nothing of the drawing over anything else; the gates opened, nothing is live where it is (`cardnow-*.png`).
 - `ruled.mjs`: a board's rules and the one button at the head of every column: Ready's menu, opened before the rules are answered (held back until it is open), says its rule as they come in a sentence beside the bot's face and name, with Rules, Filter and Sort; Doing's says the bot brings cards there from Ready, with how many are at work and free, while Doing's head says nothing as nothing is at work or waiting; pausing the rule from the menu marks the button and leaves cards in Ready, whose head says they wait, and Doing's says "Paused"; filtering Ready by a label says "2 of 3" in its head, after a reload too, and the head shows them all again; sorting it newest first; resuming the rule has the bot take the first card, given to the worker, its History saying "conductor assigned it to shop-worker-1 · by the rule for Ready"; and `mw board rules` says the same sentence.
 - `viewfilter.mjs`: a view's Filter and Sort as Notion has them, on a table of builds: Filter by Enter drops a dialog under itself, inside the window, the keyboard in its box; typing narrows the columns and Enter opens a new filter's editor; Escape gives the keyboard back to Filter. Builds only from today (a day is Today), then more than 3 points too ("and"), a chip pressed and changed to at most 2, words that contain "flaky" in any case and none, a choice any of passed, a tick checked, made today and not yesterday; each a chip of column, condition and value, taken away by its ×. Sort lists the columns, then a second sort moved first by the arrow on its handle and back by dragging it, the head of the column first sorted saying so, one chip for both; Save for everyone, and the same after a reload; a view saved with `only` shows what it showed, as a chip; the palette's Filter this view; a board filtered to a label and sorted, still in its columns; at 390 px the chips and the editor inside the screen (`viewfilter-*-dark.png`, `viewfilter-*-light.png`).
 - `boardsearch.mjs`: a board's own search and its Filter and Sort for the whole view: Ctrl+F goes to the box behind the magnifier; "cart" narrows every column, each count saying "n of m" and the page head "2 of 6 cards", the word marked on the faces; words of a card's details and its labels find it; Escape clears it. Filter holds the whole view to the label ui, then the kind Bug, each a chip, with the bar saying only the reader sees it and Reset and Save for everyone; saved, as it was after a reload, and kept as the view's `only`; a chip's × taken away and saved; Ready's own filter (Bug) then holds it to "1 of 2" on top. Sort newest first is a chip, and Reset puts it back. Grouped by label with a band folded, a search finding a card in it unfolds it; laid out as a table, the search narrows its rows. The rail's Search says the keys of the dialog, and Ctrl+K opens it (`boardsearch-*.png`).
@@ -1561,20 +1573,20 @@ part of itself; that one is not run alone.
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.
-- `inbox.mjs`: the inbox place on the rail, under the program's mark and Channels, Pages and Resources, its grey dot
-  while anything waits (no number, never the accent), orange while a notification waits; its lines (conversations
+- `inbox.mjs`: the inbox place on the rail, under Channels, Pages and Resources (the program's mark last on the rail), its grey dot
+  while anything waits (no number, never the accent), never orange and saying nothing of the notifications (card 1293); its lines (conversations
   written to her, one raised in a thread), counts and reading; what names her in a channel counted among her
   notifications and never in the box; Mark all as read reading nothing of the notifications.
 - `bell.mjs`: the notifications, a part of the inbox since card 1255 (the bell's log at the top right before): no bell,
-  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, its orange dot (the
-  theme's `--unread`, no number) and its name as two mentions arrive, and a told line counted in the box alone;
-  Notifications over Saved at the inbox's head with the same dot, pressed listing them in the box's place without
-  opening anything, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
+  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, saying nothing of two
+  mentions as they arrive (no orange dot, nothing in its name, card 1293), and a told line counted in the box alone
+  with a grey dot; Saved directly under the inbox's box and no Notifications line; the palette's Show notifications
+  listing them in the box's place without opening anything, their head saying how many wait, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
   panel away), the head back to the box; a line opening its channel and read; Mark all read; what waits in another
-  workspace said on the inbox's place and as a line that shows it; at a phone's width.
+  workspace said on the inbox's place and as a line that shows it; at a phone's width, the rail saying nothing of them.
 - `notices.mjs`: the notifications list notices, the inbox what waits: empty, saying what rings as it ships and that
   card moves ring once chosen; turned on from a terminal, a card added from a terminal one short line among the
-  notifications of whoever works in its project (the inbox's dot orange), pressed opening the card on its board in its
+  notifications of whoever works in its project (shown by their keys, nothing on the rail saying it), pressed opening the card on its board in its
   drawer; an approval in the inbox and nothing of it among the notifications; Choose what rings opening System at
   Notifications, what rings as it ships listed apart from what else she may choose, a kind turned off there (said so in
   the terminal) ringing nothing and another still ringing; the notifications and System at a phone's width.
@@ -1876,7 +1888,8 @@ part of itself; that one is not run alone.
 - `settingsnav.mjs` (card 984): System (Settings until card 1116) as Notion's Settings are: its sections listed down
   the left under Account, Workspace, Security, This machine and Version, the first shown alone at the right of the list
   by their boxes, and no row of links across the top; Secrets pressed shown alone and marked, the address
-  `/system/secrets`; `/settings/devices` opening there;
+  `/system/secrets`; the pointer over another section, the chosen one still marked the strongest (`--bg3` and bold, the
+  one pointed at `--bg2`); `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
   the list does not name; at 600 px the list put away for a menu over the section, choosing Hotkeys showing it, nothing
   scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the

@@ -40,12 +40,12 @@ import { waiting, waitingAfter, waitingFrom, workingAfter, workingFrom, type Han
 import { sayToast, type Toast } from './toasted.ts';
 import { heardOf } from './resaved.ts';
 import type { Heard } from './resaved.ts';
-import { changesUse, usesOf } from './uses.ts';
+import { changesUse } from './uses.ts';
+import { learnUsed } from './runswhere.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
 import { activatesUsual } from './activated.ts';
 import { letTokensGo } from './trysent.ts';
-import type { Uses } from './uses.ts';
 import { tasksOf } from './planbar.ts';
 
 // What a tab is, and the key it is known by, are in a file with nothing of the page in it (`tab.ts`).
@@ -623,40 +623,9 @@ export function takeHint(key: string): Hint | undefined {
   return hint;
 }
 
-// ---- what runs where ---------------------------------------------------------
+// ---- what runs where (`runswhere.ts`) -------------------------------------------
 
-/** The other devices of this fleet, by name. */
-export const deviceNames = signal<string[]>([]);
-
-/** What runs in each project, as last read: what its lines in the side panel are. */
-export const used = signal<Record<string, Uses>>({});
-
-/** How many live instances are read to say what runs where: more than any factory here has. */
-const LIVE = 5000;
-
-/** Reads what runs in each project. It is asked for again as instances come and go. */
-export async function learnUsed(): Promise<void> {
-  try {
-    used.value = usesOf(await api.instances({ live: true, limit: LIVE }));
-  } catch {
-    /* the lists stay as they were */
-  }
-}
-
-/** Something this page asked to have applied for a project was answered as alive there: the project runs it from now, before the reading that follows what its instance said is in. */
-export function nowUses(project: string, blueprint: string): void {
-  const uses = used.value[project] ?? { applied: [] };
-  if (!uses.applied.includes(blueprint)) used.value = { ...used.value, [project]: { applied: [...uses.applied, blueprint] } };
-}
-
-/** Reads which devices there are, for an editor that offers them by name. */
-export async function learnDevices(): Promise<void> {
-  try {
-    deviceNames.value = (await api.devices()).devices.map((device) => device.name);
-  } catch {
-    /* not everyone may see the devices; none are offered */
-  }
-}
+export { deviceNames, learnDevices, learnUsed, nowUses, used } from './runswhere.ts';
 
 // ---- reading ---------------------------------------------------------------
 
@@ -911,8 +880,10 @@ async function enter(): Promise<void> {
   // Listen first, then read: anything that changes while reading arrives as
   // an event and is read again, so nothing falls between the two.
   stream.open();
-  await Promise.all([refreshProjects(), refreshChannels(), refreshAgents(), learnUsed(), refreshSpeaker()]);
-  indexing.value = await api.searchStatus().catch(() => null);
+  // What runs where and how far search has indexed are filled in as they come: the page is not held for them (card 1296).
+  void learnUsed();
+  void api.searchStatus().then((now) => (indexing.value = now), () => (indexing.value = null));
+  await Promise.all([refreshProjects(), refreshChannels(), refreshAgents(), refreshSpeaker()]);
   await tabsKeeper.back();
   entered.value = true;
 }

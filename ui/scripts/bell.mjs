@@ -1,5 +1,6 @@
 // The notifications, a part of the inbox (the bell at the top right, until
-// card 1255 took it away with the bar it stood in).
+// card 1255 took it away with the bar it stood in), reached by their command
+// alone since card 1293 (the owner: "remove notifications option here").
 //
 //   DAEMON=../target/debug/factory node scripts/bell.mjs [out-dir]
 //
@@ -7,20 +8,21 @@
 // channel and then in another, and a blueprint Ada applied tells her
 // something, which waits on her in her inbox and is no notification. No
 // bell anywhere, no Help and no Split. The inbox's place on the rail has no
-// dot while nothing waits; named, an orange dot (the theme's `--unread`, no
-// number) and its name say a notification waits, beside the box's count
-// of what was told. At the head of the inbox, over Saved, Notifications
-// has the same dot; pressed, the panel lists them in place of the box, and
-// nothing else moves or opens. They list the latest mention first, each
+// dot while nothing waits; named, it says nothing of it, by its name or by
+// an orange dot, and counts only what was told. The head of the inbox has
+// Saved under its box and no Notifications line. The palette's Show
+// notifications lists them in the inbox's panel in place of the box, and
+// nothing else moves or opens; their head says how many wait unread. They
+// list the latest mention first, each
 // saying who and what happened, and nothing of what was told; the arrows,
 // Home and End go between the lines; the command's keys (Alt, Shift and N)
 // show them from anywhere and put the panel away where they show. A
 // mention pressed opens its channel and is read; Mark all read reads the
-// rest, and the dot goes; the other pressed opens its channel. Something
-// said in a channel of another workspace puts a grey dot on the inbox's
-// place and a line among the notifications that shows that workspace; the
-// head leads back to the box. At a phone's width the same, the panel
-// brought by its button. The environment variables are those of
+// rest, and their head says nothing waits; the other pressed opens its
+// channel. Something said in a channel of another workspace puts a grey dot
+// on the inbox's place and a line among the notifications that shows that
+// workspace; the head leads back to the box. At a phone's width the same,
+// the panel brought by the command's keys. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -32,6 +34,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { ringing } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -110,18 +113,19 @@ try {
   const tray = page.locator('.rail .rail-inbox');
   const box = page.getByRole('navigation', { name: 'Inbox', exact: true });
   const panel = page.getByRole('navigation', { name: 'Notifications', exact: true });
-  const entry = box.locator('.notices-entry');
   const called = () => tray.getAttribute('aria-label');
-  // Whether the orange dot says a notification waits unread: there is no number on it (card 760).
-  const dot = async () => String(await tray.locator('.inbox-dot.rings').count());
+  // Nothing on the rail says a notification waits (card 1293): no orange dot anywhere on it, whatever waits.
+  const noOrange = async (why) => expect(`no orange dot on the rail ${why}`, (await page.locator('.rail .inbox-dot.rings').count()) === 0);
+  // What the notifications' head says waits unread.
+  const headSaid = () => panel.locator('.inbox-says').innerText();
   const focused = () => page.evaluate(() => document.activeElement?.closest('.notice-line')?.getAttribute('data-line') ?? document.activeElement?.className ?? '');
   const lineIds = () => panel.locator('.notice-line[data-line]').evaluateAll((all) => all.map((one) => one.getAttribute('data-line')));
   const said = async () => (await panel.locator('.notice-line[data-line] .notice-what').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim()).join(' | ');
   const drawn = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // Shown by the command's keys, from anywhere; nothing at the head of the inbox leads to them.
   const shown = async () => {
     if (await panel.isVisible().catch(() => false)) return;
-    if (!(await box.isVisible().catch(() => false))) await tray.click();
-    await entry.click();
+    await page.keyboard.press('Alt+Shift+N');
     await panel.waitFor();
   };
 
@@ -133,15 +137,16 @@ try {
   expect('no dot on the inbox while nothing waits', (await tray.locator('.inbox-dot').count()) === 0);
   await page.screenshot({ path: `${out}/bell-0-corner.png` });
 
-  // ---- named twice, and told something that waits on her: the orange dot says what names her waits, the count what was told
+  // ---- named twice, and told something that waits on her: the inbox's place says nothing of what names her, and counts what was told
   await nell('channel', 'join', 'general').catch(() => undefined);
   await nell('post', 'general', '@ada', 'the', 'till', 'is', 'short');
-  await listed(called, 'Inbox, notifications unread', 'the inbox to say a notification waits');
-  await listed(dot, '1', 'the orange dot on the inbox');
+  await ringing(page);
+  await listed(called, 'Inbox', 'the inbox to say nothing of a notification waiting');
+  await noOrange('while a notification waits');
   await cli('apply', 'tells', '--key', 'one', '--param', 'says=The night went well.');
-  await listed(called, 'Inbox, 1 unread, notifications unread', 'what was told counted in the box, the notification still waiting');
+  await listed(called, 'Inbox, 1 unread', 'what was told counted in the box, and nothing said of the notification');
   await nell('post', 'lobby', '@ada', 'the', 'night', 'went', 'well');
-  const orange = await tray.locator('.inbox-dot.rings').evaluate((one) => {
+  const grey = await tray.locator('.inbox-dot').evaluateAll((all) => {
     const drawn = (colour) => {
       const probe = document.createElement('span');
       probe.style.color = colour;
@@ -150,21 +155,28 @@ try {
       probe.remove();
       return said;
     };
-    const token = (name) => drawn(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
-    const box = one.getBoundingClientRect();
-    return { ground: getComputedStyle(one).backgroundColor, unread: token('--unread'), accent: token('--accent'), words: one.textContent, width: box.width, height: box.height };
+    return all.map((one) => ({ ground: getComputedStyle(one).backgroundColor, unread: drawn('var(--unread)'), words: one.textContent }));
   });
-  expect(`the dot drawn in the theme's own orange for it, with no number: ${JSON.stringify(orange)}`, orange.ground === orange.unread && orange.ground !== orange.accent && orange.words === '' && orange.width <= 14 && orange.height <= 14);
+  expect(`one grey dot on the inbox for what was told, never the notifications' orange: ${JSON.stringify(grey)}`, grey.length === 1 && grey[0].ground !== grey[0].unread && grey[0].words === '');
+  await noOrange('with two notifications waiting');
   await page.screenshot({ path: `${out}/bell-1-counted.png` });
 
-  // ---- the inbox, and Notifications at its head: the dot there too, and pressed, listed in the box's place, nothing opened
+  // ---- the inbox: Saved under its box, and no Notifications line at its head
   const address = page.url();
   await tray.click();
   await box.waitFor();
-  await entry.locator('.inbox-dot.rings').waitFor();
-  expect('Notifications over Saved at the inbox\'s head', await entry.evaluate((one) => one.nextElementSibling?.classList.contains('saved-entry') === true));
-  await entry.click();
+  expect('no Notifications line at the inbox\'s head', (await box.locator('.notices-entry').count()) === 0 && (await box.getByRole('button', { name: /^Notifications/ }).count()) === 0);
+  expect('Saved directly under the inbox\'s box', await box.locator('.saved-entry').evaluate((one) => one.previousElementSibling?.classList.contains('panel-seek') === true));
+  await page.screenshot({ path: `${out}/bell-1-inbox-head.png` });
+
+  // ---- the palette's Show notifications: listed in the box's place, nothing opened, their head saying how many wait
+  await page.keyboard.press('Control+Shift+P');
+  await page.locator('.commands-dialog').waitFor();
+  await page.keyboard.type('Show notifications');
+  await page.locator('.commands-dialog .command-list [aria-selected="true"]', { hasText: 'Show notifications' }).waitFor();
+  await page.keyboard.press('Enter');
   await panel.waitFor();
+  await listed(headSaid, '2 unread', 'the notifications\' head to say how many wait');
   await listed(said, 'Nell named you in #lobby | Nell named you in #general', 'the latest mention first, and nothing of what was told');
   expect(`the lines to say what they say, got ${await panel.locator('.notice-words').allInnerTexts()}`, (await panel.locator('.notice-words').allInnerTexts()).join(' | ') === '@ada the night went well | @ada the till is short');
   expect('both to wait unread', (await panel.locator('.notice-line.unread').count()) === 2);
@@ -193,23 +205,23 @@ try {
   // The head leads back to the box.
   await panel.getByRole('button', { name: 'Back to the inbox', exact: true }).click();
   await box.locator('.inbox-lines').waitFor();
-  await entry.click();
-  await panel.waitFor();
+  await shown();
 
   // ---- the mention pressed: its channel opens at the message, and the line is read
   await panel.locator('.notice-line', { hasText: 'the till is short' }).click();
   await page.locator('.message', { hasText: 'the till is short' }).first().waitFor();
-  await listed(called, 'Inbox, 1 unread, notifications unread', 'the mention read, the other waiting');
+  await listed(called, 'Inbox, 1 unread', 'the mention read, the inbox saying nothing of the other');
 
   // ---- Mark all read
   await shown();
   expect('the mention listed as read', (await panel.locator('.notice-line.unread').count()) === 1);
+  await listed(headSaid, '1 unread', 'the notifications\' head to say the other waits');
   await panel.getByRole('button', { name: 'Mark all read', exact: true }).click();
   await listed(called, 'Inbox, 1 unread', 'everything read');
   await listed(async () => String(await panel.locator('.notice-line.unread').count()), '0', 'no line waiting');
   expect('Mark all read to have nothing more to do', await panel.getByRole('button', { name: 'Mark all read', exact: true }).isDisabled());
-  await listed(dot, '0', 'no orange dot on the inbox');
-  expect('no orange dot at the inbox\'s head', (await page.locator('.notices-entry .inbox-dot').count()) === 0);
+  await listed(headSaid, 'Nothing unread', 'the notifications\' head to say nothing waits');
+  await noOrange('once everything is read');
   await page.screenshot({ path: `${out}/bell-3-all-read.png` });
 
   // ---- the other mention pressed, read: its channel
@@ -230,7 +242,7 @@ try {
 
   // ---- told again, and at a phone's width
   await nell('post', 'general', '@ada', 'the till balanced in the morning, and the float was counted twice');
-  await listed(dot, '1', 'the orange dot again');
+  await ringing(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await drawn();
   const fold = page.getByRole('button', { name: 'Collapse the side panel', exact: true });
@@ -243,7 +255,8 @@ try {
   expect('no bell at a phone\'s width', (await page.locator('.bell').count()) === 0);
   await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
-  await listed(dot, '1', 'the orange dot on the inbox at a phone\'s width');
+  await noOrange('at a phone\'s width');
+  expect(`the inbox's place to say nothing of the notifications at a phone's width, got "${await called()}"`, !/notification/i.test((await called()) ?? ''));
   await shown();
   await sideSettled(page);
   await panel.locator('.notice-line.unread', { hasText: 'the float was counted twice' }).waitFor();

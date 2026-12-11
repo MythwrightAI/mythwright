@@ -410,8 +410,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   its buttons, and stays as it was. **In a browser nothing is drawn over the page** (card 1255; the
   owner, 2026-12-09: "remove that grey nav bar on web", as a web app such as Notion's has none):
   no row of tabs, no bar, no bell; the page's own head row is the top of the page. The program's
-  mark is at the top of the rail, over Channels, in the window too, and the bell's notifications
-  are a part of the inbox (`inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
+  mark is the rail's last item, under System's gear (card 1295), in the window too, and the bell's notifications
+  are a part of the inbox, shown by their command (card 1293; `inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
   width, the window's by telling a page it is the window as the window does. Which one the page is in is what the window says as it
   loads it (`window.desktop` with `window.ipc`, `desktop.ts`); `inPlace` is that and nothing
   else.
@@ -693,6 +693,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   second time. Channels read and their threads are read again by `readSaidAgain`
   (`ui/src/said.ts`); the inbox and its notifications read again on every return as they did
   (`onStatus`). `streamback.mjs` holds it.
+- **A read made of every project goes with the rest** (card 1296). What the page reads of each
+  project or workspace as it starts (its files, tables, outline, environments, a workspace's
+  tree) is asked through `gathered` (`ui/src/gathered.ts`), not `call`: every read asked before
+  the page next turns goes as one `GET /api/together`, answered by each route as it would be
+  alone. A browser sends six requests at a time, and over a link between two machines each
+  waits the link's time there and back: a hundred were seconds. A read that is slow to answer
+  (a long list) is not gathered, since the rest would wait for it. What the page draws first
+  waits for nothing it does not draw (`enter` in `ui/src/store.ts`); `firstload.mjs` holds the
+  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`.
 
 ## What an agent is doing, and who is typing
 
@@ -2059,7 +2068,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 ## The program's About page
 
-- The program's own page opens from its mark at the foot of the rail, as a tab (`{ kind:
+- The program's own page opens from its mark at the foot of the rail, its last item under System (card 1295), as a tab (`{ kind:
   'about', at? }`, `views/about.tsx` over `ui/src/about.ts`, with cases, and
   `ui/src/aboutshown.ts`). It has no keyboard shortcut. The mark is two filled strokes in the
   rail's colour (`signs.mark`); the program's name is what `/api/meta` says, never written in
@@ -2075,6 +2084,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   /api/about/guides/<name>`), drawn by `WholePage` with nothing run and nothing fetched. New
   text for everybody goes in `docs/about.md` or a public guide; something technical is a line of
   `facts` with its case, shown only to whoever may read it. `ui/scripts/about.mjs` checks it.
+- What it reads is as wide as the room (card 1297): each page is handed to `WholePage` through
+  `roomy` (`ui/src/about.ts`), a style said after the page's own, so its prose stays at the reading
+  width every page has (`--column`, `page.css`) at the room's left while its code and tables take
+  the room beside it, scrolling in their own box only past the room's edge; the page as published
+  is unchanged. Docs keeps its list of guides beside the guide only while the guide still has its
+  reading width there (a container query on the page's body, `about.css`: 1002px, so at 1280 beside
+  the side panel it does not); narrower, the list is a menu over the guide, as System's sections
+  are. The guide read is the list's strongest mark, the pointer's a fainter one. Technical stays
+  900px wide. `ui/scripts/aboutwide.mjs` checks it at 1920, 1280, 900 and 390.
 
 ## How checks of the client behave
 

@@ -8,7 +8,7 @@
 // say that something runs under none.
 
 import { effect, signal } from '@preact/signals';
-import { call } from './api.ts';
+import { gathered } from './gathered.ts';
 import { coalesce, stream } from './events.ts';
 import type { Environment } from './projectenvs.ts';
 import { projects } from './store.ts';
@@ -30,7 +30,7 @@ const asked: Record<string, number> = {};
 export async function readEnvironments(project: string): Promise<void> {
   const mine = (asked[project] = (asked[project] ?? 0) + 1);
   try {
-    const read = await call<{ environments: Environment[]; members?: string[] }>('GET', `/projects/${encodeURIComponent(project)}/environments`);
+    const read = await gathered<{ environments: Environment[]; members?: string[] }>(`/projects/${encodeURIComponent(project)}/environments`);
     if (mine !== asked[project]) return;
     environmentsOf.value = { ...environmentsOf.value, [project]: read.environments };
     pagesOf.value = { ...pagesOf.value, [project]: { members: read.members ?? [] } };

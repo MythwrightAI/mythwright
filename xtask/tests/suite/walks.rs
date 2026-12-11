@@ -138,8 +138,8 @@ fn a_changed_resting_check_is_chosen_and_still_walked_apart() {
 
 #[test]
 fn the_resting_rate_checks_are_kept_apart_from_the_groups() {
-    assert!(resting("restrate") && resting("restrate-tabs"));
-    assert!(!resting("rest") && !resting("restrated") && !resting("walkthrough"));
+    assert!(resting("restrate") && resting("restrate-tabs") && resting("firstload"));
+    assert!(!resting("rest") && !resting("restrated") && !resting("walkthrough") && !resting("firstloads"));
     let every = checks(&folder());
     let (busy, alone) = apart(&every);
     assert_eq!(alone, names(&["restrate", "restrate-tabs"]));
