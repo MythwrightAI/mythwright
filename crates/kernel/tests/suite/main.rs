@@ -27,6 +27,7 @@ mod importmap;
 mod inked;
 mod members;
 mod merged;
+mod onarticle;
 mod opens;
 mod outline;
 mod pageaddress;

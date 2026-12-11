@@ -8,6 +8,7 @@ mod allowed;
 mod allowedrun;
 mod analysed;
 mod archived;
+mod articlecomment;
 mod asked;
 mod away;
 mod begun;

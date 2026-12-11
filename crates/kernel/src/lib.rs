@@ -49,6 +49,7 @@ pub mod joined;
 pub mod members;
 pub mod merged;
 pub mod near;
+pub mod onarticle;
 pub mod opens;
 pub mod outline;
 pub mod parts;

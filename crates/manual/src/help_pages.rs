@@ -82,6 +82,13 @@ under what asked it. One that may not read the page, or that whoever names
 it may not ask, is not asked, and the page says so under what named it;
 `GET /api/pages/<page>/agents` says beforehand which would not be, and why.
 
+Words of an article a page links to, read beside the page, are commented on
+as the page's words are, and kept on the page: their part is `article:` and
+the key the article is kept by (`POST /api/articles` says it as `part`;
+`{cli} record comment <page> --on <quote> --article <url> <words...>`). An
+agent named there is given that article as the factory keeps it, the words
+quoted and their comments, and nothing else of the page.
+
 A page links another as `[words](topic:<id>)`, or one of its replies as
 `topic:<id>#<reply>`; a new title or a move leaves it leading there, and
 the page linked to says it is linked from this one. A source is a
