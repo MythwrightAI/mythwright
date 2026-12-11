@@ -24,6 +24,7 @@ runner = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 pages = { workspace = true }
+sifted = { workspace = true }
 talk = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

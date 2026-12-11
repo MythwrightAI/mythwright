@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`, `emojis`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -104,6 +104,46 @@ ceilings, one test binary per crate) are at the end.
   build made to be tested, that an event of a project's slot or channel
   says its project (`whose`). Names no piece of
   work (`general`). See [behaviours.md](behaviours.md). Nothing of WebAssembly: that is `modules`, above every crate that would otherwise link it.
+- **`sifted`**: search's engine, with nothing of the factory in it
+  (card 1304): it depends on `kernel` (durations, how far two words are,
+  where a heading is) and on `rusqlite`, and on no other crate here, so
+  that it is driven alone with seeded entries in milliseconds (its suite's
+  `sifting.rs`, the seed of the search's measuring) and another engine can
+  be raced behind the same interface. `search` offers every part under
+  the name it always had (`search::query`, `search::fts::passage`, ...).
+  - *The index* (`index.rs`): the trait `Index` (put, take out, find with
+    filters, a limit and an offset, its words from a letter, how it
+    splits what it holds, clear) and what crosses it (`Entry`, `Asking`,
+    `Found`, `Gone`). SQLite's FTS5 (`fts.rs`): its tables (`SCHEMA`: an
+    `entries` table, an index of words and one of every three letters
+    kept from it by triggers, `fts5vocab` over the words) and each thing
+    asked of it as a function of a connection, each write one savepoint.
+    The factory runs them on its database's thread (`search::fts::Fts`);
+    `held::Held` runs them on a connection of its own, its tables made
+    by the same steps.
+  - *What is asked* (`query.rs`): `query::read`, a pure function with its
+    table of cases: words (the last a beginning unless a space follows
+    it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
+    `before:`, `after:` and any `field:value` (a `*` at its end for a
+    beginning). The client's chips read the same pieces
+    (`ui/src/queried.ts`).
+  - *Finding* (`finding.rs`): `finding::find`, the index asked a page at a
+    time, each page ranked (`ranked.rs`: the index's score times the
+    kind's weight, the project looked at, how lately it changed) and held
+    to the reader, asked back of whoever asks (`Reader`), until the limit
+    is full or `most_read` is read, so somebody who may read little still
+    gets as many as there are. Where nothing at all was found, each word
+    that finds nothing alone is tried as the index's word nearest it
+    (`near.rs`), and the answer says what was searched instead.
+  - *Settings* (`tuning.rs`): every weight and choice with its default
+    and checks; the defaults were chosen against the cases in its suite's
+    `ranked.rs`. Where they are kept is the factory's (`search`).
+  - *What is found by its name* (`named.rs`): projects, channels, people,
+    agents and runs are not indexed, being few or (runs) said too often;
+    whoever lists them (`served::named`, as its asker may read them) hands
+    them to `named::found`, which ranks them against what was typed.
+  Something new of how entries are kept, asked, ranked or corrected goes
+  here, a pure function where it can be, with its cases in the suite.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that
   needs no engine once handed a way to start a task (`runs::Hands`,
@@ -248,20 +288,20 @@ ceilings, one test binary per crate) are at the end.
   each (`Workspaces`, `place_new`, `forget_project`, `place_channel`).
   Offered as `studio::workspaces`. Something new of a workspace's goes
   here.
-- **`search`**: search, on this machine, in a database of its own
-  (`Search`), made of parts that can be swapped and added to.
-  - *The index* is a trait, `search::Index` (`index.rs`): put, take out,
-    find with filters, a limit and an offset, its words from a letter (for
-    a word typed wrong), how it splits what it holds (`analyse`), clear.
-    SQLite's FTS5 is the one that ships (`fts.rs`: an `entries` table, an
-    index of words and one of every three letters kept from it by
-    triggers, `fts5vocab` over the words), chosen by the setting `index`
-    among those offered (`Search::offer_index`). The search's own suite
-    runs one set of cases against FTS5 and against an index kept in
-    memory (`tests/suite/memory.rs`, which the studio's suite takes in
-    too). A second index (Tantivy, or vectors for search by meaning)
-    meets the same trait; one by meaning would be kept beside the words
-    one and blended where the found are ranked (`ranked.rs`).
+- **`search`**: search as the factory does it, on this machine, in a
+  database of its own (`Search`); what keeps entries and finds them is
+  the engine below it (`sifted`), offered here under the names it always
+  had. What is here is what needs the factory:
+  - *The index's database and its thread*: `fts.rs` asks the engine's
+    FTS5 functions on the search database's own thread (`journal::Db`),
+    a few entries a write, its steps migrated as `search`. The index is
+    chosen by the setting `index` among those offered
+    (`Search::offer_index`, `index::Making`). The search's suite runs one
+    set of cases against FTS5 and against an index kept in memory
+    (`tests/suite/memory.rs`, which the studio's suite takes in too). A
+    second index (Tantivy, or vectors for search by meaning) meets the
+    engine's trait; one by meaning would be kept beside the words one
+    and blended where the found are ranked (`sifted`'s `ranked.rs`).
   - *Sources* (`sources.rs`): each kind indexed is a `search::Source`,
     saying what events it hears, everything it holds for a full pass,
     what an event changes, and who may read what is found of it (by its
@@ -274,34 +314,21 @@ ceilings, one test binary per crate) are at the end.
     is kept as a row of the small durable state of the journal that keeps
     its project's records, in the write that says `search.put`, so it is
     read into any index made again. Another source is
-    `Search::add_source`.
-  - *What is asked* is `search::query::read`, a pure function with its
-    table of cases: words (the last a beginning unless a space follows
-    it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
-    `before:`, `after:` and any `field:value` (a `*` at its end for a
-    beginning). The client's chips read the same pieces
-    (`ui/src/queried.ts`).
-  - *Finding* (`finding.rs`): the index is asked a page at a time, each
-    page ranked (`ranked.rs`: the index's score times the kind's weight,
-    the project looked at, how lately it changed) and held to the reader
-    by each hit's source, until the limit is full or `most_read` is read,
-    so somebody who may read little still gets as many as there are.
-    Where nothing at all was found, each word that finds nothing alone is
-    tried as the index's word nearest it (`near.rs`), and the answer says
-    what was searched instead. Each search is said (`search.searched`,
-    passed on, not kept) and measured (`search.searched`, by whether near
-    words were tried).
-  - *Settings* (`tuning.rs`): every weight and choice with its default
-    and checks, kept as one row of the factory's journal (`search`,
-    `settings`) written with `search.tuned`; the defaults were chosen
-    against the cases in the suite's `ranked.rs`. They live here, not in
+    `Search::add_source`. A full pass and the events heard are
+    `indexing.rs`.
+  - *Finding* (`finding.rs`): `Search::find` asks the engine's
+    `finding::find` with the reader's permission answered by
+    `Search::readable` (each hit asked of its source, and of the projects
+    its asker opens); each search is said (`search.searched`, passed on,
+    not kept) and measured (`search.searched`, by whether near words were
+    tried).
+  - *Settings*: kept as one row of the factory's journal (`search`,
+    `settings`) written with `search.tuned` (`Search::tune`); what each
+    is and its checks are the engine's. They live here, not in
     `settings`, which stands above the search and keeps a project's rows.
-  Projects, channels, people, agents and runs are not indexed: they are
-  few, or (runs) said too often, and are found by what they are called
-  as a search is answered (`search::named`, listed by `served::named`
-  as its asker may read them). Something new the index reads of the
-  studio is a method of `Indexed`; of tables, of `Rows`; a new kind of
-  thing found, a `Source`; something found by its name, a `Named`.
+  Something new the index reads of the studio is a method of `Indexed`;
+  of tables, of `Rows`; a new kind of thing found, a `Source`; something
+  found by its name, a `Named`.
 - **`typed`**: a table as plain values, asking nothing of a database, a
   journal or a project's files: what a collection is and where its
   records are kept (`Collection`, `Store`, `LAYOUTS`, `STAMPS`, `BOARD`),

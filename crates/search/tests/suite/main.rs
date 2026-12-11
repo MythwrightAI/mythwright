@@ -1,11 +1,7 @@
-//! The search's parts, each held to its cases: the indexes against the
-//! one interface they meet, what a query is read as, how far words are
-//! from one another, the settings and their checks, and what the
-//! defaults rank first.
+//! The search's indexes held to the one interface they meet, on the
+//! factory's database thread: FTS5 and one kept in memory. What the
+//! engine's parts are held to (the query, near words, the settings,
+//! ranking) is the engine's own suite (`sifted`).
 
 mod indexes;
 mod memory;
-mod near;
-mod queried;
-mod ranked;
-mod tuned;

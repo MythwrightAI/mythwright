@@ -274,7 +274,7 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`, `emojis`,
+`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -292,6 +292,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing here but `work` and `paged`, whose modules it offers under their old names.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
+- `sifted`: search's engine, with nothing of the factory: the index's interface and SQLite's FTS5 as functions of a connection, the query, ranking, settings, passages, words typed wrong, finding a page at a time, what is found by its name; driven alone with seeded entries in milliseconds.
 - `runs`: the runner's tables, the definition an instance runs, what fills a hole, and the machinery that needs no engine (delivery, turns, held writes).
 - `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account, and the private notes kept on members.
 - `emojis`: the factory's own emoji, a name and a small picture each, kept for everybody in the factory's own database, removed into the Trash.
@@ -305,7 +306,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `pages`: a document or library made into pages; documents and mockups as files.
 - `design`: a project's design library as files: tokens, components, screens and the canvas they are laid out on, checked; how a design is played; a website made of its screens, drawn and written out; the library that ships and `design.init`.
 - `workspaces`: what groups projects and channels.
-- `search`: the search index, in its own database.
+- `search`: the factory's side of search: the sources fed from events, the index's database and its thread, who may read what is found, its settings kept, each search measured; the engine (`sifted`) offered under its old names.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
 - `stored`: records kept by a store service: the client of the protocol a store speaks; `studio` offers it under its old name.
 - `comparisons`: one behaviour started several ways and counted.

@@ -37,6 +37,7 @@ received = { path = "crates/received" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
 behaviour = { path = "crates/behaviour" }
+sifted = { path = "crates/sifted" }
 runs = { path = "crates/runs" }
 environments = { path = "crates/environments" }
 people = { path = "crates/people" }

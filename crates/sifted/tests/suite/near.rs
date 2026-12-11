@@ -1,7 +1,7 @@
 //! How far words are from one another, how far one typed wrong may be
 //! from what is tried in its place, and which of the index's words is.
 
-use search::near::{distance, edits, nearest};
+use sifted::near::{distance, edits, nearest};
 
 #[test]
 fn how_many_edits_make_one_word_another() {
