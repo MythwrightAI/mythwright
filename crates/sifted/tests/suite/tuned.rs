@@ -1,9 +1,9 @@
 //! The search's settings: each with its default, read as it is given, and
 //! refused with a sentence where it is given wrong.
 
-use search::Tuning;
-use search::tuning::{changed, typed};
 use serde_json::{Map, Value, json};
+use sifted::Tuning;
+use sifted::tuning::{changed, typed};
 
 fn said(value: Value) -> Map<String, Value> {
     value.as_object().unwrap().clone()

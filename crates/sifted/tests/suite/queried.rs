@@ -1,6 +1,6 @@
 //! What a query is read as, from what was typed: a table of cases.
 
-use search::query::{self, Query, When};
+use sifted::query::{self, Query, When};
 
 fn fields(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect()
