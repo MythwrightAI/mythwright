@@ -27,7 +27,8 @@
 //! whether the program is a version other than the one last run
 //! ([`ran`]); and
 //! messages somebody saved, or a channel pins, as they are handed out
-//! ([`marked`]).
+//! ([`marked`]); and every answer gzipped where it is worth it and
+//! whoever asked takes it ([`squeezed`]).
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
 //! none of it asked anything of the routes, and what it needs of the node
@@ -70,6 +71,7 @@ pub mod sent;
 pub mod sites;
 pub mod sitetopics;
 pub mod spent;
+pub mod squeezed;
 pub mod started;
 pub mod store;
 pub mod three;

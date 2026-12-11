@@ -20,6 +20,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
+import { gathered } from './gathered.ts';
 import { stream } from './events.ts';
 import { outlineFoldsGone } from './folds.ts';
 import { apply, foldersOf, sentAs, shownAs } from './outline.ts';
@@ -45,7 +46,7 @@ const asked: Record<string, number> = {};
 export async function readOutline(project: string): Promise<void> {
   const mine = (asked[project] = (asked[project] ?? 0) + 1);
   try {
-    const read = await call<{ outline: Outline | null; gone?: string[] }>('GET', `/projects/${encodeURIComponent(project)}/outline`);
+    const read = await gathered<{ outline: Outline | null; gone?: string[] }>(`/projects/${encodeURIComponent(project)}/outline`);
     if (mine !== asked[project]) return;
     outlines.value = { ...outlines.value, [project]: read.outline };
     linksGone.value = { ...linksGone.value, [project]: read.gone ?? [] };

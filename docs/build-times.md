@@ -2574,6 +2574,62 @@ scenarios that bring a fleet up, and `cargo xtask timings` naming a
 scenario by how long its plays held their turns, beside how long its test
 waited: the figure it names now is mostly the wait.
 
+## The client's first load over a remote link, 2026-12-10
+
+The owner opened the client over a link between two machines and waited
+5.8 s for 133 requests and 6.1 MB before anything was drawn (card 1296).
+`ui/scripts/firstload.mjs` plays it: a factory of 25 projects across five
+workspaces, the client opened cold at `/about` and at `/` in Chromium with
+its network made a remote one (50 ms to each answer, 5 Mbit/s down, 1 up),
+three times each, held to `[firstload]` of `build-budget.toml`. Measured on
+a quiet machine (a load of 2 to 4 of 32 processors), the debug build:
+
+| | requests | kB | ms until drawn |
+|---|---|---|---|
+| 17705de5f, before | 154 | 6,338 | 9,431 |
+| after | 40 | 1,330 | 2,678 |
+
+Where the time went before, by `LIST=1`: 3.7 MB of the client's files sent
+as they were written (the style sheet 583 kB, one script 3 MB), which at
+5 Mbit/s is six seconds before the first read of the API; then four reads
+of each project (its files, tables, outline and environments), a hundred,
+which a browser sends six at a time, each waiting the 50 ms there and back;
+and the page waited for every process alive, 571 kB of them to say which
+blueprints run in which project, read again as each project's conductor
+woke at the page's first `clock.kept`, and for how far search had indexed,
+which waited behind the hundred.
+
+What changed:
+
+- Everything the daemon answers to a `GET` with a body of a size said
+  beforehand, of a kind that is text, of a kilobyte or more, is gzipped
+  for whoever says they take it (`served::squeezed`, with `flate2`, which
+  the workspace already had); what never changes (the client's files) is
+  compressed once at its best and kept. The client's files are a fifth of
+  what they were, the API's lists a tenth. Brotli would be a fifth smaller
+  again, and is a library the workspace has not got.
+- Reads asked in the same moment go as one `GET /api/together`
+  (`ui/src/gathered.ts`), which the daemon answers by asking each of its
+  own routes as whoever asked them all: the hundred are one request.
+- What runs where is read with two fields of each process
+  (`fields=project,blueprint`, 2 kB gzipped), and the page is drawn without
+  waiting for it or for search.
+
+What is left is the client's own script, 1,009 kB of the 1,330 gzipped,
+loaded whole before anything is drawn (2.5 MB of it the client's own code,
+the rest the editor's libraries): splitting it so that a page loads only
+what it draws is what would bring the figure down next.
+
+**One outline that took 5.6 s** in the owner's DevTools was load: the
+machine was under a release's check then, and twenty-five outlines were
+asked at once beside seventy-five other reads. An outline's read is a
+round trip to the database for each page it links (whether the reader may
+read it): one linking 200 pages took 90 ms alone in the debug build and
+600 ms beside the hundred others. Its pages are now asked all at once, so
+the database takes them back to back: 31 ms alone. Asked together, the
+hundred reads of 25 such outlines' projects took 618 to 635 ms at a load
+of 16, the same as a hundred sent at once, which a browser cannot do.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.
