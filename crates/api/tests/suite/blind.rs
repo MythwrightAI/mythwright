@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::Rig;
 use crate::kept::{person, reads_none};
 use crate::kept_agents::holder;
-use crate::sat::{REJECTS, council, ended, rows_of, say, shop, thread};
+use crate::sat::{READS, REJECTS, council, ended, rows_of, say, shop, thread};
 
 /// A node whose agents work behind a wall nothing is kept behind, with an agent's program for each of `programs`.
 async fn walled(label: &str, programs: &[(&str, Vec<String>)]) -> Rig {
@@ -375,7 +375,8 @@ async fn a_blind_seat_asked_again_is_asked_in_its_own_channel_and_a_blind_sessio
         "say",
         "Looks fine to me.",
     ]);
-    let rig = walled("api-blind-again", &[("ann", again), ("bo", program(REJECTS))]).await;
+    // Bo reads the branch he is asked about where he works: a blind seat works in its project's folder as any seat does.
+    let rig = walled("api-blind-again", &[("ann", again), ("bo", program(READS))]).await;
     let channel = seats(&rig, &["ann", "bo"]).await;
     council(&rig, json!({ "seats": ["agent:ann", "agent:bo"], "blind": "yes" })).await;
     let after = rig.mark();
@@ -389,6 +390,13 @@ async fn a_blind_seat_asked_again_is_asked_in_its_own_channel_and_a_blind_sessio
     let listed = turns["turns"].as_array().cloned().unwrap_or_default();
     assert_eq!(listed.len(), 2, "{turns}");
     assert!(listed.iter().all(|one| one["kept_from"] == true), "{turns}");
+    let his = channel_called(&rig, "@review in #shop · bo").await;
+    let read = all_said(&rig, &his).await;
+    assert!(
+        read.iter()
+            .any(|one| one.starts_with("agent:bo:") && one.contains("the total counts the cart twice")),
+        "{read:?}"
+    );
     let under = all_said(&rig, &hers).await;
     assert_eq!(under.iter().filter(|one| one.starts_with("agent:ann:")).count(), 2, "{under:?}");
 
