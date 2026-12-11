@@ -1118,6 +1118,15 @@ part of itself; that one is not run alone.
   as tall; the panel's on the page title's line, the drawer's level with it over the page's top row and its » at its
   left, card 1218), the table's head keeping its buttons beside a row's drawer (`pageRowKept`, card 1241); a
   channel's gear (`oneside-*-<scheme>.png`).
+- `contractform.mjs` (card 1292): New pipeline that fills a table made through its Form alone, at 1280 wide and at
+  390: the Form chosen first; `sale.made`, said by a till's script, offered among the events heard lately with its count
+  and chosen; the fields set in their table (two changed, one added, the till put first by its grip's up arrow, a
+  choice given its options); saved with a topic that is no topic and a field that is no name, each refusal shown at its
+  own part, nothing of the Form past the drawer's right; put right, the Text says the topic, the till first and its
+  options as a list, a name changed there is the Form's once it is shown again by the left arrow, and saved, the next
+  `sale.made` is a row of the new table. At 1280 the shipped Build times opened by its Edit in the same Form, its 4
+  settings the Form does not show counted, a field's description set there, the Text keeping its comments and changes,
+  and `mw pipeline show` saying it (`contractform-*.png`).
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone, New the table's beside its
   filter, sort and search (card 1100); the gear's panel View settings, Pipelines (New pipeline that fills a table, Smart
   connect…, and Builds, tests and deploys while it is off), Project settings (Telemetry, Off: card 1191), Pin and Activity; its Layout a graph and a table

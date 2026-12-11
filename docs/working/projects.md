@@ -825,9 +825,16 @@ environment holds.
   1099, `fillruns.ts`, `views/fillruns.tsx`), its Actions Sync now, Pause or Resume and a gear for its
   details, its settings a line each and its contract as kept (card 1100,
   `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,
-  by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
-  and `outside.rs` (the insights example as four contracts), client check
-  `filled.mjs`.
+  by its name alone, opening its page (`views/rowsource.tsx`, card 904). Its Edit, and New
+  pipeline that fills a table, open its contract as a Form beside its Text (card 1292,
+  `views/contractform.tsx`): the Form reads the text (`contracttoml.ts`, the TOML contracts are
+  written in, no library) into the parts a person sets (`contractform.ts`) and writes back only the
+  lines whose values changed, every comment and every part it does not show kept and counted;
+  it is saved as the text by the one route, and each sentence the daemon refuses with is put at
+  the part it names. Its words for a field's kinds and `[sync]` are the daemon's, held to
+  `typed::contract` by its unit test. API suite `filled.rs`
+  and `outside.rs` (the insights example as four contracts), client checks
+  `filled.mjs` and `contractform.mjs`.
 
 ### Smart connect: a file made a table once (card 808)
 
