@@ -1,5 +1,6 @@
 // A card's Stages tab (`PROCESS_TAB`): how it is worked, apart from what it is (its Details). At its top its path drawn, where it
-// has been, where it is and where it is expected to go (`cardpath.tsx`); under that what its review is under, the
+// has been, where it is and where it is expected to go (`cardpath.tsx`), each stage opening what happened there from
+// the path and the card's history the drawer holds (`cardstage.tsx`); under that what its review is under, the
 // inputs of how it is worked (its own review policy and where what its worker asks goes, the fields of `PROCESS`),
 // how often it was sent back and given more rounds, how long it took (`cardtimes.tsx`), and what each round of it cost. Each of those inputs left
 // empty says what applies instead and whose that is, its column's or by default. The inputs are the form's own,
@@ -14,7 +15,7 @@ import { useEvents } from '../ui.tsx';
 import { POLICY } from '../cardreview.ts';
 import type { CardReview as Laid } from '../cardreview.ts';
 import { triedQuery } from '../cardpath.ts';
-import type { Item } from '../api.ts';
+import type { HistoryLine, Item } from '../api.ts';
 import type { Filled } from '../newcard.ts';
 import { sentBack } from '../table.ts';
 import { CardCost } from './cardcost.tsx';
@@ -54,7 +55,7 @@ function useAsks(id: string, project: string): Asked | null {
   return laid;
 }
 
-export function CardProcess({ item, about, changes, filled, onFill, kept, review, onSave }: { item: Item; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept: (name: string) => unknown; review: Laid | null; onSave: (event: Event) => void }) {
+export function CardProcess({ item, about, changes, filled, onFill, kept, review, onSave, lines }: { item: Item; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept: (name: string) => unknown; review: Laid | null; onSave: (event: Event) => void; lines: HistoryLine[] | null }) {
   const path = usePath(item.id, item.project, triedQuery(filled.more));
   const [rounds, setRounds] = useState<number[]>([]);
   const [at, setAt] = useState<{ round: number; asked: number } | null>(null);
@@ -68,11 +69,12 @@ export function CardProcess({ item, about, changes, filled, onFill, kept, review
     <form class="stack card-form card-process" onSubmit={onSave}>
       {path ? (
         <section class="card-path-part" aria-label="How it goes">
-          <PathGraph path={path} rounds={rounds} onRound={(round) => setAt({ round, asked: (at?.asked ?? 0) + 1 })} />
-          <p class="faint card-path-key">
-            <span class="card-path-solid" aria-hidden="true" /> where it has been <span class="card-path-dashed" aria-hidden="true" /> where it is expected to go, as its board's rules and what is set below say
-            {Object.keys(path.tried).length > 0 && ', as it would be with what is changed here'}
-          </p>
+          <PathGraph path={path} rounds={rounds} onRound={(round) => setAt({ round, asked: (at?.asked ?? 0) + 1 })} lines={lines}>
+            <p class="faint card-path-key">
+              <span class="card-path-solid" aria-hidden="true" /> where it has been <span class="card-path-dashed" aria-hidden="true" /> where it is expected to go, as its board's rules and what is set below say
+              {Object.keys(path.tried).length > 0 && ', as it would be with what is changed here'}
+            </p>
+          </PathGraph>
         </section>
       ) : (
         <p class="faint card-path-part">Reading where it has been and where it goes</p>

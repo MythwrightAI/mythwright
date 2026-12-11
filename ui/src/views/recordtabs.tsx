@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { api } from '../api.ts';
 import type { HistoryLine } from '../api.ts';
 import { attempt } from '../store.ts';
-import { COMMENTS as ASKED_COMMENTS, tabAsked } from '../cardasked.ts';
+import { COMMENTS as ASKED_COMMENTS, HISTORY as ASKED_HISTORY, tabAsked } from '../cardasked.ts';
 import { tabCalled } from '../recordfiles.ts';
 import { countSaid, countsOf } from '../tabcounts.ts';
 import { HappenedPanel, SaidPanel } from './journey.tsx';
@@ -44,7 +44,7 @@ function inSight(row: HTMLElement | null): void {
 /** The tabs every record has, by what is kept of which shows: a tab handed in is kept by its own word, which none of these is. */
 export const DETAILS = '';
 export const COMMENTS = ASKED_COMMENTS;
-export const HISTORY = '@history';
+export const HISTORY = ASKED_HISTORY;
 export const ATTACHMENTS = '@attachments';
 
 /** A tab more than a record always has: what is kept of it showing, what it is called, and what it draws. */
@@ -82,6 +82,8 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, acts, may =
   // The comment asked for is shown until another tab is chosen.
   const [held, setHeld] = useState<number | null>(at ?? null);
   useEffect(() => setHeld(at ?? null), [at]);
+  // A line of its History asked for (from a stage of a card's path): marked and in view until another is.
+  const [marked, setMarked] = useState<number | null>(null);
   const [attached, readAttached] = useAttached(record);
   const chosen = shown === COMMENTS || shown === HISTORY || shown === ATTACHMENTS || more.some((one) => one.which === shown) ? shown : DETAILS;
   const current = held ? COMMENTS : chosen;
@@ -97,6 +99,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, acts, may =
     tabAsked.value = null;
     // A comment asked for by its line is shown as one a line of somebody's inbox opened is.
     setHeld(asked === COMMENTS && seq != null ? seq : null);
+    setMarked(asked === HISTORY && seq != null ? seq : null);
     show(asked);
     if (asked === COMMENTS) requestAnimationFrame(() => drawnIn.current?.querySelector<HTMLTextAreaElement>('.card-say textarea')?.focus());
   }, [asked]);
@@ -135,6 +138,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, acts, may =
       aria-selected={current === which}
       onClick={() => {
         setHeld(null);
+        setMarked(null);
         show(which);
       }}
     >
@@ -181,7 +185,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, acts, may =
       )}
       {current === HISTORY && (
         <div class="journey talked">
-          <HappenedPanel lines={lines} empty={empty} />
+          <HappenedPanel lines={lines} empty={empty} at={marked} />
         </div>
       )}
       {current === ATTACHMENTS && <AttachedPanel record={record} list={attached} may={may} read={readAttached} />}

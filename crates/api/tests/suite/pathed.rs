@@ -106,6 +106,21 @@ async fn a_card_sent_back_once_and_passed_has_been_each_column_with_who_held_it_
     // Each stay's round is the round of what it cost, as the cost lays them out.
     let cost = rig.read(&format!("/api/board/items/{id}/cost")).await;
     assert_eq!(cost["rounds"].as_array().unwrap().len(), 2);
+    // Each turn of its cost is said on the stay it was taken in, as the cost lays a turn out.
+    let turns = |stay: &Value| -> Vec<String> {
+        let turns = stay["turns"].as_array().unwrap().iter();
+        turns
+            .map(|turn| format!("{}:{}", turn["agent"].as_str().unwrap(), turn["does"].as_str().unwrap()))
+            .collect()
+    };
+    assert_eq!(turns(&path["past"][2]), ["shop-worker-1:works"], "{path:#}");
+    assert_eq!(turns(&path["past"][3]), ["shop-reviewer-1:looks"]);
+    assert!(turns(&path["past"][0]).is_empty() && turns(&path["past"][6]).is_empty());
+    let ids = |all: &Value, key: &str| -> Vec<Value> {
+        let lists = all.as_array().unwrap().iter().flat_map(|one| one[key].as_array().unwrap().iter());
+        lists.map(|turn| turn["id"].clone()).collect()
+    };
+    assert_eq!(ids(&path["past"], "turns"), ids(&cost["rounds"], "turns"), "every turn of its rounds, once");
     assert_eq!(path["past"][6]["now"], true);
     assert_eq!(path["expected"], json!([]), "nothing is ahead of a finished card");
 }

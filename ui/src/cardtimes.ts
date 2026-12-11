@@ -5,7 +5,7 @@
 // board on the board's Analytics (`GET /api/board/{project}/times`, a window at a time). Counted, never scored.
 // Functions of plain values, with their cases (`cardtimes.test.ts`).
 
-import { took } from './util.ts';
+import { duration, took } from './util.ts';
 
 export { took };
 
@@ -48,6 +48,22 @@ export function inColumns(times: Times, columns: string[], status: string, now: 
       return { column, ms: (spent.get(column) ?? 0) + so, here: column === here };
     })
     .filter((one) => one.ms > 0 || one.here);
+}
+
+/** How long it was in a column, on the card: as a column of lengths says it, but under a minute to the second or the millisecond, as its path says it, and never only `<1m`. */
+export function inColumn(ms: number): string {
+  return ms >= 0 && ms < 60_000 ? duration(ms) : took(ms);
+}
+
+/**
+ * How long each of `rows`' bars is drawn, from 0 to 1 of its track: its time against the longest of them, in
+ * proportion and nothing else, any time there was at least a sliver so that it is seen; none at all where none of
+ * them was any time.
+ */
+export function barsOf(rows: { ms: number }[]): number[] {
+  const most = Math.max(0, ...rows.map((row) => row.ms));
+  if (most <= 0) return rows.map(() => 0);
+  return rows.map((row) => (row.ms <= 0 ? 0 : Math.max(0.02, row.ms / most)));
 }
 
 /** How long it took in all: from added to done, or so far. */

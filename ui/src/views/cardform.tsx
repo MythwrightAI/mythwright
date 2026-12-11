@@ -283,7 +283,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
 
   // How it is worked, in a tab of its own (`STAGES`): its path, its review policy and asks, what it cost (`cardprocess.tsx`).
   const process = (
-    <CardProcess item={item} about={about} changes={changes} filled={{ title, body, labels, status, assignee, due, more }} onFill={fill} kept={(name) => item.more?.[name] ?? ownCell(item, name)} review={review} onSave={save} />
+    <CardProcess item={item} about={about} changes={changes} filled={{ title, body, labels, status, assignee, due, more }} onFill={fill} kept={(name) => item.more?.[name] ?? ownCell(item, name)} review={review} onSave={save} lines={lines} />
   );
 
   return (
