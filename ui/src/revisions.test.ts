@@ -113,5 +113,5 @@ test('the door is said only where a blueprint made the change', () => {
   assert.equal(chosenSaid({ branch: { id: '@-topics-9', name: 'Calm' } }), 'chosen from the branch Calm');
   assert.equal(chosenSaid({ branch: null }), null);
   assert.deepEqual(revisionOf({ nth: 3, branch: { id: '@-topics-9', name: 'Calm' } }).branch, { id: '@-topics-9', name: 'Calm' });
-  assert.equal(revisionOf({ nth: 3 }).branch, null);
+  assert.equal(revisionOf({ nth: 3 }).branch ?? null, null);
 });

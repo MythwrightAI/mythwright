@@ -63,7 +63,7 @@ export function revisionOf(handed: Record<string, unknown>): Revision {
     who: text(handed.who) || text(handed.by) || 'the factory',
     through: typeof handed.through === 'string' && handed.through ? handed.through : null,
     at: Number(handed.at) || 0,
-    branch: branchOf(handed.branch),
+    ...(handed.branch ? { branch: branchOf(handed.branch) } : {}),
     ...('commit' in handed ? { commit: typeof handed.commit === 'string' ? { id: handed.commit, subject: text(handed.subject) } : null } : {}),
   };
 }
