@@ -132,6 +132,32 @@ try {
   const cardsShown = async (on) => {
     if (!(await on.locator('.design-asks').isVisible().catch(() => false))) await on.locator('.design-asks-pill').click();
   };
+  /**
+   * Changes in the designer's card: the screen's file line by line as a code review draws a change (card 1281), what was
+   * put in saying `words`, inside its box and the window; and Side by side the pictures again.
+   */
+  const reviewedAsLines = async (on, where, words, picture) => {
+    const review = on.locator('.design-review[data-status="review"]');
+    await review.locator('.diff-view').getByRole('tab', { name: 'Changes', exact: true }).click();
+    const lines = review.locator('[data-file="design/screens/sign-in.json"] .line-diff');
+    await shown(lines, `the designer's change drawn line by line ${where}`);
+    const drawn = await lines.evaluate((one) => {
+      const box = one.getBoundingClientRect();
+      const all = [...one.querySelectorAll('.line-diff-line')];
+      return {
+        added: all.filter((line) => line.dataset.kind === 'added').map((line) => line.textContent),
+        removed: all.filter((line) => line.dataset.kind === 'removed').length,
+        outside: all.filter((line) => line.getBoundingClientRect().right > box.right + 0.5).length,
+        within: one.scrollWidth - one.clientWidth,
+        right: box.right,
+        window: window.innerWidth,
+      };
+    });
+    expect(`${where}, what the designer put in drawn as lines put in, inside the box, got ${JSON.stringify(drawn)}`, drawn.added.some((line) => line.includes(words)) && drawn.outside === 0 && drawn.within <= 0 && drawn.right <= drawn.window + 0.5);
+    if (picture) await on.screenshot({ path: `${out}/${picture}` });
+    await review.locator('.diff-view').getByRole('tab', { name: 'Side by side', exact: true }).click();
+    await shown(review.locator('[data-file="design/screens/sign-in.json"] [data-side="after"] iframe'), `the pictures again ${where}`);
+  };
   const drawer = page.locator('.design-review');
 
   // ── From the palette: Ask the designer, and a frame of its own while it is made ──
@@ -210,6 +236,7 @@ try {
   });
   expect(`what was not changed not outlined, got ${lead}`, lead === 'none');
   await page.screenshot({ path: `${out}/designagent-04-review-change.png` });
+  await reviewedAsLines(page, 'on a desk', 'Welcome back');
   await page.locator('.design-review').getByRole('button', { name: 'Accept', exact: true }).click();
   await shown(page.locator('.design-review[data-status="accepted"]'), 'the change accepted', 30000);
   await page.keyboard.press('Escape');
@@ -290,6 +317,7 @@ try {
   const wide = await phone.evaluate(() => document.scrollingElement.scrollWidth);
   expect(`nothing wider than the phone, got ${wide}`, wide <= 390);
   await phone.screenshot({ path: `${out}/designagent-09-review-phone-light.png` });
+  await reviewedAsLines(phone, "at a phone's width", 'Your orders are waiting.', 'designagent-09-review-phone-changes.png');
   await phone.locator('.design-review').getByRole('button', { name: 'Reject', exact: true }).click();
   await shown(phone.locator('.design-review[data-status="rejected"]'), 'the card rejected');
   expect('nothing of it written', !(await fileNow('design/screens/sign-in.json')).includes('Your orders are waiting.'));

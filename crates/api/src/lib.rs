@@ -453,6 +453,8 @@ impl Node {
         // The built-in assistant asked to set up a fleet gives the project
         // the one that ships, as `fleet init` does.
         agents.sets_up_fleets(setup::given::fleet_up(&engine, &studio));
+        // What an agent asked on an article's words is given of it: the articles links' pages were read as (card 1272).
+        agents.reads_articles(place.data.join(paging::articled::KIND));
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
         // What the program has of its own to ask in place of a text's steps (Rust, then

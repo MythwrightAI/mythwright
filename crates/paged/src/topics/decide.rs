@@ -22,7 +22,9 @@
 //!
 //! **Its question** is the text of the block just above it, as the page
 //! reads it: a paragraph, a heading or a list item, its marks of Markdown
-//! taken off. Nothing above it is none.
+//! taken off. Nothing above it is none. A block in a tab of a tabs block
+//! (card 1275) is the page's as any other, its question read in its tab;
+//! the tabs' marks are an edge no question is read across.
 //!
 //! **Its id** is its `name`, where it says one; otherwise its question,
 //! written small (its first [`ID_WORDS`] words of letters and digits, joined
@@ -35,8 +37,12 @@
 //! (the `topics` crate, `topic_decided`): an answer is not an edit, and
 //! races no one writing the page.
 
+use super::tabs::Seen;
+
 /// The language of the block.
 pub const DECIDE: &str = "decide";
+/// What a tabs block's marks are read as here: a rule across the page, which is no question and ends one.
+const TABS_EDGE: &str = "---";
 /// The fewest and the most choices a block offers.
 pub const FEWEST: usize = 2;
 pub const MOST: usize = 4;
@@ -87,7 +93,13 @@ impl Decide {
 pub fn decides(markdown: &str) -> Vec<Decide> {
     let mut found: Vec<Decide> = Vec::new();
     let mut taken: Vec<String> = Vec::new();
-    let lines: Vec<&str> = markdown.lines().collect();
+    // A tabs block's lines are the page's words (`super::tabs`, card 1275): its marks are read as an edge in their
+    // place, which no question is read across, so that a block in a tab is found as any other is, in the order the
+    // page stands, and one just after the tabs has none above it, as the client reads it (`decidesIn`).
+    let lines: Vec<&str> = super::tabs::seen(markdown, usize::MAX)
+        .into_iter()
+        .map(|(line, seen)| if matches!(seen, Seen::TabsOpen | Seen::TabsClose) { TABS_EDGE } else { line })
+        .collect();
     let mut at = 0;
     while at < lines.len() {
         let line = unquoted(lines[at]).trim_start();

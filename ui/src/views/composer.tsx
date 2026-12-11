@@ -34,6 +34,11 @@ import { EmojiButton } from './reactions.tsx';
 import { messagesOnWay } from '../onway.ts';
 import { lastOf, wordsBack } from '../sending.ts';
 import { Refused, useSender } from './sendingbox.tsx';
+import { fitTo } from '../fitted.ts';
+import { memo } from '../memo.ts';
+
+/** The bar's formatting, drawn again only as what is off the bar changes, not at every key typed in the box (card 1277). */
+const Tools = memo(Formatting, (was, now) => was.area === now.area && (was.hide ?? []).join() === (now.hide ?? []).join());
 
 /**
  * What is being written in each channel and thread, and what is attached
@@ -143,12 +148,35 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
   const offered: Mentionable[] = at ? matching(mentionable(others), at.typed) : [];
   // What it takes that what was typed could still become. Offered and never taken for the reader: Enter sends, as it does.
   const taken = !at && toBot && bot ? taking(bot.commands, toBot.typed) : [];
+  // The box is as tall as what is written, measured once a frame and never as a key is typed (card 1277): writing its
+  // height and reading it back laid out the whole channel at every key, as often as the key was heard.
+  const fitting = useRef(0);
+  // How long the words were as the box was last fitted to them, -1 before it first was (`fitted.ts`).
+  const fitted = useRef(-1);
   const fit = (area: HTMLTextAreaElement) => {
     // Drawn tall it has the room of the panel, however much is written.
-    if (wide) return;
-    area.style.height = 'auto';
-    area.style.height = `${area.scrollHeight}px`;
+    if (wide || fitting.current) return;
+    fitting.current = requestAnimationFrame(() => {
+      fitting.current = 0;
+      fitted.current = fitTo(area, fitted.current);
+    });
   };
+  useEffect(() => () => cancelAnimationFrame(fitting.current), []);
+  // Made wider or narrower (the window, the panel beside it), what is written may take more lines or fewer, and its least
+  // height may be another (a phone's): it is fitted anew, as it was at the next key before it was fitted once a frame.
+  useEffect(() => {
+    const area = box.current;
+    if (!area || wide || typeof ResizeObserver === 'undefined') return;
+    let width = area.clientWidth;
+    const resized = new ResizeObserver(() => {
+      if (Math.abs(area.clientWidth - width) < 1) return;
+      width = area.clientWidth;
+      fitted.current = -1;
+      fit(area);
+    });
+    resized.observe(area);
+    return () => resized.disconnect();
+  }, [wide]);
   const look = (area: HTMLTextAreaElement) => {
     const one = area.selectionStart === area.selectionEnd;
     const now = one ? typing(area.value, area.selectionStart) : null;
@@ -249,6 +277,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
     setMarked(0);
     recalls.delete(kept);
     if (box.current) box.current.style.height = 'auto';
+    fitted.current = -1;
     // More than a message carries go as several, the words with the first.
     const [first = [], ...more] = asMessages(with_);
     // Kept after the last read where it lands; where nothing was read there, after nothing.
@@ -490,7 +519,8 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
             }
             // Up and Down go back and forth through what the reader sent here, where they are not the box's (`recalled.ts`).
             const area = event.currentTarget;
-            const sent = sentHere(thread ? threads.value[thread] : messages.value[channel], me.value?.actor, thread);
+            // What they sent is gone through only for the keys that go back through it, not at every key.
+            const sent = event.key === 'ArrowUp' || event.key === 'ArrowDown' ? sentHere(thread ? threads.value[thread] : messages.value[channel], me.value?.actor, thread) : [];
             const asWritten = { text: area.value, from: area.selectionStart, to: area.selectionEnd };
             const back = recall(event.key, asWritten, sent, recalls.get(kept) ?? null, { offered: taken.length > 0 || emojiOffered.length > 0 || (!!at && offered.length > 0), phone: touched || phone.value });
             if (back) {
@@ -540,7 +570,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
         </button>
         {/* Under "…" where the bar has no room for it, as the tools after it are (`toolsfold.ts`). */}
         {!folded.includes('emoji') && <EmojiButton label="Emoji" act="emoji" tip="Put an emoji in: or type : and its name" onChoose={putIn} />}
-        <Formatting area={box} hide={folded} />
+        <Tools area={box} hide={folded} />
         <ComposerMore dropped={folded} area={box} wide={wide} onWide={onWide} onEmoji={putIn} />
         {/* Sending is the last of them, after a rule: beside the other tools, not off by itself at the far edge. */}
         <span class="format-rule" />

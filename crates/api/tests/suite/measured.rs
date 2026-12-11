@@ -103,3 +103,40 @@ async fn the_insights_pipeline_keeps_a_cards_measures_as_a_row_with_no_program_o
         "{row}"
     );
 }
+
+/// What `cargo xtask crate-costs --emit` says of a crate (card 1283), kept as a row of `crate-costs` by the
+/// example's contract: each figure in the kind its column is, a time in milliseconds kept in seconds, and a figure
+/// that was not measured left empty.
+#[tokio::test]
+async fn the_crate_costs_pipeline_keeps_what_a_crate_costs_as_a_row_of_its_kinds() {
+    let (rig, _at) = rig().await;
+    shop(&rig, json!({})).await;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/insights");
+    let contract = std::fs::read_to_string(folder.join("crate-costs.toml")).unwrap();
+    rig.call(
+        reqwest::Method::PUT,
+        "/api/fills/shop",
+        Some(&rig.token),
+        Some(json!({ "contract": contract })),
+    )
+    .await;
+    let said = json!({
+        "measure": "2026-12-10T19:42:47+00:00 runner", "title": "runner · 2026-12-10", "date": "2026-12-10",
+        "at": "2026-12-10T19:42:47+00:00", "commit": "c280a4f5c", "ceiling": 25000, "crate": "runner",
+        "src_lines": 20000, "test_lines": 9000, "files": 40, "largest_file": "src/lib.rs", "largest_lines": 990,
+        "dependents": 31, "in_factory": "yes", "longest_path": "yes", "rebuild_top": 12, "jobs": "8", "cpus": 32,
+        "quiet": "no", "clean_ms": 41500, "rebuild_ms": 12300, "load": 13.5, "levels_above": 15,
+        "levels_below": 5
+    });
+    rig.send("/api/emit/crate.measured", said).await;
+    let made = rig.event("record.created", |event| event.data["collection"] == "crate-costs").await;
+    let row = rig.read(&format!("/api/records/{}", made.data["id"].as_str().unwrap())).await;
+    let kept = &row["data"];
+    assert_eq!(
+        (&kept["crate"], &kept["src_lines"], &kept["ceiling"], &kept["rebuild_seconds"], &kept["quiet"]),
+        (&json!("runner"), &json!(20000), &json!(25000), &json!(12.3), &json!("no")),
+        "{row}"
+    );
+    assert_eq!((&kept["levels_above"], &kept["levels_below"]), (&json!(15), &json!(5)), "{row}");
+    assert!(kept["peak_mb"].is_null(), "a figure not measured is left empty: {row}");
+}

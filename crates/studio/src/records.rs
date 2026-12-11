@@ -584,6 +584,19 @@ impl Records {
             collection.may_change(by)?;
         }
         ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        // Words of an article read beside the page are said on the page, of an article it links to (card 1272).
+        if let Some(part) =
+            anchor.map(|anchor| anchor.part.as_str()).filter(|part| part.starts_with(kernel::onarticle::PART))
+        {
+            let says = ["body", "summary"]
+                .map(|field| record.data.get(field).and_then(Value::as_str).unwrap_or_default());
+            if kernel::onarticle::linked_as(says, part).is_none() {
+                return Err(Error::invalid(format!(
+                    "`anchor.part` `{part}` names no article {id} links to: words of an article are commented on \
+                     from the page whose link opened it, as `article:` and the key `POST /api/articles` says of it"
+                )));
+            }
+        }
         // An agent's answer is to what was asked when it could be; the rest said of the whole is its keeper's to refuse.
         let quiet = self.collections.keeper_of(&collection).and_then(|keeper| keeper.quiet(&record));
         let quiet = quiet.or_else(|| ::typed::documents::quiet(&collection, &record));

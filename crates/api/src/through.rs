@@ -16,7 +16,7 @@ use axum::http::Method;
 use axum::http::header::ACCEPT;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Redirect, Response};
-use kernel::addressed::written;
+use kernel::addressed::{sent_on, written};
 use kernel::{Error, ErrorKind, Principal};
 
 use crate::http::ApiError;
@@ -73,16 +73,5 @@ fn opened_by_a_browser(parts: &Parts) -> bool {
 /// without what it said beside the cookie (which did not count, and which
 /// the page says again as things now stand).
 fn through(parts: &Parts) -> String {
-    let kept: Vec<&str> = parts
-        .uri
-        .query()
-        .unwrap_or_default()
-        .split('&')
-        .filter(|pair| !pair.is_empty() && pair.split_once('=').map_or(*pair, |(name, _)| name) != SHOWN)
-        .collect();
-    let asked = match kept.is_empty() {
-        true => parts.uri.path().to_string(),
-        false => format!("{}?{}", parts.uri.path(), kept.join("&")),
-    };
-    format!("/?{THROUGH}={}", written(&asked))
+    format!("/?{THROUGH}={}", written(&sent_on(parts.uri.path(), parts.uri.query(), SHOWN)))
 }

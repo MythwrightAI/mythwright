@@ -65,6 +65,7 @@ mod letgo;
 pub use slotted::moved;
 mod moving;
 mod named;
+mod onarticle;
 mod oncard;
 use slotted::own;
 mod path;
@@ -218,6 +219,9 @@ struct Inner {
     tasks: Mutex<Vec<AbortHandle>>,
     /// Which external agents are connected, and when each last was (`connected`).
     presence: Arc<connected::Presence>,
+    /// Where the factory keeps the articles it read of links' pages, once handed in ([`Agents::reads_articles`]):
+    /// what an agent asked on an article's words is given of it (card 1272).
+    articles: OnceLock<PathBuf>,
 }
 
 impl Agents {
@@ -327,6 +331,7 @@ impl Agents {
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
                 presence,
+                articles: OnceLock::new(),
             }),
         };
         let fleet_up = agents.inner.fleet_up.clone();
@@ -363,6 +368,12 @@ impl Agents {
     /// is kept.
     pub fn sets_up_fleets(&self, how: FleetUp) {
         let _ = self.inner.fleet_up.set(how);
+    }
+
+    /// Hands in the folder the factory keeps the articles of links' pages in, an article a file by its key, which an
+    /// agent asked on an article's words is given that article from. Only the first is kept.
+    pub fn reads_articles(&self, folder: PathBuf) {
+        let _ = self.inner.articles.set(folder);
     }
 
     /// Makes an adapter available to slots under `name`.

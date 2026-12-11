@@ -7,6 +7,7 @@
 
 mod changes;
 mod clock;
+mod costs;
 // Unix's: what stands in for a test program here is a file of its shell
 // made a program by its mode.
 #[cfg(unix)]
@@ -39,6 +40,7 @@ mod sharing;
 mod systems;
 mod tools;
 mod unsafety;
+mod walks;
 mod warmth;
 mod ways;
 mod zip;

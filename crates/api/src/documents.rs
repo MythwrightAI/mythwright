@@ -40,6 +40,8 @@ async fn page(
     State(app): State<App>,
     opened: Opened,
     Path((project, name, path)): Path<(String, String, String)>,
+    RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    Ok(served::library::page(&app.studio, &opened.who, &project, &name, &path, &opened.said).await?)
+    let asked = (path.as_str(), query.as_deref());
+    Ok(served::library::page(&app.studio, &opened.who, &project, &name, asked, &opened.said).await?)
 }

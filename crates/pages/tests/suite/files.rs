@@ -1,5 +1,5 @@
 use pages::document::{ENDING, MARK, head, is_document, marking, parts, setting, stem};
-use pages::made::{escape, links, title};
+use pages::made::{body, escape, links, title};
 use pages::mockup::{is_name, titled};
 use pages::site::way_up;
 
@@ -98,4 +98,27 @@ fn a_documents_links_are_where_each_leads_once_in_the_order_written_and_never_a_
                 ![mark](mark.png) `[not](code.md)`\n\n```\n[nor](block.md)\n```\n\n[a page](topic:@-topics-3) and <https://example.com>.\n";
     assert_eq!(links(text), ["usage.md#steps", "../overview.md", "topic:@-topics-3", "https://example.com"]);
     assert!(links("Nothing links here.").is_empty());
+}
+
+#[test]
+fn a_tabs_block_is_written_out_as_every_tab_one_after_another_under_its_heading() {
+    let text = "# Thursday\n\n````tabs\n## Notes\nA quiet day, see [the plan](plan.md).\n## News\n```text\n## not a heading\n```\n\
+                ## Markets\nUp.\n````\nAfter it.\n";
+    let page = body(text);
+    let order: Vec<Option<usize>> = [
+        "<h2>Notes</h2>",
+        "A quiet day",
+        "<h2>News</h2>",
+        "## not a heading",
+        "<h2>Markets</h2>",
+        "<p>After it.</p>",
+    ]
+    .iter()
+    .map(|said| page.find(said))
+    .collect();
+    assert!(order.iter().all(Option::is_some), "every part written: {page}");
+    assert!(order.windows(2).all(|two| two[0] < two[1]), "in the order written: {page}");
+    assert!(!page.contains("language-tabs"), "none of it as its code: {page}");
+    assert_eq!(links(text), ["plan.md"], "a tab's links are the document's");
+    assert_eq!(body("No tabs.\n"), "<p>No tabs.</p>\n");
 }

@@ -1,6 +1,7 @@
 // The earlier text of a record's long fields at a line of its history, in the drawer, as a wiki page's revisions are
-// shown: for each field the change kept, what changed (what was taken out and put in, marked, and how many words
-// each), and the text before and after it whole, a press apart. Opened by Earlier text on the line (`journey.tsx`),
+// shown: for each field the change kept, what changed (a text of more than one line as a code review draws a change,
+// line by line, and counted in lines; one of one line with its words marked inline, counted in words), and the text
+// before and after it whole, a press apart. Opened by Earlier text on the line (`journey.tsx`),
 // with the way back to where it was pressed. Read once: a line of history is never changed, and what the field says
 // after is what the next change kept, or what it says now.
 
@@ -10,8 +11,10 @@ import { across, fieldCalled } from '../earlier.ts';
 import type { Earlier } from '../earlier.ts';
 import { drawer } from '../store.ts';
 import { Pills } from '../ui.tsx';
+import { linesDiff, linesSaid } from '../linediff.ts';
 import { counted, diff } from '../worddiff.ts';
-import { Pieces } from './topichistory.tsx';
+import type { Piece } from '../worddiff.ts';
+import { Pieces, byLines, LineDiff } from './linediff.tsx';
 
 /**
  * Shows what `record`'s fields said before and after the change at the line `seq` of its history, said `said` by `who`
@@ -42,15 +45,22 @@ function EarlierText({ record, seq, from, said }: { record: string; seq: number;
   );
 }
 
+/** How many words a change of one line put in and took out. */
+function wordsSaid(pieces: Piece[]): string {
+  const { added, removed } = counted(pieces);
+  return `+${added} −${removed} words`;
+}
+
 function Field({ one }: { one: Earlier }) {
   const [showing, setShowing] = useState('changed');
-  const pieces = diff(one.was, one.now);
-  const { added, removed } = counted(pieces);
+  const lines = byLines(one.was, one.now);
+  const pieces = lines ? null : diff(one.was, one.now);
+  const said = pieces ? wordsSaid(pieces) : linesSaid(linesDiff(one.was, one.now));
   return (
     <section class="earlier-field" data-field={one.field} aria-label={fieldCalled(one.field)}>
       <div class="row earlier-head">
         <h3 class="grow">
-          {fieldCalled(one.field)} <span class="faint earlier-counted">{`+${added} −${removed} words`}</span>
+          {fieldCalled(one.field)} <span class="faint earlier-counted">{said}</span>
         </h3>
         <Pills
           value={showing}
@@ -62,14 +72,17 @@ function Field({ one }: { one: Earlier }) {
           onChange={setShowing}
         />
       </div>
-      {showing === 'changed' && (
-        <>
-          <p class="faint topic-history-legend" aria-hidden="true">
-            <ins class="topic-diff-added">Added</ins> <del class="topic-diff-removed">Removed</del>
-          </p>
-          <Pieces pieces={pieces} />
-        </>
-      )}
+      {showing === 'changed' &&
+        (pieces ? (
+          <>
+            <p class="faint topic-history-legend" aria-hidden="true">
+              <ins class="topic-diff-added">Added</ins> <del class="topic-diff-removed">Removed</del>
+            </p>
+            <Pieces pieces={pieces} />
+          </>
+        ) : (
+          <LineDiff older={one.was} newer={one.now} label={`What changed in ${fieldCalled(one.field)}`} />
+        ))}
       {showing !== 'changed' && <div class="topic-diff earlier-whole">{(showing === 'was' ? one.was : one.now) || <span class="faint">Nothing</span>}</div>}
     </section>
   );

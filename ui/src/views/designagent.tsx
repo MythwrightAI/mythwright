@@ -26,6 +26,9 @@ import type { Component } from '../designtree.ts';
 import { readComponent } from '../designtree.ts';
 import { toast, trees } from '../store.ts';
 import { useEvents } from '../ui.tsx';
+import { DiffViewPills, FileChange } from './linediff.tsx';
+import type { DiffView } from './linediff.tsx';
+import { useKept } from './returned.tsx';
 import { rowsOf } from './within.tsx';
 
 const CHANGES = ['record.created', 'record.updated', 'record.removed', 'collection.ensured'];
@@ -245,6 +248,7 @@ export function DesignReview({ project, id }: { project: string; id: string }) {
   const library = useLibrary(project, ask?.files ?? []);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
+  const [view, setView] = useKept<DiffView>('design:view', 'sides');
   // Before and after side by side however wide the drawer is: each half of it.
   const shown = useRef<HTMLElement>(null);
   const [wide, setWide] = useState(2 * SIDE + BETWEEN);
@@ -298,6 +302,7 @@ export function DesignReview({ project, id }: { project: string; id: string }) {
           </div>
         </div>
       )}
+      {library && ask.files.some((file) => frameOfFile(file.path) !== null) && <DiffViewPills value={view} onChange={setView} />}
       {library &&
         ask.files.map((file) => {
           const frame = frameOfFile(file.path);
@@ -308,10 +313,12 @@ export function DesignReview({ project, id }: { project: string; id: string }) {
               <p class="design-file-head">
                 {file.path} <span class="faint">{file.before === null ? 'new' : `${changed.after.length} changed${changed.gone.length ? `, ${changed.gone.length} taken away` : ''}`}</span>
               </p>
-              <div class="design-sides">
-                <Side path={file.path} text={file.before} library={library.before} nodes={changed.gone} label="Before" side={side} />
-                <Side path={file.path} text={file.after} library={library.after} nodes={file.before === null ? [] : changed.after} label="After" side={side} />
-              </div>
+              <FileChange view={view} older={file.before} newer={file.after} label={`What changed in ${file.path}`}>
+                <div class="design-sides">
+                  <Side path={file.path} text={file.before} library={library.before} nodes={changed.gone} label="Before" side={side} />
+                  <Side path={file.path} text={file.after} library={library.after} nodes={file.before === null ? [] : changed.after} label="After" side={side} />
+                </div>
+              </FileChange>
             </div>
           );
         })}

@@ -10,7 +10,7 @@
 // that says nothing. Held here, by what the page shows and by the boxes:
 //
 //   - the runs' page says at its head, in a few faint words, that its rows
-//     are written by what keeps it, and why where they are pointed at; it
+//     are kept by what keeps it, named (card 1291), and why where they are pointed at; it
 //     offers no button that adds a row, no `+ New` line at the table's
 //     foot, a `+` after the last head that adds a button and no other
 //     kind (a button changes no row), and no cell to press: its cells
@@ -114,8 +114,8 @@ async function writtenBy(page, choice) {
   await chooser.waitFor({ state: 'detached' });
 }
 
-/** What the runs' head says, and what it says where it is pointed at. */
-const WORDS = 'written by what keeps it';
+/** What the runs' head says (card 1291): what keeps them, by name; and what it says where it is pointed at. */
+const WORDS = /^Kept by \S/;
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -241,7 +241,8 @@ try {
   // and said back, they are offered everything again.
   await writtenBy(page, 'What keeps it');
   await kept(page).waitFor();
-  expect(`the notes' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
+  await page.waitForFunction(() => /^Kept by \S/.test(document.querySelector('.view-head .table-kept')?.textContent.trim() ?? ''), null, { timeout: 15_000 }).catch(() => undefined);
+  expect(`the notes' head saying ${WORDS}, got "${(await kept(page).innerText()).trim()}"`, WORDS.test((await kept(page).innerText()).trim()));
   expect('no button that adds a note once they are kept', (await page.locator('.view-head').getByRole('button', { name: 'New note', exact: true }).count()) === 0);
   expect('no + New once they are kept', (await page.locator('.grid-new').count()) === 0);
   expect('no cell to press once they are kept', (await grid(page).locator('tbody button.cell').count()) === 0 && (await grid(page).locator('tbody .cell.read').count()) > 0);
@@ -259,8 +260,9 @@ try {
   // The runs: said at the head, and nothing that writes.
   await show(page, 'runs');
   await kept(page).waitFor();
-  expect(`the runs' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
-  expect('why, where those words are pointed at', /commands and blueprints that keep it/.test((await kept(page).getAttribute('title')) ?? ''));
+  await page.waitForFunction(() => /^Kept by \S/.test(document.querySelector('.view-head .table-kept')?.textContent.trim() ?? ''), null, { timeout: 15_000 }).catch(() => undefined);
+  expect(`the runs' head saying ${WORDS}, got "${(await kept(page).innerText()).trim()}"`, WORDS.test((await kept(page).innerText()).trim()));
+  expect('why, where those words are pointed at', /Nobody can add, change or remove a row here by hand/.test((await kept(page).getAttribute('title')) ?? ''));
   expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'New run', exact: true }).count()) === 0);
   expect('no + New at the foot', (await page.locator('.grid-new').count()) === 0);
   expect('the count still at the foot', /^3 runs$/.test((await grid(page).locator('.grid-count').innerText()).trim()));

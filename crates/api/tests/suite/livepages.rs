@@ -288,6 +288,48 @@ async fn a_page_belongs_to_nowhere_and_its_way_in_opens_nothing_of_the_api() {
 }
 
 #[tokio::test]
+async fn a_pages_own_address_lands_on_its_way_in_with_what_was_asked_after_its_question_mark_as_it_came() {
+    // A page that reads its own address (an engine opened at a frame, a
+    // simulation at a step) is opened by it in a tab or on a phone: what is
+    // after the `?` goes with it, byte for byte, and nothing where nothing was.
+    let rig = Rig::new().await;
+    sim(&rig).await;
+    let mine = opened(&rig, "web/index.html").await;
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let sent = |asked: &'static str| {
+        let (plain, rig) = (&plain, &rig);
+        async move {
+            let answer =
+                plain.get(format!("{}{asked}", rig.url)).bearer_auth(&rig.token).send().await.unwrap();
+            assert_eq!(answer.status(), StatusCode::SEE_OTHER, "{asked}");
+            answer.headers()[header::LOCATION].to_str().unwrap().to_string()
+        }
+    };
+    let cases = [
+        ("/pages/sim/web/index.html?frame=40", "?frame=40"),
+        (
+            "/pages/sim/web/index.html?q=a%26b&at=%23here&say=a+b&x=%2B%20",
+            "?q=a%26b&at=%23here&say=a+b&x=%2B%20",
+        ),
+        ("/pages/sim/web/index.html", ""),
+        ("/pages/sim/web/index.html?", ""),
+        // What a page of the client says beside the cookie (`by`) is the
+        // factory's, and is told to no page under a way in.
+        ("/pages/sim/web/index.html?frame=40&by=0123abcd", "?frame=40"),
+        ("/pages/sim/web/index.html?by=0123abcd", ""),
+    ];
+    for (asked, kept) in cases {
+        assert_eq!(sent(asked).await, format!("{mine}{kept}"), "{asked}");
+    }
+    // And a way in's own folder, asked without its `/`, keeps it as well.
+    let name = mine.trim_start_matches("/pages/in/").split('/').next().unwrap().to_string();
+    let bare = fetch(&rig, &format!("/pages/in/{name}?frame=40&say=a+b")).await;
+    assert_eq!(bare.headers()[header::LOCATION], format!("/pages/in/{name}/?frame=40&say=a+b"));
+    let bare = fetch(&rig, &format!("/pages/in/{name}?")).await;
+    assert_eq!(bare.headers()[header::LOCATION], format!("/pages/in/{name}/"));
+}
+
+#[tokio::test]
 async fn a_way_in_says_how_long_it_has_left_and_one_asked_for_past_half_of_it_is_new_while_the_old_runs_out()
 {
     // A factory told its ways in last eight seconds (`--way-lasts 8`), on a clock the test moves.

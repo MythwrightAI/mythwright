@@ -20,6 +20,7 @@ pub mod held;
 pub mod linked;
 pub mod page;
 pub mod tabled;
+pub mod tabs;
 pub mod tree;
 
 pub use cover::{COVER, COVER_POSITION, Cover, cover_of, cover_said};

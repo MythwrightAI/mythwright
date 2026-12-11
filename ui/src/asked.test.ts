@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decidedSaid, headOf, offered, rowsOf, standing, valueSaid, wholeSaid } from './asked.ts';
+import { decidedSaid, headOf, offered, rowsOf, standing, textsOf, valueSaid, wholeSaid } from './asked.ts';
 import type { Change } from './asked.ts';
 import { partsOf } from './reviewed.ts';
 
@@ -84,4 +84,14 @@ test('what changing the record at all takes is said only where the reader does n
     wholeSaid(change({ takes: [{ scope: 'board:write', held: false }, { scope: 'records:read', held: true }] })),
     'Changing it at all takes board:write (not yours), records:read.',
   );
+});
+
+test('words of more than one line are compared as texts, and a short value, a number or a list is not', () => {
+  assert.deepEqual(textsOf({ before: 'one\ntwo', after: 'one\nthree' }), { was: 'one\ntwo', to: 'one\nthree' });
+  assert.deepEqual(textsOf({ before: null, after: 'one\ntwo' }), { was: '', to: 'one\ntwo' }, 'nothing becoming lines is every line put in');
+  assert.deepEqual(textsOf({ before: 'one\ntwo', after: '' }), { was: 'one\ntwo', to: '' });
+  assert.equal(textsOf({ before: 'quiet', after: 'loud' }), null, 'one line beside another stays a value beside a value');
+  assert.equal(textsOf({ before: 'quiet\n', after: 'loud' }), null, 'a line that ends is still one line');
+  assert.equal(textsOf({ before: 2, after: 'a\nb' }), null, 'a number is no text to compare');
+  assert.equal(textsOf({ before: ['a'], after: ['a', 'b'] }), null);
 });

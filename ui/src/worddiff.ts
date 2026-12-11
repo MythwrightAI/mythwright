@@ -1,7 +1,8 @@
 // What changed between two texts, word by word: what is the same, what was
 // taken out and what was put in, in the order they are read, so that the two
 // can be drawn as one text with what changed marked (a topic's History,
-// `views/topichistory.tsx`). The lines are matched first, and the words of
+// `views/topichistory.tsx`); `linediff.ts` draws the same steps line by line,
+// as a code review does. The lines are matched first, and the words of
 // each run of lines that changed after, which keeps a long document's
 // difference quick and reads as a person would mark it. Written here, with no
 // library, as Myers' way of finding the fewest changes.
@@ -13,8 +14,8 @@ export interface Piece {
 }
 
 /** Past this many changes between two runs of lines, or of words, the runs are said as taken out whole and put in whole. */
-const MOST_LINES = 2000;
-const MOST_WORDS = 1000;
+export const MOST_LINES = 2000;
+export const MOST_WORDS = 1000;
 
 type Step = '=' | '-' | '+';
 
@@ -110,7 +111,7 @@ function joined(pieces: Piece[]): Piece[] {
 }
 
 /** Two runs of elements as pieces, by their steps; or taken out whole and put in whole where they are too far apart. */
-function piecesOf(older: readonly string[], newer: readonly string[], most: number): Piece[] {
+export function piecesOf(older: readonly string[], newer: readonly string[], most: number): Piece[] {
   const said = steps(older, newer, most);
   if (!said) return [
     { kind: 'removed', text: older.join('') },

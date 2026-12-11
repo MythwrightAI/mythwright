@@ -18,6 +18,8 @@
 //! draws as its boxes ([`BOXES`]) are read as words all the same, since
 //! their links are drawn as links and lead where they say.
 
+use super::tabs::Seen;
+
 /// How the address of a link to a topic begins.
 pub const LINKED: &str = "topic:";
 
@@ -100,29 +102,29 @@ fn links_of_line(line: &str, found: &mut Vec<Link>) {
 /// Each line of a text a link may be in, and the box it is in where it is
 /// one's (which box of the text, counted from 0, and its language as
 /// written): none in a block of code (between two lines of ``` or ~~~) but
-/// for a box's ([`BOXES`], written right after its ```).
+/// for a box's ([`BOXES`], written right after its ```); every line a tabs
+/// block holds is the page's words ([`super::tabs`]).
 fn readable_lines<'a>(text: &'a str, mut each: impl FnMut(Option<(usize, &'a str)>, &'a str)) {
     // Inside a block of code, the box it is, where its lines are read: only a box's are.
-    let mut fenced: Option<Option<(usize, &str)>> = None;
+    let mut fenced: Option<(usize, &str)> = None;
     let mut boxes = 0;
-    for line in text.lines() {
-        let lead = line.trim_start_matches(' ');
-        if line.len() - lead.len() <= 3 && (lead.starts_with("```") || lead.starts_with("~~~")) {
-            let boxed = lead
-                .strip_prefix("```")
-                .filter(|lang| BOXES.iter().any(|one| lang.eq_ignore_ascii_case(one)));
-            fenced = if fenced.is_some() {
-                None
-            } else {
-                boxes += usize::from(boxed.is_some());
-                Some(boxed.map(|lang| (boxes - 1, lang)))
-            };
-            continue;
-        }
-        match fenced {
-            None => each(None, line),
-            Some(Some(boxed)) => each(Some(boxed), line),
-            Some(None) => {}
+    for (line, seen) in super::tabs::seen(text, 3) {
+        match seen {
+            Seen::Opens(lang) => {
+                fenced =
+                    lang.filter(|lang| BOXES.iter().any(|one| lang.eq_ignore_ascii_case(one))).map(|lang| {
+                        boxes += 1;
+                        (boxes - 1, lang)
+                    });
+            }
+            Seen::Closes => fenced = None,
+            Seen::Code => {
+                if let Some(boxed) = fenced {
+                    each(Some(boxed), line);
+                }
+            }
+            Seen::Words => each(None, line),
+            Seen::TabsOpen | Seen::TabsClose => {}
         }
     }
 }

@@ -90,3 +90,22 @@ fn a_quoted_block_and_a_tilde_fence_are_blocks_too() {
     let ids: Vec<String> = decide::decides(body).into_iter().map(|one| one.id).collect();
     assert_eq!(ids, ["keep-it", "and-this"]);
 }
+
+#[test]
+fn a_question_in_a_tab_is_found_in_the_pages_order_and_none_is_read_across_the_tabs_edge() {
+    let body = "Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Notes\nShip it?\n\n```decide\nYes | No\n```\n\
+                ## Vote\n```decide\nname: vote\nUp | Down\n```\n````\n```decide\nA | B\n```\n";
+    let read: Vec<(String, String)> =
+        decide::decides(body).into_iter().map(|one| (one.id, one.question)).collect();
+    let said = |id: &str, question: &str| (id.to_string(), question.to_string());
+    assert_eq!(
+        read,
+        [
+            said("ship-it", "Ship it?"),
+            said("ship-it-2", "Ship it?"),
+            said("vote", "Vote"),
+            said("decide", "")
+        ]
+    );
+    assert_eq!(decide::decide_of(body, "vote").unwrap().choices, ["Up", "Down"]);
+}

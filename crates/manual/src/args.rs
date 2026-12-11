@@ -57,6 +57,8 @@ const TAKES_VALUE: &[&str] = &[
     // A page's cover from a picture of its project's library, and how far down it the band shows (`page cover`).
     "library",
     "position",
+    // The article a page links to whose words a comment quotes (`record comment --on <quote> --article <url>`).
+    "article",
     // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`page visualise`); not `asked`, which `compare` takes as a switch.
     "heading",
     "again",

@@ -309,6 +309,24 @@ async fn a_form_of_the_live_site_is_kept_in_its_table_and_refused_in_its_sentenc
     assert!(page.contains(&format!("method=\"post\" action=\"{action}\"")), "{page}");
     let (status, page) = live(&rig, &way, "contact").await;
     assert_eq!(status, StatusCode::SEE_OTHER, "a page is a folder's: {page}");
+    // Sent there, what was asked after its `?` goes with it as it came; and a site's own address keeps it too.
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let sent = |path: String| {
+        let (plain, rig) = (&plain, &rig);
+        async move {
+            let answer =
+                plain.get(format!("{}{path}", rig.url)).bearer_auth(&rig.token).send().await.unwrap();
+            assert_eq!(answer.status(), StatusCode::SEE_OTHER, "{path}");
+            answer.headers()["location"].to_str().unwrap().to_string()
+        }
+    };
+    assert_eq!(sent(format!("{way}contact?step=3&say=a+b%26c")).await, "contact/?step=3&say=a+b%26c");
+    assert_eq!(sent(format!("{way}contact?")).await, "contact/");
+    assert_eq!(
+        sent("/sites/shop?step=3&say=a+b%26c&by=0123abcd".into()).await,
+        format!("{way}?step=3&say=a+b%26c")
+    );
+    assert_eq!(sent("/sites/shop".into()).await, way);
 
     let refused = post(&rig, &way, "_forms/contact/contact?back=%2Fcontact", "email=ada&agree=on").await;
     assert_eq!(refused.status(), StatusCode::BAD_REQUEST);

@@ -15,7 +15,7 @@ use crate::Rig;
 /// The row a link is, beside the page (card 1048).
 mod rowed;
 
-type Asked = Arc<Mutex<HashMap<String, usize>>>;
+pub(crate) type Asked = Arc<Mutex<HashMap<String, usize>>>;
 
 const ARTICLE: &str = r#"<!doctype html><html><head><title>Queues | Example</title>
 <meta property="og:title" content="Queues and their tails"><meta property="og:site_name" content="Example Journal"></head>
@@ -30,7 +30,7 @@ const KEPT: &str = r#"<html><head><script type="application/ld+json">{"isAccessi
 <body><article><p>The first lines, which anybody may read before the wall comes down over the rest.</p></article></body></html>"#;
 
 /// A site: `/queues` an article, `/kept` one for subscribers, `/broken` an error, and what it was asked.
-async fn site() -> (String, Asked) {
+pub(crate) async fn site() -> (String, Asked) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap().to_string();
     let asked: Asked = Arc::default();

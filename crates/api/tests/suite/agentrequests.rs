@@ -33,7 +33,7 @@ async fn rows_as(rig: &Rig, token: &str) -> Vec<Value> {
 
 /// The row of the ask `wanted` picks, once it has come to `status`: what the rows and the turns were where it never
 /// does, named.
-async fn row_at(rig: &Rig, status: &str, wanted: impl Fn(&Value) -> bool) -> Value {
+pub(crate) async fn row_at(rig: &Rig, status: &str, wanted: impl Fn(&Value) -> bool) -> Value {
     let waited =
         tokio::time::timeout(std::time::Duration::from_secs(40), row_comes(rig, status, wanted)).await;
     match waited {

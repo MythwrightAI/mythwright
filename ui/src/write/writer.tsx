@@ -17,7 +17,8 @@ import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
 import { CodeBox, RENDERERS } from '../views/codeblock.tsx';
-import { DECIDE, drawnText } from '../decide.ts';
+import { DECIDE, drawnText, tabsDrawnText } from '../decide.ts';
+import { sameBefore, TABS, tabsPlaced } from '../tabsblock.ts';
 import { Diagram } from '../views/diagram.tsx';
 import { HeldApart } from '../views/heldapart.tsx';
 import { drawRun } from '../views/ranblock.tsx';
@@ -303,8 +304,14 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, on
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
     // A bookmark is drawn from its link, which its words alone do not say.
-    // A question's block is drawn from its words read in the page round it: its question and its id (`decide.ts`).
-    textOf: (node, kind, doc, pos) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : kind === DECIDE ? drawnText(doc, pos, node.textContent) : node.textContent),
+    // A question's block is drawn from its words read in the page round it: its question and its id (`decide.ts`); so is
+    // each in a tabs block, which is drawn knowing how many of the same tabs stand before it, as a page read is.
+    textOf: (node, kind, doc, pos) => {
+      if (kind === 'bookmark') return JSON.stringify(bookmarkOfNode(node));
+      if (kind === DECIDE) return drawnText(doc, pos, node.textContent);
+      if (kind === TABS) return tabsPlaced(tabsDrawnText(doc, pos, node.textContent), sameBefore(doc, pos, node.textContent));
+      return node.textContent;
+    },
     draw: (host, kind, text, written, page) => {
       const mark = kind === 'bookmark' ? (JSON.parse(text) as Bookmark | null) : null;
       if (mark) return drawBookmark(host, mark, onPage);
