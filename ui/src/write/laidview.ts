@@ -18,9 +18,10 @@ import type { EditorView, NodeView } from 'prosemirror-view';
 import { namedOf } from '../blockids.ts';
 import { chosenBlock } from '../chosenblock.ts';
 import { laidBlocks } from '../laidblocks.ts';
-import { fenced } from '../layouts.ts';
-import { fenceFor, keyIn, langOf } from '../laidframe.ts';
-import { tokenDrawn } from '../layoutdrawn.ts';
+import type { Styled } from '../blockstyles.ts';
+import { fenced, headOf } from '../layouts.ts';
+import { fenceFor, langOf } from '../laidframe.ts';
+import { keysWorn, tokenVariable } from '../layoutdrawn.ts';
 import { layoutWritten, parted } from './laidwrite.ts';
 import { parsed, partWritten } from './markdown.ts';
 
@@ -84,6 +85,8 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
   };
   const stop = chosenBlock.subscribe(outline);
 
+  // The custom properties its keys set, as the page draws them (`layoutdrawn.ts`): taken off again as its keys change.
+  let worn: string[] = [];
   const mark = () => {
     body.className = `laid laid-${lang}`;
     body.dataset.layout = lang;
@@ -93,14 +96,16 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
     if (id) body.dataset.block = id;
     else delete body.dataset.block;
     if (lang === 'columns') body.dataset.count = String(node.childCount);
-    const background = lang === 'section' ? keyIn(keys, 'background') : null;
-    if (background) {
-      body.dataset.background = background;
-      body.style.background = tokenDrawn(background);
-    } else {
-      delete body.dataset.background;
-      body.style.removeProperty('background');
-    }
+    const read = headOf(lang as Styled, 'wrong' in named ? keys : named.rest).keys;
+    const background = read.find((one) => one.key === 'background' && one.wrong === undefined)?.value;
+    if (background) body.dataset.background = background;
+    else delete body.dataset.background;
+    const marks = keysWorn(read, tokenVariable);
+    if (marks['data-keys']) body.dataset.keys = marks['data-keys'];
+    else delete body.dataset.keys;
+    for (const prop of worn) body.style.removeProperty(prop);
+    worn = Object.keys(marks.style ?? {});
+    for (const [prop, value] of Object.entries(marks.style ?? {})) body.style.setProperty(prop, value);
     edit.hidden = !view.editable;
   };
 

@@ -88,3 +88,41 @@ async fn a_pages_blocks_are_read_only_by_whoever_may_read_the_page() {
     let (status, _) = rig.call(Method::GET, "/api/pages/@-topics-999/blocks", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn a_blocks_keys_are_listed_with_it_and_held_to_the_design_library_of_its_pages_project() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Ponds" })).await;
+    let init = rig
+        .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "ponds", "wait": true }))
+        .await;
+    assert_eq!(init["finished"]["status"], "ok", "{init}");
+    let body = "```section\nbackground: color.surface-raised\nspacing: space.8\nalign: middle\ntext: text.huge\n\
+                at.watch.spacing: space.5\nscheme: scheme.dark\n# Tuesday\n```\n\n````columns\ncolumns: 2\n\
+                at.phone.columns: 1\n## Doing\n---\n## Noted\n````\n";
+    let keys = |blocks: &[Value], at: usize| blocks[at]["keys"].clone();
+    let page = rig.send("/api/pages", json!({ "title": "Tuesday", "body": body, "project": "ponds" })).await;
+    let listed = blocks(&rig, page["id"].as_str().unwrap()).await;
+    assert_eq!(
+        keys(&listed, 0),
+        json!([
+            { "key": "background", "value": "color.surface-raised" },
+            { "key": "spacing", "value": "space.8" },
+            { "key": "align", "value": "middle", "wrong": "middle is no alignment: say start, centre or end." },
+            { "key": "text", "value": "text.huge", "wrong": "text.huge is no text size of the design library." },
+            { "key": "at.watch.spacing", "value": "space.5",
+              "wrong": "watch is no width of the design library: its widths are phone, tablet and desktop." },
+            { "key": "scheme", "value": "scheme.dark" },
+        ])
+    );
+    assert_eq!(
+        keys(&listed, 1),
+        json!([{ "key": "columns", "value": "2" }, { "key": "at.phone.columns", "value": "1" }])
+    );
+    // A page of no project has no library to hold its keys to: only what is wrong as it is written is said.
+    let alone = rig.send("/api/pages", json!({ "title": "Alone", "body": body })).await;
+    let listed = blocks(&rig, alone["id"].as_str().unwrap()).await;
+    let wrong: Vec<&str> =
+        listed[0]["keys"].as_array().unwrap().iter().filter_map(|one| one["wrong"].as_str()).collect();
+    assert_eq!(wrong, ["middle is no alignment: say start, centre or end."]);
+}

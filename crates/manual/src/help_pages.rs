@@ -202,6 +202,15 @@ says none), its kind and its first words, a block inside another under
 it; `blocks <page> <id>` shows the one block. To name a block, write the
 line into it as any change of the page is written.
 
+A section, columns and cards say how they are drawn in keys at their top,
+each a token of the project's design library, never pixels: `background`
+(a colour), `spacing`, `align` (start, centre or end), `width` (a width,
+or full), `columns` (how many to a row), `text` (a text size, as
+text.large) and `scheme` (a colour scheme, as scheme.dark); each again at
+one of the library's widths, `at.phone.columns: 1`. `blocks` lists each
+key a block says under it, with what is wrong with one that does not
+read (it is drawn as if it were not there).
+
 `web <page> on` draws a page as a web page where it is read in the
 factory: in its template and its design library's tokens, its sections
 across it, its columns as cards (its Web page switch, first in the

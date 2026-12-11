@@ -34,9 +34,10 @@
 .topic-page[data-web] .topic-article { font-family: var(--page-font-family-sans, inherit); }
 .topic-page[data-web] .topic-article .laid { margin-block: 0; }
 .topic-page[data-web] { --web-gutter: 20px; }
-.topic-page[data-web] .topic-article .laid-section { border-radius: 0; margin-inline: calc(-1 * var(--web-gutter)); padding: var(--page-space-7, 48px) calc(var(--web-gutter) + 20px); }
+.topic-page[data-web] .topic-article .laid-section { border-radius: 0; margin-inline: calc(-1 * var(--web-gutter)); padding: var(--laid-space-now, var(--page-space-7, 48px)) calc(var(--web-gutter) + 20px); }
 @media (max-width: 760px) { .topic-page[data-web] { --web-gutter: 12px; } }
-.topic-page[data-web] .topic-article .laid-columns { padding: var(--page-space-6, 32px) 0; gap: var(--page-space-5, 24px); }
+.topic-page[data-web] .topic-article .laid-columns { padding: var(--laid-space-now, var(--page-space-6, 32px)) 0; gap: var(--laid-space-now, var(--page-space-5, 24px)); }
+.topic-page[data-web] .topic-article .laid-columns:is([data-keys*="background"], [data-keys*="scheme"]) { padding-inline: 20px; }
 .topic-page[data-web] .topic-article .laid-columns > .laid-column { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--page-radius-lg, calc(12px * var(--round))); background: var(--page-color-surface-raised, var(--bg1)); }
 .topic-page[data-web] .topic-article .laid-button-link { border-radius: var(--page-radius-md, calc(8px * var(--round))); }
 

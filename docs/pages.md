@@ -823,6 +823,43 @@ and the blocks of keys alone (a button, a gallery, a component, a form)
 are drawn and changed with Edit as text, as before. An agent writes the
 same text as ever.
 
+**Its style.** A section, columns and cards say how they are drawn in a
+few keys at their top, each a token of the project's design library (or
+of the library that ships, for a page of no project), never a number of
+pixels: `background` (a colour), `spacing` (the room above and below what
+it holds, and between columns or cards), `align` (`start`, `centre` or
+`end`), `width` (how wide what it holds is drawn: a width, or `full`),
+`columns` (how many to a row: 1 to 3, cards 1 to 6), `text` (a text size:
+`text.small`, `text.body`, `text.large`, `text.display`) and `scheme` (a
+colour scheme: `scheme.light`, `scheme.dark`, `scheme.accent`, each its
+ground, its words and what is drawn on it, in light and dark). Each may be
+said again at one of the library's widths, `at.phone.columns: 1`, which
+holds below the next wider width (`at.tablet` below a desktop's), the
+narrower over the wider:
+
+`````
+```section
+background: color.surface-raised
+spacing: space.8
+align: centre
+# Tuesday, 9 December
+```
+
+````columns
+columns: 2
+at.phone.columns: 1
+## Doing
+---
+## Noted
+````
+`````
+
+They are drawn the same in the factory and on the site. A key that does
+not read (a word where a token is wanted, a token the library has not,
+one of the wrong kind, a width the library does not have) is drawn as if
+it were not there and said in a sentence: in the Design panel beside it,
+under its block in `mw page blocks`, and among a publish's notes.
+
 **A block's id.** Any layout block may say an id: a line `id: hero`
 among the `key: value` lines at its top (letters, digits, `-` and `_`,
 40 at most). It is what the Design panel, a blueprint and an agent point

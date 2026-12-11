@@ -21,6 +21,7 @@ import { laidBlocks } from '../laidblocks.ts';
 import type { LaidBlock } from '../laidblocks.ts';
 import { fenced, isLayoutLanguage } from '../layouts.ts';
 import { TABS } from '../tabsblock.ts';
+import { blockKeyed, sayChanged } from './blockkeyed.ts';
 import { drawingAt } from './drawn.ts';
 import { laidAt } from './laidview.ts';
 import { serializer } from './markdown.ts';
@@ -136,9 +137,15 @@ export function blocksById(page: string | null): Plugin<DecorationSet> {
         (event as CustomEvent<{ id: string | null }>).detail.id = found.id;
       };
       editor.dom.addEventListener(NAME_ASKED, named);
+      // The Design panel's keys and blocks, made here as changes of the page (`blockkeyed.ts`).
+      const unkey = blockKeyed(editor, page);
       return {
+        update: (_view, was) => {
+          if (!was.doc.eq(editor.state.doc)) sayChanged(page);
+        },
         destroy: () => {
           stop();
+          unkey();
           editor.dom.removeEventListener(NAME_ASKED, named);
         },
       };

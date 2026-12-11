@@ -23,6 +23,7 @@ import { notesOf } from './cited.ts';
 import type { Note, Notes } from './cited.ts';
 import { headingsOf } from './contents.ts';
 import type { Heading } from './contents.ts';
+import type { StyleKey, StyleLibrary } from './blockstyles.ts';
 import { layoutDrawn } from './layoutdrawn.ts';
 import type { Embed } from './layoutdrawn.ts';
 import { isLayoutLanguage } from './layouts.ts';
@@ -71,8 +72,12 @@ export interface Own<N> {
   among(page: Named, nth: number): N;
   /** The sources of the text, listed at its end. */
   notes(notes: Notes, drawn: (note: Note) => N[]): N;
-  /** A colour token of the project's design library, as a value of CSS (`layoutdrawn.ts`). */
-  token(path: string): string;
+  /** The custom property a token of the project's design library is here (`layoutdrawn.ts`). */
+  variable(path: string): string;
+  /** The design library a block's keys are held to here, where it is known (`blockstyles.ts`). */
+  library?: StyleLibrary | null;
+  /** A key of a layout block that does not read, drawn as if it were not there: said where this place says such things. */
+  askew?(lang: string, key: StyleKey): void;
   /** What a link to a route of the site, or an address, a button leads to is marked with; nothing where it leads nowhere here. */
   route(to: string): Attrs | null;
   /** A component of the design library, or a form, drawn by the design's renderer from its tree. */
@@ -228,7 +233,9 @@ function blockDrawn<N>(block: Block, m: Maker<N>, own: Own<N>, drawn: (spans: Sp
           el: (tag, attrs, kids) => m.el(tag, attrs, kids),
           text: (words) => m.text(words),
           blocks: inner,
-          token: (path) => own.token(path),
+          variable: (path) => own.variable(path),
+          library: own.library ?? null,
+          askew: (lang, key) => own.askew?.(lang, key),
           route: (to) => own.route(to),
           picture: (picture) => own.picture(picture, true),
           embed: (embed) => own.embed(embed),

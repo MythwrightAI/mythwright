@@ -29,7 +29,7 @@
 export const BLOCK_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 
 /** A line written `key: value`, as the layout blocks' own keys are. */
-const KEYED = /^([A-Za-z][\w-]*)[ \t]*:(?:[ \t]+(.*)|[ \t]*)$/;
+const KEYED = /^([A-Za-z][\w.-]*)[ \t]*:(?:[ \t]+(.*)|[ \t]*)$/;
 
 /** A block's text read for its id: the id (none where it says none) and the rest, that line taken out; or what is wrong. */
 export type Named = { id: string | null; rest: string } | { wrong: string };

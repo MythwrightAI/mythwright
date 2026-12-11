@@ -26,6 +26,7 @@ import { attachmentOf } from './pictures.ts';
 import { modelOf, NO_PROJECT } from './modelblock.ts';
 import type { Picture } from './pictures.ts';
 import { read } from './prose.ts';
+import type { StyleLibrary } from './blockstyles.ts';
 import type { Embed, TreeNode } from './layoutdrawn.ts';
 import { infoBoxDrawn, noteDrawn, proseDrawn, seriesDrawn, tableDrawn } from './prosedrawn.ts';
 import type { BoxLines, Maker, Own } from './prosedrawn.ts';
@@ -59,6 +60,14 @@ export interface Asked {
   coverPosition?: number | null;
   /** How its page shows its cover (its page settings' `hero`): a band over the words, the title over it, or none. */
   hero?: 'band' | 'title' | 'none';
+  /** Its project's design library, as its blocks' keys are held to it: each token's type by its path, and its widths, narrowest first. */
+  library?: { tokens: Record<string, string>; breakpoints: string[] } | null;
+}
+
+/** The library the page's blocks' keys are held to, where the daemon handed one. */
+function libraryOf(asked: Asked): StyleLibrary | null {
+  const library = asked.library;
+  return library ? { kindOf: (path) => library.tokens[path] ?? null, breakpoints: library.breakpoints } : null;
 }
 
 /** What it comes to: the article's HTML, the pictures it shows by their attachments' ids, and the pages of projects it runs. */
@@ -237,7 +246,9 @@ function ownOf(asked: Asked, drawn: Drawn): Own<string> {
     },
     notes: (noted, said) => notesDrawn(noted, said),
     // A token is the variable the site's sheet gives it (`site.css`), as every node of a design names one.
-    token: (path) => `var(--${path.replace(/\./g, '-')})`,
+    variable: (path) => `--${path.replace(/\./g, '-')}`,
+    library: libraryOf(asked),
+    askew: (lang, key) => void drawn.wrong.push(`A \`${lang}\` block of “${asked.title}” is drawn without its key ${key.key}: ${key.wrong}`),
     route: (to) => (to.startsWith('/') ? { href: routed(asked.root ?? '', to) } : { href: to, rel: 'noopener noreferrer' }),
     embed: (embed) => {
       const id = `embed-${drawn.embeds.length + 1}`;
