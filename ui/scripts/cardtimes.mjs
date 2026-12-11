@@ -215,7 +215,7 @@ try {
   await phone.screenshot({ path: `${out}/cardtimes-5-phone-analytics.png`, fullPage: true });
   const light = await signedIn({ viewport: { width: 1280, height: 900 } }, 'light');
   const lit = await times(light, 'Sell the loaves');
-  const colours = await lit.locator('tr.here td').evaluate((one) => [getComputedStyle(one).color, getComputedStyle(one.closest('.drawer')).backgroundColor]);
+  const colours = await lit.locator('tr.here td.num').evaluate((one) => [getComputedStyle(one).color, getComputedStyle(one.closest('.drawer')).backgroundColor]);
   expect(`where it is marked apart from the drawer in the light theme, got ${colours}`, colours[0] !== colours[1]);
   await laid(light, '.drawer', 'in the light theme');
   await light.screenshot({ path: `${out}/cardtimes-6-light.png` });

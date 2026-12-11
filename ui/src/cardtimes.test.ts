@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inColumns, summary, took, tookAll } from './cardtimes.ts';
+import { barsOf, inColumn, inColumns, summary, took, tookAll } from './cardtimes.ts';
 import type { Times } from './cardtimes.ts';
 
 const H = 3_600_000;
@@ -55,4 +55,15 @@ test('what its times come to in words: added, done, in all, sent back, rounds, w
   assert.deepEqual(summary(done, 99 * H, day), ['Added day 0, done day 1 · 1d 2h in all', 'sent back once · 2 rounds', 'Worked by shop-worker-1, shop-reviewer-1']);
   assert.deepEqual(summary({ ...done, whole: false, back: 3, reached: 2 }, 0, day).slice(0, 2), ['First moved day 0, done day 1 · 1d 2h in all', 'sent back 3 times · 2 rounds · done 2 times']);
   assert.deepEqual(summary({ came: 'unread' }, 0, day), ['Its history says nothing of where it was.']);
+});
+
+test('each column has a bar as long as its time against the longest, a sliver at least for any time, none for none', () => {
+  assert.deepEqual(barsOf([{ ms: 2 * H }, { ms: H }, { ms: 0 }]), [1, 0.5, 0]);
+  assert.deepEqual(barsOf([{ ms: 1000 * H }, { ms: 1 }]), [1, 0.02], 'a moment is still seen');
+  assert.deepEqual(barsOf([{ ms: 0 }, { ms: 0 }]), [0, 0]);
+  assert.deepEqual(barsOf([]), []);
+});
+
+test('how long in a column on the card is said to the second or millisecond under a minute, as its path says it', () => {
+  assert.deepEqual([inColumn(113), inColumn(4_200), inColumn(59_999), inColumn(60_000), inColumn(2 * H)], ['113ms', '4.2s', '60s', '1m', '2h 00m']);
 });

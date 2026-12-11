@@ -30,7 +30,7 @@ use crate::rules::{Driver, Ruled, Takes, Taking, an_agent, called, takes};
 
 mod been;
 
-pub use been::{Visit, been};
+pub use been::{Visit, answered, been};
 
 /// The column where cards are in hand while they are worked.
 const DOING: &str = "doing";

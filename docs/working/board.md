@@ -601,7 +601,25 @@ reviews, segments and its tables) is in `fleet.md`.
   `card.asked`), who held it (the agents its history names, and those
   whose turns are of the stay's round, placed as the cost places them, by
   what began their asking and never by time), and which round of its cost
-  the stay is part of, so a node opens that round.
+  the stay is part of; and the turns themselves, each as the cost lays a
+  turn out, where those agents are placed, with the turns taken answering
+  what was said on it put with the stay they were asked in
+  (`deciding::path::answered`, the one thing placed by time).
+- Its stages are one list of tabs in the drawing (keyboard first: the
+  arrows, Home and End move, Enter and Space open, Escape closes). One
+  pressed opens what happened there (`views/cardstage.tsx`, worded by
+  `ui/src/cardstage.ts`), under the drawing, or in place under the stage
+  where the drawing is narrow (`laidOut`'s `room`): when it came and left
+  and how long, who brought it and the note given, who held it, how it
+  left with the whole of what that was said with and the line that says
+  so (in History, or Comments for a question), its round (opening that
+  round of the cost), the turns there with their cost (each opening its
+  log), and the lines of the card's history written while it was there,
+  by their numbers from the line that brought it to the one that took it
+  on, each opening where it is in Comments or History. A step ahead opens
+  what is to happen, on what, whose it is and its rule. Nothing is asked
+  for it but the path and the history the drawer holds; no node has a
+  tooltip. Client check `stagedetail.mjs`.
 - Where it is expected to go is the board's rules as they are now, walked
   from where it is: its column's rule says what is to happen there, then
   each rule's `pass` is followed, with `fail`, a question waiting on an
@@ -635,7 +653,7 @@ reviews, segments and its tables) is in `fleet.md`.
   of with them where the factory says how long), and read as the turn's
   log (`GET /api/board/items/{id}/turns/{turn}/log`, `mw board path
   <card> --log`) by whoever may read the card, but for a turn of a channel
-  kept to members they do not read. Pressing the node opens it in the
+  kept to members they do not read. Its log, in what the node opens, opens it in the
   drawer (`views/turnlog.tsx`), following new lines as they come. API suite
   `doing.rs`, client check `cardnow.mjs`.
 
@@ -650,7 +668,11 @@ reviews, segments and its tables) is in `fleet.md`.
   the last column, how many rounds it was worked in and who worked it.
 - On the card they are `times` of its path, drawn under the path in its
   Stages tab (`views/cardtimes.tsx`, worded by `ui/src/cardtimes.ts`), the
-  column it is in counted so far by the page.
+  column it is in counted so far by the page: a row a column, with a bar
+  as long as its time against the longest (`barsOf`). They say what the
+  drawing does not: how long in each column in all, however often it came
+  there, beside when it was added and done, how often sent back and who
+  worked it.
 - Every card's are a view anybody who reads the board opens: Card times
   on the board's Analytics, a window of cards at a time in the order of
   their numbers (`GET /api/board/{project}/times`, each card with its

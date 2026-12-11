@@ -136,3 +136,21 @@ test('where it is now says what is being done there: live with a pulse, opening 
   const quiet = laidOut(path(), 640, { now: 0, doing: { ...doing, live: false, opens: null, said: '' } }).nodes.find((one) => one.key === 'stay-4')!;
   assert.deepEqual([quiet.live, quiet.said], [false, '1 reviewer looks it over, 1 to pass'], 'with nothing reported, what is to happen there');
 });
+
+test('on a narrow width the stage opened is given room in place under it, the stages after it moved down by that', () => {
+  const plain = laidOut(path(), 390, { now: 100_000 });
+  const roomy = laidOut(path(), 390, { now: 100_000, room: { key: 'stay-2', height: 120 } });
+  const at = (laid: typeof plain, key: string) => laid.nodes.find((node) => node.key === key)!;
+  assert.equal(plain.room, null);
+  const room = roomy.room!;
+  assert.ok(room.y >= at(roomy, 'stay-2').y + at(roomy, 'stay-2').h, 'under the stage opened');
+  assert.ok(room.y + 120 <= at(roomy, 'stay-3').y, 'over the stage after it');
+  assert.ok(room.x > 0 && room.x + room.w <= 390, 'a little in, inside the drawing');
+  assert.equal(at(roomy, 'stay-2').y, at(plain, 'stay-2').y, 'nothing before it moved');
+  for (const key of ['stay-3', 'stay-4', 'e3', 'e4']) assert.ok(at(roomy, key).y - at(plain, key).y >= 120, `${key} moved down past the room`);
+  assert.ok(roomy.height - plain.height >= 120);
+  // Under a branch, after the branches of the node it leaves; and on a wide width, none: it is under the drawing.
+  const branch = laidOut(path(), 390, { now: 100_000, room: { key: 'e2', height: 50 } });
+  assert.ok(branch.room!.y >= at(branch, 'e2').y + at(branch, 'e2').h);
+  assert.equal(laidOut(path(), NARROW + 200, { now: 100_000, room: { key: 'stay-2', height: 120 } }).room, null);
+});
