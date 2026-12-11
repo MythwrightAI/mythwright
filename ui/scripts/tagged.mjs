@@ -304,8 +304,16 @@ try {
     await at.waitFor();
     expect(`${what}: Comments showing at the comment, and it alone marked`, (await tabOf(tools, 'Comments').getAttribute('aria-selected')) === 'true' && (await tools.locator('.journey-at').count()) === 1);
     expect(`${what}: no drawer opened for it`, (await theirs.locator('.drawer').count()) === 0);
-    const [box, frame] = [await at.boundingBox(), await tools.boundingBox()];
-    expect(`${what}: the comment in view in the panel, got ${JSON.stringify({ box, frame })}`, box.y >= frame.y - 0.5 && box.y + box.height <= frame.y + frame.height + 0.5);
+    // The panel scrolls to the comment as it opens it: judged once it has come to rest there, not mid-scroll (train 180:
+    // 13 px still below the panel's foot as it was read).
+    const inView = () =>
+      Promise.all([at.boundingBox(), tools.boundingBox()]).then(([box, frame]) => ({ box, frame, ok: !!box && !!frame && box.y >= frame.y - 0.5 && box.y + box.height <= frame.y + frame.height + 0.5 }));
+    let seen = await inView();
+    for (let tries = 0; !seen.ok && tries < 60; tries += 1) {
+      await theirs.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      seen = await inView();
+    }
+    expect(`${what}: the comment in view in the panel, got ${JSON.stringify({ box: seen.box, frame: seen.frame })}`, seen.ok);
   };
   await cli('record', 'comment', 'shop-1', '@nell one more thing on the login');
   await inPanel('one more thing on the login', 'opened beside the channel');
