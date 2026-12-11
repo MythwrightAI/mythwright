@@ -159,6 +159,9 @@ try {
   // ── Pressed, and by the keyboard alone ──────────────────────────────────
   await tab(ada, 'News').click();
   await open(ada, 'News', 'once pressed');
+  // Pointed at, a tab is marked by its words alone, and not by the ground a button takes (the pointer is still on it).
+  const ground = await tab(ada, 'News').evaluate((one) => getComputedStyle(one).backgroundColor);
+  expect(`no ground behind a tab pointed at, got ${ground}`, ground === 'rgba(0, 0, 0, 0)' || ground === 'transparent');
   expect('the code block in News drawn as code, not as a tab', await words(ada, '## not a tab').isVisible());
   await tab(ada, 'News').focus();
   await ada.keyboard.press('ArrowRight');

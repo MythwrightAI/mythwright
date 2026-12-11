@@ -10,7 +10,7 @@
   font: inherit; font-size: calc(14px * var(--size)); font-weight: 500; white-space: nowrap; cursor: pointer;
   scroll-margin-top: calc(var(--top-row, 0px) + 8px);
 }
-.tabs-tab:hover { color: var(--text); }
+.tabs-tab:hover { color: var(--text); background: transparent; }
 .tabs-tab.on { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
 .tabs-tab:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -2px; }
 .tabs-panel { padding-top: calc(8px * var(--density)); min-width: 0; }
