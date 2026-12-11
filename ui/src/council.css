@@ -23,3 +23,7 @@
 .council-seen .council-before li { gap: 8px; align-items: center; min-width: 0; }
 .council-seen .council-before .kept-remove { flex: none; }
 .add-council .council-new-agent { align-self: flex-start; }
+/* Where its seats answer is a finger's size to touch on a phone, as every button there is (card 1076). */
+@media (pointer: coarse) {
+  .council-seen .council-room-open { min-height: 44px; display: inline-flex; align-items: center; }
+}

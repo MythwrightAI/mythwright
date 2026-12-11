@@ -22,6 +22,16 @@ to P7 in order; its decision entry is [0031](../decisions/0031-a-council-is-one-
   3; `council.js:296-299` (asked only by a person) is now `:415-422`, a person, an agent among its `askers`, or an
   agent asking for a person under a grant; `council.js:9` (set again, they hold from the next session) is now `:9-12`.
 
+- **As P2 built it** (2026-12-11). §1.2's run rule rested on reading each step's `channel`, `thread` and table from
+  its decision (§12's second assumption): a step that has ended keeps of its decision only what the owner keeps of
+  what steps are handed, cut largest first and nothing at nought (`runs::received`), and a run listed comes with no
+  steps at all. So a step's row now keeps the names of where it acted whole beside that (`acted_in`), and a list's
+  places are read for the whole list, one read an instance's runs (`Engine::places`); a message a step said gives
+  its channel's id, for a channel named to it by name. `record.update` names no table, so a row a step gave says
+  its own. The ballot's "program and model" are two new outputs of `agent.task`, from the slot. A ballot's re-ask
+  is P2's for agents; a person's seat's miss is read by the tally as before. P2's ballot posts still quote what was
+  asked in the open room: moving them into seat channels is P3's.
+
 For the @design council. Round 1 (`9d0dfc685`) was 4 of 10; round 2 (`6231dc5b7`) was 5 of 10. This round answers
 the five seats that rejected round 2 and the conditions of the five that approved it. Nothing here is built. Every
 `file:line` was opened and read at `c37a83710`; the release is now `eb3f2fcb1`, and none of the 22 files that changed

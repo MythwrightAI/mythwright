@@ -122,21 +122,35 @@ command itself; what it prints is its answer, its word its last
 Counted, never ranked: no seat counts more than another. A seat that could
 not answer (its agent not there, its program failing, its time run out)
 said nothing, and is counted so. Each seat's answer, its word and what its
-turn cost and took are kept with the session (`mw process <id>`).
+turn cost and took are kept as its ballot (below); a council of a channel
+that is no project's keeps no tables, and its seats' words are in its room.
 
-## Its sessions and seats, as tables
+## Its sessions and ballots, as tables
 
-A council of a project's channel keeps its sessions and its seats' answers
+A council of a project's channel keeps its sessions and its seats' ballots
 in two tables of that project which every council of the project shares:
-**Review councils** (`review-councils`), a row a session, and **Review
-council seats** (`review-council-seats`), a row a seat's answer. Each row
-says its council (`council`), and each table has a view of each council's
-rows alone (`@review`). Their rows are written by the sessions and by
-nobody by hand. Like any table they are laid out, filtered, sorted,
-gathered and saved as views, from the side panel, from Sessions and Seats
+**Council sessions** (`council-sessions`), a row a session, and **Ballots**
+(`council-ballots`), a row a ballot a seat was handed. Both are kept
+private: only whoever holds `private:councils` reads them (the owner does;
+an agent does not unless given it by name), so a seat never reads another's
+ballot there, finds one by search, or is told a row was written. Applying a
+council of a project takes holding `private:councils`; whoever does not is
+refused, saying so, and a council applied before goes on as it was. Each
+row says its council (`council`), and each table has a view of each
+council's rows alone (`@review`). Their rows are written by the sessions
+and by nobody by hand. Like any table they are laid out, filtered, sorted,
+gathered and saved as views, from the side panel, from Sessions and Ballots
 on the council's card in the channel's Tools panel (which open at the
-council's view), and beside its line of the Members page's Bots (`mw record
-list shop review-councils` reads them too).
+council's view, and are offered only to whoever may read them), and beside
+its line of the Members page's Bots (`mw record list shop council-sessions`
+reads them too).
+
+A council added before its ballots were kept private (card 1076) and not
+applied again since keeps its sessions
+in the tables of before, **Review councils** (`review-councils`) and
+**Review council seats** (`review-council-seats`), which anybody who reads
+records reads, until it is applied again (its Settings… saved, or `mw
+apply` under its key); its rows there stay where they are.
 
 - **A session is a row** as it begins: which council, what was asked and
   by whom, what it is about (the branch after `branch`, the commit after `commit` or a word
@@ -148,10 +162,23 @@ list shop review-councils` reads them too).
   what its seats cost, and **what changed since the round before**: the
   outcome then and now, and each seat whose word changed
   (`failed → passed; bo: reject → approve`).
-- **A seat's answer is a row** of the other: who, of which kind, the
-  session it answered in, the round and what it was about, its word, its
-  word the round before, its reason (all it said), whether it answered,
-  and what its turn cost and took.
+- **A seat's ballot is a row** of the other, written before the seat is
+  asked: who, of which kind, the session and which seat and question, the
+  round and what it is about, the format (`verdict: approve or reject`),
+  what it was handed (what was asked), the deadline, and its word the
+  round before; and as the session ends, how it ended (`answered` or
+  `unanswered`), its word, its reason (all it said), whether it was asked
+  again, the program and model its agent ran on, and what its turns cost
+  and took. When it was handed and answered are the row's own times.
+- **An answer that does not fit is asked again once.** An agent whose
+  answer does not end with a word its ballot counts (`DECISION: approve`)
+  is asked once more in the same thread, told what fits; a second miss,
+  like a failed turn or one past `within`, is no answer, said with why.
+- **What a session ends saying** is what the seats came to and its
+  figures, never their words: those are in the asking thread, the ballots'
+  threads and the table, each read by whoever may. Whoever reads
+  blueprints reads a session's runs without what its steps gave unless
+  they also read the ballots (`mw run <id>` says it is kept from them).
 
 Each row is written with the event that says it, once: a session taken up
 after the daemon stopped does not write it again. A council of a channel

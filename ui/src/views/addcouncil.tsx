@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
 import type { Bots } from '../bots.ts';
-import { appliedOf, lacks, roomOf, seatableOf, seatsIn, settingsSaid, tablesOf } from '../council.ts';
+import { appliedOf, lacks, roomOf, seatableOf, seatsIn, settingsSaid, tablesOf, tablesOffered } from '../council.ts';
 import type { CouncilForm, CouncilRoom, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
@@ -21,6 +21,7 @@ import { AddAgent } from './addagent.tsx';
 import { RemoveAgent } from './keptdoor.tsx';
 import { tableTab } from './relation.tsx';
 import { showView } from '../viewshown.ts';
+import { collections, refreshCollections } from '../tablesread.ts';
 import { runsOn } from './who.tsx';
 
 /** The agents a council of `channel` may seat: any that can work there, those in it first. */
@@ -205,21 +206,34 @@ export function CouncilSeen({ member, channel }: { member: Member; channel?: Cha
   );
 }
 
-/** A council's sessions and its seats' answers, each a table opened as its tab at the council's view where it has one: a row a session, a row a seat. */
+/**
+ * A council's sessions and its seats' answers, each a table opened as its tab at the council's view where it has one:
+ * a row a session, a row a seat's ballot. Each only to whoever its project's tables are listed to (`tablesOffered`).
+ */
 export function CouncilTablesOpen({ tables }: { tables: CouncilTables }) {
   const open = (table: string) => {
     if (tables.view) showView(tables.project, table, tables.view);
     openTab(tableTab(tables.project, table));
   };
+  const listed = collections.value[tables.project];
+  // Read once where this page has not read the project's tables yet: which it lists says which the reader may open.
+  useEffect(() => {
+    if (!listed) void refreshCollections(tables.project);
+  }, [tables.project, listed === undefined]);
+  const offered = tablesOffered(tables, listed);
+  if (offered.length === 0) return null;
+  const titles = {
+    sessions: 'A row each time it was asked: what, by whom, about what, which round, what it came to',
+    seats: 'A row each seat was handed: what it was asked, its word, its reason, its word the round before',
+  };
   return (
     <p class="row council-tables">
       <span class="faint council-tables-said">Kept as tables</span>
-      <button type="button" class="ghost council-sessions" title="A row each time it was asked: what, by whom, about what, which round, what it came to" onClick={() => open(tables.sessions)}>
-        Sessions
-      </button>
-      <button type="button" class="ghost council-seats" title="A row each seat answered: its word, its reason, its word the round before" onClick={() => open(tables.seats)}>
-        Seats
-      </button>
+      {offered.map((one) => (
+        <button key={one.kind} type="button" class={`ghost council-${one.kind}`} title={titles[one.kind]} onClick={() => open(one.name)}>
+          {one.said}
+        </button>
+      ))}
     </p>
   );
 }

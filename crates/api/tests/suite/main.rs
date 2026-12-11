@@ -80,6 +80,7 @@ mod automations;
 mod awaited;
 mod away;
 mod awaynote;
+mod balloted;
 mod batched;
 mod became;
 mod behaved;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appliedOf, foldOf, lacks, listedSaid, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid } from './council.ts';
+import { appliedOf, foldOf, lacks, listedSaid, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered } from './council.ts';
 import { kindOf, listed } from './members.ts';
 
 test('a council says what it is set to in plain words, a line each', () => {
@@ -91,4 +91,18 @@ test("a council's answer folds each seat's word under what it came to", () => {
     count: 2,
   });
   assert.equal(foldOf('Asking 2 seats: ann and bo, each for itself, for a verdict.'), null, 'its opening line is not folded');
+});
+
+test("a council's card offers each of its tables the reader is listed, its ballots kept private only to whoever may read them", () => {
+  const kept = { project: 'shop', sessions: 'council-sessions', seats: 'council-ballots', view: '@review' };
+  const before = { project: 'shop', sessions: 'review-councils', seats: 'review-council-seats', view: '@review' };
+  const said = (offered: { name: string; said: string }[]) => offered.map((one) => `${one.said} ${one.name}`);
+  const cases: [string, Parameters<typeof tablesOffered>[0], { name: string }[] | undefined, string[]][] = [
+    ['kept private, listed: both, the answers as its Ballots', kept, [{ name: 'council-sessions' }, { name: 'council-ballots' }], ['Sessions council-sessions', 'Ballots council-ballots']],
+    ['kept private, listed to nobody who may not read them', kept, [{ name: 'board' }], []],
+    ['kept private, the tables not read yet', kept, undefined, []],
+    ['of version 3, the tables not read yet: open, so offered', before, undefined, ['Sessions review-councils', 'Seats review-council-seats']],
+    ['of version 3, listed', before, [{ name: 'review-councils' }, { name: 'review-council-seats' }], ['Sessions review-councils', 'Seats review-council-seats']],
+  ];
+  for (const [name, tables, listed, offered] of cases) assert.deepEqual(said(tablesOffered(tables, listed)), offered, name);
 });

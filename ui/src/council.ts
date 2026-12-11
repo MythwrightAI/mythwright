@@ -103,6 +103,23 @@ export function tablesOf(bot: Pick<Bot, 'instance'> | null | undefined): Council
     : null;
 }
 
+/** The tables of `std/council` 7 (card 1076, P2): sessions and ballots kept to whoever holds `private:councils`. */
+export const KEPT_PRIVATE = ['council-sessions', 'council-ballots'];
+
+/**
+ * Which of a council's tables its card offers to open, and what each is called: each the reader is listed (one kept
+ * private is listed only to whoever may read it); where the project's tables are not read yet, those not kept
+ * private. The seats' answers are its Ballots from `std/council` 7.
+ */
+export function tablesOffered(tables: CouncilTables, listed: { name: string }[] | undefined): { name: string; said: string; kind: 'sessions' | 'seats' }[] {
+  const there = (name: string) => (listed ? listed.some((one) => one.name === name) : !KEPT_PRIVATE.includes(name));
+  const all: { name: string; said: string; kind: 'sessions' | 'seats' }[] = [
+    { name: tables.sessions, said: 'Sessions', kind: 'sessions' },
+    { name: tables.seats, said: tables.seats === 'council-ballots' ? 'Ballots' : 'Seats', kind: 'seats' },
+  ];
+  return all.filter((one) => one.name && there(one.name));
+}
+
 /** A council's room (`std/council` 6, card 1076): the open channel where its seats are handed their ballots and answer. */
 export interface CouncilRoom {
   id: string;

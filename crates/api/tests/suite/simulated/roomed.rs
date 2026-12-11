@@ -92,8 +92,8 @@ impl Scenario for Roomed {
         let mut came = Came::default()
             .with("what #shop holds", all_said(play, &shop).await)
             .with("what the room holds", all_said(play, &room).await)
-            .with("the sessions' rows", rows(&play.rig, "shop", "review-councils").await)
-            .with("the seats' rows", rows(&play.rig, "shop", "review-council-seats").await)
+            .with("the sessions' rows", rows(&play.rig, "shop", "council-sessions").await)
+            .with("the seats' rows", rows(&play.rig, "shop", "council-ballots").await)
             .with("alive", alive(&play.rig, None).await)
             .with("runs under way", under_way(&play.rig).await);
         came.asked = asked(&play.rig, &SEATS).await;

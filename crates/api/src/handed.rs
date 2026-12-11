@@ -26,10 +26,20 @@
 //! table (`settings::fills::reads_rounds`), or the file and who asked of
 //! it (`sources::reads_whole`), however public what set it off was.
 //!
+//! And a run whose steps acted somewhere kept from anybody (card 1076):
+//! said something or asked an agent in a channel kept to its members, or
+//! wrote or read rows of a table kept private (`reads`), is whole only to
+//! whoever reads each such channel and table, read from what its steps
+//! were decided as and gave (`runs::handed::places`). A council's session
+//! that writes its ballots, or asks a seat in a seat channel, is held so,
+//! and so is any blueprint of anybody's own that does the same.
+//!
 //! What is not held here is what any other behaviour does with what it
 //! heard: an instance's state, what it started and with which params,
 //! and what its own events say (an `emit` step, an action's) are its
 //! applier's to have said.
+
+use std::collections::{HashMap, HashSet};
 
 use kernel::Principal;
 use runner::RunInfo;
@@ -37,7 +47,21 @@ use serde_json::{Value, json};
 
 use crate::state::Inner;
 
-use runs::handed::{handed, whole_for};
+use runs::handed::{Places, handed, whole_for};
+
+/// What has been asked of one reader's reading the places runs acted in,
+/// so that a list of runs asks of each place once.
+#[derive(Default)]
+struct Asked {
+    /// The kept channels they do not read, once asked.
+    kept_from: Option<HashSet<String>>,
+    /// The channel each message was said in, or nothing where it is gone.
+    messages: HashMap<String, Option<String>>,
+    /// Whether they read each table, by its project and name.
+    tables: HashMap<(String, String), bool>,
+    /// Each instance's project, and whether they read the rows it wrote where it is a pipeline's.
+    instances: HashMap<String, (bool, String)>,
+}
 
 impl Inner {
     /// Whether `who` may be told the event that set `run` off, where one
@@ -47,26 +71,94 @@ impl Inner {
         whole_for(run, |event| self.may_hear(who, event))
     }
 
-    /// Whether `who` reads all of `run`: [`Inner::told_of`], and the rows
+    /// Whether `who` reads all of `run`: [`Inner::told_of`], the rows
     /// it wrote where it is of a pipeline that fills a table or a file
-    /// connected (`settings::fills::reads_rounds`, `sources::reads_whole`).
+    /// connected (`settings::fills::reads_rounds`, `sources::reads_whole`),
+    /// and every kept channel and private table its steps acted in.
     pub async fn tells_of(&self, who: &Principal, run: &RunInfo) -> bool {
-        self.told_of(who, run) && self.reads_rows_of(who, &run.instance).await
+        let Ok(mut places) = self.engine.places(std::slice::from_ref(run)).await else { return false };
+        let places = places.remove(&run.id).unwrap_or_default();
+        self.told_of(who, run) && self.reads_all_of(who, run, places, &mut Asked::default()).await
     }
 
-    async fn reads_rows_of(&self, who: &Principal, process: &str) -> bool {
-        let Ok(one) = self.engine.process(process).await else { return false };
-        settings::fills::reads_rounds(&self.studio, &one, who).await
-            && sources::reads_whole(&self.studio, &one, who).await
+    /// Whether `who` reads what `run` did beside what set it off: the rows its instance wrote where it is a
+    /// pipeline's, and each place its steps acted in (`places`) that is kept from anybody.
+    async fn reads_all_of(&self, who: &Principal, run: &RunInfo, places: Places, asked: &mut Asked) -> bool {
+        if !asked.instances.contains_key(&run.instance) {
+            let read = match self.engine.process(&run.instance).await {
+                Ok(one) => {
+                    let rows = settings::fills::reads_rounds(&self.studio, &one, who).await
+                        && sources::reads_whole(&self.studio, &one, who).await;
+                    (rows, one.project.unwrap_or_default())
+                }
+                Err(_) => (false, String::new()),
+            };
+            asked.instances.insert(run.instance.clone(), read);
+        }
+        let (rows, project) = asked.instances[&run.instance].clone();
+        rows && self.reads_places_of(who, places, &project, asked).await
+    }
+
+    /// Whether `who` reads every channel kept to its members and every table kept private that a run's steps acted
+    /// in (`places`), `project` being its instance's. What cannot be read is not taken for a place open to all.
+    async fn reads_places_of(
+        &self,
+        who: &Principal,
+        places: Places,
+        project: &str,
+        asked: &mut Asked,
+    ) -> bool {
+        let channels = &self.studio.channels;
+        if channels.keeps_any() && !(places.channels.is_empty() && places.messages.is_empty()) {
+            let mut named: Vec<String> = places.channels.into_iter().collect();
+            for message in places.messages {
+                if !asked.messages.contains_key(&message) {
+                    let own = studio::Channels::daemon(
+                        "which channel a run's step went on with a conversation of, so that a run that acted in a \
+                         kept channel is handed whole only to who reads it",
+                    );
+                    let said = channels.message(&own, &message).await.ok().map(|said| said.channel);
+                    asked.messages.insert(message.clone(), said);
+                }
+                named.extend(asked.messages[&message].clone());
+            }
+            let kept: Vec<String> = named.into_iter().filter(|one| channels.is_kept(one)).collect();
+            if !kept.is_empty() {
+                if asked.kept_from.is_none() {
+                    let Ok(from) = channels.kept_from(Some(who)).await else { return false };
+                    asked.kept_from = Some(from);
+                }
+                let from = asked.kept_from.as_ref().expect("asked just now");
+                if kept.iter().any(|one| from.contains(one)) {
+                    return false;
+                }
+            }
+        }
+        for (at, table) in places.tables {
+            let at = if at.is_empty() { project.to_string() } else { at };
+            let key = (at, kernel::text::slug(&table));
+            if !asked.tables.contains_key(&key) {
+                let reads = match self.studio.collections.find(&key.0, &key.1).await {
+                    Ok(Some(found)) if found.reads.is_some() => found.may_read(who).is_ok(),
+                    Ok(_) => true,
+                    Err(_) => false,
+                };
+                asked.tables.insert(key.clone(), reads);
+            }
+            if !asked.tables[&key] {
+                return false;
+            }
+        }
+        true
     }
 }
 
 /// `run` as `who` is handed it.
 pub async fn run(app: &Inner, who: &Principal, run: RunInfo) -> Value {
-    let rows = app.reads_rows_of(who, &run.instance).await;
+    let all = app.tells_of(who, &run).await;
     // Judged before anything is taken away, and set after (card 904).
     let tracks = app.engine.tracks(&run, app.journal.now_ms()).await;
-    let mut handed = hand(app, who, run, rows);
+    let mut handed = hand(app, who, run, all);
     logged(app, &mut handed);
     runs::track::set(&mut handed, tracks);
     handed
@@ -90,8 +182,8 @@ fn logged(app: &Inner, handed: &mut Value) {
     }
 }
 
-fn hand(app: &Inner, who: &Principal, run: RunInfo, rows: bool) -> Value {
-    let (whole, finished) = (rows && app.told_of(who, &run), run.finished);
+fn hand(app: &Inner, who: &Principal, run: RunInfo, all: bool) -> Value {
+    let (whole, finished) = (all && app.told_of(who, &run), run.finished);
     let mut handed = handed(run, whole);
     // What its steps printed may have been let go after so many days.
     if let Some(said) = app.engine.let_go_said(finished) {
@@ -100,16 +192,18 @@ fn hand(app: &Inner, who: &Principal, run: RunInfo, rows: bool) -> Value {
     handed
 }
 
-/// Each of `runs` as `who` is handed it, each instance asked of once.
+/// Each of `runs` as `who` is handed it, each instance and each place asked of once.
 pub async fn runs(app: &Inner, who: &Principal, runs: Vec<RunInfo>) -> Vec<Value> {
-    let mut asked = std::collections::HashMap::new();
+    let mut asked = Asked::default();
+    // Where each acted, read for all of them at once: what cannot be read is kept from them all.
+    let mut places = app.engine.places(&runs).await.ok();
     let mut handed = Vec::with_capacity(runs.len());
     for one in runs {
-        let rows = match asked.get(&one.instance) {
-            Some(rows) => *rows,
-            None => *asked.entry(one.instance.clone()).or_insert(app.reads_rows_of(who, &one.instance).await),
+        let all = match places.as_mut().and_then(|places| places.remove(&one.id)) {
+            Some(acted) => app.reads_all_of(who, &one, acted, &mut asked).await,
+            None => places.is_some() && app.reads_all_of(who, &one, Places::default(), &mut asked).await,
         };
-        handed.push(hand(app, who, one, rows));
+        handed.push(hand(app, who, one, all));
     }
     handed
 }

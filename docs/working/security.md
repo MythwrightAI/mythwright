@@ -1122,6 +1122,30 @@ session. So whoever could have a command run could be the owner.
   `/pipelines/ran` says of each run only its id, how it went and when,
   and `/pipelines/begun` only the id of a run `tells_of` lets the reader
   read, both to `blueprints:read`.
+- **A run, by where its steps acted** (card 1076, P2; decision 0031). A
+  run whose steps said something or asked an agent in a channel kept to its
+  members, or wrote or read rows of a table kept private (`reads`), is
+  whole only to whoever reads each such channel and table, beside the two
+  questions above, whatever blueprint it is of and however public what set
+  it off was; anybody else is handed it as a run kept from them. A step
+  acted where it ended well, is in hand or gave something however it
+  ended; one refused before it gave anything acted nowhere, so whoever
+  applied it still reads why. Where they acted is read from each step's
+  decision (`channel`, `thread` as
+  `channel:<id>` or `thread:<message>`, the latter's channel read once a
+  list, `collection` and `project`, the instance's where none is said) and
+  from what a step gave (a row's `project` and `collection`, a message's
+  `channel`, each beside an `id`): `runs::handed::places`. A step that has ended keeps those names whole in
+  its row however little of what it was handed is kept, nought included
+  (`runs::received::ACTED_IN`): they are names, never what was said or
+  written. A run listed comes without its steps, so where they acted is
+  read for the whole list at once, one read for each instance's runs
+  (`Engine::places`, `runs::actedin`), with what an instance that keeps
+  nothing as it goes holds not yet written, and a packed run read whole.
+  A council's session that writes its ballots is held so, and so is a
+  blueprint of anybody's own (`balloted.rs`). A channel named to a step
+  by its name is known by the message the step says it said there, which
+  gives its channel's id (`channel.post`, found again after a stop too).
 - Every line of every crate but the runner's own (`runner`, `runs`)
   and of the desktop window that reads a run or a step's log from the
   runner (`engine.run(`, `engine.runs(`, `.recent_runs(`, `.wait_run(`,
