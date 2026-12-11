@@ -28,6 +28,10 @@ next release's notes when that is made.
   notice in the Inbox (Send an inbox notice).
 - Mythwright's mark is the rail's last item, under System's gear, and
   still opens the page about the program.
+- An agent no longer puts a 👍 on every message it is asked: its ⏳ while
+  it works is enough. Which emoji it puts, or none, is chosen for the
+  whole factory or for one agent while the daemon runs (`mw help
+  activates`); a factory upgraded is carried to it as it starts.
 
 ## 0.5.0: telemetry, agents that are let in, and pages that ask
 

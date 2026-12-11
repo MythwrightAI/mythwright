@@ -3346,6 +3346,31 @@ what differs is a turn handed on, which 1 never heard, so a race would count onl
 it, which the test holds. `std/role` 7 and `std/arrangement` 22 pass the row's `activates` with no new version: an
 empty cell hands `std/agent` the usual list it was given before.
 
+**Version 3 (card 1312).** The owner's word (2026-12-11): an agent does not thumb up every message it sees; its ⏳ is
+enough. `std/agent-reactions` 3 puts nothing as a turn is taken unless it is told an emoji for that, and its ⏳ as
+before. Its two settings, `taken` and `working`, are optional with no default: said (empty for none) they are the
+agent's own, given to its instance (`mw apply --process <id> --param taken=👍`); not said, the factory's variables
+`reactions_taken` and `reactions_working` (`view.profile.vars`) choose; and neither said, none taken and ⏳ working.
+Each is read at the next turn, the daemon running on: an instance's params and the profile's variables are both read
+as a run is asked. A turn handed on moves nothing where no emoji for taking it is chosen. Eight cases more in its meta.
+
+- **Carried as the daemon starts.** 2 stays registered (`behaviours::WAS`), answered by 3's text; but an instance of 2
+  holds 2's filled default (`taken: 👍`) in its params, so 3's text would go on putting it. `Agents::activate_owed`
+  now counts an activated blueprint on another version than its name finds now as owed, and applies it again, which
+  carries it to 3 with 3's settings: the owner's factory puts no 👍 after an install and a restart, with no command of
+  theirs (`agentreacted.rs`, an instance left on 2 by hand in its rows). One named with its version
+  (`std/agent-reactions@1`) is held to it, as before.
+- **What a person told one agent is kept.** `Agents::activate` applies each activated blueprint again as the agent
+  is brought up; it now hands an instance on the version its name finds now the params it has, so an agent's own
+  emoji survive `mw agent set` and a fleet's row changing. One carried to another version starts from that one's.
+- **The runner's pass-by** (`Engine::passes_by`), which asks a behaviour once before a run is begun and begins none
+  where it would end at once, now shows it the profile, the environment and the words its run is shown. Before, a
+  behaviour that read `view.profile` was passed by on a view that had none: the factory's `reactions_taken` was never
+  put, while `reactions_working` was (its fallback ⏳ was not empty, so the run was begun and shown the profile).
+- **Not raced.** A race counts what two versions do on the same work; what 3 changes is which emoji `agent.react` is
+  handed, the 👍 as a turn is taken, and nothing of what any other step or turn does: no card, no turn, no message is
+  decided otherwise. It is cosmetic, the owner asked for it by name, and the tests hold each case.
+
 ## As built: a card's own review policy
 
 The case: a work item in flight is to have a council added to its
