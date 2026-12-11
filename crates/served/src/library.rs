@@ -41,7 +41,7 @@ use axum::http::header::{
 use axum::response::{IntoResponse, Redirect, Response};
 use hosting::Watch;
 use journal::Journal;
-use kernel::addressed::saying;
+use kernel::addressed::{saying, sent_on};
 use kernel::{Error, Principal, Result};
 use studio::documents::{ENDING, folder, folders};
 use studio::pages::Leads;
@@ -165,13 +165,15 @@ pub async fn front(
 }
 
 /// A page of a library, a folder of it or a file beside its documents,
-/// for whoever may read it, its links saying `said` as [`front`]'s do.
+/// for whoever may read it, its links saying `said` as [`front`]'s do. A
+/// folder asked without its `/` is sent there with what was asked after its
+/// `?` (`query`), as it came.
 pub async fn page(
     studio: &Studio,
     who: &Principal,
     project: &str,
     name: &str,
-    path: &str,
+    (path, query): (&str, Option<&str>),
     said: &str,
 ) -> Result<Response> {
     let (collection, root) = library(studio, who, project, name).await?;
@@ -195,8 +197,9 @@ pub async fn page(
         // A folder is asked for as a folder, so that what its page links
         // to is looked for inside it.
         if !path.ends_with('/') {
+            // What it was asked with (`by`) is in the query: it goes on with the rest (card 1260).
             let to = format!("/library/{}/{}/{}/", written(project), written(name), written(&asked));
-            return Ok(Redirect::temporary(&saying(&to, said)).into_response());
+            return Ok(Redirect::temporary(&sent_on(&to, query, "")).into_response());
         }
         return folder_page(studio, &collection, &root, &format!("{asked}/"), said).await;
     }

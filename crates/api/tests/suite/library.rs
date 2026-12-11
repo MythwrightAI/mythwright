@@ -244,6 +244,13 @@ async fn a_library_is_served_as_pages_with_its_links_and_pictures_and_nothing_ou
     // A folder of it has a page too, and is asked for as a folder.
     let (status, to, _) = fetch(&rig, "/library/shop/docs/guides", Some(&rig.token), header::LOCATION).await;
     assert_eq!((status, to.as_str()), (StatusCode::TEMPORARY_REDIRECT, "/library/shop/docs/guides/"));
+    // What was asked after its `?` goes with it, as it came.
+    let asked = "/library/shop/docs/guides?step=3&say=a+b%26c";
+    let (status, to, _) = fetch(&rig, asked, Some(&rig.token), header::LOCATION).await;
+    assert_eq!(
+        (status, to.as_str()),
+        (StatusCode::TEMPORARY_REDIRECT, "/library/shop/docs/guides/?step=3&say=a+b%26c")
+    );
     let guides = page(&rig, "/library/shop/docs/guides/").await;
     assert!(
         guides.contains("<h1>guides</h1>") && guides.contains("<a href=\"install.md\">Installing it</a>"),
