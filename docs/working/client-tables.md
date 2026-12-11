@@ -336,7 +336,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   it names the row it is under is left out, a document's text and place too. No other list of fields is kept: a person
   says which by changing that view. What is open (`client.within.opened`, by the row it is under, the section and
   itself, the newest 400) and the view each section shows (`client.within.view.<project>.<table>.<field>`) are the
-  reader's, kept in the browser. The same is open in a table, a table on a page (`pageblock.tsx`), the library's
+  reader's, kept in the browser. The same is open in a table, a table on a page (`pagetable.tsx`), the library's
   list, and among a row's properties where its table shows the relation on it (`NamedLines`, an expand beside each
   link, what is open drawn under the property with its name); under a table's line it is as wide as the table shows,
   not as it is (`--room`, the width of `.grid-scroll`), held at its left as the table is scrolled sideways. **+ New**
@@ -1046,6 +1046,22 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   each stood is kept by the tab under the view (`rowgraph.<at>`), as is the thing chosen; a row the
   page was asked to show (`current`) is the one chosen. Flat only: 3D is the workspace graph's.
 - `pipelinetable.mjs` checks it on the Pipelines page.
+
+## A table on a page
+
+A table block on a page (card 905, B2; `views/pagetable.tsx`) is drawn as the table's own page draws the same view
+(card 1316, the owner: an inline database looks like the database, as Notion's does): the one `Laid` and
+`TableLayout`, with the view's columns in the table's order (`columns`), its widths, filter, sort and colours, its
+rows called what the table calls them (`2 tasks`, `rowWords`), each cell as the table's page draws it and changed in
+place where the table is written by hand, its column heads and their menu. Over it the table's title, a link that
+opens the table at that view; no frame but the table's own lines, and none of the page's own rules for a table
+written in it (`page.css` leaves out `.grid`). A block that says `view:` shows that view (`useViews`' `held`),
+whichever its reader looks at on the table's page; one that says only `layout:` shows the first of the table's views
+laid out so, and where the table has none, a view of its own kept in the browser (`listviews.ts`). Its text is the
+editor's Edit as text away, at its head's right end, shown as it is pointed at (always on a phone), never its head.
+What a page's table lacks of the table's page: the bar of the view's tabs, filter, sort and search over it (the view
+is changed on the table's page, or by the column heads here), rows chosen together, and reading a window at a time
+(it reads every row). `pagetable.mjs` holds it to the table's page by boxes at 1280 and 390.
 
 ## Lists that are no table
 

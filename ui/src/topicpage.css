@@ -240,11 +240,19 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .unplaced-note { display: inline-flex; align-items: center; gap: 4px; margin-left: 30px; font-size: calc(12px * var(--size)); }
 .unplaced-clear { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; }
 .topic-pages-held { margin-top: 4px; }
-.table-block { margin: 12px 0; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: auto; }
-.table-block-full { border: none; }
-.table-block-head { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: calc(13px * var(--size)); }
-.table-block-name { font-weight: 600; }
+/* A table on a page, as its own page draws it (card 1316, `pagetable.tsx`): no frame but the table's own lines, as
+   Notion's inline database; its title over it; its cells in the client's type, not the page's, and as far in as the
+   page's words, with no gutter of a page of its own. */
+.table-block { margin: 12px 0; min-width: 0; }
+.table-block-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: calc(24px * var(--tall)); padding: 0 0 6px; padding-right: calc(110px * var(--size)); font: calc(13px * var(--size))/1.45 var(--sans); }
+.table-block-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: calc(16px * var(--size)); font-weight: 650; text-decoration: none; }
+.table-block-title:hover, .table-block-title:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .table-block-note { font-size: calc(12px * var(--size)); }
+.table-block > .table-body { font: calc(13px * var(--size))/1.45 var(--sans); }
+.table-block .grid-scroll { --side: 0px; --foot: 4px; padding: 0 0 var(--foot); }
+@media (pointer: coarse), (max-width: 760px) {
+  .table-block > .table-body { font-size: calc(14px * var(--size)); }
+}
 .table-block-kept, .table-block-said { margin: 12px 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(13px * var(--size)); }
 .page-block-held.chosen .page-block { background: var(--bg2); box-shadow: inset 0 0 0 1px var(--dim); }
 /* Peeked at in the drawer, its path is in the drawer's head: the row stays, empty and taking no room, for what is measured of it. */

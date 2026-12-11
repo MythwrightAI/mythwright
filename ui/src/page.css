@@ -42,7 +42,7 @@
 .page h3 { font-size: 1.18em; }
 .page h4 { font-size: 1em; }
 .page p { margin: 0.7em 0; }
-.page a { color: var(--page-accent); text-decoration: underline; text-underline-offset: 2px; }
+.page a:where(:not(.table-block a)) { color: var(--page-accent); text-decoration: underline; text-underline-offset: 2px; }
 .page ul, .page ol { margin: 0.7em 0; padding-left: 1.5em; }
 .page li { margin: 0.2em 0; }
 .page li > p { margin: 0.2em 0; }
@@ -54,9 +54,11 @@
 .page pre { font-size: inherit; font-family: inherit; background: var(--page-wash); padding: 14px 16px; border-radius: calc(8px * var(--round, 1)); overflow-x: auto; margin: 1em 0; line-height: 1.5; }
 .page pre code { background: none; padding: 0; font-size: 0.88em; }
 .page img { max-width: 100%; border-radius: calc(6px * var(--round, 1)); }
-.page table { border-collapse: collapse; margin: 1em 0; width: 100%; font-size: 0.95em; }
-.page th, .page td { border: 1px solid var(--page-line); padding: 6px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
-.page th { background: var(--page-wash); font-weight: 600; }
+/* A table written in the page. A table of a project shown on it (`.grid`, a table block in the client) is drawn as its
+   own page draws it, by the client's rules, and takes none of these (card 1316: its cells were boxed and padded twice). */
+.page table:where(:not(.grid)) { border-collapse: collapse; margin: 1em 0; width: 100%; font-size: 0.95em; }
+.page th:where(:not(.grid th)), .page td:where(:not(.grid td)) { border: 1px solid var(--page-line); padding: 6px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.page th:where(:not(.grid th)) { background: var(--page-wash); font-weight: 600; }
 .page del { color: var(--page-dim); }
 /* On a page of a library: the way back to its front page. */
 .page .page-up { margin: 0 auto 1.4em; font-size: 0.9em; color: var(--page-dim); }
