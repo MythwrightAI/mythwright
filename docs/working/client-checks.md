@@ -1377,6 +1377,12 @@ part of itself; that one is not run alone.
   page: the hero drawn with the same keys (64px, centred, 24px, dark), the columns side by side at 1280 and one over
   another at 390. At 390 the panel is a sheet at the screen's foot, the hero above it pressed is chosen, and its align
   set there (`blockstyles-*.png`).
+- `branches.mjs`: a page's branches from its Design panel (card 1221, P7; `docs/pages.md`, *Branches*), at 1280 and
+  390 wide: Branches makes Calm, then Bold from Calm, kept as branches and in no list of pages, the page saying it has
+  them; Calm Beside the page in the same view (side by side at 1280, one over the other at 390); a word typed into Calm
+  saved to Calm alone, and at 1280 a block Blocks puts goes to the page alone (each editor hears the asks named by its
+  own page's id). Choose… Calm with the others sent to the Trash: the page shows Calm's words, Bold is in the Trash,
+  the page's last revision names Calm and its History says "chosen from the branch Calm" (`branches-*.png`).
 - `typedinplace.mjs`: a section's and a column's words typed in place (card 1221, P2; `docs/pages.md`, *Laying a page
   out*), at 1280 and 390 wide: a page holding a section, columns (a button in one) and cards opens with their words as
   words of the editor, no key in sight and only the button drawn as a block; a word typed in the section and one in a

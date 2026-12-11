@@ -65,6 +65,10 @@ impl Topics {
         let linking: Vec<(&str, Linking)> = says
             .iter()
             .filter(|(other, _, _)| other != id)
+            // A branch says what its page says, and is no page that links (card 1221, P7).
+            .filter(|(other, _, _)| {
+                !pages.iter().any(|page| page.id == *other && page.text(kernel::topics::branch::OF).is_some())
+            })
             .map(|(other, _, cells)| {
                 let how = SAYS
                     .iter()

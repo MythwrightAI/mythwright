@@ -25,7 +25,8 @@ pub struct Line {
     pub position: f64,
     pub owner: Option<String>,
     /// The kind of part it is the row of (`part::HOME`), where it is one: left out of the tree until the project's
-    /// tree is drawn (card 905, B3), so that no page is shown under one and no reader lists one.
+    /// tree is drawn (card 905, B3), so that no page is shown under one and no reader lists one. A branch of a page
+    /// says `branch` here (`branch::line_home`), and is left out of the tree so too.
     pub home: Option<String>,
 }
 

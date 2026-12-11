@@ -14,6 +14,7 @@
 use serde_json::{Map, Value};
 
 pub mod address;
+pub mod branch;
 pub mod cover;
 pub mod decide;
 pub mod held;
@@ -129,6 +130,13 @@ pub const STEPS: &[&str] = &[
         at INTEGER NOT NULL,
         PRIMARY KEY (topic, block, nth)
     ) WITHOUT ROWID;
+",
+    "
+    -- The branch a revision of a page was chosen from (card 1221, P7:
+    -- `branch`): its id, and its name as it was then, so that the page's
+    -- history names it after the branch is gone.
+    ALTER TABLE topic_revisions ADD COLUMN branch TEXT;
+    ALTER TABLE topic_revisions ADD COLUMN branch_name TEXT;
 ",
 ];
 

@@ -32,6 +32,7 @@ mod onarticle;
 mod opens;
 mod outline;
 mod pageaddress;
+mod pagebranches;
 mod pagesettings;
 mod parts;
 mod partsread;

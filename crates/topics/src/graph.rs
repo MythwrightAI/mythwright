@@ -49,7 +49,8 @@ use crate::{FACTORY, Topics};
 const PAGE: &[&str] = &["title", "body", "summary", "workspace", "project"];
 
 /// The same, with what says a row is a part's (card 905, B3), which is read to leave it out and is no link.
-const READ: &[&str] = &["title", "body", "summary", "workspace", "project", kernel::topics::HOME];
+const READ: &[&str] =
+    &["title", "body", "summary", "workspace", "project", kernel::topics::HOME, kernel::topics::branch::OF];
 
 fn text<'a>(cells: &'a Map<String, Value>, field: &str) -> &'a str {
     cells.get(field).and_then(Value::as_str).unwrap_or_default()
@@ -130,7 +131,8 @@ impl Topics {
         }
         for (id, _, cells) in self.studio.collections.cells(&table, READ).await? {
             // A part's row is drawn nowhere until its project's tree is (card 905, B3).
-            if kernel::topics::home_of(&cells).is_some() {
+            // Nor is a branch, which says what its page says (card 1221, P7).
+            if kernel::topics::branch::apart(&cells) {
                 continue;
             }
             let project = match Place::of(&cells) {

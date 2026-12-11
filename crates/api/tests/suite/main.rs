@@ -291,6 +291,7 @@ mod ownviews;
 mod packed;
 mod packedread;
 mod pageblocks;
+mod pagebranches;
 mod paged;
 mod pagediscussions;
 mod pageparts;

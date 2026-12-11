@@ -82,3 +82,32 @@
   .topic-page[data-designing] .topic-article { padding-bottom: min(52dvh, 480px); }
   .design-key-wrong { margin-left: 0; }
 }
+
+/* Branches (`designbranches.tsx`, P7): the page and its branches, a line each, the one open here marked; what makes
+   one; and what a page says of its branches over its words. */
+.design-branch-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.design-branch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px 4px 8px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); }
+.design-branch.is-here { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.design-branch-name { flex: 1; min-width: 0; font-weight: 600; font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+.design-branch-here { font-size: calc(12px * var(--size)); }
+.design-branch button, .design-branch-make button { height: calc(24px * var(--tall)); padding: 0 8px; font-size: calc(12px * var(--size)); }
+.design-branch button.on { background: var(--bg3); color: var(--text); }
+.design-branch-ask { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px; }
+.design-branch-ask .pills button { height: auto; min-height: calc(24px * var(--tall)); }
+.design-branch-acts { display: flex; gap: 6px; }
+.design-branch-make { display: flex; flex-wrap: wrap; gap: 6px; }
+.design-branch-make input { flex: 1 1 110px; min-width: 0; }
+.branch-strip { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(var(--column) + 40px); margin: 2px 0 8px var(--inset, 0px); padding: 0 20px; font-size: calc(12.5px * var(--size)); }
+.branch-strip button { height: calc(24px * var(--tall)); padding: 0 8px; }
+.branch-strip button.on { background: var(--bg3); color: var(--text); }
+.branch-strip.is-branch { justify-content: space-between; margin-inline: calc(var(--inset, 0px) + 20px) 20px; padding: 6px 10px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+
+/* A page with another beside it (`pagesbeside.ts`): two columns, each a page of its own; one under the other on a phone. */
+.pages-beside { display: flex; align-items: flex-start; min-width: 0; }
+.pages-beside > .topic-page, .pages-beside > .page-beside { flex: 1 1 0; min-width: 0; }
+.page-beside { border-left: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .pages-beside { flex-direction: column; align-items: stretch; }
+  .page-beside { border-left: 0; border-top: 1px solid var(--line); }
+  .design-branch button, .branch-strip button { min-height: 40px; }
+}

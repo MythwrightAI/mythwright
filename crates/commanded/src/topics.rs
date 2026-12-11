@@ -16,7 +16,7 @@ fn usage() -> String {
     format!(
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
-         discussion <page> on|off | web <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
+         discussion <page> on|off | web <page> on|off | branch <page> [list|make <name>|choose <branch>] | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
          decide <page> <block> [<choice>] [--comment TEXT] | blocks <page> [<id>] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
@@ -105,6 +105,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                 format!("web page {said}: {}", topics::printed::line(&now))
             });
         }
+        Some("branch") => return crate::branched::branch(client, args).await,
         Some("make") => {
             let body = args.value("body");
             let under = args.value("under");
@@ -141,6 +142,22 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                     out.push(format!("in {}", path.join(" › ")));
                 }
                 out.push(topics::printed::line(page));
+                // A branch says whose it is; a page, its branches (card 1221, P7).
+                if read["branched"].is_object() {
+                    out.push(format!(
+                        "a branch of {} ({}), called {}",
+                        text(&read["branched"]["page"], "title"),
+                        text(&read["branched"]["page"], "id"),
+                        text(&read["branched"], "name")
+                    ));
+                }
+                let branches: Vec<String> = list(&read["branches"])
+                    .iter()
+                    .map(|one| format!("{} ({})", text(one, "name"), text(one, "id")))
+                    .collect();
+                if !branches.is_empty() {
+                    out.push(format!("branches: {}", branches.join(", ")));
+                }
                 if page["data"][kernel::topics::page::WEB].as_bool() == Some(true) {
                     out.push("web page: on, drawn as a web page".to_string());
                 }
