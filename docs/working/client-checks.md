@@ -1354,6 +1354,18 @@ part of itself; that one is not run alone.
   the title over it said once, every block drawn, the component by the site's renderer, the form a
   form, the gallery's picture written beside it; on a phone the columns one over another, nothing
   wider than the phone and nothing crowded. In the other scheme too.
+- `designpanel.mjs`: a page's Design panel (card 1221, P1 and P3; `docs/pages.md`, *Design*), at 1280 and 390 wide,
+  Ada and Grace each in a window of her own: Design where Aa stood in the page's top row (no Aa there); pressed, the
+  panel in the drawer, its parts For you, This page, Blocks, The block chosen, Preview and Branches in that order, on
+  the right of the page (the whole phone at 390); pressed again (Alt, Shift and B on a phone, where it covers the
+  button) it closes; the keys open and close it; the command palette offers *Design this page* and runs it. For you's
+  Serif worn by the page and kept with Ada's account, as Aa kept it. This page's Web page switch, its first row, draws
+  the page as a web page (its sections wider, edge to edge, nothing scrolling sideways), says "Saved, live for
+  everyone", is kept with the page (its text unchanged) and draws Grace's window so with nothing pressed by her.
+  Preview at Phone 390 draws the page 390 wide with its columns one over another, at Tablet 768 at most 768, and
+  Desktop as it is. At 1280 a block pressed on the page is chosen by its id, outlined and named in the panel; columns
+  saying no id are given one, written into their own text and saved. Details' Page group has the switch first, on,
+  and switched off there the page is a plain document again for both (`designpanel-*.png`).
 - `blockids.mjs`: a layout block chosen by its id stays the block chosen (card 1221, `docs/pages.md`,
   *A block's id*): at 1280 and 390 wide, the section saying `id: hero` chosen by its id is outlined,
   and stays the one outlined (by its words, not its place) as a section is put in above it by `/`,
