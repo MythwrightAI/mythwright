@@ -1,10 +1,10 @@
 //! What the defaults rank first, the table of cases they were chosen
 //! against, and the settings changing the order.
 
-use search::index::Found;
-use search::ranked::{lately, ranked};
-use search::{Hit, Tuning};
 use serde_json::{Map, json};
+use sifted::index::Found;
+use sifted::ranked::{lately, ranked};
+use sifted::{Hit, Tuning};
 
 const DAY: i64 = 86_400_000;
 const NOW: i64 = 20_000 * DAY;

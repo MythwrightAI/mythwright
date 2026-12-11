@@ -14,6 +14,7 @@ import { Typing } from './typing.tsx';
 import { effect, signal } from '@preact/signals';
 import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, loadMessages, loadThread, messages, onChannelRemoved, openTab, projects, takeHint, threads } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
+import { CouncilSaid } from './councilsaid.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
 import { actorKind, classes, initials, isBot, when } from '../util.ts';
 import { AddChannelMember, Participants } from './participants.tsx';
@@ -507,7 +508,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             {/* A file named in it is of the channel's project, where it is one's. */}
             <WordsOf.Provider value={channelProject}>
               <SaidIn.Provider value={message.channel}>
-                <Prose text={message.body} />
+                {kind === 'council' ? <CouncilSaid body={message.body} /> : <Prose text={message.body} />}
               </SaidIn.Provider>
             </WordsOf.Provider>
           </div>

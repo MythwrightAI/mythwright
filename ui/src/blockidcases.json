@@ -1,0 +1,205 @@
+{
+  "pages": [
+    {
+      "says": "a block that says no id is listed by its kind and first words, with none",
+      "body": "# A shop\n\n```section\nbackground: color.surface-raised\n# Who we are\nA few words.\n```\n",
+      "blocks": [
+        {
+          "id": null,
+          "kind": "section",
+          "words": "Who we are",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "an id is the line id: among the keys at a block's top, and is no words of it",
+      "body": "```section\nid: hero\nbackground: color.surface-raised\n## Tuesday, 9 *December*\n```\n",
+      "blocks": [
+        {
+          "id": "hero",
+          "kind": "section",
+          "words": "Tuesday, 9 December",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "an id may stand after the other keys at the top",
+      "body": "```section\nbackground: color.accent\nid: band-2\nWords.\n```\n",
+      "blocks": [
+        {
+          "id": "band-2",
+          "kind": "section",
+          "words": "Words.",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "a button is known by its text, a component and a form by their names, a gallery by its first caption",
+      "body": "```button\nid: go\ntext: Read the guide\nto: /guide\n```\n\n```component\nname: card\nid: price\ntitle: Pro\n```\n\n```form\nid: contact-form\nname: contact\nfield: Email | email\n```\n\n```gallery\n![A *wet* frog](attachment:ratt_1)\n![A toad](attachment:ratt_2)\n```\n",
+      "blocks": [
+        {
+          "id": "go",
+          "kind": "button",
+          "words": "Read the guide",
+          "in": null
+        },
+        {
+          "id": "price",
+          "kind": "component",
+          "words": "card",
+          "in": null
+        },
+        {
+          "id": "contact-form",
+          "kind": "form",
+          "words": "contact",
+          "in": null
+        },
+        {
+          "id": null,
+          "kind": "gallery",
+          "words": "A wet frog",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "blocks inside columns are listed after them, naming the columns they are in",
+      "body": "Intro.\n\n````columns\nid: plans\n## Fast\n- [ ] Words **about** it, with [a link](https://example.com) in.\n---\n## Cheap\n```button\nid: start\ntext: Start\nto: /pricing\n```\n````\n\n```cards\n### One\n---\n### Two\n```\n",
+      "blocks": [
+        {
+          "id": "plans",
+          "kind": "columns",
+          "words": "Fast",
+          "in": null
+        },
+        {
+          "id": "start",
+          "kind": "button",
+          "words": "Start",
+          "in": 0
+        },
+        {
+          "id": null,
+          "kind": "cards",
+          "words": "One",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "columns that begin with a block of their own are known by the words after it",
+      "body": "````columns\n```button\ntext: Start\nto: /pricing\n```\nThen words.\n---\nTwo.\n````\n",
+      "blocks": [
+        {
+          "id": null,
+          "kind": "columns",
+          "words": "Then words.",
+          "in": null
+        },
+        {
+          "id": null,
+          "kind": "button",
+          "words": "Start",
+          "in": 0
+        }
+      ]
+    },
+    {
+      "says": "two blocks of the same kind are told apart by their ids, and the second to say an id is said again",
+      "body": "```section\nid: one\nFirst.\n```\n\n```section\nid: two\nSecond.\n```\n\n```section\nid: one\nA copy of the first.\n```\n",
+      "blocks": [
+        {
+          "id": "one",
+          "kind": "section",
+          "words": "First.",
+          "in": null
+        },
+        {
+          "id": "two",
+          "kind": "section",
+          "words": "Second.",
+          "in": null
+        },
+        {
+          "id": "one",
+          "kind": "section",
+          "words": "A copy of the first.",
+          "in": null,
+          "again": true
+        }
+      ]
+    },
+    {
+      "says": "an id that is not letters, digits, - and _ is said to be wrong, and so is a second id line",
+      "body": "```section\nid: two words\nFirst.\n```\n\n```button\nid: a\nid: b\ntext: Go\nto: /\n```\n\n```section\nid:\nNothing said.\n```\n",
+      "blocks": [
+        {
+          "id": null,
+          "kind": "section",
+          "words": "First.",
+          "in": null,
+          "wrong": "two words is no id: an id is letters, digits, - and _, 40 at most, as id: hero."
+        },
+        {
+          "id": null,
+          "kind": "button",
+          "words": "Go",
+          "in": null,
+          "wrong": "A block says its id once: take out the second line id:."
+        },
+        {
+          "id": null,
+          "kind": "section",
+          "words": "Nothing said.",
+          "in": null,
+          "wrong": "Nothing is no id: an id is letters, digits, - and _, 40 at most, as id: hero."
+        }
+      ]
+    },
+    {
+      "says": "a block in a tab is the page's, and a tabs block is no layout block",
+      "body": "````tabs\n## Notes\n```section\nid: noted\n> Quoted words first\n```\n## News\n1. An item\n````\n",
+      "blocks": [
+        {
+          "id": "noted",
+          "kind": "section",
+          "words": "Quoted words first",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "an id line below the keys at the top, or after words, is words",
+      "body": "````columns\n## Fast\nid: not-an-id\n---\nTwo.\n````\n",
+      "blocks": [
+        {
+          "id": null,
+          "kind": "columns",
+          "words": "Fast",
+          "in": null
+        }
+      ]
+    },
+    {
+      "says": "a block of code that lays nothing out is no block here",
+      "body": "```text\n```section\nid: no\n```\n\n```mermaid\ngraph TD\n```\n",
+      "blocks": []
+    },
+    {
+      "says": "a long first line is known by its first eight words",
+      "body": "```section\nid: long\n# one two three four five six seven eight nine ten\n```\n",
+      "blocks": [
+        {
+          "id": "long",
+          "kind": "section",
+          "words": "one two three four five six seven eight",
+          "in": null
+        }
+      ]
+    }
+  ]
+}

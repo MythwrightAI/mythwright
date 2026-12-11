@@ -395,8 +395,9 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/conversed.ts", 2, CLIENT_NO_BOT_COUNTED),
     (
         "ui/src/council.ts",
-        2,
-        "a council's seat as written (`person:`, `bot:`) by its kind and tail; a conductor is no seat",
+        3,
+        "a council's seat as written (`person:`, `bot:`) by its kind and tail, and the agents among a channel's \
+         members that sit on its council; a conductor is no seat",
     ),
     ("ui/src/designsite.ts", 1, NOT_AN_ACTOR),
     ("ui/src/direct.ts", 3, CLIENT_NO_BOT_COUNTED),
@@ -485,11 +486,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "who did something to a process by the name `actorNamed` knows (a conductor's `Shop conductor`), the tail \
          of the actor only where none is known",
     ),
-    (
-        "ui/src/views/addcouncil.tsx",
-        2,
-        "seats agents, and holds a name taken by anybody but a person, a conductor's tail too",
-    ),
+    ("ui/src/views/addcouncil.tsx", 1, "holds a name taken by anybody but a person, a conductor's tail too"),
     ("ui/src/views/anchored.tsx", 1, NO_PERSON),
     (
         "ui/src/views/botdone.tsx",

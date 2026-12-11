@@ -1354,6 +1354,13 @@ part of itself; that one is not run alone.
   the title over it said once, every block drawn, the component by the site's renderer, the form a
   form, the gallery's picture written beside it; on a phone the columns one over another, nothing
   wider than the phone and nothing crowded. In the other scheme too.
+- `blockids.mjs`: a layout block chosen by its id stays the block chosen (card 1221, `docs/pages.md`,
+  *A block's id*): at 1280 and 390 wide, the section saying `id: hero` chosen by its id is outlined,
+  and stays the one outlined (by its words, not its place) as a section is put in above it by `/`,
+  as another block is opened as text and drawn again, and as it is opened as text itself (its text
+  outlined then) and drawn again; a button inside columns, by its id, outlined drawn and, while the
+  columns are shown as text, their text outlined. What is saved keeps each id once and names no
+  block nobody named.
 - `designtogether.mjs`: designing together (`docs/working/design.md`, *Designing together*), Ada
   in the dark and Nell in the light, each in a browser of their own: each sees the other's face at
   the canvas's head; Nell's pointer over her heading drawn over Ada's heading at Ada's zoom, and
@@ -1566,10 +1573,15 @@ part of itself; that one is not run alone.
   conductors in a panel of their own above the channels' bots, the factory's first, each saying
   how much it looks after, renamed with the bot; at a desk and a phone.
 - `council.mjs`: a council added to a channel from Add or invite channel member (A council beside
-  an agent, a person and a bot; a name, the channel's agents as seats, how they answer and what it
-  comes to; Add council unpressable with nobody seated), then a member of its own kind, under the
-  channel in a Councils group; asked there, its opening line in the thread marked council; its face
-  pressed reads about it in the Tools panel with its settings in plain words; its Sessions there
+  an agent, a person and a bot; a name, the project's agents as seats, how they answer and what it
+  comes to; Add council unpressable with nobody seated; New agent from a template… shows a new
+  agent's form in its place and comes back to the council's as it was, card 1076), then a member of
+  its own kind, under the channel in a Councils group; asked there, its opening line in the thread
+  marked council and saying its room, then what they came to with each seat's answer folded until
+  asked for, and nobody else saying anything in that thread; its face
+  pressed reads about it in the Tools panel with its settings in plain words, where its seats
+  answer (`#shop-review-room`), and ann and bo, in `#shop` from before, each with Remove, which takes
+  ann out; its room from the side panel holds a ballot for ann and one for bo; its Sessions there
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.

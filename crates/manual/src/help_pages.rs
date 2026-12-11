@@ -12,6 +12,7 @@ pub fn pages() -> String {
 {cli} page reply <page> <words...> [--to <reply>]
 {cli} page answer <page> <reply> | --none
 {cli} page decide <page> <block> [<choice>] [--comment TEXT]
+{cli} page blocks <page> [<id>]
 {cli} page move <page> --under <page> | --top [--before <page>]
 {cli} page move <page> --workspace W | --project P
 {cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
@@ -188,6 +189,17 @@ above or below it moves nothing; an answer changed keeps the ones before.
 Answers are kept beside the page, not in its words, and answering takes
 what saying something on the page takes. An agent never answers a block
 for people.
+
+A page is laid out with layout blocks (columns, a section, cards, a
+button, a gallery, a component, a form), each a fenced block in its
+language. Any of them may say an id, a line `id: hero` among the
+`key: value` lines at its top: what the client's Design panel, a
+blueprint and an agent name that block by, as words inside it change,
+as it is moved, and as blocks are put before it. `blocks` lists a page's
+layout blocks in the order they stand, each with its id (`-` where it
+says none), its kind and its first words, a block inside another under
+it; `blocks <page> <id>` shows the one block. To name a block, write the
+line into it as any change of the page is written.
 
 The first page is made by whoever manages the factory: it sets the
 pages up, applying `std/topics`, which takes `admin`."

@@ -118,6 +118,7 @@ import { PROPERTIES_ASKED } from '../propsasked.ts';
 import { sayPageRow } from '../pagerows.ts';
 import { propsOf } from '../docprops.ts';
 import { PeekProps } from './peekprops.tsx';
+import { useChosenOutline } from '../chosenblock.ts';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
 
@@ -304,6 +305,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   const parts = topic ? partsOf(topic, { mayChange, writing, summing }) : null;
   // Where its article is taken, and its headings (`topiccontents.tsx`).
   const sections = useSections(read.topic?.body ?? '', parts?.article ?? false, [read.topic?.body, parts?.article]);
+  // The layout block chosen (card 1221), outlined where it is drawn, by its id: the same block whatever is done round it.
+  useChosenOutline(() => sections.page.current, read.topic?.id ?? null);
   // Its documents saving themselves as they are written: the head says how that stands (`topicheld.tsx`). Each save
   // says what it began from and the page's sitting; what the daemon keeps is read again behind it.
   const head = useRef<HTMLDivElement>(null);

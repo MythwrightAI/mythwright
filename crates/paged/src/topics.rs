@@ -17,6 +17,7 @@ pub mod address;
 pub mod cover;
 pub mod decide;
 pub mod held;
+pub mod laid;
 pub mod linked;
 pub mod page;
 pub mod tabled;

@@ -3,7 +3,8 @@
 A council is a member of a channel, beside people, agents and bots, that
 several seats sit on. You ask it something by naming it, and each seat
 answers the same thing; what they said is counted, and the council says
-what they came to. It is how you have, say, two agents on different
+what they came to. It is the one member of it in the channel: its seats
+answer in its **room**, an open channel of their own. It is how you have, say, two agents on different
 programs judge one change, each for itself or after talking it over.
 
 ## Adding one
@@ -23,7 +24,7 @@ mw apply std/council --key council-shop-review \
 | `name` | what it is asked as, after `@` | `council` |
 | `seats` | who sits on it: `agent:<name>` (a turn of that agent), `person:<handle>` (asked in their inbox, answering in the thread) or `bot:<command>` (what the command prints) | |
 | `askers` | which agents may ask it beside people, each `agent:<name>`; an agent that sits on it may not | none: only a person |
-| `mode` | `independent`: each answers for itself; `discuss`: its agents talk it over in the thread first | `independent` |
+| `mode` | `independent`: each answers for itself; `discuss`: its agents talk it over first, in a thread of its room, and answer there | `independent` |
 | `outcome` | `verdict` (approved or not), `score`, or `summary` | `verdict` |
 | `needed` | of a verdict, how many have to approve; more than half where 0 | `0` |
 | `yes`, `no` | of a verdict, the words a seat approves or rejects with | `approve`, `reject` |
@@ -49,9 +50,23 @@ Say its name in the channel with what it is to look at:
 ```
 
 A session is held in the thread under your message. The council says
-there who it asks; each seat answers there, as itself; and the council
-says what they came to, with each seat's word and the first line of what
-it said. You are told in your inbox, the line opening the thread. A person asks
+there who it asks and where they answer; each seat is handed a **ballot**
+in the council's room (`#shop-review-room`, an open channel of the
+channel's project named after the channel and the council, made as the
+council is added), a message the channel's bot says there naming the seat
+and quoting what was asked, and answers in that ballot's thread, as
+itself; and the council says in your thread what they came to, with each
+seat's word and the first line of what it said, folded under it until you
+open it. Nothing else is said in your thread. Anybody who reads channels
+reads the room, so a seat may read another's answer there: a council whose
+seats cannot read each other's is later work (`docs/design/councils.md`).
+You are told in your inbox, the line opening the thread.
+
+A council added before it had a room (before `std/council` 6) asks its
+seats in your thread, as it did, until it is applied again (its Settings…
+saved, or `mw apply` under its key), when it makes its room. Seats it
+brought into the channel then stay there: its card in the channel's Tools
+panel lists them, each with Remove. A person asks
 a council, and so does an agent it lists among its `askers`, which is
 heard as a person is and named as who asked; any other agent, a bot or
 a council naming it asks nothing, so what its seats say in its thread
@@ -83,8 +98,8 @@ agent of the project on each (`mw agent add shop-critic --project shop
 
 ## Seats that are people or commands
 
-A person's seat is told in their inbox, the line opening the thread, and
-their answer is what they next say in the thread: for a verdict it begins
+A person's seat is told in their inbox, the line opening their ballot in
+the room, and their answer is what they next say in its thread: for a verdict it begins
 with the word for it or the word against (`approve, it reads well`), for
 a score with the number (`7, mostly right`). What they say there is their
 seat's, and no agent takes it up. Not answered within `waits`, the seat
@@ -111,20 +126,23 @@ turn cost and took are kept with the session (`mw process <id>`).
 
 ## Its sessions and seats, as tables
 
-A council of a project's channel keeps two tables in that project, named
-after its channel and itself (`shop-review-sessions`, `shop-review-seats`;
-called `@review sessions` and `@review seats`), whose rows its sessions
-write and nobody writes by hand. Like any table they are laid out,
-filtered, sorted, gathered and saved as views, from the side panel, from
-Sessions and Seats on the council's card in the channel's Tools panel, and
-beside its line of the Members page's Bots (`mw record list shop
-shop-review-sessions` reads them too).
+A council of a project's channel keeps its sessions and its seats' answers
+in two tables of that project which every council of the project shares:
+**Review councils** (`review-councils`), a row a session, and **Review
+council seats** (`review-council-seats`), a row a seat's answer. Each row
+says its council (`council`), and each table has a view of each council's
+rows alone (`@review`). Their rows are written by the sessions and by
+nobody by hand. Like any table they are laid out, filtered, sorted,
+gathered and saved as views, from the side panel, from Sessions and Seats
+on the council's card in the channel's Tools panel (which open at the
+council's view), and beside its line of the Members page's Bots (`mw record
+list shop review-councils` reads them too).
 
-- **A session is a row** as it begins: what was asked and by whom, what it
-  is about (the branch after `branch`, the commit after `commit` or a word
+- **A session is a row** as it begins: which council, what was asked and
+  by whom, what it is about (the branch after `branch`, the commit after `commit` or a word
   of hexadecimal with a digit and a letter, else a card of the project,
   `shop-12`), which **round** of that it is (the sessions about the same
-  thing, in the order they were asked), whether it is counted as a verdict,
+  thing in that council's sessions, in the order they were asked), whether it is counted as a verdict,
   a score or a summary and talked over, and how many seats; as it ends,
   what it came to (`passed`, `failed`, `undecided`, `scored`, …, as the tally says), the sentence it said,
   what its seats cost, and **what changed since the round before**: the
@@ -139,7 +157,13 @@ Each row is written with the event that says it, once: a session taken up
 after the daemon stopped does not write it again. A council of a channel
 that is no project's keeps none. A council added before these tables were
 kept makes them the next time it is asked; the sessions held before then
-are not rows (what each came to stays with its instance).
+are not rows (what each came to stays with its instance). A council that
+kept tables of its own before (`shop-review-sessions` and
+`shop-review-seats`) has their rows carried into the project's two once,
+as the daemon starts or as it is next asked, each row given its council,
+and the emptied tables go to the Trash, from where they are given back as
+any table is; while one of its sessions is under way it keeps writing
+where that one began, and carries them the next time.
 
 A daemon stopped in the middle of a session takes it up as it starts
 again: a seat that had answered is not asked again, and one that was at

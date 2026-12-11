@@ -1,0 +1,32 @@
+[package]
+name = "sifted"
+description = "Search's engine: entries kept in SQLite's FTS5, what was typed read as what it asks, what is found ranked, passages, words typed wrong; driven from a connection of its own, with nothing of the factory."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# Its own suite holds each part to its cases (the query, near words, the
+# settings, ranking) and drives the whole engine with seeded entries and no
+# factory (`sifting.rs`); the search's suite runs the indexes against one
+# interface on the factory's database thread.
+test = false
+doctest = false
+
+[dependencies]
+kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rusqlite = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

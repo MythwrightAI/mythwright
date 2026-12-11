@@ -25,6 +25,7 @@ mod graph;
 mod held;
 mod importmap;
 mod inked;
+mod laid;
 mod members;
 mod merged;
 mod onarticle;

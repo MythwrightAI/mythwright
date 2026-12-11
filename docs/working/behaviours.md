@@ -3759,6 +3759,27 @@ said under a grant, which 4 never heard and no program before could say,
 so there is no same work to race them on. The API suite's
 `councilgranted.rs` holds the three cases, and the name read by one rule.
 
+### A council is one member, its seats in its room (card 1076, P1)
+
+`std/council` 6 makes sure of its room as it is applied (an open channel
+`<channel>-<name>-room`, kept as `kept.room`) and hands it to each session;
+`std/council-session` 4, handed one, hands each seat a ballot there and asks
+it in that ballot's thread, so the asking thread holds only the council's
+two lines (`docs/working/channels.md`, *Its room*; decision 0031). 5 is
+answered by 6 and 3 by 4 (`behaviours::WAS`), each as it decided: a council
+kept with no room hands its sessions none, and a session handed none asks
+in the asking thread as 3 did, so a session under way when the program is
+upgraded finishes as it began and a council not applied again since asks as
+before. **Raced** on the same work (`sat.rs`, the session handed no room
+against one handed its room, the same seats answering the same): the same
+outcome and figures and two rounds of one branch in the sessions' table,
+the seats' words in the asking thread in one and in the room in the other.
+Not through a comparison: what tells the two apart is a param of the
+session, not its version, which both share. Stopped at each step that
+hands, asks or says something and as each seat's turn is queued, the
+simulation's `roomed.rs` comes to the same: no ballot handed twice, no seat
+asked twice, nothing said twice, each row written once.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:
