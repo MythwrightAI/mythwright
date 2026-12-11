@@ -48,6 +48,9 @@ are in `client.md`.
   goes (four), `UI=<folder>` serves another build, `PROFILE=1` says where the script's time went, `STYLE=<css>` tries a rule on the page,
   `INVALIDATIONS=1` keeps what the browser said it worked out again and why,
   and `MEASURE=1` only says what it measured.
+- `THROTTLE=<n>` and `MESSAGES=<n>` on `composerkeys.mjs` set how many times slower the browser goes (six) and how
+  many messages the long channel has (300); `UI=<folder>`, `STYLE=<css>`, `TRACE=<folder>` and `MEASURE=1` as on
+  `hovering.mjs`.
 - `CARDS=<n>` on `boardrows.mjs` sets how many cards the board has (three thousand by default);
   `MEASURE=1` only says what the wheel and the pointer cost there and on the list and gallery,
   `UI=<folder>` serves another build of the client to measure against, and `TRACE=<file>` keeps
@@ -1687,6 +1690,15 @@ part of itself; that one is not run alone.
   several sent, everything typed kept in the file; then two people typing at once at the end of the same line: both
   pages with the words of both, kept, and no chooser on either (`typedalone-*-<scheme>.png`). `CPU_SLOW=4`, eight at
   once on two processors, is how a loaded gate ran it: the page behind a save lost its words (card 1005).
+- `composerkeys.mjs` (card 1277): what a key typed in a channel's composer costs. Sixty characters typed a key every
+  110 ms, the browser slowed six times, into a short channel, a long one (300 messages said, some with reactions and
+  files, six agents among its members), a thread of forty replies under one of them, and the long one with the names
+  offered after `@` and the emoji after `:` open at nearly every key (what was offered still open at the last): each
+  key's keydown to the frame after it painted, and from the browser's trace the layouts of the page a key, the time
+  laying out and working out styles, and the tasks over 50 ms, with the load average. The layouts are held always: no
+  more than 1.5 a key, 3.5 with something offered (3, 4.9 and 4.2 before; 1.05, 3.1 and 2.5 after). The middle key and
+  the slowest twentieth are held to 25 and 50 ms where the machine was quiet (`machine.mjs`), and said otherwise with
+  why. `PROFILE=1` says where the script went as the long channel was typed in, `WHY=1` what asked for each layout.
 - `calendarday.mjs`: a calendar's day by the boxes (card 838): today's number in its circle, and on it and on a day of
   two rows the first entry 7 pixels under the number, the second 3 under the first, in Compact, Balanced and Roomy
   (`calendarday-<scheme>.png`).
