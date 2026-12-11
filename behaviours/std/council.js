@@ -243,6 +243,25 @@ var meta = {
       ] },
     },
     {
+      name: "of a channel that is no project's, its room is of none",
+      view: {
+        about: { channel: "lounge", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 },
+        done: [
+          { key: "seats", status: "ended", output: { seats: [{ kind: "agent", who: "ann" }] } },
+          { key: "channel", status: "ended", output: { id: "c1", name: "lounge" } },
+          { key: "join", status: "ended", output: { called: "review" } },
+          { key: "room", status: "ended", output: { id: "c2", name: "lounge-review-room" } },
+        ],
+      },
+      answer: { do: [
+        { key: "seats", do: "council.seated", with: { seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 } },
+        { key: "channel", do: "channel.ensure", with: { name: "lounge" } },
+        { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
+        { key: "room", do: "channel.ensure", with: { name: "lounge-review-room", topic: "Where the seats of @review in #lounge answer, a ballot each." } },
+        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "lounge-review-room" } } },
+      ] },
+    },
+    {
       name: "with a room, a session asks its seats there",
       view: {
         about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
