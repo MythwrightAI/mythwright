@@ -320,6 +320,7 @@ mod pressed;
 mod prioritised;
 mod private;
 mod privatenotes;
+mod procedured;
 mod processes;
 mod processnamed;
 mod processopened;
