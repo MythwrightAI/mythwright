@@ -312,8 +312,8 @@ its section *What is not held yet* has the full list.
 - **Windows** has been tried lightly, by hand, on one machine: the
   product started, a fleet worked a card with stand-ins for the agents'
   programs, and its test suites were built and run there. No gate runs
-  anything on Windows, no wall is held there, and nobody has seen a window
-  of the desktop program there.
+  anything on Windows, and no wall is held there. The desktop program's
+  window has been run there once, by the owner, onto a factory in WSL.
 - **macOS** is supported in the code but has never been run. A check from
   Linux confirms that it compiles, which says nothing about how it behaves
   there.
@@ -509,31 +509,48 @@ cd mythwright-*-linux-x86_64
 
 The window needs WebKitGTK 4.1 from the system.
 
-For Windows, `mythwright-<version>-windows-x86_64.zip`: unpack it, run
-`.\mw.exe up` in a terminal in the folder, then `.\mw.exe open` in a
-second one. On Windows the product has been started by hand, once, on one
-machine, and its tests have been run there by hand, never by a gate
-([docs/status.md](docs/status.md)). Its programs are not signed, so
-Windows asks before it starts one (**More info**, then **Run anyway**). A
-fleet needs Git for Windows. No wall is held on Windows: an agent's program works there
-only with `--walls off` or `--no-wall`, and then sees the machine as you
-do, and a command a blueprint runs for anybody but you only with `--walls off`.
+For Windows, `mythwright-<version>-windows-x86_64.zip`, about 215 MB:
+download it in a browser, or in PowerShell with `curl.exe -L -o <file>
+<address>` (Windows PowerShell 5.1's `Invoke-WebRequest` is very slow on a
+file this size). It unpacks to one folder,
+`mythwright-<version>-windows-x86_64`, with the programs inside it. Once, in
+PowerShell, in the folder it unpacked to:
+
+```powershell
+cd mythwright-<version>-windows-x86_64
+.\mw.exe install
+```
+
+That copies the folder to `%LOCALAPPDATA%\Programs\mythwright` and puts
+`mw` on your own Path. Then, in any PowerShell opened afterwards,
+`mw desktop` opens the window, and `mw up` and `mw open` start a factory on
+Windows and open it in a browser. On Windows the product has been started
+by hand, once, on one machine, and its tests have been run there by hand,
+never by a gate ([docs/status.md](docs/status.md)). Its programs are not
+signed, so Windows asks before it starts one (**More info**, then **Run
+anyway**). A fleet needs Git for Windows. No wall is held on Windows: an
+agent's program works there only with `--walls off` or `--no-wall`, and
+then sees the machine as you do, and a command a blueprint runs for
+anybody but you only with `--walls off`.
 
 **The window on Windows, onto a factory in WSL.** A Windows browser draws
 the client faster than the window does from inside WSL, which reaches the
 screen through WSLg's remoting; the window built for Windows draws it as
-the browser does. Run in Windows, with the factory running in WSL:
+the browser does. With the factory running in WSL, in any PowerShell:
 
 ```powershell
-.\mythwright.exe --wsl
+mw desktop
 ```
 
-It starts no daemon on Windows, opens `http://127.0.0.1:7700` (WSL passes
-that port through to Windows; `--url` says another), and signs in by a link
-it asks WSL's own `mw` for, as `mw open --link` makes one there: no
-password and no session is kept on Windows. Or run `mw open --link` in WSL
-yourself and give the window what it prints, within a minute:
-`.\mythwright.exe --link <the link>`. What the window needs on Windows:
+Where WSL is there and no factory has been set up on Windows, that opens
+onto the factory in WSL (`mw desktop --wsl` says so whatever is set up,
+`mw desktop --here` the factory on Windows). It starts no daemon on
+Windows, opens `http://127.0.0.1:7700` (WSL passes that port through to
+Windows; `--url` says another), and signs in by a link it asks WSL's own
+`mw` for, as `mw open --link` makes one there: no password and no session
+is kept on Windows. Or run `mw open --link` in WSL yourself and give the
+window what it prints, within a minute: `mw desktop --link <the link>`
+(`mw help desktop`). What the window needs on Windows:
 
 - **The WebView2 runtime** (Evergreen), which draws the client. It is part
   of Windows 11 and kept up to date by Windows; on Windows 10, Microsoft's
@@ -543,7 +560,9 @@ yourself and give the window what it prints, within a minute:
   finds that runtime. The package carries it; a window built from source
   for Windows finds it in its build folder (`build/webview2-com-sys-*/out/x64/`).
 
-Nobody has yet seen its window on Windows.
+The window has been run on Windows by the owner, once, on 2026-12-11: version
+0.5.0's, started as `mythwright.exe --wsl` on one machine with Windows 11,
+onto their factory in WSL, where it opened and signed in.
 
 For a Mac with Apple silicon, download
 `mythwright-<version>-macos-aarch64.tar.gz`, unpack it and start it from

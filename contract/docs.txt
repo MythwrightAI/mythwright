@@ -262,6 +262,7 @@ page commands/connect.md
 page commands/credential.md
 page commands/decline.md
 page commands/design.md
+page commands/desktop.md
 page commands/device.md
 page commands/docs.md
 page commands/down.md
@@ -286,6 +287,7 @@ page commands/help.md
 page commands/history.md
 page commands/inbox.md
 page commands/insights.md
+page commands/install.md
 page commands/invite.md
 page commands/key.md
 page commands/keymap.md
@@ -774,6 +776,7 @@ page help/conductor.md
 page help/connect.md
 page help/cost.md
 page help/design.md
+page help/desktop.md
 page help/device.md
 page help/docs.md
 page help/down.md
@@ -795,6 +798,7 @@ page help/group.md
 page help/history.md
 page help/inbox.md
 page help/insights.md
+page help/install.md
 page help/invite.md
 page help/key.md
 page help/keymap.md

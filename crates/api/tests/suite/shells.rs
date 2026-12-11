@@ -55,6 +55,14 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
          shell and no program. It is asked once, by `up --open`, of nothing the factory runs",
     ),
     (
+        "crates/cli/src/installed.rs",
+        "let _ = Command::new(\"powershell\")",
+        "`install` on Windows, at the person's terminal, once their `Path` is written: PowerShell asked to set a \
+         variable nobody has to nothing, a line written here with no word of anybody's in it, which is how \
+         Windows is had to tell the programs that are open that the environment changed. It starts and stops \
+         no program of anybody's",
+    ),
+    (
         "crates/search/src/files.rs",
         "\"go\", \"sh\", \"sql\"",
         "a kind of file the search index reads, by how its name ends: nothing is run",

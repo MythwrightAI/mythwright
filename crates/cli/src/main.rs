@@ -39,8 +39,10 @@ mod formed;
 mod gitseen;
 mod grouped;
 mod histories;
+mod installed;
 mod keymapped;
 mod kinded;
+mod launched;
 mod measured;
 mod membered;
 mod members;
@@ -174,6 +176,9 @@ async fn act(args: &Args) -> ExitCode {
         }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
+        // The window, started on its own, and the package for Windows put in place: done here, of no daemon.
+        "desktop" if !args.has("help") => return ended(args, launched::desktop(args)),
+        "install" if !args.has("help") => return ended(args, installed::install(args)),
         // A command run and measured: it runs and exits as it would alone, whether a daemon answers or not.
         "measure" if !args.has("help") => return measured::measure(args).await,
         "help" => {
@@ -340,6 +345,19 @@ async fn act(args: &Args) -> ExitCode {
             if !message.is_empty() {
                 eprintln!("error: {message}");
             }
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// How a command that asks no daemon ends: said once where it failed, and a
+/// flag refused left for `run` to say.
+fn ended(args: &Args, done: Result<(), String>) -> ExitCode {
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) if args.heed().refused().as_ref() == Some(&message) => ExitCode::FAILURE,
+        Err(message) => {
+            eprintln!("error: {message}");
             ExitCode::FAILURE
         }
     }

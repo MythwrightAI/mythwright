@@ -773,8 +773,11 @@ and that licence's text.
 
 fn windows(about: &About) -> String {
     let notes = NOTES;
-    let About { display, cli, id, version, processor, built_on, address, elsewhere, window, .. } = about;
+    let About { display, cli, id, version, processor, built_on, address, elsewhere, window, nightly, .. } =
+        about;
     let revision = revision_said(about);
+    // The folder the zip unpacks to, which this page is in.
+    let folder = named(id, if *nightly { NIGHTLY } else { version }, System::Windows, processor);
     let aside = aside(about);
     let command = format!(".\\{}", System::Windows.program(cli));
     let program = System::Windows.program(id);
@@ -782,25 +785,23 @@ fn windows(about: &About) -> String {
     let the_window = if *window {
         format!(
             r#"
-`{program}` is the window: written to open the client in a window of its
-own, and to start the daemon if it is not running. On Windows it has been
-run only where it opens no window: asked what it takes (`{program} --help`),
-and told to start nothing at an address where nothing answered, which it
-said before it ended. Started with a double click it opens a console beside
-its window, and closing the console closes the window.
+## The window
 
-For a daemon that runs in WSL, which passes the port it listens at through
-to Windows, the window is told so, starts none on Windows, and signs in by
-a link it asks WSL's own `{cli}` for, as `{cli} open --link` makes one there
-(nothing of a session is kept on Windows):
+`{program}` is the window, and `{cli} desktop` opens it and returns (here,
+before `install`, `{command} desktop`). Where WSL is there and no factory
+has been set up on Windows, it opens onto the factory in WSL; otherwise onto
+the one on Windows, starting its daemon if it is not running. `--wsl` and
+`--here` say which outright (`{cli} help desktop`). It has been run on
+Windows by the owner, once, on one machine with Windows 11, onto a factory
+in WSL.
 
-```
-.\{program} --wsl
-```
-
-Or it is given such a link, printed in WSL by `{cli} open --link` and good
-once, within a minute: `.\{program} --link <the link>`. `WebView2Loader.dll`,
-beside it, is how it finds the WebView2 runtime, and goes where it goes.
+Onto a daemon in WSL, which passes the port it listens at through to
+Windows, the window starts none on Windows and signs in by a link it asks
+WSL's own `{cli}` for, as `{cli} open --link` makes one there (nothing of a
+session is kept on Windows). Or it is given such a link, printed in WSL by
+`{cli} open --link` and good once, within a minute: `{cli} desktop --link
+<the link>`. `WebView2Loader.dll`, beside it, is how it finds the WebView2
+runtime, and goes where it goes.
 "#
         )
     } else {
@@ -826,19 +827,36 @@ beside it, is how it finds the WebView2 runtime, and goes where it goes.
 every change. On Windows they have been run by hand, on one machine, and by
 nothing that runs on every change. There it has been started by hand, once, on
 one machine: a daemon, a project, and a card worked through a fleet with
-stand-ins for agents' programs. The window's program has been run there
-only where it opens no window. What it keeps, and the behaviours written for
+stand-ins for agents' programs. Its window has been run there by the
+owner, once, onto a factory in WSL. What it keeps, and the behaviours written for
 it, are not promised to carry over to the next version unchanged.
 
-{aside}Everything it needs is in this folder, and there is no installer: nothing
-is built, nothing is installed, nothing is put in the Start menu or on your
-path, and nothing is fetched. It sends nothing anywhere by itself.
+{aside}Everything it needs is in this folder, `{folder}`, the one the zip
+unpacks to. Nothing is fetched, nothing is put in the Start menu, and
+nothing is put anywhere else until you ask (`install`, below). It sends
+nothing anywhere by itself.
 
 ## Windows will ask first
 
 The programs here are not signed. The first time one is started, Windows
 may say **Windows protected your PC**: choose **More info**, and then
 **Run anyway**.
+
+## Install it once
+
+In PowerShell, in this folder (`cd {folder}` from where the zip was
+unpacked):
+
+```
+{command} install
+```
+
+That copies this folder to `%LOCALAPPDATA%\Programs\{id}`, and puts `{cli}`
+on your own Path (not the machine's). A PowerShell opened afterwards runs
+`{cli}` by name from anywhere: `{cli} desktop` opens the window, and every
+`{command} ...` below is `{cli} ...` there. Run again from a newer package,
+it puts that one in place; while a factory or the window is running from
+the copy, it says so and changes nothing.
 
 ## Start it
 
@@ -888,10 +906,9 @@ with the data where it was.
 
 ## The command on your path
 
-Nothing puts it there. Run it by where it is, as above, or add this folder
-to `Path`: search the Start menu for **Edit environment variables for your
-account**, and add this folder to `Path` there. A terminal opened
-afterwards finds `{cli}`.
+`{command} install` puts it there (above): `{cli}.cmd`, which runs the copy,
+in `%USERPROFILE%\.local\bin`, and that folder on your own `Path`. Without
+it, run the programs by where they are, as above.
 
 ## Removing it
 
@@ -900,10 +917,12 @@ In PowerShell, in this folder:
 ```
 {command} down
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\{id}*", "$env:APPDATA\{id}"
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\Programs\{id}", "$env:USERPROFILE\.local\bin\{cli}.cmd"
 ```
 
-The second line takes away what it kept, all of it. Then delete this
-folder, and take it out of `Path` if you added it. What the daemon was
+The second line takes away what it kept, all of it; the third, the copy
+`install` made and its command. Then delete this folder, and take
+`%USERPROFILE%\.local\bin` out of your `Path` if nothing else is in it. What the daemon was
 hosting keeps running when it stops, by design: stop those first
 (`{command} instances`, `{command} stop <id>`).
 

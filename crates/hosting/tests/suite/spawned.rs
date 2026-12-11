@@ -97,6 +97,19 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         For::Person,
         "`measure`: the person's own command, at their terminal, by the command line",
     ),
+    (
+        "crates/cli/src/launched.rs",
+        1,
+        For::Person,
+        "`desktop`: the window, started on its own for the person who typed it, as they would start it",
+    ),
+    (
+        "crates/cli/src/installed.rs",
+        3,
+        For::Person,
+        "`install` on Windows, at the person's terminal: `reg.exe` reading and writing their own `Path`, and \
+         PowerShell telling the programs that are open that it changed",
+    ),
     ("crates/commanded/src/shown.rs", 2, For::Person, "the terminal's echo, off and on again"),
     ("crates/commanded/src/signins.rs", 1, For::Person, "the terminal, as a sign-in is pasted"),
     ("crates/mcp/src/lib.rs", 1, For::Person, "this program's command line, for an app with no terminal"),

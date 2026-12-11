@@ -377,6 +377,6 @@ what that comes to is named a version too, so that nothing is lost. The
 canvas's Versions panel opens a version to look at, compares it with now
 and restores it."
         ),
-        _ => return None,
+        _ => return crate::help_desktop::topic(name),
     })
 }

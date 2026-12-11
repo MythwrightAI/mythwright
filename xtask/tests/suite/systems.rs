@@ -334,8 +334,12 @@ fn the_page_of_each_system_names_that_systems_commands_paths_and_needs_and_no_ot
                 ".\\sm.exe open\n",
                 "`.\\sm.exe down`",
                 "`sample.exe` is the window",
-                "there is no installer",
-                "nothing is put in the Start menu or on your\npath",
+                // Nothing installed until asked, and then by the program itself, once (card 1309).
+                "nothing is put in the Start menu",
+                ".\\sm.exe install\n",
+                "`%LOCALAPPDATA%\\Programs\\sample`",
+                "`sm desktop` opens the window",
+                "`cd sample-1.2.3-windows-x86_64`",
                 "The programs here are not signed.",
                 "**Windows protected your PC**: choose **More info**, and then\n**Run anyway**",
                 "Git for Windows, with `git` on your path",
@@ -454,7 +458,7 @@ fn no_page_says_the_product_was_tested_where_it_was_not() {
     for wanted in [
         "Its tests are run on Linux on\nevery change. On Windows they have been run by hand, on one machine, and by\nnothing that runs on every change",
         "started by hand, once, on\none machine",
-        "The window's program has been run there\nonly where it opens no window",
+        "Its window has been run there by the\nowner, once, onto a factory in WSL",
     ] {
         assert!(windows.contains(wanted), "`{wanted}` in\n{windows}");
     }
