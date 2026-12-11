@@ -12,13 +12,17 @@
 //! `records:write` with what changing its table takes, as a comment on its
 //! words takes. A block answered by `people` (the usual) is never answered by
 //! an agent, whatever it holds: agents do not act as people. One that says
-//! `agents` is answered by agents alone, and `anyone` by both. A block that is
-//! not written right (`wrong`) is answered by nobody until it is.
+//! `agents` is answered by agents alone, and `anyone` by both. A comment with
+//! no choice answers nothing, so a person or an agent says one under any
+//! question (card 1290): an agent a block asks replies there, kept in its
+//! history as the agent's, and still never chooses for a person. A block that
+//! is not written right (`wrong`) is answered by nobody until it is.
 //!
 //! **One write.** The row, `topic.decided` and a line in the inbox of each
 //! who is told are one write of the factory's journal. Told are the page's
-//! maker and whoever the block `asks`, each where they have an inbox and may
-//! read the page as things stand in that write, never whoever answered: one
+//! maker, whoever the block `asks` and whoever said something on the block
+//! before (so whoever asked under it hears a reply), each where they have an
+//! inbox and may read the page as things stand in that write, never whoever answered: one
 //! line a block (`about` `<page>#<block>`), raised by each answer, its words
 //! saying who chose what on which question of which page.
 
@@ -112,12 +116,13 @@ impl Topics {
         if let Some(wrong) = &wanted.wrong {
             return Err(Error::invalid(format!("`{block}` cannot be answered as it is written: {wrong}.")));
         }
-        // Whose question it is first: an agent is told it never answers for a person, whatever else it holds.
-        answerable(&wanted, by)?;
+        // Whose question it is first: an agent is told it never answers for a person, whatever else it holds. A
+        // comment with no choice is no answer: whoever is asked may reply under the question (card 1290).
+        answerable(&wanted, by, choice.is_some())?;
         by.require("records:write")?;
         table.may_change(by)?;
         let choice = choice.map(|asked| wanted.choice(asked)).transpose().map_err(Error::invalid)?;
-        let told = self.told_of(&record, &wanted, by).await;
+        let told = self.told_of(&record, &wanted, by).await?;
         let takes = table.reading();
         let (page, actor, at) = (record.id.clone(), by.actor(), self.journal.now_ms());
         let says = decide::said(&by.name, choice.as_deref(), comment, &wanted.question, &title);
@@ -179,11 +184,24 @@ impl Topics {
         Ok(json!({ "page": found.id, "block": block }))
     }
 
-    /// Who is told of an answer to `block` of `page` by `by`: the page's maker and whoever the block asks, each that
+    /// Who is told of an answer to `block` of `page` by `by`: the page's maker, whoever the block asks and whoever
+    /// said something on it before (a reply under the question reaches whoever asked it there, card 1290), each that
     /// has an inbox, once, but whoever answered. A word that names nobody tells nobody: the answer is kept all the same.
-    async fn told_of(&self, page: &Record, block: &Decide, by: &Principal) -> Vec<String> {
+    async fn told_of(&self, page: &Record, block: &Decide, by: &Principal) -> Result<Vec<String>> {
         let mut told: Vec<String> = Vec::new();
-        let words = std::iter::once(page.created_by.clone()).chain(block.asks.iter().cloned());
+        let (topic, id) = (page.id.clone(), block.id.clone());
+        let said = self
+            .journal
+            .db()
+            .call(move |connection| {
+                let mut statement = connection.prepare_cached(
+                    "SELECT by FROM topic_decided WHERE topic = ?1 AND block = ?2 GROUP BY by ORDER BY min(nth)",
+                )?;
+                let rows = statement.query_map([&topic, &id], |row| row.get::<_, String>(0))?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .await?;
+        let words = std::iter::once(page.created_by.clone()).chain(block.asks.iter().cloned()).chain(said);
         for word in words {
             let Ok(found) = self.studio.channels.whom(by, &[word]).await else { continue };
             for owner in found.told {
@@ -192,7 +210,7 @@ impl Topics {
                 }
             }
         }
-        told
+        Ok(told)
     }
 
     /// A block as it is handed out, with its answer and history.
@@ -223,10 +241,15 @@ impl Topics {
     }
 }
 
-/// Refuses `by` where the block is not theirs to answer: an agent a block for people, a person one for agents.
-fn answerable(block: &Decide, by: &Principal) -> Result<()> {
+/// Refuses `by` where the block is not theirs to answer: an agent a block for people, a person one for agents. A
+/// comment with no choice (`choosing` false) answers nothing, so a person or an agent may say one under any question:
+/// an agent a block asks replies there, and never chooses for a person.
+fn answerable(block: &Decide, by: &Principal, choosing: bool) -> Result<()> {
     let person = by.kind == PrincipalKind::User;
     let agent = by.kind == PrincipalKind::Agent;
+    if !choosing && (person || agent) {
+        return Ok(());
+    }
     match block.who.as_str() {
         "people" if !person => Err(Error::denied(format!(
             "`{}` is answered by people: an agent never answers for a person. Ask a person to answer it, or write \

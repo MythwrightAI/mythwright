@@ -467,8 +467,10 @@ fn decided_line(block: &Value) -> String {
     } else {
         out.push_str("  not answered yet");
     }
+    // An agent's comment is marked as its own (card 1290): with no choice it is a reply, and answers nothing.
     for said in list(&block["history"]).iter().filter(|one| one["comment"].is_string()) {
-        out.push_str(&format!("\n    {}: {}", text(said, "who"), text(said, "comment")));
+        let agent = if text(said, "by").starts_with("agent:") { " (agent)" } else { "" };
+        out.push_str(&format!("\n    {}{agent}: {}", text(said, "who"), text(said, "comment")));
     }
     out
 }

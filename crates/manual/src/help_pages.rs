@@ -188,7 +188,10 @@ one: the block by its id, the choice by its words or its number, and
 above or below it moves nothing; an answer changed keeps the ones before.
 Answers are kept beside the page, not in its words, and answering takes
 what saying something on the page takes. An agent never answers a block
-for people.
+for people: its choice there is refused. It replies under the question
+instead, with `--comment` and no choice, which is kept as the agent's
+and answers nothing; whoever made the page, whoever the block asks and
+whoever said something on it before are told, as of any answer.
 
 A page is laid out with layout blocks (columns, a section, cards, a
 button, a gallery, a component, a form), each a fenced block in its

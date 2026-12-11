@@ -169,3 +169,44 @@ export function drawnOf(text: string): { block: Decide; placed: boolean } {
 
 /** The words a new block is put in with, from the `/` menu. */
 export const STARTER = 'Yes | No';
+
+/**
+ * A page's words as they are read, not written (card 1290): each question's block of it read in its page, as the
+ * editor draws it (`drawnText`, and `tabsDrawnText` for a tabs block's), so that whoever only reads the page sees its
+ * answers and the comments and replies under each question. Its fences of `decide` and `tabs` are matched in order
+ * with the blocks of code of the page that say so; where they cannot be (one in a quotation), it is left as written
+ * and the blocks are drawn from their words alone, as before.
+ */
+export function readPlaced(markdown: string): string {
+  if (!/(`{3,}|~{3,})\s*(decide|tabs)/i.test(markdown)) return markdown;
+  const doc = parsed(markdown);
+  const blocks: { pos: number; tabs: boolean; text: string }[] = [];
+  doc.descendants((child, pos) => {
+    if (child.type.name !== 'code_block') return true;
+    if (isDecide(child.attrs.params) || isTabsParams(child.attrs.params)) blocks.push({ pos, tabs: isTabsParams(child.attrs.params), text: child.textContent });
+    return false;
+  });
+  const lines = markdown.split('\n');
+  const at: { from: number; to: number; inset: string }[] = [];
+  for (let line = 0; line < lines.length; line += 1) {
+    const open = /^(\s*)(`{3,}|~{3,})(.*)$/.exec(lines[line]!);
+    if (!open) continue;
+    const mark = open[2]!;
+    if (mark[0] === '`' && open[3]!.includes('`')) continue;
+    let end = line + 1;
+    while (end < lines.length && !new RegExp(`^\\s*${mark[0] === '`' ? '`' : '~'}{${mark.length},}\\s*$`).test(lines[end]!)) end += 1;
+    const info = open[3]!.trim();
+    if (isDecide(info) || isTabsParams(info)) at.push({ from: line, to: end, inset: open[1]! });
+    line = end;
+  }
+  if (at.length !== blocks.length) return markdown;
+  for (let nth = at.length - 1; nth >= 0; nth -= 1) {
+    const { from, to, inset } = at[nth]!;
+    const block = blocks[nth]!;
+    const placed = block.tabs ? tabsDrawnText(doc, block.pos, block.text) : drawnText(doc, block.pos, block.text);
+    if (placed === block.text) continue;
+    // A tabs block keeps its lines, its questions read in it; a question's block is one line of what it is read as.
+    lines.splice(from + 1, to - from - 1, ...placed.split('\n').map((one) => (one ? `${inset}${one}` : one)));
+  }
+  return lines.join('\n');
+}

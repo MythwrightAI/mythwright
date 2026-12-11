@@ -2,7 +2,7 @@
 
 import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { Notes } from './cited.ts';
 import type { Heading } from './contents.ts';
 import type { Handler } from './events.ts';
@@ -36,6 +36,7 @@ import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
 import { PageBlock, subPagesOf } from './views/pageblock.tsx';
 import { TabsBlock } from './views/tabsblock.tsx';
+import { readPlaced } from './decide.ts';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -285,7 +286,9 @@ export function Prose({
   // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
   const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
   const drawing = ownOf(own, record, pages ?? '');
-  return <>{proseDrawn(text, { m: MADE, own: shape ? shape(drawing) : drawing, apart, beside, pageOf, notes, noted })}</>;
+  // A page's own words read (`pages`): each question's block read in its page, with its answers (card 1290).
+  const words = useMemo(() => (pages && record ? readPlaced(text) : text), [text, pages, record]);
+  return <>{proseDrawn(words, { m: MADE, own: shape ? shape(drawing) : drawing, apart, beside, pageOf, notes, noted })}</>;
 }
 
 /** A card's id, pressed to see the card. */

@@ -2,7 +2,8 @@
 // block drawn as its choices, each a button of one segmented control, the one
 // chosen marked, who chose it and when said beside it in small words. Comment
 // opens a small box under it; each comment is said under the choices with who
-// said it and when. A choice may be changed, and History lists every answer,
+// said it and when, an agent's marked as one: an agent a block for people asks
+// replies there with a comment and no choice, and never chooses (card 1290). A choice may be changed, and History lists every answer,
 // the first first. Everything is reached by Tab and pressed by Enter or Space.
 //
 // What it answers is kept by the daemon beside the page (`decided.ts`), never
@@ -13,7 +14,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { drawnOf } from '../decide.ts';
 import type { Decide } from '../decide.ts';
-import { decide, notTheirs, pageDecided, readDecided } from '../decided.ts';
+import { byAgent, decide, didOf, mayNotReply, notTheirs, pageDecided, readDecided } from '../decided.ts';
 import type { Decided } from '../decided.ts';
 import { ago } from '../util.ts';
 
@@ -40,6 +41,8 @@ function Drawn({ block, page, kept }: { block: Decide; page: string | null; kept
   }, [commenting]);
   const why = page ? notTheirs(block.who) : null;
   const can = page !== null && !block.wrong && !why && !busy;
+  // A comment with no choice is no answer: an agent a block for people asks replies under it (card 1290).
+  const replies = page !== null && !block.wrong && !mayNotReply();
   const chosen = kept?.answer?.choice ?? null;
   const send = async (asked: { choice?: string; comment?: string }) => {
     if (!page) return;
@@ -76,7 +79,7 @@ function Drawn({ block, page, kept }: { block: Decide; page: string | null; kept
             </button>
           ))}
         </div>
-        {page && !block.wrong && !why ? (
+        {replies ? (
           <button type="button" class="link decide-comment-open" aria-expanded={commenting} onClick={() => setCommenting(!commenting)}>
             Comment
           </button>
@@ -131,8 +134,9 @@ function Drawn({ block, page, kept }: { block: Decide; page: string | null; kept
       {comments.length ? (
         <ul class="decide-comments">
           {comments.map((one) => (
-            <li key={one.nth}>
-              <span class="decide-comment-who">{one.who}</span> <span class="faint">{ago(one.at)}</span>
+            <li key={one.nth} data-kind={byAgent(one) ? 'agent' : 'person'}>
+              <span class="decide-comment-who">{one.who}</span>
+              {byAgent(one) ? <span class="badge plain decide-comment-agent">agent</span> : null} <span class="faint">{ago(one.at)}</span>
               <p>{one.comment}</p>
             </li>
           ))}
@@ -147,7 +151,7 @@ function Drawn({ block, page, kept }: { block: Decide; page: string | null; kept
             <ol>
               {kept.history.map((one) => (
                 <li key={one.nth}>
-                  {one.who} {one.choice ? `chose ${one.choice}` : 'commented'} <span class="faint">{ago(one.at)}</span>
+                  {one.who} {didOf(one)} <span class="faint">{ago(one.at)}</span>
                 </li>
               ))}
             </ol>
