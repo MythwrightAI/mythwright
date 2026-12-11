@@ -434,6 +434,27 @@ profile and the debug build are within a fifth of each other: SQLite is
 built optimised in both (`[profile.dev.package.libsqlite3-sys]`), and it
 is where the time goes.
 
+**The first run**, 2026-12-11 at b32799850, the `fast` profile: provisional,
+the machine busy (a load of 2.79 as it began and 4.72 as it ended, a
+train and two other workers beside it), so its figures are set in the
+budget and not yet held. In ms, each group's p50 and p95 of all its
+queries' times, the slowest query of each group beside it:
+
+| Group | cold p50 | cold p95 | warm p50 | warm p95 | its slowest query, warm p50 |
+|---|---|---|---|---|---|
+| `short` | 106.6 | 322.3 | 96.9 | 314.1 | Q1 `a` 313.7 (Q2 `se` 73.5, Q3 `sea` 138.8) |
+| `words` | 130.6 | 143.2 | 119.8 | 135.9 | Q6 `search index` 135.5 (Q9 a rare word 1.3) |
+| `parts` | 9.1 | 129.0 | 7.9 | 123.5 | Q10 `arch` 120.4 (Q11 0.5, Q12 7.9) |
+| `kinds` | 13.0 | 100.2 | 10.6 | 92.5 | Q15 files 92.0 (Q13 documents 45.8, Q16 cards 9.9) |
+| `named` | 85.6 | 88.0 | 79.3 | 80.7 | Q19 `shop` 79.3 |
+| `typos` | 1.3 | 136.6 | 1.0 | 126.9 | Q20 `serach` 123.4 (Q20z 1.0) |
+| `restricted` | 9.7 | 135.7 | 7.7 | 127.9 | Q5r 125.3 (Q5 as everybody 122.6) |
+
+A run at a load of 22 earlier the same day read a third slower (Q1 407 ms
+warm). The time goes with how many entries a query matches before the
+page is cut, whatever the kind: every query that matches hundreds takes a
+tenth of a second or more, every one that matches a few takes a few ms.
+
 What the set found as it was written, besides the times:
 
 - A topic's replies carry its title, so every reply of a topic called by
