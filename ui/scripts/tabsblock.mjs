@@ -391,7 +391,16 @@ try {
   // ── On a phone ───────────────────────────────────────────────────────────
   const phone = await signedIn({ how: PHONE });
   await shown(block(phone).locator('[role="tablist"]'), 'the row of tabs on a phone');
-  await block(phone).scrollIntoViewIfNeeded();
+  // The editor draws the block again once it has read the page, so the one scrolled to may be swapped under the
+  // scrolling (train 177: "not attached to the DOM"): scrolled to again, as drawn now, a few times at most.
+  for (let tries = 0; ; tries += 1) {
+    try {
+      await block(phone).scrollIntoViewIfNeeded({ timeout: 2000 });
+      break;
+    } catch (err) {
+      if (tries >= 4 || !/not attached|detached/i.test(String(err))) throw err;
+    }
+  }
   await tab(phone, 'Markets').tap();
   await open(phone, 'Markets', 'tapped on a phone');
   await laid(phone, 'at 390');
