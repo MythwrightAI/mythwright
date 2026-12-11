@@ -1931,9 +1931,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   (`Revised::forgotten`).
 - **Who answers**: whoever may read the page and say something on it (`records:write` and the table's
   `may_change`, as a comment on its words). Asked first, after the block is found and before any scope: a block
-  for `people` is never answered by an agent (`answerable`: an agent acts as itself, never as a person), one for `agents` by agents alone, `anyone` by both; a block written wrong (`wrong`) by nobody.
+  for `people` is never answered by an agent (`answerable`: an agent acts as itself, never as a person), one for `agents` by agents alone, `anyone` by both; a block written wrong (`wrong`) by nobody. A comment with no choice answers nothing (card 1290): a person or an agent may say one under any block (`answerable`'s `choosing` false), so an agent a block asks replies under it, kept in its history as the agent's (`by` `agent:<name>`, `choice` null); its choice there is refused in the same sentence.
 - **One write**: the row, `topic.decided` (`topics::events`, heard by `records:read` and the table's `reads`)
-  and a `decided` line in each told box. Told: whoever made the page (`created_by`) and each word of `asks`,
+  and a `decided` line in each told box. Told: whoever made the page (`created_by`), each word of `asks` and each
+  who said something on the block before (its rows' `by`, so whoever asked under it hears a reply),
   resolved before the write as a told line's words are (`Channels::whom`, one word at a time: a word naming
   nobody tells nobody and refuses nothing), never whoever answered; in the write, each only where what they hold
   then covers reading the page's table and `inbox:read` (`Inbox::held`). The line is `about`
@@ -1946,9 +1947,13 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `commanded::topics`), `mw page decide` answers one. Routes `GET /api/pages/<page>/decided`,
   `POST /api/pages/<page>/decide` (`paging::decided`).
 - **Drawn** (`views/decideblock.tsx`, `decided.ts`, `decide.css`): a `.pills` radiogroup of its choices (no
-  orange), who chose and when in small faint words beside it, Comment opening a box, comments listed, History
+  orange), who chose and when in small faint words beside it, Comment opening a box (for an agent on a block for
+  people too: a reply, `mayReply`), comments listed, an agent's marked `agent` (`.decide-comment-agent`), History
   folded; read once a page shows a block and again on `topic.decided` and `topic.revised` of it. In the editor
-  the drawing's unseen Edit as text keeps clear of the choices. A block drawn from words alone (a message) is
+  the drawing's unseen Edit as text keeps clear of the choices. Where the page is read and not written (`Prose`
+  with `pages`), each block is read in its page first (`readPlaced` in `decide.ts`: its `decide` and `tabs`
+  fences matched in order with the page's blocks of code, left as written where they cannot be), so whoever only
+  reads it sees its answers, comments and replies (card 1290). A block drawn from words alone (a message) is
   its choices with nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 

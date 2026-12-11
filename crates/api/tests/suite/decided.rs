@@ -1,6 +1,7 @@
 //! A page's questions answered where they are written (card 1237): a `decide` block's answer kept beside the page,
 //! never in its words, in one write with `topic.decided` and a line in the inbox of the page's maker and of whoever
-//! the block asks; an answer changed keeps the ones before; an agent never answers for a person; and answering takes
+//! the block asks; an answer changed keeps the ones before; an agent never answers for a person, though it replies
+//! under a question with a comment and no choice (card 1290); and answering takes
 //! what saying something on the page takes.
 
 use reqwest::{Method, StatusCode};
@@ -193,4 +194,79 @@ async fn a_question_in_a_tab_is_found_answered_kept_and_told_as_any_other() {
     let told = inbox(&rig, &walls).await.into_iter().find(|line| line["kind"] == "decided");
     let told = told.expect("whoever the block in the tab asks is told");
     assert_eq!(told["about"], format!("{page}#ship-it-on-friday-2"), "{told}");
+}
+
+/// Card 1290: an agent a question asks replies under it with a comment and no choice, kept as the agent's and never
+/// as a choice, and whoever made the page and whoever commented there before are told; its choice is refused still.
+#[tokio::test]
+async fn an_agent_a_question_asks_replies_under_it_and_whoever_asked_there_is_told_but_it_never_chooses() {
+    let (rig, page, walls) = rig("api-decided-replied").await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let nell = person(&rig, "Nell").await;
+    let asked = json!({ "block": "ship-it-on-friday", "comment": "What does walls recommend?" });
+    let (status, said) = decide(&rig, &nell.token, &page, asked).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    // Its choice on a block for people is refused in the same sentence, a comment with it or not, and nothing kept.
+    for asked in [
+        json!({ "block": "ship-it-on-friday", "choice": "Yes" }),
+        json!({ "block": "ship-it-on-friday", "choice": "No", "comment": "No, after the freeze." }),
+    ] {
+        let (status, refused) = decide(&rig, &walls, &page, asked).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+        assert!(refused.to_string().contains("an agent never answers for a person"), "{refused}");
+    }
+    assert_eq!(
+        decided(&rig, &page).await[0]["history"].as_array().unwrap().len(),
+        1,
+        "nothing more was kept"
+    );
+    let mark = rig.mark();
+    let reply = json!({ "block": "ship-it-on-friday", "comment": "Monday: the freeze ends Sunday." });
+    let (status, replied) = decide(&rig, &walls, &page, reply).await;
+    assert_eq!(status, StatusCode::OK, "{replied}");
+    let block = &replied["block"];
+    assert!(block["answer"].is_null(), "a reply is no answer: {block}");
+    let last = &block["history"][1];
+    assert_eq!(
+        (&last["nth"], &last["by"], &last["who"], &last["choice"], &last["comment"]),
+        (
+            &json!(2),
+            &json!("agent:walls"),
+            &json!("walls"),
+            &Value::Null,
+            &json!("Monday: the freeze ends Sunday.")
+        ),
+        "{block}"
+    );
+    let said = rig.event("topic.decided", |event| event.seq > mark).await;
+    assert_eq!((&said.data["by"], &said.data["choice"]), (&json!("agent:walls"), &Value::Null));
+    // Told as a comment on the page's words is: whoever made the page, and whoever asked under the question.
+    let words = "walls commented on “Ship it on Friday?” in Plans: Monday: the freeze ends Sunday.";
+    let line = |lines: Vec<Value>| lines.into_iter().find(|line| line["kind"] == "decided");
+    for (whose, token) in [("the page's maker", &rig.token), ("whoever asked under it", &nell.token)] {
+        let told = line(inbox(&rig, token).await).unwrap_or_else(|| panic!("{whose} is told"));
+        assert_eq!((&told["says"], &told["from"]), (&json!(words), &json!("agent:walls")), "{whose}: {told}");
+    }
+    // The agent was told of Nell's question, and is not told of its own reply.
+    let theirs = line(inbox(&rig, &walls).await).expect("the agent the block asks is told of the question");
+    assert_eq!(theirs["says"], "Nell commented on “Ship it on Friday?” in Plans: What does walls recommend?");
+    // The same reply on a block that asks nobody is kept as well: any agent that may say something on the page may.
+    let (status, replied) =
+        decide(&rig, &walls, &page, json!({ "block": "restart", "comment": "Restarting is safer." })).await;
+    assert_eq!(status, StatusCode::OK, "{replied}");
+    assert!(replied["block"]["answer"].is_null(), "{replied}");
+}
+
+#[tokio::test]
+async fn an_agent_that_may_not_read_the_page_cannot_reply_under_its_question() {
+    let (rig, page, _) = rig("api-decided-unread").await;
+    let invited = rig.send("/api/agent/invite", json!({ "name": "gate", "scopes": ["board:read"] })).await;
+    let joined = json!({ "invitation": invited["invitation"] });
+    let (status, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(joined)).await;
+    assert_eq!(status, StatusCode::OK, "{joined}");
+    let gate = joined["token"].as_str().unwrap().to_string();
+    let reply = json!({ "block": "ship-it-on-friday", "comment": "I would ship." });
+    let (status, refused) = decide(&rig, &gate, &page, reply).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(decided(&rig, &page).await.iter().all(|one| one["history"] == json!([])), "nothing was kept");
 }

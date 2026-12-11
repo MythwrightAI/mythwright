@@ -71,6 +71,29 @@ export function notTheirs(who: string): string | null {
   return null;
 }
 
+/**
+ * Why whoever is signed in may not say a comment under a question, where they may not. A comment with no choice
+ * answers nothing (card 1290): a person or an agent says one under any block, an agent under one for people too.
+ */
+export function mayNotReply(): string | null {
+  const principal = me.value?.principal;
+  if (!principal) return 'Sign in to comment.';
+  if (principal.kind !== 'user' && principal.kind !== 'agent') return 'Commenting takes a person or an agent.';
+  if (!covers(principal.scopes, 'records:write')) return 'Commenting takes being allowed to comment on the page.';
+  return null;
+}
+
+/** Whether a comment under a question is an agent's: marked so wherever it is listed, and a reply, never a choice. */
+export function byAgent(one: Pick<Answered, 'by'>): boolean {
+  return one.by.startsWith('agent:');
+}
+
+/** What History says of one answer: who chose what, who commented, or which agent replied. */
+export function didOf(one: Pick<Answered, 'by' | 'choice'>): string {
+  if (one.choice) return `chose ${one.choice}`;
+  return byAgent(one) ? 'replied' : 'commented';
+}
+
 stream.on(['topic.decided', 'topic.revised'], (event) => {
   const page = (event.data as { record?: string }).record;
   if (page && asked.has(page)) void readDecided(page, true);

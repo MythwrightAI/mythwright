@@ -1088,21 +1088,28 @@ Besides its choices a block may say, each on a line of its own:
 - `asks:` names whoever is told of each answer, beside whoever made the
   page: `@name` for a person or an agent, with commas between.
 - `who:` says who answers it: `people` (where it says nothing), `agents`,
-  or `anyone`. An agent never answers a question for people.
+  or `anyone`. An agent never answers a question for people: its choice
+  there is refused. An agent asked (or any that may say something on the
+  page) **replies under the question** instead, with a comment and no
+  choice: it is listed with the comments, marked as an agent's, and in
+  History as a reply, never as a choice, and it answers nothing.
 
 **What is answered is kept beside the page**, never in its words: an answer
 is no change of the page, makes no revision, and races nobody writing it.
 Whoever may say something on the page (`records:write`, and what its table
 takes) answers; whoever may read it reads the answers. Each answer is said
-(`topic.decided`) and tells whoever made the page and whoever the block
-`asks`, in their inbox, where they may read the page: one line a question,
+(`topic.decided`) and tells whoever made the page, whoever the block
+`asks` and whoever said something on it before (so a person who asked
+under it hears an agent's reply, as of a comment on the page's words),
+in their inbox, where they may read the page: one line a question,
 raised by each answer, saying who chose what (`Ada chose Yes on “Ship it
 on Friday?” in Plans`) and opening the page. Whoever answered is not told.
 
 From a terminal, `mw page show <page>` prints each block with its id, the
 choice made and who made it, and what was said on it; `mw page decide
 <page> <block> <choice> [--comment TEXT]` answers one, the choice by its
-words or its number (a comment alone, too).
+words or its number (a comment alone, too: `mw page decide Plans restart
+--comment TEXT` is how an asked agent replies).
 
 ## Who sees what
 
@@ -1158,7 +1165,7 @@ as:
 | `GET /api/following`, `POST /api/following` | Everything you follow; follow one thing (`kind`, `thing`, `follows`, `pages`, `often`, `at`). |
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
 | `GET /api/pages/<page>/decided` | Each of its `decide` blocks in the order they stand: its `block` (its id), `question`, `choices`, `who`, `asks`, `wrong` (why it cannot be answered as written, or null), its `answer` (`choice`, `by`, `who`, `at`, or null) and its `history`, every answer the first first. |
-| `POST /api/pages/<page>/decide` | Answer a block: `block`, and `choice` (its words or its number), `comment`, or both. |
+| `POST /api/pages/<page>/decide` | Answer a block: `block`, and `choice` (its words or its number), `comment`, or both. A `comment` alone is a reply, which answers nothing: a person or an agent may give one on any block, an agent on one for people too. |
 | `GET /api/pages/<page>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
 | `GET /api/pages/<page>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
 | `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |

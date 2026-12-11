@@ -17,6 +17,7 @@
 .decide-comments li { padding-left: 10px; border-left: 2px solid var(--line-strong); }
 .decide-comments p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .decide-comment-who { font-weight: 600; }
+.decide-comment-agent { margin-left: 6px; }
 .decide-history { font-size: calc(12px * var(--size)); }
 .decide-history ol { margin: 4px 0 0; padding-left: 1.4em; }
 @media (max-width: 760px) {
