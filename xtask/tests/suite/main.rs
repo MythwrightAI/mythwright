@@ -40,6 +40,7 @@ mod sharing;
 mod systems;
 mod tools;
 mod unsafety;
+mod walks;
 mod warmth;
 mod ways;
 mod zip;

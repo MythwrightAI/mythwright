@@ -24,6 +24,11 @@ are in `client.md`.
 
 - A check is of the client built from the files beside it: build the client (`cd ui && npm run
   build`) and the daemon first, or the check fails at once saying so (`ui/scripts/built.ts`).
+- `cargo xtask walks` builds what they need and walks every check, in groups side by side and
+  the resting-rate ones alone after; `--changed-since REV` walks those changed since a commit
+  (and those importing a changed helper) with the walkthrough, and `--only a,b` / `--except a,b`
+  name them. What each printed is kept in `target/xtask/walks/<name>.out`; the last line names
+  each that failed. `testing.md` (*The client's checks, walked*) says the rest.
 
 ## Environment
 

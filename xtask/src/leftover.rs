@@ -27,7 +27,7 @@ const LOOKED_EVERY: Duration = Duration::from_millis(25);
 
 /// A look by this program, which finds out once who takes in what it
 /// leaves behind.
-fn look() -> Result<Looked, String> {
+pub(crate) fn look() -> Result<Looked, String> {
     static ADOPTER: OnceLock<Option<u32>> = OnceLock::new();
     left::look(*ADOPTER.get_or_init(|| left::adopter(&std::env::current_exe().ok()?)))
 }
@@ -114,7 +114,7 @@ pub fn list(repo: &Repo, args: &[String]) -> Result<bool, String> {
 }
 
 /// What is left of `found` once what was on its way out has gone.
-fn settled(mut found: Vec<Left>) -> Vec<Left> {
+pub(crate) fn settled(mut found: Vec<Left>) -> Vec<Left> {
     let began = Instant::now();
     loop {
         found.retain(|left| left::still(&left.seen));

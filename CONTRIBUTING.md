@@ -32,6 +32,7 @@ cargo xtask timings          # how long each gate has been taking, and the slowe
 cargo xtask crowd <crate> <test>  # one test many times, several at once on a few processors: for one that fails now and then
 cargo xtask left             # what is running here that a test or a check started and nobody waits for; it ends nothing
 cargo xtask ways [one] [own] [gathered] [ungathered]  # the suites played another way than the gates play them; all four where none is named
+cargo xtask walks [--changed-since REV]  # the client's checks in a headless browser, built for and walked in groups; the last line names each that failed
 cargo xtask changes          # how many commits needed a rebuild, week by week
 cargo xtask notices          # after a dependency changed: the notices a package carries, made again
 
