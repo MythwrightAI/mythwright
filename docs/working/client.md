@@ -284,6 +284,13 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   (`reviewed.css`). The data tables with views (the grid, `views/table*.tsx`, `windowed.tsx`) keep their own phone
   layout: a row there is a row of cells under heads that stay and are scrolled across, since a grid is changed cell by
   cell and its columns are what a view is made of; `Cardable` is for lists that are only read and pressed.
+- Two texts compared are drawn as a code review draws a change, wherever the client compares them (card 1281,
+  `views/linediff.tsx`): a text of more than one line line by line (`LineDiff`; `byLines` says which), each
+  line's numbers, − and + on red and green, the changed words marked inside a paired line, long runs of kept lines
+  folded; a value of one line with its words marked inline (`Pieces`); the two whole a press away (`DiffViewPills`,
+  `TextSides`), and a block of code in the language `diff` drawn as one (`CodeDiff`, in a page and in a form's box).
+  The difference fills its pane and wraps inside its own box, never widening the page. Something new that shows an
+  older text beside a newer draws it there, not as two raw texts.
 - `tablecards.mjs` checks it.
 
 ## Keys everywhere

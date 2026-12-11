@@ -15,11 +15,14 @@
 // `mermaid` block is drawn as its diagram (`diagram.tsx`), and an
 // `infobox`, `series` or `note` block as its box (`boxes.tsx`), a `decide`
 // block as its question's choices (`decideblock.tsx`), and a `linked`
-// block as the rows that name its page (`namedhere.tsx`). A block in a
+// block as the rows that name its page (`namedhere.tsx`), and a `diff`
+// block as a code review draws a change (`linediff.tsx`). A block in a
 // language that is a diagram nothing here draws stays its code, with a
 // faint line under it saying so (`undrawnSaid`).
 
+import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
+import type { Drawing } from '../write/drawn.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { copySaid, copyWord, drawerOf, partsOf, undrawnSaid } from '../codeblocks.ts';
 import type { Copied } from '../codeblocks.ts';
@@ -30,6 +33,7 @@ import { DecideBlock } from './decideblock.tsx';
 import { layoutRenderer } from './layoutblocks.tsx';
 import { Diagram } from './diagram.tsx';
 import { LinkedEntries } from './namedhere.tsx';
+import { CodeDiff } from './linediff.tsx';
 import { TableBlock } from './pageblock.tsx';
 import { ModelBlock } from './modelblock.tsx';
 import { EmbedBlock } from './embedblock.tsx';
@@ -80,6 +84,9 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   embed: (text) => <EmbedBlock text={text} />,
   // A question of the page answered where it is written (card 1237, `decideblock.tsx`).
   decide: (text, _code, record) => <DecideBlock text={text} record={record} />,
+  // A unified diff drawn as a code review draws a change (card 1281, `linediff.tsx`), as a three-way merge's card writes one.
+  diff: (text, code) => <CodeDiff text={text} code={code} />,
+  patch: (text, code) => <CodeDiff text={text} code={code} />,
   // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
   linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).
@@ -144,3 +151,22 @@ export function WithCode({ text, words }: { text: string; words: (text: string) 
   if (!parts.some((part) => part.is === 'code')) return <>{words(text)}</>;
   return <>{parts.map((part, at) => (part.is === 'code' ? <CodeBlock key={at} text={part.text} lang={part.lang} /> : <span key={at}>{words(part.text)}</span>))}</>;
 }
+
+/**
+ * What a form's box of Markdown (`writebox.tsx`) draws as the page read draws it: a block of code in the language
+ * `diff` or `patch` as a change, its text written where it is asked for, as a page's editor does every drawn block.
+ */
+export const diffsDrawn: Drawing = {
+  kindOf: (node) => {
+    if (node.type.name !== 'code_block') return null;
+    const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '').toLowerCase() : '';
+    return lang === 'diff' || lang === 'patch' ? 'diff' : null;
+  },
+  // Its text is the editor's own Edit as text away, so the drawing offers no Code of its own.
+  draw: (host, _kind, text) => {
+    render(<CodeDiff text={text} code={null} />, host);
+    return () => render(null, host);
+  },
+  around: () => '',
+  under: () => false,
+};

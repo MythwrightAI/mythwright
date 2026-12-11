@@ -1,7 +1,9 @@
 // What Try has of a saved request (`saved.ts`): the project it is saved
 // in and the environment it is sent under, its folder and title and Save;
 // and, once it is saved, what each sending of it came back with, kept by
-// the daemon, any one shown again and two compared side by side.
+// the daemon, any one shown again and two compared: what changed in the
+// body line by line as a code review draws a change (`linediff.tsx`), or
+// the two side by side, with what differs said by its path under either.
 //
 // A saved request is sent by the daemon, which fills `{{name}}` from the
 // environment, a secret among them: the page is never handed a secret's
@@ -17,6 +19,10 @@ import { projects } from '../store.ts';
 import { statusSaid } from '../tryroute.ts';
 import { fileSize } from '../util.ts';
 import { JsonFold } from './jsonfold.tsx';
+import { laidOut } from '../linediff.ts';
+import { DiffViewPills, LineDiff } from './linediff.tsx';
+import type { DiffView } from './linediff.tsx';
+import { useKept } from './returned.tsx';
 
 /** Where what is tried is saved, or would be: its project, environment, folder and title. */
 export interface Place {
@@ -185,12 +191,14 @@ export function KeptAnswers({ project, id, onShow }: { project: string; id: stri
 
 const good = (status: number | undefined) => status !== undefined && status >= 200 && status < 300;
 
-/** Two answers side by side, the earlier first, and how the later differs from it. */
+/** Two answers, the earlier first: what changed in the body line by line, or the two side by side; and how the later differs from it. */
 function Compared({ pair }: { pair: [Kept, Kept] }) {
   const [was, now] = [...pair].sort((a, b) => a.created - b.created || a.number - b.number) as [Kept, Kept];
   const { json, changes } = compared(was.data.body ?? '', now.data.body ?? '');
+  const [view, setView] = useKept<DiffView>('try:view', 'changes');
   return (
     <section class="try-compared" aria-label="Compared">
+      <DiffViewPills value={view} onChange={setView} />
       <div class="try-side">
         {[was, now].map((kept) => (
           <div key={kept.id} class="try-side-one">
@@ -199,10 +207,11 @@ function Compared({ pair }: { pair: [Kept, Kept] }) {
               <span class="faint">{kept.data.ms} ms</span>
               <span class="faint">{fileSize(kept.data.size ?? 0)}</span>
             </div>
-            <Body text={kept.data.body ?? ''} />
+            {view === 'sides' && <Body text={kept.data.body ?? ''} />}
           </div>
         ))}
       </div>
+      {view === 'changes' && <LineDiff older={laidOut(was.data.body ?? '')} newer={laidOut(now.data.body ?? '')} label="What changed in the body" />}
       <h4>{changes.length === 0 ? 'The same' : `${changes.length} ${changes.length === 1 ? 'difference' : 'differences'}${json ? '' : ', as text'}`}</h4>
       {changes.length > 0 && (
         <table class="try-diff">

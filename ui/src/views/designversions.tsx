@@ -3,7 +3,8 @@
 // or a designer's card accepted) and when; the design named a version as
 // it is; any version opened on the canvas to look at (read-only), compared
 // with now, frame by frame side by side with what changed outlined (D6's
-// before and after), and restored, which names what was there a version
+// before and after) or each file's text line by line as a code review
+// draws a change (`linediff.tsx`), and restored, which names what was there a version
 // first so that nothing is lost. Kept by the daemon (`design::history`,
 // `topics::designs`).
 
@@ -20,6 +21,9 @@ import { readComponent } from '../designtree.ts';
 import { toast } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { Side } from './designagent.tsx';
+import { DiffViewPills, FileChange } from './linediff.tsx';
+import type { DiffView } from './linediff.tsx';
+import { useKept as useKeptView } from './returned.tsx';
 
 const HEARD = ['design.versioned', 'design.restored', 'project.file.changed'];
 
@@ -145,9 +149,12 @@ export function CompareVersion({ name, files, now, library }: { name: string; fi
   const before = useMemo(() => libraryOf(files), [files]);
   const paths = [...new Set([...Object.keys(files), ...Object.keys(now)])].filter((path) => frameOfFile(path) !== null).sort();
   const differ = paths.filter((path) => files[path] !== now[path]);
+  // The pictures first: a design is compared by what it looks like; its files' lines a press away.
+  const [view, setView] = useKeptView<DiffView>('design:view', 'sides');
   return (
     <section class="design-compare stack" aria-label={`“${name}” compared with now`}>
       {differ.length === 0 && <p class="muted">Every screen and component is as “{name}” has it.</p>}
+      {differ.length > 0 && <DiffViewPills value={view} onChange={setView} />}
       {differ.map((path) => {
         const was = files[path] ?? null;
         const is = now[path] ?? null;
@@ -158,10 +165,12 @@ export function CompareVersion({ name, files, now, library }: { name: string; fi
               {path}{' '}
               <span class="faint">{was === null ? 'new since' : is === null ? 'taken away since' : `${changed.after.length} changed${changed.gone.length ? `, ${changed.gone.length} taken away` : ''}`}</span>
             </p>
-            <div class="design-sides">
-              <Side path={path} text={was} library={before} nodes={changed.gone} label={name} side={320} />
-              <Side path={path} text={is} library={library} nodes={was === null ? [] : changed.after} label="Now" side={320} />
-            </div>
+            <FileChange view={view} older={was} newer={is} label={`What changed in ${path} from “${name}” to now`}>
+              <div class="design-sides">
+                <Side path={path} text={was} library={before} nodes={changed.gone} label={name} side={320} />
+                <Side path={path} text={is} library={library} nodes={was === null ? [] : changed.after} label="Now" side={320} />
+              </div>
+            </FileChange>
           </div>
         );
       })}

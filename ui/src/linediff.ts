@@ -46,6 +46,17 @@ function marked(removed: string, added: string): { removed: Piece[]; added: Piec
   };
 }
 
+/** A run of change as a review reads it: the lines taken out, then those put in, the nth of each paired for its words. */
+function paired(removed: DiffLine[], added: DiffLine[]): DiffLine[] {
+  for (let at = 0; at < Math.min(removed.length, added.length); at += 1) {
+    const words = marked(removed[at]!.pieces[0]!.text, added[at]!.pieces[0]!.text);
+    if (!words) continue;
+    removed[at]!.pieces = words.removed;
+    added[at]!.pieces = words.added;
+  }
+  return [...removed, ...added];
+}
+
 /**
  * The lines of the difference from `older` to `newer`, in the order a review
  * reads them: in each run of change, the lines taken out first and those put
@@ -63,13 +74,7 @@ export function linesDiff(older: string, newer: string): DiffLine[] {
   let removed: DiffLine[] = [];
   let added: DiffLine[] = [];
   const flush = () => {
-    for (let at = 0; at < Math.min(removed.length, added.length); at += 1) {
-      const words = marked(removed[at]!.pieces[0]!.text, added[at]!.pieces[0]!.text);
-      if (!words) continue;
-      removed[at]!.pieces = words.removed;
-      added[at]!.pieces = words.added;
-    }
-    out.push(...removed, ...added);
+    out.push(...paired(removed, added));
     removed = [];
     added = [];
   };
@@ -135,3 +140,72 @@ export function linesSaid(lines: readonly DiffLine[]): string {
 
 /** What the folded lines come to, as the press that opens them says it. */
 export const foldSaid = (fold: Fold): string => (fold.lines.length === 1 ? '1 unchanged line' : `${fold.lines.length} unchanged lines`);
+
+/** A line of a patch that is not a line of either text: where a piece of it begins (`@@ -1,4 +1,5 @@`), or which file each side is (`---`, `+++`). */
+export interface PatchHead {
+  kind: 'hunk' | 'file';
+  text: string;
+}
+
+/** Whether a line of a patch is one of its heads, not a line of either text. */
+export const isHead = (line: DiffLine | Fold | PatchHead): line is PatchHead => line.kind === 'hunk' || line.kind === 'file';
+
+const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
+
+/**
+ * A unified diff as it is written (what `git diff` prints, and a block of
+ * code in the language `diff`), read as the lines a review draws: each
+ * line kept, taken out or put in, numbered from where its piece says it
+ * begins, the words of a line taken out and the line put in its place
+ * marked, and the heads of pieces and files as they are. A patch with no
+ * head is numbered from its first line. What git says of a missing last
+ * end of line (`\ No newline at end of file`) is no line of either text.
+ */
+export function patchLines(patch: string): (DiffLine | PatchHead)[] {
+  const out: (DiffLine | PatchHead)[] = [];
+  let x = 1;
+  let y = 1;
+  let removed: DiffLine[] = [];
+  let added: DiffLine[] = [];
+  const flush = () => {
+    out.push(...paired(removed, added));
+    removed = [];
+    added = [];
+  };
+  const lines = linesIn(patch);
+  for (let at = 0; at < lines.length; at += 1) {
+    const line = lines[at]!;
+    const hunk = HUNK.exec(line);
+    // A file's head is the pair `---` then `+++`; a line taken out that only begins `---` is a line.
+    const file = (line.startsWith('--- ') && lines[at + 1]?.startsWith('+++ ')) || (line.startsWith('+++ ') && lines[at - 1]?.startsWith('--- '));
+    if (hunk || file || /^diff |^index |^(new|deleted) file mode /.test(line)) {
+      flush();
+      out.push({ kind: hunk ? 'hunk' : 'file', text: line });
+      if (hunk) [x, y] = [Number(hunk[1]), Number(hunk[2])];
+    } else if (line.startsWith('\\')) {
+      continue;
+    } else if (line.startsWith('-')) {
+      removed.push({ kind: 'removed', older: x, newer: null, pieces: [{ kind: 'same', text: line.slice(1) }] });
+      x += 1;
+    } else if (line.startsWith('+')) {
+      added.push({ kind: 'added', older: null, newer: y, pieces: [{ kind: 'same', text: line.slice(1) }] });
+      y += 1;
+    } else {
+      flush();
+      out.push({ kind: 'same', older: x, newer: y, pieces: [{ kind: 'same', text: line.startsWith(' ') ? line.slice(1) : line }] });
+      x += 1;
+      y += 1;
+    }
+  }
+  flush();
+  return out;
+}
+
+/** A text as its lines are best compared: JSON laid out a key a line, as a file of it is written; anything else as it is. */
+export function laidOut(text: string): string {
+  try {
+    return `${JSON.stringify(JSON.parse(text), null, 2)}\n`;
+  } catch {
+    return text;
+  }
+}

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { foldSaid, folded, isLong, linesCounted, linesDiff, linesIn, linesSaid } from './linediff.ts';
-import type { DiffLine, Fold } from './linediff.ts';
+import { foldSaid, folded, isHead, isLong, laidOut, linesCounted, linesDiff, linesIn, linesSaid, patchLines } from './linediff.ts';
+import type { DiffLine, Fold, PatchHead } from './linediff.ts';
 
 /** A difference written short, a line each: ` kept`, `-taken out`, `+put in`, with changed words in brackets. */
-const said = (lines: (DiffLine | Fold)[]) =>
+const said = (lines: (DiffLine | Fold | PatchHead)[]) =>
   lines.map((line) => {
     if (line.kind === 'fold') return `… ${foldSaid(line)}`;
+    if (isHead(line)) return `# ${line.text}`;
     const mark = line.kind === 'same' ? ' ' : line.kind === 'added' ? '+' : '-';
     return mark + line.pieces.map((piece) => (piece.kind === 'same' ? piece.text : `[${piece.text}]`)).join('');
   });
@@ -95,4 +96,24 @@ test('what is folded is every kept line, in order, and nothing else', () => {
   const lines = linesDiff(older, newer);
   const opened = folded(lines).flatMap((one) => (one.kind === 'fold' ? one.lines : [one]));
   assert.deepEqual(opened, lines);
+});
+
+test('a unified diff is read as the lines a review draws, numbered from where each piece begins', () => {
+  const patch = ['--- notes.md as it shipped', '+++ notes.md as yours', '@@ -3,3 +3,4 @@', ' kept', '-the door is quiet', '+the door is loud', '+a line put in', ' kept too', '\\ No newline at end of file', ''].join('\n');
+  const lines = patchLines(patch);
+  assert.deepEqual(said(lines), ['# --- notes.md as it shipped', '# +++ notes.md as yours', '# @@ -3,3 +3,4 @@', ' kept', '-the door is [quiet]', '+the door is [loud]', '+a line put in', ' kept too']);
+  const numbered = lines.filter((line): line is DiffLine => !isHead(line)).map((line) => [line.older, line.newer]);
+  assert.deepEqual(numbered, [[3, 3], [4, null], [null, 4], [null, 5], [5, 6]]);
+});
+
+test('a patch with no heads is numbered from its first line, and a line taken out that begins with dashes is a line', () => {
+  const lines = patchLines('-old\n+new\n---- a rule\n same');
+  assert.deepEqual(said(lines), ['-old', '---- a rule', '+new', ' same']);
+  assert.deepEqual(lines.map((line) => ('older' in line ? [line.older, line.newer] : null)), [[1, null], [2, null], [null, 1], [3, 2]]);
+});
+
+test('JSON is compared a key a line, and any other text as it is', () => {
+  assert.equal(laidOut('{"a":1,"b":[2]}'), '{\n  "a": 1,\n  "b": [\n    2\n  ]\n}\n');
+  assert.equal(laidOut('not json\nat all'), 'not json\nat all');
+  assert.equal(laidOut(''), '');
 });

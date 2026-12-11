@@ -3,7 +3,8 @@
 // never on a timer (`useFills`); and what their drawer opens
 // (`pipelinedrawer.tsx`): Edit (its contract, as TOML, checked as it is
 // saved), Runs (`fillruns.tsx`: a table of what each round wrote) and Diff › (what a round wrote: rows added,
-// changed with each field's was and now, and removed, each with Restore
+// changed with each field's was and now (a text of more than one line as a
+// code review draws a change, `linediff.tsx`), and removed, each with Restore
 // where it is in the Trash).
 
 import type { ComponentChildren } from 'preact';
@@ -17,6 +18,7 @@ import { attempt, drawer, toast } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { byLines, LineDiff } from './linediff.tsx';
 import { whatIs } from './running.tsx';
 
 /** A project's pipelines that fill, read as the page is drawn and again as one of their rounds ends or their rows change. */
@@ -85,7 +87,13 @@ export function DiffView({ diff, failed }: { diff: Diff; failed: string }) {
               <div key={field.name}>
                 <dt>{field.name}</dt>
                 <dd>
-                  <span class="diff-was">{field.was}</span> → <span class="diff-now">{field.now}</span>
+                  {byLines(field.was, field.now) ? (
+                    <LineDiff older={field.was} newer={field.now} label={`What changed in ${field.name} of ${row.id}`} />
+                  ) : (
+                    <>
+                      <span class="diff-was">{field.was}</span> → <span class="diff-now">{field.now}</span>
+                    </>
+                  )}
                 </dd>
               </div>
             ))}

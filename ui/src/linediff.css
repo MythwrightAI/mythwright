@@ -24,3 +24,19 @@ del.line-diff-word { background: color-mix(in srgb, var(--bad) 32%, transparent)
 @media (max-width: 760px), (hover: none) {
   .line-diff-fold { min-height: calc(36px * var(--tall)); }
 }
+/* A patch's heads: where a piece begins (`@@`) on the blue of a fold, which file each side is in bold. */
+.line-diff-head { display: flex; background: color-mix(in srgb, var(--info) 8%, transparent); color: var(--dim); }
+.line-diff-head-text { flex: 1 1 auto; min-width: 0; padding: 0 10px 0 calc(var(--num) * 2 + 2ch); white-space: pre-wrap; overflow-wrap: anywhere; }
+.line-diff-file { font-weight: 600; color: var(--text); }
+/* The two texts whole, beside each other while each has a reader's few words of room, one above the other when not. */
+.text-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 8px; min-width: 0; }
+.text-side { margin: 0; min-width: 0; }
+.text-side-called { margin: 0 0 2px; font-size: calc(12px * var(--size)); }
+.text-side-text { box-sizing: border-box; margin: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); font-family: var(--mono); font-size: calc(12px * var(--size)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The press between Changes and Side by side, at the end of its line, with what the line says before it. */
+.diff-view[hidden] { display: none; }
+.diff-view { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; }
+/* A block of code in the language `diff`: drawn as a change, its code a press away. */
+.code-diff { display: grid; gap: 4px; min-width: 0; margin: 6px 0; }
+/* At its start: the end of a drawing in an editor is where its Edit as text stands. */
+.code-diff .diff-view { justify-content: flex-start; }
