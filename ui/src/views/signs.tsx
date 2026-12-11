@@ -167,6 +167,8 @@ const AROUND = 'M12.3 5.5A5 5 0 1 0 13 8M12.4 2.6v2.9H9.5';
 const BOTH_WAYS = 'M2.6 5.4h10.6M10.8 3l2.4 2.4-2.4 2.4M13.4 10.6H2.8M5.2 8.2L2.8 10.6 5.2 13';
 // Six sides: a package, a model in three dimensions.
 const HEX = 'M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z';
+// A plug: its two pins, its body and its lead; Extensions, what plugs into the factory (card 1311).
+const PLUG = 'M5.8 1.9v2.9M10.2 1.9v2.9M3.8 4.8h8.4v2.6a4.2 4.2 0 0 1-8.4 0zM8 11.6v2.5';
 // A box with a dot in it: a type of table.
 const BOX = 'M2.8 2.8h10.4v10.4H2.8z';
 const BOX_DOT = 'M6.6 6.6h2.8v2.8H6.6z';
@@ -271,6 +273,7 @@ export const signs = {
   openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,
   foldRight: (size = 16) => <Sign d={FOLD_RIGHT} size={size} />,
   calendar: (size = 13) => <Sign d={CALENDAR} size={size} />,
+  plug: (size = 15) => <Sign d={PLUG} size={size} name="plug" />,
   /** The product's mark, filled in the colour of what is beside it. */
   mark: (size = 15) => (
     <svg class="sign mark" data-sign="mark" viewBox={MARK_BOX} width={size} height={size} fill="currentColor" aria-hidden="true">
@@ -307,6 +310,7 @@ const DRAWINGS: Record<Exclude<Drawn, 'mark'>, { d: string; solid?: string; fill
   activity: { d: AROUND },
   api: { d: BOTH_WAYS },
   package: { d: HEX },
+  plug: { d: PLUG },
   type: { d: BOX, solid: BOX_DOT },
   secret: { d: ASTERISK },
   news: { d: STAR, filled: true },

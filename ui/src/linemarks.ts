@@ -61,6 +61,7 @@ export type Drawn =
   | 'activity'
   | 'api'
   | 'package'
+  | 'plug'
   | 'type'
   | 'secret'
   | 'news'

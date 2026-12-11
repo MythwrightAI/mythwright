@@ -2079,8 +2079,8 @@ part of itself; that one is not run alone.
   Saved, the Checks box as saved.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
 - `extensionsline.mjs`: the side panel's Factory › Extensions (card 1080): the extensions the workspace uses, each
-  opening its page, and how many more are installed; a board's Pipelines opened in its place under a path back to it
-  (card 1081).
+  opening its page, and how many more are installed; Extensions drawn as a plug there and on the rail, each extension
+  under it as a package (card 1311); a board's Pipelines opened in its place under a path back to it (card 1081).
 - `extensionmade.mjs`: Create extension (card 1123), from the menu of Factory › Extensions and from the Extensions panel's +: a dialog of two ways, From a file and With an agent; With an agent, a name and a running agent (on the built-in assistant) open a channel named `extension-<name>`, where the conductor says how an extension is made with a link to the guide, and then tells the agent what the channel is for; the link pressed reads the guide in place on the About page, at its *Making one, step by step*. At 1280 and 390.
 - `modelshead.mjs`: an extension's Models head (card 1160), with a package of the check's own whose program is there
   and whose models are written in it: the title and its smaller muted note on one baseline (each first line's within
