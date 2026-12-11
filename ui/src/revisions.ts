@@ -26,6 +26,8 @@ export interface Revision {
    * line; `null` for what the file says now that is not committed yet. Nothing for a page of a wiki.
    */
   commit?: { id: string; subject: string } | null;
+  /** The branch of the page it was chosen from, by its id and its name as it was then (card 1221, P7); nothing otherwise. */
+  branch?: { id: string; name: string } | null;
 }
 
 /** The parts of a topic a revision keeps, in the order the page draws them. */
@@ -44,6 +46,12 @@ export const partName = (part: Part, of: HistoryOf = 'article'): string => (part
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
+/** The branch a revision was chosen from, as the daemon hands it; nothing where it was none. */
+function branchOf(handed: unknown): Revision['branch'] {
+  const one = (handed ?? null) as Record<string, unknown> | null;
+  return one && typeof one.id === 'string' ? { id: one.id, name: text(one.name) || one.id } : null;
+}
+
 /** A revision from what the daemon handed, whatever it handed of it. */
 export function revisionOf(handed: Record<string, unknown>): Revision {
   return {
@@ -55,6 +63,7 @@ export function revisionOf(handed: Record<string, unknown>): Revision {
     who: text(handed.who) || text(handed.by) || 'the factory',
     through: typeof handed.through === 'string' && handed.through ? handed.through : null,
     at: Number(handed.at) || 0,
+    branch: branchOf(handed.branch),
     ...('commit' in handed ? { commit: typeof handed.commit === 'string' ? { id: handed.commit, subject: text(handed.subject) } : null } : {}),
   };
 }
@@ -132,6 +141,11 @@ export function restoring(revision: Revision): { title: string; body: string; su
 /** How the door a revision came by is said, where it was not a person's own hand: a blueprint's. */
 export function doorSaid(revision: Pick<Revision, 'through'>): string | null {
   return revision.through ? 'through a blueprint' : null;
+}
+
+/** What History says of a revision a branch was chosen as: the branch, by its name. */
+export function chosenSaid(revision: Pick<Revision, 'branch'>): string | null {
+  return revision.branch ? `chosen from the branch ${revision.branch.name}` : null;
 }
 
 /** What a line of History says it changed: its parts by name, or that it was made, or that it changed nothing a reader sees. */

@@ -13,7 +13,10 @@
 //   on the page after the block chosen or at the caret (`designblocks.tsx`).
 // - **The block chosen**: a block pressed on the page, by its id, outlined
 //   where it is drawn, its keys of style as choices of the library's tokens
-//   at each width (`designchosen.tsx`). **Branches** says what comes (P7).
+//   at each width (`designchosen.tsx`).
+// - **Branches**: concepts of the page, each a page beside it with a name, made,
+//   opened in place or beside it, and one chosen as the page (P7,
+//   `designbranches.tsx`).
 // - **Preview**: the page at a phone's, a tablet's or a desktop's width, drawn
 //   in place; yours alone.
 //
@@ -32,6 +35,7 @@ import type { TopicPane } from '../topicdrawer.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { classes } from '../util.ts';
 import { DesignBlocks } from './designblocks.tsx';
+import { DesignBranches } from './designbranches.tsx';
 import { ChosenBlock } from './designchosen.tsx';
 import { PageRows } from './topicpagetab.tsx';
 
@@ -132,7 +136,9 @@ export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayCh
         <Pills label="Width" value={previewAt.value} options={PREVIEWS.map((one): [string, string] => [one.at, one.label])} onChoose={(at) => (previewAt.value = at as typeof previewAt.value)} />
       </Part>
 
-      <Part name="Branches" note="Later: concepts of this page beside it, each a page of its own, to try side by side and choose one." />
+      <Part name="Branches" whose note="Concepts of this page, each a page beside it: written, kept and sent to the Trash as a page is, in no tree or site until one is chosen.">
+        <DesignBranches topic={topic} mayChange={mayChange} onSaid={setSaid} />
+      </Part>
     </div>
   );
 }

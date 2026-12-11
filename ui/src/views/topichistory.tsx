@@ -18,7 +18,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { dateIn, worn } from '../clock.ts';
 import { linesDiff, linesSaid } from '../linediff.ts';
-import { changedSaid, choosing, compared, doorSaid, historyOf, pair, partName, partOf, restoring } from '../revisions.ts';
+import { changedSaid, chosenSaid, choosing, compared, doorSaid, historyOf, pair, partName, partOf, restoring } from '../revisions.ts';
 import type { HistoryLine, HistoryOf, Revision } from '../revisions.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { Modal, Prose } from '../ui.tsx';
@@ -55,6 +55,7 @@ function When({ at }: { at: number }) {
 /** Who made a revision, when, and by which door where it was not a person's own hand. */
 function Made({ revision }: { revision: Revision }) {
   const door = doorSaid(revision);
+  const chosen = chosenSaid(revision);
   return (
     <>
       <span class="topic-history-who">{revision.commit === null ? 'Not committed yet' : revision.who}</span>
@@ -62,6 +63,8 @@ function Made({ revision }: { revision: Revision }) {
         {' · '}
         <When at={revision.at} />
         {door && <span title={revision.through ?? undefined}>{` · ${door}`}</span>}
+        {/* A branch chosen (card 1221, P7): the revision is its text and settings, and says whose. */}
+        {chosen && <span class="topic-history-chosen" data-branch={revision.branch?.id}>{` · ${chosen}`}</span>}
         {/* A document's revision is a commit of its file: its first line, and its id where it is pointed at. */}
         {revision.commit && (
           <span class="topic-history-commit" title={revision.commit.id}>

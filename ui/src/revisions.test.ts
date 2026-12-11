@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changedParts, changedSaid, choosing, compared, doorSaid, historyOf, pair, partName, restoring, revisionOf } from './revisions.ts';
+import { changedParts, changedSaid, chosenSaid, choosing, compared, doorSaid, historyOf, pair, partName, restoring, revisionOf } from './revisions.ts';
 import type { Revision } from './revisions.ts';
 
 const revision = (nth: number, said: Partial<Revision> = {}): Revision => ({
@@ -109,4 +109,9 @@ test('restoring a revision sets its title, article and summary back, all three',
 test('the door is said only where a blueprint made the change', () => {
   assert.equal(doorSaid({ through: null }), null);
   assert.equal(doorSaid({ through: 'inst-1' }), 'through a blueprint');
+  // A branch chosen is said by its name as it was then (card 1221, P7).
+  assert.equal(chosenSaid({ branch: { id: '@-topics-9', name: 'Calm' } }), 'chosen from the branch Calm');
+  assert.equal(chosenSaid({ branch: null }), null);
+  assert.deepEqual(revisionOf({ nth: 3, branch: { id: '@-topics-9', name: 'Calm' } }).branch, { id: '@-topics-9', name: 'Calm' });
+  assert.equal(revisionOf({ nth: 3 }).branch, null);
 });

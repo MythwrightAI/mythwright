@@ -82,7 +82,10 @@ import { classes } from '../util.ts';
 import { movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
 import type { Named } from '../wikipage.ts';
 import { pathOf } from '../wikis.ts';
-import { useKept } from './returned.tsx';
+import { Part as KeptPart, useKept } from './returned.tsx';
+import { BranchStrip } from './designbranches.tsx';
+import { besides, showBeside } from '../pagesbeside.ts';
+import type { BranchLine } from '../topicsread.ts';
 import { ArticleEnd } from './articleend.tsx';
 import { Article, PagesIn, ThreadPost } from './topicarticle.tsx';
 import { sideBoxes } from './boxes.tsx';
@@ -130,11 +133,13 @@ interface Read {
   /** The pages above it, its wiki first; and those directly under it, in the order they stand. */
   path: Named[];
   pages: Under[];
+  /** Its branches, where it is a page that has some (card 1221, P7). */
+  branches: BranchLine[];
   gone: string | null;
   failed: string | null;
 }
 
-const NOTHING: Read = { topic: null, replies: [], path: [], pages: [], gone: null, failed: null };
+const NOTHING: Read = { topic: null, replies: [], path: [], pages: [], branches: [], gone: null, failed: null };
 
 const namedOf = (value: unknown): Named => {
   const one = (value ?? {}) as Record<string, unknown>;
@@ -217,7 +222,7 @@ interface Filed {
  * written in place, with its properties over its text where its drawer would hold them: it has no drawer of its own, and
  * what its drawer would show (its comments, its history) opens it in a tab of its own.
  */
-export function TopicPage({ id, wiki, document: filed, peek = false }: { id: string; wiki?: string; document?: Filed; peek?: boolean }) {
+export function TopicPage({ id, wiki, document: filed, peek = false, beside }: { id: string; wiki?: string; document?: Filed; peek?: boolean; beside?: { onAway: () => void } }) {
   const [read, setRead] = useKept<Read>('topic', NOTHING);
   // The topics as the page reads them: what finds a page by its title, and says which pages are under one.
   useEffect(() => wantTopics(), []);
@@ -249,7 +254,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         const unplaced = 'unplaced' in said ? { unplaced: typeof said.unplaced === 'string' ? said.unplaced : null } : {};
         return { ...namedOf(page), status: statusOf(said.status), ...unplaced };
       });
-      setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
+      const branches = (whole.branches ?? []).filter((one): one is BranchLine => typeof (one as BranchLine)?.id === 'string');
+      setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, branches, gone: null, failed: null });
     } catch (error) {
       if (mine !== asked.current) return;
       if (error instanceof ApiError && error.status === 404) setRead({ ...NOTHING, gone: error.message });
@@ -337,6 +343,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   const openAt = (at: TopicPane) => {
     setPane(at);
     if (peek) return void (filed && openTab({ kind: 'file', ...filed.file }));
+    // Drawn beside another page (card 1221, P7), it has no drawer of its own: it is opened in place, at it.
+    if (beside && topic) return void openTab({ kind: 'topic', id: topic.id, title: topic.title });
     if (topic && !open) openTopicDrawer(topic);
   };
   // A document's properties are at the top of Details in its drawer (`topicdrawer.tsx`): asked for by the keyboard
@@ -345,7 +353,9 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   const propsAsked = () => (open && pane === 'details' ? (drawer.value = null) : openAt('details'));
   // Its Design panel (card 1221, `designpanel.tsx`): the button in Aa's place and Alt, Shift and B open it in its drawer,
   // and close it; a block pressed while it is open is chosen.
-  const design = usePageDesign({ topic, peek, open, pane, openAt, close: () => (drawer.value = null), mayChange });
+  const design = usePageDesign({ topic, peek: peek || beside !== undefined, open, pane, openAt, close: () => (drawer.value = null), mayChange });
+  // What is drawn beside it, where something is (`pagesbeside.ts`): a branch of it, or its page or another branch.
+  const besideId = beside || peek || !topic ? null : (besides.value[topic.id] ?? null);
   // The row of its library it is, for what is drawn in its text and offered by its `/` menu of what names it (card 851).
   useEffect(() => {
     if (topic) sayPageRow(topic.id, filed?.of ? { project: filed.file.project, table: filed.of.library.name, record: filed.of.record } : null);
@@ -407,7 +417,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   // and otherwise its article's heading it was taken to, or nothing.
   const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0 || visuals.waiting) : null, revision, parts?.article ? sections.jump?.section : undefined);
   useEffect(() => {
-    if (topic && !peek) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
+    if (topic && !peek && !beside) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
   }, [topic?.id, showing.part, showing.at, showing.section]);
 
   if (found && 'several' in found) return <Several name={id} lines={found.several} />;
@@ -461,7 +471,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
 
   // A document seen as its source or as published: its head, and the file as that.
   const asFile = asSource ? filed : null;
-  return (
+  const page = (
     <FileOfPage.Provider value={filed?.file ?? null}>
     <HeldBy.Provider value={held.holding}>
       <LiveOf.Provider value={together.live}>
@@ -473,6 +483,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         data-shows={parts.article ? 'article' : 'thread'}
         data-props={hasProps && !peek ? '' : undefined}
         data-peek={peek ? '' : undefined}
+        data-beside={beside ? '' : undefined}
         {...{ [`on${PROPERTIES_ASKED}`]: hasProps && !peek ? propsAsked : undefined }}
         {...design.marks}
         onClickCapture={(event) => {
@@ -504,7 +515,16 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         >
           {/* Peeked at in the drawer, its row is the drawer's head (card 1218): its Source, Aa, link and pin act on it there,
               its Aa on what is read in the drawer alone, and its gear opens it whole at its Details. */}
-          {peek ? (
+          {beside ? (
+            <>
+              <button type="button" class="ghost" onClick={() => openTab({ kind: 'topic', id: topic.id, title: topic.title })}>
+                Open
+              </button>
+              <button type="button" class="ghost" aria-label="Put it away from beside the page" onClick={beside.onAway}>
+                Put away
+              </button>
+            </>
+          ) : peek ? (
             <>
               {/* Not Share, which its Public among its properties is, for its path to have the room. */}
               {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} shares={false} />}
@@ -553,6 +573,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
           <DocumentSource file={asFile.file} doc={asFile.doc} marked={onWords.words?.marked} onMark={(seqs, anchor) => onWords.words?.open(seqs, anchor, { top: 0, margin: null })} />
         ) : (
         <>
+        {/* What it says of its branches: a branch, whose it is; a page, its branches, each put beside it by a press (P7). */}
+        {!peek && <BranchStrip topic={topic} branches={read.branches} onDesign={() => (design.designing ? undefined : design.toggle())} />}
         <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
         <TopicHeadIcon
           topic={topic}
@@ -634,5 +656,17 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
       </LiveOf.Provider>
     </HeldBy.Provider>
     </FileOfPage.Provider>
+  );
+  if (!besideId) return page;
+  // Beside another, each is a page of its own: its own editor, room and what it keeps by the tab (`Part`).
+  return (
+    <div class="pages-beside" data-beside-of={topic.id}>
+      {page}
+      <div class="page-beside">
+        <KeptPart name={`beside:${besideId}`}>
+          <TopicPage key={besideId} id={besideId} beside={{ onAway: () => showBeside(topic.id, null) }} />
+        </KeptPart>
+      </div>
+    </div>
   );
 }

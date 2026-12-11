@@ -76,6 +76,8 @@ export interface TopicWhole extends TopicLine {
   visuals: Visual[];
   /** How its page is drawn where a project's site shows it (`pagesettings.ts`). */
   page: PageSettings;
+  /** Where it is a branch of a page (card 1221, P7): the page it is a concept of, by its id, and its name; nothing otherwise. */
+  branch: { of: string; name: string } | null;
 }
 
 /** What the daemon hands of a topic, as it is handed (`topics::shown`). */
@@ -177,6 +179,7 @@ export function wholeOf(handed: Handed): TopicWhole {
     coverPosition: typeof data.cover_position === 'number' && Number.isFinite(data.cover_position) ? data.cover_position : null,
     visuals: visualsOf(data.visuals),
     page: settingsOf(data),
+    branch: typeof data.branch_of === 'string' && data.branch_of !== '' ? { of: data.branch_of, name: text(data.branch) } : null,
   };
 }
 
