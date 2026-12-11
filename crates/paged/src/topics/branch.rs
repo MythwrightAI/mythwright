@@ -94,16 +94,6 @@ pub fn carried(from: &Map<String, Value>) -> Map<String, Value> {
         .collect()
 }
 
-/// Whether `page` already says what choosing a branch that holds `branch` would write: nothing would change.
-pub fn chosen_already(page: &Map<String, Value>, branch: &Map<String, Value>) -> bool {
-    let said = |data: &Map<String, Value>, field: &str| match data.get(field) {
-        None | Some(Value::Null) => Value::Null,
-        Some(Value::String(text)) if text.is_empty() => Value::Null,
-        Some(other) => other.clone(),
-    };
-    CARRIED.iter().all(|field| said(page, field) == said(branch, field))
-}
-
 /// A branch as a page's list hands it: its id, name and title.
 pub fn listed(id: &str, data: &Map<String, Value>) -> Value {
     json!({
