@@ -631,11 +631,17 @@ whose it is. In a channel that is no project's it is the factory's."
 {cli} inbox pass <line> <card> [--reason TEXT] [--part N]
 {cli} inbox fail <line> <card> --reason TEXT [--part N]
 {cli} inbox away <line>
+{cli} inbox kinds [--project P]
+{cli} inbox on|off|usual <kind> [--project P] [--everybody]
 {cli} to <who>[,<who>...] [--subject S] <words...>
 
 Your inbox is the box of what was addressed to you: each conversation you
 are in, each message that names you with `@` in a channel you may read,
-and what a blueprint told you. `{cli} inbox` lists what waits there, the
+what a blueprint told you, and news of what happened that you are told
+(a notice: a card added, a deployment failed, a new version running),
+which kinds of it you choose with `inbox on|off` (`{cli} help told`).
+It is the one place you are told anything: there is no bell beside it.
+`{cli} inbox` lists what waits there, the
 latest first, each line with its id, whether you have read it, where it was
 said and by whom, and the words as you may read them now: a line of
 something said keeps no words of its own. One of a channel that has been

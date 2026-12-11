@@ -3,7 +3,9 @@
 //
 // A line is one thing that was addressed to them: a conversation they
 // are in, which each thing somebody else says there raises; a message
-// that names them; or something a blueprint told them. A line of
+// that names them; something a blueprint told them; or news of what
+// happened that they are told (a notice, which opens what it is of: card
+// 1307 made the inbox the one place anybody is told anything). A line of
 // something said keeps no words: what it says is the message as they
 // may read it when the box is read, so a line that is listed says
 // something, and one of a channel kept from them since is not listed at
@@ -79,7 +81,7 @@ export interface Line {
   id: string;
   owner: string;
   /** `following`: something else followed changed, said in words of its own, or a digest of what did (`why` `digest`). */
-  /** `notice`: news said from an event, in words of its own (`says`), on the bell (`noticed.ts`). */
+  /** `notice`: news said from an event, in words of its own (`says`), opening what it is about (`opensNotice`). */
   /** `given`: a card given to an external agent, in words of its own (`says`); only an agent's box has one. */
   kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided';
   /** What it is about: for somebody named, the message. */
@@ -104,16 +106,15 @@ export interface Line {
   parts?: unknown[];
   /** Whose words a told line hands on, where they are an agent's, by its name, as it was when it was told. */
   agent?: string;
-  /** Whether it is news, on the bell, and not in the inbox; and of a notice, the project it is of. */
-  bell?: boolean;
+  /** Of a notice, the project it is of. */
   project?: string;
 }
 
 /** What is said of a box as it changes, as far as these go by it. */
 export interface Changed {
   topic: string;
-  /** `unread`: how many wait in the inbox; `notices`: on the bell; `bell`: whether a line told is on the bell. */
-  data: { owner?: string; line?: string; lines?: string[]; place?: string; unread?: number; notices?: number; bell?: boolean };
+  /** `unread`: how many wait in the inbox. */
+  data: { owner?: string; line?: string; lines?: string[]; place?: string; unread?: number };
 }
 
 /** The most a count is written as: more than that many is said to be more. */
@@ -126,9 +127,9 @@ export function counted(unread: number): string {
 }
 
 /**
- * What the inbox's place on the rail is called, for whoever hears it read out: how many wait in the box, and how many in
- * channels of another workspace. Nothing of the notifications (card 1293, the owner: "remove notifications option
- * here"; card 1255 had put the bell's count here): they are shown by their command, and say what waits themselves.
+ * What the inbox's place on the rail is called, for whoever hears it read out: how many wait in the box, notices with
+ * the rest (card 1307: the inbox is the one place anybody is told anything), and how many in channels of another
+ * workspace.
  */
 export function inboxCalled(unread: number, elsewhere = 0): string {
   const said = [
@@ -154,9 +155,10 @@ export function whereOf(line: Line): string {
   return said.thread ? `${channel}, in a thread` : channel;
 }
 
-/** Who a line is from, by name where the message says one. */
+/** Who a line is from, by name where the message says one; a notice by what it is (its words say who did what). */
 export function fromOf(line: Line): string {
   if (line.kind === 'following') return line.why === 'digest' ? 'Digest' : 'Following';
+  if (line.kind === 'notice') return 'Notice';
   return line.said?.author_name ?? line.on_record?.who ?? line.from.slice(line.from.indexOf(':') + 1);
 }
 

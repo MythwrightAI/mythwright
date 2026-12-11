@@ -12,10 +12,20 @@ from those headings.
 What is on the line since 0.5.0 and in no release yet. It becomes the
 next release's notes when that is made.
 
-- The Inbox panel has no Notifications line, and the rail's Inbox says
-  nothing of notifications, by its name or by an orange dot. They are shown
-  in the inbox's panel by Show notifications in the palette, or Alt, Shift
-  and N; which kinds ring is still chosen in System › Notifications.
+- The Inbox is the one place you are told anything: every notification
+  (a card added, a deployment failed, a new version running, a page you
+  follow changed, a message that names you) is a line of the Inbox, read,
+  put away and saved as any line, and counted in its one unread count and
+  its dot. The notifications panel, Show notifications and Alt, Shift and N
+  are gone, and so is the Inbox panel's Notifications line. What the
+  notifications kept is carried into the Inbox as it was, read or unread.
+  Which news reaches it is System › What you are told (Notifications
+  before), also the gear at the Inbox's head; `mw notices` is gone:
+  `mw inbox` lists notices with the rest, and `mw inbox kinds`,
+  `mw inbox on|off|usual <kind>` and `mw inbox kind <kind>` choose and make
+  the kinds. `/api/notices` is gone; the kinds are `/api/inbox/kinds` and
+  `/api/inbox/chosen/<kind>`. A blueprint's or automation's ring is a
+  notice in the Inbox (Send an inbox notice).
 - Mythwright's mark is the rail's last item, under System's gear, and
   still opens the page about the program.
 

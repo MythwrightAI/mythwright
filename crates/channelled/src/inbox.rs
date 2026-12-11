@@ -9,10 +9,10 @@
 //! is read from the message as whoever asks may read it now
 //! (`Channels::inbox_of`).
 //!
-//! The bell is the lines of the box that are news (`talk::notices`), read
-//! a window at a time (`/notices`) and all read at once; each of its lines
-//! is read by its id as any line is. Beside them, the kinds of notice, and
-//! whoever asks choosing which of them they are told.
+//! News said from an event is a line of the box as any other (`notice`,
+//! `talk::notices`; card 1307 took away the bell that was a shelf of its
+//! own). Beside the lines, the kinds of notice (`/inbox/kinds`), and
+//! whoever asks choosing which of them they are told (`/inbox/chosen`).
 
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
@@ -34,44 +34,9 @@ pub(crate) fn routes() -> Router<App> {
         .route("/inbox/{id}/read", post(read))
         .route("/inbox/{id}/unread", post(unread))
         .route("/inbox/{id}/away", post(away))
-        .route("/notices", get(notices))
-        .route("/notices/read", post(read_notices))
-        .route("/notices/kinds", get(kinds))
-        .route("/notices/kinds/{kind}", put(set_kind).delete(remove_kind))
-        .route("/notices/chosen/{kind}", put(choose))
-}
-
-#[derive(Deserialize)]
-struct Window {
-    /// The line the window begins after.
-    before: Option<String>,
-    limit: Option<usize>,
-    /// What was put away too.
-    #[serde(default)]
-    all: bool,
-}
-
-/// A window of the bell of whoever asks, the latest first, how many wait
-/// unread there, and whether there are more after it.
-async fn notices(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Query(asked): Query<Window>,
-) -> ApiResult<Json<Value>> {
-    let limit = asked.limit.unwrap_or(talk::bell::WINDOW);
-    let (lines, unread, more) =
-        app.studio.channels.notices_of(&who, asked.before.as_deref(), limit, asked.all).await?;
-    Ok(Json(json!({ "lines": lines, "unread": unread, "more": more })))
-}
-
-/// Says every line of the bell of whoever asks was read.
-async fn read_notices(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
-    let inbox = &app.studio.channels.inbox;
-    let mut answer = json!({ "read": inbox.read_notices(&who).await? });
-    if who.can(READ) {
-        answer["unread"] = json!(inbox.notices_unread(&who).await?);
-    }
-    Ok(Json(answer))
+        .route("/inbox/kinds", get(kinds))
+        .route("/inbox/kinds/{kind}", put(set_kind).delete(remove_kind))
+        .route("/inbox/chosen/{kind}", put(choose))
 }
 
 #[derive(Deserialize)]
@@ -199,9 +164,7 @@ async fn changed(app: &App, who: &Principal, line: Line) -> ApiResult<Json<Value
         return Ok(Json(json!({ "line": { "id": line.id, "read": line.read, "away": line.away } })));
     }
     let inbox = &app.studio.channels.inbox;
-    Ok(Json(
-        json!({ "line": line, "unread": inbox.unread(who).await?, "notices": inbox.notices_unread(who).await? }),
-    ))
+    Ok(Json(json!({ "line": line, "unread": inbox.unread(who).await? })))
 }
 
 /// Says one line that was read waits unread again.
@@ -235,7 +198,6 @@ async fn read_in(
     let mut answer = json!({ "read": inbox.read_in(&who, place).await? });
     if who.can(READ) {
         answer["unread"] = json!(inbox.unread(&who).await?);
-        answer["notices"] = json!(inbox.notices_unread(&who).await?);
     }
     Ok(Json(answer))
 }

@@ -35,8 +35,6 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },
   { id: 'side.resources', name: 'Show Resources in the side panel', context: 'anywhere' },
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
-  // The notifications, a part of the inbox's panel (`views/noticesside.tsx`; the bell's log before card 1255).
-  { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Extensions in the side panel', context: 'anywhere' },
   { id: 'side.topics', name: 'Show Pages in the side panel', context: 'anywhere' },
   // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Pages panel's head.
@@ -269,9 +267,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'shift+f6', 'pane.prev'),
   bind('anywhere', 'alt+shift+d', 'drawer.focus'),
   bind('anywhere', 'alt+shift+p', 'pane.page'),
-  bind('anywhere', 'alt+shift+n', 'notifications.show'),
   bind('anywhere', 'alt+shift+s', 'tab.split', { desktop: true }),
-  // Beside Alt, Shift and the drawer's, the page's and the notifications' keys; taken by no browser, no system the client
+  // Beside Alt, Shift and the drawer's and the page's keys; taken by no browser, no system the client
   // runs on, and no other context here (card 783). W for workspace, H for home: the Start page.
   bind('anywhere', 'alt+shift+w', 'workspace.choose'),
   bind('anywhere', 'alt+shift+h', 'start.open'),

@@ -416,7 +416,7 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
   );
 }
 
-/** Whether anything waits that the rail's dots say: in a channel, in the inbox or a channel out of sight; nothing of the notifications (card 1293). */
+/** Whether anything waits that the rail's dots say: in a channel, in the inbox (notices too, card 1307) or a channel out of sight. */
 const somethingWaits = (): boolean => channelsWait(channels.value, unread.value) || boxWaits.value > 0 || outOfSight.value > 0;
 
 // In a browser the browser's tab says what it shows, after the factory's profile and before the product (`titleShowing`).

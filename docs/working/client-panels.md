@@ -516,10 +516,11 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox's
-  Notifications have a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
-  `elsewhereOf` in `ui/src/bell.ts`, `views/noticesside.tsx`), the most first, which shows that
-  workspace; the bell at the top right said them before card 1255. Each workspace in
+  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox
+  has a line at its list's head per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
+  `elsewhereOf` in `ui/src/elsewhere.ts`, `views/inbox.tsx`; the notifications' panel's until card
+  1307, the bell's at the top right before card 1255), the most first, which shows that
+  workspace. Each workspace in
   the menu shows its count too.
 - The foot's menu is `RowMenu` (`views/rowmenu.tsx`, from `views/grouped.tsx`, handed `up`, `wide`,
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
@@ -747,7 +748,7 @@ checks in `client-checks.md`.
   is written). The program's mark is the rail's last item, under System's gear, and opens the About
   page, with its name as its tip (card 1295; at the rail's top over Channels from card 1255; at the top right, beside the
   bell, from card 1020);
-  the bell's notifications are the inbox's (`views/noticesside.tsx`). The palette's Open System at Version (`system.version`) opens it.
+  what the bell listed is lines of the inbox (card 1307, `inbox.md`). The palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address

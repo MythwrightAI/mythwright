@@ -40,7 +40,7 @@ import { chromium } from 'playwright-core';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll, unfoldChannels } from './folded.mjs';
-import { inboxSaid, showNotifications } from './notified.mjs';
+import { inboxSaid, showInbox } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -432,14 +432,14 @@ try {
   const BACK_NOW = '[Start,Depot,depot-talk,yard,prices.md,Shop*]';
   await page.screenshot({ path: `${out}/tabbed-05-something-of-the-other-opened-here.png` });
 
-  // ---- what waits unread in the other workspace, pressed among the inbox's notifications: that workspace's tabs
+  // ---- what waits unread in the other workspace, pressed at the head of the inbox: that workspace's tabs
   const bot = /`([^`]+)`/.exec((await cli('channel', 'speaker')).stdout)?.[1];
   expect('the factory\'s bot to say what it is called', !!bot);
   // Said in a channel that is open in the first workspace's set and is not on the page: it waits unread.
   await cli('post', 'shop-talk', `@${bot} help`);
   await page.waitForFunction(() => /of another workspace$/.test(document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? ''));
-  const notices = await showNotifications(page);
-  const press = notices.locator('.notice-elsewhere');
+  const notices = await showInbox(page);
+  const press = notices.locator('.inbox-elsewhere');
   await press.waitFor();
   await press.click();
   await listed(() => showing(notices), 'Front', 'the panel to be of the workspace where something waits, in one press');

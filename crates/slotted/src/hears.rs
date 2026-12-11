@@ -7,7 +7,7 @@
 use kernel::{Error, Result};
 use studio::inbox::Kind;
 
-/// Every kind of line an agent can be told, in the order they are listed: not `notice`, which is a person's bell.
+/// Every kind of line an agent can be told, in the order they are listed: not `notice`, which is told only a person.
 pub const KINDS: [Kind; 8] = [
     Kind::Named,
     Kind::Message,

@@ -152,7 +152,8 @@ export function System() {
     { key: 'links', name: 'Links', sign: 'link', group: 'Account', draw: () => <IconsPanel /> },
     { key: 'time', name: 'Time', sign: 'clock', group: 'Account', draw: () => <ClockPanel /> },
     { key: 'following', name: 'Following', sign: 'eye', group: 'Account', draw: () => <FollowingPanel /> },
-    { key: 'notifications', name: 'Notifications', sign: 'bell', group: 'Account', draw: () => <NoticesPanel /> },
+    // Notifications until card 1307, when every notice became a line of the inbox: which news reaches it.
+    { key: 'told', name: 'What you are told', sign: 'bell', group: 'Account', draw: () => <NoticesPanel /> },
     { key: 'views', name: 'Views', sign: 'table', group: 'Account', draw: () => <ViewsPanel /> },
     ...(meta.value?.profile ? [{ key: 'profile', name: 'Profile', sign: 'environments' as const, group: 'Account', draw: () => <WherePanel /> }] : []),
     {

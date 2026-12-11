@@ -36,10 +36,12 @@ and Back move between things (Ctrl or the middle button opens something
 in a new browser tab).
 
 The rail at the far left ends with Mythwright's mark, under System's
-gear, which opens the page about the program. Its **Inbox** keeps what waits on you, and a grey
-dot on it says something waits there. Your **Notifications**, news such as
-a message that names you, are shown in the inbox's panel by Show
-notifications in the palette (Ctrl, Shift and P), or Alt, Shift and N.
+gear, which opens the page about the program. Its **Inbox** is where you
+are told anything: what waits on you, and news such as a message that
+names you or a new version running, each a line read and put away as any
+other. A grey dot on it says something waits there. Which news reaches it
+is **What you are told**, in System, which the gear at the inbox's head
+shows.
 
 Beside it is the **Mythwright workspace**, the factory's own, chosen at
 the same foot. Its first project holds the parts the factory runs as

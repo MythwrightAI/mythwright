@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fromOf, heard, inboxCalled } from './inbox.ts';
 import type { Line } from './inbox.ts';
-import { choiceSaid, heardOnBell, kindsListed, opensNotice } from './noticeof.ts';
+import { choiceSaid, kindsListed, opensNotice } from './noticeof.ts';
 import type { Kind } from './noticeof.ts';
 
 const ME = 'user:acct_mira';
 
 function notice(id: string, about: string, over: Partial<Line> = {}): Line {
-  return { id, owner: ME, kind: 'notice', about, place: about, from: 'user:acct_odo', why: 'card.added', says: 'Odo added it', count: 1, created: 10, raised: 10, read: null, away: null, bell: true, project: 'shop', ...over };
+  return { id, owner: ME, kind: 'notice', about, place: about, from: 'user:acct_odo', why: 'card.added', says: 'Odo added it', count: 1, created: 10, raised: 10, read: null, away: null, project: 'shop', ...over };
 }
 
 test('a notice opens what it is about: a card of its project, an environment of a project, a page, a run, the releases', () => {
@@ -23,15 +24,20 @@ test('a notice opens what it is about: a card of its project, an environment of 
   assert.equal(opensNotice(notice('g', 'card:shop-4', { kind: 'named' })), null);
 });
 
-test('the bell takes its own count from what is said of the box, and is read again only for a line told on it', () => {
+test('a notice is a line of the box: told, it is read for and counted with every other line, and read as any', () => {
   const lines = [notice('a', 'card:shop-1'), notice('b', 'card:shop-2')];
-  const told = (bell: boolean) => ({ topic: 'inbox.told', data: { owner: ME, line: 'c', unread: 5, notices: 3, bell } });
-  assert.deepEqual(heardOnBell(lines, 2, ME, told(true), 99), { lines, unread: 3, again: true });
-  assert.deepEqual(heardOnBell(lines, 2, ME, told(false), 99), { lines, unread: 3, again: false });
-  const read = heardOnBell(lines, 2, ME, { topic: 'inbox.read', data: { owner: ME, lines: ['a'], unread: 5, notices: 1 } }, 99);
-  assert.deepEqual([read.lines[0]!.read, read.lines[1]!.read, read.unread], [99, null, 1]);
+  // One count of what waits, whatever kind of line was told: there is no bell's count beside it (card 1307).
+  const told = { topic: 'inbox.told', data: { owner: ME, line: 'c', unread: 5 } };
+  assert.deepEqual(heard(lines, 2, ME, told, 99), { lines, unread: 5, again: true });
+  const read = heard(lines, 5, ME, { topic: 'inbox.read', data: { owner: ME, lines: ['a'], unread: 4 } }, 99);
+  assert.deepEqual([read.lines[0]!.read, read.lines[1]!.read, read.unread], [99, null, 4]);
+  const away = heard(lines, 5, ME, { topic: 'inbox.away', data: { owner: ME, lines: ['b'], unread: 4 } }, 99);
+  assert.deepEqual(away.lines.map((one) => one.id), ['a']);
   // Somebody else's box says nothing of hers.
-  assert.deepEqual(heardOnBell(lines, 2, ME, { topic: 'inbox.read', data: { owner: 'user:acct_nell', lines: ['a'], notices: 0 } }, 99), { lines, unread: 2, again: false });
+  assert.deepEqual(heard(lines, 2, ME, { topic: 'inbox.read', data: { owner: 'user:acct_nell', lines: ['a'], unread: 0 } }, 99), { lines, unread: 2, again: false });
+  // Its words say who did what: it is from no one person in the box's head, and the rail counts it with the rest.
+  assert.equal(fromOf(notice('n', 'card:shop-1')), 'Notice');
+  assert.equal(inboxCalled(5), 'Inbox, 5 unread');
 });
 
 test('the kinds are listed those of an event first, and each switch says where it stands', () => {

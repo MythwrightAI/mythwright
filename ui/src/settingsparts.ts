@@ -12,7 +12,7 @@ export const SETTINGS_SECTIONS = [
   'links',
   'time',
   'following',
-  'notifications',
+  'told',
   'views',
   'profile',
   'workspace',

@@ -14,7 +14,7 @@
 //!
 //! **Once.** Each telling is one write of the factory's journal: the line, `inbox.told`, and where this has heard to
 //! (`kv` `agents`/`given`). An event that tells nobody writes nothing, and where it has heard to is kept besides
-//! every [`KEPT_EVERY`] events, as the bell's is. The line is told by the event, so the same event heard again after
+//! every [`KEPT_EVERY`] events, as the notices' is. The line is told by the event, so the same event heard again after
 //! a stop tells nothing, and a card given to it again later raises the same line. Where nothing was kept yet, what
 //! is kept first is where the journals were as this began, so a stop before its first telling loses nothing.
 //!

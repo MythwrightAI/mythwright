@@ -1,15 +1,16 @@
-//! What rings somebody's bell, and who says so: the kinds of notice, and
-//! each person's and each project's choice of them.
+//! What reaches somebody's inbox as news, and who says so: the kinds of
+//! notice, and each person's and each project's choice of them.
 //!
-//! **A notice** is a line of a box ([`crate::inbox`]) that is on the bell
-//! and not in the inbox: news, one short line, which asks nothing of
-//! whoever reads it ("Ada added “Write the README” to the shop board").
-//! The inbox keeps what waits on its owner (an approval, a review asked of
-//! them, a question put to them, a told line that asks a choice). So a
-//! person's line of something said that names them, of a page they follow
-//! and of anything else they follow is on their bell, beside the notices
-//! said from events ([`crate::noticing`]). An agent has no bell: what is
-//! addressed to it waits on it, and is in its inbox as it always was.
+//! **A notice** is a line of a box ([`crate::inbox`]) said from an event:
+//! news, one short line, which asks nothing of whoever reads it ("Ada
+//! added “Write the README” to the shop board"). It is in the inbox beside
+//! what waits on its owner (an approval, a review asked of them, a
+//! question put to them), read, put away and saved as any line, and
+//! counted with them (card 1307, the owner: "just ditch notifications,
+//! just make the inbox be the primary notification center"). Before that
+//! a person's news was a shelf of its own, the bell (card 741); what it
+//! kept was carried into the inbox by a step of its own ([`INBOXED`]). An
+//! agent is told no notice: what is addressed to it waits on it.
 //!
 //! **A kind** of notice is a row of `notice_kinds`, the factory's own: the
 //! event it is said from (its topic), which of those it is said of (`fits`:
@@ -29,8 +30,9 @@
 //! carried to what ships now as it opens (the work's news off until
 //! chosen, since card 760), and a kind a person changed, and every
 //! person's and project's choice, stays as they said. A
-//! kind with no event is one the inbox's own lines are on the bell by
-//! (`named`, `followed`, `following`), whose choices are kept here too.
+//! kind with no event is whether a person is told the inbox's own lines
+//! of news at all (`named`, `replied`, `followed`, `following`), whose
+//! choices are kept here too.
 //!
 //! **A choice** is a row of `notice_choices`: of a kind, told or not, for
 //! one person (`who`, everywhere or in one project), or for everybody of a
@@ -52,7 +54,7 @@ use crate::channels::Channels;
 
 /// The step of the inbox's tables that made notices: a line on the bell,
 /// with the project it is of and what reading it takes, and the kinds and
-/// choices. At the end of `crate::inbox::SCHEMA`.
+/// choices. Fifth of `crate::inbox::SCHEMA`.
 pub(crate) const STEP: &str = "
     ALTER TABLE inbox ADD COLUMN bell INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE inbox ADD COLUMN project TEXT;
@@ -84,6 +86,16 @@ pub(crate) const STEP: &str = "
     ) WITHOUT ROWID;
 ";
 
+/// The step that carried the bell's lines into the inbox (card 1307): each
+/// is a line of the inbox from then, read or unread, put away or not, as it
+/// was, and nothing else of it changes; the index the bell was read by goes.
+/// The column stays, 0 for every line: nothing reads it. Last of
+/// `crate::inbox::SCHEMA`.
+pub(crate) const INBOXED: &str = "
+    UPDATE inbox SET bell = 0 WHERE bell <> 0;
+    DROP INDEX inbox_bell;
+";
+
 /// Whom a kind may be told to: `members`, whoever is in a channel of the
 /// project the event is of (a person; whoever works there); `followers`,
 /// whoever follows that project; `named`, whoever what the event carries
@@ -97,8 +109,8 @@ pub const OPENS: &[&str] =
     &["card", "record", "page", "run", "project", "environment", "channel", "releases"];
 /// The words a notice may say beside what the event carries.
 pub const GIVEN: &[&str] = &["who", "project"];
-/// The kinds with no event: the inbox's own lines that are news, on the
-/// bell for a person.
+/// The kinds with no event: the inbox's own lines that are news, which a
+/// person may choose not to be told.
 pub const LINES: &[&str] = &["named", REPLIED, "followed", "following"];
 /// The kind of a line of something said that replies to what its owner
 /// said, naming them not (card 1169): told unless they turn it off.
@@ -158,8 +170,8 @@ fn ships(kind: &str, label: &str, topic: &str, fits: &str, says: &str, opens: &s
     }
 }
 
-/// A kind of the work's news, which rings only for whoever turns it on:
-/// told of every card that moved, a bell is rung past reading (the
+/// A kind of the work's news, told only to whoever turns it on:
+/// told of every card that moved, an inbox fills past reading (the
 /// owner's word, card 760: 26 overnight was too many).
 fn chosen_only(kind: NoticeKind) -> NoticeKind {
     NoticeKind { told: false, ..kind }
@@ -171,12 +183,12 @@ fn to_everybody(kind: NoticeKind) -> NoticeKind {
     NoticeKind { whom: vec!["everybody".into()], ..kind }
 }
 
-/// The kinds that ship. What rings unless somebody says otherwise is the
+/// The kinds that ship. What is told unless somebody says otherwise is the
 /// factory's own news (a new version running, a part of its own that
 /// waits on a word or could not be used, a package that could not be
 /// read), a deployment that failed, and a message that names you; the
 /// work's news (cards, trains, deployments ready, what one follows)
-/// rings for whoever turns it on.
+/// is told whoever turns it on.
 pub fn shipped() -> Vec<NoticeKind> {
     vec![
         chosen_only(ships(
@@ -490,7 +502,7 @@ pub fn checked(
             || asked.own.is_some())
     {
         return Err(Error::invalid(format!(
-            "`{name}` is the inbox's own lines on the bell: it is told or not, and called what it is called, and nothing else of it changes"
+            "`{name}` is the inbox's own lines of news: it is told or not, and called what it is called, and nothing else of it changes"
         )));
     }
     if let Some(topic) = &asked.topic {
@@ -651,7 +663,7 @@ impl Channels {
             let Some(kind) = kind_of(writing.transaction(), &name)? else { return Ok(Err(no_kind(&name))) };
             if kind.shipped {
                 return Ok(Err(Error::conflict(format!(
-                    "`{name}` ships with the factory: turn it off instead (`mw notices kind {name} --off`)"
+                    "`{name}` ships with the factory: turn it off instead (`mw inbox kind {name} --off`)"
                 ))));
             }
             writing.transaction().execute("DELETE FROM notice_kinds WHERE kind = ?1", [&name])?;
@@ -717,19 +729,19 @@ impl Channels {
 }
 
 fn no_kind(name: &str) -> Error {
-    Error::not_found(format!("there is no kind of notice `{name}` (`mw notices kinds` lists them)"))
+    Error::not_found(format!("there is no kind of notice `{name}` (`mw inbox kinds` lists them)"))
 }
 
-/// Whether `tell` goes on its owner's bell (`Some(true)`), in their inbox
-/// (`Some(false)`), or nowhere: news a person chose not to be told, as the
-/// write under way finds it. A notice is news; so, for a person, is a line
-/// of something said that names them, of a page they follow and of
-/// anything else they follow. An agent has no bell: what is said to it
-/// waits on it.
-pub(crate) fn shelf_of(
+/// Whether `tell` is told its owner at all, as the write under way finds
+/// it: not where it is news a person chose not to be told. A notice is
+/// news; so, for a person, is a line of something said that names them or
+/// replies to them, of a page they follow and of anything else they
+/// follow. Everything else (what is said to an agent, a conversation, a
+/// told line) is always told.
+pub(crate) fn told_of(
     connection: &rusqlite::Connection,
     tell: &crate::inbox::Tell,
-) -> rusqlite::Result<Option<bool>> {
+) -> rusqlite::Result<bool> {
     use crate::inbox::Kind;
     let person = crate::channels::kind_of(&tell.owner) == "user";
     let (kind, project) = match tell.kind {
@@ -742,13 +754,10 @@ pub(crate) fn shelf_of(
             let kind = if tell.why == crate::inbox::REPLIED { REPLIED } else { "named" };
             (kind.to_string(), optional(of)?.flatten())
         }
-        // Of a record it waits in the inbox, as a line of one naming them does, unless they turned replies off.
-        Kind::Commented if person && tell.why == crate::inbox::REPLIED => {
-            return Ok(chosen(connection, &tell.owner, "", REPLIED)?.then_some(false));
-        }
+        Kind::Commented if person && tell.why == crate::inbox::REPLIED => (REPLIED.to_string(), None),
         Kind::Followed if person => ("followed".to_string(), None),
         Kind::Following if person => ("following".to_string(), None),
-        _ => return Ok(Some(false)),
+        _ => return Ok(true),
     };
-    Ok(chosen(connection, &tell.owner, project.as_deref().unwrap_or_default(), &kind)?.then_some(true))
+    chosen(connection, &tell.owner, project.as_deref().unwrap_or_default(), &kind)
 }

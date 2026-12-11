@@ -186,7 +186,7 @@ pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, af
                 }
             }
             ("instance.finished" | "instance.stopped", Some(id)) => {
-                // The factory's conductor failing while the daemon runs rings its owner's bell, once.
+                // The factory's conductor failing while the daemon runs tells its owner's inbox, once.
                 if event.topic == "instance.finished"
                     && event.data["status"] == "failed"
                     && answer.said(None).as_deref() == Some(id.as_str())
@@ -200,9 +200,9 @@ pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, af
     }
 }
 
-/// Rings the factory's owner's bell for the factory's conductor `id`
+/// Tells the factory's owner's inbox, as a notice, of the factory's conductor `id`
 /// failing: once, whatever hears it again. The next factory's conductor
-/// tells it in their inbox, and rings nothing.
+/// tells it in their inbox as a told line.
 async fn rung(conducting: &crate::Conducting, id: &str) -> kernel::Result<()> {
     let Some(owner) = conducting.identity.owner().await? else { return Ok(()) };
     let telling = talk::telling::Telling {
@@ -217,7 +217,7 @@ async fn rung(conducting: &crate::Conducting, id: &str) -> kernel::Result<()> {
         said_by: format!("once conductor-bell {id}"),
         parts: Vec::new(),
         agent: String::new(),
-        bell: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
+        notice: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
     };
     conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
 }
