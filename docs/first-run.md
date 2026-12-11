@@ -36,10 +36,10 @@ and Back move between things (Ctrl or the middle button opens something
 in a new browser tab).
 
 The rail at the far left begins with Mythwright's mark, which opens the
-page about the program. Its **Inbox** keeps what waits on you, and at its
-head your **Notifications**: news such as a message that names you. A
-grey dot on the inbox says something waits there; an orange one, that a
-notification does.
+page about the program. Its **Inbox** keeps what waits on you, and a grey
+dot on it says something waits there. Your **Notifications**, news such as
+a message that names you, are shown in the inbox's panel by Show
+notifications in the palette (Ctrl, Shift and P), or Alt, Shift and N.
 
 Beside it is the **Mythwright workspace**, the factory's own, chosen at
 the same foot. Its first project holds the parts the factory runs as

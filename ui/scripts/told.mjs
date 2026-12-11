@@ -157,9 +157,9 @@ try {
   let loads = 0;
   page.on('load', () => (loads += 1));
 
-  // The inbox is a place of the rail, which says how many wait.
-  // The bell went into the inbox (card 1255): what waits on it is said after what the inbox holds.
-  const tray = (on, unread) => on.locator('.rail .rail-inbox').and(on.getByRole('button', { name: new RegExp(`^Inbox${unread ? `, ${unread} unread` : ''}(, notifications unread)?$`) }));
+  // The inbox is a place of the rail, which says how many wait, and nothing of the notifications (card 1293; card 1255
+  // had put the bell's count there): its name is the box's count alone.
+  const tray = (on, unread) => on.locator('.rail .rail-inbox').and(on.getByRole('button', { name: new RegExp(`^Inbox${unread ? `, ${unread} unread` : ''}$`) }));
   const waits = async (on, unread, why) => {
     await tray(on, unread)
       .first()

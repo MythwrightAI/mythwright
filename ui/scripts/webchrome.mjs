@@ -9,9 +9,9 @@
 // there is no row of tabs, no bar over what shows and no bell: the page's
 // own head is the top of the page. The mark stands at the top of the rail,
 // over Channels, and opens the About page as it did. The inbox's place on
-// the rail has the bell's orange dot while a notification waits, beside the
-// grey of what waits in the box, and the notifications are a part of the
-// inbox's panel, each line opening what it is of. What a line of the side
+// the rail has the grey dot of what waits in the box and says nothing of a
+// notification waiting (card 1293), and the notifications are a part of the
+// inbox's panel, shown by their command, each line opening what it is of. What a line of the side
 // panel opens shows in place of what showed; with Ctrl it opens in a new
 // tab of the browser's own at its address. At a phone's width the same
 // holds, the rail coming with the side panel by its button. In the window
@@ -29,6 +29,7 @@ import { endsWithThis } from './ends.mjs';
 import { unfold, unfoldAll } from './folded.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { ringing, showNotifications } from './notified.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -155,11 +156,13 @@ try {
     );
     expect(`${where}: the mark's tip to say what it opens`, (await rail(page, called).getAttribute('data-tip')) === called);
   };
-  // The inbox's place on the rail: what waits in the box, and that a notification waits, by its name and its dot.
+  // The inbox's place on the rail: what waits in the box, by its name and its grey dot, and nothing of the notification
+  // that waits too (card 1293).
   const inboxDot = async (page, where) => {
     const tray = page.locator('.rail .rail-inbox');
-    await page.waitForFunction(() => /notifications unread/.test(document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? ''), null, { timeout: 8000 }).catch(async () => {
-      throw new Error(`${where}: expected the inbox's place to say a notification waits, got "${await tray.getAttribute('aria-label')}"`);
+    await ringing(page);
+    await page.waitForFunction(() => document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') === 'Inbox, 1 unread', null, { timeout: 8000 }).catch(async () => {
+      throw new Error(`${where}: expected the inbox's place to say one conversation waits and nothing more, got "${await tray.getAttribute('aria-label')}"`);
     });
     const dot = await tray.evaluate((place) => {
       const probe = document.createElement('span');
@@ -171,10 +174,9 @@ try {
       const dots = [...place.querySelectorAll('.inbox-dot')].map((one) => ({ ground: getComputedStyle(one).backgroundColor, box: one.getBoundingClientRect().toJSON() }));
       return { unread, box: box.toJSON(), dots, label: place.getAttribute('aria-label') };
     });
-    expect(`${where}: the inbox's place to say one conversation waits, got "${dot.label}"`, /^Inbox, 1 unread/.test(dot.label));
     expect(
-      `${where}: one orange dot over the inbox's own corner, as the bell had, got ${JSON.stringify(dot)}`,
-      dot.dots.length === 1 && dot.dots[0].ground === dot.unread && dot.dots[0].box.left >= dot.box.left - 0.5 && dot.dots[0].box.right <= dot.box.right + 0.5 && dot.dots[0].box.top < dot.box.top + dot.box.height / 2,
+      `${where}: one grey dot over the inbox's own corner, never the notifications' orange, got ${JSON.stringify(dot)}`,
+      dot.dots.length === 1 && dot.dots[0].ground !== dot.unread && dot.dots[0].box.left >= dot.box.left - 0.5 && dot.dots[0].box.right <= dot.box.right + 0.5 && dot.dots[0].box.top < dot.box.top + dot.box.height / 2,
     );
   };
   // What shows: the path of the address bar, and each view on the page by the key of what it is of.
@@ -201,21 +203,20 @@ try {
     await rail(page, await about(page)).click();
     await showing(page, '/about', 'about', 'the mark pressed');
 
-    // The notifications are the inbox's: a part of its panel, with the orange dot while one waits, and each line opens what it is of.
+    // The notifications are the inbox's: a part of its panel, with no line at its head (card 1293), shown by their
+    // command, and each line opens what it is of.
     await page.locator('.rail .rail-inbox').click();
     const box = page.getByRole('navigation', { name: 'Inbox' });
     await box.waitFor();
-    const entry = box.locator('.notices-entry');
-    await entry.locator('.inbox-dot').waitFor();
+    expect('no Notifications line at the inbox\'s head', (await box.locator('.notices-entry').count()) === 0);
     await page.screenshot({ path: `${out}/webchrome-2-inbox.png` });
-    await entry.click();
-    const notices = page.getByRole('navigation', { name: 'Notifications' });
+    const notices = await showNotifications(page);
     const named = notices.locator('.notice-line.unread', { hasText: 'Nell' });
     await named.waitFor();
     await page.screenshot({ path: `${out}/webchrome-3-notifications.png` });
     await named.click();
     await page.waitForFunction(() => /^\/channels\//.test(location.pathname) && document.querySelectorAll('.panes > .view').length === 1, null, { timeout: 8000 });
-    await page.waitForFunction(() => !/notifications unread/.test(document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? ''), null, { timeout: 8000 });
+    await ringing(page, false);
 
     // Opened from the side panel, a thing shows in place of what showed: one view, at its address.
     await resourcesShown(page);

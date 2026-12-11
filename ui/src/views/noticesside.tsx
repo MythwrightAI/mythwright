@@ -1,10 +1,12 @@
 // The notifications of whoever is signed in, a part of the inbox (card
 // 1255; the bell at the top right was taken away, as a web app with no bar
 // over its pages has nowhere for it, and Notion keeps them in its inbox).
-// A line at the head of the inbox leads to them (`NoticesEntry`), with an
-// orange dot while any waits unread (`--unread`, the dot the bell had), and
-// they are listed in the inbox's panel in place of the box, as Saved is,
-// its head leading back.
+// Their command shows them (`notifications.show`: Show notifications in the
+// palette, Alt, Shift and N), listed in the inbox's panel in place of the
+// box, as Saved is, its head leading back. Nothing at the head of the inbox
+// or on the rail leads to them or says one waits (card 1293, the owner:
+// "remove notifications option here"; a line over Saved with an orange dot
+// did from card 1255): their own head says how many wait.
 //
 // What it lists is the bell's shelf (`noticed.ts`): news, one short line
 // each, the latest first, a window at a time, and a line for each other
@@ -56,26 +58,6 @@ export function showNotices(): boolean {
   noticesOpen.value = true;
   showSide('inbox', false);
   return true;
-}
-
-/** At the head of the inbox: the way to the notifications, with the orange dot while any waits unread. */
-export function NoticesEntry() {
-  const unread = ringing.value;
-  return (
-    <button
-      class="nav-item notices-entry"
-      aria-label={unread > 0 ? 'Notifications, unread' : 'Notifications'}
-      title="News: what names you, what you follow, and the factory's own"
-      onClick={() => {
-        savedOpen.value = false;
-        noticesOpen.value = true;
-      }}
-    >
-      <span class="glyph">{signs.bell(false)}</span>
-      <span class="truncate grow">Notifications</span>
-      {unread > 0 && <span class="inbox-dot rings" aria-hidden="true" />}
-    </button>
-  );
 }
 
 /** The inbox's panel showing the notifications: its head with the way back to the box, the lines, and the foot every side panel has. */

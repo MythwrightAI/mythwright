@@ -1,16 +1,10 @@
 /* The notifications, a part of the inbox's panel (`views/noticesside.tsx`; the bell's log at the top right before card
-   1255). In the theme's own greys, never the accent; what waits unread is an orange dot of its own (`--unread`), on the
-   inbox's place of the rail and on the line at the head of the inbox that leads to them. */
+   1255). In the theme's own greys, never the accent. Nothing outside their panel says one waits (card 1293 took away the
+   orange dot, `--unread`, from the inbox's place of the rail and the line at the head of the inbox that led to them). */
 
 /* The dot of something new, on the rail's gear (card 1116; on the ? before). */
 .help-new { position: absolute; top: calc(50% - 10px); left: calc(50% + 3px); width: 7px; height: 7px; border: 2px solid var(--bg1); border-radius: 50%; background: var(--text); pointer-events: none; }
 
-/* A notification waits unread: the inbox's dot is orange (the one orange of its kind, `--unread`), a little larger and
-   edged in the rail's ground, so it reads apart from the grey of what waits in the box. It takes no room. */
-.rail-inbox .inbox-dot.rings { right: 4px; top: 4px; width: 8px; height: 8px; border: 2px solid var(--bg1); background: var(--unread); }
-/* At the head of the inbox, the line that leads to them has the same dot at its end. */
-.notices-entry .inbox-dot { flex: none; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--dim); }
-.notices-entry .inbox-dot.rings { background: var(--unread); }
 
 .notices-lines { padding: 4px 6px; }
 /* A line: a mark of whether it waits, who and what happened, when, and under them its words, on two lines at most. */

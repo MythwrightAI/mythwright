@@ -202,9 +202,9 @@ part of itself; that one is not run alone.
   document peeked at, its drawer's head on the library's title's line (`headalign-*.png`).
 - `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
   bell, the page's own head at the top of its place; the program's mark the rail's first place, over Channels, as wide
-  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation and a
-  notification wait, its one dot orange (`--unread`) over its own corner; Notifications at the inbox's head with the
-  dot, listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
+  as it and on its line, opening the About page with its name as its tip; the inbox's place saying a conversation waits
+  and nothing of the notification that waits too, its one dot grey over its own corner; no Notifications line at the
+  inbox's head, the notifications shown by their keys listing the mention, which opens its channel and is read; a board and then Activity opened from the side panel
   each in place of what showed, one view at its address; Ctrl-click opening a new browser page at the board's clean
   address, the first page unchanged; at 390 the side panel's button saying something waits and bringing the rail with
   the mark over Channels. Then a page told it is the desktop window as the window tells it: the row of tabs at the top
@@ -1562,19 +1562,19 @@ part of itself; that one is not run alone.
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, under the program's mark and Channels, Pages and Resources, its grey dot
-  while anything waits (no number, never the accent), orange while a notification waits; its lines (conversations
+  while anything waits (no number, never the accent), never orange and saying nothing of the notifications (card 1293); its lines (conversations
   written to her, one raised in a thread), counts and reading; what names her in a channel counted among her
   notifications and never in the box; Mark all as read reading nothing of the notifications.
 - `bell.mjs`: the notifications, a part of the inbox since card 1255 (the bell's log at the top right before): no bell,
-  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, its orange dot (the
-  theme's `--unread`, no number) and its name as two mentions arrive, and a told line counted in the box alone;
-  Notifications over Saved at the inbox's head with the same dot, pressed listing them in the box's place without
-  opening anything, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
+  no Help and no Split anywhere; the inbox's place on the rail with no dot while nothing waits, saying nothing of two
+  mentions as they arrive (no orange dot, nothing in its name, card 1293), and a told line counted in the box alone
+  with a grey dot; Saved directly under the inbox's box and no Notifications line; the palette's Show notifications
+  listing them in the box's place without opening anything, their head saying how many wait, the latest mention first, by keys (arrows, Home, End; Alt+Shift+N showing them and putting the
   panel away), the head back to the box; a line opening its channel and read; Mark all read; what waits in another
-  workspace said on the inbox's place and as a line that shows it; at a phone's width.
+  workspace said on the inbox's place and as a line that shows it; at a phone's width, the rail saying nothing of them.
 - `notices.mjs`: the notifications list notices, the inbox what waits: empty, saying what rings as it ships and that
   card moves ring once chosen; turned on from a terminal, a card added from a terminal one short line among the
-  notifications of whoever works in its project (the inbox's dot orange), pressed opening the card on its board in its
+  notifications of whoever works in its project (shown by their keys, nothing on the rail saying it), pressed opening the card on its board in its
   drawer; an approval in the inbox and nothing of it among the notifications; Choose what rings opening System at
   Notifications, what rings as it ships listed apart from what else she may choose, a kind turned off there (said so in
   the terminal) ringing nothing and another still ringing; the notifications and System at a phone's width.
