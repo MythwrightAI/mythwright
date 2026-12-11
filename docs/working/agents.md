@@ -858,6 +858,18 @@ external agent is in a kept channel as a person is.
   from `forget_channel`), with the agent, and after an in-hand turn ends
   (`left_behind`). New per-conversation agent state is forgotten in
   `forget_place`.
+- **A blueprint brings an agent in with `channel.bring`** (`seating.rs`, card
+  1076 P3): to answer there only (`Channels::bring_asked`), through
+  `Agents::seat_in`, which takes `agents:write` of whoever applied it as
+  `bring_in` does, writing the channel, and `may_be_in`, refusing where the
+  agent may not be in a kept channel (where `reports_in`, for a fleet's
+  agents, passes over it). The scope is asked in the door, not as the
+  action's capability, so a blueprint that may bring one in only some of the
+  time (an open council never does) is applied without it. `channel.may_bring`
+  says, changing nothing, which of some agents `kept_out` keeps out (`why`,
+  `rule`, `way`) and whether the applier holds `agents:write`: what a blind
+  council is refused or left open by (`docs/working/channels.md`, *Blind
+  seats*).
 - The three shipped packages declare `wall.signin` (`docs/extensions.md`
   says what is unverified). An older installed copy declares nothing until
   updated, and its agents are refused kept channels meanwhile. A fleet whose

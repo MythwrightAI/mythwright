@@ -32,6 +32,19 @@ to P7 in order; its decision entry is [0031](../decisions/0031-a-council-is-one-
   is P2's for agents; a person's seat's miss is read by the tally as before. P2's ballot posts still quote what was
   asked in the open room: moving them into seat channels is P3's.
 
+- **As P3 built it** (2026-12-11). §12's first assumption holds: a person who is not the owner, holding
+  `private:councils` and a member's scopes, makes a kept seat channel with themselves in it and brings an agent in
+  (`blind.rs`). `channel.bring` takes `agents:write` in its door (`Agents::seat_in`), not as the action's capability,
+  so an open council's applier needs none; `channel.may_bring` reads `kept_out` before a blind council is applied.
+  The seat channel is made and the agent brought in by the session as it hands the ballot (§7's order), not as the
+  council is applied, so the council's state holds no kept channel's id. Where §2.3 and §5 say the conductor posts in
+  a seat channel "without being a member" (`joined.rs:27-30`), it is not so of a kept channel: it joins as it
+  speaks, so a seat channel's members are the applier, the agent and the project's conductor. `blind`'s usual is an
+  empty text (a flag has no third value); a council of 7 taken onto 8 with nothing changed does not run its main
+  again and stays open until applied again whole. Blind with `discuss` is refused until P5 gives blind seats their
+  talk. Not built here: grouping seat channels under the council in the side panel, and the per-seat "what lets it
+  see past its seat" in the council's Settings (§2.3), beyond the card's one line of why it is open.
+
 For the @design council. Round 1 (`9d0dfc685`) was 4 of 10; round 2 (`6231dc5b7`) was 5 of 10. This round answers
 the five seats that rejected round 2 and the conditions of the five that approved it. Nothing here is built. Every
 `file:line` was opened and read at `c37a83710`; the release is now `eb3f2fcb1`, and none of the 22 files that changed

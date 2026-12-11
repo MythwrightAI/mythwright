@@ -226,8 +226,12 @@ async fn a_blind_councils_seat_reads_no_other_seats_words_turns_or_events_while_
             .flatten()
             .filter_map(|one| one["actor"].as_str())
             .collect();
-        assert_eq!(members.len(), 2, "{read}");
-        assert!(members.contains(&seat), "{read}");
+        // Whoever applied the council, the seat's agent, and the project's conductor, which hands the ballots there:
+        // no other agent, and nobody else.
+        let mut members: Vec<&str> =
+            members.into_iter().map(|one| if one.starts_with("user:") { "user:" } else { one }).collect();
+        members.sort();
+        assert_eq!(members, [seat, "conductor:shop", "user:"], "{read}");
     }
     // Bo has answered in his; ann is at work in hers, and her credential is open while she is.
     let bos = all_said(&rig, &his).await;
@@ -306,6 +310,11 @@ async fn a_blind_councils_seat_reads_no_other_seats_words_turns_or_events_while_
         let room = room["id"].as_str().unwrap_or_default();
         assert!(all_said(&rig, room).await.is_empty(), "the room");
     }
+    // A seat channel is no conversation: nothing said in either raised a line in anybody's inbox.
+    let (_, told) = rig.get("/api/events/recent?limit=1000&topics=inbox.*").await;
+    let told = told.to_string();
+    assert!(told.contains("inbox.told"), "whoever asked is told: {told}");
+    assert!(!told.contains(&hers) && !told.contains(&his), "{told}");
     // The ballots are kept as before.
     let ballots = rows_of(&rig, "council-ballots").await;
     assert_eq!(ballots.len(), 2, "{ballots:?}");
@@ -430,7 +439,8 @@ async fn an_open_councils_seat_reads_another_seats_answer_turn_and_events_while_
     crate::hold(&hold);
     let mut began = crate::Listening::at(&at.join("began-ann"));
     let channel = seats(&rig, &["ann", "bo"]).await;
-    council(&rig, json!({ "seats": ["agent:ann", "agent:bo"] })).await;
+    // Set open: walls held, its usual would be blind.
+    council(&rig, json!({ "seats": ["agent:ann", "agent:bo"], "blind": "no" })).await;
     let after = rig.mark();
     say(&rig, &channel, "@review review this change: the branch shop-12").await;
     crate::soon("ann to be asked", async { began.next_line().await.unwrap() }).await;
