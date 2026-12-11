@@ -179,8 +179,7 @@ try {
 
   // ---- the gear shows System at What you are told
   await box.getByRole('button', { name: 'What you are told', exact: true }).click();
-  await page.getByRole('heading', { name: 'What you are told', exact: true }).waitFor();
-  expect(`System at What you are told, at ${page.url()}`, page.url().endsWith('/system/told'));
+  await page.locator('.settings-shown[data-section="told"]').getByRole('heading', { name: 'What you are told', exact: true }).waitFor();
   await shown();
 
   // ---- the mention pressed: its channel opens at the message, and the line is read

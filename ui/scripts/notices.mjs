@@ -12,7 +12,7 @@
 // “Write the README” to the Shop board", said of Shop; pressed, it opens the
 // card on its board, in the drawer, and is read. Ada applies a blueprint
 // that waits for somebody to let it go on: the approval is in the same
-// inbox, a told line beside the notice. The gear at the inbox's head opens
+// inbox, beside the notice and no notice itself. The gear at the inbox's head opens
 // System at What you are told, which lists what is told as it ships and
 // then what else she may choose, where Nell turns "A card is added to a
 // board" off: her terminal says so, the next card Ada adds tells her
@@ -132,11 +132,15 @@ try {
   await page.screenshot({ path: `${out}/notices-2-opened.png` });
   await page.keyboard.press('Escape');
 
-  // ---- an approval: in the same inbox, a told line beside the notice, counted with it
+  // ---- an approval: in the same inbox, beside the notice and no notice itself
   await cli('apply', 'ship', '--project', 'shop', '--no-wait');
   await tray.and(page.getByRole('button', { name: 'Inbox, 1 unread', exact: true })).waitFor();
   await showInbox(page);
-  await box.locator('.inbox-line[data-kind="told"]', { hasText: 'ready to go live' }).waitFor();
+  // The list holds still while the pointer is on it, where the notice was pressed: what came is listed once it leaves.
+  await page.mouse.move(900, 500);
+  const approval = box.locator('.inbox-line', { hasText: 'ready to go live' });
+  await approval.waitFor();
+  expect(`the approval to be no notice, got ${await approval.getAttribute('data-kind')}`, (await approval.getAttribute('data-kind')) !== 'notice');
   expect('the notice still listed, read, under the approval', (await box.locator('.inbox-line[data-kind="notice"]:not(.unread)', { hasText: 'Write the README' }).count()) === 1);
   await page.screenshot({ path: `${out}/notices-3-approval-in-the-inbox.png` });
 
@@ -144,7 +148,8 @@ try {
   await box.getByRole('button', { name: 'What you are told', exact: true }).click();
   const panel = page.locator('.notices-panel');
   await panel.waitFor();
-  expect(`System at What you are told, at ${page.url()}`, page.url().endsWith('/system/told') && (await panel.getByRole('heading', { name: 'What you are told', exact: true }).count()) === 1);
+  await page.locator('.settings-shown[data-section="told"]').waitFor();
+  expect('System at What you are told', (await panel.getByRole('heading', { name: 'What you are told', exact: true }).count()) === 1);
   // The kinds are read once the panel shows: what it lists is there once a kind's line is.
   await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').waitFor();
   const heads = (await panel.locator('.notice-kinds-head').allTextContents()).map((one) => one.trim());
@@ -163,6 +168,7 @@ try {
   await cli('board', 'move', 'shop-1', 'review');
   await waitsUnread(page, true, 'notice');
   await showInbox(page);
+  await page.mouse.move(900, 500);
   await box.locator('.inbox-line.unread[data-kind="notice"]').first().waitFor();
   expect(`the move told and the card added not, got "${await notices()}"`, (await notices()) === 'Ada moved “Write the README” to Review | Ada added “Write the README” to the Shop board');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);

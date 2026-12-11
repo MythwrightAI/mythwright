@@ -338,9 +338,9 @@ try {
   await lists(page, 'the rowan | the sloe | and the greengage', 'with nothing waiting');
   expect('nothing to read once nothing waits', await box.getByRole('button', { name: 'Mark all as read' }).isDisabled());
   // What names her in a channel is a line of the box with the rest (card 1307): counted, listed first, read with them.
-  await cli('post', 'general', '@nell', 'the', 'medlar', 'is', 'news');
+  await cli('post', 'general', '@nell', 'the', 'bullace', 'is', 'news');
   await waits(page, 1, 'once a message names her');
-  await lists(page, '*@nell the medlar is news | the rowan | the sloe | and the greengage', 'with what named her first');
+  await lists(page, '*@nell the bullace is news | the rowan | the sloe | and the greengage', 'with what named her first');
   await box.getByRole('button', { name: 'Mark all as read' }).click();
   await waits(page, 0, 'once what named her was read with the rest');
   expect(`the inbox's place to say nothing waits, got "${await inboxSaid(page)}"`, (await inboxSaid(page)) === 'Inbox' && (await page.locator('.rail .rail-inbox .inbox-dot').count()) === 0);
@@ -371,7 +371,7 @@ try {
   await tray(phone, 1).tap();
   const small = phone.getByRole('navigation', { name: 'Inbox' });
   await small.waitFor();
-  await lists(phone, '*and the medlar | the sloe | and the greengage', 'on a phone');
+  await lists(phone, '*and the medlar | @nell the bullace is news | the sloe | and the greengage', 'on a phone');
   await laidOut(phone, 'on a phone');
   const edges = await small.evaluate((side) => {
     const [panel, lines] = [side.getBoundingClientRect(), side.querySelector('.inbox-lines').getBoundingClientRect()];
@@ -385,7 +385,7 @@ try {
   await phone.screenshot({ path: `${out}/inbox-9-phone-opened.png` });
   // Read there, it waits nowhere: the page at the usual width says so with nothing read again.
   await waits(page, 0, 'once it was read on the phone');
-  await lists(page, 'and the medlar | the sloe | and the greengage', 'once it was read on the phone');
+  await lists(page, 'and the medlar | @nell the bullace is news | the sloe | and the greengage', 'once it was read on the phone');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
   await browser.close();

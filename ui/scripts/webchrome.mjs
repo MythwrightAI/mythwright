@@ -240,7 +240,7 @@ try {
     await context.close();
   }
 
-  // ---- a browser at a phone's width, Ada named once more, the first read at 1280
+  // ---- a browser at a phone's width, Ada named once more, the first read at 1280: the conversation and the second wait
   await nell('post', 'general', '@ada', 'the', 'sloe', 'too');
   {
     const { context, page } = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -252,7 +252,7 @@ try {
     await menu.tap();
     await sideSettled(page);
     await markLast(page, 'at a phone\'s width');
-    await inboxDot(page, 'at a phone\'s width');
+    await inboxDot(page, 'at a phone\'s width', 2);
     await page.screenshot({ path: `${out}/webchrome-6-390-rail.png` });
     await resourcesShown(page, 'tap');
     await page.getByRole('navigation', { name: 'Resources' }).locator('[data-project="shop"]').getByRole('button', { name: /^\W*Board$/ }).tap();
@@ -284,7 +284,7 @@ try {
     expect(`the row of tabs at the top of the window, with its +, got ${JSON.stringify(found)}`, Math.abs(found.row.top - found.main.top) <= 0.5 && found.row.height > 20 && found.plus && found.plus.width > 0);
     expect(`no bell and no mark in the row, got ${JSON.stringify(found)}`, found.bell === 0 && found.tail === 0);
     await markLast(page, 'in the window');
-    await inboxDot(page, 'in the window');
+    await inboxDot(page, 'in the window', 2);
     const tabs = await row.locator('.tab').count();
     await resourcesShown(page);
     await page.getByRole('navigation', { name: 'Resources' }).locator('[data-project="shop"]').getByRole('button', { name: /^\W*Board$/ }).click();
