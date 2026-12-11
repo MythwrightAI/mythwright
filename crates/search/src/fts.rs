@@ -1,13 +1,15 @@
 //! The index that ships, SQLite's FTS5, on the search's own database and
 //! its thread: what it keeps and how it is asked are the engine's
 //! ([`sifted::fts`], offered here under the names they always had); what
-//! is the factory's is the thread each is asked on, the steps kept with
+//! is the factory's is the thread each is asked on, each write a whole of
+//! the transaction it holds open (`journal::whole`), the steps kept with
 //! the database's others, and writing a few entries at a time.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use journal::Db;
+use journal::{Db, whole};
+use rusqlite::Connection;
 pub use sifted::fts::*;
 
 use crate::Asked;
@@ -19,6 +21,16 @@ const BATCH: usize = 25;
 
 pub struct Fts {
     db: Db,
+}
+
+/// `work` as one whole of what the thread holds open.
+fn one_whole(
+    connection: &mut Connection,
+    work: impl FnOnce(&Connection) -> rusqlite::Result<()>,
+) -> rusqlite::Result<()> {
+    let transaction = whole(connection)?;
+    work(&transaction)?;
+    transaction.commit()
 }
 
 impl Fts {
@@ -39,7 +51,7 @@ impl Index for Fts {
         Box::pin(async move {
             for batch in entries.chunks(BATCH) {
                 let batch = batch.to_vec();
-                self.db.call(move |connection| put(connection, &batch)).await?;
+                self.db.call(move |connection| one_whole(connection, |within| put(within, &batch))).await?;
                 tokio::task::yield_now().await;
             }
             Ok(())
@@ -51,7 +63,7 @@ impl Index for Fts {
             if gone.is_empty() {
                 return Ok(());
             }
-            self.db.call(move |connection| take_out(connection, gone)).await
+            self.db.call(move |connection| one_whole(connection, |within| take_out(within, gone))).await
         })
     }
 
@@ -72,7 +84,7 @@ impl Index for Fts {
     }
 
     fn analyse(&self, analysis: Vec<String>) -> Asked<'_, ()> {
-        Box::pin(self.db.call(move |connection| analyse(connection, &analysis)))
+        Box::pin(self.db.call(move |connection| one_whole(connection, |within| analyse(within, &analysis))))
     }
 
     fn clear(&self) -> Asked<'_, ()> {

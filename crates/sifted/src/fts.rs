@@ -10,14 +10,15 @@
 //! Each thing asked of it is a function of a connection to a database
 //! made with [`SCHEMA`]: the factory runs each on its search database's
 //! own thread (`search::fts::Fts`), and [`crate::held::Held`] on a
-//! connection of its own. What each writes is one savepoint, which is a
-//! transaction of its own where none is open, and a part of the one that
-//! is where the factory gathers its commits.
+//! connection of its own. Each that writes is to be one whole, which the
+//! one who asks begins around it: the factory a part of the transaction
+//! its thread holds open (`journal::whole`), [`crate::held::Held`] a
+//! transaction of its own. None begins or ends one here.
 
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::types::Value as Sql;
-use rusqlite::{Connection, OptionalExtension, Savepoint, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use serde_json::{Map, Value, json};
 
 use crate::index::{Asking, Entry, Filters, Found, Gone, PARTS, STEMS, WORDS};
@@ -371,15 +372,8 @@ fn listed(values: &[String]) -> String {
     json!(values).to_string()
 }
 
-/// What is written in one piece: a savepoint, as the factory's database
-/// thread writes anything (`journal::whole`).
-fn whole(connection: &mut Connection) -> rusqlite::Result<Savepoint<'_>> {
-    connection.savepoint()
-}
-
-/// Puts entries in, each in place of what had its reference, in one write.
-pub fn put(connection: &mut Connection, entries: &[Entry]) -> rusqlite::Result<()> {
-    let transaction = whole(connection)?;
+/// Puts entries in, each in place of what had its reference: one whole.
+pub fn put(transaction: &Connection, entries: &[Entry]) -> rusqlite::Result<()> {
     for entry in entries {
         let (link, by, labels) = (entry.link.to_string(), listed(&entry.by), listed(&entry.labels));
         let fields = Value::Object(entry.fields.clone()).to_string();
@@ -428,14 +422,14 @@ pub fn put(connection: &mut Connection, entries: &[Entry]) -> rusqlite::Result<(
             ],
         )?;
     }
-    transaction.commit()
+    Ok(())
 }
 
-/// Splits what is held in these ways from now on, reading it all again where that changes.
-pub fn analyse(connection: &mut Connection, analysis: &[String]) -> rusqlite::Result<()> {
+/// Splits what is held in these ways from now on, reading it all again
+/// where that changes: one whole.
+pub fn analyse(transaction: &Connection, analysis: &[String]) -> rusqlite::Result<()> {
     let wants = |one: &str| analysis.iter().any(|said| said == one);
-    let transaction = whole(connection)?;
-    let stems = kept(&transaction, STEMS)?;
+    let stems = kept(transaction, STEMS)?;
     if stems != wants(STEMS) {
         let splits = splitter(wants(STEMS));
         transaction.execute_batch(&format!(
@@ -452,7 +446,7 @@ pub fn analyse(connection: &mut Connection, analysis: &[String]) -> rusqlite::Re
         let splitting = if wants(STEMS) { STEMS } else { WORDS };
         transaction.execute("INSERT INTO analysis (name) VALUES (?1)", [splitting])?;
     }
-    match (kept(&transaction, PARTS)?, wants(PARTS)) {
+    match (kept(transaction, PARTS)?, wants(PARTS)) {
         (false, true) => transaction.execute_batch(&format!(
             "INSERT INTO analysis (name) VALUES ('{PARTS}'); INSERT INTO parts (parts) VALUES ('rebuild');"
         ))?,
@@ -461,12 +455,11 @@ pub fn analyse(connection: &mut Connection, analysis: &[String]) -> rusqlite::Re
         ))?,
         _ => {}
     }
-    transaction.commit()
+    Ok(())
 }
 
-/// Takes entries out, in one write.
-pub fn take_out(connection: &mut Connection, gone: Vec<Gone>) -> rusqlite::Result<()> {
-    let transaction = whole(connection)?;
+/// Takes entries out: one whole.
+pub fn take_out(transaction: &Connection, gone: Vec<Gone>) -> rusqlite::Result<()> {
     for one in gone {
         match one {
             Gone::One(reference) => transaction.execute("DELETE FROM entries WHERE ref = ?1", [reference])?,
@@ -474,7 +467,7 @@ pub fn take_out(connection: &mut Connection, gone: Vec<Gone>) -> rusqlite::Resul
                 .execute("DELETE FROM entries WHERE ref >= ?1 AND ref < ?1 || char(1114111)", [prefix])?,
         };
     }
-    transaction.commit()
+    Ok(())
 }
 
 /// Every reference held, with its stamp.

@@ -41,24 +41,35 @@ impl Held {
     }
 
     /// The index over `connection`, a new database: every step of the
-    /// search's tables run on it, in order, in one transaction.
+    /// search's tables run on it, in order, as one whole.
     pub fn made(mut connection: Connection) -> kernel::Result<Arc<Held>> {
-        let transaction = connection.transaction().map_err(failed)?;
-        for step in fts::SCHEMA {
-            transaction.execute_batch(step).map_err(failed)?;
-        }
-        transaction.commit().map_err(failed)?;
+        whole(&mut connection, |made| fts::SCHEMA.iter().try_for_each(|step| made.execute_batch(step)))
+            .map_err(failed)?;
         Ok(Arc::new(Held { connection: Mutex::new(connection) }))
     }
 
-    /// Does `work` with the connection, answered at once: nothing here waits.
-    fn with<T: Send + 'static>(
-        &self,
-        work: impl FnOnce(&mut Connection) -> rusqlite::Result<T>,
-    ) -> Asked<'_, T> {
-        let done = work(&mut self.connection.lock().expect("search connection")).map_err(failed);
+    /// Reads with the connection, answered at once: nothing here waits.
+    fn with<T: Send + 'static>(&self, work: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Asked<'_, T> {
+        let done = work(&self.connection.lock().expect("search connection")).map_err(failed);
         Box::pin(std::future::ready(done))
     }
+
+    /// Writes `work` with the connection as one whole, answered at once.
+    fn written(&self, work: impl FnOnce(&Connection) -> rusqlite::Result<()>) -> Asked<'_, ()> {
+        let done = whole(&mut self.connection.lock().expect("search connection"), work).map_err(failed);
+        Box::pin(std::future::ready(done))
+    }
+}
+
+/// `work` as a transaction of its own: this connection is nobody's but
+/// the index's, so nothing else holds one open on it.
+fn whole(
+    connection: &mut Connection,
+    work: impl FnOnce(&Connection) -> rusqlite::Result<()>,
+) -> rusqlite::Result<()> {
+    let transaction = connection.transaction()?;
+    work(&transaction)?;
+    transaction.commit()
 }
 
 impl Index for Held {
@@ -67,11 +78,11 @@ impl Index for Held {
     }
 
     fn put(&self, entries: Vec<Entry>) -> Asked<'_, ()> {
-        self.with(move |connection| fts::put(connection, &entries))
+        self.written(move |connection| fts::put(connection, &entries))
     }
 
     fn take_out(&self, gone: Vec<Gone>) -> Asked<'_, ()> {
-        self.with(move |connection| fts::take_out(connection, gone))
+        self.written(move |connection| fts::take_out(connection, gone))
     }
 
     fn find(&self, asking: Asking) -> Asked<'_, Vec<Found>> {
@@ -79,11 +90,11 @@ impl Index for Held {
     }
 
     fn stamps(&self) -> Asked<'_, HashMap<String, String>> {
-        self.with(|connection| fts::stamps(connection))
+        self.with(fts::stamps)
     }
 
     fn count(&self) -> Asked<'_, usize> {
-        self.with(|connection| fts::count(connection))
+        self.with(fts::count)
     }
 
     fn words_from(&self, first: char, most: usize) -> Asked<'_, Vec<(String, u64)>> {
@@ -91,10 +102,10 @@ impl Index for Held {
     }
 
     fn analyse(&self, analysis: Vec<String>) -> Asked<'_, ()> {
-        self.with(move |connection| fts::analyse(connection, &analysis))
+        self.written(move |connection| fts::analyse(connection, &analysis))
     }
 
     fn clear(&self) -> Asked<'_, ()> {
-        self.with(|connection| fts::clear(connection))
+        self.with(fts::clear)
     }
 }
