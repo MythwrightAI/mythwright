@@ -104,9 +104,9 @@ async fn an_agent_asked_in_a_thread_that_posts_a_file_with_the_command_has_it_sa
     assert_eq!(
         [lines[0], lines[1], lines[3]],
         [
-            format!("[Ada] @maker three palettes, please [👍 1 (maker)]  (3 replies: --thread {id})")
-                .as_str(),
-            "[Ada] @maker three more of each [👍 1 (maker)]",
+            // No 👍 as it takes it, and its ⏳ gone once it has answered (card 1312).
+            format!("[Ada] @maker three palettes, please  (3 replies: --thread {id})").as_str(),
+            "[Ada] @maker three more of each",
             "[maker] Posted.",
         ],
         "{thread}"
