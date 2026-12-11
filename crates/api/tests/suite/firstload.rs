@@ -102,19 +102,26 @@ async fn only_reads_of_the_api_are_asked_together_and_never_a_stream_or_a_togeth
 async fn the_processes_alive_are_read_with_only_the_fields_asked() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let only = rig.read("/api/processes?live=true&limit=5000&fields=id,project,blueprint").await;
     let whole = rig.read("/api/processes?live=true&limit=5000").await;
-    let only = rig.read("/api/processes?live=true&limit=5000&fields=project,blueprint").await;
-    let (whole, only) = (whole["instances"].as_array().unwrap(), only["instances"].as_array().unwrap());
-    assert!(!whole.is_empty());
-    assert_eq!(whole.len(), only.len());
-    for (one, said) in whole.iter().zip(only) {
+    let (only, whole) = (only["instances"].as_array().unwrap(), whole["instances"].as_array().unwrap());
+    assert!(!only.is_empty());
+    let mut matched = 0;
+    for said in only {
         let fields: Vec<&String> = said.as_object().unwrap().keys().collect();
-        assert!(fields.iter().all(|field| *field == "project" || *field == "blueprint"), "{said}");
+        assert!(
+            fields.iter().all(|field| ["id", "project", "blueprint"].contains(&field.as_str())),
+            "{said}"
+        );
+        // One that came alive between the two reads is in the second alone; each in both is the same.
+        let Some(one) = whole.iter().find(|one| one["id"] == said["id"]) else { continue };
+        matched += 1;
         assert_eq!(said["blueprint"], one["blueprint"]);
         assert_eq!(said.get("project"), one.get("project"));
+        assert!(
+            said.to_string().len() * 4 < one.to_string().len(),
+            "a fraction of each whole: {said} of {one}"
+        );
     }
-    assert!(
-        serde_json::to_string(only).unwrap().len() * 4 < serde_json::to_string(whole).unwrap().len(),
-        "a fraction of each whole"
-    );
+    assert!(matched > 0, "{only:?}");
 }
