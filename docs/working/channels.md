@@ -716,6 +716,33 @@ value said as `null` (`usual`) is said no more.
   the council in the thread, and told to whoever asked (`inbox.tell`,
   why `council`, a `message` part). The words seats are asked in are
   `behaviours/std/prompts/council.md` and `council/*.md`.
+- **Its room** (card 1076, P1 of `docs/design/councils.md`, decision
+  0031). `std/council` 6 makes sure, as it is applied, of an open channel
+  of its channel's project (or of none) named `<channel>-<name>-room`
+  (`channel.ensure`, kept as `kept.room`, handed to each session as
+  `room` and `room_name`), so that the council is the one member of it in
+  the asking channel. `std/council-session` 4, handed a room, says in the
+  asking thread only who it asks (saying the room) and what they came to;
+  each agent or person seat is handed a ballot (`ballot-<n>`, a
+  `channel.post` with no `as`, so the channel's bot says it: a project's
+  conductor), naming the seat and quoting what was asked with every `@`
+  made to name nobody (`@` and a zero-width space: what the bot says
+  naming a member of the room would ask it), and the seat is asked in its
+  thread (`channel` the room, `thread:<ballot>`), answering there as
+  itself and brought into the room to answer only (`joined.rs`). A
+  person's seat is told in their inbox with the ballot as its part and
+  waited for in its thread. In `discuss` the agents talk it over in a
+  thread of the room the bot opens (`talk`) and answer in it, with no
+  ballots of their own; an agent asked alone in its ballot is told so
+  (`council/ballot.md`). Handed no room (a session begun under 3, or one
+  of a council of 5 or before not applied again since, both answered by
+  these texts: `behaviours::WAS`), it asks in the asking thread as 3 did.
+  The client folds what the council came to (`foldOf`,
+  `views/councilsaid.tsx`: each seat's line under a button), says on the
+  council's card where its seats answer (`roomOf`) and lists its seats
+  that are members of the channel from before, each with Remove
+  (`seatsIn`, `RemoveAgent`). Checked by `sat.rs`, the simulation's
+  `roomed.rs` and `ui/scripts/council.mjs`.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a
@@ -728,7 +755,10 @@ value said as `null` (`usual`) is said no more.
 - In the client a council is a member of its own kind (`actorKind`
   `council`, `ui/src/council.ts`): offered as A council by Add or invite
   channel member (`views/addcouncil.tsx`, which applies `std/council`
-  with the channel's agents as seats), grouped as Councils under the
+  with the agents that can work where the channel is as seats: its
+  project's, and those of no project that work where they are asked, none
+  from outside, `seatableOf`; a new one from a template offered in its
+  place, `AddAgent`), grouped as Councils under the
   channel, offered after `@`, its messages marked council, and read about
   in the Tools panel with its settings in plain words (`CouncilSeen`,
   from `GET /api/bots`). Checked by `ui/scripts/council.mjs`.

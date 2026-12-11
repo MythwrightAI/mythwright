@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 ## Date
 
@@ -22,7 +22,7 @@ optional, and the procedure a blueprint. Their answers after the first round mad
 
 The design is `docs/design/councils.md` (round 3). The @design council approved it 10 of 10 on 2026-12-08, after round
 1 (4 of 10) and round 2 (5 of 10), and the owner approved it on 2026-12-11 to be built in eight pieces, P0 to P7.
-This entry is added as `proposed` with P0, and is to be marked `accepted` when P1 lands. Councils that review cards
+This entry was added as `proposed` with P0, and marked `accepted` with P1, as the owner's approval said. Councils that review cards
 are not part of it: they are a design of their own, which follows.
 
 ## Decision

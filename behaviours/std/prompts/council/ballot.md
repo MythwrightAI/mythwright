@@ -1,0 +1,1 @@
+Each seat answers for itself, in the thread of a ballot of its own in #${room}, the council's room, which anybody who reads channels may read. Your answer is said in that thread as yours, and counted with the others'.

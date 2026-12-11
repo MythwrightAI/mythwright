@@ -97,4 +97,4 @@ index lists every entry with its status and date.
 | [0028](0028-a-reaction-is-kept-beside-what-it-is-on-and-heard-as-that-is.md) | A reaction is kept beside what it is on, and heard as that is | proposed | 2026-12-09 |
 | [0029](0029-an-agent-may-say-something-for-a-person-under-a-grant.md) | An agent may say something for a person, under a grant they give; it is the agent's act, shown as for them | accepted | 2026-12-09 |
 | [0030](0030-the-factorys-own-emoji-are-rows-of-its-own-with-their-pictures.md) | The factory's own emoji are rows of its own, with their pictures, and are written by name | proposed | 2026-12-09 |
-| [0031](0031-a-council-is-one-member-whose-seats-answer-ballots-apart.md) | A council is one member whose seats answer ballots apart, each in a channel kept to it | proposed | 2026-12-11 |
+| [0031](0031-a-council-is-one-member-whose-seats-answer-ballots-apart.md) | A council is one member whose seats answer ballots apart, each in a channel kept to it | accepted | 2026-12-11 |

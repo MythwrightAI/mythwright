@@ -58,6 +58,7 @@ mod policied;
 mod replaced;
 mod rerouted;
 mod rolled;
+mod roomed;
 mod trained;
 
 /// What stands in "what the channel was told" for its being told that a

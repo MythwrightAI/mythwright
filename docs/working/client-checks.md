@@ -1554,10 +1554,15 @@ part of itself; that one is not run alone.
   conductors in a panel of their own above the channels' bots, the factory's first, each saying
   how much it looks after, renamed with the bot; at a desk and a phone.
 - `council.mjs`: a council added to a channel from Add or invite channel member (A council beside
-  an agent, a person and a bot; a name, the channel's agents as seats, how they answer and what it
-  comes to; Add council unpressable with nobody seated), then a member of its own kind, under the
-  channel in a Councils group; asked there, its opening line in the thread marked council; its face
-  pressed reads about it in the Tools panel with its settings in plain words; its Sessions there
+  an agent, a person and a bot; a name, the project's agents as seats, how they answer and what it
+  comes to; Add council unpressable with nobody seated; New agent from a template… shows a new
+  agent's form in its place and comes back to the council's as it was, card 1076), then a member of
+  its own kind, under the channel in a Councils group; asked there, its opening line in the thread
+  marked council and saying its room, then what they came to with each seat's answer folded until
+  asked for, and nobody else saying anything in that thread; its face
+  pressed reads about it in the Tools panel with its settings in plain words, where its seats
+  answer (`#shop-review-room`), and ann and bo, in `#shop` from before, each with Remove, which takes
+  ann out; its room from the side panel holds a ballot for ann and one for bo; its Sessions there
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.

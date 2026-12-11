@@ -236,9 +236,11 @@ coming in; one in a channel that nothing runs any more says so.
 
 A council is listed here too, its blueprint `std/council`: a member of a
 channel that several seats sit on, asked as `@<name> <what to look at>`,
-which holds a session in the thread under that message, has each seat
-answer there and says what they came to (a verdict, a score or a
-summary). Its settings are what it was applied with:
+which holds a session in the thread under that message, hands each seat a
+ballot in its room (an open channel, `#<channel>-<name>-room`), where the
+seat answers in the ballot's thread, and says in the asking thread what
+they came to (a verdict, a score or a summary). Its settings are what it
+was applied with:
 
   {cli} apply std/council --key council-shop-review --param channel=shop \\
     --param name=review --param 'seats=[\"agent:shop-a\", \"agent:shop-b\"]'
