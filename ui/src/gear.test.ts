@@ -38,7 +38,7 @@ test('a table whose rows are not read yet says so, and is opened all the same', 
 test('a table is headed by its name, and opened by its name as it is kept', () => {
   assert.equal(headed('open-questions'), 'Open questions');
   assert.equal(headed('work_log'), 'Work log');
-  assert.deepEqual(besideLines([{ table: table('open-questions'), rows: [] }])[1], { label: 'Open questions', hint: 'no open-questions yet', does: 'open-questions' });
+  assert.deepEqual(besideLines([{ table: table('open-questions'), rows: [] }])[1], { label: 'Open questions', hint: 'no questions yet', does: 'open-questions' });
 });
 
 test('a board\'s tools are three lines in one order, each with its word on what it does: at the end of its line, or under it where the name is long', () => {

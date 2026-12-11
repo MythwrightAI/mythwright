@@ -111,21 +111,21 @@ export function oneOf(name: string): string {
   return name.slice(0, -1);
 }
 
-/** A word made plural as English makes it: `attempts` of `attempt`, `entries` of `entry`, `boxes` of `box`. */
-function pluralOf(word: string): string {
-  if (/[^aeiou]y$/.test(word)) return `${word.slice(0, -1)}ies`;
-  if (/(s|x|z|ch|sh)$/.test(word)) return `${word}es`;
-  return `${word}s`;
-}
-
 /** As much of a table as what its rows are called goes by: its name, and what it is called for people. */
 export type Called = string | { name: string; title?: string | null; title_chosen?: string | null; setting?: string | null };
 
+/** The last word of a table's name or of what it is called, as a word for its rows is looked for in it: `runs` of `test-runs`. */
+function lastWord(said: string): string {
+  return said.trim().split(/[\s_-]+/).at(-1)?.toLowerCase() ?? '';
+}
+
 /**
- * What one of a table's rows is called and what several are: by the last
- * word of what the table is called for people where it is called something
- * (`A/B attempts`: an attempt, attempts; `Test run`: a run, runs), and else
- * by its name (`entries`: an entry, entries; `staff`: a row, rows).
+ * What one of a table's rows is called and what several are, by a plural its own words end in: the last word of what
+ * the table is called for people where that is a plural (`A/B attempts`: an attempt, attempts), and else the last word
+ * of its name (`entries`: an entry, entries; `test-runs`: a run, runs); `row` and `rows` where neither ends in one
+ * (`staff`, `Our status`, `bugs-found`). A word is never made plural here: a title that ends in a word for one
+ * (`Test run`, `Lunch box`) goes by its name, and one that ends in no noun at all (`Bugs found`, card 1291: the owner
+ * read `373 founds`) is rows. No table declares a word for its rows of its own; this is what its words say.
  *
  * `project` is what the table's project is known and called by (its id, its name): a word for a row that would only
  * repeat it says nothing of one, and they are rows (card 1112: a table called nephilim in Nephilim said `1 nephilim`
@@ -138,19 +138,13 @@ export function rowWords(table: Called, project: readonly string[] = []): { one:
   const team = typeof table !== 'string' && table.setting === 'team' && !table.title_chosen;
   const called = typeof table === 'string' || team ? null : table.title_chosen || table.title || null;
   // Called only what its project is called (all of it, or its last word), it is called nothing of its rows.
-  const whole = called?.trim().toLowerCase() ?? '';
-  const word = repeats(whole) ? '' : (called?.trim().split(/\s+/).at(-1)?.toLowerCase() ?? '');
-  if (/^[a-z]+$/.test(word) && !repeats(word)) {
+  const titled = called !== null && !repeats(called.trim().toLowerCase()) ? lastWord(called) : '';
+  for (const word of [titled, lastWord(name)]) {
+    if (!/^[a-z]+$/.test(word) || repeats(word)) continue;
     const one = oneOf(word);
-    if (one !== 'row') return { one, many: word };
-    // A title that is only the table's own name (`Git` of `git`) says nothing more of what one of its rows is.
-    if (!word.endsWith('s') && word !== name.toLowerCase()) return { one: word, many: pluralOf(word) };
+    if (one !== 'row' && !repeats(one)) return { one, many: word };
   }
-  const one = oneOf(name);
-  // More than one is the table's own name, which is what its rows are called together; where that says nothing, or
-  // only what its project is called, rows.
-  if (one === 'row' || repeats(name.toLowerCase()) || repeats(one)) return { one: 'row', many: 'rows' };
-  return { one, many: name };
+  return { one: 'row', many: 'rows' };
 }
 
 /**

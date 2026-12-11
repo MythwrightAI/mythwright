@@ -394,7 +394,7 @@ try {
   const headSays = (await head.innerText()).replace(/\s+/g, ' ');
   expect(`the attempts counted as attempts, got ${headSays}`, headSays.includes('6 attempts'));
   // Written by the test and nobody by hand: the head says so, and nothing here adds a row or changes one.
-  await head.locator('.table-kept', { hasText: 'written by what keeps it' }).waitFor();
+  await head.locator('.table-kept', { hasText: /^Kept by \S/ }).waitFor();
   expect('no + New at the foot of the attempts', (await page.locator('.grid-new').count()) === 0 && (await page.locator('table.grid tbody button.cell').count()) === 0);
   // Each called by its card and contender in the column of its title too, and never by what the test finds it by.
   const firstColumn = (await page.locator('table.grid tbody tr td.grid-title .cell-words').allInnerTexts()).map((one) => one.trim());

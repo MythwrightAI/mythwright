@@ -126,8 +126,8 @@ export type Lines = (Offered | Said)[];
  * the head's own items each was centred on the line by its box, and words
  * smaller than the title sat higher than it.
  */
-export function Titled({ children }: { children: ComponentChildren }) {
-  return <div class="head-title">{children}</div>;
+export function Titled({ children, class: more }: { children: ComponentChildren; class?: string }) {
+  return <div class={more ? `head-title ${more}` : 'head-title'}>{children}</div>;
 }
 
 export const note = (words: string, apart = false): Said => ({ said: <span class="menu-note">{words}</span>, apart });
