@@ -55,6 +55,17 @@
 //!                              step; what it cost the daemon, per step,
 //!                              kept as JSON (docs/build-times.md, *A day at
 //!                              30,000 merges*)
+//! cargo xtask crate-costs [--rebuild-top N] [--emit] [--last] [--levels]
+//!                              what each crate costs (lines, dependents, the
+//!                              levels of crates above and below it, its
+//!                              part of a build from nothing, the program
+//!                              built again after a change to it, the
+//!                              compiler's peak memory, its tests' build),
+//!                              a row each in docs/crate-history.csv; with
+//!                              --emit, each also said as crate.measured;
+//!                              --last, the last run shown again (and with
+//!                              --emit said again); --levels, rows with no
+//!                              levels given those of the commit each names
 //! cargo xtask notices [--check]
 //!                              make THIRD-PARTY-NOTICES.md, the notices of
 //!                              what a package bundles, after a dependency
@@ -67,6 +78,7 @@
 //! reasons are in `docs/build-times.md` and beside each gate below.
 
 mod buildtimes;
+mod cratecosts;
 mod crowding;
 mod decisions;
 mod gates;
@@ -111,6 +123,10 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
+    // Started by cargo as the compiler's wrapper, for `crate-costs`.
+    if cratecosts::wrapping(&args) {
+        return cratecosts::wrap(&args);
+    }
     let repo = match Repo::find() {
         Ok(repo) => repo,
         Err(message) => return fail(&message),
@@ -140,6 +156,10 @@ fn main() -> ExitCode {
         // Asked for by the `offline` gate, of itself, where there is no network.
         Some("run-tests") => suites::inside(&repo, &args[1..]),
         Some("build-times") => match buildtimes::run(&repo, &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => fail(&message),
+        },
+        Some("crate-costs") => match cratecosts::run(&repo, &args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
@@ -179,7 +199,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }
