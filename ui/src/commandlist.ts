@@ -51,6 +51,7 @@ import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
 import { showNotices } from './views/noticesside.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
+import { askDesign, designOffered } from './pagedesign.ts';
 import { SHOWN_VIEW } from './away.ts';
 import { meterOn, turnMeter } from './meter.ts';
 
@@ -347,6 +348,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'tools.back': { run: (on) => pressIn(on, '.tools-back') || pressIn(on, '.sametab-back') },
   'tools.settings': { run: (on) => settingsShown(on), offered: () => paneled(active.value) !== null },
   'page.properties': { run: (on) => askProperties(on.el), offered: propertiesOffered },
+  'page.design': { run: (on) => askDesign(on.el), offered: designOffered },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
   'view.page-next': { run: (on) => pageTurned(on, 'next'), offered: () => paneled(active.value) !== null },

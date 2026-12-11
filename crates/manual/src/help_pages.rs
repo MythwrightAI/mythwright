@@ -9,6 +9,7 @@ pub fn pages() -> String {
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
 {cli} page discussion <page> on | off
+{cli} page web <page> on | off
 {cli} page reply <page> <words...> [--to <reply>]
 {cli} page answer <page> <reply> | --none
 {cli} page decide <page> <block> [<choice>] [--comment TEXT]
@@ -200,6 +201,14 @@ layout blocks in the order they stand, each with its id (`-` where it
 says none), its kind and its first words, a block inside another under
 it; `blocks <page> <id>` shows the one block. To name a block, write the
 line into it as any change of the page is written.
+
+`web <page> on` draws a page as a web page where it is read in the
+factory: in its template and its design library's tokens, its sections
+across it, its columns as cards (its Web page switch, first in the
+Design panel's This page and in its Details' Page group). `off` draws it
+as a plain document again. It is the page's own, for everyone who reads
+it, saved as it is switched, as `{cli} record set <page> page_web=true`
+would; a site draws the page as a web page whatever it says.
 
 The first page is made by whoever manages the factory: it sets the
 pages up, applying `std/topics`, which takes `admin`."

@@ -1,0 +1,57 @@
+/* A page's Design panel (card 1221, `views/designpanel.tsx`), the Design button in Aa's place, a page drawn as a web
+   page (its Web page switch), the page previewed at a width, and the blocks it may choose while it is open. */
+
+/* The button, in the page's top row. */
+.design-button { flex: none; padding: 0 9px; font-weight: 600; }
+.design-button.on { background: var(--bg3); color: var(--text); }
+
+/* The panel, in the drawer. */
+.design-pane { display: flex; flex-direction: column; gap: 4px; padding-bottom: 24px; }
+.design-pane-head { position: sticky; top: -14px; z-index: 3; display: flex; align-items: baseline; gap: 10px; margin-top: -14px; padding: 14px 0 8px; background: var(--ground); border-bottom: 1px solid var(--line); }
+.design-pane-head h2 { margin: 0; font-size: calc(15px * var(--size)); }
+.design-saved { flex: 1; color: var(--faint); font-size: calc(12px * var(--size)); }
+.design-saved.is-saved { color: var(--ok, #16a34a); }
+.design-key { font: calc(11px * var(--size)) var(--mono); color: var(--faint); border: 1px solid var(--line); border-radius: calc(4px * var(--round)); padding: 0 4px; }
+.design-part-head { display: flex; align-items: center; gap: 8px; }
+.design-part-head > span:first-child { flex: 1; }
+.design-whose { font-size: calc(11px * var(--size)); font-weight: 500; text-transform: none; letter-spacing: 0; padding: 0 7px; border-radius: calc(9px * var(--round)); line-height: 18px; }
+.design-whose.is-yours { color: var(--faint); background: var(--bg2); }
+.design-whose.is-everyone { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.design-note { margin: 0 0 6px; font-size: calc(12px * var(--size)); }
+.design-lines { gap: 6px; }
+.design-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.design-label { width: var(--detail-label, 92px); flex: none; color: var(--muted); font-size: calc(12.5px * var(--size)); }
+.design-line .pills button { padding: 0 8px; height: calc(24px * var(--tall)); font-size: calc(12px * var(--size)); }
+.design-pane select { max-width: 100%; }
+.design-chosen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.design-chosen-name { flex: 1; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.design-chosen-none { margin: 0; color: var(--muted); font-size: calc(12.5px * var(--size)); }
+
+/* A page drawn as a web page: its column as wide as its settings say (`--web-width`, `pagedesign.ts`), unless whoever
+   reads chose a width of their own (Aa's, which wins as it always did); its words in its library's typeface; its
+   sections across the column, square, one after another; its columns as cards; its buttons the library's. */
+.topic-page[data-web] { --column: var(--web-width, 1040px); }
+.topic-page[data-web] .topic-article { font-family: var(--page-font-family-sans, inherit); }
+.topic-page[data-web] .topic-article .laid { margin-block: 0; }
+.topic-page[data-web] { --web-gutter: 20px; }
+.topic-page[data-web] .topic-article .laid-section { border-radius: 0; margin-inline: calc(-1 * var(--web-gutter)); padding: var(--page-space-7, 48px) calc(var(--web-gutter) + 20px); }
+@media (max-width: 760px) { .topic-page[data-web] { --web-gutter: 12px; } }
+.topic-page[data-web] .topic-article .laid-columns { padding: var(--page-space-6, 32px) 0; gap: var(--page-space-5, 24px); }
+.topic-page[data-web] .topic-article .laid-columns > .laid-column { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--page-radius-lg, calc(12px * var(--round))); background: var(--page-color-surface-raised, var(--bg1)); }
+.topic-page[data-web] .topic-article .laid-button-link { border-radius: var(--page-radius-md, calc(8px * var(--round))); }
+
+/* The page previewed at a phone's or a tablet's width, in the middle of where it is read, its blocks laid out as they
+   are at that width (the columns' container query). */
+.topic-page[data-preview] .topic-article { margin-inline: auto !important; border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); overflow: hidden; container-type: inline-size; }
+.topic-page[data-preview="phone"] .topic-article { max-width: 390px; }
+.topic-page[data-preview="tablet"] .topic-article { max-width: 768px; }
+.topic-page[data-preview][data-web] .topic-article .laid-section { margin-inline: 0; padding-inline: 22px; }
+
+/* While the panel is open, a block of the page is pressed to be chosen: shown as it is pointed at. */
+.topic-page[data-designing] .topic-article .laid { cursor: pointer; }
+.topic-page[data-designing] .topic-article .laid:hover:not([data-chosen], :has(.laid:hover)) { outline: 1px dashed var(--line-strong); outline-offset: 3px; }
+
+/* Touched, each choice of For you and Preview is tall enough for a finger, as a menu's line is. */
+@media (pointer: coarse), (max-width: 760px) {
+  .design-line .pills button { height: auto; min-height: 40px; }
+}

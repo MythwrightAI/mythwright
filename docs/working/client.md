@@ -1405,9 +1405,18 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a setting kept before it was a word reads as `drawer`) and `attaching` (`5`, `10`, `25`, `50`, `off`: how many
   files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
   Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
-- A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
-  `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
-  library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
+- A page that is read wraps its reading column in the class `reading-column` (`READING`) and offers
+  Aa's six in its head, one line each: a topic page and a library's document as For you in its Design
+  panel (card 1221, `views/designpanel.tsx`, the button Design in Aa's place, Alt+Shift+B, the command
+  `page.design`, `pagedesign.ts`), any other (the inbox's page, a file's) as `<Appearance />`
+  (`views/appearance.tsx`), as does a page peeked at in the drawer, its Text alone. The panel is the
+  page's drawer at the pane `design` (no tab of it, `topicdrawer.ts`); its This page is Details' Page
+  rows (`PageRows`, `topicpagetab.tsx`), the Web page switch first, which puts `data-web` on the page
+  (`designpanel.css`: the column as wide as `page_width` says, sections edge to edge, columns as
+  cards); its Preview puts `data-preview` on it (the article 390 or 768 wide, a container, so the
+  columns' container query lays them out as there); while it is open (`data-designing`) a press on a
+  layout block chooses it by its id (`blockPressed`), a block with none given one by its editor
+  (`askBlockNamed`, `write/blockmarked.ts`). Wide sets `--column` there to `--wide-column`; a text size sets `--size`
   (and `--tall`) there alone, from `--read-size` (`appearance.css`); Serif sets the letters of an
   article read (`.topic-page[data-shows="article"]`: its text, headings and title) and of a
   document's editor to `--read-face`, `STACKS.serif` (`readFace`, put on the page by `wear` and by

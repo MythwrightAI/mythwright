@@ -16,7 +16,7 @@ fn usage() -> String {
     format!(
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
-         discussion <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
+         discussion <page> on|off | web <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
          decide <page> <block> [<choice>] [--comment TEXT] | blocks <page> [<id>] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
@@ -88,6 +88,23 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                 )
             });
         }
+        Some("web") => {
+            // Its Web page switch (card 1221): drawn as a web page in its template and tokens, or a plain document; the
+            // page's own, for everyone who reads it, and switched as any field of its row is.
+            let on = match args.word(3) {
+                Some("on") => true,
+                Some("off") => false,
+                _ => return Err(usage()),
+            };
+            let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
+            let path = format!("/api/records/{}", encode(text(&read["page"], "id")));
+            let fields = json!({ (kernel::topics::page::WEB): on });
+            let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+            show(client, &now, || {
+                let said = if on { "on: drawn as a web page" } else { "off: a plain document" };
+                format!("web page {said}: {}", topics::printed::line(&now))
+            });
+        }
         Some("make") => {
             let body = args.value("body");
             let under = args.value("under");
@@ -124,6 +141,9 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                     out.push(format!("in {}", path.join(" › ")));
                 }
                 out.push(topics::printed::line(page));
+                if page["data"][kernel::topics::page::WEB].as_bool() == Some(true) {
+                    out.push("web page: on, drawn as a web page".to_string());
+                }
                 for (part, said) in
                     [("", text(&page["data"], "body")), ("summary: ", text(&page["data"], "summary"))]
                 {

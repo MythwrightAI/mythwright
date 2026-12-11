@@ -10,15 +10,16 @@
 /**
  * A tab of a topic's drawer: what it is and where, its properties and how its page is drawn on a site (Details: the
  * owner folded the Page tab into it), its replies (Comments), its revisions (History), and the moving pictures agents
- * made of it (Visual).
+ * made of it (Visual). `design` is no tab: the drawer is the page's Design panel (card 1221, `views/designpanel.tsx`),
+ * opened by the Design button in the page's top row, alone in it.
  */
-export type TopicPane = 'details' | 'comments' | 'history' | 'visual';
+export type TopicPane = 'details' | 'comments' | 'history' | 'visual' | 'design';
 
 /** The tabs a topic's drawer can have, in the order they stand. */
 export const PANES: readonly TopicPane[] = ['details', 'comments', 'history', 'visual'];
 
 /** What each tab is called. */
-export const PANE_NAMES: Record<TopicPane, string> = { details: 'Details', comments: 'Comments', history: 'History', visual: 'Visual' };
+export const PANE_NAMES: Record<TopicPane, string> = { details: 'Details', comments: 'Comments', history: 'History', visual: 'Visual', design: 'Design' };
 
 /**
  * The tabs a topic's drawer has: an article's four, and Visual where it has
@@ -29,16 +30,17 @@ export function panesOf(article: boolean, visual = false): TopicPane[] {
   return PANES.filter((pane) => (pane === 'comments' ? article : pane === 'visual' ? article && visual : true));
 }
 
-/** The tab a drawer shows: the one last chosen where it has it, and Details otherwise. */
+/** The tab a drawer shows: the one last chosen where it has it (the Design panel on any page), and Details otherwise. */
 export function paneShown(chosen: TopicPane, article: boolean, visual = false): TopicPane {
+  if (chosen === 'design') return 'design';
   return panesOf(article, visual).includes(chosen) ? chosen : 'details';
 }
 
-/** A tab of the drawer as an address says it after the `#` (`#comments`, `#talk` as it was called before, `#history`, `#details`, and `#page`, which is in Details now); nothing for what is none. */
+/** A tab of the drawer as an address says it after the `#` (`#comments`, `#talk` as it was called before, `#history`, `#details`, `#design`, and `#page`, which is in Details now); nothing for what is none. */
 export function paneOfPart(part: string | undefined): TopicPane | null {
   if (part === 'talk' || part === 'comments') return 'comments';
   if (part === 'page') return 'details';
-  return part === 'details' || part === 'history' || part === 'visual' ? part : null;
+  return part === 'details' || part === 'history' || part === 'visual' || part === 'design' ? part : null;
 }
 
 /** What a topic's page is asked to show: its drawer at a tab, or the page alone (`pane` nothing), at a reply or a revision (`seq`), or its article at a heading. */
@@ -62,6 +64,7 @@ export function answerTo(ask: Pick<TopicAsk, 'pane' | 'seq'>, article: boolean):
   const { pane, seq } = ask;
   if (pane === null) return { drawer: null };
   if (pane === 'history') return { drawer: 'history', revision: seq };
+  if (pane === 'design') return { drawer: 'design' };
   if (pane === 'comments') {
     const reply = seq === null ? {} : { reply: seq };
     return article ? { drawer: 'comments', ...reply } : { drawer: null, ...reply };

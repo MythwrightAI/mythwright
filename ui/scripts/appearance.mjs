@@ -1,6 +1,7 @@
-// How what is read looks, chosen from the page it is read on: the
-// Appearance button at the head of a topic and of a library's document
-// (`views/appearance.tsx`), and the same three in Settings.
+// How what is read looks, chosen from the page it is read on: For you in
+// the Design panel the Design button at the head of a topic and of a
+// library's document opens (card 1221, `views/designpanel.tsx`; Aa's six,
+// which Aa's menu held there before), and the same three in Settings.
 //
 //   DAEMON=../target/debug/factory node scripts/appearance.mjs [out-dir]
 //
@@ -9,12 +10,12 @@
 // column as wide as the measure every page has, and with the reading
 // column's class taken off its text laid out in the same boxes and the same
 // picture of it pixel for pixel, the page painted whole for each. The button is
-// reached by the keyboard and opens a menu of Text, Width and Colour that
-// the arrows walk; Enter on Wide widens the column by its box at once,
+// reached by the keyboard and opens the panel, whose For you holds Text,
+// Width and Colour; Enter on Wide widens the column by its box at once,
 // with the side panel where it was; Larger makes the topic's text larger
 // and nothing outside the column; Dark puts the page in the theme's dark
-// list though the system asks for light; Escape puts the menu away and
-// gives the keyboard back to its button. The account keeps all three, the
+// list though the system asks for light; Alt, Shift and B put the panel
+// away. The account keeps all three, the
 // page read again wears them before it reads anything, and another
 // browser of hers, which kept nothing, wears them once it reads the
 // account. A document of a library is as wide, and the button at its head
@@ -125,7 +126,7 @@ try {
           return !box || (box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 0.5 && box.bottom <= window.innerHeight + 0.5);
         }, null, { timeout: 5000 })
         .catch(() => undefined);
-    for (const within of ['.topic-page', '.appearance-menu']) {
+    for (const within of ['.topic-page', '.design-pane']) {
       if ((await on.locator(within).count()) === 0) continue;
       const wrong = await pageCrowded(on, within);
       expect(`nothing of ${within} over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
@@ -166,8 +167,9 @@ try {
       },
       [a.toString('base64'), b.toString('base64'), within],
     );
-  const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Appearance', exact: true });
-  const line = (on, name) => on.getByRole('menuitemradio', { name, exact: true });
+  // Aa's six are For you in the Design panel the Design button opens (card 1221).
+  const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Design', exact: true });
+  const line = (on, name) => on.locator('.design-part[data-part="For you"]').getByRole('radio', { name, exact: true });
 
   const page = await signedIn();
   await openTopic(page);
@@ -246,17 +248,11 @@ try {
   const side = await page.locator('.sidebar').boundingBox();
   await button(page).focus();
   await page.keyboard.press('Enter');
-  await page.locator('.appearance-menu').waitFor();
+  await page.locator('.design-pane').waitFor();
   const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
-  // The menu is drawn, and then gives the keyboard to what is chosen in it.
-  await page
-    .waitForFunction(() => document.activeElement?.matches('.appearance-menu [role="menuitemradio"][aria-checked="true"]'), null, { timeout: 5000 })
-    .catch(async () => {
-      throw new Error(`expected the chosen text size to have the keyboard, got ${await focused()}`);
-    });
-  expect(`the chosen text size to be Balanced, got ${await focused()}`, (await focused()) === 'Balanced');
-  for (let step = 0; step < 4; step += 1) await page.keyboard.press('ArrowDown');
-  expect(`the arrows to walk to Wide, got ${await focused()}`, (await focused()) === 'Wide');
+  expect('the chosen text size to be Balanced', (await line(page, 'Balanced').getAttribute('aria-checked')) === 'true');
+  await line(page, 'Wide').focus();
+  expect(`the keyboard on Wide, got ${await focused()}`, (await focused()) === 'Wide');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.documentElement.dataset.readWidth === 'wide');
   const wide = await widthOf(page, POST);
@@ -264,7 +260,7 @@ try {
   expect(`the post to widen to the page's room, from ${standard} to ${wide} of ${room}`, wide > standard + 100 && Math.abs(wide - Math.min(room, 1440)) < 2);
   expect('the side panel where it was', JSON.stringify(await page.locator('.sidebar').boundingBox()) === JSON.stringify(side));
   expect('Wide to be marked chosen', (await line(page, 'Wide').getAttribute('aria-checked')) === 'true' && (await line(page, 'Standard').getAttribute('aria-checked')) === 'false');
-  await laid(page, 'wide, with the menu open');
+  await laid(page, 'wide, with the panel open');
   await page.screenshot({ path: `${out}/appearance-1-wide${looked}.png` });
 
   // ── Larger and Dark ─────────────────────────────────────────────────────
@@ -281,11 +277,10 @@ try {
   await page.waitForFunction(() => !('light' in document.documentElement.dataset));
   const darkGround = await ground(page);
   expect(`the theme's dark ground though the system asks for light, from ${lightGround} to ${darkGround}`, darkGround === '#0c0c0c' && lightGround !== darkGround);
-  await laid(page, 'wide, larger and dark, with the menu open');
+  await laid(page, 'wide, larger and dark, with the panel open');
   await page.screenshot({ path: `${out}/appearance-2-larger-dark${looked}.png` });
-  await page.keyboard.press('Escape');
-  await page.locator('.appearance-menu').waitFor({ state: 'detached' });
-  expect('Escape to give the keyboard back to the button', await button(page).evaluate((one) => one === document.activeElement));
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
   expect('the topic still open', (await page.locator('.topic-page').count()) === 1);
 
   // ── Kept with the account, and worn as the page is read again ───────────
@@ -331,7 +326,8 @@ try {
   expect(`the document back to the measure, got ${docStandard}`, docStandard <= 720.5 && docStandard > 600);
   await other.waitForFunction(() => !document.documentElement.dataset.readWidth);
   expect('the other browser to follow with nothing read again', Math.abs((await widthOf(other, POST)) - standard) < 2);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
 
   // ── Settings ────────────────────────────────────────────────────────────
   await page.goto(`${url}/settings/appearance`);
@@ -354,10 +350,11 @@ try {
     await laid(page, `at ${width} wide, wide and largest`);
   }
   await page.screenshot({ path: `${out}/appearance-5-800${looked}.png` });
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
   for (const width of [1280, 1000, 800]) {
     await page.setViewportSize({ width, height: 860 });
-    await laid(page, `at ${width} wide, wide and largest, the menu put away`);
+    await laid(page, `at ${width} wide, wide and largest, the panel put away`);
   }
 
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -370,10 +367,10 @@ try {
   expect('the side panel put away as the topic was opened', (await phone.locator('.shell > .sidebar').count()) === 0);
   await laid(phone, "at a phone's width, wide and largest");
   await button(phone).tap();
-  await phone.locator('.appearance-menu').waitFor();
-  await laid(phone, "at a phone's width with the menu open");
+  await phone.locator('.design-pane').waitFor();
+  await laid(phone, "at a phone's width with the panel open");
   const tall = await line(phone, 'Dark').boundingBox();
-  expect(`a line of the menu tall enough for a finger, got ${tall.height}`, tall.height >= 40);
+  expect(`a choice of For you tall enough for a finger, got ${tall.height}`, tall.height >= 40);
   await phone.screenshot({ path: `${out}/appearance-6-phone${looked}.png` });
   await line(phone, 'Standard').tap();
   await phone.waitForFunction(() => !document.documentElement.dataset.readWidth);

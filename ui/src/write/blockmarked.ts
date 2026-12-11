@@ -16,11 +16,12 @@ import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { newBlockId, withBlockId } from '../blockids.ts';
-import { chosenBlock } from '../chosenblock.ts';
+import { chosenBlock, NAME_ASKED } from '../chosenblock.ts';
 import { laidBlocks } from '../laidblocks.ts';
 import type { LaidBlock } from '../laidblocks.ts';
 import { fenced, isLayoutLanguage } from '../layouts.ts';
 import { TABS } from '../tabsblock.ts';
+import { drawingAt } from './drawn.ts';
 
 /** A layout block of the editor's document: as the page's text lists it, and where the block of code it is in begins. */
 export type EditorBlock = LaidBlock & { pos: number };
@@ -104,7 +105,24 @@ export function blocksById(page: string | null): Plugin<DecorationSet> {
         if (first) return void (first = false);
         if (!editor.isDestroyed) editor.dispatch(editor.state.tr.setMeta(key, true).setMeta('addToHistory', false));
       });
-      return { destroy: stop };
+      // A block drawn here asked for its id by the Design panel (`askBlockNamed`): its own, or one written into its text,
+      // a change of the page as any is, where the page may be written.
+      const named = (event: Event) => {
+        const host = (event.target as Element | null)?.closest<HTMLElement>('.writer-drawn');
+        const at = host && editor.dom.contains(host) ? drawingAt(host) : undefined;
+        if (at === undefined || !editor.editable) return;
+        const found = namedAt(editor.state, at);
+        if (!found) return;
+        if (found.tr) editor.dispatch(found.tr);
+        (event as CustomEvent<{ id: string | null }>).detail.id = found.id;
+      };
+      editor.dom.addEventListener(NAME_ASKED, named);
+      return {
+        destroy: () => {
+          stop();
+          editor.dom.removeEventListener(NAME_ASKED, named);
+        },
+      };
     },
   });
 }

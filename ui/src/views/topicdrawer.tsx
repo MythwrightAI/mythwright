@@ -16,6 +16,7 @@
 //   what answered it and its replies as a tree, with the box a reply is
 //   written in. Only an article's: a thread's replies are the page itself.
 // - **History**, with how many revisions it has (`topichistory.tsx`).
+// - Its **Design** panel (card 1221, `designpanel.tsx`), opened by Design in the page's top row: no tab, the drawer alone.
 //
 // The page holds what it read of the topic, and what is kept of its drawer
 // by its tab: which tab was last open there, the reply asked for and the
@@ -60,6 +61,7 @@ import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { AttachedPanel, useAttached } from './recordfiles.tsx';
 import { PageGroup } from './topicpagetab.tsx';
+import { DesignPane } from './designpanel.tsx';
 import { TitleLine } from './titleline.tsx';
 import { pageHref } from './topicarticle.tsx';
 import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
@@ -157,9 +159,11 @@ function TopicDrawer({ id }: { id: string }) {
   // Shown where it has some, or where one waits for its project's environment to be chosen there.
   const visual = (now.visuals?.all.length ?? 0) > 0 || now.visuals?.waiting === true;
   const shown = paneShown(now.pane, article, visual);
+  // Its Design panel (card 1221) is the drawer alone, with no tabs: the gear by its title goes back to them.
+  if (shown === 'design') return <DesignPane topic={topic} mayChange={now.mayChange} set={now.set} />;
   // With its discussion off, Comments holds what was said on its words alone, and counts that.
   const comments = (topic.discussion === false ? onWordsOnly(now.replies) : now.replies).filter((reply) => !reply.deleted).length;
-  const counts: Record<TopicPane, number | null> = { details: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
+  const counts: Record<TopicPane, number | null> = { details: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null, design: null };
   const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>

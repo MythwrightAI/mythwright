@@ -67,6 +67,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tools.settings', name: 'Settings of this page', context: 'anywhere' },
   // A document's properties, at the top of Details in its tool window (`propsasked.ts`): opened there, or closed.
   { id: 'page.properties', name: 'Properties of this document, in its Details', context: 'anywhere' },
+  // The page in front's Design panel, in its drawer, opened or closed (card 1221, `pagedesign.ts`).
+  { id: 'page.design', name: 'Design this page: open or close its Design panel', context: 'anywhere' },
   // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.
   { id: 'view.filter', name: 'Filter this view', context: 'anywhere' },
   { id: 'view.sort', name: 'Sort this view', context: 'anywhere' },
@@ -277,6 +279,7 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'alt+shift+h', 'start.open'),
   // R for what is at the page's right: no browser keeps it, and nothing here had it.
   bind('anywhere', 'alt+shift+r', 'page.properties'),
+  bind('anywhere', 'alt+shift+b', 'page.design'),
   bind('drawer', 'ctrl+pagedown', 'drawer.tab-next'),
   bind('drawer', 'ctrl+pageup', 'drawer.tab-prev'),
   // Where typing is not expected (a tree, a board, a table's cells) the letters are bound beside the arrows, as Vim's; never

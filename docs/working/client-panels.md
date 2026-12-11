@@ -1022,8 +1022,8 @@ checks in `client-checks.md`.
   `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's
   tables are read (`FileView` in `views/file.tsx` says Opening until then). Its row is a page's
   (its library and folders as the path, Follow while its discussion is on), with what a file has
-  between the page's words and Aa: Pictures (n), Share, Preview while it is seen as published and
-  Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
+  between the page's words and Design (Aa's place, card 1221): Pictures (n), Share, Preview while it is seen as published and
+  Source (`DocumentTools`), and Copy link and Pin after Design (`DocumentPlace`), its file's. Source and
   Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
   file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
   its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`), the two one list (card 842: one
@@ -1094,8 +1094,10 @@ checks in `client-checks.md`.
 - A topic's page (`views/topicpage.tsx`) has no `PageActs`: its top row is `PageTop` (above), its
   wiki's path at the left, then Follow (`FollowButton`, offering This page and This page and the
   pages under it; a channel's head has it too, before its participants), Write an article or Add
-  post where `partsOf` offers them, Close or Open again, Appearance, and the gear, which opens the
-  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open.
+  post where `partsOf` offers them, Close or Open again, Design (Aa's place since card 1221: its Design panel, in
+  the drawer alone, `views/designpanel.tsx`), and the gear, which opens the
+  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open, or goes
+  back to them from the Design panel.
   Under the cover and icon, its head is the title (written in place), its status where it has one
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in

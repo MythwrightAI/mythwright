@@ -119,6 +119,7 @@ import { sayPageRow } from '../pagerows.ts';
 import { propsOf } from '../docprops.ts';
 import { PeekProps } from './peekprops.tsx';
 import { useChosenOutline } from '../chosenblock.ts';
+import { usePageDesign } from './designpanel.tsx';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
 
@@ -342,6 +343,9 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   // (`page.properties`, `propsasked.ts`), the drawer opens there, or closes where it is open there already.
   const hasProps = filed?.of !== null && filed?.of !== undefined && propsOf(filed.of.library.fields).length > 0;
   const propsAsked = () => (open && pane === 'details' ? (drawer.value = null) : openAt('details'));
+  // Its Design panel (card 1221, `designpanel.tsx`): the button in Aa's place and Alt, Shift and B open it in its drawer,
+  // and close it; a block pressed while it is open is chosen.
+  const design = usePageDesign({ topic, peek, open, pane, openAt, close: () => (drawer.value = null), mayChange });
   // The row of its library it is, for what is drawn in its text and offered by its `/` menu of what names it (card 851).
   useEffect(() => {
     if (topic) sayPageRow(topic.id, filed?.of ? { project: filed.file.project, table: filed.of.library.name, record: filed.of.record } : null);
@@ -470,7 +474,11 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         data-props={hasProps && !peek ? '' : undefined}
         data-peek={peek ? '' : undefined}
         {...{ [`on${PROPERTIES_ASKED}`]: hasProps && !peek ? propsAsked : undefined }}
-        onClickCapture={filed ? (event) => followed(event, filed.file.project, filed.file.path) : undefined}
+        {...design.marks}
+        onClickCapture={(event) => {
+          design.press(event);
+          if (filed) followed(event, filed.file.project, filed.file.path);
+        }}
       >
         {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
@@ -529,11 +537,15 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
                 </button>
               ))}
             {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
-            <Appearance />
+            {/* Design, where Aa was (card 1221): Aa's six are its panel's For you. */}
+            <button type="button" class={classes('ghost design-button', design.designing && 'on')} aria-pressed={design.designing} data-tip="Design: this page as a web page, and how it reads for you (Alt+Shift+B)" onClick={design.toggle}>
+              Design
+            </button>
             {filed && <DocumentPlace file={filed.file} />}
             {/* A page of a wiki copies its address as a document's does (its tools hold its own): by its title's words and its number. */}
             {!filed && <LinkButton tab={{ kind: 'topic', id: topic.id, title: topic.title }} />}
-            <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+            {/* Its tabs, where the Design panel is open in its drawer: the gear goes to Details. */}
+            <DrawerGear open={open && !design.designing} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (design.designing ? openAt('details') : open ? (drawer.value = null) : openAt(pane === 'design' ? 'details' : pane))} />
             </>
           )}
         </PageTop>

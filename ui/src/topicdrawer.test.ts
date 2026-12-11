@@ -57,3 +57,12 @@ test('the address bar says the tab the drawer is open at, the revision History s
   assert.deepEqual(showingOf(null, null, undefined), { part: '' });
 });
 
+
+test("the Design panel is the drawer of any page, no tab of it, and an address says it", () => {
+  assert.ok(!panesOf(true, true).includes('design'), 'no tab among the others');
+  assert.equal(paneShown('design', true), 'design');
+  assert.equal(paneShown('design', false), 'design', 'a thread is designed too');
+  assert.equal(paneOfPart('design'), 'design');
+  assert.deepEqual(answerTo({ pane: 'design', seq: null }, true), { drawer: 'design' });
+  assert.deepEqual(showingOf('design', null, undefined), { part: 'design' });
+});
