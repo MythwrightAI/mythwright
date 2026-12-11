@@ -46,7 +46,9 @@ pub struct Laid {
 /// A line written `key: value`: its key and its value, trimmed.
 fn keyed(line: &str) -> Option<(&str, &str)> {
     let line = line.trim();
-    let (key, value) = line.split_once(':')?;
+    // Parted at its first colon by place, as a line of words is no actor's name.
+    let colon = line.find(':')?;
+    let (key, value) = (&line[..colon], &line[colon + 1..]);
     let key = key.trim_end_matches([' ', '\t']);
     let mut letters = key.chars();
     let first_ok = letters.next().is_some_and(|c| c.is_ascii_alphabetic());
@@ -102,7 +104,7 @@ pub fn named(text: &str) -> Result<(Option<String>, String), String> {
 }
 
 /// `prefix` taken off the front of `said` where what follows it is white space, and the white space after it.
-fn off<'a>(said: &'a str, prefix: impl Fn(&str) -> usize) -> &'a str {
+fn off(said: &str, prefix: impl Fn(&str) -> usize) -> &str {
     let n = prefix(said);
     if n > 0 && said[n..].starts_with([' ', '\t']) { said[n..].trim_start() } else { said }
 }
@@ -131,8 +133,7 @@ pub fn words_of(line: &str) -> String {
     // A link, or a picture, is its words: `[words](to)` and `![words](to)`.
     let mut out = String::new();
     let mut rest = said;
-    loop {
-        let Some(open) = rest.find('[') else { break };
+    while let Some(open) = rest.find('[') {
         let Some(mid) = rest[open..].find("](").map(|n| open + n) else { break };
         let Some(close) = rest[mid + 2..].find(')').map(|n| mid + 2 + n) else { break };
         let bang = open > 0 && rest.as_bytes()[open - 1] == b'!';
@@ -210,7 +211,8 @@ pub fn first_words(kind: &str, text: &str) -> String {
 
 /// Whether a line says one of a block's keys as the panel writes them: small letters, digits, `.` and `-`, then `:`.
 fn style_key(said: &str) -> bool {
-    let Some((key, _)) = said.split_once(':') else { return false };
+    let Some(colon) = said.find(':') else { return false };
+    let key = &said[..colon];
     let key = key.trim_end_matches([' ', '\t']);
     key.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-')
