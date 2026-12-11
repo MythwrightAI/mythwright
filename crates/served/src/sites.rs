@@ -47,12 +47,13 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use design::publish::{self, Body, Design, Tables};
 use design::topical::Drawer;
-use kernel::addressed::{unwritten, written};
+use kernel::addressed::{sent_on, unwritten, written};
 use kernel::{BoxFut, Error, Principal, Result};
 use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Map, Value, json};
 use studio::Studio;
 
+use crate::carried::SHOWN;
 use crate::sitetopics;
 use crate::ways::{self, Kind, Ways, listed};
 
@@ -662,10 +663,12 @@ pub async fn serve(
             .ok_or_else(|| Error::not_found(format!("there is no picture `{asset}` here")))?;
         return Ok(sent_with(host, name, ways::media(&asset), StatusCode::OK, bytes));
     }
-    // A page is a folder's: asked without its `/`, it is sent there, so that what it links to is found beside it.
+    // A page is a folder's: asked without its `/`, it is sent there, so that what it links to is found beside it,
+    // with what was asked after its `?` (card 1260).
     let last = path.rsplit('/').next().unwrap_or_default();
     if !path.is_empty() && !path.ends_with('/') && !last.contains('.') {
-        return Ok((StatusCode::SEE_OTHER, [(LOCATION, format!("{last}/"))]).into_response());
+        let to = sent_on(&format!("{last}/"), Some(query), SHOWN);
+        return Ok((StatusCode::SEE_OTHER, [(LOCATION, to)]).into_response());
     }
     let address = format!("/{}", path.trim_end_matches("index.html").trim_end_matches('/'));
     let address = if address.len() > 1 { address } else { "/".to_string() };
