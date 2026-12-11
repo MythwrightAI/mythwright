@@ -68,9 +68,10 @@ pub fn events() -> Vec<EventSpec> {
              agents and open where it was said; of a channel kept to its members, by its members alone.",
         )
         .field("by", String, "who said it, as an actor")
-        .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document` or `row` (a comment on a row of another table, which asks nobody)")
+        .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document`, `article` (a comment on words of an article read beside the page that links it, kept on that page) or `row` (a comment on a row of another table, which asks nobody)")
         .field("place", String, "what it was said on, as a resource's address (`record:shop/board/shop-3`)")
         .field("at", String, "the message or comment that said it: its id, or `<record>#<number>`")
+        .maybe("article", String, "the address of the article whose words it was said on, as the page links it, where it was said on one")
         .field("said", Int, "the event that said it, by its number: what was said is read from there, and carried by nothing said of it")
         .maybe("said_in", String, "the project whose journal keeps that event, where it is not the factory's")
         .field("asked", Bool, "whether the agent was asked")

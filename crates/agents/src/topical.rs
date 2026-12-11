@@ -219,9 +219,22 @@ impl Agents {
             None => (None, None),
         };
         let table = event.data.get("collection").and_then(Value::as_str).unwrap_or_default();
+        // On words of an article read beside the page (card 1272), it came from the article, whose address the page
+        // says (card 1289).
+        let part = event.data.get("anchor").and_then(|anchor| anchor["part"].as_str());
+        let article = part.filter(|part| kernel::onarticle::key_of_part(part).is_some()).map(|part| {
+            let says = ["body", "summary"]
+                .map(|field| record.data.get(field).and_then(Value::as_str).unwrap_or_default());
+            kernel::onarticle::linked_as(says, part).unwrap_or_default()
+        });
         crate::named::Named {
             by: author.to_string(),
-            from: if topic { "page" } else { "document" },
+            from: match (&article, topic) {
+                (Some(_), _) => "article",
+                (None, true) => "page",
+                (None, false) => "document",
+            },
+            article,
             place: if topic {
                 format!("page:{id}")
             } else {

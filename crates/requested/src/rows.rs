@@ -26,8 +26,10 @@ pub const SAID_AT: &str = "said_at";
 pub const STATUSES: [&str; 7] =
     ["not-asked", "waiting", "working", "answered", "failed", "called-off", "handed"];
 
-/// Where it came from, as the table keeps it.
-pub const FROM: [&str; 8] = ["channel", "reply", "card", "page", "document", "row", "council", "blueprint"];
+/// Where it came from, as the table keeps it: `article` is a comment on words of an article read beside the page that
+/// links it, kept on that page (card 1289).
+pub const FROM: [&str; 9] =
+    ["channel", "reply", "card", "page", "document", "article", "row", "council", "blueprint"];
 
 /// What one event does to the table, of the row its key finds (none where it found none).
 #[derive(Clone, Debug, PartialEq)]
@@ -117,6 +119,10 @@ pub fn of(event: &Event, was: Option<&Map<String, Value>>) -> Vec<Change> {
             cells.insert("from".into(), json!(said(event, "from")));
             cells.insert("asked_by".into(), json!(said(event, "by")));
             cells.insert("where".into(), json!(opened(said(event, "place"))));
+            // On an article's words, the article's address, as the page links it.
+            if !said(event, "article").is_empty() {
+                cells.insert("article".into(), json!(said(event, "article")));
+            }
             cells.insert("asked_at".into(), json!(at));
             cells.insert("asked_ms".into(), json!(event.ts));
             if !asked {
