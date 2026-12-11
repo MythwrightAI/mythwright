@@ -78,10 +78,20 @@
 // and reason (`own`), or every seat's reasons, named by nobody (`all`).
 // A procedure of one's own (`std/council` 9's `procedure`) may call this
 // with questions of its own: `examples/councils/two-questions.js`.
+//
+// Version 8 (card 1076, P5): its **discussion** (`discussion`, and a
+// question's own): `none`, each seat answers alone; `always`, its agents talk
+// it over in a thread of the room first, a turn at a time, as `discuss` did;
+// `asked`, a first question, a verdict of `talk` or `alone` with its ballots,
+// asks each seat whether to, and more than half saying `talk`, they do. A
+// question after the first talks it over under keys of its own (`q2-talk`,
+// `q2-turn-1`). Blind, the talk is in the room too, read by whoever reads
+// channels, and each seat's vote after it is a ballot in its own channel
+// carrying what each turn said there. Handed none, it reads `mode` as 7 did.
 
 var meta = {
   name: "std/council-session",
-  version: 7,
+  version: 8,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -117,9 +127,10 @@ var meta = {
     { name: "pass", kind: "number", default: 0, says: "Of a score: the least mean that passes it. None, if 0." },
     { name: "least", kind: "number", default: 0, says: "Of a score: how many scores it takes; more than half of the seats where `pass` is said, if 0." },
     { name: "memory", kind: "text", default: "", says: "What a seat is handed of the round before about the same thing: `fresh` (or empty), nothing; `own`, its own word and reason; `all`, every seat's reasons, named by nobody." },
+    { name: "discussion", kind: "text", default: "", says: "`none`, each seat answers alone; `asked`, each is asked first whether to talk it over, and more than half saying so, they do; `always`, its agents talk it over first. As `mode` says, if empty." },
     {
       name: "questions", kind: "list", default: [],
-      says: "Its questions, in order, each `words`, a format (`outcome`, `yes`, `no`, `needed`, `scale`, `pass`, `least`; the session's where it says none) and `leads`, what each of its outcomes leads to (`{ \"passed\": 2 }`: question 2 next; any other ends it). One in the session's format, if empty.",
+      says: "Its questions, in order, each `words`, its `discussion`, a format (`outcome`, `yes`, `no`, `needed`, `scale`, `pass`, `least`; the session's where it says none) and `leads`, what each of its outcomes leads to (`{ \"passed\": 2 }`: question 2 next; any other ends it). One in the session's format, if empty.",
     },
   ],
   does: ["channel.post", "discussion.next", "text.put", "agent.task", "shell", "council.tally", "inbox.tell",
@@ -181,33 +192,80 @@ function options(about) {
 }
 
 // The agents of the council talk it over in the thread, a turn at a time,
-// until they agree or have had as many turns as it allows.
+// until they agree or have had as many turns as it allows. Where it was
+// talked over, and what each turn said there (version 8: what a blind seat's
+// ballot carries). A question after the first (version 8) talks it over under
+// keys of its own (`q2-talk`, `q2-turn-1`, …), in a thread of its own.
 function discussed(s, about, agents) {
+  var pre = or(about._pre, "");
   var place = { channel: about.channel, thread: about.root };
   // With a room (version 4), in a thread of it the channel's bot opens, never in the asking thread.
   if (about.room) {
-    var talk = s.need("talk", "channel.post", { channel: about.room, body: "Talking over what " + about.council + " in #" + about.channel_name +
-      " was asked by " + about.asker_name + ", before each answers.\n\n" + quoted(about.asked) });
+    var which = about._of > 1 ? " (question " + about._nth + " of " + about._of + ")" : "";
+    var words = about._words ? "\n\n" + quoted(about._words) : "";
+    var talk = s.need(pre + "talk", "channel.post", { channel: about.room, body: "Talking over what " + about.council + " in #" + about.channel_name +
+      " was asked by " + about.asker_name + which + ", before each answers.\n\n" + quoted(about.asked) + words });
     place = { channel: about.room, thread: talk.id };
   }
   var settings = { agents: agents, turns: or(about.turns, 6), agreeing: "all" };
-  var at = s.need("first", "discussion.next", { settings: settings, stretch: { agents: agents, spoken: [], first: "" } });
+  var at = s.need(pre + "first", "discussion.next", { settings: settings, stretch: { agents: agents, spoken: [], first: "" } });
+  var said = [];
   while (at.came === "turn") {
     var others = agents.filter(function (one) { return one !== at.slot; });
-    var asks = s.need("talk-" + at.nth, "text.put", { parts: [{ from: "council/discuss.md", with: {
+    var asks = s.need(pre + "talk-" + at.nth, "text.put", { parts: [{ from: "council/discuss.md", with: {
       council: about.council, channel: about.channel_name, others: listed(others), asker: about.asker_name,
-      asked: about.asked, nth: at.nth, turns: or(about.turns, 6),
+      asked: about._words ? about.asked + "\n\n" + about._words : about.asked, nth: at.nth, turns: or(about.turns, 6),
     } }] });
-    var turn = s.decide("turn-" + at.nth, "agent.task", {
+    var turn = s.decide(pre + "turn-" + at.nth, "agent.task", {
       slot: at.slot, channel: place.channel, thread: "thread:" + place.thread, prompt: asks.text,
-      options: ["reply", "agree"], asking: about.root + ":turn-" + at.nth, within: or(about.within, ""),
+      options: ["reply", "agree"], asking: about.root + ":" + pre + "turn-" + at.nth, within: or(about.within, ""),
     });
     if (!turn) throw WAIT;
     // A turn that could not be taken says nothing, and the talk goes on.
     var word = turn.status === "ended" ? or((turn.output || {}).decision, "reply") : "reply";
-    at = s.need("next-" + at.nth, "discussion.next", { settings: settings, stretch: at.then, slot: at.slot, decision: word });
+    var reply = turn.status === "ended" ? or((turn.output || {}).reply, "") : "";
+    if (reply) said.push(at.slot + ": " + reply);
+    at = s.need(pre + "next-" + at.nth, "discussion.next", { settings: settings, stretch: at.then, slot: at.slot, decision: word });
   }
-  return place;
+  return { channel: place.channel, thread: place.thread, said: said };
+}
+
+// A question's discussion (version 8): what it says, else the session's, else what `mode` says (`discuss` is
+// `always`), as a council of 9 or before hands it.
+function discussionOf(about, question) {
+  var said = (question || {}).discussion || about.discussion;
+  if (said === "none" || said === "asked" || said === "always") return said;
+  return about.mode === "discuss" ? "always" : "none";
+}
+
+// Whether to talk a question over (version 8, `asked`): a question like any, a verdict of `talk` or `alone` with
+// its ballots, asked before it under keys of its own (`whether-…`, `q2-whether-…`); more than half `talk`, they do.
+function whether(s, question, opened, kept, before) {
+  var asked = {};
+  for (var name in question) asked[name] = question[name];
+  asked.outcome = "verdict";
+  asked.yes = "talk";
+  asked.no = "alone";
+  asked.needed = 0;
+  asked._pre = question._pre + "whether-";
+  asked._whether = true;
+  var mode = blindly(asked) ? { from: "council/blind.md" } : asked.room ? { from: "council/ballot.md", with: { room: asked.room_name } }
+    : { from: "council/independent.md" };
+  var asks = s.need(asked._pre + "asks", "text.put", { parts: [{ from: "council.md", with: {
+    council: asked.council, channel: asked.channel_name, seats: (asked.seats || []).length, asker: asked.asker_name,
+    asked: asked._words ? asked.asked + "\n\n" + asked._words : asked.asked,
+    mode: [mode], how: [{ from: "council/whether.md", with: { room: or(asked.room_name, "") } }],
+  } }] });
+  var said = seated(s, asked, asks.text, opened, null, kept, before);
+  var tally = s.need(asked._pre + "tally", "council.tally", { outcome: "verdict", seats: said, needed: 0, yes: "talk", no: "alone" });
+  return { question: asked, said: said, tally: tally };
+}
+
+// What a question's count says in the asking thread: whether they chose to talk it over, where they were asked, then
+// its count.
+function counted(one) {
+  var chose = one.chose ? "Talk it over first: " + counts(one.chose.said, one.chose.tally) + "\n\n" : "";
+  return chose + counts(one.said, one.tally);
 }
 
 // What was asked, quoted in the room, with no `@` in it read as naming anybody there: a ballot is the bot's, and what
@@ -218,6 +276,7 @@ function quoted(asked) {
 
 // What a seat is asked to come to, as its ballot says it.
 function asking(about) {
+  if (about._whether) return "whether to talk it over first (talk or alone)";
   if (about.outcome === "verdict") return "a verdict (" + about.yes + " or " + about.no + ")";
   if (about.outcome === "score") return "a score from 0 to " + or(about.scale, 10) + (about.pass > 0 ? " (" + about.pass + " to pass)" : "");
   return "what they make of it";
@@ -230,15 +289,18 @@ function ballot(s, about, seat, n, into) {
   // Of a session of more than one question (version 7), which it is, and its words.
   var which = about._of > 1 ? " (question " + about._nth + " of " + about._of + ")" : "";
   var words = about._words ? "\n\n" + quoted(about._words) : "";
+  // Blind, after the room talked it over (version 8): what was said there, as it stood, since this thread remembers
+  // nothing of the room.
+  var talk = about._talk && about._talk.length ? "\n\nWhat the seats said in #" + about.room_name + " before this vote:\n" + quoted(about._talk.join("\n")) : "";
   return s.decide(or(about._pre, "") + "ballot-" + n, "channel.post", { channel: into,
     body: "Ballot " + n + " of " + of + which + ", for " + seat.who + ": what " + about.council + " in #" + about.channel_name + " was asked by " +
-      about.asker_name + ", " + asking(about) + ".\n\n" + quoted(about.asked) + words });
+      about.asker_name + ", " + asking(about) + ".\n\n" + quoted(about.asked) + words + talk });
 }
 
-// Whether the session is blind (version 6): each agent seat in a channel of its own. Not where its seats talk it over
-// first, which is in the room, and which a blind council is refused with as it is applied.
+// Whether the session is blind (version 6): each agent seat in a channel of its own. Talked over first (version 8),
+// the talk is in the room, and each seat's vote after it a ballot in its own channel that carries what was said.
 function blindly(about) {
-  return !!about.blind && about.mode !== "discuss";
+  return !!about.blind;
 }
 
 // An agent seat's channel (version 6): kept to whoever applied the council and the agent, one per council and agent,
@@ -521,7 +583,7 @@ function wordsBefore(s, about, kept, reasons) {
 // together, and "" where there is nothing to hand.
 function remembered(s, about, seat, n) {
   var was = about._was;
-  if (!was || or(about._nth, 1) !== 1 || (about.memory !== "own" && about.memory !== "all")) return "";
+  if (!was || about._whether || or(about._nth, 1) !== 1 || (about.memory !== "own" && about.memory !== "all")) return "";
   var put = null;
   if (about.memory === "own") {
     if (was.reasons[seat.who] === undefined) return "";
@@ -609,7 +671,7 @@ function questionsOf(about) {
   if (!said.length) return [{ words: "", leads: {} }];
   return said.map(function (one) {
     return { words: or(one.words, ""), outcome: one.outcome, yes: one.yes, no: one.no, needed: one.needed, scale: one.scale,
-      pass: one.pass, least: one.least, leads: one.leads || {} };
+      pass: one.pass, least: one.least, leads: one.leads || {}, discussion: one.discussion };
   });
 }
 
@@ -644,7 +706,8 @@ function next(view) {
   var about = view.about || {};
   var seats = about.seats || [];
   try {
-    var how = about.mode === "discuss" ? "after talking it over" : "each for itself";
+    var talking = discussionOf(about, {});
+    var how = talking === "always" ? "after talking it over" : talking === "asked" ? "after choosing whether to talk it over" : "each for itself";
     var opened = s.need("opened", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",
       body: "Asking " + seats.length + (seats.length === 1 ? " seat: " : " seats: ") + listed(seats.map(named)) + ", " + how +
@@ -652,13 +715,7 @@ function next(view) {
         (blindly(about) ? " Each answers in a channel of its own." : about.room ? " Each answers in #" + about.room_name + "." : ""),
     });
     var kept = begun(s, about);
-    var talked = null;
-    if (about.mode === "discuss") {
-      talked = discussed(s, about, seats.filter(function (one) { return one.kind === "agent"; }).map(function (one) { return one.who; }));
-    }
-    // Asked alone in a ballot's thread of the room, a seat is told so; talked over, or with no room, as before.
-    var mode = about.mode === "discuss" ? { from: "council/discussed.md" } : blindly(about) ? { from: "council/blind.md" }
-      : about.room ? { from: "council/ballot.md", with: { room: about.room_name } } : { from: "council/independent.md" };
+    var agents = seats.filter(function (one) { return one.kind === "agent"; }).map(function (one) { return one.who; });
     // With ballots (version 5), each seat's word the round before is read before its ballot is written; and its
     // reason, where its memory hands it (version 7).
     var reasons = about.memory === "own" || about.memory === "all" ? {} : null;
@@ -672,6 +729,23 @@ function next(view) {
     for (;;) {
       var question = asQuestion(about, questions, nth);
       var pre = question._pre;
+      // Its discussion (version 8): asked first where it is `asked`, then talked over in the room where it is
+      // `always` or more than half chose to.
+      var discussion = discussionOf(about, questions[nth - 1]);
+      var chose = null;
+      if (discussion === "asked") {
+        chose = whether(s, question, opened, kept, before);
+        if (kept && about.seats_table) cost += ended(s, chose.question, kept, chose.said, chose.tally, before, null);
+      }
+      var talked = null;
+      if (discussion === "always" || (chose && chose.tally.came === "passed")) {
+        talked = discussed(s, question, agents);
+        // Blind, each seat votes in its own channel, its ballot carrying the room's thread as it stood.
+        if (blindly(about)) question._talk = talked.said;
+      }
+      // Asked alone in a ballot's thread of the room, a seat is told so; talked over, or with no room, as before.
+      var mode = talked && !blindly(about) ? { from: "council/discussed.md" } : blindly(about) ? { from: "council/blind.md" }
+        : about.room ? { from: "council/ballot.md", with: { room: about.room_name } } : { from: "council/independent.md" };
       // A question's words, where it says any, before the format it is answered in.
       var how = question._words ? [{ from: "council/question.md", with: { nth: nth, of: questions.length, words: question._words } }] : [];
       how.push({ from: "council/" + question.outcome + ".md", with: { yes: question.yes, no: question.no, scale: question.scale } });
@@ -679,13 +753,14 @@ function next(view) {
         council: about.council, channel: about.channel_name, seats: seats.length, asker: about.asker_name, asked: about.asked,
         mode: [mode], how: how,
       } }] });
-      var said = seated(s, question, asks.text, opened, nth === 1 && about.mode === "discuss" && about.room ? talked : null, kept, before);
+      // Talked over in the room, open, each votes in that thread, which it is shown.
+      var said = seated(s, question, asks.text, opened, talked && about.room && !blindly(about) ? talked : null, kept, before);
       var counting = { outcome: question.outcome, seats: said, needed: question.needed, yes: question.yes, no: question.no, scale: question.scale };
       // A score's bar (version 7), said only where it is set.
       if (question.pass > 0) counting.pass = question.pass;
       if (question.least > 0) counting.least = question.least;
       tally = s.need(pre + "tally", "council.tally", counting);
-      asked.push({ said: said, tally: tally });
+      asked.push({ said: said, tally: tally, chose: chose });
       var then = question._leads[tally.came];
       var last = !(typeof then === "number" && then > nth && then <= questions.length);
       if (kept && about.seats_table) {
@@ -695,8 +770,8 @@ function next(view) {
       if (last) break;
       nth = then;
     }
-    var body = asked.length === 1 ? counts(asked[0].said, tally) : asked.map(function (one, at) {
-      return "Question " + (at + 1) + ": " + counts(one.said, one.tally);
+    var body = asked.length === 1 ? counted(asked[0]) : asked.map(function (one, at) {
+      return "Question " + (at + 1) + ": " + counted(one);
     }).join("\n\n");
     var said = asked[asked.length - 1].said;
     var final = s.need("said", "channel.post", {

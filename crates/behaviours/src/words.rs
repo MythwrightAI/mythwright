@@ -284,6 +284,7 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("council/score.md"),
     shipped!("council/summary.md"),
     shipped!("council/verdict.md"),
+    shipped!("council/whether.md"),
     shipped!("discussion/advisor.md"),
     shipped!("discussion/lead.md"),
     shipped!("discussion/peers.md"),

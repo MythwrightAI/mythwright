@@ -831,6 +831,26 @@ value said as `null` (`usual`) is said no more.
   under way finishes as it began; a ballot keeps its format; the pass mark;
   memory own, all, fresh), the cases of `deciding`'s `council.rs`, and the
   simulation's `balloted.rs` played with the example of two questions.
+- **Talking it over** (card 1076, P5). `std/council` 10 takes `discussion`
+  (`none`, `asked`, `always`; empty, as `mode` says) and hands it to its
+  sessions where said; asked or always, `council.seated` holds it to two
+  agents at least as `discuss`. Blind with a discussion is no longer
+  refused. `std/council-session` 8 reads each question's discussion (its
+  own, else the session's, else `mode`): `asked` hands each seat a ballot
+  of `talk` or `alone` first (`whether`, keys `whether-…` and
+  `q2-whether-…`, words `council/whether.md`, rows of Ballots with format
+  `verdict: talk or alone`), and where it passes, or where it is `always`,
+  its agents talk it over in a thread of the room (`discussed`, keys
+  `talk`, `first`, `talk-<n>`, `turn-<n>`, `next-<n>`, behind `q<n>-` for a
+  question after the first, its turns asked by `<root>:q<n>-turn-<n>`).
+  Open, each votes in that thread; blind, each votes in its own channel, its
+  ballot carrying what each turn said there ("What the seats said in #… before
+  this vote"). The asking thread is told what they chose above each count.
+  Checked by `talkedover.rs` (asked: both choose to talk, a split is no
+  talk; blind: the talk in the room, each vote's ballot in its own channel
+  carrying it; a procedure's second question talked over under its own
+  keys), the session's cases, and the simulation's `balloted.rs` played
+  talking it over first.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a

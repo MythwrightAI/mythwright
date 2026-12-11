@@ -54,6 +54,13 @@ to P7 in order; its decision entry is [0031](../decisions/0031-a-council-is-one-
   `least` holds a score with no pass mark too. A procedure that cannot be started is said in the asking thread by
   the council. The cases of both scripts moved to `behaviours/std/cases/`, joined before each text as it ships.
 
+- **As P5 built it** (2026-12-11). §2.7 says how a blind council talks it over (in the room; each vote a ballot in its
+  seat channel carrying the room's thread), so P3's refusal of blind with `discuss` is lifted. The thread a blind
+  ballot carries is what each talk turn said, read from those turns' replies: the session has no action that reads a
+  channel, and a person's words in the talk are not carried. `asked`'s question is `talk` or `alone`, counted as a
+  verdict (more than half `talk`), its ballots kept with the format `verdict: talk or alone`. A question of a
+  procedure says its own `discussion`, else the session's.
+
 For the @design council. Round 1 (`9d0dfc685`) was 4 of 10; round 2 (`6231dc5b7`) was 5 of 10. This round answers
 the five seats that rejected round 2 and the conditions of the five that approved it. Nothing here is built. Every
 `file:line` was opened and read at `c37a83710`; the release is now `eb3f2fcb1`, and none of the 22 files that changed

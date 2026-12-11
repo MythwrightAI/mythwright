@@ -42,7 +42,15 @@ test('adding a council applies the blueprint once for each name in a channel, wi
   // Where each answers is said only where somebody chose; its usual is the daemon's to work out.
   assert.deepEqual(appliedOf({ ...form, blind: 'yes' }, { name: 'shop', project: 'shop' }, 'review').params.blind, 'yes');
   assert.equal('blind' in appliedOf({ ...form, blind: '' }, { name: 'shop', project: 'shop' }, 'review').params, false);
-  assert.equal(lacks({ ...form, mode: 'discuss', blind: 'yes' }, 'review', false), 'Blind seats answer each on their own.');
+  // Blind seats may talk it over (P5): in the room, each voting in a channel of its own.
+  assert.equal(lacks({ ...form, mode: 'discuss', blind: 'yes' }, 'review', false), null);
+  assert.equal(lacks({ ...form, agents: ['ann'], mode: 'asked' }, 'review', false), 'Talking it over takes two agents at least.');
+  const asked = appliedOf({ ...form, mode: 'asked' }, { name: 'shop', project: 'shop' }, 'review').params;
+  assert.deepEqual([asked.mode, asked.discussion], ['independent', 'asked']);
+  assert.equal(
+    settingsSaid({ seats: ['agent:ann', 'agent:bo'], discussion: 'asked', turns: 4 })[1],
+    'Each is asked first whether to talk it over; where more than half say so, they do, 4 turns at most, then each answers.',
+  );
 });
 
 test('a council says whether its seats are kept apart, and why not where they could be', () => {

@@ -38,6 +38,7 @@ mw apply std/council --key council-shop-review \
 | `memory` | what a seat is handed of the round before about the same thing: `own` (its own word and reason), `fresh` (nothing), `all` (every seat's reasons, named by nobody) | `own` |
 | `pass` | of a score, the least mean that passes it; none where 0 | `0` |
 | `least` | of a score, how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0 | `0` |
+| `discussion` | `none`: each seat answers alone; `asked`: each is first asked whether to talk it over, and where more than half say `talk`, its agents do; `always`: its agents talk it over first; empty: as `mode` says | empty |
 
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
 than two agents, an asker that is no agent or sits on it) are refused as
@@ -88,6 +89,12 @@ and open otherwise; its card in the Tools panel says which, and why it is
 open where it could have been blind. On a factory started with no walls
 (`--walls off`, Windows, macOS) every council is open.
 
+A blind council may talk it over first (`discussion = always`, or `asked`
+and more than half say `talk`): the talk is in its room, which anybody
+who reads channels reads, and each seat's vote after it is a ballot in its
+own channel carrying what each said in the room, since that channel's
+thread remembers nothing of the room.
+
 ```sh
 mw apply std/council --key council-shop-review --param channel=shop \
   --param name=review --param 'seats=["agent:shop-architect", "agent:shop-critic"]' \
@@ -121,6 +128,17 @@ session with that question's). Each seat answers a ballot a question, each
 ballot keeping the format it was handed with however the council is set
 meanwhile, and the council says each question's count in your thread. A
 procedure that cannot be started is said there too, with what to do.
+
+## Talking it over
+
+With `discussion = always` (or `mode = discuss`) a council's agents talk
+it over in a thread of its room first, a turn at a time, until they agree
+or have had `turns`, and then each answers there. With `asked`, each seat
+is first handed a ballot asking whether to talk it over, answered `talk`
+or `alone`: a question like any, kept with the ballots; where more than
+half say `talk`, they do, and otherwise each answers alone. Your thread is
+told what they chose ("Talk it over first: …") above the count. A question
+of a procedure of your own may say its own `discussion`.
 
 Each seat is handed what its council's `memory` says of the round before
 about the same thing: its own word and reason (`own`, the usual), nothing

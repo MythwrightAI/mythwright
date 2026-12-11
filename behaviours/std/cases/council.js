@@ -453,5 +453,23 @@ function cases() {
           body: "@review could not hold a session: its procedure `nonesuch` could not be started: there is no blueprint called `nonesuch`. Load it (`mw blueprint load`), or set its `procedure` to one that is there." } },
       ] },
     },
+    {
+      name: "set to ask whether to talk it over, a session is handed so",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann", "agent:bo"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+          discussion: "asked" },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], room: { id: "c2", name: "shop-review-room" },
+          tables: { project: "shop", sessions: "review-councils", seats: "review-council-seats", view: "@review" } },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
+        done: [],
+      },
+      answer: { do: [{ key: "session", do: "start", with: { blueprint: "std/council-session", as: "council-review-m1", with: {
+        channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada",
+        council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict",
+        needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+        project: "shop", sessions: "review-councils", seats_table: "review-council-seats", room: "c2", room_name: "shop-review-room",
+        discussion: "asked",
+      } } }] },
+    },
   ];
 }

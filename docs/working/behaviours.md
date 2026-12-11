@@ -3835,6 +3835,18 @@ as 6 did, step for step (its cases, and every earlier council test, run
 unchanged); what is new is reached only through a param. The simulation's
 `balloted.rs` plays the procedure of two questions at every place.
 
+### Talking it over (card 1076, P5)
+
+`std/council` 10 hands `discussion` where said; `std/council-session` 8 asks
+whether to talk it over (`asked`) and talks it over per question, the votes of
+a blind council each a ballot carrying the room's thread (`channels.md`,
+*Talking it over*). 9 is answered by 10 and 7 by 8 (`behaviours::WAS`): a
+council that says no `discussion` hands none, and a session handed none reads
+`mode` as 7 did, its talk under the keys 7 used (only its place among the
+steps moves, after the round before is read). Not raced through a comparison:
+what is new is reached only through a param. The simulation's `balloted.rs`
+plays a council that talks it over first, two turns, at every place.
+
 The two scripts' cases are files of their own (`behaviours/std/cases/`), a
 function `cases()` the meta calls, joined before each text by `concat!` in
 `behaviours::SCRIPTS`: one text as it ships, as a factory keeps it.

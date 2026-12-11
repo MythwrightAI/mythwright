@@ -103,6 +103,7 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
         <select value={form.mode} onChange={(event) => set({ mode: event.currentTarget.value as CouncilForm['mode'] })}>
           <option value="independent">Each on their own</option>
           <option value="discuss">After talking it over</option>
+          <option value="asked">Asked first whether to talk it over</option>
         </select>
       </label>
       <label>

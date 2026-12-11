@@ -90,6 +90,14 @@
 // with what to do. A council of 8 not applied again since (kept with no
 // `procedured`) starts `std/council-session` and hands it none of these, as 8
 // did.
+//
+// Version 10 (card 1076, P5): its **discussion** (`discussion`): `none`,
+// `asked` (each seat is asked first whether to talk it over; more than half
+// saying so, its agents do) or `always`; empty, as `mode` says (`discuss` is
+// `always`). Said, it is handed to its sessions, and either way of talking
+// takes two agents at least. A blind council talks it over too: in its room,
+// which anybody who reads channels reads, each seat's vote after it a ballot
+// in its own channel carrying what was said, so it is no longer refused.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
@@ -103,6 +111,8 @@ var PRIVATE = "private:councils";
 var OPEN = "make the council open (`blind` = `no`)";
 // What a seat may be handed of the round before (version 9).
 var MEMORIES = ["own", "fresh", "all"];
+// How a council talks it over (version 10); empty, as `mode` says.
+var DISCUSSIONS = ["", "none", "asked", "always"];
 
 function or(value, otherwise) {
   return value === undefined || value === null ? otherwise : value;
@@ -111,7 +121,7 @@ function or(value, otherwise) {
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 9,
+  version: 10,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -141,6 +151,7 @@ var meta = {
     { name: "memory", kind: "text", default: "own", says: "What a seat is handed of the round before about the same thing: `own`, its own word and reason; `fresh`, nothing; `all`, every seat's reasons, named by nobody." },
     { name: "pass", kind: "number", default: 0, says: "Of a score: the least mean that passes it. None, if 0." },
     { name: "least", kind: "number", default: 0, says: "Of a score: how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0." },
+    { name: "discussion", kind: "text", default: "", says: "`none`: each seat answers alone. `asked`: each is asked first whether to talk it over, and more than half saying so, its agents do. `always`: its agents talk it over first, in a thread of its room. Empty: as `mode` says." },
   ],
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.
@@ -319,7 +330,6 @@ function apart(s, about, seated, project, channel) {
   if (people.length) {
     return { why: "a person cannot sit blind yet (" + people.map(function (seat) { return "@" + seat.who; }).join(", ") + "): take their seat away, or " + OPEN };
   }
-  if (about.mode === "discuss") return { why: "a council that talks it over first is open until blind seats can talk: answer each for itself (`mode` = `independent`), or " + OPEN };
   if (!project) return { why: "#" + channel + " is no project's, whose seat channels would be of none: " + OPEN };
   var agents = seated.filter(function (seat) { return seat.kind === "agent"; }).map(function (seat) { return seat.who; });
   if (!agents.length) return { why: "it has no agent's seat to keep apart: " + OPEN };
@@ -368,11 +378,17 @@ function next(view) {
       // them as it did.
       var askers = about.askers || [];
       var setting = { seats: about.seats, mode: about.mode, outcome: about.outcome, needed: about.needed };
+      // Talking it over, asked or always, takes two agents at least, as `discuss` does (version 10).
+      if (about.discussion === "asked" || about.discussion === "always") setting.mode = "discuss";
       if (askers.length) setting.askers = askers;
       // What `blind` says is read first: a word it does not know is said before anything is made.
       var blind = blindOf(about.blind);
       if (!blind) {
         s.decided.push({ key: "failed-for", do: "fail", with: { message: "`blind` is `yes`, `no`, or empty for its usual (blind where every seat can be kept apart); `" + about.blind + "` is none of them" } });
+        throw WAIT;
+      }
+      if (DISCUSSIONS.indexOf(or(about.discussion, "")) < 0) {
+        s.decided.push({ key: "failed-for", do: "fail", with: { message: "`discussion` is `none`, `asked` or `always`, or empty for what `mode` says; `" + about.discussion + "` is none of them" } });
         throw WAIT;
       }
       if (MEMORIES.indexOf(or(about.memory, "own")) < 0) {
@@ -472,6 +488,8 @@ function next(view) {
     // Kept from version 8: each agent that sits answers in a channel of its own.
     if (kept.blind) session.with.blind = true;
     // Kept from version 9: what a seat is handed of the round before, and a score's bar, said where set.
+    // How it talks it over, where it says (version 10): a council that says nothing hands nothing, as before.
+    if (about.discussion) session.with.discussion = about.discussion;
     if (kept.procedured) {
       session.with.memory = or(about.memory, "own");
       if (about.pass > 0) session.with.pass = about.pass;
