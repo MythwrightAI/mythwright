@@ -1091,7 +1091,10 @@ An address that the page no longer says leaves the comment where it was, said of
 In the drawer (`views/articlewords.tsx`), words chosen in the article have the bar with Comment alone over them, as
 a page's References do (`pagewords.tsx`, whose finding of words it uses); what was said on them is marked by the
 browser's highlights (`commented-article`); a mark pressed, or a thread in *Comments on this article* after its
-words, opens its comments at the drawer's foot (`ThreadCard`, the article in sight over it). From a terminal:
+words, opens its comments at the drawer's foot (`ThreadCard`, the article in sight over it). Among the page's own
+Comments it quotes its words as any comment on words does, and pressed opens the article beside again; the client
+finds the address by the same key (`articlepart.ts`), and says the words gone only once the page says the link no
+more. From a terminal:
 `mw record comment <page> --on <quote> --article <url> <words...>`.
 
 An agent named there is asked as on any of the page's words (`agents::topical`), held to the same: it must

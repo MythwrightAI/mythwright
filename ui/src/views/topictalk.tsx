@@ -8,6 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { aboutOf, blocksOfMarkdown, found } from '../anchors.ts';
+import { articleOf, isArticlePart } from '../articlepart.ts';
 import { answerOf, onWordsOnly, resolvedChains } from '../replies.ts';
 import type { Reply } from '../replies.ts';
 import { mayAnswer } from '../topicpage.ts';
@@ -16,6 +17,7 @@ import { Prose } from '../ui.tsx';
 import { when } from '../util.ts';
 import { Replies, ReplyBox } from './replies.tsx';
 import type { OnWordsSaid } from './replies.tsx';
+import { openBeside } from './articledrawer.tsx';
 import { toWords } from './topicwords.tsx';
 
 interface Props {
@@ -70,11 +72,17 @@ export function Talk(props: Props) {
   // What was said on a few words of its article quotes them: pressed, the page is brought to them (`topicwords.tsx`).
   const blocks = useMemo(() => blocksOfMarkdown(topic.body), [topic.body]);
   const summed = useMemo(() => blocksOfMarkdown(topic.summaryWhole), [topic.summaryWhole]);
+  // Words of an article the page links to, read beside it (card 1272): there while the page says its link, and opened beside it.
+  const article = (anchor: { part?: string }) => articleOf([topic.body, topic.summaryWhole], anchor.part ?? '');
   const words: OnWordsSaid = {
     // A summary's words are looked for in it; any other part's (References, a table, a box) are written in the article.
-    found: (anchor) => found(anchor, anchor.part === 'summary' ? summed : blocks) !== null,
+    found: (anchor) => (isArticlePart(anchor.part) ? article(anchor) !== null : found(anchor, anchor.part === 'summary' ? summed : blocks) !== null),
     resolved: resolvedChains(replies),
-    to: (anchor) => toWords(topic.id, anchor),
+    to: (anchor) => {
+      const url = isArticlePart(anchor.part) ? article(anchor) : null;
+      if (url) openBeside(url, topic.id);
+      else toWords(topic.id, anchor);
+    },
     about: (anchor) => aboutOf(anchor, 120),
   };
   const parts = (

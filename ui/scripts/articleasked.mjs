@@ -7,7 +7,8 @@
 // page, the story's words are chosen and Comment pressed on the bar over them; a comment naming scout is said in the
 // card at the drawer's foot. The words are marked, the thread is listed under Comments on this article, and scout's
 // answer, which is what it was handed (the article's words, the words quoted, and none of the page's own), is in the
-// thread. At 1280 and at a phone's 390, each on words of its own, nothing of the drawer over anything else.
+// thread. At 1280 and at a phone's 390, each on words of its own, nothing of the drawer over anything else; at 1280
+// the comment is among the page's own Comments too, quoting the words, and pressed opens the article beside again.
 // The environment variables are those of walkthrough.mjs.
 import { access, mkdir, readdir, rm } from 'node:fs/promises';
 import { execFile, spawn } from 'node:child_process';
@@ -18,6 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -174,6 +176,16 @@ try {
     await card.waitFor({ state: 'detached' });
     await listed.getByRole('button').click();
     await shown(card.locator('.comment', { hasText: asking }).first(), 'the thread opened again from the list');
+    // ── Among the page's own Comments, quoting the article's words: pressed, the article is opened beside again ──
+    if (width >= 600) {
+      await card.getByRole('button', { name: 'Close the comments' }).click();
+      await openPane(page, 'comments', "the page's Comments in the drawer");
+      const quoted = page.locator('.drawer .topic-reply-on', { hasText: words }).first();
+      await shown(quoted, "the article's comment among the page's, quoting its words");
+      expect(`it not said to be about words no longer there (${await quoted.textContent()})`, !(await quoted.textContent()).includes('no longer there'));
+      await quoted.click();
+      await shown(page.locator('.drawer .article-words p', { hasText: words }), "the article opened beside again from the page's Comments");
+    }
     await context.close();
   }
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
