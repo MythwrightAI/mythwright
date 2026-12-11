@@ -54,3 +54,27 @@ async fn a_pages_layout_blocks_are_listed_by_their_ids_from_a_terminal() {
     assert_ne!(refused.code, 0);
     assert!(refused.err.contains("has no block `nothing`"), "{}", refused.err);
 }
+
+/// Card 1221 (P3): `page web` switches a page's Web page on and off, as its Details and its Design panel do; `show` says
+/// it is on, and anything but `on` or `off` is refused with the usage.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pages_web_page_switch_is_turned_on_and_off_from_a_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["page", "make", "Shop", "--body", "```section\nid: hero\n# Who we are\n```\n"]).await.ok();
+    let plain = rig.run(&["page", "show", "Shop"]).await.ok();
+    assert!(!plain.contains("web page"), "a page is a plain document until it is switched: {plain}");
+    let on = rig.run(&["page", "web", "Shop", "on"]).await.ok();
+    assert!(on.starts_with("web page on: drawn as a web page:"), "{on}");
+    let shown = rig.run(&["page", "show", "Shop", "--json"]).await.ok();
+    let read: serde_json::Value = serde_json::from_str(&shown).unwrap();
+    assert_eq!(read["page"]["data"]["page_web"], true, "{shown}");
+    assert!(rig.run(&["page", "show", "Shop"]).await.ok().contains("web page: on, drawn as a web page"));
+    let off = rig.run(&["page", "web", "Shop", "off"]).await.ok();
+    assert!(off.starts_with("web page off: a plain document:"), "{off}");
+    assert!(!rig.run(&["page", "show", "Shop"]).await.ok().contains("web page"));
+    let wrong = rig.run(&["page", "web", "Shop", "maybe"]).await;
+    assert_ne!(wrong.code, 0);
+    assert!(wrong.err.contains("web <page> on|off"), "{}", wrong.err);
+    let help = rig.run(&["help", "page"]).await.ok();
+    assert!(help.contains("page web <page> on | off"), "{help}");
+}

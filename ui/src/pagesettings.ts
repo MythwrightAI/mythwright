@@ -7,6 +7,7 @@
 //   page_width         a dimension token of the library (`width.wide`), or `full`
 //   page_hero          band | title | none: how its cover is shown
 //   page_backgrounds   header=color.surface-raised; footer=color.accent
+//   page_web           true | false: drawn as a web page in the factory (card 1221's Web page switch)
 //
 // Nothing said is the template's own. What a name names is the design
 // library's; the site says what names nothing there.
@@ -16,6 +17,8 @@ export const TEMPLATE = 'page_template';
 export const WIDTH = 'page_width';
 export const HERO = 'page_hero';
 export const BACKGROUNDS = 'page_backgrounds';
+/** Whether the page is drawn as a web page where it is read in the factory, a flag (`kernel::topics::page::WEB`). */
+export const WEB = 'page_web';
 
 /** The width that is the page's whole width. */
 export const FULL = 'full';
@@ -65,6 +68,8 @@ export interface PageSettings {
   width: string | null;
   hero: Hero | null;
   backgrounds: [string, string][];
+  /** Drawn as a web page in the factory (its Web page switch); a site draws it so whatever it says. */
+  web: boolean;
 }
 
 /** The settings a topic's row holds. */
@@ -75,7 +80,7 @@ export function settingsOf(data: Record<string, unknown>): PageSettings {
   };
   const backgrounds = said(BACKGROUNDS);
   const read = backgrounds === null ? [] : backgroundsOf(backgrounds);
-  return { template: said(TEMPLATE), width: said(WIDTH), hero: said(HERO) as Hero | null, backgrounds: 'wrong' in read ? [] : read };
+  return { template: said(TEMPLATE), width: said(WIDTH), hero: said(HERO) as Hero | null, backgrounds: 'wrong' in read ? [] : read, web: data[WEB] === true };
 }
 
 /** What a page's settings offer of its project's design library: the templates, the widths, the colours, a template's parts. */

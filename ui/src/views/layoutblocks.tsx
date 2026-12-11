@@ -107,8 +107,8 @@ export function offeredFor(project: string | null): Offered[] {
   return (project && kept.value[project]?.design.offered) || SHIPPED_OFFERED;
 }
 
-/** A colour token as a page of the factory draws it: the variable the project's tokens give it, or the theme's second ground. */
-export const tokenDrawn = (path: string): string => `var(--page-${path.replace(/\./g, '-')}, var(--bg1))`;
+/** A colour token as a page of the factory draws it (`layoutdrawn.ts`, said there for the editor too). */
+export { tokenDrawn } from '../layoutdrawn.ts';
 
 /** The tokens of the library of `project` as the variables a page's layout blocks are drawn in (`--page-…`), on whatever is inside `.page-themed`. */
 export function PageTokens({ project }: { project: string | null }) {

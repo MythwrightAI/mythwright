@@ -86,6 +86,9 @@ const drawnIn = new WeakMap<HTMLElement, () => void>();
 /** Where each drawing's block begins, as the editor has it now. */
 const placed = new WeakMap<HTMLElement, () => number | undefined>();
 
+/** Where the block drawn at `host` (a drawing, `.writer-drawn`) begins in its editor now; nothing for no drawing. */
+export const drawingAt = (host: HTMLElement): number | undefined => placed.get(host)?.();
+
 /** The cell of a table pressed last, where its text begins in the table's: where the caret goes as its text is shown. */
 let pressedLast: { host: HTMLElement; inside: number } | null = null;
 

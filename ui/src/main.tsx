@@ -102,6 +102,7 @@ import './posted.css';
 import './unattached.css';
 import './peek.css';
 import './layoutblocks.css';
+import './designpanel.css';
 import './kept.css';
 import './repomade.css';
 import './archived.css';

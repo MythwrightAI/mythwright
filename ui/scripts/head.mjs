@@ -568,7 +568,7 @@ try {
   const docActs = () => docTop.locator('.topic-head-acts > *').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()).join(' | '));
   await docTop.getByRole('button', { name: 'Share', exact: true }).waitFor();
   // Its properties are in its drawer's Details (card 840): nothing of them in the top row.
-  expect(`a document's top row to have Share and Source, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Appearance | Copy link | Pin | Details, comments and history');
+  expect(`a document's top row to have Share and Source, then Design (Aa's place), its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Design | Copy link | Pin | Details, comments and history');
   expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
   // Its action row, in its top or over the drawer while the drawer is open beside it (card 1013).

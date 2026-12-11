@@ -385,14 +385,40 @@ S, which leaves it open; until then the page says it is not saved, and
 keeps it while another tab is shown, or another tab of the client.
 **Cancel** leaves it, asking first where something typed would go.
 
-**Aa** at the head of the page is how it reads for you: its text a size
+**Design** at the head of the page (where Aa was) opens its **Design
+panel** on the right, in its drawer (the whole screen on a phone), and
+pressed again closes it; so do Alt, Shift and B, and the command palette's
+*Design this page*. Its first part, **For you**, is how the page reads for
+you, Aa's six: its text a size
 larger or smaller, its width the usual measure (Standard) or the page's
 (Wide), the client light, dark or as your system asks, whether a
-long article's Contents are shown or hidden, and its **Typeface**: Sans,
+long article's Contents are shown or hidden, its **Typeface**: Sans,
 the client's own letters, or Serif, a book's, for an article's text, its
 headings and its title (a thread, its replies and the rest of the client
-keep their letters). Each is kept with your account and is the same on a
-library's documents; System has them under Appearance.
+keep their letters), and where its column stands. Each is kept with your
+account and is the same on a library's documents; System has them under
+Appearance. A page peeked at in the drawer keeps its own Aa, the size of
+its text there.
+
+**This page** is the page's own, for everyone who reads it, saved as each is
+changed, as its words are (no Save for everyone): first the **Web page**
+switch (On: drawn as a web page; Off: a plain document), then its template,
+width, cover and colours, the same rows as the Page group of Details. On,
+the page is drawn as a web page where it is read here: in its library's
+typeface, its column as wide as its width says (the library's wide one
+where it says none, unless you chose a width of your own), its sections
+across it edge to edge one after another, its columns as cards. Its words
+are not changed by it. A site draws a page so whatever it says. It is the
+page's field `page_web`, `mw page web <page> on|off`.
+
+**Preview** draws the page at a phone's (390) or a tablet's (768) width in
+place, its blocks laid out as they are there, and at a desktop's as it is;
+yours alone, and only while the panel is open. While it is open, a layout
+block pressed on the page is **the block chosen**: outlined, and named in
+the panel by its kind, its id and its first words; one that says no id is
+given one, a line `id:` written into its own text (*A block's id*). Its
+style from the library's tokens, the blocks to put on the page, and
+branches of the page are the panel's next parts.
 
 ## History
 
@@ -783,6 +809,20 @@ to: /guide
 ````
 `````
 
+**Typed in place.** A section's, each column's and each card's words are
+written where they are, as the rest of the page is: headings, lists, marks
+and links typed as anywhere else, live with whoever else has the page open,
+the block drawn as the page draws it. Its `key: value` lines are not shown
+(the Design panel changes them), and nothing of the block but the words
+typed changes: what is saved is the page's text with those words changed
+and every fence, key and line `---` as it was. **Edit as text**, at the
+block's top right, shows its text whole, keys first, to change what typing
+cannot (a key, a column more or less): **Done** writes it, **Cancel** puts
+it away. A block that cannot be read as its layout, a tabs block, a box
+and the blocks of keys alone (a button, a gallery, a component, a form)
+are drawn and changed with Edit as text, as before. An agent writes the
+same text as ever.
+
 **A block's id.** Any layout block may say an id: a line `id: hero`
 among the `key: value` lines at its top (letters, digits, `-` and `_`,
 40 at most). It is what the Design panel, a blueprint and an agent point
@@ -810,7 +850,8 @@ project can offer its own. In the factory they are drawn as the site
 draws them; a button leads somewhere only on the site.
 
 **How the page is drawn on the site** is said in the **Page** group of
-its drawer's Details: the template (a component of the project's design library with a
+its drawer's Details (and its Design panel's This page), after its Web
+page switch: the template (a component of the project's design library with a
 slot), how wide its words are (a width of the library, or the whole
 width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
