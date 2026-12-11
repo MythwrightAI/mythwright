@@ -53,16 +53,30 @@
 // go to the Trash; while one of its sessions is under way, it keeps writing
 // where that one began, and carries them the next time. A council of a
 // channel that is no project's keeps none.
+//
+// Version 7 (card 1076, P2): applied, it keeps its sessions and its seats'
+// ballots in two other tables of its project, Council sessions
+// (`council-sessions`) and Ballots (`council-ballots`), each declared kept
+// to whoever holds `private:councils` (`reads`), which the usual agent does
+// not and the owner does by role; so applying a council of a project takes
+// holding it, and one applied by somebody who does not is refused, saying
+// so, and goes on as it was. Its sessions are handed `ballots`
+// (`std/council-session` 5). The tables of version 3 are left as they are:
+// a council not applied again since goes on writing them.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
 var SESSIONS = "review-councils";
 var SEATS = "review-council-seats";
+// Those of version 7, kept to whoever holds the scope they are read under.
+var KEPT_SESSIONS = "council-sessions";
+var BALLOTS = "council-ballots";
+var PRIVATE = "private:councils";
 
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 6,
+  version: 7,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -124,7 +138,7 @@ var meta = {
         { key: "channel", do: "channel.ensure", with: { name: "shop" } },
         { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
         { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each." } },
-        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "shop-review-room" }, askers: ["agent:cleo"] } },
+        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "shop-review-room" }, ballots: true, askers: ["agent:cleo"] } },
       ] },
     },
     {
@@ -144,7 +158,7 @@ var meta = {
         { key: "channel", do: "channel.ensure", with: { name: "shop" } },
         { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
         { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each." } },
-        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "shop-review-room" }, askers: [] } },
+        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "shop-review-room" }, ballots: true, askers: [] } },
       ] },
     },
     {
@@ -258,7 +272,7 @@ var meta = {
         { key: "channel", do: "channel.ensure", with: { name: "lounge" } },
         { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
         { key: "room", do: "channel.ensure", with: { name: "lounge-review-room", topic: "Where the seats of @review in #lounge answer, a ballot each." } },
-        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "lounge-review-room" } } },
+        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: null, room: { id: "c2", name: "lounge-review-room" }, ballots: true } },
       ] },
     },
     {
@@ -275,6 +289,69 @@ var meta = {
         council: "review", seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict",
         needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
         project: "shop", sessions: "review-councils", seats_table: "review-council-seats", room: "c2", room_name: "shop-review-room",
+      } } }] },
+    },
+    {
+      name: "declares its project's tables of sessions and ballots, kept to whoever holds private:councils, as it is applied",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 },
+        done: [
+          { key: "seats", status: "ended", output: { seats: [{ kind: "agent", who: "ann" }] } },
+          { key: "channel", status: "ended", output: { id: "c1", name: "shop", project: "shop" } },
+          { key: "join", status: "ended", output: { called: "review" } },
+          { key: "room", status: "ended", output: { id: "c2", name: "shop-review-room" } },
+          { key: "sessions-table", status: "ended", output: {} },
+          { key: "ballots-table", status: "ended", output: {} },
+          { key: "carried", status: "ended", output: { carried: true } },
+        ],
+      },
+      answer: { do: [
+        { key: "seats", do: "council.seated", with: { seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 } },
+        { key: "channel", do: "channel.ensure", with: { name: "shop" } },
+        { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
+        { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each.", project: "shop" } },
+        { key: "sessions-table", do: "collection.ensure", with: keptSessionsTable("shop") },
+        { key: "ballots-table", do: "collection.ensure", with: ballotsTable("shop") },
+        { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
+        { key: "remember", do: "set", with: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }],
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" }, room: { id: "c2", name: "shop-review-room" }, ballots: true } },
+      ] },
+    },
+    {
+      name: "applied by somebody who does not hold private:councils, it says what applying it takes",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 },
+        done: [
+          { key: "seats", status: "ended", output: { seats: [{ kind: "agent", who: "ann" }] } },
+          { key: "channel", status: "ended", output: { id: "c1", name: "shop", project: "shop" } },
+          { key: "join", status: "ended", output: { called: "review" } },
+          { key: "room", status: "ended", output: { id: "c2", name: "shop-review-room" } },
+          { key: "sessions-table", status: "failed", why: "you do not hold `private:councils`" },
+        ],
+      },
+      answer: { do: [
+        { key: "seats", do: "council.seated", with: { seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0 } },
+        { key: "channel", do: "channel.ensure", with: { name: "shop" } },
+        { key: "join", do: "channel.join", with: { channel: "c1", name: "review", kind: "council" } },
+        { key: "room", do: "channel.ensure", with: { name: "shop-review-room", topic: "Where the seats of @review in #shop answer, a ballot each.", project: "shop" } },
+        { key: "sessions-table", do: "collection.ensure", with: keptSessionsTable("shop") },
+        { key: "failed-for", do: "fail", with: { message: "@review keeps its sessions and ballots in two tables of shop kept to whoever holds `private:councils` (Council sessions and Ballots), which whoever applies it must hold: you do not hold `private:councils`" } },
+      ] },
+    },
+    {
+      name: "with its ballots kept private, a session is handed them and asked to keep ballots",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], room: { id: "c2", name: "shop-review-room" }, ballots: true,
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" } },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
+        done: [],
+      },
+      answer: { do: [{ key: "session", do: "start", with: { blueprint: "std/council-session", as: "council-review-m1", with: {
+        channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada",
+        council: "review", seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict",
+        needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+        project: "shop", sessions: "council-sessions", seats_table: "council-ballots", room: "c2", room_name: "shop-review-room", ballots: true,
       } } }] },
     },
     {
@@ -404,6 +481,64 @@ function seatsTable(project) {
   };
 }
 
+// Every council's sessions, kept to whoever holds `private:councils` (version 7): a row each, as version 3's.
+function keptSessionsTable(project) {
+  var table = sessionsTable(project);
+  table.name = KEPT_SESSIONS;
+  table.title = "Council sessions";
+  table.reads = PRIVATE;
+  table.description = "Each time a council of the project was asked: which, what, by whom, about what and which round of it, and what its seats came to. Kept to whoever holds private:councils.";
+  return table;
+}
+
+// Every ballot a council of the project handed a seat (version 7): a row each, written as it is handed and written
+// what the seat came to as its session ends; kept to whoever holds `private:councils`.
+function ballotsTable(project) {
+  return {
+    project: project, name: BALLOTS, title: "Ballots", by_hand: false, reads: PRIVATE,
+    description: "Each ballot a council of the project handed a seat: what it was handed, by when, and what the seat said. Kept to whoever holds private:councils.",
+    fields: {
+      title: { type: "text", required: true },
+      council: { type: "text" },
+      session: { type: "record", of: KEPT_SESSIONS },
+      seat: { type: "number" },
+      question: { type: "number" },
+      kind: { type: "choice", of: ["agent", "person", "command"], colours: { agent: "blue", person: "green", command: "grey" } },
+      round: { type: "number" },
+      about: { type: "text" },
+      format: { type: "text" },
+      handed: { type: "text" },
+      within: { type: "text" },
+      status: { type: "choice", of: ["handed", "answered", "unanswered"], colours: { handed: "blue", answered: "green", unanswered: "grey" } },
+      word: { type: "text" },
+      word_before: { type: "text" },
+      reason: { type: "text" },
+      asked_again: { type: "flag" },
+      program: { type: "text" },
+      model: { type: "text" },
+      cost: { type: "number" },
+      seconds: { type: "number" },
+    },
+    groups: [
+      { Handed: ["title", "council", "kind", "session", "seat", "question", "round", "about", "format", "handed", "within"] },
+      { Said: ["status", "word", "word_before", "reason", "asked_again"] },
+      { Took: ["program", "model", "cost", "seconds"] },
+    ],
+    views: { all: { kind: "table" } },
+  };
+}
+
+// Declares the project's tables of sessions and ballots kept to whoever holds `private:councils` (version 7), and
+// gives the council its views of them; refused, it says what applying it takes.
+function privately(s, project, called) {
+  var refused = "@" + called + " keeps its sessions and ballots in two tables of " + project + " kept to whoever holds `" + PRIVATE +
+    "` (Council sessions and Ballots), which whoever applies it must hold";
+  s.need("sessions-table", "collection.ensure", keptSessionsTable(project), refused);
+  s.need("ballots-table", "collection.ensure", ballotsTable(project), refused);
+  s.need("carried", "council.carried", { project: project, council: called, sessions: KEPT_SESSIONS, seats: BALLOTS });
+  return { project: project, sessions: KEPT_SESSIONS, seats: BALLOTS, view: "@" + called };
+}
+
 // Declares the project's tables of councils, gives the council its views of them and carries into them what it kept
 // in tables of its own before (`was`), the keys of its steps beginning with `at`: the tables it keeps its sessions in
 // now, which are those it kept before while one of its sessions is under way.
@@ -427,9 +562,9 @@ function roomOf(channel, called, project) {
   return room;
 }
 
-// Whether what it keeps of its tables is of the project's tables of councils.
+// Whether what it keeps of its tables is of the project's tables of councils, of version 3 or 7.
 function current(tables) {
-  return !!tables && tables.sessions === SESSIONS;
+  return !!tables && (tables.sessions === SESSIONS || tables.sessions === KEPT_SESSIONS);
 }
 
 function steps(view) {
@@ -441,12 +576,14 @@ function steps(view) {
   }
   return {
     decided: decided,
-    need: function (key, does, given) {
+    // Refused, it fails saying `refused` where that is said, else which step failed.
+    need: function (key, does, given, refused) {
       decided.push({ key: key, do: does, with: given });
       var one = find(key);
       if (!one || one.status === "in hand") throw WAIT;
       if (one.status === "failed") {
-        decided.push({ key: "failed-for", do: "fail", with: { message: "step `" + key + "` failed: " + (one.why || "") } });
+        var said = refused ? refused + ": " + (one.why || "") : "step `" + key + "` failed: " + (one.why || "");
+        decided.push({ key: "failed-for", do: "fail", with: { message: said } });
         throw WAIT;
       }
       return one.output || {};
@@ -472,8 +609,9 @@ function next(view) {
       var join = s.need("join", "channel.join", { channel: channel.id, name: about.name, kind: "council" });
       var project = channel.project || (view.instance || {}).project || "";
       var room = s.need("room", "channel.ensure", roomOf(channel, join.called, project));
-      var tables = project ? declared(s, "", project, join.called, kept.tables || null) : null;
-      var remembered = { channel: channel.id, called: join.called, seats: seats.seats, tables: tables, room: { id: room.id, name: room.name } };
+      // Applied, its sessions and ballots are kept private (version 7).
+      var tables = project ? privately(s, project, join.called) : null;
+      var remembered = { channel: channel.id, called: join.called, seats: seats.seats, tables: tables, room: { id: room.id, name: room.name }, ballots: true };
       if (askers.length || kept.askers) remembered.askers = seats.askers || [];
       s.need("remember", "set", remembered);
       return { end: "on" };
@@ -504,7 +642,7 @@ function next(view) {
       if (now !== tables) s.need("tables", "set", { tables: now });
       tables = now;
     }
-    s.need("session", "start", {
+    var session = {
       blueprint: "std/council-session",
       as: "council-" + kept.called + "-" + data.id,
       with: {
@@ -533,7 +671,10 @@ function next(view) {
         room: kept.room ? kept.room.id : "",
         room_name: kept.room ? kept.room.name : "",
       },
-    });
+    };
+    // Kept from version 7: its seats' answers are ballots.
+    if (kept.ballots) session.with.ballots = true;
+    s.need("session", "start", session);
     return { end: "on" };
   } catch (e) {
     if (e === WAIT) return { do: s.decided };

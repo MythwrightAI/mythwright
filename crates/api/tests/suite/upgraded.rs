@@ -650,3 +650,125 @@ async fn a_slot_from_before_hears_every_kind() {
     assert_eq!((status, &changed["hears"]), (reqwest::StatusCode::OK, &json!(["given"])), "{changed}");
     assert!(delivered(token).await.is_empty());
 }
+
+/// Each row of a table of the shop's: its council and its title.
+async fn of_councils(rig: &Rig, table: &str) -> Vec<(String, String)> {
+    let read = rig.read(&format!("/api/collections/shop/{table}/records")).await;
+    let rows = read["records"].as_array().cloned().unwrap_or_default();
+    let said = |row: &Value, key: &str| row["data"][key].as_str().unwrap_or_default().to_string();
+    rows.iter().map(|row| (said(row, "council"), said(row, "title"))).collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_session_each_keep_their_own_and_neither_reads_the_others()
+ {
+    // Card 1076, P2: a council left on `std/council` 6 (applied before 7, never applied again) goes on keeping its
+    // sessions in Review councils, open as they were, and its session under way as the daemon stops finishes there;
+    // a council applied under 7 keeps them in Council sessions and Ballots, kept private.
+    let mut at = None;
+    let rig = Rig::with("api-upgraded-councils", |config, dir| {
+        let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let (began, hold) = (file("began-ann"), file("hold-ann"));
+        let held = [
+            "read",
+            "tell",
+            &began,
+            "began",
+            "held",
+            &hold,
+            "ann",
+            "say",
+            "Fine.",
+            "say",
+            "DECISION: approve",
+        ];
+        config.adapters.push(("ann".into(), crate::standin::argv(&held)));
+        config
+            .adapters
+            .push(("bo".into(), crate::standin::argv(&["read", "say", "Good.", "say", "DECISION: approve"])));
+        at = Some(dir.to_path_buf());
+    })
+    .await;
+    let mut rig = Rig::owned(rig).await;
+    let at = at.unwrap();
+    let hold = at.join("hold-ann");
+    crate::hold(&hold);
+    let mut began = crate::Listening::at(&at.join("began-ann"));
+    let (_, channel) = crate::sat::shop(&rig, &["ann", "bo"]).await;
+    for (name, seat) in [("design", "agent:ann"), ("review", "agent:bo")] {
+        let params = json!({ "channel": "shop", "name": name, "seats": [seat] });
+        let applied = json!({ "blueprint": "std/council", "key": format!("council-shop-{name}"), "params": params, "wait": true });
+        rig.send("/api/apply", applied).await;
+    }
+    // Stopped, `design` is made what the program before left: a council of 6 that keeps no ballots, whose tables are
+    // the project's from before (declared as it is next asked, as 6 did of a council that had none).
+    rig.stop().await;
+    let mut left = 0;
+    let data = rig.config.data_dir.clone();
+    for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {
+        let connection = rusqlite::Connection::open(db).unwrap();
+        let has: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'instances'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        if has == 1 {
+            left += connection
+                .execute(
+                    "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots'),
+                         behaviour = replace(behaviour, '@7', '@6'), source = replace(source, '@7', '@6')
+                     WHERE key = 'council-shop-design'",
+                    [],
+                )
+                .unwrap();
+        }
+    }
+    assert_eq!(left, 1, "the council `design` is left on 6");
+    rig.start().await;
+
+    // Asked, `design` is held mid-session as the daemon stops, and finishes after it; `review` is asked meanwhile.
+    let after = rig.mark();
+    say_in(&rig, &channel, "@design look at shop-12").await;
+    crate::soon("ann to be asked", async { began.next_line().await.unwrap() }).await;
+    rig.restart().await;
+    say_in(&rig, &channel, "@review look at shop-12").await;
+    crate::pass(&hold, 8);
+    for name in ["design", "review"] {
+        let key = format!("council-{name}-");
+        rig.event("instance.finished", move |event| {
+            event.seq > after && event.data["key"].as_str().is_some_and(|said| said.starts_with(&key))
+        })
+        .await;
+    }
+
+    // Each kept its own: `design` in the tables from before, `review` in those kept private, neither in the other's.
+    let two = |council: &str, title: &str| vec![(council.to_string(), title.to_string())];
+    assert_eq!(of_councils(&rig, "review-councils").await, two("design", "@design look at shop-12"));
+    assert_eq!(of_councils(&rig, "review-council-seats").await, two("design", "ann"));
+    assert_eq!(of_councils(&rig, "council-sessions").await, two("review", "@review look at shop-12"));
+    assert_eq!(of_councils(&rig, "council-ballots").await, two("review", "bo"));
+    let listed = rig.read("/api/collections?project=shop").await;
+    let reads = |table: &str| {
+        let found =
+            listed["collections"].as_array().unwrap().iter().find(|one| one["name"] == table).cloned();
+        found.unwrap_or_default()["reads"].clone()
+    };
+    assert_eq!(
+        (reads("review-councils"), reads("council-ballots")),
+        (Value::Null, json!("private:councils"))
+    );
+    // And `design` is on 6 still, until somebody applies it again.
+    let all = rig.read("/api/processes?limit=0").await;
+    let design =
+        all["instances"].as_array().unwrap().iter().find(|one| one["key"] == "council-shop-design").cloned();
+    assert!(
+        design.unwrap_or_default()["blueprint"].as_str().is_some_and(|said| said.ends_with("@6")),
+        "{all}"
+    );
+}
+
+async fn say_in(rig: &Rig, channel: &str, body: &str) {
+    rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": body })).await;
+}

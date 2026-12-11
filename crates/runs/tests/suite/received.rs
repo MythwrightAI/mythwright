@@ -23,16 +23,48 @@ fn what_a_step_was_handed_is_kept_whole_where_it_fits() {
         json!({
             "key": "row", "do": "record.add", "timeout": "2m",
             "with": { "collection": "build-times", "fields": { "title": "build cli", "seconds": 201 } },
+            "acted_in": { "collection": "build-times" },
         }),
-        "only its key, action, timeout and what it was handed are kept: no env, hook or label"
+        "only its key, action, timeout, what it was handed and where it acted are kept: no env, hook or label"
     );
 }
 
 #[test]
-fn nought_keeps_only_a_steps_key_and_action() {
+fn nought_keeps_of_a_step_that_acted_nowhere_only_its_key_and_action() {
     let decided = json!({ "key": "said", "do": "emit", "with": { "topic": "x" }, "each": [1, 2] });
     assert_eq!(kept(&decided, 0), json!({ "key": "said", "do": "emit" }));
     assert!(!says_received(&kept(&decided, 0)), "a row that keeps nought says nothing was kept");
+}
+
+#[test]
+fn where_a_step_acted_is_kept_whole_however_little_else_is() {
+    let asked = json!({ "key": "seat-1", "do": "agent.task", "with": {
+        "slot": "ann", "channel": "ch_1", "thread": "thread:msg_2", "prompt": "p".repeat(4000),
+    } });
+    let wrote = json!({ "key": "row", "do": "record.add", "with": {
+        "project": "shop", "collection": "council-ballots", "fields": { "reason": "r".repeat(4000) },
+    } });
+    let far =
+        json!({ "key": "far", "do": "channel.post", "with": { "channel": "c".repeat(400), "body": "b" } });
+    let cases: Vec<(&str, &Value, usize, Value)> = vec![
+        (
+            "asked in a channel, with nought kept",
+            &asked,
+            0,
+            json!({ "channel": "ch_1", "thread": "thread:msg_2" }),
+        ),
+        ("asked in a channel, cut", &asked, 64, json!({ "channel": "ch_1", "thread": "thread:msg_2" })),
+        (
+            "a row written, with nought kept",
+            &wrote,
+            0,
+            json!({ "project": "shop", "collection": "council-ballots" }),
+        ),
+        ("a name too long to be one is kept as it is cut", &far, 0, Value::Null),
+    ];
+    for (name, decided, most, acted) in cases {
+        assert_eq!(kept(decided, most).get("acted_in").cloned().unwrap_or(Value::Null), acted, "{name}");
+    }
 }
 
 #[test]

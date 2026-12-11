@@ -743,6 +743,40 @@ value said as `null` (`usual`) is said no more.
   that are members of the channel from before, each with Remove
   (`seatsIn`, `RemoveAgent`). Checked by `sat.rs`, the simulation's
   `roomed.rs` and `ui/scripts/council.mjs`.
+- **Its ballots, kept private** (card 1076, P2 of `docs/design/councils.md`).
+  `std/council` 7, applied for a channel of a project, declares
+  `council-sessions` (Council sessions) and `council-ballots` (Ballots),
+  each `reads: private:councils` and `by_hand: false` from its first
+  declaration, gives itself its views of them (`council.carried` with no
+  table to carry from), keeps them in `kept.tables` and `kept.ballots`, and
+  hands its sessions `ballots: true`. Declaring a table kept private takes
+  its scope, so applying it takes `private:councils`: refused, it fails
+  saying so (`privately` in `council.js`), and a council applied before goes
+  on as it was (a failed apply keeps the version before). A council of 6
+  or before not applied again since hands no `ballots` and its tables of
+  before (`review-councils`), and its sessions do as 4 did.
+  `std/council-session` 5, handed `ballots`, reads each seat's word the
+  round before as it begins (`before`), writes each seat's ballot as a row
+  before it is asked (`ballot-row-<n>`, `record.add`: the session, seat,
+  question, format, what was handed, `within`, `word_before`, `status:
+  handed`), asks an agent whose answer fits no option once more in the same
+  thread (`seat-<n>-again-asks`, words `council/again.md`; `seat-<n>-again`,
+  `agent.task` asked by `<root>:seat-<n>:again`; a second miss is no answer,
+  "twice it did not end with …"), writes each ballot what its seat came to
+  as it ends (`ballot-answered-<n>`, `record.update`: word, reason, status,
+  `asked_again`, `program` and `model` from `agent.task`'s outputs of the
+  slot, cost, seconds), and ends with `came`, `says` and `figures` only.
+  What withholds the session's runs from a reader of blueprints who does
+  not hold `private:councils` is general: `api::handed` (`security.md`,
+  *A run, by where its steps acted*). The client offers a council's tables
+  on its card only where the reader's list of the project's tables holds
+  them (`tablesOffered`), the seats' as Ballots. Checked by
+  `balloted.rs` (the tables kept private, read by nobody without the
+  scope, a ballot written before its seat is asked, a miss asked again
+  once, the run withheld, applying refused, raced against 4), `sat.rs`, the
+  simulation's `balloted.rs` (stopped at each of 88 places: nothing
+  written, handed or asked twice) and `upgraded.rs` (two councils of one
+  project, one left on 6 mid-session).
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a

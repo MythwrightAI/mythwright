@@ -51,6 +51,7 @@ use rolled::RolledOut;
 
 mod applied;
 pub(crate) mod argued;
+mod balloted;
 mod flagged;
 mod made;
 mod mergedheld;

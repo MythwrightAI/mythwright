@@ -1583,8 +1583,9 @@ part of itself; that one is not run alone.
   answer (`#shop-review-room`), and ann and bo, in `#shop` from before, each with Remove, which takes
   ann out; its room from the side panel holds a ballot for ann and one for bo; its Sessions there
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
-  what it came to and no new row offered, and its seats' table has ann and bo each naming that
-  session; the sessions among the project's tables in the side panel; at a desk and a phone.
+  what it came to and no new row offered, and its Ballots (`council-ballots`, kept to whoever holds
+  `private:councils`, which the owner does; card 1076, P2) have ann and bo each naming that session;
+  Council sessions among the project's tables in the side panel; at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, under Channels, Pages and Resources (the program's mark last on the rail), its grey dot
   while anything waits (no number, never the accent), never orange and saying nothing of the notifications (card 1293); its lines (conversations
   written to her, one raised in a thread), counts and reading; what names her in a channel counted among her

@@ -20,7 +20,7 @@ use crate::lanes::git;
 
 /// A node with an agent's program for each of `programs`, as the
 /// stand-in is told to be it.
-async fn rig(label: &str, programs: &[(&str, &[&str])]) -> Rig {
+pub(crate) async fn rig(label: &str, programs: &[(&str, &[&str])]) -> Rig {
     let programs: Vec<(String, Vec<String>)> = programs
         .iter()
         .map(|(name, does)| (name.to_string(), does.iter().map(|one| one.to_string()).collect()))
@@ -37,7 +37,7 @@ async fn rig(label: &str, programs: &[(&str, &[&str])]) -> Rig {
 
 /// The project `shop`, a repository with a branch `shop-12` that adds a
 /// file, its channel, and an agent of it on each program of `agents`.
-async fn shop(rig: &Rig, agents: &[&str]) -> (PathBuf, String) {
+pub(crate) async fn shop(rig: &Rig, agents: &[&str]) -> (PathBuf, String) {
     let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
@@ -67,7 +67,7 @@ async fn shop(rig: &Rig, agents: &[&str]) -> (PathBuf, String) {
 }
 
 /// The council `review` in `#shop`, set as `params` say: what applying it answered.
-async fn council(rig: &Rig, params: Value) -> Value {
+pub(crate) async fn council(rig: &Rig, params: Value) -> Value {
     let mut params = params;
     params["channel"] = json!("shop");
     params["name"] = json!("review");
@@ -76,13 +76,13 @@ async fn council(rig: &Rig, params: Value) -> Value {
     rig.post("/api/apply", applied).await.1
 }
 
-async fn say(rig: &Rig, channel: &str, body: &str) -> String {
+pub(crate) async fn say(rig: &Rig, channel: &str, body: &str) -> String {
     let said = rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": body })).await;
     said["id"].as_str().unwrap().to_string()
 }
 
 /// What was said under `root`, each as `<author>: <body>`, in order.
-async fn thread(rig: &Rig, channel: &str, root: &str) -> Vec<String> {
+pub(crate) async fn thread(rig: &Rig, channel: &str, root: &str) -> Vec<String> {
     let (_, read) = rig.get(&format!("/api/channels/{channel}/messages?thread={root}")).await;
     let said = read["messages"].as_array().cloned().unwrap_or_default();
     said.iter()
@@ -93,7 +93,7 @@ async fn thread(rig: &Rig, channel: &str, root: &str) -> Vec<String> {
 }
 
 /// Waits for a session of the council to end: what its instance said as it ended.
-async fn ended(rig: &Rig, after: u64) -> Value {
+pub(crate) async fn ended(rig: &Rig, after: u64) -> Value {
     let done = rig
         .event("instance.finished", move |event| {
             event.seq > after
@@ -104,7 +104,7 @@ async fn ended(rig: &Rig, after: u64) -> Value {
 }
 
 /// The rows of a table of the council's, oldest first: what each holds.
-async fn rows_of(rig: &Rig, table: &str) -> Vec<Value> {
+pub(crate) async fn rows_of(rig: &Rig, table: &str) -> Vec<Value> {
     let read = rig.read(&format!("/api/collections/shop/{table}/records")).await;
     let mut rows = read["records"].as_array().cloned().unwrap_or_default();
     rows.sort_by_key(|row| row["number"].as_i64());
@@ -134,7 +134,7 @@ pub(crate) async fn room_said(rig: &Rig, room: &str) -> Vec<(String, Vec<String>
 }
 
 /// The ballot of the room that is `seat`'s: its id.
-async fn ballot_of(rig: &Rig, room: &str, seat: &str) -> String {
+pub(crate) async fn ballot_of(rig: &Rig, room: &str, seat: &str) -> String {
     let (_, read) = rig.get(&format!("/api/channels/{room}/messages")).await;
     let all = read["messages"].as_array().cloned().unwrap_or_default();
     let found = all
@@ -146,14 +146,14 @@ async fn ballot_of(rig: &Rig, room: &str, seat: &str) -> String {
         .to_string()
 }
 
-async fn turns_of(rig: &Rig, slot: &str) -> usize {
+pub(crate) async fn turns_of(rig: &Rig, slot: &str) -> usize {
     let (_, turns) = rig.get(&format!("/api/agents/{slot}/turns")).await;
     turns["turns"].as_array().map_or(0, Vec::len)
 }
 
 /// One seat reads the branch it is asked about where it works and quotes
 /// it; the other sends it back.
-const READS: &[&str] = &[
+pub(crate) const READS: &[&str] = &[
     "read",
     "where",
     "shop-12",
@@ -170,7 +170,7 @@ const READS: &[&str] = &[
     "say",
     "I was not asked about a branch.",
 ];
-const REJECTS: &[&str] = &["read", "say", "The total is wrong.", "say", "DECISION: reject"];
+pub(crate) const REJECTS: &[&str] = &["read", "say", "The total is wrong.", "say", "DECISION: reject"];
 
 #[tokio::test]
 async fn a_council_asked_in_its_channel_has_each_seat_answer_its_ballot_in_its_room_reading_the_branch_and_says_what_they_came_to_alone_in_the_asking_thread()
@@ -288,7 +288,7 @@ async fn a_council_set_to_what_makes_no_sense_says_so_as_it_is_applied_and_takes
 }
 
 /// Says `body` in `channel` as the agent `name`, with the credential its program asks the factory with: the message's id.
-async fn say_as(rig: &Rig, name: &str, channel: &str, body: &str) -> String {
+pub(crate) async fn say_as(rig: &Rig, name: &str, channel: &str, body: &str) -> String {
     let token = std::fs::read_to_string(rig.dir.join(format!("data/slots/{name}/token"))).unwrap();
     let path = format!("/api/channels/{channel}/messages");
     let (status, said) =
@@ -325,7 +325,7 @@ async fn an_agent_a_council_lists_among_its_askers_is_heard_as_a_person_is_and_o
     assert!(said.last().unwrap().starts_with("council:review: Approved: 1 of 1"), "{said:?}");
 
     // Its row names her as who asked, and it is the one row: Dan asked nothing.
-    let sessions = rows_of(&rig, "review-councils").await;
+    let sessions = rows_of(&rig, "council-sessions").await;
     assert_eq!(sessions.len(), 1, "{sessions:?}");
     assert_eq!(
         (sessions[0]["asked_by"].as_str(), sessions[0]["thread"].as_str()),
@@ -385,14 +385,14 @@ async fn a_session_whose_seat_is_in_hand_as_the_daemon_stops_goes_on_after_it_an
     let finals = said.iter().filter(|one| one.starts_with("council:review: Approved")).count();
     assert_eq!(finals, 1, "{said:?}");
     // Its row and each seat's are written once, across the stop.
-    let sessions = rows_of(&rig, "review-councils").await;
+    let sessions = rows_of(&rig, "council-sessions").await;
     assert_eq!(sessions.len(), 1, "{sessions:?}");
     assert_eq!(
         (sessions[0]["about"].as_str(), sessions[0]["round"].as_i64()),
         (Some("card shop-12"), Some(1))
     );
     assert_eq!(sessions[0]["outcome"], "passed", "{sessions:?}");
-    let seats = rows_of(&rig, "review-council-seats").await;
+    let seats = rows_of(&rig, "council-ballots").await;
     let mut who: Vec<&str> = seats.iter().map(|row| row["title"].as_str().unwrap_or_default()).collect();
     who.sort();
     assert_eq!(who, ["ann", "bo"], "{seats:?}");
@@ -497,7 +497,7 @@ async fn a_person_seat_answers_in_their_ballots_thread_from_their_inbox_and_a_bo
 }
 
 #[tokio::test]
-async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_projects_tables_of_councils_each_round_saying_what_changed()
+async fn a_councils_sessions_and_its_seats_ballots_are_rows_of_its_projects_private_tables_of_councils_each_round_saying_what_changed()
  {
     // Bo rejects the branch, and approves it once it is asked to take a second look.
     let bo: &[&str] = &[
@@ -519,15 +519,17 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_projects_tabl
     let (_, channel) = shop(&rig, &["ann", "bo"]).await;
     council(&rig, json!({ "seats": ["agent:ann", "agent:bo"] })).await;
 
-    // Its project's two tables of every council's are there as it is applied, written by nobody by hand, each with a
-    // view of its rows alone (card 962).
+    // Its project's two tables of every council's are there as it is applied, written by nobody by hand and kept to
+    // whoever holds `private:councils` (card 1076, P2), each with a view of its rows alone (card 962).
     let listed = rig.read("/api/collections?project=shop").await;
-    for (table, title) in
-        [("review-councils", "Review councils"), ("review-council-seats", "Review council seats")]
-    {
+    for (table, title) in [("council-sessions", "Council sessions"), ("council-ballots", "Ballots")] {
         let read = listed["collections"].as_array().into_iter().flatten().find(|one| one["name"] == table);
         let read = read.unwrap_or_else(|| panic!("{table} among {listed}"));
-        assert_eq!((read["title"].as_str(), read["by_hand"].as_bool()), (Some(title), Some(false)), "{read}");
+        assert_eq!(
+            (read["title"].as_str(), read["by_hand"].as_bool(), read["reads"].as_str()),
+            (Some(title), Some(false), Some("private:councils")),
+            "{read}"
+        );
         let views: Vec<&str> =
             read["views"].as_array().into_iter().flatten().filter_map(|one| one["name"].as_str()).collect();
         assert!(views.contains(&"@review"), "{read}");
@@ -543,7 +545,7 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_projects_tabl
     say(&rig, &channel, "@review what do you make of commit 1a2b3c4d?").await;
     ended(&rig, after).await;
 
-    let sessions = rows_of(&rig, "review-councils").await;
+    let sessions = rows_of(&rig, "council-sessions").await;
     let said = |row: &Value, key: &str| row[key].as_str().unwrap_or_default().to_string();
     assert_eq!(sessions.len(), 3, "{sessions:?}");
     assert_eq!(said(&sessions[0], "title"), "@review review this change: the branch shop-12");
@@ -572,7 +574,7 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_projects_tabl
     );
 
     // Each seat's answer a row of the other, its word and its reason, and its word the round before.
-    let seats = rows_of(&rig, "review-council-seats").await;
+    let seats = rows_of(&rig, "council-ballots").await;
     assert_eq!(seats.len(), 6, "{seats:?}");
     let bo_second =
         seats.iter().find(|row| row["title"] == "bo" && row["round"] == 2).expect("bo's second answer");
@@ -586,9 +588,9 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_projects_tabl
         ("approve".to_string(), "reject".to_string(), "agent".to_string(), "branch shop-12".to_string())
     );
     assert!(said(bo_second, "reason").contains("Fixed now."), "{bo_second}");
-    assert_eq!(bo_second["answered"], true);
+    assert_eq!(bo_second["status"], "answered");
     assert!(seats.iter().all(|row| row["council"] == "review"), "{seats:?}");
-    let session = rig.read("/api/collections/shop/review-councils/records").await;
+    let session = rig.read("/api/collections/shop/council-sessions/records").await;
     let second = session["records"].as_array().unwrap().iter().find(|row| row["data"]["round"] == 2).unwrap()
         ["id"]
         .clone();
@@ -626,16 +628,16 @@ async fn a_session_handed_no_room_asks_in_the_asking_thread_as_three_did_and_com
     let after = rig.mark();
     let root = say(&rig, &channel, "@review look again at the branch shop-12").await;
     let room = as_it_came(&rig, &channel, &root, &ended(&rig, after).await).await;
-    let asker = rows_of(&rig, "review-councils").await[0]["asked_by"].as_str().unwrap().to_string();
+    let asker = rows_of(&rig, "council-sessions").await[0]["asked_by"].as_str().unwrap().to_string();
 
-    // As 3 was started: what its council handed it, with no room.
+    // As 3 was started (what its council handed it, with no room), but keeping its ballots as 7 does.
     let after = rig.mark();
     let before = say(&rig, &channel, "the branch shop-12, as it was asked before").await;
     let seats = json!([{ "kind": "agent", "who": "ann" }, { "kind": "agent", "who": "bo" }]);
     let params = json!({
         "channel": channel, "channel_name": "shop", "root": before, "asked": "@review look again at the branch shop-12",
         "asker": asker, "asker_name": "Ada", "council": "review", "seats": seats,
-        "project": "shop", "sessions": "review-councils", "seats_table": "review-council-seats",
+        "project": "shop", "sessions": "council-sessions", "seats_table": "council-ballots", "ballots": true,
     });
     let started = json!({ "blueprint": "std/council-session", "key": format!("council-review-{before}"), "params": params });
     let (status, answer) = rig.post("/api/apply", started).await;
@@ -655,7 +657,7 @@ async fn a_session_handed_no_room_asks_in_the_asking_thread_as_three_did_and_com
         "as 3 did, in the asking thread, and nothing more in the room: {three:?}"
     );
     // Each its own row of the sessions, counted as two rounds of the same branch.
-    let sessions = rows_of(&rig, "review-councils").await;
+    let sessions = rows_of(&rig, "council-sessions").await;
     let rounds: Vec<i64> = sessions.iter().filter_map(|row| row["round"].as_i64()).collect();
     assert_eq!(rounds, [1, 2], "{sessions:?}");
 }
