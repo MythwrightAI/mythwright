@@ -1330,7 +1330,9 @@ part of itself; that one is not run alone.
   On the Site tab, a site made, pages added at their routes, a post page bound to the posts table
   by its slug; a route twice refused in its sentence. The live preview listing the real records
   and a post's page drawn from its record; the contact form refused in its sentences by the page's
-  script, then sent and kept as a record of leads, seen in the client's table. Publish, then the
+  script, then sent and kept as a record of leads, seen in the client's table. The site's own
+  address (`/sites/shop?from=mail`) opened signed out: signed in there, sent on to the site with
+  its query (card 1288). Publish, then the
   published `index.html` opened from the folder: no script errors, headings in order, `lang` said,
   no script; the published contact page's form refusing in its sentence. The Site tab in the other
   scheme; nothing crowded at 390 wide.
