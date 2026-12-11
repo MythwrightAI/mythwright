@@ -43,10 +43,13 @@ const MESSAGES = Number(process.env.MESSAGES ?? 300);
 /** How far apart keys are begun, in ms: a quick typist, near a hundred words a minute. */
 const EVERY = 110;
 /** The most the middle key may take from keydown to painted, in ms, the browser `THROTTLE` times slower, where quiet:
- *  measured 12 to 19 (16 to 29 before card 1277), load 2 to 3 of 32. */
-const MIDDLE_MS = 25;
-/** The most the slowest twentieth of the keys may take, in ms, where quiet: measured 17 to 38 (22 to 44 before). */
-const SLOW_MS = 50;
+ *  measured 12 to 19 (16 to 29 before card 1277), load 2 to 3 of 32; and 22 to 26 walked beside two other groups of
+ *  checks, as a train and a version walk them (train 177: 26 failed a limit of 25). What card 1277 changed is held by
+ *  the layouts a key costs, below; the times only catch a key grown far slower, so they have the room of a walk. */
+const MIDDLE_MS = 35;
+/** The most the slowest twentieth of the keys may take, in ms, where quiet: measured 17 to 38 (22 to 44 before), 29 to
+ *  36 beside other checks. */
+const SLOW_MS = 60;
 /** The most layouts of the page a key may cost, on average over a case: the browser's own to put the letter in, and
  *  room; with something offered over the box, that placed once as well, and the frame laying it out where it went. */
 const LAYOUTS_A_KEY = 1.5;
