@@ -1545,6 +1545,26 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   address (`served::client::left_out`). The screen over an open page while the daemon is away
   (`views/restarting.tsx`) is the usual one. Whoever opens the page sees it, signed in or not.
   `ownbooting.mjs` holds it, the client's script held on its way.
+- **What the loading screen says** (card 1310, `kernel::booting`; the owner, on the window onto WSL: "load screen
+  hangs for a bit, can we include some sort of messaging like 'preparing the laser machine....'"): a line at a time
+  under the mark, changing every 2.2 s, beginning at a line the daemon picks page by page. The lines are
+  `start/booting.txt` of the application project, a line each (`#` lines are remarks, a blank one is passed over, one
+  longer than 80 letters is left out and said by `mw part booting`, a hundred at most). Unlike the picture they
+  ship: about two dozen goofy, friendly ones (`crates/kernel/src/booting.txt`), given to the workspace as a part of
+  the start folder and carried across an upgrade by the three-way merge as `start/screen.toml` is (`Kind::Start`), so
+  a factory changes them as it changes any part, and an upgrade's new lines reach a file nobody changed quietly. With
+  no file (no application project, or the file taken away) the lines that ship are said; an empty file says none; a
+  file a merge still marks says those that ship until it is put right. `served::client::worn` puts them at the end
+  of `#booting` as `<p id="booting-lines" aria-hidden="true">`, a `<span style="--n:…">` of escaped text each, and
+  the style that shows them in turn as `<style id="booting-lines-sheet">` before the factory's own sheet, which may
+  place them elsewhere (`#booting-lines`). Each line fades in and out by an animation of its opacity delayed by its
+  place, so they change with nothing of the client's run, from the first frame, and hold to the page's policy
+  (`style-src 'unsafe-inline'`; no script). They sit under the mark out of the screen's flow, so the mark stays where
+  it was; they stop changing as the screen fades (`.booting-going`), and `booted` takes their sheet away with the
+  factory's own. They go with the stylesheet: `mw part css off` and `?nocss` say none. Anybody who opens the page
+  reads them, signed in or not. The desktop window opens at once on a page of its own that wears the same mark and
+  the lines that ship (`desktop::loading_page`; it cannot read a factory's file before it knows the factory), and
+  asks for its link off its thread (`MW_WINDOW_TIMES=1` says how long each part took). `bootinglines.mjs` holds it.
 - **Before the style sheet is in** (card 1174): a hard reload fetches it again, and until it comes
   the browser draws the page without it, filling the window by the colour scheme the page says.
   So `index.html` says the scheme chosen (its `color-scheme` meta, kept in step by `wearing.ts`)

@@ -371,6 +371,58 @@ pub fn link_in(said: &str, url: &str) -> Option<String> {
     said.lines().map(str::trim).find(|line| line.starts_with(&start)).map(str::to_string)
 }
 
+/// The product's mark as the client's loading screen draws it (`ui/index.html`), two strokes on its own box.
+const MARK: &str = "<svg viewBox=\"99 88 360 360\" aria-hidden=\"true\"><path d=\"M122.16,399.13c8.52-16.43,23.64-29.29,\
+42-33.03,155.22,10.52,225.18-140.63,282.51-260.91-20.11,126.9-86.55,292.83-239.19,286.96-24.45.25-61.81-1.9-85.32,6.97Z\"/>\
+<path d=\"M111.99,431.97c55.31-78.9,218.25,72.77,316.44-206.89-33.29,235.35-116.96,206.98-316.44,206.89Z\"/></svg>";
+
+/// The page the window opens on at once, before it knows where it is going (card 1310): the client's own loading
+/// screen, the mark in the faint grey on the ground of the system's scheme, saying a line at a time from the one at
+/// `first`. It says the lines that ship (`kernel::booting`), since the factory's own are a file of a factory the window
+/// does not know yet. Nothing in it runs: its lines change by its style alone, so it is drawn whole in the first frame
+/// while the window asks, off its thread, for the link it is to go to.
+pub fn loading_page(first: usize) -> String {
+    let lines = kernel::booting::shipped();
+    format!(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"dark light\">\
+         <title>{name}</title><style>\
+         :root{{--bg0:#0c0c0c;--faint:#8b8b8b;--sans:system-ui,\"Segoe UI\",sans-serif;background:var(--bg0)}}\
+         @media (prefers-color-scheme: light){{:root{{--bg0:#f1f1f1;--faint:#7a7a7a}}}}\
+         body{{margin:0}}\
+         #booting{{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg0)}}\
+         #booting>svg{{width:36px;height:36px;fill:var(--faint)}}\
+         {sheet}</style>\
+         <div id=\"booting\" role=\"status\" aria-label=\"Loading\">{MARK}{said}</div></html>",
+        name = brand::DISPLAY,
+        sheet = kernel::booting::sheet(lines.len()),
+        said = kernel::booting::said(&lines, first),
+    )
+}
+
+/// Whether the window says how long its opening took (`MW_WINDOW_TIMES=1`), to its error stream: where the wait goes.
+pub fn says_times(value: Option<&str>) -> bool {
+    matches!(value.map(str::trim), Some("1" | "yes" | "true"))
+}
+
+/// A line of how long the window took to come to `what`, from when it began, as it says it with `says_times`.
+pub fn time_line(what: &str, since_start: Duration) -> String {
+    format!("window: {what} at {} ms", since_start.as_millis())
+}
+
+/// Where the window goes once it knows: the link it was given, or one asked of the daemon's program (`ask`, the slow
+/// part, off the window's thread), or what is wrong where the daemon could not be made to answer (`trouble`).
+pub fn opening(
+    trouble: Option<String>,
+    link: Option<&str>,
+    ask: impl FnOnce() -> String,
+) -> Result<String, String> {
+    match (trouble, link) {
+        (Some(trouble), _) => Err(trouble),
+        (None, Some(link)) => Ok(link.to_string()),
+        (None, None) => Ok(ask()),
+    }
+}
+
 /// What is shown in the window when there is no daemon to show.
 pub fn trouble_page(message: &str) -> String {
     let escaped = message.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");

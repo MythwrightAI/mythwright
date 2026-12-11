@@ -259,12 +259,12 @@ async fn holds(State(app): State<App>, request: axum::extract::Request, next: mi
 }
 
 async fn client(State(app): State<App>, uri: axum::http::Uri) -> Response {
-    // The factory's own loading screen goes with its own stylesheet: out of
-    // a window whose address says `?nocss`, as the client leaves the sheet.
+    // The factory's own loading screen, and the lines it says, go with its own stylesheet: out of a window whose
+    // address says `?nocss`, as the client leaves the sheet.
     let left_out = served::client::left_out(uri.query());
     let booting = || {
         let own = app.shaped.booting().filter(|_| !left_out)?;
-        Some(served::client::Booting { picture: own.picture, sheet: own.sheet })
+        Some(served::client::Booting { picture: own.picture, sheet: own.sheet, lines: own.lines })
     };
     served::client::serve(&app.client, uri, booting).await
 }

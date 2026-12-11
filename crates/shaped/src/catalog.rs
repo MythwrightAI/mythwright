@@ -15,6 +15,8 @@
 //!   applied with where nothing else is said, a line a setting.
 //! - `start/screen.toml`: what a window of the client shows where no tab
 //!   is open ([`crate::started`]).
+//! - `start/booting.txt`: what the loading screen says while the client
+//!   starts, a line at a time ([`crate::booted`]).
 //! - `agents/<name>.toml`: an agent template, where a new agent starts
 //!   ([`crate::templates`]).
 //! - `insights/<table>.toml`: the contract of a ready-made insight's
@@ -94,7 +96,9 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         }
         THEMES if rest.ends_with(".json") && !rest.contains('/') => Some(Kind::Theme),
         SETTINGS if rest.ends_with(".toml") => Some(Kind::Setting),
-        crate::started::FOLDER if path == crate::started::SCREEN => Some(Kind::Start),
+        crate::started::FOLDER if path == crate::started::SCREEN || path == crate::booted::LINES => {
+            Some(Kind::Start)
+        }
         crate::templates::FOLDER if crate::templates::name_of(path).is_some() => Some(Kind::Template),
         crate::insights::FOLDER if crate::insights::is_insight(path) => Some(Kind::Insight),
         crate::telemetry::FOLDER if crate::telemetry::is_telemetry(path) => Some(Kind::Insight),
@@ -191,6 +195,11 @@ pub fn shipped(packages: Option<&Path>) -> Vec<Part> {
         path: crate::started::SCREEN.to_string(),
         kind: Kind::Start,
         text: crate::started::SHIPPED.to_string(),
+    });
+    all.push(Part {
+        path: crate::booted::LINES.to_string(),
+        kind: Kind::Start,
+        text: kernel::booting::SHIPPED.to_string(),
     });
     all.sort_by(|a, b| a.path.cmp(&b.path));
     all

@@ -1072,6 +1072,13 @@ part of itself; that one is not run alone.
   ring turning by the sheet and the dots growing by the picture's own animations, nothing in it run and nothing asked
   of elsewhere; let go, the client starts and the screen goes with its sheet; `?nocss` and `part css off` show the
   usual mark (`ownbooting-3-nocss.png`); `part booting` says each thing left out.
+- `bootinglines.mjs` (card 1310): what the loading screen says, with the client's own script held on its way for each
+  look: under the mark, in the middle, one line at a time from those that ship, then another, by the page's own style
+  with nothing of the client's run (`bootinglines-1280.png`, `bootinglines-390.png`); let go, the lines go with the
+  screen and their sheet; the first line picked page by page; the factory's own `start/booting.txt` written from the
+  command line said as text (a line written as HTML shown as written, a remark and a line too long left out, `part
+  booting` saying so, `bootinglines-own.png`); none with an empty file, `?nocss` or `part css off`; nothing asked of
+  elsewhere.
 - `reloadflash.mjs` (card 1174): a page, a board and a channel hard-reloaded as Ctrl+Shift+R does (the cache
   bypassed), at 1280 and 390, dark and light as the system asks and each chosen against it, in the three themes that
   ship, with the style sheet held as a slow network holds it: the page as it stands then, drawn with no style sheet,
@@ -1082,7 +1089,7 @@ part of itself; that one is not run alone.
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
   start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
-  faint grey, no words, nothing turning, never the accent, the mark still (card 987: nothing in the screen animated, its
+  faint grey, no words but the lines it says one at a time under the mark (`bootinglines.mjs`), nothing turning, never the accent, the mark still (card 987: nothing in the screen animated, its
   strokes where they were half a second of frames later); then the animation kept ready for it asked for as it would go
   in, the check setting `data-animate` on the screen since nothing does today: a calm wave through the mark's strokes
   (card 974: each a sine of 1.6 s by transform and opacity, a third of a turn apart, stopped as it fades and never drawn

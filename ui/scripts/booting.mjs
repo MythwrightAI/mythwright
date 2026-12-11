@@ -268,10 +268,12 @@ try {
         ground: getComputedStyle(screen).backgroundColor,
         mark: getComputedStyle(screen.querySelector('svg')).fill,
         ...tokens,
-        words: screen.textContent.trim(),
+        // What it says beside the lines it says one at a time under the mark (`#booting-lines`, card 1310, held by
+        // `bootinglines.mjs`), which come and go by their opacity alone and move nothing.
+        words: [...screen.childNodes].filter((one) => one.id !== 'booting-lines').map((one) => one.textContent).join('').trim(),
         // Anything going round and round, and anything at all of the mark's strokes: still unless an animation is asked for.
-        turning: screen.getAnimations({ subtree: true }).some((one) => one.effect.getComputedTiming().iterations === Infinity && one.animationName !== 'booting-wave'),
-        moving: screen.getAnimations({ subtree: true }).filter((one) => one.effect?.target !== screen).length,
+        turning: screen.getAnimations({ subtree: true }).some((one) => one.effect.getComputedTiming().iterations === Infinity && one.animationName !== 'booting-wave' && one.animationName !== 'booting-line'),
+        moving: screen.getAnimations({ subtree: true }).filter((one) => one.effect?.target !== screen && one.animationName !== 'booting-line').length,
         // The wave through the mark's strokes: each stroke's, its time, what it changes and where in its turn it is.
         wave: [...screen.querySelectorAll('svg > path')].map((path) => {
           const one = path.getAnimations().find((each) => each.animationName === 'booting-wave');

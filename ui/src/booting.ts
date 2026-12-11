@@ -24,6 +24,12 @@
 // first frame. Its animations are its own, and go as the screen goes; its sheet is taken away with the screen.
 // `scripts/ownbooting.mjs` holds it.
 
+// **What the screen says** (card 1310, `kernel::booting`): a line at a time under the mark, from `start/booting.txt` of the
+// application project (the lines that ship where there is none), put in the screen by the daemon as `#booting-lines`, a
+// `<span>` of text each, and shown in turn by the style it puts in the head (`#booting-lines-sheet`): nothing of the
+// client's runs for it, so it is there from the first frame. It goes with the screen, its sheet with the factory's own,
+// and stops changing as the screen fades (`booting.css`). `scripts/bootinglines.mjs` holds it.
+
 import { still as lessMotion } from './tabheld.ts';
 
 /** How long loading goes on before the screen begins to come, in milliseconds: the style sheet's delay too. */
@@ -73,7 +79,11 @@ export function goes(screen: HTMLElement | null, gone?: () => void, remove = tru
  * The sheet of the factory's own loading screen (`start/booting.css`), which the daemon puts in the page's head with its
  * picture (`shaped::booted`): worn while the screen shows, and taken away with it, so that it is worn by nothing else.
  */
-const ownSheet = (): void => document.getElementById('booting-own')?.remove();
+const ownSheet = (): void => {
+  document.getElementById('booting-own')?.remove();
+  // And the style that shows the screen's lines in turn (`kernel::booting::sheet`), worn by nothing else either.
+  document.getElementById('booting-lines-sheet')?.remove();
+};
 
 /** The first view is drawn whole, or the client could not start (`failed`): the start's screen goes. */
 export function booted(failed = false): void {
