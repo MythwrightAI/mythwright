@@ -1354,6 +1354,13 @@ part of itself; that one is not run alone.
   the title over it said once, every block drawn, the component by the site's renderer, the form a
   form, the gallery's picture written beside it; on a phone the columns one over another, nothing
   wider than the phone and nothing crowded. In the other scheme too.
+- `blockids.mjs`: a layout block chosen by its id stays the block chosen (card 1221, `docs/pages.md`,
+  *A block's id*): at 1280 and 390 wide, the section saying `id: hero` chosen by its id is outlined,
+  and stays the one outlined (by its words, not its place) as a section is put in above it by `/`,
+  as another block is opened as text and drawn again, and as it is opened as text itself (its text
+  outlined then) and drawn again; a button inside columns, by its id, outlined drawn and, while the
+  columns are shown as text, their text outlined. What is saved keeps each id once and names no
+  block nobody named.
 - `designtogether.mjs`: designing together (`docs/working/design.md`, *Designing together*), Ada
   in the dark and Nell in the light, each in a browser of their own: each sees the other's face at
   the canvas's head; Nell's pointer over her heading drawn over Ada's heading at Ada's zoom, and

@@ -26,6 +26,7 @@ import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
+import { blocksById } from './blockmarked.ts';
 import { placeAtCaret } from './atcaret.ts';
 import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
@@ -429,6 +430,8 @@ export function createWriter(options: {
         // After the bar, so that Escape puts the bar away before it draws again a block being written.
         ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
         ...(options.drawing ? [bookmarkFeeds()] : []),
+        // Each layout block's id worn where its text is, and the one chosen marked (card 1221, `blockmarked.ts`).
+        ...(options.drawing ? [blocksById(options.linking?.page ?? null)] : []),
         // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
         vimmed(),
         typed,
