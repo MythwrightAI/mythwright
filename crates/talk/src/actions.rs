@@ -137,13 +137,14 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             if cx.again()
                 && let Some(said) = channels.said_already(&reader, &said_by).await?
             {
-                return Ok(json!({ "id": said.id }));
+                // And where, by its id, as a message said now says it: what its run is judged by (`api::handed`).
+                return Ok(json!({ "id": said.id, "channel": said.channel }));
             }
             // Or its run was begun again in the place of one a stop cut.
             if let Some(since) = cx.anew_since()
                 && let Some(said) = channels.said_anew(&reader, &said_by, since, &cx).await?
             {
-                return Ok(json!({ "id": said.id }));
+                return Ok(json!({ "id": said.id, "channel": said.channel }));
             }
             // A page to show with it is kept as something attached, for
             // whoever is speaking, and goes with the message like any other.

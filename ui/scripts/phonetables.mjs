@@ -329,7 +329,7 @@ try {
     const sessions = page.locator('.view:not([hidden]) .table-body tbody tr[data-row]');
     await sessions.first().waitFor({ timeout: 60_000 });
     await seen('council-sessions', { within: '.view:not([hidden])', pressed: '.view:not([hidden]) .view-tools' });
-    await page.evaluate(() => (location.hash = '#/table/shop/review-council-seats'));
+    await page.evaluate(() => (location.hash = '#/table/shop/council-ballots'));
     await page.locator('.view:not([hidden]) .table-body tbody tr[data-row]').nth(1).waitFor({ timeout: 60_000 });
     await seen('council-seats', { within: '.view:not([hidden])', pressed: '.view:not([hidden]) .view-tools' });
     await context.close();

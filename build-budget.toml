@@ -599,6 +599,13 @@ crate_peak_mb = 4500
 # event, run or write moved. Each is five in a hundred over, rounded up, as
 # before: `plain_decided` 30820, `command_decided` 36600, `behaved_decided`
 # 30890; the council card stayed under its own.
+# 2026-12-11 (card 1076, P2): a step's row keeps the names of where it acted
+# (its channel, thread, table and project, `runs::received::ACTED_IN`) whole
+# beside what it was handed, so that who may read its run is judged by them
+# however little of the rest is kept. The council card came to 48159 decided
+# bytes, where it was under 47890; the others stayed under their own, and no
+# event, run or write moved. Five in a hundred over, rounded up:
+# `council_decided` 50570.
 [card]
 # Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
 # round gives an agent is a row of the factory's table of every ask, made as it is
@@ -632,7 +639,7 @@ council_done = 950
 council_writes = 311
 council_commits = 311
 council_frames = 1394
-council_decided = 47890
+council_decided = 50570
 # A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
 # other three: a card that late writes more pages whatever reviews it, so

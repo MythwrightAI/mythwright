@@ -9,6 +9,14 @@
 /// or which piece of this work is to close it.
 pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/handed.rs",
+        "let own = studio::Channels::daemon(",
+        1,
+        "which channel a message a run's step went on with the conversation of was said in, read to say whether the \
+         run acted in a kept channel, and so is handed whole only to its members (card 1076): only the channel's \
+         id is read, and it is handed to nobody",
+    ),
+    (
         "crates/api/src/granted.rs",
         "studio::Channels::daemon(\"whether the channel a grant is for is there\")",
         1,

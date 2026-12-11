@@ -3780,6 +3780,30 @@ hands, asks or says something and as each seat's turn is queued, the
 simulation's `roomed.rs` comes to the same: no ballot handed twice, no seat
 asked twice, nothing said twice, each row written once.
 
+### A council's ballots, kept private (card 1076, P2)
+
+`std/council` 7, applied for a channel of a project, keeps its sessions and
+ballots in `council-sessions` and `council-ballots`, declared with `reads:
+private:councils`, and hands its sessions `ballots: true`;
+`std/council-session` 5, handed it, writes each seat's ballot as a row
+before the seat is asked, asks an agent whose answer fits no option once
+more in the same thread, and ends saying `came`, `says` and `figures` only
+(`docs/working/channels.md`, *Its ballots, kept private*). 6 is answered by 7
+and 4 by 5 (`behaviours::WAS`), each as it decided: a council kept with no
+`ballots` hands its sessions none and its tables of before, and a session
+handed none does as 4 did, so one under way at an upgrade finishes as it
+began and writes where it began, and a council not applied again since
+goes on writing `review-councils`. **Raced** on the same work
+(`balloted.rs`, a session of a council of 7 against one handed what a
+council of 6 hands, the same seats answering the same): the same outcome
+and figures, ballots kept by the one and not the other, the seats' words
+in what 4 ends with and not in what 5 does. Not through a comparison, as
+P1's: what tells the two apart is a param of the session. The upgrade is
+played by `upgraded.rs` (two councils of one project, one left on 6 and
+stopped mid-session, each writing its own tables), and the simulation's
+`balloted.rs` stops at every place (88): nothing written, handed or asked
+twice, the miss asked again once.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

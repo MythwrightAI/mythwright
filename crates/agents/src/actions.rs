@@ -206,8 +206,10 @@ pub(crate) async fn answered(agents: &Agents, cx: &ActionCx, finished: TurnInfo)
         said["unhidden"] = json!(agents.unhidden(&finished).await);
         // How freely its program was started, which is what its slot says
         // (`Agents::would_be` keeps that to what brings it up).
+        // And what it ran on, as its slot says: what a council's ballot keeps of who answered (card 1076).
         if let Ok(Some(slot)) = agents.find(&finished.slot).await {
             said["permission"] = json!(slot.permission_mode);
+            (said["program"], said["model"]) = (json!(slot.adapter), json!(slot.model.unwrap_or_default()));
         }
         return Ok(said);
     };
@@ -732,6 +734,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("cost_usd", "what the turn cost, where the adapter reports it")
             .output("refused", "what the agent's program said it was refused as it went, each by a word, where its package says how it tells; none where it said nothing")
             .output("permission", "how much its program was let do unasked, as its agent's slot says: `read`, `edit` or `full`")
+            .output("program", "the program its agent runs on, as its slot says")
+            .output("model", "the model its agent's slot names, empty where it names none and its program chooses")
             .output("again", "how many times the daemon was stopped in the middle of it and started again; 0 where it never was")
             .output("cut", "with `within`: its time ran out and its program was stopped, saying nothing")
             .output("duration_ms", "how long the turn took")

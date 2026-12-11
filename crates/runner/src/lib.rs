@@ -12,6 +12,7 @@
 //! crates above register. This crate only knows how to run a graph of them
 //! reliably.
 
+mod actedin;
 mod action;
 mod anew;
 mod applied;
