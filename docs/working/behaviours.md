@@ -3484,6 +3484,28 @@ rule goes is three settings with defaults that are what it always did
   person, one given to an agent, one given to another agent while worked),
   the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
 
+## As built: who works a card and which stages it goes through, by what it is
+
+The case: bugs to one worker and design cards to the architect, bugs
+skipping design and docs cards skipping the tests, each a setting that
+holds from the next card (`docs/fleet.md`, *Which cards it is for*).
+
+- **Who works it.** `gives_to` lines are read where `gives` says `role`,
+  its default, as well as `labels`: one cell to write. A kind in a line
+  is any word it is known by (`agents::assign::kinds_of`). A table
+  automation that sets the assignee by kind works with no change.
+- **Which stages.** Two cells of `stages` (`only`, `skip`) and two
+  fields of a card (`skips`, `through`), read by `deciding::passing`
+  through the action `item.passes`; `docs/working/fleet.md` says where.
+- **Versions.** `std/working` 23 (18 to 22 kept), `std/reviewing` 21 (18
+  to 20 kept), `std/planning` 8 (7 kept) and `std/board` 25 (16 to 24
+  kept). Each earlier version is the same behaviour under its number.
+- **Not raced.** A stage with nothing said decides what it did, with no
+  step more; a stage now reads its card before it looks whether its role
+  has anybody, one step more only where it has nobody.
+- **Held by** the API suite's `bykind.rs`, the `deciding` suite's
+  `passing.rs` and `rules.rs`, and the CLI suite's `ruled.rs`.
+
 ## As built: a table's automations (`std/automations`, card 158)
 
 The case: "set up an alert from the conductor that gives me an inbox

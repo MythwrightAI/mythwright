@@ -340,6 +340,50 @@ cells fall into five groups, each a table below.
 - **A kind in a line** is named by the word it ships as (`bug`) or what
   the board calls it now (`Defect`, `Design`), in any letters.
 
+#### Which cards it is for
+
+| Field | Says |
+|---|---|
+| `only` | lines of the cards the stage is for, in the words of `gives_to`'s left side: `kind:bug`, `label:docs`, or a label alone; any other card passes through |
+| `skip` | lines of the cards the stage passes through, in the same words |
+
+Both are empty by default, so every card is the stage's. A card can say
+it too, over the rows, in two fields of its own:
+
+| Card field | Says |
+|---|---|
+| `skips` | the stages it passes through, each by its title or column |
+| `through` | the stages it goes through whatever their rows say |
+
+- **Passing through.** The stage does nothing with the card: no plan, no
+  work, no review. It moves the card on, and the move's note says why
+  (*it passed through Design: the stage skips cards of kind bug*).
+- **Where it goes.** To the stage's `pass`, or `review` for a stage that
+  works cards. Where the row says no `pass`, it goes to the board's next
+  column.
+- **A stage that merges** merges a card it passes through first, as it
+  merges an approved one. Passing it skips the looking, never the merge.
+- **What wins.** The card's `through` stands over its `skips`, and both
+  over the row. A card is never passed back to the column it just passed
+  through: the stage keeps it instead, and the channel says why.
+- **Changed while cards wait.** A changed row is looked at again: a card
+  waiting in the column that it is no longer for passes through. A card
+  the stage has begun with goes on as it began.
+- **Said.** The rule's sentence ends with it (*Cards of kind bug pass
+  through to Ready.*), in `mw board rules` and the column's menu. A card's
+  Stages tab draws the column as passed through. Each one is the event
+  `stage.passed`.
+
+```sh
+mw record set shop-stages-1 skip=kind:bug            # bugs skip design
+mw record set shop-stages-3 skip=label:docs          # docs-only cards skip the tests
+mw record set shop-stages-4 only=label:payments      # a stage only some cards go through
+mw board set shop-12 skips=design                    # this card alone
+```
+
+A table automation sets a card's `skips` as it sets any field: *when kind
+is Bug, set skips to design*.
+
 #### After a restart
 
 | Field | Says |

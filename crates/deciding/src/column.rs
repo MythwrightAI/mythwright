@@ -413,5 +413,12 @@ pub fn wrong_said(args: &kernel::Fields) -> runner::ActionResult {
     // And what is wrong with the rows that lay more into what is done here.
     let (rows, usual) = (crate::segments::rows(args), crate::segments::usual(args));
     said.extend(crate::segments::wrong(&rows, &usual, &row.column, true));
+    // And what it says of which cards it is for (`only`, `skip`), where that does not read.
+    let lines = |name: &str| -> Vec<String> {
+        let cell = args.get("row").and_then(|row| row.get(name)).and_then(Value::as_array);
+        cell.into_iter().flatten().map(kernel::text::display).collect()
+    };
+    let called = if row.title.is_empty() { &row.column } else { &row.title };
+    said.extend(crate::passing::wrong(called, &lines("only"), &lines("skip")));
     Ok(json!({ "said": said, "about": about }))
 }

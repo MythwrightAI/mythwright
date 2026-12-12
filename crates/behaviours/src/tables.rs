@@ -184,6 +184,10 @@ pub fn stages(project: &Value) -> Value {
             "paused": { "type": "flag" },
             "gives": { "type": "choice", "of": deciding::rules::GIVES_WORDS },
             "gives_to": { "type": "list" },
+            // Which cards the stage is for, in the words `gives_to` fits a card by
+            // (`deciding::passing`, card 1145): a card it is not for passes through.
+            "only": { "type": "list" },
+            "skip": { "type": "list" },
             "finish": { "type": "list" },
             "later": { "type": "list" },
             "lasts": { "type": "text" },

@@ -900,6 +900,11 @@ reviews, segments and its tables) is in `fleet.md`.
   daemon or the client treats a kind specially**: a kind is what the
   board's people make of it, and nothing enforces a kind against what a
   card is part of.
+- **A kind is read only where a setting names it**: a rule's `gives_to`
+  and a stage's `only` and `skip` (`docs/working/fleet.md`, *Which cards a
+  stage is for*). Each names a kind by the word it ships as, what the board
+  calls it now or its row's id (`agents::assign::kinds_of`), so a line
+  written by the word a kind ships as keeps working when it is renamed.
 - **The kinds that ship are given once** (`rows.defaults`,
   `studio::defaults`, generic over any table): what a table has had of
   them is kept by project and table in the project's journal

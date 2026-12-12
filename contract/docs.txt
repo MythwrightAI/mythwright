@@ -120,6 +120,7 @@ page actions/inbox.tell.md
 page actions/instance.live.md
 page actions/instance.start.md
 page actions/instance.stop.md
+page actions/item.passes.md
 page actions/items.passed.md
 page actions/keep.md
 page actions/library.export.md
@@ -669,6 +670,7 @@ page events/settings.refused.md
 page events/settings.written.md
 page events/site.icon.kept.md
 page events/site.icon.missing.md
+page events/stage.passed.md
 page events/step.cancelled.md
 page events/step.failed.md
 page events/step.finished.md

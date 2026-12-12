@@ -46,6 +46,7 @@ pub mod later;
 pub mod merge_each;
 pub mod merge_train;
 mod merging;
+mod passing;
 mod plan;
 pub mod planning;
 pub mod pool;
@@ -249,6 +250,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(seat::behaviour()));
     into.add(Arc::new(seat::was()));
     into.add(Arc::new(planning::behaviour()));
+    for was in planning::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));
     for (name, version, holds) in merge_each::STANDS_IN {

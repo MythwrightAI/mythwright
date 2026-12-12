@@ -151,7 +151,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
         ("std/arrangement@23", 1),
-        ("std/board@24", 1),
+        ("std/board@25", 1),
         ("std/cards@9", 1),
         ("std/chain@3", 1),
         ("std/docs@3", 1),
@@ -159,12 +159,12 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         ("std/lane-round@17", 2),
         ("std/pool@10", 2),
         ("std/review@14", 1),
-        ("std/reviewing@20", 1),
+        ("std/reviewing@21", 1),
         ("std/role@7", 3),
         ("std/told@8", 1),
         ("std/turn@11", 2),
         ("std/work@13", 2),
-        ("std/working@22", 1),
+        ("std/working@23", 1),
     ]
     .into_iter()
     .map(|(name, count)| (name.to_string(), count))
