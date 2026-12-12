@@ -1400,6 +1400,12 @@ part of itself; that one is not run alone.
   section's text, its keys first, as the page holds it, and Cancel changes nothing. At 1280 Ada and Grace type in one
   column at once, each in a window of her own: both pages show both words and the text holds both. It prints how long a
   page of 200 blocks, half of them layout blocks, takes to open in the editor (`typedinplace-*.png`).
+- `pagelook.mjs`: a page's own scheme, typeface and text size (card 1221; `docs/pages.md`, *Design*): at 1280 the
+  Design panel's This page sets Scheme Dark, Typeface Serif and Text Large, offered by their names from the library:
+  the page drawn at once on the dark ground in serif letters at 20px, "Saved, live for everyone", kept as
+  `page_scheme`, `page_typeface` and `page_text`, still so read again, Details' Page group saying the same; the site
+  (Design page, Site, Preview the page) drawing the article so at 1280 and 390. At 390 the sheet's Scheme Dark draws
+  the page dark and The site's as it was, the field said no more (`pagelook-*.png`).
 - `laidmoved.mjs`: blocks moved into and out of sections and columns by their grip (card 1221; `docs/pages.md`,
   *Moved by its grip*): at 1280 a paragraph carried into a section, the section outlined and the line inside it while
   it is carried, kept in the text so; Ctrl and Z puts it back; a block of the section carried out to the page's foot;
