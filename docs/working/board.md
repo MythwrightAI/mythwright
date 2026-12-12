@@ -217,7 +217,12 @@ reviews, segments and its tables) is in `fleet.md`.
     Trash, card 1342), a card of a board that says `ready`, in Backlog (or the board's first column,
     `depends::freed_from`), is moved to Ready by the factory's bot as whoever
     chose it, asked again each time (`Board::free`, `FREED_BY` as its
-    `through`, so its history says the bot moved it and why). Where they are
+    `through`, so its history says the bot moved it and why). It is moved
+    before the move that freed it is answered, so the board is read as it
+    was at that move: a `freed` chosen after the answer decides only later
+    moves (card 1361). Every caller of a move waits for it (the routes, a
+    told line's press, the application project's merge card and the
+    `board.move` action), since none holds a turn there. Where they are
     nobody any more or may not move it, it stays and its history says why
     (`board.item.stays`). Chosen with `PATCH …/fields/after` `{ "freed": … }`,
     `mw table column <project> board after --freed ready`, the board's file
