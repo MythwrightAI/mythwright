@@ -16,7 +16,7 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} member unname <project> <who>...
 {cli} member open|close <project>
 {cli} agent narrow <name>
-{cli} invite [email] [--workspace W [--reach whole|named] [--project P]...] [--group G]...
+{cli} invite [email] [--workspace W [--reach whole|named] [--project P]...] [--group G]... [--channel C]...
 
 Who opens a project is who it is open to, and nobody else: what they hold
 says what they may do there, and not where. A person, an agent or a group
@@ -53,7 +53,10 @@ invitations said where. Whoever invites gives nothing they do not open.
 `--group`, said once for each, puts them in that group as they accept it,
 asked of whoever invites as putting somebody in a group is (`{cli} help
 group`). A group that is gone by then, or holds more than it did when the
-invitation was made, is not joined, and that is said.
+invitation was made, is not joined, and that is said. `--channel`, said once
+for each, brings them into that channel as they register, or asks them to
+join it where it asks first (`{cli} help channel`): only a channel whoever
+invites may write in, and one gone by then is passed over.
 
 Each of these is for whoever manages the factory, and each change is an
 event that says who made it."

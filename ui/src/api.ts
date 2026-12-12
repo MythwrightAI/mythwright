@@ -170,6 +170,8 @@ export interface Channel {
   conversation?: boolean;
   /** When it was archived and by whom (`archived.ts`): read as before, and nothing said there. */
   archived?: { at: number; by: string; name: string };
+  /** Whether a person added to it is asked first, and joins once they accept (`invited.ts`). */
+  asks_first?: boolean;
 }
 /** Something attached to a message: a picture, a document, anything. */
 export interface Attachment {
@@ -647,7 +649,8 @@ export const api = {
   /** The people with an account on this installation. */
   people: () => gathered<{ people: Member[] }>('/people', OWN).then((answer) => answer.people),
   /** Adds a person who has an account here to a channel. */
-  addPerson: (channel: string, actor: string) => call<Channel>('POST', `/channels/${id(channel)}/members`, { actor }),
+  addPerson: (channel: string, actor: string) =>
+    call<Channel & { invitation?: import('./invited.ts').Invitation }>('POST', `/channels/${id(channel)}/members`, { actor }),
   bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; groups?: string[]; project?: string }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
@@ -787,7 +790,8 @@ export const api = {
   leaveFleet: () => call<unknown>('POST', '/gateway/leave', {}),
 
   accounts: () => call<{ accounts: Account[]; tier: string }>('GET', '/accounts'),
-  invite: (email?: string) => call<{ code: string }>('POST', '/invites', { email }),
+  /** An invitation to register; `channels` are those whoever registers with it is added to, or asked to join (card 278). */
+  invite: (email?: string, channels?: string[]) => call<{ code: string; channels?: string[] }>('POST', '/invites', { email, channels }),
   setTier: (tier: string) => call<{ tier: string }>('POST', '/tier', { tier }),
   credentials: () => call<{ credentials: Credential[] }>('GET', '/credentials').then((r) => r.credentials),
   /** A key that holds what whoever asks does: no scopes are named, so none is left out. */

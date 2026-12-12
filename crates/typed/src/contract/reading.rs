@@ -31,11 +31,23 @@ pub fn read_held(text: &str, held: Option<(&Source, &str)>) -> Result<Contract, 
             "shape" => contract.shape = Some(shape_of(value, &mut wrong)),
             "keep" => contract.keep = Some(keep(value, &mut wrong)),
             "views" => contract.views = super::looked::read(value, &mut wrong),
+            "retain" => contract.retain = Some(super::retained::read(value, &mut wrong)),
             other => wrong.push(format!(
                 "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]], [shape], \
-                 [keep] and [[views]]"
+                 [keep] and [[views]], or name and [retain]"
             )),
         }
+    }
+    // A retention pipeline names the table it keeps in `[retain]`, and it is the table the contract is of.
+    if let Some(retain) = &contract.retain {
+        if !contract.fills.is_empty() {
+            wrong.push(
+                "`fills` is the table a pipeline fills; one that keeps a table to its last days names it in \
+                 `[retain] table`: take `fills` out"
+                    .into(),
+            );
+        }
+        contract.fills = retain.table.clone();
     }
     if let Some((source, when)) = held {
         contract.source = source.clone();

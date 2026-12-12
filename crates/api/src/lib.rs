@@ -362,7 +362,7 @@ impl Node {
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
-        settings::register(&mut registry, &studio);
+        settings::register(&mut registry, &studio, journal.now_ms());
         forms::register(&mut registry);
         sources::register(&mut registry, &studio, (&hosting, journal.now_ms()));
         design::actions::register(&mut registry, studio.projects.clone());

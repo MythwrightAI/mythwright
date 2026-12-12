@@ -743,6 +743,8 @@ What still runs on a timer, in full:
 | A `triggers` row that says `every` (`std/later` under `std/pipeline`, kept across a restart) | what the row says, a minute at least | rows that say `every` |
 | A file kept in sync on a timer (`[sync] when = "every 1h"`: `std/later` under `std/synced`; a round once on return) | what the contract says, a minute at least | pipelines that say `every` |
 | A file kept in sync at a time of day (`[sync] when = "at 02:00 …"`: `std/pipeline-at` under `std/synced`) | once a day, or on the days it says | pipelines that say `at` |
+| A table kept to its last days on a timer (`[retain] when = "every 6h"`: `std/later` under `std/retain`, kept across a restart) | what the contract says, a minute at least | retention pipelines that say `every` |
+| A table kept to its last days at a time of day (`[retain] when = "at 03:00 …"`: `std/pipeline-at` under `std/retain`; a time missed while stopped, once on return) | once a day, or on the days it says | retention pipelines that say `at` |
 | A file kept in sync as it changes, waiting to be quiet (`[sync] when = "watch"`: `sources::timed`, `SETTLE`; the file itself is followed) | 2 s after a change, once | pipelines that say `watch`, while their file is written |
 | A seat of a review or a council given to an external agent, waiting for its answer (`agents::seated`, on the journal's clock, armed again for each waiting seat at start; at its end called off, choosing neither) | once each, at its end (a day unless `seat_waits`, `waits` or `agent.task`'s `waits` says) | seats waiting for an external agent |
 | A session's elevated access running out (`Identity::expire_elevations`, asleep until the first one ends) | once each, at its end (ten minutes unless said) | sessions elevated now |

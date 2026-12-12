@@ -188,6 +188,11 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
         Some(json!({ "actor": nell.actor })),
     )
     .await;
+    // Added, she is told so in her box (card 278): put away, it is no part of what is held here.
+    for line in inbox(rig, &nell.token, false).await.0.iter().filter(|line| line["kind"] == "invited") {
+        let away = format!("/api/inbox/{}/away", line["id"].as_str().unwrap());
+        does(rig, &nell.token, Method::POST, &away, None).await;
+    }
     let mark = rig.mark();
     say(rig, &mira.token, &review, json!({ "body": "the pay round" })).await;
     assert_eq!(since(rig, mark).await, ["channel.message"]);
@@ -501,7 +506,9 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
         .unwrap();
     database
         .execute_batch(&format!(
-            "ALTER TABLE messages DROP COLUMN vouched;
+            "DROP TABLE channel_invites;
+             ALTER TABLE channels DROP COLUMN asks_first;
+             ALTER TABLE messages DROP COLUMN vouched;
              DROP TABLE message_reactions;
              ALTER TABLE messages DROP COLUMN offers;
              DROP TABLE saved_messages;
@@ -518,7 +525,7 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 16
+            steps - 17
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

@@ -145,6 +145,8 @@ impl Comparisons {
     /// Starts a comparison, as `by`: from now, what a step starts under
     /// the name `of` is started one of `ways`.
     pub async fn compare(&self, asked: Compare, by: &Principal) -> Result<Comparison> {
+        // Whoever starts one may apply what it starts, each by its name, before anything is read or kept.
+        crate::shaped::may_apply(&asked.of, &asked.ways, &asked.also, by)?;
         // An asked comparison asked for again is answered as it is, with
         // the ways that are new added ([`Comparisons::ask_again`]).
         let _one = self.kept.starting.lock().await;
@@ -758,6 +760,7 @@ impl Comparisons {
         }
         let _one = self.kept.choosing.lock().await;
         let one = self.comparison(name).await?;
+        one.may_apply(by)?;
         let at = crate::shaped::asked_way(Some(&one), name, &one.of, project, way).map_err(|_| {
             Error::invalid(format!(
                 "`{name}` is not a comparison whose ways are named by the start in this project that is still \

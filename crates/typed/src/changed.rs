@@ -34,7 +34,11 @@ pub fn now_says(collection: &Collection, changed: &[String], holds: &Map<String,
 
 /// Whether an event may carry what a field holds.
 fn may_carry(field: &Field) -> bool {
-    !field.quiet && field.takes.is_empty() && field.takes_of.is_empty() && !field.takes_each
+    !field.quiet
+        && field.takes.is_empty()
+        && field.takes_of.is_empty()
+        && !field.takes_each
+        && field.takes_named.is_none()
 }
 
 /// Puts into `said`, the data of an event of a change of `changed` of a

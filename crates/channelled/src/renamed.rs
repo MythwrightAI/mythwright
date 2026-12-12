@@ -28,12 +28,31 @@ pub(crate) async fn rename(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let (to, topic) = (text(&body, "name"), body.get("topic").and_then(Value::as_str));
-    let (reader, channel) = app.studio.channels.writable(&id, &who).await?;
+    let asks_first = match body.get("asks_first") {
+        None | Some(Value::Null) => None,
+        Some(Value::Bool(asks)) => Some(*asks),
+        Some(_) => {
+            return Err(Error::invalid(
+                "`asks_first` is true, for a person added to be asked first, or false, for them to be added \
+                 straight away",
+            )
+            .into());
+        }
+    };
+    let (reader, mut channel) = app.studio.channels.writable(&id, &who).await?;
     studio::managed::may_manage(&channel, &who)?;
+    // How its invitations go (card 278), said first: it is no part of what it is called.
+    if let Some(asks) = asks_first {
+        channel = app.studio.channels.ask_first(&reader, &channel.id, asks, &who).await?;
+        if to.is_none() && topic.is_none() {
+            return Ok(Json(json!(channel)));
+        }
+    }
     let Some(to) = to else {
         let Some(topic) = topic else {
             return Err(Error::invalid(
-                "say what the channel is to be called (`name`), or what it is for (`topic`)",
+                "say what the channel is to be called (`name`), what it is for (`topic`), or whether a person \
+                 added is asked first (`asks_first`)",
             )
             .into());
         };

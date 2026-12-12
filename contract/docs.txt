@@ -168,6 +168,7 @@ page actions/record.remove.md
 page actions/record.said.md
 page actions/record.update.md
 page actions/requests.run.md
+page actions/retain.round.md
 page actions/review.decided.md
 page actions/review.over.md
 page actions/review.owed.md
@@ -433,6 +434,9 @@ page events/channel.discussion.resumed.md
 page events/channel.discussion.turned.md
 page events/channel.discussion.withdrawn.md
 page events/channel.docs.md
+page events/channel.invitation.md
+page events/channel.invitations.md
+page events/channel.invited.md
 page events/channel.joined.md
 page events/channel.kept.md
 page events/channel.left.md
@@ -442,6 +446,7 @@ page events/channel.message.md
 page events/channel.pins.md
 page events/channel.placed.md
 page events/channel.reaction.md
+page events/channel.registering.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md
@@ -602,6 +607,7 @@ page events/project.environment.removed.md
 page events/project.file.changed.md
 page events/project.fill.expired.md
 page events/project.fill.items.md
+page events/project.fill.retained.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md

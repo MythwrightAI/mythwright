@@ -124,7 +124,8 @@ async fn reporting_in(
             cli = brand::CLI
         )));
     };
-    who.require("blueprints:run")?;
+    // Handing the fleet a channel is applying it: asked by its name (decision 0033).
+    who.require_apply(deciding::setups::FLEET_SHIPS)?;
     let handed = app.settings.channel_for(&kernel::text::slug(name), Some(channel), who).await?;
     row.told.retain(|told| told != "channel");
     row.with.insert("channel".into(), json!(handed));
@@ -359,8 +360,9 @@ async fn project_starts(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    // Before anything is said of the project, or of what was named: this is applying.
-    who.require("blueprints:run")?;
+    // Before anything is said of the project, or of what was named: this is applying, of what was named, which
+    // is asked by name once it is read (`usual::give_later`).
+    who.require_applying()?;
     let asked = crate::usual::asked_later(&app.engine, &body).await?;
     let project = app.studio.projects.get(&id).await?;
     Ok(Json(crate::usual::give_later(&app.engine, &project, &who, &asked).await?))

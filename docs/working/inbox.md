@@ -1136,7 +1136,7 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`, `following`, `notice`, `given`, `decided`), its subject, what opens it (`place`), who it is from, how
+  `commented`, `followed`, `following`, `notice`, `given`, `decided`, `invited`), its subject, what opens it (`place`), who it is from, how
   often it was told, and when it was read and put away. A notice is one of its lines with
   the rest (*The inbox and what you are told*, below); the column `bell` is 0 for every line.
 - It stores no message text: words are read from the message as the box's owner may

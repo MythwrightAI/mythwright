@@ -52,6 +52,7 @@ mod hearing;
 mod histories;
 mod inbox;
 mod inhand;
+mod invitations;
 mod kept;
 mod kept_logs;
 mod keptrows;

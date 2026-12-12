@@ -88,6 +88,7 @@ impl Comparisons {
     ) -> Result<Comparison> {
         let _one = self.kept.choosing.lock().await;
         let mut one = self.comparison(name).await?;
+        one.may_apply(by)?;
         if one.asked {
             return Err(Error::invalid(format!(
                 "each start that names `{name}` names its way, so its shares say nothing; it has none to change"
@@ -147,6 +148,7 @@ impl Comparisons {
     pub async fn rule(&self, name: &str, rule: Option<Rule>, by: &Principal) -> Result<Comparison> {
         let _one = self.kept.choosing.lock().await;
         let mut one = self.comparison(name).await?;
+        one.may_apply(by)?;
         if !covers(&by.scopes, &one.held) {
             return Err(Error::denied(format!(
                 "a rule changes what `{name}`'s starts run, and {} started it holding more than you do; somebody \

@@ -44,9 +44,11 @@ async fn take(
     Auth(who): Auth,
     Path((id, key)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
-    // Before anything is read: taking an offer is applying.
-    who.require("blueprints:run")?;
+    // Before anything is read: taking an offer is applying; of what it begins, asked by its name once that is
+    // read, before anything is said of what it began (decision 0033).
+    who.require_applying()?;
     let offer = app.conducting.offer(&app.engine, &id, &key, &who).await?;
+    who.require_apply(&offer.blueprint)?;
     if let Some(begun) = offer.begun(&app.engine).await? {
         app.conducting.taken(&offer, &who, &begun.id, true).await?;
         return Ok(Json(json!({ "instance": begun.id, "found": true, "offer": offer.shown(Some(&begun)) })));

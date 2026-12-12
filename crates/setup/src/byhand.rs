@@ -82,7 +82,7 @@ pub async fn add(
         }
         return agents.ensure(spec, who).await;
     }
-    may_apply(who)?;
+    may_apply(who, None)?;
     // Said as nothing (`""`, as a template of no project says it), it is none.
     let project = match spec.project.as_deref() {
         Some("") => None,
@@ -104,6 +104,7 @@ pub async fn add(
     let mut params = base(&brought, existing.as_ref());
     params.extend(said(&spec));
     params.extend(more);
+    may_apply(who, Some(&params))?;
     // Added by hand, it holds what it is given and nothing unless it is
     // given something: a new one told no scopes holds none.
     params.insert("usual".into(), json!("off"));
@@ -161,8 +162,8 @@ pub async fn give(
     };
     let spec = SlotSpec { name: name.clone(), scopes: Some(scopes.clone()), ..SlotSpec::default() };
     agents.may_ensure(spec, who, true).await?;
-    may_apply(who)?;
     let mut params = base(&Brought::Own(own.clone()), Some(&slot));
+    may_apply(who, Some(&params))?;
     params.insert("holds".into(), json!(scopes));
     applied(engine, &name, params, own.project.clone(), own.environment.clone(), who).await?;
     agents.slot(&name).await
@@ -188,8 +189,8 @@ pub async fn move_to(
     if !agents.may_move(&slot, project.as_ref(), who, &brought).await? {
         return Ok(slot);
     }
-    may_apply(who)?;
     let params = base(&brought, Some(&slot));
+    may_apply(who, Some(&params))?;
     applied(engine, &name, params, project, String::new(), who).await?;
     engine.stop(&own.id).await?;
     agents.slot(&name).await
@@ -216,7 +217,7 @@ pub async fn may_give_and_move(
     agents.may_move(&slot, project, who, &brought).await?;
     // Added by hand and in, each is made by applying its text (`in_by_hand`).
     if matches!(brought, Brought::Own(_)) && slot.active && !slot.leaving {
-        may_apply(who)?;
+        may_apply(who, Some(&base(&brought, Some(&slot))))?;
     }
     Ok(())
 }
@@ -478,16 +479,21 @@ pub fn answered(before: Option<&Slot>, after: &Slot) -> Value {
     answer
 }
 
-/// Refuses whoever may not apply what an agent is set up by.
-fn may_apply(who: &Principal) -> Result<()> {
-    if who.can("blueprints:run") {
-        return Ok(());
+/// Refuses whoever may not apply what an agent is set up by, and, where its params are known, what it activates
+/// with them: each applied as whoever asks, and so asked of them by its name (`run:<name>`) or any
+/// (`blueprints:run`, decision 0033), before anything is applied.
+fn may_apply(who: &Principal, params: Option<&Fields>) -> Result<()> {
+    if !who.may_apply_any() {
+        return Err(Error::denied(format!(
+            "{} is not allowed to do this (needs `blueprints:run`): an agent is brought in and changed by applying \
+             `{TEXT}`, as whoever asks",
+            who.name
+        )));
     }
-    Err(Error::denied(format!(
-        "{} is not allowed to do this (needs `blueprints:run`): an agent is brought in and changed by applying \
-         `{TEXT}`, as whoever asks",
-        who.name
-    )))
+    who.require_apply(TEXT)?;
+    let Some(params) = params else { return Ok(()) };
+    let activates = agents::reacting::activated(params.get("activates"))?;
+    activates.iter().try_for_each(|name| who.require_apply(name))
 }
 
 /// Refuses moving an agent's text while it has work in hand.

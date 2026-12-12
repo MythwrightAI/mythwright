@@ -55,6 +55,7 @@ pub mod icons;
 pub mod kept;
 pub mod mockups;
 pub mod models;
+pub mod named;
 pub mod paged;
 pub mod parts;
 pub mod placed;

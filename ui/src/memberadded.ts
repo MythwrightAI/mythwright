@@ -124,14 +124,14 @@ export function inviting(canInvite: boolean, scopes: string[]): 'invite' | 'plan
 
 /**
  * What is said once a person is invited, beside the code. An invitation
- * to register names no channel (the daemon keeps none with it), so they
- * are not brought in by registering: whoever invited them adds them.
+ * to register made here names the channel (card 278): registering brings
+ * them into it, or, where it asks first, asks them in their inbox.
  */
-export function invitedSaid(channel: string, mayAddHere: boolean): string {
+export function invitedSaid(channel: string, asksFirst: boolean | undefined): string {
   const how = 'Give it to them with the address of this installation: they choose Register and enter it. It works once.';
-  return mayAddHere
-    ? `${how} Registering does not bring them into ${channel}: once they have registered, add them here.`
-    : `${how} Registering does not bring them into ${channel}: somebody in it adds them once they have registered.`;
+  return asksFirst
+    ? `${how} Once they have registered, they are asked in their inbox to join ${channel}, and join it when they accept.`
+    : `${how} Once they have registered, they are in ${channel}, and told so in their inbox.`;
 }
 
 /** What is said where nobody can be added from those with an account. */

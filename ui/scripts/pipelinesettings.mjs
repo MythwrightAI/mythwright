@@ -103,7 +103,7 @@ try {
   expect(`View settings, then Pipelines, then Project settings, then Pin, and Activity last, got ${headings.join(' | ')}`, headings.join(' | ') === 'View settings | Pipelines | Project settings | Pin | Activity');
   const view = groups[0].lines;
   expect(`Layout first among the view's settings, and nothing of a table of the daemon's alone, got ${said}`, view[0].startsWith('Layout') && !view.some((one) => /^(Dependencies|Copy link to view)/.test(one)));
-  expect(`New pipeline that fills a table and Smart connect… under Pipelines, got ${said}`, groups[1].lines.join(' | ') === 'New pipeline that fills a table | Smart connect… | Builds, tests and deploys');
+  expect(`New pipeline that fills a table and Smart connect… under Pipelines, got ${said}`, groups[1].lines.join(' | ') === 'New pipeline that fills a table | Keep a table to its last days… | Smart connect… | Builds, tests and deploys');
   expect(`Telemetry, Off, under Project settings, got ${said}`, groups[2].lines.join(' | ') === 'Telemetry Off');
   expect(`the project's Activity and Measurements under Activity, got ${said}`, groups[4].lines.join(' | ') === 'Activity of Shop | Measurements of Shop');
   await page.mouse.move(0, 0);

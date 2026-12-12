@@ -27,6 +27,7 @@ import { ApiError } from '../api.ts';
 import { fromOf, isOf, offeredOf, recordSaid, sentenceOf, thingOf, toldWhen, wordsOf } from '../inbox.ts';
 import { showConnect } from './connect.tsx';
 import { FollowedChanges } from './followedchanges.tsx';
+import { InvitationActs } from './invitations.tsx';
 import type { AboutRow, Changed, Line, Thing } from '../inbox.ts';
 import { cardTitles, inbox, opened } from '../inboxed.ts';
 import { hashed } from '../kept.ts';
@@ -243,7 +244,7 @@ export function InboxPage({ id }: { id: string }) {
   const offered = offeredOf(line);
   const kind = actorKind(line.from);
   // A project's conductor is said by the name its message says (`Shop conductor`): its actor names only its project.
-  const from = line.kind === 'following' || kind === 'conductor' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
+  const from = line.kind === 'following' || line.kind === 'invited' || kind === 'conductor' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
   const state = stateOf(line);
   // Whose words the bot tells, where the line kept that they are an agent's: never whoever has the card now.
   const agent = agentOf(line);
@@ -305,7 +306,7 @@ export function InboxPage({ id }: { id: string }) {
             <ToldWords text={words} onAnswer={card && covers(me.value?.principal.scopes ?? [], 'board:write') ? toAnswer : undefined} />
           </WordsOf.Provider>
         </div>
-        {line.kind === 'following' ? <FollowedChanges line={line} /> : card ? <CardActs card={card.id} project={card.project} onOpen={opensCard} /> : <About thing={thing} row={row} />}
+        {line.kind === 'invited' ? <InvitationActs id={line.about} /> : line.kind === 'following' ? <FollowedChanges line={line} /> : card ? <CardActs card={card.id} project={card.project} onOpen={opensCard} /> : <About thing={thing} row={row} />}
         <ToldParts line={line.id} kept={Array.isArray(line.parts) && line.parts.length > 0} />
         <footer class="inbox-page-acts">
           {line.away !== null && <span class="faint inbox-page-away">Put away. It is back in your inbox if it is told again.</span>}
