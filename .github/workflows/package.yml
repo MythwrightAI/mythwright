@@ -21,6 +21,11 @@
 # by toolchain and lock file. A cache a tag's run saves is that tag's
 # alone; the nightly's, saved on main, is the one a tag finds, so the
 # nightly keeps it warm.
+# The build folder is restored without `target/package`, which is emptied
+# before each package is made all the same, and only files named for the
+# tag's version are attached: a cache saved before that folder was left
+# out of it held the nightly's packages, and v0.5.0 was released with them
+# (card 1306).
 # Neither is signed, and what has been run on each is said in the
 # release's text and in the README.md inside each package.
 #
@@ -132,6 +137,12 @@ jobs:
             package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
             package-${{ runner.os }}-
 
+      # From an empty folder: a build folder the nightly kept once held its
+      # packages there, and they were attached with a version's (card 1306).
+      - name: An empty folder for the package
+        shell: bash
+        run: rm -rf target/package
+
       - name: The package
         run: cargo xtask package
 
@@ -140,8 +151,15 @@ jobs:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=${TAG#v}
+          # Only this version's: anything else there is said, and nothing is attached.
+          other=$(ls -A target/package | grep -vF -- "-$version-" || true)
+          if [ -n "$other" ]; then
+            echo "target/package holds what is not named for $version, and a release attaches only its own version's packages: $other" >&2
+            exit 1
+          fi
           gh release upload "$TAG" \
-            target/package/*.tar.gz target/package/*.tar.gz.sha256
+            target/package/*-"$version"-*.tar.gz target/package/*-"$version"-*.tar.gz.sha256
 
   # Built on Windows by that system's own compiler. A package for Windows
   # is a zip, which the tooling writes itself, so nothing is asked of any
@@ -185,6 +203,12 @@ jobs:
             package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
             package-${{ runner.os }}-
 
+      # From an empty folder: a build folder the nightly kept once held its
+      # packages there, and they were attached with a version's (card 1306).
+      - name: An empty folder for the package
+        shell: bash
+        run: rm -rf target/package
+
       - name: The package
         run: cargo xtask package
 
@@ -194,8 +218,15 @@ jobs:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=${TAG#v}
+          # Only this version's: anything else there is said, and nothing is attached.
+          other=$(ls -A target/package | grep -vF -- "-$version-" || true)
+          if [ -n "$other" ]; then
+            echo "target/package holds what is not named for $version, and a release attaches only its own version's packages: $other" >&2
+            exit 1
+          fi
           gh release upload "$TAG" \
-            target/package/*.zip target/package/*.zip.sha256
+            target/package/*-"$version"-*.zip target/package/*-"$version"-*.zip.sha256
 
   # Built on macOS, on the kind of processor these machines have there
   # (Apple silicon). The one file of it is made by that system's own
@@ -240,6 +271,12 @@ jobs:
             package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
             package-${{ runner.os }}-
 
+      # From an empty folder: a build folder the nightly kept once held its
+      # packages there, and they were attached with a version's (card 1306).
+      - name: An empty folder for the package
+        shell: bash
+        run: rm -rf target/package
+
       - name: The package
         run: cargo xtask package
 
@@ -248,5 +285,12 @@ jobs:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=${TAG#v}
+          # Only this version's: anything else there is said, and nothing is attached.
+          other=$(ls -A target/package | grep -vF -- "-$version-" || true)
+          if [ -n "$other" ]; then
+            echo "target/package holds what is not named for $version, and a release attaches only its own version's packages: $other" >&2
+            exit 1
+          fi
           gh release upload "$TAG" \
-            target/package/*.tar.gz target/package/*.tar.gz.sha256
+            target/package/*-"$version"-*.tar.gz target/package/*-"$version"-*.tar.gz.sha256

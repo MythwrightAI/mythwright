@@ -223,8 +223,9 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
             Some(package::nightly_version(&version, day, &commit))
         }
     };
-    let name =
-        package::named(&id, if nightly.is_some() { package::NIGHTLY } else { &version }, system, &processor);
+    let said = if nightly.is_some() { package::NIGHTLY } else { &version };
+    let name = package::named(&id, said, system, &processor);
+    let said = said.to_string();
     // What the package says it is from here on: a nightly's own version.
     let version = nightly.clone().unwrap_or(version);
     if system != System::Windows {
@@ -296,6 +297,20 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     let out = value("--out").map_or_else(|| repo.root.join("target").join("package"), PathBuf::from);
     fs::create_dir_all(&out).map_err(|err| could_not("create", &out, &err))?;
     let out = whole(&out).map_err(|err| could_not("find", &out, &err))?;
+    // The packages of another version, or the nightly's beside a version's, are no part of this making: a release
+    // attaches what this folder holds, and once attached the nightly's with a version's (card 1306).
+    let entries = fs::read_dir(&out).map_err(|err| could_not("read", &out, &err))?;
+    let mut others: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .filter(|entry| package::of_another_making(&id, &said, &entry.file_name().to_string_lossy()))
+        .map(|entry| entry.path())
+        .collect();
+    others.sort();
+    for other in &others {
+        let gone = if other.is_dir() { fs::remove_dir_all(other) } else { fs::remove_file(other) };
+        gone.map_err(|err| could_not("remove", other, &err))?;
+        println!("  removed {}, a package of another making", other.display());
+    }
     let folder = out.join(&name);
     let file = format!("{name}{}", system.archive());
     let archive = out.join(&file);

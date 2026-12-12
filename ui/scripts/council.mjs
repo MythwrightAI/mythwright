@@ -128,6 +128,9 @@ try {
   expect('ann still seated after the way back', await form.locator('.council-seats label', { hasText: 'ann' }).getByRole('checkbox').isChecked());
   await form.locator('.council-seats label', { hasText: 'ann' }).getByRole('checkbox').uncheck();
   for (const name of ['ann', 'bo']) await form.locator('.council-seats label', { hasText: name }).getByRole('checkbox').check();
+  // This walk follows an open council, whose seats answer in its room (councils P3 asks apart where walls allow it,
+  // which blind.rs and the blind simulation hold): said so in the dialog.
+  await form.locator('label', { hasText: 'Where each answers' }).locator('select').selectOption('no');
   await apart(page, '.modal', 'in the dialog at the desk');
   await page.screenshot({ path: `${out}/council-1-adding.png` });
   await add.click();
@@ -179,7 +182,7 @@ try {
   await about.waitFor();
   await about.locator('.council-settings li').first().waitFor();
   const lines = await about.locator('.council-settings li').allInnerTexts();
-  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | A verdict: approved when more than half choose approve, not when one says reject.');
+  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | Open: every seat answers in the council’s room, which anybody who reads channels reads. | A verdict: approved when more than half choose approve, not when one says reject.');
   expect('where its seats answer', (await about.locator('.council-room-open').innerText()) === '#shop-review-room');
   // Ann and bo were brought into #shop as they were added, from before the council: each listed with Remove.
   const before = about.locator('.council-before li');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appliedOf, foldOf, lacks, listedSaid, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered } from './council.ts';
+import { apartOf, appliedOf, foldOf, lacks, listedSaid, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered } from './council.ts';
 import { kindOf, listed } from './members.ts';
 
 test('a council says what it is set to in plain words, a line each', () => {
@@ -39,6 +39,17 @@ test('adding a council applies the blueprint once for each name in a channel, wi
     ['ready', [form, 'review', false], null],
   ];
   for (const [what, args, said] of cases) assert.equal(lacks(...args), said, what);
+  // Where each answers is said only where somebody chose; its usual is the daemon's to work out.
+  assert.deepEqual(appliedOf({ ...form, blind: 'yes' }, { name: 'shop', project: 'shop' }, 'review').params.blind, 'yes');
+  assert.equal('blind' in appliedOf({ ...form, blind: '' }, { name: 'shop', project: 'shop' }, 'review').params, false);
+  assert.equal(lacks({ ...form, mode: 'discuss', blind: 'yes' }, 'review', false), 'Blind seats answer each on their own.');
+});
+
+test('a council says whether its seats are kept apart, and why not where they could be', () => {
+  assert.deepEqual(apartOf({ instance: { state: { blind: true } } } as never), { blind: true });
+  assert.deepEqual(apartOf({ instance: { state: { open_because: '`cleo` works with no wall' } } } as never), { blind: false, because: '`cleo` works with no wall' });
+  assert.equal(apartOf({ instance: { state: { room: { id: 'c2', name: 'shop-review-room' } } } } as never), null);
+  assert.deepEqual(settingsSaid({ seats: ['agent:ann'], blind: 'yes' })[2], 'Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
 });
 
 test('a council is a member of its own kind, listed after the bots', () => {

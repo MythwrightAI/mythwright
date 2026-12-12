@@ -58,6 +58,7 @@ mod keptrows;
 mod keyed;
 mod keys;
 mod kinds;
+mod launched;
 mod library;
 mod livelisted;
 mod mcp;

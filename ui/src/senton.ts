@@ -1,4 +1,4 @@
-// A page of a library, a mockup's address or a page's, opened where it says nothing
+// A page of a library, a mockup's address, a page's or a project site's, opened where it says nothing
 // beside the browser's cookie (typed, kept, copied before): the daemon
 // sends the browser here, to the client's page, saying where it was going
 // (`/?to=...`, `crates/api/src/through.rs`). The cookie reads nothing by
@@ -12,10 +12,13 @@ import { pageShows, shown } from './api.ts';
 /** What the daemon says, in this page's address, to send the browser on to. */
 export const THROUGH = 'to';
 
+/** The addresses the daemon sends through this page, and the only ones it sends the browser on to. */
+const ONWARD = ['/library/', '/mockups/', '/pages/', '/sites/'];
+
 /**
  * Where the browser is to be sent on to, from what is after the `?` of
- * this page's address: a page of a library, a mockup's or a page's address on this
- * same daemon, and nothing else, whatever the address says.
+ * this page's address: a page of a library, a mockup's, a page's or a site's address on this
+ * same daemon, with what it asked after its own `?`, and nothing else, whatever the address says.
  */
 export function sentOn(search: string): string | null {
   let to: string | null;
@@ -25,7 +28,7 @@ export function sentOn(search: string): string | null {
     return null;
   }
   if (!to || to.startsWith('//') || to.includes('\\')) return null;
-  return to.startsWith('/library/') || to.startsWith('/mockups/') || to.startsWith('/pages/') ? to : null;
+  return ONWARD.some((prefix) => to.startsWith(prefix)) ? to : null;
 }
 
 /**

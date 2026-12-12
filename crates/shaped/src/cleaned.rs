@@ -277,7 +277,8 @@ const ATTRIBUTES: &[&str] = &[
 
 /// The ids the client's page has of its own, which an element of the
 /// picture would be found by in their place.
-const PAGE_IDS: &[&str] = &["app", "booting", "booting-own", "own-style"];
+const PAGE_IDS: &[&str] =
+    &["app", "booting", "booting-own", "booting-lines", "booting-lines-sheet", "own-style"];
 
 /// What is made of a sheet or a picture: its text as it goes in the page,
 /// and a sentence for each kind of thing that was left out of it.

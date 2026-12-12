@@ -119,7 +119,7 @@ export function ExtensionsLine({ held }: { held?: boolean }) {
   return (
     <Line
       at={FACTORY_FOLDS.extensions}
-      mark={{ sign: 'package' }}
+      mark={{ sign: 'plug' }}
       label="Extensions"
       held={held}
       press={() => showSide('extensions', false)}

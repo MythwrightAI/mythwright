@@ -117,6 +117,7 @@ fn trouble_is_shown_as_a_page_with_the_message_made_safe() {
 }
 
 mod asked;
+mod loading;
 mod placed;
 mod window;
 

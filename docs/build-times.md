@@ -470,6 +470,43 @@ What the set found as it was written, besides the times:
   `kernel::sought::heading_at` read the heading's line only as far as the
   match. Mended with the set.
 
+**Ranks first, then reads** (card 1300), 2026-12-11 at d626463ec against
+3a104a80c, run one after the other a minute apart so that they share the
+load (19.99 and 19.34 on 32 processors, a train and other workers beside
+them): busy both, so the budget's figures were left as they were. FTS5
+made a passage (`snippet()`) and copied the whole body of every match
+before `ORDER BY bm25 … LIMIT` cut them; now `Index::rank` gives the pool
+with nothing of what each says, finding ranks it and asks the reader, and
+`Index::read` makes passages and reads bodies of the page kept alone
+(`heading_at` on those). What is found is the same byte for byte: every
+hit, passage and heading of the twenty queries and of 32 more askings was
+compared before and after. Warm p50 and cold p50, in ms:
+
+| Query | before, warm | after, warm | before, cold | after, cold |
+|---|---|---|---|---|
+| Q1 `a` | 400.7 | 22.9 | 333.2 | 25.9 |
+| Q2 `se` | 92.5 | 9.7 | 81.4 | 11.7 |
+| Q3 `sea` | 180.4 | 5.6 | 154.4 | 8.8 |
+| Q5 `search` | 165.1 | 5.5 | 144.3 | 8.7 |
+| Q6 `search index` | 164.5 | 4.6 | 150.5 | 8.0 |
+| Q10 `arch` | 156.9 | 3.2 | 135.5 | 6.2 |
+| Q13 documents | 60.0 | 7.4 | 50.3 | 13.7 |
+| Q15 files | 103.5 | 9.6 | 103.1 | 18.3 |
+| Q19 `shop` | 98.0 | 2.1 | 86.5 | 4.0 |
+| Q20 `serach` | 149.8 | 5.1 | 134.3 | 9.2 |
+| Q17 messages | 10.7 | 5.8 | 9.6 | 11.5 |
+| Q18 urgent, from `atlas` | 10.0 | 4.9 | 13.0 | 14.9 |
+
+Every group's p95 fell, warm, from 109 to 415 ms to 2 to 23 ms. What a
+query that matches few things takes cold rose a little (Q17, Q17r and Q18
+by about 2 ms): three more statements are prepared on a connection just
+opened, and the index is asked a second time for the passages of the
+page. The pool is kept at four times the page (50 to 400): ranking lifts
+one up to 2.7 times over what the index put higher, and the pool now
+costs a lookup of its rows' short columns, so it was not narrowed.
+What remains of `a` (23 ms) is FTS5 ranking every entry with a word
+beginning so, before the pool is cut.
+
 ## The rules
 
 ### Debug info is line tables only

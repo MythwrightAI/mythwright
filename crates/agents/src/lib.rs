@@ -81,6 +81,7 @@ pub mod real;
 pub mod removed;
 pub mod repository;
 pub mod rule;
+mod seating;
 pub mod shown;
 pub mod signins;
 pub mod stopping;
@@ -657,6 +658,7 @@ impl Agents {
         councilled::register(registry, self);
         lead::register(registry, self);
         reacting::register(registry, self);
+        seating::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);

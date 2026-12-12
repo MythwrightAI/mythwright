@@ -14,6 +14,7 @@ mod help_board;
 mod help_code;
 mod help_conducted;
 mod help_copies;
+mod help_desktop;
 mod help_elevated;
 mod help_envs;
 mod help_first;

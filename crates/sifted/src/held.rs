@@ -18,7 +18,7 @@ use rusqlite::Connection;
 
 use crate::Asked;
 use crate::fts::{self, NAME};
-use crate::index::{Asking, Entry, Found, Gone, Index};
+use crate::index::{Asking, Entry, Found, Gone, Index, Unread};
 
 pub struct Held {
     connection: Mutex<Connection>,
@@ -96,6 +96,14 @@ impl Index for Held {
 
     fn find(&self, asking: Asking) -> Asked<'_, Vec<Found>> {
         self.with(move |connection| fts::find(connection, &asking))
+    }
+
+    fn rank(&self, asking: Asking) -> Asked<'_, Vec<Unread>> {
+        self.with(move |connection| fts::rank(connection, &asking))
+    }
+
+    fn read(&self, asking: Asking, unread: Vec<Unread>) -> Asked<'_, Vec<Found>> {
+        self.with(move |connection| fts::read(connection, &asking, unread))
     }
 
     fn stamps(&self) -> Asked<'_, HashMap<String, String>> {

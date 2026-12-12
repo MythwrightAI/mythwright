@@ -91,7 +91,7 @@ pub mod sources;
 pub use sifted::{Asked, Hit, MARK_END, MARK_START, named, near, query, ranked, tuning};
 
 pub use finding::{Finding, Seeking};
-pub use index::{Asking, Entry, Filters, Found, Gone, Index, Word};
+pub use index::{Asking, Entry, Filters, Found, Gone, Index, Unread, Word};
 pub use named::{Named, found};
 pub use rows::{Library, Reply, Row, Rows};
 pub use sources::{Changes, Pending, Source};
