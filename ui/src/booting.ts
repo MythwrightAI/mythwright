@@ -40,8 +40,19 @@ export const BOOTING_GOES = 300;
 export const BOOTING_GOES_STILL = 120;
 
 /**
- * Has `screen` go: faded out from where it stands, then `gone`; at once only where it was never seen. The start's screen
- * is taken off the page (`remove`); one a view draws is put away by the view, told by `gone`.
+ * How long a screen at `opacity` takes to go (card 1322): the part of the whole fade that is left of it, so one that had
+ * come a little way goes in as little of the time, and one that was whole in all of it.
+ */
+export function goesIn(opacity: number, still: boolean): number {
+  const whole = still ? BOOTING_GOES_STILL : BOOTING_GOES;
+  return Math.round(whole * Math.min(1, Math.max(0, opacity)));
+}
+
+/**
+ * Has `screen` go: faded out from where it stands, in as much of the fade's time as it had come (`goesIn`), then
+ * `gone`; at once only where it was never seen. It takes no press as it goes (`.booting-going`, card 1322): what is
+ * under it was drawn, and a press is the page's. The start's screen is taken off the page (`remove`); one a view draws
+ * is put away by the view, told by `gone`.
  */
 export function goes(screen: HTMLElement | null, gone?: () => void, remove = true): void {
   if (!screen?.isConnected) return gone?.();
@@ -51,7 +62,7 @@ export function goes(screen: HTMLElement | null, gone?: () => void, remove = tru
     gone?.();
   };
   if (now < 0.01) return off();
-  const duration = lessMotion() ? BOOTING_GOES_STILL : BOOTING_GOES;
+  const duration = goesIn(now, lessMotion());
   screen.style.animation = 'none';
   screen.style.opacity = String(now);
   screen.classList.add('booting-going');
@@ -93,6 +104,8 @@ export function booted(failed = false): void {
     screen?.remove();
     return ownSheet();
   }
-  // Drawn, and then a frame painted with it: what was rendered is on the screen before the screen over it goes.
-  requestAnimationFrame(() => requestAnimationFrame(() => goes(screen, ownSheet)));
+  // At once (card 1322): what was rendered is in the page, and an animation begins with the first frame painted, which
+  // paints what was rendered under it, so nothing half drawn shows through; one never seen is taken away before that
+  // frame. Two frames waited first were some 30 ms of every start, and at a quarter of the speed some 120.
+  goes(screen, ownSheet);
 }

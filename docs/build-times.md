@@ -2879,6 +2879,18 @@ browser sends six at a time, they are: the first load (`firstload.mjs`,
 1,299 kB, its time within the machine's spread (2,440 and 2,468 ms, at a
 load of 15 and 24).
 
+### The loading screen leaves without blocking (card 1322)
+
+The screen went two frames after the first view was drawn, then faded for
+the whole 300 ms whatever it had come to, and took every press meanwhile.
+It now goes as the view is drawn (an animation begins with the first frame
+painted, which paints the view under it), in as much of the 300 ms as it
+had come (a screen at 0.68 went in 205 ms), and takes no press as it goes.
+At a load of 37 to 40, the debug build, back to back: the screen gone at
+93 ms at 1x and 314 ms at 4x, 11 to 35 ms after the rail was drawn,
+became 66 and 275 ms, the same moment as the rail. `booting.mjs` holds the
+press and the shorter fade.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.

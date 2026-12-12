@@ -1110,7 +1110,11 @@ part of itself; that one is not run alone.
   read by the screen's own animation, from the page's start on its timeline: its timing, when it began and ended, its
   opacity at each step of its time, and the screen taken away only once it ended; the frames drawn meanwhile are held
   never to go the wrong way but not counted on, since a busy machine may draw none of a 260 ms fade; the wave's three
-  moments are taken with its strokes held at those times of its own timeline, not by the clock (card 986).
+  moments are taken with its strokes held at those times of its own timeline, not by the clock (card 986). And (card
+  1322) the start's screen going takes no press: its fade held as it goes, a press on the password's field lands on
+  the field and not the screen, and the field has the keyboard; and come part of the way (its coming held halfway), it
+  goes in that part of 300 ms. A transition of a hundredth of a millisecond (how the page does without movement where
+  less is asked for) is not counted as the page moving under it.
 - `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
   the library beside it and never under it, its line marked, the drawer's head with no name of its own, the » and Open
   in new tab first and its path after them (card 1218), no gear of the page's in the page, the library's head keeping

@@ -1528,7 +1528,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   mark in the faint grey on the theme's ground, in `index.html` before anything of the client
   has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
   and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
-  could not start it goes at once, so that what is said of it is seen. The mark is still (card
+  could not start it goes at once, so that what is said of it is seen. It goes at once as the view
+  is drawn, its fade beginning with the first frame painted (card 1322: two frames were waited
+  first), in as much of 300 ms as it had come (`goesIn`), and takes no press as it goes
+  (`.booting-going`): a press made as it fades is the page's. The mark is still (card
   987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
   `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
   as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.
