@@ -25,6 +25,15 @@ service under that account; the application itself sends nothing anywhere.
   with it is what its slot's key holds, which the factory checks. Every
   other command is as it was.
 - **A conversation** is carried on with `--resume`.
+- **The helpers it starts** (its subagents) are counted with each turn:
+  a call of its `Agent` tool (`Task` before 2.1.63) starts one, under the
+  description it gave it; the usage of each message on a line carrying
+  `parent_tool_use_id` is that helper's, counted once a message. Its
+  `task_notification` lines' `usage.total_tokens` is not read: the
+  documentation says the same figure elsewhere is a helper's last request
+  alone. Its result's `usage` is its own
+  loop's alone, so a helper's tokens are beside the turn's; its
+  `total_cost_usd` counts them, and no cost of one helper is said.
 
 ## A sign-in the factory holds
 
@@ -151,6 +160,16 @@ by whoever first uses it:
 - A data folder whose path has a space, a comma or a bracket in it: the
   rule for the whole path is then not one the program will read as meant,
   and the rule under the command's name is the one that counts.
+
+- The helpers it starts (card 1324), written from the Agent SDK's pages
+  on subagents and its TypeScript reference (2026-12-11), not from lines
+  it printed: that its `--print --output-format stream-json --verbose`
+  prints a subagent's messages with `parent_tool_use_id`, with the usage
+  of each, as the SDK's stream does; the reference speaks of subagent text being forwarded where an
+  option says so, which may mean a turn shows fewer of a helper's lines
+  than it had. A helper whose lines are not printed is still counted from
+  the call that started it, with no tokens. `examples/a-helpers.jsonl` is
+  written from the documentation, not printed by the program.
 
 A factory that had this package before goes on with its own copy of it:
 `mw package update claude` takes the one that came with the program.

@@ -78,7 +78,9 @@ async fn stop(
             .into());
         }
         let within = crate::drain::within(text(&body, "within"))?;
-        return Ok(Json(crate::drain::begin(&app, within, source).await?));
+        let mut begun = crate::drain::begin(&app, within, source).await?;
+        begun["data"] = json!(app.place.data);
+        return Ok(Json(begun));
     }
     if let Some(step) = text(&body, "at").filter(|step| !step.is_empty()) {
         let of = text(&body, "of").filter(|of| !of.is_empty());
@@ -88,13 +90,16 @@ async fn stop(
         return Ok(Json(json!({ "stopping": false, "at": said["at"], "of": said["of"] })));
     }
     let _ = app.journal.emit("system.stopping", source, json!({})).await;
+    // Where its data is, which whoever asked from this machine waits on:
+    // the daemon has stopped when nothing has that folder any more.
+    let answer = json!({ "stopping": true, "data": app.place.data });
     tokio::spawn(async move {
         // After the answer has gone out, so that whoever asked hears "yes"
         // and not a connection closing.
         app.journal.clock().sleep(std::time::Duration::from_millis(100)).await;
         app.stop.notify_one();
     });
-    Ok(Json(json!({ "stopping": true })))
+    Ok(Json(answer))
 }
 
 /// How a drain stands (`crate::drain`): nothing where none was asked

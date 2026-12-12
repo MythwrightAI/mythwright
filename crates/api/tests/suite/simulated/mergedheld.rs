@@ -7,7 +7,9 @@
 //! stopped (as a place is asked for, given and given back, and as a merge,
 //! its tests and its taking back are done holding it), the first goes back
 //! and the second is merged, each once, and the place is given back: the
-//! pool holds nobody and nobody waits.
+//! pool holds nobody and nobody waits. Main holds each card's merge, and
+//! the first's being taken back just after it, in the order the cards
+//! asked for the place ([`merged_as_asked`]).
 
 use kernel::Event;
 use serde_json::{Value, json};
@@ -58,11 +60,73 @@ impl Scenario for Held {
 
     async fn came_to(&self, play: &Play) -> Came {
         let leaving = [WENT_ON, &["card.waiting", "card.taken"]].concat();
-        shop_came_to(play, &["shop-worker-1", "shop-reviewer-1"])
-            .await
-            .with("histories", crate::observed::histories(&play.rig, "shop", &leaving).await)
+        let came = shop_came_to(play, &["shop-worker-1", "shop-reviewer-1"]).await;
+        let repository = came.same.get("repository").cloned().unwrap_or(Value::Null);
+        let asked = asked_to_merge(play).await;
+        came.with("histories", crate::observed::histories(&play.rig, "shop", &leaving).await)
             .with("the project's place to merge", place_to_merge(play).await)
+            .with("repository", merged_as_asked(repository, &asked))
     }
+}
+
+/// The cards in the order they first asked for the project's place to
+/// merge, as the journal says it.
+async fn asked_to_merge(play: &Play) -> Vec<String> {
+    let said = play.rig.read("/api/events/recent?topics=pool.asked&limit=1000").await;
+    let mut cards: Vec<String> = Vec::new();
+    // The newest first: read from the oldest.
+    for event in said["events"].as_array().into_iter().flatten().rev() {
+        let card = event["data"]["about"].as_str().unwrap_or_default().to_string();
+        if event["data"]["pool"] == "shop:merging" && !cards.contains(&card) {
+            cards.push(card);
+        }
+    }
+    cards
+}
+
+/// The repository, with what its main branch holds said as each card's
+/// merge with what followed it for that card (its being taken back), and
+/// whether the cards went in in the order they asked for the place to
+/// merge (`asked`), and not in the order of the play with nothing in its
+/// way.
+///
+/// Two cards that both come to the place before either has asked are
+/// merged in the order they then ask, which is chance, stopped or not.
+/// Card 1305: stopped as the second card's merge had started the pool
+/// (`step.finished` of `merging`, the second time), the second went in
+/// first, once in a whole suite's play under the gathered way, where the
+/// first card's ask came late. A card that holds the place keeps it across
+/// a start (`pool.turn` finds it while its conductor takes it up), and one
+/// that has asked is heard first (a handler hears from its place on, its
+/// own run taken up first), so the first had not asked: each merge-each
+/// was taken up beside the other and the second asked first. What holds
+/// wherever the daemon is stopped is that the cards go in in the order
+/// they asked, and that nothing comes between a card's merge and its
+/// being taken back: the hold.
+fn merged_as_asked(mut repository: Value, asked: &[String]) -> Value {
+    let main: Vec<String> = repository["branches"]["main"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    // The oldest first: a commit taking back the one just before it is one
+    // piece with it; one taking back anything else is a piece of its own.
+    let mut pieces: Vec<Vec<String>> = Vec::new();
+    for subject in main.iter().rev() {
+        let undoes = |piece: &Vec<String>| subject == &format!("Revert \"{}\"", piece[0]) && piece.len() == 1;
+        match pieces.last_mut() {
+            Some(piece) if undoes(piece) => piece.push(subject.clone()),
+            _ => pieces.push(vec![subject.clone()]),
+        }
+    }
+    let card = |piece: &Vec<String>| piece[0].split(':').next().unwrap_or_default().to_string();
+    let went_in: Vec<String> = pieces.iter().map(card).filter(|card| card.starts_with("shop-")).collect();
+    let in_order = went_in == asked;
+    pieces.sort();
+    repository["branches"]["main"] = json!({ "pieces": pieces, "in the order asked": in_order });
+    repository
 }
 
 /// How many times the play has heard a card's merge taken back.

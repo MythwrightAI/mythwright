@@ -20,7 +20,7 @@ pub async fn down(client: &Client, within: Option<&str>) -> Result<(), String> {
     });
     let over = client.get("/api/system/drain?wait=true").await?;
     show(client, &over, || said(&over));
-    Ok(())
+    crate::gone::waited(client, &asked).await
 }
 
 /// What a daemon that drains says it waits for, a line each, with what

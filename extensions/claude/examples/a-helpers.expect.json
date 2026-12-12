@@ -1,0 +1,23 @@
+{
+  "reply": "The cart is right.",
+  "session": "0f1e2d3c-0000-4000-8000-000000000006",
+  "model": "example-model",
+  "shown": [
+    "Asking two helpers.",
+    "[Agent]",
+    "[Task]",
+    "The cart holds three things.",
+    "[Read]",
+    "Three.",
+    "Every price matches.",
+    "The cart is right."
+  ],
+  "cost_usd": 0.05,
+  "input_tokens": 40,
+  "output_tokens": 11,
+  "failure": null,
+  "helpers": [
+    { "words": "Read the cart", "tokens": 210 },
+    { "words": "Check the prices", "tokens": 45 }
+  ]
+}

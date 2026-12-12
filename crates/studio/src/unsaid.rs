@@ -217,10 +217,13 @@ impl Board {
             ..Default::default()
         };
         let mut said = HashMap::new();
+        // What was said under an id the project had is said of it too (`projects::aliases`).
+        let mut named = self.collections.projects.formers_of(project);
+        named.push(project.to_string());
         // Whichever journal keeps what is said of the project: the
         // newest first, by when each was said.
         for event in self.journal.read_every(query).await? {
-            if event.data["project"] != project {
+            if !event.data["project"].as_str().is_some_and(|said| named.iter().any(|one| one == said)) {
                 continue;
             }
             let column = if event.topic == MOVED { &event.data["to"] } else { &event.data["status"] };

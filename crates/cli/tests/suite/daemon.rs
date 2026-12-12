@@ -61,6 +61,15 @@ pub(crate) fn signal(pid: u32, name: &str) {
     std::process::Command::new("kill").args([name, &pid.to_string()]).status().unwrap();
 }
 
+/// The daemon a keeper is keeping: its one child.
+pub(crate) fn kept_by(keeper: u32) -> u32 {
+    let children = std::process::Command::new("pgrep").args(["-P", &keeper.to_string()]).output().unwrap();
+    String::from_utf8_lossy(&children.stdout)
+        .trim()
+        .parse()
+        .expect("what keeps a daemon has one child: the daemon")
+}
+
 pub(crate) fn alive(pid: u32) -> bool {
     match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
         Ok(stat) => !stat.rsplit_once(')').is_some_and(|(_, rest)| rest.trim_start().starts_with(['Z', 'X'])),
@@ -108,7 +117,7 @@ impl Daemon {
         // to, and it ended saying that it could not.
         let port = crate::ports::free();
         let url = format!("http://127.0.0.1:{}", port.number());
-        let (child, lines) = Daemon::spawn(mode, &dir, &url, path, profile, &extra);
+        let (child, lines) = Daemon::spawn(mode, &dir, &url, path, profile, &extra, false);
         let (path, profile) = (path.map(str::to_string), profile.map(str::to_string));
         let (seen, mode) = (Vec::new(), mode.to_string());
         let mut daemon = Daemon { child, lines, url, dir, seen, mode, path, profile, extra, _port: port };
@@ -124,6 +133,7 @@ impl Daemon {
         path: Option<&str>,
         profile: Option<&str>,
         extra: &[String],
+        heard: bool,
     ) -> (Child, Lines<BufReader<ChildStdout>>) {
         let own = std::env::var("PATH").unwrap_or_default();
         let named = profile.map(|name| ["--profile", name]);
@@ -166,8 +176,9 @@ impl Daemon {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             // Kept, for when it ends without a word of where it is
-            // (`until`): each start adds to what the one before said.
-            .stderr(said_to(dir))
+            // (`until`): each start adds to what the one before said. Or
+            // heard by the test, line by line, where it waits on what is said.
+            .stderr(if heard { Stdio::piped() } else { said_to(dir) })
             // A test that fails part-way must not leave its daemon running.
             .kill_on_drop(true)
             .spawn()
@@ -192,6 +203,7 @@ impl Daemon {
             self.path.as_deref(),
             self.profile.as_deref(),
             &self.extra,
+            false,
         );
         (self.child, self.lines) = (child, lines);
         self.until("is running at").await;
@@ -217,8 +229,27 @@ impl Daemon {
             self.path.as_deref(),
             self.profile.as_deref(),
             &self.extra,
+            false,
         );
         (self.child, self.lines) = (child, lines);
+    }
+
+    /// Starts `mode` as [`Daemon::begin`] does, with what it says on its
+    /// error stream heard here, a line at a time, and not kept.
+    pub(crate) fn begin_heard(&mut self, mode: &str) -> Lines<BufReader<tokio::process::ChildStderr>> {
+        self.mode = mode.to_string();
+        let (mut child, lines) = Daemon::spawn(
+            mode,
+            &self.dir,
+            &self.url,
+            self.path.as_deref(),
+            self.profile.as_deref(),
+            &self.extra,
+            true,
+        );
+        let heard = BufReader::new(child.stderr.take().unwrap()).lines();
+        (self.child, self.lines) = (child, lines);
+        heard
     }
 
     /// Everything the daemon printed, once it has ended: what was read of it before, and the rest.

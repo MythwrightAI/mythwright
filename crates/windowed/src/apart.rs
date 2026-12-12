@@ -93,6 +93,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("member_defaults", Told::Factory),
     // The list a project is found in.
     ("projects", Told::Factory),
+    // The ids projects had, each an alias of the project it is now: the factory's, as the list is.
+    ("project_aliases", Told::Factory),
     // What a scan last saw of a project's files.
     ("project_files", Told::Says("project")),
     // A channel, who is in it, what was said there and what is attached

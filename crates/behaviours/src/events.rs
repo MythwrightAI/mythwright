@@ -76,7 +76,9 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("done", Int, "when it came to the last column")
         .maybe("whole_ms", Int, "the time between")
         .maybe("columns", Object, "how long it was in each column, by the column's name, in milliseconds")
-        .maybe("worked", List, "who worked it, in the order they first did"),
+        .maybe("worked", List, "who worked it, in the order they first did")
+        .maybe("helpers", Int, "how many helpers its agents' programs said they started, where their packages say how they tell")
+        .maybe("helper_tokens", Int, "the tokens those helpers took, of those whose programs said: beside what its agents read and wrote, never in it"),
         EventSpec::new(
             "train.landed",
             "A merge train landed a card: its work is merged into the branch the train merges into, with the cards \

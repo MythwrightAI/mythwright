@@ -295,4 +295,12 @@ pub const SCHEMA: &[&str] = &[
     -- whatever it hears.
     ALTER TABLE slots ADD COLUMN hears TEXT NOT NULL DEFAULT '[]';
 ",
+    "
+    -- The helpers a turn's program said it started (card 1324): each with
+    -- what it was given to do and what it took, as a list in JSON, where
+    -- its package says how its program tells it. Nothing for a turn that
+    -- started none, and for every turn from before: the column is added
+    -- and no row is written.
+    ALTER TABLE turns ADD COLUMN helpers TEXT;
+",
 ];

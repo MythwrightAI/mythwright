@@ -41,7 +41,11 @@ pub async fn down(client: &Client, args: &Args) -> Result<(), String> {
                     brand::CLI
                 ),
             });
-            Ok(())
+            // Stopped at once, and not at a step: over when the daemon has gone (`gone`).
+            match answer["at"].as_str() {
+                Some(_) => Ok(()),
+                None => crate::gone::waited(client, &answer).await,
+            }
         }
         // Already what was wanted.
         Err(error) if error.starts_with("nothing is answering") => {
@@ -373,17 +377,71 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         Some("rename") => {
             let id = args.need(2, "which project")?;
             let name = args.words_from(3).join(" ");
-            if name.trim().is_empty() {
+            let new_id = args.value("id");
+            if name.trim().is_empty() && new_id.is_none() {
                 return Err(format!(
-                    "say what `{id}` is to be called: `{} project rename {id} <name>`",
-                    brand::CLI
+                    "say what `{id}` is to be called: `{cli} project rename {id} <name>`, and `--id <new-id>` for \
+                     another id as well",
+                    cli = brand::CLI
                 ));
             }
-            let project = client
-                .call(reqwest::Method::PATCH, &format!("/api/projects/{id}"), Some(json!({ "name": name })))
-                .await?;
+            let mut body = json!({});
+            if !name.trim().is_empty() {
+                body["name"] = json!(name);
+            }
+            if let Some(new_id) = new_id {
+                body["id"] = json!(new_id);
+                body["move_folder"] = json!(args.has("move-folder"));
+            }
+            let project =
+                client.call(reqwest::Method::PATCH, &format!("/api/projects/{id}"), Some(body)).await?;
             show(client, &project, || {
-                format!("`{id}` is called {} now; its id is as it was", text(&project, "name"))
+                let called = format!("`{id}` is called {}", text(&project, "name"));
+                match project.get("id_change") {
+                    Some(change) => {
+                        let mut said = match name.trim().is_empty() {
+                            true => text(change, "said").to_string(),
+                            false => format!("{called}. {}", text(change, "said")),
+                        };
+                        if let Some(folder) = change["folder"].as_str() {
+                            said.push_str(&format!("\n{folder}"));
+                        }
+                        if change["moved"].is_object() {
+                            said.push_str(&format!("\nIts folder is now at {}.", text(&project, "path")));
+                        }
+                        said
+                    }
+                    None => format!("{called} now; its id is as it was"),
+                }
+            });
+        }
+        Some("aliases") => {
+            let listed = match args.value("days") {
+                Some(days) => {
+                    let days: u32 = days.parse().map_err(|_| {
+                        format!("`--days` is a whole number of days, and `{days}` is not one")
+                    })?;
+                    client
+                        .call(reqwest::Method::PUT, "/api/project-aliases", Some(json!({ "days": days })))
+                        .await?
+                }
+                None => client.get("/api/project-aliases").await?,
+            };
+            show(client, &listed, || {
+                let days = listed["days"].as_u64().unwrap_or_default();
+                let mut lines =
+                    vec![format!("An id a project had answers for it for {days} days after it was changed.")];
+                for alias in list(&listed["aliases"]) {
+                    let until = alias["until"].as_i64().unwrap_or_default();
+                    let answers = if alias["answers"] == true { "answers until" } else { "answered until" };
+                    lines.push(format!(
+                        "{} is {} now ({answers} {})",
+                        text(alias, "alias"),
+                        text(alias, "project"),
+                        kernel::flags::day_of(until)
+                    ));
+                }
+                lines.join("\n")
             });
         }
         Some("move") => {

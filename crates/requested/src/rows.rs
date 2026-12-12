@@ -201,6 +201,14 @@ pub fn of(event: &Event, was: Option<&Map<String, Value>>) -> Vec<Change> {
             if let Some(error) = event.data.get("error").and_then(Value::as_str).filter(|_| !ok) {
                 cells.insert("why".into(), json!(error));
             }
+            // The helpers its program started (card 1324): how many, and what each was given to do.
+            if let Some(helpers) =
+                event.data.get("helpers").and_then(Value::as_array).filter(|all| !all.is_empty())
+            {
+                let words: Vec<&str> = helpers.iter().filter_map(|one| one["words"].as_str()).collect();
+                cells.insert("helpers".into(), json!(helpers.len()));
+                cells.insert("helped".into(), json!(words.join("; ")));
+            }
             // What it answered is said under what asked it, where that was.
             if let Some(place) = row.get("where").filter(|_| ok) {
                 cells.insert("answer".into(), place.clone());

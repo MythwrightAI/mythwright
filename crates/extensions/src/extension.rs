@@ -84,6 +84,8 @@ struct Rule {
     plan: Option<crate::planned::Whole>,
     /// One task of it, made or changed by its id.
     task: Option<crate::planned::One>,
+    /// A helper the turn started, or what one took ([`crate::helped`]).
+    helper: Option<crate::helped::Rule>,
 }
 
 /// Variables its program is started with where their condition holds:
@@ -207,6 +209,7 @@ const RULE_FIELDS: &[&str] = &[
     "error",
     "plan",
     "task",
+    "helper",
 ];
 
 /// What a package says of the agent it brings.
@@ -409,6 +412,7 @@ impl Extension {
                 error: field(check, "error"),
                 plan: crate::planned::whole(check, &format!("{at}.plan"), map.get("plan")),
                 task: crate::planned::one(check, &format!("{at}.task"), map.get("task")),
+                helper: crate::helped::read(check, &format!("{at}.helper"), map.get("helper")),
             });
         }
         if !output.iter().any(|rule| rule.reply.is_some()) {
@@ -650,6 +654,7 @@ pub struct Reading<'a> {
     pub plan: Option<Vec<crate::planned::Task>>,
     /// The plan has changed since it was last taken ([`Self::replanned`]).
     replanned: bool,
+    helpers: crate::helped::Helpers,
 }
 
 impl<'a> Reading<'a> {
@@ -661,6 +666,7 @@ impl<'a> Reading<'a> {
             failure: None,
             plan: None,
             replanned: false,
+            helpers: Default::default(),
         }
     }
 
@@ -738,6 +744,11 @@ impl<'a> Reading<'a> {
                 self.plan = None;
             }
             self.replanned |= changed;
+        }
+        if let Some(helper) = &rule.helper
+            && self.helpers.apply(helper, at)
+        {
+            self.reply.helpers = self.helpers.out();
         }
         if rule.failed.as_ref().is_some_and(|cond| cond.test(at).unwrap_or(false)) {
             let said =

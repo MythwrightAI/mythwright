@@ -41,6 +41,15 @@ export interface Turn {
   finished: number | null;
   /** That its words were left out, for somebody who does not read the kept channel it was asked in. */
   kept_from?: boolean;
+  /** The helpers its program said it started, where its package says how it tells; nothing where it started none. Their words are empty where its words were left out. */
+  helpers?: Helper[];
+}
+
+/** One helper a turn's program started: what it was given to do, and what it took where its program said. */
+export interface Helper {
+  words: string;
+  tokens?: number;
+  cost_usd?: number;
 }
 
 /** How many of an agent's turns the daemon hands: its latest so many. A list as long as this may not be all there is. */
@@ -193,8 +202,25 @@ export function byDay<T extends { created: number }>(turns: T[], now = Date.now(
   return days;
 }
 
+/** How many helpers some turns started, all told. */
+export function helpersOf(turns: Pick<Turn, 'helpers'>[]): number {
+  return turns.reduce((all, turn) => all + (turn.helpers?.length ?? 0), 0);
+}
+
+/** A line for each helper a turn started: what it was given to do, and what it took where its program said. */
+export function helped(turn: Pick<Turn, 'helpers'>): string[] {
+  return (turn.helpers ?? []).map((helper) => {
+    const took = [
+      tokensOf(helper.tokens ?? 0) > 0 ? `${tokensOf(helper.tokens ?? 0).toLocaleString('en-US')} tokens` : '',
+      helper.cost_usd !== undefined && helper.cost_usd > 0 ? amount(helper.cost_usd, 'usd') : '',
+    ].filter(Boolean);
+    const words = helper.words.trim() || 'a helper';
+    return took.length > 0 ? `${words} · ${took.join(' · ')}` : words;
+  });
+}
+
 /** A turn's figures as they are, each with what it is of: what was sent to its program, what it wrote, and what it cost where it cost anything, or that its program did not report it. */
-export function exactly(turn: Pick<Turn, 'input_tokens' | 'output_tokens' | 'cost_usd' | 'cost_said'> & { finished?: number | null }): [string, string][] {
+export function exactly(turn: Pick<Turn, 'input_tokens' | 'output_tokens' | 'cost_usd' | 'cost_said'> & Partial<Pick<Turn, 'helpers'>> & { finished?: number | null }): [string, string][] {
   const tokens = (count: number) => (tokensOf(count) === 0 ? 'no tokens said' : `${tokensOf(count).toLocaleString('en-US')} ${tokensOf(count) === 1 ? 'token' : 'tokens'}`);
   const figures: [string, string][] = [
     ['Sent to it', tokens(turn.input_tokens)],
@@ -202,5 +228,7 @@ export function exactly(turn: Pick<Turn, 'input_tokens' | 'output_tokens' | 'cos
   ];
   if (costUnreported(turn)) figures.push(['Cost', 'not reported']);
   else if (turn.cost_usd > 0) figures.push(['Cost', amount(turn.cost_usd, 'usd')]);
+  // Its helpers' tokens are beside its own, never in them.
+  if (turn.helpers?.length) figures.push(['Helpers', String(turn.helpers.length)]);
   return figures;
 }

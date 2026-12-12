@@ -154,6 +154,8 @@ pub const HERE: &[&str] = &[
     "project.removed",
     "project.arranged",
     "project.renamed",
+    "project.id.",
+    "project.aliases.",
     "project.moving",
     "project.moved",
     "project.unmoved",

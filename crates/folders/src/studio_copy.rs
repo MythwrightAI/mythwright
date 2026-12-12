@@ -97,6 +97,8 @@ pub const TABLES: &[&str] = &[
     "workspace_reach",
     "member_defaults",
     "projects",
+    // The ids projects had, which their cards' ids still begin with (`projects::aliases`).
+    "project_aliases",
     "project_files",
     "attachments",
     "channels",
@@ -159,6 +161,8 @@ pub const KEPT: &[&str] = &[
     runner::environs::NAMESPACE,
     journal::letgo::KEEPS,
     studio::trash::KEEPS,
+    // How long an id a project had answers for it (`projects::aliases`), which is how the factory is kept.
+    projects::aliases::KEEPS,
     kernel::outline::NAMESPACE,
     // And how each workspace's projects, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,

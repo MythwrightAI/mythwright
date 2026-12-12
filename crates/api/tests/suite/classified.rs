@@ -69,6 +69,16 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/system", Factory(MANAGED)),
     ("/api/machine", Factory(MANAGED)),
     ("/api/profiles", Factory(MANAGED)),
+    (
+        "/api/profile/vars",
+        Factory("what is true of this factory's profile, of no project, read by whoever reads blueprints"),
+    ),
+    (
+        "/api/project-aliases",
+        Door(
+            "D1: the ids projects had, each listed only where whoever asks opens the project it is now; set by `admin`",
+        ),
+    ),
     ("/api/setups", Factory(MANAGED)),
     ("/api/parts", Factory(MANAGED)),
     ("/api/bots", Factory(MANAGED)),

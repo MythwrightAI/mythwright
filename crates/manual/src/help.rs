@@ -28,7 +28,7 @@ signing in
 projects
   project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | git show <project> <commit> | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off] | pipeline list|show|set|on|pause|remove <project> ... | pipeline round <run> | connect <project> <file> [--names-only] [--agent A] | connect list|show|accept|refuse ...     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | one commit of it, with its message and what it changed (help git) | its feature flags in each environment (help flag) | its team, board, pipelines, pages and hosting as TOML files of its folder, each written from the other (help settings) | its pipelines that fill a table, each with its steps, and what a round wrote (help pipeline) | a file of it made a table once, from a contract an agent proposes and you approve (help connect) | each being connected, what it proposes, and your answer (help connect)
   project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without board|fleet|docs | --with ab|pipelines|environments|flags|design]...   a new project with a board, a fleet and a library, or an existing directory (the owner's to adopt; not trusted at first); its fleet reporting in a channel there is, and none made for it
-  project tree <project> | project rename <project> <name> | project move <project> <dir> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] [--link-to channel:C|page:P] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | where its folder is | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | projects that belong together (help workspace)
+  project tree <project> | project rename <project> <name> [--id ID] | project aliases | project move <project> <dir> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] [--link-to channel:C|page:P] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | where its folder is | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | projects that belong together (help workspace)
   fleet init <project> | fleet channel <project> [<channel> | --own] | file write|read|remove|mkdir <project> <path> [--from FILE] | design init|ask|accept|changes|reject <project or card> [<words...>]     give the project the fleet that ships, which works its board | where its fleet reports: its own channel, or one several projects' fleets share (help fleet) | one of its files, byte for byte from standard input, to standard output, or to the Trash, or a folder made (help file) | its design library: tokens, light and dark, and components as files, and its designer asked for screens or changes, to review (help design)
 
 what runs
@@ -622,31 +622,6 @@ says in your inbox from which day, fourteen days on, and how many; none goes
 before. A project says a longer span in its runs settings (`deleted_days`,
 or `never_deleted = true`); a shorter one counts where you said it."
         ),
-        "down" | "drain" => format!(
-            "{cli} down                          stop the daemon now
-{cli} down --drain [--within 10m]     stop it once what is in hand is done
-{cli} down --at STEP [--of BLUEPRINT] stop it as a decision of that name begins (`help play`)
-
-Plain `down` stops the daemon at once. What it runs is left running, and
-`{cli} up` takes it up again: a step where it was, an agent's turn begun
-again, or taken up where its program goes on without the daemon (`help
-outlives`).
-
-`--drain` stops it once what it has in hand is done. From the moment it is
-asked the daemon begins nothing new: nothing is applied (an apply is refused,
-saying so), no handler's run is begun (what it hears waits for the next start),
-and no agent is given a turn that no run asked for (what is said to one in a
-channel waits for the next start). It then waits for the turns in hand and
-the runs under way to end, and stops. What waits for a person (a review, a
-question, a held card) has nothing in hand and holds nothing up.
-
-It waits ten minutes at most, or as long as `--within` says (`90s`, `1h`), and
-then stops anyway, saying what was still in hand and what becomes of each:
-a turn whose agent's program goes on without the daemon is taken up where it
-is, and any other is begun again, or left for a person where whoever asked for
-it said so. `{cli} status` says that it drains and what it waits for, and so
-does the client. `down` asked meanwhile stops it at once."
-        ),
         "play" | "handed" => format!(
             "{cli} up --profile NAME --handed          a factory to one side whose steps say what they were handed
 {cli} --profile NAME apply <name>         play a blueprint in it
@@ -994,7 +969,8 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_queue::topic(name))
                 .or_else(|| crate::help_templates::topic(name))
                 .or_else(|| crate::help_notices::topic(name))
-                .or_else(|| crate::help_measured::topic(name));
+                .or_else(|| crate::help_measured::topic(name))
+                .or_else(|| crate::help_stopping::topic(name));
         }
     })
 }

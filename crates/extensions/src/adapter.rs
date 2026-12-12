@@ -98,6 +98,9 @@ pub struct Reply {
     /// What its program said it was refused as it went (a tool, a
     /// command), each by a word, where its package says how it tells.
     pub refused: Vec<String>,
+    /// The helpers its program said it started, each with what it was given to do and what it took, where its
+    /// package says how it tells ([`crate::helped`]).
+    pub helpers: Vec<crate::helped::Helper>,
 }
 
 /// Why a turn has no reply, and what its program had given by then: a

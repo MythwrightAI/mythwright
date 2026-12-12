@@ -32,6 +32,7 @@ mod help_pipeline;
 mod help_queue;
 mod help_resource;
 mod help_steps;
+mod help_stopping;
 mod help_table;
 mod help_templates;
 mod help_who;

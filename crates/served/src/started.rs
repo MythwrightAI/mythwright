@@ -8,7 +8,8 @@
 //! that says it is running, kept for `/api/meta` (`started`), which `status`
 //! prints, carried by `system.started`, and its two times measured
 //! (`system.start.answered`, `system.start.taken_up`), so that a slow start
-//! says where its time went the first time it is slow.
+//! says where its time went the first time it is slow. A stop is marked
+//! the same way ([`stopped`]).
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -116,13 +117,7 @@ impl Phases {
     pub fn sentence(&self) -> String {
         let (answered, over) = self.took();
         let phases = self.phases();
-        let slowest = |answering: bool| {
-            let mut these: Vec<&Phase> = phases.iter().filter(|phase| phase.answering == answering).collect();
-            these.sort_by_key(|phase| std::cmp::Reverse(phase.took));
-            let named: Vec<String> =
-                these.iter().take(3).map(|phase| format!("{} {}", phase.name, seconds(phase.took))).collect();
-            named.join(", ")
-        };
+        let slowest = |answering: bool| slowest(phases.iter().filter(|phase| phase.answering == answering));
         let mut said = String::from("Started");
         if let Some(answered) = answered {
             said.push_str(&format!(" answering in {} ({})", seconds(answered), slowest(true)));
@@ -133,6 +128,26 @@ impl Phases {
         said.push('.');
         said
     }
+}
+
+/// The three slowest of `phases`, slowest first, each with its time.
+fn slowest<'a>(phases: impl Iterator<Item = &'a Phase>) -> String {
+    let mut these: Vec<&Phase> = phases.collect();
+    these.sort_by_key(|phase| std::cmp::Reverse(phase.took));
+    let named: Vec<String> =
+        these.iter().take(3).map(|phase| format!("{} {}", phase.name, seconds(phase.took))).collect();
+    named.join(", ")
+}
+
+/// Where a stop's time went, marked as each part ends, as a start's is
+/// (card 1333): a stop of the owner's factory went on for longer than what
+/// started it again waited, and nothing said which part of it that was,
+/// nor when it was over. The daemon prints the sentence as the last line
+/// of its stop, so that whatever reads its log knows that it has stopped.
+pub fn stopped(phases: &Phases) -> String {
+    let all = phases.phases();
+    let took: Duration = all.iter().map(|phase| phase.took).sum();
+    format!("Stopped in {} ({}).", seconds(took), slowest(all.iter()))
 }
 
 /// A duration as a person reads one of a start: `0.04 s`, `1.3 s`, `251 s`.

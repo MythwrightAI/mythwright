@@ -746,3 +746,23 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   step arriving, never by a timer. Something new that is under way and ends
   in none of those is added to `under_way`, or a restart cuts it. Checked by
   the API suite's `restarting.rs` and the CLI suite's `restarted.rs`.
+
+## Stopping on purpose
+
+- A stop is over when nothing has the data folder, not when the daemon says
+  yes: it ends what it serves at once, and then lets git end, says its
+  agents away, puts its databases away (60 s at most) and lets its address
+  go. Each part is marked (`served::started::stopped`), and the daemon's
+  last line says where the stop's time went (`  stopped  Stopped in …`).
+- `down` on this machine waits for that (`cli::gone`): until the folder is
+  free and its keeper has ended, or another daemon has the folder, 90 s at
+  most, and fails saying what still has it. Before card 1333 it ended with
+  the yes, and a restart that went on from there met a daemon still
+  stopping and a keeper waiting on it. A keeper ends with its daemon and
+  starts nothing (it says so: `nothing keeps it running now`); an `up`
+  started during a stop is refused its folder (`folder::busy`), says so,
+  and asks again until the stop is over.
+- The program's runtime is given 10 s to end what is still under way on
+  its blocking threads (`cli` `main`, `wound_up`), then cut off with a
+  warning: dropped, a runtime waits for that work however long it takes.
+  Checked by the CLI suite's `stopping.rs`.

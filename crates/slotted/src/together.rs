@@ -33,7 +33,8 @@ impl Answer {
     ) -> rusqlite::Result<usize> {
         connection.execute(
             "UPDATE turns SET status = ?2, reply = ?3, error = ?4, decision = ?5, cost_usd = ?6,
-                    input_tokens = ?7, output_tokens = ?8, finished = ?9, refused = ?10, cost_said = ?11
+                    input_tokens = ?7, output_tokens = ?8, finished = ?9, refused = ?10, cost_said = ?11,
+                    helpers = ?12
              WHERE id = ?1 AND status IN ('running', 'answered')",
             params![
                 turn,
@@ -47,6 +48,7 @@ impl Answer {
                 self.finished,
                 (!self.reply.refused.is_empty()).then(|| json!(self.reply.refused).to_string()),
                 i64::from(self.reply.cost_usd.is_some()),
+                (!self.reply.helpers.is_empty()).then(|| json!(self.reply.helpers).to_string()),
             ],
         )
     }
@@ -106,6 +108,7 @@ impl Answer {
                 input_tokens: turn.input_tokens,
                 output_tokens: turn.output_tokens,
                 refused: turn.refused.clone(),
+                helpers: turn.helpers.clone(),
                 ..Reply::default()
             },
             error: turn.error.clone(),

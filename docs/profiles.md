@@ -149,7 +149,16 @@ needs of them is handed to it as a setting where it is started.
   reads as JSON is that). Applying it again with other variables replaces
   the set: one left out is no longer set. Applying it with none
   (`mw apply std/profile`) clears them.
-- **They are the owner's to set**: `profile.set` takes `admin`, as a
+- **One is changed alone** with `mw profile set <name> <value>` and
+  `mw profile unset <name>...` (card 1323), Settings' *Profile
+  variables*, or `std/profile` with `set` (a map) or `unset` (a list of
+  names): the `profile.change` action changes those and leaves the rest,
+  read and written under the one turn at changing them
+  (`Engine::change_variables`), so two changes at once each keep the
+  other's. A value typed as a number, true or false is that, and text
+  otherwise. They are read with `GET /api/profile/vars`, by whoever may
+  read blueprints.
+- **They are the owner's to set**: `profile.set` and `profile.change` take `admin`, as a
   snapshot does, since it changes what is true of the whole factory. No member, script or agent holds that unless the owner gave it.
 - **They are the factory's, not a process's.** They are kept in its
   database, are there when the daemon is started again before anything is
