@@ -39,7 +39,8 @@ export function briefly(field: Field, value: unknown, areas: Area[]): string {
   if (said.includes('*')) return 'everything';
   // A daemon from before lists no areas: the scopes are said as they are written.
   if (areas.length === 0) return said.join(', ');
-  const held = tableOf(said, areas).filter((row) => row.whole || row.verbs.length > 0 || row.only.length > 0);
+  // An area held only with another scope is said by that one's area (`run` by blueprints).
+  const held = tableOf(said, areas).filter((row) => !row.through && (row.whole || row.verbs.length > 0 || row.only.length > 0));
   if (held.length === 0) return 'nothing';
   return `${held.length} ${held.length === 1 ? 'area' : 'areas'}: ${held.map((row) => row.area).join(', ')}`;
 }
@@ -64,8 +65,8 @@ export function brieflyHeld(scopes: string[], usual: string[], areas: Area[]): s
  * of these is not theirs to change: said where it is shown, and not by a
  * save that is refused.
  */
-export function lacking(mine: string[], scopes: string[]): string[] {
-  return scopes.filter((scope) => !covers(mine, scope));
+export function lacking(mine: string[], scopes: string[], areas: Area[] = []): string[] {
+  return scopes.filter((scope) => !covers(mine, scope, areas));
 }
 
 /** What a cell holds once one line of it is changed: the whole list, with what was left unsaid written out. */

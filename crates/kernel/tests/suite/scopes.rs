@@ -167,3 +167,20 @@ fn whoever_may_apply_every_blueprint_may_apply_each_by_its_name_and_one_given_on
         held(&["run:std/agent"])
     );
 }
+
+#[test]
+fn the_area_of_one_blueprint_says_it_is_a_part_of_applying_any_so_a_client_offers_it_to_whoever_holds_that() {
+    let areas = kernel::principal::areas();
+    let run = areas.iter().find(|area| area.area == "run").expect("the area of applying one blueprint");
+    assert_eq!(run.part_of, Some("blueprints:run"));
+    // What it says it is a part of is what the daemon holds it to: holding that holds the area whole.
+    assert!(covers(&["blueprints:run".to_string()], run.area));
+    assert!(covers(&["blueprints".to_string()], run.area));
+    // No other area is a part of anything beside itself, and the daemon says nothing of one that is not.
+    for area in areas.iter().filter(|area| area.area != "run") {
+        assert_eq!(area.part_of, None, "{}", area.area);
+    }
+    let said = serde_json::to_value(&areas).unwrap();
+    let board = said.as_array().unwrap().iter().find(|area| area["area"] == "board").unwrap();
+    assert!(board.get("part_of").is_none(), "{board}");
+}

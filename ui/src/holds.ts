@@ -19,6 +19,8 @@ export interface Area {
   does?: string | null;
   /** What may be done there, each with what it allows. Holding the area holds every one. */
   verbs: { verb: string; does: string }[];
+  /** The scope it is a part of beside itself, as one blueprint's is of applying any: holding that holds all of it. */
+  part_of?: string | null;
 }
 
 /** What is held of one area. */
@@ -32,6 +34,11 @@ export interface Held {
   only: string[];
   /** What the daemon says of the area, for whoever points at it. */
   says: string;
+  /**
+   * The scope it is held whole with, where it is not held itself but is a part of what is (`run` with
+   * `blueprints:run`): shown held, as the daemon holds it, and never written out, nor taken away here.
+   */
+  through?: string;
 }
 
 /** A choice of a row: what would be held of its area, and how that reads. */
@@ -62,15 +69,20 @@ export function tableOf(scopes: string[], areas: Area[]): Held[] {
   const everything = scopes.includes('*');
   const rows: Held[] = areas.map((area) => {
     const parts = area.verbs.map((one) => one.verb);
-    const bare = everything || scopes.includes(area.area);
+    const own = everything || scopes.includes(area.area);
+    // Held whole with what it is a part of, as the daemon holds it (`kernel::principal::covers`).
+    const through = !own && area.part_of && covers(scopes, area.part_of, areas) ? area.part_of : undefined;
+    const bare = own || through !== undefined;
     const narrow = scopes.filter((scope) => scope.startsWith(`${area.area}:`)).map((scope) => scope.slice(area.area.length + 1));
     const verbs = parts.length === 0 ? (bare ? ['all'] : []) : parts.filter((verb) => bare || narrow.includes(verb));
     return {
       area: area.area,
       verbs,
       whole: bare || (parts.length > 0 && verbs.length === parts.length),
-      only: bare ? [] : narrow.filter((word) => !parts.includes(word)),
+      // Held with another scope, what it names of its own is kept, so that it outlasts that scope taken away.
+      only: own ? [] : narrow.filter((word) => !parts.includes(word)),
       says: area.does ?? area.verbs.map((one) => `${said(one.verb)}: ${one.does}`).join('; '),
+      ...(through ? { through } : {}),
     };
   });
   const known = new Set(areas.map((area) => area.area));
@@ -123,6 +135,11 @@ export function scopesAfter(scopes: string[], areas: Area[], area: string, verbs
   for (const row of tableOf(scopes, areas)) {
     const about = areas.find((one) => one.area === row.area);
     const changed = row.area === area;
+    // What is held with another scope is that scope's to say: nothing of it is written but what it names of its own.
+    if (row.through && !changed) {
+      out.push(...row.only.map((word) => `${row.area}:${word}`));
+      continue;
+    }
     const now = changed ? verbs : row.verbs;
     const parts = about?.verbs.map((one) => one.verb) ?? [];
     const whole = about ? (parts.length === 0 ? now.length > 0 : parts.every((verb) => now.includes(verb))) : row.whole;
@@ -134,10 +151,15 @@ export function scopesAfter(scopes: string[], areas: Area[], area: string, verbs
   return out;
 }
 
-/** Whether somebody who holds `held` holds `scope`, by the daemon's own rule: the scope, its area, or everything. */
-export function covers(held: string[], scope: string): boolean {
+/**
+ * Whether somebody who holds `held` holds `scope`, by the daemon's own rule: the scope, its area, or everything; and,
+ * where `areas` says the area is a part of another scope (`run` of `blueprints:run`), that scope.
+ */
+export function covers(held: string[], scope: string, areas: Area[] = []): boolean {
   const area = scope.split(':')[0]!;
-  return held.includes('*') || held.includes(scope) || held.includes(area);
+  if (held.includes('*') || held.includes(scope) || held.includes(area)) return true;
+  const whole = areas.find((one) => one.area === area)?.part_of;
+  return !!whole && covers(held, whole);
 }
 
 /**
@@ -167,6 +189,8 @@ export function saidApart(may: boolean, cli: string, agent: string, scopes: stri
 /** Whether somebody who holds `mine` holds everything `verbs` of `area` would give: nobody gives what they do not hold. */
 export function mayGive(mine: string[], area: Area, verbs: string[]): boolean {
   if (mine.includes('*') || mine.includes(area.area)) return true;
+  // Whoever holds what the area is a part of holds the area whole, as the daemon holds it (`kernel::principal::covers`).
+  if (area.part_of && covers(mine, area.part_of)) return true;
   if (area.verbs.length === 0) return verbs.length === 0;
   return verbs.every((verb) => mine.includes(`${area.area}:${verb}`));
 }

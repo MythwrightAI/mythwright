@@ -215,6 +215,10 @@ pub struct Area {
     pub does: Option<&'static str>,
     /// What may be done there. Holding the area holds every one of them.
     pub verbs: Vec<Verb>,
+    /// The scope the area is a part of beside itself ([`PART_OF`]: `run` of `blueprints:run`): whoever holds
+    /// that holds every one of the area, and so may give it. Said, so that a client asks what the daemon asks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part_of: Option<&'static str>,
 }
 
 impl Area {
@@ -265,7 +269,8 @@ pub fn areas() -> Vec<Area> {
         let at = match all.iter().position(|one| one.area == area) {
             Some(at) => at,
             None => {
-                all.push(Area { area, does: None, verbs: Vec::new() });
+                let part_of = PART_OF.iter().find(|(part, _)| *part == area).map(|(_, whole)| *whole);
+                all.push(Area { area, does: None, verbs: Vec::new(), part_of });
                 all.len() - 1
             }
         };
