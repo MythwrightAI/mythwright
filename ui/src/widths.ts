@@ -86,14 +86,21 @@ export function sizedStyle(width: number | null): string | null {
   return width === null ? null : `--cw:calc(${width}px * var(--size))`;
 }
 
+/** A width held, as it is written: in pixels, to a hundredth. */
+export function heldWidth(width: number): string {
+  return `${Math.round(width * 100) / 100}px`;
+}
+
 /**
  * The rule that has the `nth` column (from 1) of the table marked `held`
  * drawn `width` pixels wide while its edge is held: its head, every row's
  * cell and the figure at its foot, and nothing that spans several columns.
+ * It is put in once, as the edge is first moved, and each frame after
+ * changes its widths in place (`views/widths.tsx`).
  */
 export function heldRule(held: string, nth: number, width: number): string {
   const at = `.grid[data-width-held="${held}"]`;
   const cells = [`thead tr:last-child > :nth-child(${nth})`, `tbody tr[data-row] > :nth-child(${nth})`, `tfoot tr.grid-figures > :nth-child(${nth})`];
-  const px = `${Math.round(width * 100) / 100}px`;
+  const px = heldWidth(width);
   return `${cells.map((one) => `${at} ${one}`).join(', ')} { width: ${px}; min-width: ${px}; max-width: ${px}; }`;
 }

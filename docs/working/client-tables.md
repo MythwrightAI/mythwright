@@ -1573,13 +1573,37 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
 - It is dragged by an edge at the right of the head (`WidthEdge` in `views/widths.tsx`,
   functions in `ui/src/widths.ts` with cases), shown only to whoever may save a view and only
   where there is a pointer (`hover: none` draws none). The edge is not part of the head's
-  button: a press on it never opens the menu or carries the column.
-- While held it behaves like any dragged edge (`held.ts`): nobody is told, and the width is
-  applied each frame by one CSS rule on the column's cells (`heldRule`, a `style` element and a
-  mark Preact does not own, so a redraw in between loses nothing). Released, it is saved once as
-  a `Change` and the rule stays until the save is answered. Releasing where it started, or
-  Escape, saves nothing; a double press clears the width; arrow keys on the edge change it by
-  `STEP`, each step saved.
+  button: a press on it never opens the menu or carries the column. It lies across the line
+  between two heads, seven pixels before it and three after (the line is the next head's left border), its middle more than a pixel inside its own head (on the line, or half a pixel from it, the hit test found the next head): the head before
+  the one pointed at is lifted a step within its kind (`:has(+ th:hover)` in `widths.css`), so the
+  half over the next head is caught from either side, and so is a head whose own edge is pointed
+  at (on the line itself hover and the hit test can differ by part of a pixel). The last head's
+  edge stays inside it, so nothing reaches past the table's end, and so does one before the `+` or
+  a button's column, which are drawn over every head (card 1314).
+- While held nobody is told (`held.ts`), and it is held lightly (`holdingColumn`, card 1314): one
+  element laid over the page (`.edge-cover`) keeps the pointer's shape and keeps frames from
+  taking the pointer, `selectstart` is refused, and tips are hushed. A column's width changes
+  nothing beside its table, so none of `holding`'s work for the panels' edges is done: no
+  `edge-held` on the document (whose `.edge-held *` restyled the whole page, tabs kept drawn while
+  away with it, in the frame the edge was taken), no lists kept in place, nothing left out of
+  being laid out. The width goes onto the table once a frame by one rule over the column's own
+  cells (`heldRule`), put into one sheet kept on the page as the column is first moved, with a mark
+  Preact does not own (so a redraw in between loses nothing), and its widths changed in place at
+  each frame after (`CSSStyleRule.style`): no sheet made or read again a frame. A property of the
+  table the rule read, handed down through the rows, was tried and had every cell of every drawn row
+  restyled at each frame, some fifty times as many elements. Released, it is
+  saved once as a `Change` and the rule stays until the save is answered; a capture the system
+  takes lets it go where it was (`onLostPointerCapture`). Releasing where it started, or Escape,
+  saves nothing; a double press clears the width; arrow keys on the edge change it by `STEP`,
+  each step saved.
+- Read a window at a time, a column the view says nothing of is kept as wide as the widest it
+  was drawn (`least`, `views/windowed.tsx`) so it does not narrow as rows pass. It is a property
+  its class reads (`--least`, `.least` in `widths.css`), which the held rule beats, and is not
+  measured while an edge is held (`columnHeld`): said inline as a `min-width` it beat the held
+  rule, and such a column made narrower stayed where it was until let go.
+- Frozen columns are still told where they begin by an observer of the heads (`views/frozen.ts`),
+  so every row is drawn again at each frame of a drag on one: card 1315 makes that arithmetic.
+  `widthslow.mjs` holds the frames, slowed eight times.
 - In the phone layout widths are not applied. `Heads.change` resolves when the save is answered
   (`laid.tsx`, `board.tsx`). `widths.mjs` (run by `headed.mjs`) checks it.
 

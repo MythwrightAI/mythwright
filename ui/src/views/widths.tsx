@@ -6,8 +6,10 @@
 // column's menu, or carries the column), since it is no part of the
 // head's button. While it is held nobody is told and nothing is saved:
 // the width goes onto the table once a frame (`held.ts`), by one rule
-// over the column's own cells, and is saved when it is let go, from the
-// view as it then is. The rule stays until the save is answered, so the
+// over the column's own cells changed in place, and is saved when it is
+// let go, from the view as it then is. Held, it is held lightly
+// (`holdingColumn`): one element over the page, nothing more of the page
+// changed (card 1314). The rule stays until the save is answered, so the
 // column does not spring back while the view is on its way, and goes
 // then whatever the answer: where the save was refused the column is
 // what the view still says. Pressed twice it is as wide as what is in it
@@ -15,11 +17,25 @@
 // step lands; Escape while it is held puts it back.
 
 import { useRef } from 'preact/hooks';
-import { hold, type Holding, holding } from '../held.ts';
+import { hold, type Holding, holdingColumn } from '../held.ts';
 import type { Change } from '../table.ts';
-import { dragged, drawnWhileHeld, heldRule, stepWidth, widens } from '../widths.ts';
+import { dragged, drawnWhileHeld, heldRule, heldWidth, stepWidth, widens } from '../widths.ts';
 
 let made = 0;
+
+/**
+ * The rules over held columns' cells, in one sheet kept on the page: a rule is put in as its column is first moved,
+ * its widths changed in place at each frame after, and taken out once its save is answered. A sheet made for each drag
+ * and written whole at each of its frames was read again at every frame (card 1314). A property of the table that the
+ * rule read instead, handed down to the column's cells through the rows, had every cell of every row drawn worked out
+ * again at each frame, some fifty times as many elements as the rule changed in place.
+ */
+let sheet: CSSStyleSheet | null = null;
+const sheetOf = (): CSSStyleSheet => {
+  sheet ??= document.head.appendChild(document.createElement('style')).sheet!;
+  return sheet;
+};
+const WIDTHS = ['width', 'min-width', 'max-width'];
 
 /** The size of text the table is drawn at, against the usual. */
 function sizeOf(table: Element): number {
@@ -40,18 +56,30 @@ interface Props {
 }
 
 export function WidthEdge({ name, called, nth, width, change }: Props) {
-  const held = useRef<{ holding: Holding; from: number; size: number; table: HTMLElement; rule: HTMLStyleElement | null; mark: string; off: () => void } | null>(null);
+  const held = useRef<{ holding: Holding; from: number; size: number; table: HTMLElement; rule: CSSStyleRule | null; mark: string; off: () => void } | null>(null);
   /** The table the edge is in, and its head. */
   const placed = (edge: HTMLElement) => ({ head: edge.closest('th'), table: edge.closest('table') });
-  /** Takes the rule away, and the mark it goes by. */
-  const unruled = (table: HTMLElement, rule: HTMLStyleElement | null, mark: string) => {
-    rule?.remove();
+  /** Takes the rule away, and the mark it goes by where it is still this drag's. */
+  const unruled = (table: HTMLElement, rule: CSSStyleRule | null, mark: string) => {
+    const at = rule && sheet ? [...sheet.cssRules].indexOf(rule) : -1;
+    if (at >= 0) sheet!.deleteRule(at);
     if (table.dataset.widthHeld === mark) delete table.dataset.widthHeld;
   };
   const done = (edge: HTMLElement, at: { off: () => void }) => {
     at.off();
     edge.classList.remove('held');
-    holding(false);
+    holdingColumn(false);
+  };
+  /** Let go however it ends: by the pointer let go, the drag called off, or the pointer taken from the edge by the system. */
+  const end = (edge: HTMLElement, how: 'letGo' | 'callOff') => {
+    const at = held.current;
+    if (!at) return;
+    held.current = null;
+    const drawn = at.holding[how]();
+    done(edge, at);
+    // Called off, never moved, or back where it began: nobody is told.
+    if (how === 'callOff' || !at.rule || Math.abs(drawn - at.from) < 0.5) return unruled(at.table, at.rule, at.mark);
+    save(widens(name, dragged(at.from, drawn - at.from, at.size)), () => unruled(at.table, at.rule, at.mark));
   };
   const save = (next: Change, then?: () => void) => {
     const answered = change(next);
@@ -76,20 +104,22 @@ export function WidthEdge({ name, called, nth, width, change }: Props) {
         const size = sizeOf(table);
         const from = head.getBoundingClientRect().width;
         const mark = String((made += 1));
-        const at = { holding: null as unknown as Holding, from, size, table, rule: null as HTMLStyleElement | null, mark, off: () => {} };
+        const at = { holding: null as unknown as Holding, from, size, table, rule: null as CSSStyleRule | null, mark, off: () => {} };
         at.holding = hold({
           width: from,
           x: event.clientX,
           towards: 1,
           fit: (asked) => drawnWhileHeld(asked, size),
           draw: (drawn) => {
-            // The rule over the column's own cells is made as it is first moved: a press that never moves draws nothing.
-            if (!at.rule) {
-              at.rule = document.createElement('style');
-              document.head.append(at.rule);
-              table.dataset.widthHeld = mark;
+            if (at.rule) {
+              const px = heldWidth(drawn);
+              for (const one of WIDTHS) at.rule.style.setProperty(one, px);
+              return;
             }
-            at.rule.textContent = heldRule(mark, nth + 1, drawn);
+            // The rule over the column's own cells is made as it is first moved: a press that never moves draws nothing.
+            const into = sheetOf();
+            at.rule = into.cssRules[into.insertRule(heldRule(mark, nth + 1, drawn), into.cssRules.length)] as CSSStyleRule;
+            table.dataset.widthHeld = mark;
           },
         });
         // Escape puts it back, and is nobody else's while it is held.
@@ -107,27 +137,13 @@ export function WidthEdge({ name, called, nth, width, change }: Props) {
         held.current = at;
         edge.setPointerCapture(event.pointerId);
         edge.classList.add('held');
-        holding(true);
+        holdingColumn(true);
       }}
       onPointerMove={(event) => held.current?.holding.move(event.clientX)}
-      onPointerUp={(event) => {
-        const at = held.current;
-        if (!at) return;
-        held.current = null;
-        const drawn = at.holding.letGo();
-        done(event.currentTarget, at);
-        // Never moved, or back where it began: nobody is told.
-        if (!at.rule || Math.abs(drawn - at.from) < 0.5) return unruled(at.table, at.rule, at.mark);
-        save(widens(name, dragged(at.from, drawn - at.from, at.size)), () => unruled(at.table, at.rule, at.mark));
-      }}
-      onPointerCancel={(event) => {
-        const at = held.current;
-        if (!at) return;
-        held.current = null;
-        at.holding.callOff();
-        unruled(at.table, at.rule, at.mark);
-        done(event.currentTarget, at);
-      }}
+      onPointerUp={(event) => end(event.currentTarget, 'letGo')}
+      onPointerCancel={(event) => end(event.currentTarget, 'callOff')}
+      // Where the pointer is taken from it without being let go, it is let go where it was last.
+      onLostPointerCapture={(event) => end(event.currentTarget, 'letGo')}
       onClick={(event) => event.stopPropagation()}
       onDblClick={(event) => {
         event.stopPropagation();

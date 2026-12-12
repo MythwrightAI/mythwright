@@ -15,8 +15,27 @@
   .grid th.sized, .grid td.sized { width: var(--cw); min-width: var(--cw); max-width: var(--cw); }
 }
 
-.grid .width-edge { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
-.grid .width-edge::after { content: ""; position: absolute; top: 6px; bottom: 6px; right: 2px; width: 2px; border-radius: calc(1px * var(--round)); background: transparent; transition: background 0.12s; }
+/* A column the view says nothing of, read a window at a time, is kept as wide as the widest it has been drawn
+   (`--least`, `views/windowed.tsx`), so that it does not narrow as rows pass; a width held beats it (the held rule is
+   the more particular), so that such a column follows its edge narrower while it is held. Said inline, as a
+   `min-width`, it beat the held rule and the column stayed where it was until let go (card 1314). */
+.grid th.least { min-width: var(--least); }
+
+/* The edge lies across the line between two heads (drawn as the next head's left border, `table.css`), over each,
+   so that it is caught on either side of the line: seven pixels before it and three after, its middle more than a pixel
+   inside its own head (a middle on the line or half a pixel from it was found under the next head, the browser rounding
+   the half pixel up), where nothing is in doubt of whose it is. The head before the one the pointer is over is drawn over it, a step
+   up in its own kind (frozen heads are over the rest), so that the half of its edge over that head is the edge's; and
+   so is a head whose own edge the pointer is on, since on the line itself the browser's hover and what it finds under
+   the pointer can differ by the part of a pixel, and a press there went to the next head's button. The last head's
+   edge stays inside it, so that nothing reaches past the table's end, and so does one before the `+` or a button's
+   column, which are drawn over every head as they stay at the right edge. */
+.grid .width-edge { position: absolute; z-index: 2; top: 0; right: -4px; bottom: 0; width: 11px; cursor: col-resize; touch-action: none; }
+.grid th:is(:last-child, :has(+ .grid-adds, + .grid-button)) > .width-edge { right: 0; }
+.grid thead th[data-column]:not(.grid-button):has(+ th:hover), .grid thead th[data-column]:has(> .width-edge:hover) { z-index: 4; }
+.grid thead th[data-column].frozen:has(+ th:hover), .grid thead th[data-column].frozen:has(> .width-edge:hover) { z-index: 6; }
+.grid .width-edge::after { content: ""; position: absolute; top: 6px; bottom: 6px; left: 5px; width: 2px; border-radius: calc(1px * var(--round)); background: transparent; transition: background 0.12s; }
+.grid th:is(:last-child, :has(+ .grid-adds, + .grid-button)) > .width-edge::after { left: auto; right: 2px; }
 .grid th:hover > .width-edge::after, .grid .width-edge:focus-visible::after { background: var(--line-strong); }
 .grid .width-edge:hover::after, .grid .width-edge.held::after { background: var(--dim); }
 .grid .width-edge:focus-visible { outline: none; }

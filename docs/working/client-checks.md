@@ -751,7 +751,17 @@ part of itself; that one is not run alone.
 - `headed.mjs`: a column head's one button and menu: its Filter opening the view's Filter on a
   condition of the column, gather, figures, freeze, hide, move, sort (the reader's draft of the
   view, on each page they have open); runs `widths.mjs`.
-- `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size.
+- `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size; the edge across the line
+  between two heads, caught a few pixels either side of it.
+- `widthslow.mjs` (card 1314): a column's edge with the browser slowed eight times (`THROTTLE=<n>`), framed as the
+  desktop window with its last tabs kept drawn: the frame it is taken hold in (few elements restyled, nothing laid
+  out) and its first move's; a drag on a table of four hundred rows read a window at a time, the head under the
+  pointer at every frame, no row or table drawn again, no tip and no `title` taken on the way, the elements restyled
+  a frame held; a column the view says nothing of made narrower following at every frame; frozen columns, the one
+  after still against the one held; a narrow table of five columns, the edge under the pointer out and back; and the
+  grab again beside a board of three hundred cards, a topic of six hundred items and a channel of two hundred
+  messages kept drawn while away, under a tenth of the page restyled. Counts held always, frame times where the machine was
+  quiet (`machine.mjs`); `MEASURE=1` only says (`UI=<folder>` for another build).
 - `columned.mjs`: columns added, renamed, retyped, copied and removed by people; choice options
   edited; the form a column is added by with the side panel's menus' edge and the client's field in it.
 - `colformlook.mjs` (card 884): the Add column popover in today's look, made a Button, by computed styles against the
