@@ -1,7 +1,9 @@
 // The frame: the rail, the side panel, the workbench of tabs, and the drawer.
 
 import { news } from './releases.ts';
+import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
+import { seatChannelsOf } from './seatchannels.ts';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
@@ -463,11 +465,14 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
     return (
       <Fold at={`${key}:${kind}`} label={label} unfolded>
         {members.map((member) => (
-          <Who key={member.actor} member={member} class={classes('nav-who', kind)}>
-            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
-            <span class="truncate">{member.name}</span>
-            {member.actor === me.value?.actor && <span class="faint">you</span>}
-          </Who>
+          <Fragment key={member.actor}>
+            <Who member={member} class={classes('nav-who', kind)}>
+              {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
+              <span class="truncate">{member.name}</span>
+              {member.actor === me.value?.actor && <span class="faint">you</span>}
+            </Who>
+            {kind === 'council' && <SeatChannels asking={channel} council={member.actor.slice('council:'.length)} />}
+          </Fragment>
         ))}
         {members.length === 0 && <span class="nav-who faint">nobody yet</span>}
       </Fold>
@@ -501,6 +506,36 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
           {group('Councils', 'council')}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A blind council's seat channels, nested under it as Notion nests a page under its parent (card 1334): each by the
+ * agent it is of, with its lock, opening the channel as a tab. Only those the reader has, so whoever did not add the
+ * council sees none.
+ */
+function SeatChannels({ asking, council }: { asking: Channel; council: string }) {
+  const seats = seatChannelsOf(channels.value, asking, council);
+  if (seats.length === 0) return null;
+  return (
+    <div class="tree seat-channels" aria-label={`Where the seats of @${council} answer`}>
+      {seats.map(({ agent, channel: seat }) => {
+        const tab: Tab = { kind: 'channel', id: seat.id };
+        const current = active.value === tabKey(tab);
+        const count = unread.value[seat.id];
+        return (
+          <div key={seat.id} class={classes('nav-row', 'seat-channel', current && 'current')} data-channel={seat.id}>
+            <button class="nav-item" aria-current={current} title={seat.title ?? agent} onClick={() => openTab(tab)}>
+              <span class="glyph kept-lock" role="img" aria-label="Private" title="Private: read by whoever is in it and nobody else">
+                {signs.lock(13)}
+              </span>
+              <span class="truncate">{agent}</span>
+              {count ? <span class="count">{count}</span> : null}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -9,7 +9,10 @@
 // more; she adds Any reviewer from the roles, and chooses how a drawn seat is chosen, Each in turn. Added, the
 // council's settings are the two drawn seats and that pick. Its line under #shop pressed, its card in the Tools
 // panel says per seat what lets each agent see past its seat: ann and bo read #shop and have no wall; cy holds
-// private:councils and has no wall. Nothing of the dialog lies over anything else at the desk's width or a phone's. The environment variables
+// private:councils and has no wall. Two channels kept to her, called as the council's seat channels are
+// (`@review in #shop · ann`, `· bo`), are drawn under the council in the Channels panel, each by its agent with
+// its lock, and not among the project's channels; pressed, one opens; a kept channel of another name stays among
+// them. Nothing of the dialog lies over anything else at the desk's width or a phone's. The environment variables
 // are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -145,6 +148,27 @@ try {
   expect(`a line for each seat, got ${seats}`, seats.join() === 'one of ann and bo,any reviewer');
   await apart(page, '.council-seen', 'in the card at the desk');
   await page.screenshot({ path: `${out}/councilseats-2-past.png` });
+
+  // ── A blind council's seat channels, under it in the side panel ─────────────
+  for (const agent of ['ann', 'bo']) await cli('channel', 'create', `@review in #shop · ${agent}`, '--project', 'shop', '--kept');
+  await cli('channel', 'create', 'Pay review', '--project', 'shop', '--kept');
+  await unfoldChannels(page);
+  const under = page.locator('.nav .seat-channels .seat-channel');
+  await page.waitForFunction(() => document.querySelectorAll('.nav .seat-channels .seat-channel').length === 2, null, { timeout: 10_000 });
+  expect(`ann's and bo's seat channels under the council, got ${await under.allInnerTexts()}`, (await under.allInnerTexts()).map((one) => one.trim()).join() === 'ann,bo');
+  expect('each with its lock', (await under.locator('.kept-lock').count()) === 2);
+  // Under the council's line, in #shop's Councils.
+  const nested = await page.evaluate(() => {
+    const seats = document.querySelector('.nav .seat-channels');
+    const council = [...document.querySelectorAll('.nav .nav-who.council')].find((one) => one.textContent?.includes('review'));
+    return !!seats && !!council && council.parentElement === seats.parentElement && council.nextElementSibling === seats;
+  });
+  expect('the seat channels drawn just under the council', nested);
+  expect('no seat channel among the project’s channels', (await page.locator('.nav').getByText('@review in #shop · ann', { exact: true }).count()) === 0);
+  await page.locator('.nav').getByText('Pay review', { exact: true }).first().waitFor();
+  await page.screenshot({ path: `${out}/councilseats-3-side-panel.png` });
+  await under.filter({ hasText: 'ann' }).locator('button').click();
+  await page.locator('.channel .view-head h1', { hasText: '@review in #shop · ann' }).waitFor();
 
   // ── A phone's width, by touch ───────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

@@ -1691,7 +1691,10 @@ part of itself; that one is not run alone.
   checked any more) and Any reviewer added from the roles, how a drawn seat is chosen set, and the
   council applied with `among:ann bo`, `role:reviewer` and that pick; its card in the Tools panel
   saying per seat what lets each agent see past it (ann and bo read `#shop`; cy, the reviewer,
-  holds `private:councils`; each has no wall); the dialog at a desk and a phone.
+  holds `private:councils`; each has no wall); and two kept channels called as its seat channels
+  drawn under it in `#shop`'s Councils, each by its agent with its lock, not among the project's
+  channels, one opening when pressed, while a kept channel of another name stays among them; the
+  dialog at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, under Channels, Pages and Resources (the program's mark last on the rail), its grey dot
   while anything waits (no number, never the accent), never orange, one count (card 1307); its lines (conversations
   written to her, one raised in a thread), counts and reading; Mark all as read; then what names her in a channel a
