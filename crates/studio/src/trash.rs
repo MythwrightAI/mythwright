@@ -316,6 +316,11 @@ impl Collections {
                 }
                 None => (all[0].id.clone(), None),
             };
+            // Part of nothing, where what it was part of is one of its parts by now (card 1355).
+            let unparted = match collection.name == crate::board::BOARD {
+                true => crate::board::unparted(writing.transaction(), &collection, &mut all[0], &actor)?,
+                false => None,
+            };
             for (at, one) in all.iter().enumerate() {
                 ::windowed::put_record(writing.transaction(), one, false)?;
                 let said = match at {
@@ -323,6 +328,9 @@ impl Collections {
                     0 => said.clone(),
                     _ => created(&collection, one, &actor, Some(&top)),
                 };
+                writing.say(&said.topic, said.source, said.data)?;
+            }
+            if let Some(said) = unparted {
                 writing.say(&said.topic, said.source, said.data)?;
             }
             if let Some(across) = &across {

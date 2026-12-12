@@ -923,6 +923,22 @@ reviews, segments and its tables) is in `fleet.md`.
   (`Crumb` in `views/boardcolumn.tsx`, card 1046), its title cut short
   where long, which opens that card; the line under the title is for
   lists and tables only.
+- **No card is part of itself, through others or not** (card 1355). A
+  write that would close a circle of `part_of` is refused with nothing
+  written, the circle named (`work::parted::refused`), whichever door asks.
+  The check is in the transaction that keeps the card (`board::closes`,
+  from `Collections::save_also`), as a ring of Waits on is refused there.
+  A write that leaves `part_of` as it was is let through, so a card in an
+  older circle is still moved. A plan's tickets are held to the same
+  (`gathered::fit`): one may not be what the planned card is part of.
+- **A card given back from the Trash comes back part of nothing** where
+  its `part_of` would close a circle by now (`board::unparted`), said in
+  its history in the same write (`board.item.unparted`).
+- **A circle made earlier is read, never walked for ever.** Every walk up
+  the parts stops at the first card it passes twice (`work::parted`,
+  `circleOf` in `ui/src/kinds.ts`). `Board::parts` says the circle and what
+  to do (`circle`, `said`), and so do `mw board parts` and the card's form.
+  Tests: the API suite's `circled.rs`, the CLI suite's `circled.rs`.
 - The board is filtered to a kind or a parent, and gathered by parent into
   bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
   `ui/src/ordered.ts` offers a `record` field, of another table or, where

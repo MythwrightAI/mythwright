@@ -566,7 +566,12 @@ adds one that is part of a card and waits on another, and
 `{cli} board set <card> kind=Bug part_of=<card>` sets what it is and what it
 is part of (a kind by its name or its id). `board parts` says what a card
 is part of and its parts, with how many of them are in the board's last
-column (\"1 of 2 done\")."
+column (\"1 of 2 done\").
+
+No card is part of itself, nor of a card that is part of it through
+others: such a change is refused with nothing written, the circle named
+(shop-1 → shop-2 → shop-1). `board parts` says a circle a version before
+this left, so that one card can be taken out of what it is part of."
     )
 }
 

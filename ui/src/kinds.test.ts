@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardKind, kindOf, offers, parentOf, partsOf, progressSaid } from './kinds.ts';
+import { cardKind, circleOf, circleSaid, kindOf, offers, parentOf, parentsOf, partsOf, progressSaid } from './kinds.ts';
 import { colour } from './pills.ts';
 import type { Row } from './table.ts';
 
@@ -48,4 +48,30 @@ test('what ships is offered in a line for what this version adds, and a line for
   assert.deepEqual(offers({ new: [], back: [{ title: 'Bug', shipped: 'bug' }] }), [{ says: 'Bug was a default and you removed it. Restore?', press: 'Restore', takes: ['bug'] }]);
   assert.deepEqual(offers({ new: [], back: [] }), []);
   assert.deepEqual(offers(null), []);
+});
+
+test('a card in a circle of parts is found in it, walked once, and one under or beside a circle is in none', () => {
+  const parents = parentsOf(
+    [
+      { id: 'shop-1', more: { part_of: 'shop-2' } },
+      { id: 'shop-2', more: { part_of: 'shop-3' } },
+      { id: 'shop-4', more: { part_of: 'shop-1' } },
+      { id: 'shop-5', more: { part_of: 'shop-5' } },
+      { id: 'shop-6', more: { part_of: 'shop-7' } },
+      { id: 'shop-7', more: { part_of: 'shop-8' } },
+      { id: 'shop-8', more: { part_of: 'shop-7' } },
+    ],
+    // Of the cards left out, what each is part of; one in hand says it as it is now.
+    [
+      ['shop-3', 'doing', 'shop-1'],
+      ['shop-4', 'doing', 'shop-9'],
+    ],
+  );
+  assert.deepEqual(circleOf('shop-1', parents), ['shop-1', 'shop-2', 'shop-3', 'shop-1']);
+  assert.deepEqual(circleOf('shop-3', parents), ['shop-3', 'shop-1', 'shop-2', 'shop-3']);
+  assert.equal(circleOf('shop-4', parents), null);
+  assert.deepEqual(circleOf('shop-5', parents), ['shop-5', 'shop-5']);
+  assert.equal(circleOf('shop-6', parents), null);
+  assert.equal(circleOf('shop-10', parents), null);
+  assert.ok(circleSaid(['shop-1', 'shop-2', 'shop-1']).startsWith('shop-1 is in a circle of parts: shop-1 → shop-2 → shop-1. '));
 });

@@ -2,5 +2,6 @@
 
 mod discussed;
 mod named;
+mod parted;
 mod pressed;
 mod queues;

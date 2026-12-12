@@ -137,6 +137,10 @@ pub async fn parts(client: &Client, args: &Args) -> Result<(), String> {
             (_, Some(names)) => lines.push(format!("part of {names}, which is no card of its board")),
             _ => lines.push("part of nothing".into()),
         }
+        // A circle made before one was refused, said so somebody takes it apart (card 1355).
+        if let Some(said) = found["said"].as_str() {
+            lines.push(said.to_string());
+        }
         let parts = list(&found["parts"]);
         if parts.is_empty() {
             lines.push("no card is part of it".into());

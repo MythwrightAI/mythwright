@@ -21,6 +21,7 @@ mod called;
 mod calledoff;
 mod captured;
 mod cardtalk;
+mod circled;
 mod closedas;
 mod columned;
 mod committed;

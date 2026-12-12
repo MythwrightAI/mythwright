@@ -45,6 +45,7 @@ pub use membered::Membered;
 pub(crate) use membered::may_act;
 pub use moving::Moving;
 pub use parts::{Named, PART_OF, Parts};
+pub(crate) use parts::{closes, unparted};
 pub use removed::Removed;
 
 /// The name of the collection that is a project's board, which what a

@@ -441,7 +441,7 @@ export function BoardView({ project }: { project: string }) {
   const byId = new Map(every.map((row) => [row.id, row]));
   const rows = items.map((item) => byId.get(item.id)!);
   const say = thingCalled(stamped, { ...others, board: { fields: table.fields, rows: every } }, people);
-  const about = workedOut(keptAbout, [board.items, board.columns, table.fields, others, stages, sat, agents.value], () => aboutOf(board, table.fields, others, stages, among(sat)));
+  const about = workedOut(keptAbout, [board.items, board.rest, board.columns, table.fields, others, stages, sat, agents.value], () => aboutOf(board, table.fields, others, stages, among(sat)));
   now.current = {
     open: (row: Row) => {
       const item = board.items.find((one) => one.id === row.id);

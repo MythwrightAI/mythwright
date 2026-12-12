@@ -108,6 +108,7 @@ mod cardsclosed;
 mod cardsnamed;
 mod chained;
 mod checked;
+mod circled;
 mod classified;
 mod cleanstart;
 mod client;
