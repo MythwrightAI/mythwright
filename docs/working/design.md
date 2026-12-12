@@ -199,7 +199,9 @@ short for and `border-color` never undoes `border-bottom`.
 `mw apply std/design-library --project <project>`) writes the library that
 ships (`crates/design/starter/`: tokens with light and dark (among them a
 text size scale under `text` and colour schemes under `scheme`, which a
-page's blocks are styled with, *Layout blocks*), a button with
+page's blocks are styled with, *Layout blocks*, and three font families,
+sans, serif and mono, which a page's own look chooses among with its scheme
+and text size, `page_typeface`), a button with
 primary, secondary and destructive tones and three sizes, an input, a card
 with a slot holding a button, a nav bar, the template a topic is drawn in
 on the site, `article-page`), each file only where it is not

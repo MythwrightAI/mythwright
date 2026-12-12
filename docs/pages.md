@@ -404,7 +404,18 @@ its text there.
 **This page** is the page's own, for everyone who reads it, saved as each is
 changed, as its words are (no Save for everyone): first the **Web page**
 switch (On: drawn as a web page; Off: a plain document), then its template,
-width, cover and colours, the same rows as the Page group of Details. On,
+width, cover and colours, then its **Scheme**, **Typeface** and **Text**,
+the same rows as the Page group of Details. Scheme, Typeface and Text are the
+page's own look from its design library: one of its colour schemes (Light,
+Dark, Accent: the whole page on that ground, its words and what is drawn on
+it in the scheme's colours), one of its font families (Sans, Serif, Mono)
+and one of its text sizes (Small, Body, Large, Display) for the article's
+words; each **The site's** where it says none. They are drawn at once, here
+for everyone who reads it and on its site the same, the site wearing them on
+the page's article (a scheme, a typeface or a size the library has not is
+drawn as none and said among the publish's notes). Whoever chose a text size
+or Serif of their own under For you reads in theirs here; a site always draws
+the page's. On,
 the page is drawn as a web page where it is read here: in its library's
 typeface, its column as wide as its width says (the library's wide one
 where it says none, unless you chose a width of your own), its sections
@@ -962,10 +973,14 @@ width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
 A route of the site that names a template of its own is drawn in that
 one. They are the page's fields `page_template`, `page_width`,
-`page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`):
+`page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`),
+and its look `page_scheme` (`scheme.dark`), `page_typeface`
+(`font.family.serif`) and `page_text` (`text.large`), a branch carrying them
+as it carries the rest:
 
 ```
 mw record set @-topics-12 page_template=article-page page_width=width.wide page_hero=title
+mw record set @-topics-12 page_scheme=scheme.dark page_typeface=font.family.serif page_text=text.large
 ```
 
 ## Tabs

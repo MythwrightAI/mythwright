@@ -41,6 +41,20 @@
 .topic-page[data-web] .topic-article .laid-columns > .laid-column { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--page-radius-lg, calc(12px * var(--round))); background: var(--page-color-surface-raised, var(--bg1)); }
 .topic-page[data-web] .topic-article .laid-button-link { border-radius: var(--page-radius-md, calc(8px * var(--round))); }
 
+/* A page's own colour scheme, typeface and text size (`pagelook.ts`, card 1221's This page), for everyone who reads it,
+   as its site draws them (`crates/design/src/topical.css`). The scheme is the whole page's, its ground, its words and
+   what is drawn on them; whoever chose a text size or a typeface of their own under For you keeps theirs. */
+.topic-page[data-look~="scheme"] {
+  min-height: 100%; background: var(--look-scheme-bg); color: var(--look-scheme-text);
+  --text: var(--look-scheme-text); --dim: var(--look-scheme-text); --muted: var(--look-scheme-muted, var(--look-scheme-text)); --faint: var(--look-scheme-muted, var(--look-scheme-text));
+  --line: var(--look-scheme-border, currentColor); --line-strong: var(--look-scheme-border, currentColor); --accent: var(--look-scheme-accent, currentColor);
+  --ground: var(--look-scheme-bg); --bg0: var(--look-scheme-bg); --bg1: var(--look-scheme-raised, var(--look-scheme-bg)); --bg2: var(--look-scheme-raised, var(--look-scheme-bg));
+  --page-color-text: var(--look-scheme-text); --page-color-text-muted: var(--look-scheme-muted, var(--look-scheme-text)); --page-color-accent: var(--look-scheme-accent, currentColor);
+  --page-color-on-accent: var(--look-scheme-on-accent, var(--look-scheme-bg)); --page-color-border: var(--look-scheme-border, currentColor); --page-color-surface: var(--look-scheme-bg); --page-color-surface-raised: var(--look-scheme-raised, var(--look-scheme-bg));
+}
+:root:not([data-read-face]) .topic-page[data-look~="typeface"] :is(.topic-article, .writer) { font-family: var(--look-font); }
+:root:not([data-read-text]) .topic-page[data-look~="text"] :is(.topic-doc .writer.page, .topic-doc-read) { font-size: var(--look-text-size); line-height: var(--look-text-leading); font-weight: var(--look-text-weight); letter-spacing: var(--look-text-tracking); }
+
 /* The page previewed at a phone's or a tablet's width, in the middle of where it is read, its blocks laid out as they
    are at that width (the columns' container query). */
 .topic-page[data-preview] .topic-article { margin-inline: auto !important; border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); overflow: hidden; container-type: inline-size; }

@@ -12,5 +12,11 @@
   ["page_backgrounds", "header=color.surface-raised; footer = color.accent", null],
   ["page_backgrounds", "header", "`header` is no part's colour: write each as <part>=<colour token>, `header=color.surface-raised`, apart by `;`."],
   ["page_backgrounds", "header=color accent", "`header=color accent` is no part's colour: a part and a token are named by letters, digits, `.`, `-` and `_`."],
-  ["page_backgrounds", "header=color.a; header=color.b", "`header` is given two colours: a part has one."]
+  ["page_backgrounds", "header=color.a; header=color.b", "`header` is given two colours: a part has one."],
+  ["page_scheme", "scheme.dark", null],
+  ["page_scheme", "dark scheme", "`dark scheme` is no colour scheme: say a scheme of the design library, `scheme.dark`."],
+  ["page_typeface", "font.family.serif", null],
+  ["page_typeface", "Georgia, serif", "`Georgia, serif` is no typeface: say a font family token of the design library, `font.family.serif`."],
+  ["page_text", "text.large", null],
+  ["page_text", "20px!", "`20px!` is no text size: say a text size of the design library, `text.large`."]
 ]

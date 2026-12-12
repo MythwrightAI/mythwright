@@ -80,3 +80,39 @@ fn a_site_lays_keys_out_at_its_librarys_widths_and_at_the_shipped_ones_where_it_
             .contains("@media (max-width: 767.98px) { .laid { --laid-bg-now: var(--laid-bg-phone,")
     );
 }
+
+#[test]
+fn a_pages_scheme_typeface_and_text_are_asked_of_its_renderer_where_the_library_has_them_and_said_where_not()
+{
+    let settings = |scheme: &str, typeface: &str, text: &str| kernel::topics::page::Settings {
+        scheme: Some(scheme.into()),
+        typeface: Some(typeface.into()),
+        text: Some(text.into()),
+        ..Default::default()
+    };
+    let (asked, notes) = design::laidout::look(
+        "/shop",
+        &settings("scheme.dark", "font.family.serif", "text.large"),
+        &shipped(),
+    );
+    assert_eq!(
+        asked,
+        serde_json::json!({ "scheme": "scheme.dark", "typeface": "font.family.serif", "text": "text.large" })
+    );
+    assert!(notes.is_empty(), "{notes:?}");
+    let (asked, notes) =
+        design::laidout::look("/shop", &settings("scheme.nope", "space.8", "color.accent"), &shipped());
+    assert_eq!(asked, serde_json::json!({}), "nothing the library has not is drawn");
+    assert_eq!(
+        notes,
+        [
+            "The page `/shop` is drawn in its own scheme: scheme.nope is no colour scheme of the design library: a scheme is a group of colours saying background and text, as scheme.dark.",
+            "The page `/shop` is drawn in its own text: color.accent is a color of the design library, not a text size.",
+            "The page `/shop` is drawn in its own typeface: space.8 is no font family of the design library.",
+        ]
+    );
+    // With no tokens at all there is nothing to name: nothing asked, nothing said.
+    let (asked, notes) =
+        design::laidout::look("/shop", &settings("scheme.dark", "x", "y"), &Library::default());
+    assert_eq!((asked, notes.len()), (serde_json::json!({}), 0));
+}

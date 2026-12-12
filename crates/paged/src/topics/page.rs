@@ -10,6 +10,9 @@
 //! page_backgrounds   header=color.surface-raised; footer=color.accent
 //!                                                           a colour token for each part of the template
 //! page_web           true | false                           drawn as a web page in the factory (card 1221)
+//! page_scheme        scheme.dark                            a colour scheme of the design library (card 1221)
+//! page_typeface      font.family.serif                      a typeface (a font family token) of the library
+//! page_text          text.large                             a text size of the library (a typography or a dimension)
 //! ```
 //!
 //! Nothing said is the template's own: no template but the route's, the
@@ -34,8 +37,15 @@ pub const BACKGROUNDS: &str = "page_backgrounds";
 /// tokens, its sections across it (card 1221, the Web page switch): a flag, off where it says nothing. A site draws a
 /// page so whatever it says.
 pub const WEB: &str = "page_web";
+/// The colour scheme the page is drawn in, its ground and its words (card 1221, the page builder's This page): a scheme
+/// of the design library (`scheme.dark`), as a block's `scheme` key names one.
+pub const SCHEME: &str = "page_scheme";
+/// The typeface its words are written in: a font family token of the library (`font.family.serif`).
+pub const TYPEFACE: &str = "page_typeface";
+/// The size its words are written at: a text size of the library (`text.large`), as a block's `text` key names one.
+pub const TEXT: &str = "page_text";
 /// Every field of a page's settings that is text.
-pub const FIELDS: &[&str] = &[TEMPLATE, WIDTH, HERO, BACKGROUNDS];
+pub const FIELDS: &[&str] = &[TEMPLATE, WIDTH, HERO, BACKGROUNDS, SCHEME, TYPEFACE, TEXT];
 
 /// The width that is the page's whole width, no token's.
 pub const FULL: &str = "full";
@@ -102,6 +112,15 @@ pub fn said_fits(name: &str, said: &str) -> Result<(), String> {
             Err(format!("`{said}` is no way to show a cover: it is `band`, `title` or `none`."))
         }
         BACKGROUNDS => backgrounds_of(said).map(|_| ()),
+        SCHEME if !is_name(said) => {
+            Err(format!("`{said}` is no colour scheme: say a scheme of the design library, `scheme.dark`."))
+        }
+        TYPEFACE if !is_name(said) => Err(format!(
+            "`{said}` is no typeface: say a font family token of the design library, `font.family.serif`."
+        )),
+        TEXT if !is_name(said) => {
+            Err(format!("`{said}` is no text size: say a text size of the design library, `text.large`."))
+        }
         _ => Ok(()),
     }
 }
@@ -134,6 +153,10 @@ pub struct Settings {
     pub backgrounds: Vec<(String, String)>,
     /// Whether it is drawn as a web page in the factory (`WEB`).
     pub web: bool,
+    /// Its colour scheme, typeface and text size, each a token of the library (`SCHEME`, `TYPEFACE`, `TEXT`).
+    pub scheme: Option<String>,
+    pub typeface: Option<String>,
+    pub text: Option<String>,
 }
 
 impl Settings {
@@ -152,6 +175,9 @@ impl Settings {
             hero: said(HERO),
             backgrounds: said(BACKGROUNDS).and_then(|said| backgrounds_of(&said).ok()).unwrap_or_default(),
             web: data.get(WEB).and_then(Value::as_bool).unwrap_or(false),
+            scheme: said(SCHEME),
+            typeface: said(TYPEFACE),
+            text: said(TEXT),
         }
     }
 }

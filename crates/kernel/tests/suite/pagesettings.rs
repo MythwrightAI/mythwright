@@ -60,3 +60,18 @@ fn a_pages_web_switch_is_true_or_false_and_off_where_it_says_nothing() {
         "A page's `page_web` is true or false (on or off), and not `\"on\"`."
     );
 }
+
+#[test]
+fn a_pages_scheme_typeface_and_text_are_tokens_of_its_library_read_from_its_row() {
+    let read = |data: Value| Settings::read(data.as_object().unwrap());
+    let said = read(
+        json!({ "page_scheme": " scheme.dark ", "page_typeface": "font.family.serif", "page_text": "text.large" }),
+    );
+    assert_eq!(said.scheme.as_deref(), Some("scheme.dark"));
+    assert_eq!(said.typeface.as_deref(), Some("font.family.serif"));
+    assert_eq!(said.text.as_deref(), Some("text.large"));
+    let wrong = read(json!({ "page_scheme": "dark scheme", "page_text": 20 }));
+    assert_eq!((wrong.scheme, wrong.text), (None, None), "what does not read is nothing said");
+    let data: Map<String, Value> = [(page::TEXT.to_string(), json!(20))].into_iter().collect();
+    assert_eq!(page::fits(&data, page::TEXT).unwrap_err(), "A page's `page_text` is text, and not `20`.");
+}

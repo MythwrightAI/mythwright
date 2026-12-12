@@ -33,6 +33,8 @@ import { chooseBlock } from '../chosenblock.ts';
 import { blockPressed, DESIGN_ASKED, DESIGN_KEYS, previewAt, PREVIEWS, webWidth } from '../pagedesign.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import type { TopicWhole } from '../topicpage.ts';
+import { tokenVariable } from '../layoutdrawn.ts';
+import { lookMarks } from '../pagelook.ts';
 import { classes } from '../util.ts';
 import { DesignBlocks } from './designblocks.tsx';
 import { DesignBranches } from './designbranches.tsx';
@@ -164,15 +166,19 @@ export function usePageDesign({ topic, peek, open, pane, openAt, close, mayChang
   const toggle = () => (designing ? close() : openAt('design'));
   const web = topic?.page.web === true;
   const at = designing ? previewAt.value : 'desktop';
+  // Its own scheme, typeface and text size (`pagelook.ts`), worn wherever it is drawn, peeked at too.
+  const look = lookMarks(topic?.page ?? {}, tokenVariable);
+  const style = { ...(web && !peek ? { '--web-width': webWidth(topic?.page.width ?? null) } : {}), ...look.style };
   const marks: Record<string, unknown> = peek
-    ? {}
+    ? { 'data-look': look['data-look'], style }
     : {
         'data-designable': '',
         'data-designing': designing ? '' : undefined,
         'data-web': web ? '' : undefined,
         'data-preview': at === 'desktop' ? undefined : at,
+        'data-look': look['data-look'],
         [`on${DESIGN_ASKED}`]: toggle,
-        ...(web ? { style: { '--web-width': webWidth(topic?.page.width ?? null) } } : {}),
+        style,
       };
   const press = (event: MouseEvent) => {
     if (!designing || !topic) return;
