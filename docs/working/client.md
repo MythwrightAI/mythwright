@@ -711,6 +711,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   from the reads of the projects, which would hold it. The releases' notes (48 kB) are read where
   they are shown, the Releases page and System › Version (`needReleases`); whether one is new is
   said from meta's `latest_release` until then. `reload.mjs` holds the requests of a reload.
+- **The first script holds what draws the shell, and no view** (card 1321). Each kind of tab's view
+  is a part fetched as a tab of it is drawn (`views/tabview.tsx`): those of the tabs that show
+  before the page is first drawn, those of every other open tab and of what the rail opens right
+  after (`viewsReady` in `main.tsx`), so that a tab pressed is drawn in that frame
+  (`tabswitch.mjs`). A small name that something drawn first needs of a large module (an editor's
+  list of tools, a view's way to open a thread) lives in a module of its own beside it, or the
+  whole module comes into the first script with it; what parses a page's Markdown is the
+  editor's and is fetched with it (`placedsoon.ts`). `build.mjs` writes a `modulepreload` for
+  each part the first script imports.
 - **A read made of every project goes with the rest** (card 1296). What the page reads of each
   project or workspace as it starts (its files, tables, outline, environments, a workspace's
   tree) is asked through `gathered` (`ui/src/gathered.ts`), not `call`: every read asked before

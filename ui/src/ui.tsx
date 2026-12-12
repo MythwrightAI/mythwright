@@ -36,7 +36,7 @@ import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenVariable } from './views/layoutblocks.tsx';
 import { PageBlock, subPagesOf } from './views/pageblock.tsx';
 import { TabsBlock } from './views/tabsblock.tsx';
-import { readPlaced } from './decide.ts';
+import { placer, readPlacedWith } from './placedsoon.ts';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -287,7 +287,9 @@ export function Prose({
   const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
   const drawing = ownOf(own, record, pages ?? '');
   // A page's own words read (`pages`): each question's block read in its page, with its answers (card 1290).
-  const words = useMemo(() => (pages && record ? readPlaced(text) : text), [text, pages, record]);
+  // Read by the page's parser, fetched where the page has a question in it (`placedsoon.ts`, card 1321).
+  const read = placer.value;
+  const words = useMemo(() => (pages && record ? readPlacedWith(read, text) : text), [text, pages, record, read]);
   return <>{proseDrawn(words, { m: MADE, own: shape ? shape(drawing) : drawing, apart, beside, pageOf, notes, noted })}</>;
 }
 

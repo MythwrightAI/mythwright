@@ -113,6 +113,8 @@
       })();
     </script>
     <link rel="stylesheet" href="%APP_CSS%" data-opens />
+    <!-- The parts the client's script imports before it runs, asked for beside it rather than after it is read (card 1321). -->
+    %PRELOADS%
   </head>
   <body>
     <!-- A quiet screen while the client loads (card 869, `src/booting.ts`): the mark in grey on the theme's ground,

@@ -20,7 +20,7 @@ import { partMissing } from '../store.ts';
 import { classes } from '../util.ts';
 import type { Box } from '../write/boxed.ts';
 import type { Picturing } from '../write/pictured.ts';
-import { BOX_TOOLS } from '../write/tooled.ts';
+import { BOX_TOOLS } from '../write/boxtools.ts';
 import { diffsDrawn } from './codeblock.tsx';
 import { Formatting, use, write } from './formatting.tsx';
 

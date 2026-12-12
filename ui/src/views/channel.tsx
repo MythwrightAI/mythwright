@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Member, Message } from '../api.ts';
-import { LEAST_WIDTH, threadsOf } from '../context.ts';
+import { LEAST_WIDTH } from '../context.ts';
 import { countDrawn } from '../drawn.ts';
 import { PANEL_WIDTH } from './edge.tsx';
 import { Offers } from './offers.tsx';
@@ -12,7 +12,7 @@ import { touched } from '../phone.ts';
 import { writing, writingIn } from '../peopletyping.ts';
 import { Typing } from './typing.tsx';
 import { effect, signal } from '@preact/signals';
-import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, loadMessages, loadThread, messages, onChannelRemoved, openTab, projects, takeHint, threads } from '../store.ts';
+import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, loadMessages, loadThread, messages, openTab, projects, takeHint, threads } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
 import { CouncilSaid } from './councilsaid.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
@@ -45,20 +45,9 @@ import { Composer } from './composer.tsx';
 import { MessageReactions } from './reactions.tsx';
 import { isSendingMessage, keyOfSending, readOfMessages, withMessagesComing } from '../messagesending.ts';
 import { messagesOnWay } from '../onway.ts';
-/** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
-const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
-effect(() => keepContext('threads', JSON.stringify(openThread.value)));
-// A channel that was taken away has no thread open in it any more.
-onChannelRemoved((id) => {
-  const { [id]: _was, ...rest } = openThread.value;
-  openThread.value = rest;
-});
-/** Opens the thread under `root` beside its channel: for what leads to a message that was said in one (`views/inbox.tsx`). */
-export function showThread(channel: string, root: string): void {
-  openThread.value = { ...openThread.value, [channel]: root };
-  contextFront.value = 'thread';
-  if (!contextOpen.value) foldContext();
-}
+// The thread open beside each channel is `threadopen.ts`'s, which what leads to a thread takes without this (card 1321).
+import { openThread, showThread } from './threadopen.ts';
+export { showThread };
 /**
  * The message a finger last touched, by its id. What can be done with a
  * message is shown while it is pointed at, and a finger points at nothing:

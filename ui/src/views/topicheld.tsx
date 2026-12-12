@@ -32,7 +32,7 @@ import type { Choosing, Version } from '../topicsread.ts';
 import { FoldedTools } from './toolsfolded.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
-import { HELD_HEAD } from '../write/placed.ts';
+import { HELD_HEAD } from '../write/heldhead.ts';
 import { useAwayRef } from '../away.ts';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */

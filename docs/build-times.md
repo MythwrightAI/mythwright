@@ -2924,6 +2924,42 @@ At a load of 37 to 40, the debug build, back to back: the screen gone at
 became 66 and 275 ms, the same moment as the rail. `booting.mjs` holds the
 press and the shorter fade.
 
+### A smaller first script (card 1321)
+
+The client's first script was 3,149 kB as built, everything the page could
+draw: ProseMirror and markdown-it (some 380 kB) came in through small names
+of the editor's modules (a list of tools, an event's name, the Design
+panel's asking, what reads a page's questions in place), and all
+thirty-seven views through `views/tabview.tsx`. Those names now live in
+modules of their own beside the editor's; what reads a page's questions in
+place is fetched where a page has one (`placedsoon.ts`) and comes with the
+editor where it draws; and each view is a part fetched as its tab is drawn,
+those of the tabs that show before the page is first drawn, those of every
+other open tab and of what the rail opens right after (`viewsReady`), so a
+tab pressed is still drawn in that frame (`tabswitch.mjs`). Three helpers
+of the drawer, the inbox and a review (`threadopen.ts`, `peeked.ts`, and
+the drawer's open-out fetching the table's view) kept large views in it as
+well. The page asks for every part its first script imports beside it
+(`modulepreload`, written by `build.mjs`).
+
+The first script is now 2,290 kB. What keeps the rest in it is the same
+pattern further down (a table's column menu reaching the records view, a
+row's page reaching the topic's), each to be cut the same way. Measured
+back to back at a load of 17 to 27, the debug build:
+
+| | first load: requests | kB | ms until drawn | reload 4x: API first asked, ms | rail drawn, ms |
+|---|---|---|---|---|---|
+| before | 24 | 1,295 | 2,355 | 159 | 280 |
+| after | 45 | 1,057 | 1,983 to 2,261 | 162 | 272 |
+
+A first load over a link of 50 ms and 5 Mbit/s fetches 238 kB less and is
+drawn some 250 ms sooner, in more requests: what the views share is split
+by the bundler into many small files, which the page asks for together. A
+reload is no faster: the browser keeps the client's script compiled, and
+on a reload what is left at 4x is running it. `reload.mjs` now counts the
+requests that reached the daemon and says those the cache answered apart
+(32 after, 9 before).
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.

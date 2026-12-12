@@ -174,8 +174,20 @@ async function published({ metafile, outputFiles }) {
   const kept = generations(Array.isArray(before) ? before : [], { id, at: Date.now(), files });
   await replace('dist/builds.json', JSON.stringify(kept));
 
+  // The parts the entry imports before it runs, however deep: asked for beside it (card 1321), not once it is read.
+  const eager = new Set();
+  const reach = (path) => {
+    for (const one of metafile.outputs[path]?.imports ?? [])
+      if (one.kind === 'import-statement' && !eager.has(one.path) && metafile.outputs[one.path]) {
+        eager.add(one.path);
+        reach(one.path);
+      }
+  };
+  reach(entry);
+  const preloads = [...eager].sort().map((path) => `<link rel="modulepreload" href="/${served(path)}" data-opens />`).join('\n    ');
   const template = await readFile('index.html', 'utf8');
   const html = template
+    .replace('%PRELOADS%', preloads)
     .replace('%APP_JS%', `/${served(entry)}`)
     .replace('%APP_CSS%', `/${served(made.cssBundle)}`)
     .replace('%BUILD%', id)

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blockOf, decidesIn, drawnOf, drawnText, readPlaced, slug, tabsDrawnText } from './decide.ts';
+import { blockOf, drawnOf, slug } from './decide.ts';
+import { decidesIn, drawnText, readPlaced, tabsDrawnText } from './decideplaced.ts';
 import { parsed } from './write/markdown.ts';
 
 interface Case {
