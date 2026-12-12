@@ -56,6 +56,8 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         scopes: strings(&body, "scopes").or(template),
         lasts,
         role: text(&body, "role").map(str::to_string),
+        // The program it works with, a word of the person's (card 1346).
+        program: text(&body, "program").map(str::to_string),
     };
     // In the groups said and its template's (card 1065), asked before it is made.
     let groups =
@@ -76,8 +78,11 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 /// Lets in whoever hands an invitation over, and answers the agent's
 /// credential, once. Asked with no session: the invitation is what lets
 /// its bearer in, and whoever came with a credential is not asked for it.
+/// The agent may say the program it works with (`program`, card 1346),
+/// kept where its invitation said none.
 async fn join(State(app): State<App>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.agents.join(required(&body, "invitation")?).await?)))
+    let invitation = required(&body, "invitation")?;
+    Ok(Json(json!(app.agents.join_saying(invitation, text(&body, "program")).await?)))
 }
 
 /// An external agent gives up the credential it asks with.

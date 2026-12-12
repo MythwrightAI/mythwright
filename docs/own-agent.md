@@ -210,7 +210,12 @@ for it and no work is handed to it: it takes work up itself. The one
 thing it is asked is a seat of a review or a council, where it sits in one
 (`mw agent invite walls --role reviewer`): the seat waits in its inbox,
 and it answers with `mw --as walls agent answer <turn> approve <why>`
-(`mw help seat`).
+(`mw help seat`). Say the program it works with, so that a review that
+keeps a card off the program that worked it (`another_program`) knows
+it: `mw agent invite walls --program <program>` (a package's name, as
+`mw agent list` shows what runs an agent, or your own words), `mw agent
+program walls <program>` later, or, where neither said one, `mw agent
+join --program <program>` as it joins.
 
 Invite it, on the factory's side, as somebody who may add agents:
 

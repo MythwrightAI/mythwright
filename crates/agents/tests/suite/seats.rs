@@ -241,3 +241,42 @@ async fn an_external_agent_stopped_while_its_seat_waits_has_the_seat_called_off_
     assert_eq!(looked(&run)["came"], "undecided", "{}", looked(&run));
     assert_eq!(rig.agents.turn(&seat).await.unwrap().status, "failed");
 }
+
+#[tokio::test]
+async fn an_external_agent_that_says_its_program_is_kept_off_that_programs_work_and_that_program_off_its_own()
+{
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    // Its invitation says it works with what runs `builder`, written another way (card 1346).
+    let asked = Invite {
+        name: "walls".into(),
+        project: Some("shop".into()),
+        role: Some("reviewer".into()),
+        program: Some("Fake".into()),
+        ..Invite::default()
+    };
+    let invitation = rig.agents.invite(asked, &ada()).await.unwrap().invitation;
+    let joined = rig.agents.join_saying(&invitation, Some("other")).await.unwrap();
+    assert_eq!(joined.program.as_deref(), Some("Fake"), "the word whoever invited it gave stands");
+    let run = rig.run(seated("kept", 1, json!({ "program_apart": "agent:builder" })), json!({})).await;
+    let words = looked(&run)["words"].as_str().unwrap().to_string();
+    assert!(
+        words.contains("runs on another program than `fake`") && words.contains("walls is kept out"),
+        "{words}"
+    );
+
+    // And an agent the factory starts on that program is kept off what it worked.
+    reviewer(&rig, "same", "fake").await;
+    let run = rig
+        .run(seated("own", 1, json!({ "program_apart": "agent:walls", "asking": "own" })), json!({}))
+        .await;
+    let words = looked(&run)["words"].as_str().unwrap().to_string();
+    assert!(words.contains("runs on another program than `fake`, the one `walls` worked this on"), "{words}");
+    assert!(words.contains("same, walls are kept out"), "{words}");
+
+    // Said by whoever may change agents, and never by the agent itself.
+    let walls = rig.studio.identity.authenticate(&joined.token).await.unwrap();
+    let refused = rig.agents.works_with("walls", "", &walls).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Denied, "{refused}");
+    assert_eq!(rig.agents.works_with("walls", "", &ada()).await.unwrap().program, "");
+}

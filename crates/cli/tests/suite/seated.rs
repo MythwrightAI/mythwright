@@ -62,3 +62,32 @@ async fn an_external_agent_reads_the_seat_waiting_for_it_and_answers_it_with_the
     let turns = rig.run(&["agent", "turns", "walls", "--json"]).await.ok();
     assert!(turns.contains("The prices add up."), "{turns}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_external_agents_program_is_given_on_its_invitation_or_said_as_it_joins_and_shown_in_the_list() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    // Given by whoever invites it (card 1346), a word of theirs.
+    rig.run(&["agent", "invite", "walls", "--project", "shop", "--program", "Writer"]).await.ok();
+    let listed = rig.run(&["agent", "list"]).await.ok();
+    let line = listed.lines().find(|line| line.starts_with("walls ")).unwrap_or_default();
+    assert!(line.contains("works with Writer"), "{listed}");
+    assert!(rig.run(&["agent", "program", "walls"]).await.ok().contains("walls works with Writer"));
+
+    // Said by the agent as it joins, where its invitation said none.
+    let home = scratch("stone-programmed");
+    let invited = rig.run(&["agent", "invite", "stone", "--project", "shop"]).await.ok();
+    let joined =
+        handed(&home, &rig.url, &["agent", "join", "--program", "Critic", "--json"], &invitation(&invited))
+            .await
+            .ok();
+    let joined: Value = serde_json::from_str(&joined).unwrap();
+    assert_eq!(joined["program"], "Critic", "{joined}");
+    assert!(rig.run(&["agent", "program", "stone"]).await.ok().contains("stone works with Critic"));
+
+    // Changed, and taken away, by whoever may change agents.
+    let changed = rig.run(&["agent", "program", "stone", "none"]).await.ok();
+    assert!(changed.contains("stone says no program"), "{changed}");
+    let changed = rig.run(&["agent", "program", "stone", "Pen", "And", "Ink"]).await.ok();
+    assert!(changed.contains("stone works with Pen And Ink"), "{changed}");
+}

@@ -933,9 +933,20 @@ external agent is in a kept channel as a person is.
   worker by name (or `agent:<name>`, as a card's assignee says it), its
   program its slot's `adapter`. Kept out: the worker, and any agent the
   factory starts on that adapter, by role, by name, or as a conversation's
-  holder. An external agent's program is unknown (it enrols with none):
-  as a seat it is on no program kept out; as the worker only it is kept
-  out. Nobody left fails the seat with a sentence naming those kept out.
+  holder. An external agent's program is its slot's `program` (card
+  1346, a column of `slots`): a word given on the invitation (`Invite`'s
+  `program`, `invite --program`), or by `PATCH /api/agents/<name>` with
+  `program` (`Agents::works_with`, `mw agent program`, whoever holds
+  `agents:write`, never itself), or said by the agent as it joins where
+  neither did (`join_saying`, `POST /api/agent/join` `program`, `agent join
+  --program`; the person's word stands over it, and `Joined` answers what
+  is kept). The row and `agent.slot.updated` (`program`) are one write.
+  `Slot::program_of` is what `Apart` matches: an external agent's word or
+  a started agent's `adapter`, each as a name is written (`slug`), so
+  `Pen And Ink` meets `pen-and-ink`. Unsaid, it is on no program: as a
+  seat it is on none kept out; as the worker only it is kept out. Shown in
+  `agent list` (`works with …`) and the client's agent details (*Works
+  with*). Nobody left fails the seat with a sentence naming those kept out.
   `std/review` and `std/seat` pass the card's assignee where the row says
   `another_program` (handed down by `segments::SEATED`).
 - **Counted among who reviews** (card 1345): `agent.outside`

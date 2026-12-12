@@ -157,3 +157,77 @@ async fn a_council_a_row_of_segments_lays_where_a_card_is_worked_seats_an_extern
     let looked: Vec<Value> = rig.read("/api/agents/walls/turns").await["turns"].as_array().unwrap().clone();
     assert_eq!(looked.len(), 1, "{looked:?}");
 }
+
+#[tokio::test]
+async fn an_external_agent_on_the_program_that_worked_the_card_is_kept_out_of_its_review_saying_why() {
+    let (rig, _) = rig().await;
+    // The worker runs on `writer`; the one reviewer is an external agent its invitation says works with it too.
+    shop(&rig, json!({ "reviewers": 0, "stages": stages(json!({ "another_program": true })) })).await;
+    let asked = json!({
+        "name": "walls", "project": "shop", "role": "reviewer", "program": "Writer", "scopes": ["inbox"],
+    });
+    let (status, invited) = rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(asked)).await;
+    assert_eq!(status, StatusCode::OK, "{invited}");
+    assert_eq!(invited["agent"]["program"], "Writer", "{invited}");
+    rig.event("fleet.arranged", |event| event.data["asked"] == "agent walls").await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    moved(&rig, &id, "review", 0).await;
+    let undecided = rig.event("review.undecided", |event| event.data["card"] == id.as_str()).await;
+    let words = undecided.data["words"].as_str().unwrap();
+    assert!(
+        words.contains("runs on another program than `writer`, the one `shop-worker-1` worked this on"),
+        "{words}"
+    );
+    assert!(words.contains("walls is kept out"), "{words}");
+    assert_eq!(card(&rig, &id).await["status"], "review");
+    let (status, seats) = rig.call(Method::GET, "/api/agents/walls/turns", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{seats}");
+    assert_eq!(seats["turns"], json!([]), "it was asked nothing");
+}
+
+#[tokio::test]
+async fn an_external_agent_says_its_program_as_it_joins_where_its_invitation_said_none_and_the_persons_word_stands()
+ {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let join = |name: &'static str, program: Option<&'static str>, saying: &'static str| {
+        let rig = &rig;
+        async move {
+            let asked = json!({ "name": name, "project": "shop", "program": program, "scopes": ["inbox"] });
+            let (status, invited) =
+                rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(asked)).await;
+            assert_eq!(status, StatusCode::OK, "{invited}");
+            let handed = json!({ "invitation": invited["invitation"], "program": saying });
+            let (status, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(handed)).await;
+            assert_eq!(status, StatusCode::OK, "{joined}");
+            joined
+        }
+    };
+    // Said by the agent, with none given: kept, and said as the slot changed, by the agent.
+    let joined = join("walls", None, "critic").await;
+    assert_eq!(joined["program"], "critic", "{joined}");
+    let said = rig.event("agent.slot.updated", |event| event.data["slot"] == "walls").await;
+    assert_eq!(
+        (&said.data["program"], said.source.actor.as_deref()),
+        (&json!("critic"), Some("agent:walls"))
+    );
+    // Given on the invitation, the person's word stands, and is what it is told it works with.
+    let joined = join("stone", Some("writer"), "critic").await;
+    assert_eq!(joined["program"], "writer", "{joined}");
+    let agents = rig.read("/api/agents").await;
+    let program = |name: &str| {
+        let all = agents["agents"].as_array().unwrap();
+        all.iter().find(|agent| agent["name"] == name).unwrap()["program"].clone()
+    };
+    assert_eq!((program("walls"), program("stone")), (json!("critic"), json!("writer")));
+
+    // Changed by whoever may change agents; never of an agent the factory starts, whose program is what runs it.
+    let (status, changed) =
+        rig.call(Method::PATCH, "/api/agents/walls", Some(&rig.token), Some(json!({ "program": "" }))).await;
+    assert_eq!((status, &changed["program"]), (StatusCode::OK, &json!("")), "{changed}");
+    let (status, refused) = rig
+        .call(Method::PATCH, "/api/agents/shop-worker-1", Some(&rig.token), Some(json!({ "program": "x" })))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}

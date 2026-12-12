@@ -15,14 +15,16 @@ pub fn events() -> Vec<EventSpec> {
             .field("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it was brought up in")
-            .maybe("wall", Bool, "whether its program works behind a wall"),
+            .maybe("wall", Bool, "whether its program works behind a wall")
+            .maybe("program", String, "of an external agent, the program its invitation says it works with"),
         slot("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
             .maybe("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("model", String, "the model its program says it runs on")
-            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind"),
+            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind")
+            .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known"),
         slot("agent.slot.stopped", "An agent was stopped taking work.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("adapter", String, "what ran it"),

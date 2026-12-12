@@ -286,6 +286,11 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                                 }
                                 _ => text(&agent["sees"], "how").into(),
                             },
+                            // The program an external agent works with, where it is known (card 1346).
+                            match text(agent, "program") {
+                                "" => String::new(),
+                                program => format!("works with {program}"),
+                            },
                             // Whether its program is the daemon's to hold, or goes on by itself.
                             match agent["outlives"] == true && agent["adapter"] != "builtin" {
                                 true => "goes on without the daemon".to_string(),
@@ -416,6 +421,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("leave") => return crate::external::leave(client, args).await,
         Some("hears") => return crate::external::hears(client, args).await,
         Some("role") => return crate::external::role(client, args).await,
+        Some("program") => return crate::external::program(client, args).await,
         Some("seats") => return crate::external::seats(client).await,
         Some("answer") => return crate::external::answer(client, args).await,
         // `--waiting` is read before anything is sent (`Heed::check`).

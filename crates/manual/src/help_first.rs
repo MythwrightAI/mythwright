@@ -118,13 +118,14 @@ signed in to, and that is where its commands go until it is told another
         ),
         "invite" | "join" | "leave" | "external" | "hears" | "seat" => format!(
             "\
-{cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h] [--role R]
-{cli} agent join [<invitation>] --url ADDRESS
+{cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h] [--role R] [--program P]
+{cli} agent join [<invitation>] --url ADDRESS [--program P]
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
 {cli} --as <name> [--url ADDRESS] agent connect [--waiting] [--json]
 {cli} agent role <name> [<role>|none]
+{cli} agent program <name> [<program>|none]
 {cli} --as <name> [--url ADDRESS] agent seats
 {cli} --as <name> [--url ADDRESS] agent answer <turn> [<choice>] [<words>...]
 
@@ -239,9 +240,15 @@ so, and counts as neither for nor against. The card moved on, the council
 decided without it, or the agent stopped, ends it as it ends anybody's.
 `agent role` is said by whoever may change agents, never by the agent.
 A review's row that says `another_program = true` gives no seat to an
-agent on the program that worked the card, nor to that agent: an external
-agent's program is not known, so it may sit on any program's work, and
-where it did the work only it is kept out.
+agent on the program that worked the card, nor to that agent. An external
+agent's program is the word it is given: `--program` as it is invited (a
+package's name, as `agent list` shows what runs an agent, or any other
+words), or `agent program walls <program>` later, by whoever may change
+agents; or, where neither said one, what it says itself as it joins
+(`agent join --program`). Words are matched as names are written, so
+`Pen And Ink` is `pen-and-ink`. With one, it is kept off what that program
+worked, and anything on it off what it worked; with none, it may sit on
+any program's work, and where it did the work only it is kept out.
 
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a

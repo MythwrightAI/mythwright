@@ -29,9 +29,10 @@ pub(crate) struct Picked {
 }
 
 /// The agent whose work a seat looks at, and the program it runs on (`program_apart`, card 1337): no seat goes to
-/// an agent on that program, nor to that agent. An external agent's program is not known to the factory (it enrols
-/// with none), so where the worker is one, there is no program to skip and only the worker itself is skipped; and an
-/// external agent in a seat is on no program a worker the factory starts is on.
+/// an agent on that program, nor to that agent. An external agent's program is the word its slot keeps, given on its
+/// invitation or said as it joined (card 1346), and is matched as a name is written to what runs an agent the
+/// factory starts (`Slot::program_of`); where it said none, it is on no program kept out, and where it did the work,
+/// there is no program to skip and only it is skipped.
 pub(crate) struct Apart {
     pub worker: String,
     pub program: Option<String>,
@@ -46,17 +47,13 @@ impl Apart {
         if worker.is_empty() || (said.contains(':') && !said.starts_with("agent:")) {
             return None;
         }
-        let program = match agents.find(&worker).await.ok().flatten() {
-            Some(slot) if !slot.external() => Some(slot.adapter),
-            _ => None,
-        };
+        let program = agents.find(&worker).await.ok().flatten().and_then(|slot| slot.program_of());
         Some(Apart { worker, program })
     }
 
-    /// Whether `slot` is kept out of the seat: the worker itself, or an agent the factory starts on its program.
+    /// Whether `slot` is kept out of the seat: the worker itself, or an agent on its program, where both are known.
     pub(crate) fn keeps_out(&self, slot: &Slot) -> bool {
-        slot.name == self.worker
-            || (!slot.external() && self.program.as_deref() == Some(slot.adapter.as_str()))
+        slot.name == self.worker || (self.program.is_some() && slot.program_of() == self.program)
     }
 
     /// Why nobody of `role` was left once those on the worker's program were kept out, naming them.

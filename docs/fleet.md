@@ -187,7 +187,7 @@ row:
 | `needed` | how many of those must approve; more than half, with 0 or nothing |
 | `seating` | for a review, how its seats are taken: `together` (default), the council is seated as one review; `each`, each seat is asked by itself, in the queue of the agent who takes it, when that agent is ready, and marks the card as it is done (*A card's own review policy*, below) |
 | `decides` | for a review, when the verdict is given: `enough`, as soon as enough have approved or enough no longer can, the rest called off; `all`, once every seat has marked it. Unsaid, `all` where seats are taken `each` and `enough` where they are taken `together` |
-| `another_program` | for a review, `true`: a seat is never given to an agent on the program (the package) that worked the card, nor to the agent that worked it. Who worked it is whoever the card is given to; an external agent's program is not known to the factory, so where one worked it only that agent is kept out, and an external agent may sit on a card any program worked. With nobody left to sit, nobody is asked, and the card is left in review for a person, the channel saying which agents were kept out and why. `false` (default) keeps nothing out |
+| `another_program` | for a review, `true`: a seat is never given to an agent on the program (the package) that worked the card, nor to the agent that worked it. Who worked it is whoever the card is given to. An external agent's program is the word it was given (`mw agent invite walls --program <program>`, or `mw agent program walls <program>`) or said itself as it joined, matched as a name is written to the package that runs an agent the factory starts: with one, it is kept off that program's work and that program off its own; with none said, where one worked the card only that agent is kept out, and it may sit on a card any program worked. With nobody left to sit, nobody is asked, and the card is left in review for a person, the channel saying which agents were kept out and why. `false` (default) keeps nothing out |
 | `seat_waits` | for a review, how long a seat given to an external agent is waited for, as `4h`: not answered by then, it is called off and counts as neither. A day unless said (*External agents in a seat*, below) |
 | `next` | which waiting card in the column is taken next when there is room: `first` (default), the first to arrive; `last`, the last; `priority`, the one whose `priority` stands highest, and among equals the first to arrive. See *Priority*, below this table |
 | `at_once` | how many cards are taken at once: as many as the role's agents can take (the default, or with 0), and never more. So `1` with two agents is one at a time |
@@ -1462,7 +1462,8 @@ as one of them is changed, before it is saved.
 An agent you bring yourself, which the factory does not start (an external
 agent, `mw help invite`), may sit in a seat of a review as any agent may:
 by its role (`mw agent invite walls --role reviewer`, or later `mw agent
-role walls reviewer`), or named by the card (`mw board set shop-12
+role walls reviewer`; `--program` says what it works with, for
+`another_program`), or named by the card (`mw board set shop-12
 reviewers=walls`). Nothing is started for it. Its seat waits in its queue,
 and a line in its inbox says so; it reads what it is asked and answers,
 asked as itself:
