@@ -101,6 +101,12 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     ("blueprints:read", "read blueprints, their instances and their runs"),
     ("blueprints:run", "load blueprints of one's own, and start, apply and stop instances of blueprints"),
+    (
+        "run",
+        "apply one blueprint, and apply it again, by its name: `run:<name>` is that blueprint's (`run:std/agent`), \
+         held beside or without `blueprints:run`, which holds every one's; what the blueprint's steps take, and what \
+         it says whoever applies it holds (`requires`), is held on top",
+    ),
     ("agents:read", "see agent slots"),
     ("agents:write", "create, change and talk to agent slots"),
     ("fleet:read", "see devices, services and metrics"),
@@ -272,8 +278,25 @@ pub fn areas() -> Vec<Area> {
 }
 
 /// The scopes whose last part is a word of somebody's own: what is kept
-/// under one word, one topic, one package.
-const NARROWED: &[&str] = &["private", "emit", "extensions"];
+/// under one word, one topic, one package, one blueprint.
+const NARROWED: &[&str] = &["private", "emit", "extensions", RUN];
+
+/// The area of applying one blueprint by its name (`run:<name>`), which is a part of applying any
+/// ([`APPLIES`]): so whoever may apply every blueprint holds it of each, makes a key of it and gives it.
+pub const RUN: &str = "run";
+
+/// What applying any blueprint takes, of which each `run:<name>` is a part.
+pub const APPLIES: &str = "blueprints:run";
+
+/// What applying the blueprint `name` takes beside [`APPLIES`]: `run:` and its name without the version it
+/// may be named with (`std/agent@12` is `run:std/agent`), since a scope names a blueprint, not one meaning of it.
+pub fn run_scope(name: &str) -> String {
+    format!("{RUN}:{}", crate::text::unversioned(name))
+}
+
+/// The scopes one of an area is a part of beside its area, as `run:<name>` is of `blueprints:run`: holding
+/// that scope holds every one of the area.
+const PART_OF: &[(&str, &str)] = &[(RUN, APPLIES)];
 
 /// Whether `scope` is one the system checks, as it may be written down to
 /// be held: a line of [`SCOPES`], an area of them, or one of those that
@@ -285,12 +308,14 @@ pub fn named(scope: &str) -> bool {
     match scope.split_once(':') {
         None => area(scope),
         Some((first, rest)) => {
+            // A blueprint is named whole: `run:` matches one name, so a `*` in it would say a pattern it is not.
+            let star = first != RUN;
             SCOPES.iter().any(|(one, _)| *one == scope)
                 || (NARROWED.contains(&first)
                     && !rest.is_empty()
-                    && rest
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | '*')))
+                    && rest.chars().all(|c| {
+                        c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/') || (star && c == '*')
+                    }))
         }
     }
 }
@@ -380,8 +405,9 @@ pub fn owns(of: &str, actor: &str, held: &[String]) -> bool {
 }
 
 /// Whether whoever holds `held` holds `scope`: the scope itself, the area
-/// it is of, or everything. The one rule, for a credential and for a
-/// list of scopes written down anywhere that is held against one.
+/// it is of, everything, or what the area is a part of ([`PART_OF`]:
+/// `blueprints:run` holds `run:<name>`). The one rule, for a credential
+/// and for a list of scopes written down anywhere that is held against one.
 ///
 /// Nothing held is being a member of something ([`MEMBER`]), everything
 /// included: so whatever only knows that an event takes a scope keeps
@@ -391,7 +417,9 @@ pub fn covers(held: &[String], scope: &str) -> bool {
         return false;
     }
     let area = scope.split(':').next().unwrap_or(scope);
+    let part_of = PART_OF.iter().find(|(part, _)| *part == area).map(|(_, whole)| *whole);
     held.iter().any(|held| held == "*" || held == scope || held == area)
+        || part_of.is_some_and(|whole| covers(held, whole))
 }
 
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
@@ -503,6 +531,43 @@ impl Principal {
 
     pub fn can(&self, scope: &str) -> bool {
         covers(&self.scopes, scope)
+    }
+
+    /// Whether this principal may apply the blueprint `name`: it holds [`APPLIES`], which is every one's, or
+    /// [`run_scope`] of it, which is that one's. What the blueprint's steps take and what it `requires` is asked
+    /// beside this, of whatever applies it.
+    pub fn may_apply(&self, name: &str) -> bool {
+        self.can(&run_scope(name))
+    }
+
+    /// Whether this principal may apply some blueprint or other: what is asked of it before anything is read or
+    /// said, where which blueprint is not yet known.
+    pub fn may_apply_any(&self) -> bool {
+        self.can(APPLIES) || self.scopes.iter().any(|scope| scope == RUN || scope.starts_with("run:"))
+    }
+
+    /// Errors unless this principal may apply some blueprint ([`Principal::may_apply_any`]), in the words every
+    /// refusal for want of [`APPLIES`] says.
+    pub fn require_applying(&self) -> crate::Result<()> {
+        match self.may_apply_any() {
+            true => Ok(()),
+            false => self.require(APPLIES),
+        }
+    }
+
+    /// Errors unless this principal may apply the blueprint `name` ([`Principal::may_apply`]). One that may
+    /// apply none is told so as before; one that may apply others is told the scope this one takes.
+    pub fn require_apply(&self, name: &str) -> crate::Result<()> {
+        if self.may_apply(name) {
+            return Ok(());
+        }
+        self.require_applying()?;
+        let bare = crate::text::unversioned(name);
+        Err(crate::Error::denied(format!(
+            "{} is not allowed to apply `{bare}` (needs `{}`, or `{APPLIES}`, which is every blueprint's)",
+            self.name,
+            run_scope(name)
+        )))
     }
 
     /// What an agent holding `scopes` holds that this principal does not, so that it may not give that agent work:

@@ -418,6 +418,7 @@ pub fn shape_of(meta: &Meta, permissions: Vec<String>) -> Shape {
         params: meta.takes.iter().map(param).collect(),
         state: meta.keeps.clone(),
         permissions: Some(permissions),
+        requires: meta.requires.clone(),
         env: meta.env.clone(),
         uses: meta.uses.iter().map(attached).collect(),
         flow: asked(),

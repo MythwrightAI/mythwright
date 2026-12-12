@@ -193,7 +193,8 @@ refused, saying which.
 | `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list`, `table`, `any`, `int` or `duration`, and one with no `default` must be given (or says `optional: true`); `choices` lists the values it may be. What it was started with is `view.about`. |
 | `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`); or `at` a time of day, or a `poll`; with `scope` (`project`, `fleet`, `own`, `target`), `turn` and `outside` where it says them. The event is `view.heard`, and which of these it was `view.by`. |
 | `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. One written with a `?` after it (`"code.run?"`) it uses only where it is here (*An action it uses only where it is*, below). |
-| `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
+| `holds` | What it may use beyond what its actions take, at the most, for what it calls or starts (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it does not hold what that step takes, and whoever applies it over a running instance as somebody else must hold all of it. |
+| `requires` | What whoever applies it must hold before anything is started, for one that needs more than its steps show (`requires: ["fleet:write"]`): asked of a person, a key, a step that calls it and what a fleet's rows start alike, and refused, naming each, to whoever does not hold it. Each a scope (`mw help key`), never one held only while elevated. |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
@@ -256,6 +257,19 @@ so; one that comes later and takes more is refused as it is decided.
 A mark on the name, rather than a mapping (`{ action, optional: true }`),
 keeps `does` a list of names wherever it is read and written: the
 interface `--source` writes, `mw process`, the API.
+
+### Who may start one
+
+Applying a blueprint takes `blueprints:run`, which is every blueprint's,
+or `run:<name>`, which is that one's alone (`run:std/agent`): a key, a
+person or an agent may be given the second without the first
+(`mw key deploy --scope run:deploy`). It is asked wherever a blueprint is
+applied: `mw apply`, applying a process again, a step that calls or
+starts one (as whoever applied the blueprint the step is of), what a
+fleet's rows and an agent's slot start, and what is started again after
+a restart. What the blueprint's steps take is held on top, step by step,
+and so is what its meta `requires`, before anything is started. One that
+calls another needs that one's too.
 
 ### Starting one by hand
 

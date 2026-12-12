@@ -134,7 +134,7 @@ with more authority than whoever asked for it.
   nobody gives what they do not hold, and the factory's owner, who holds
   every scope, is given nothing. A given scope is one the system checks
   (`kernel::principal::named`: a line of `SCOPES`, an area of them, or
-  `private:`, `emit:` and `extensions:` with a word), never `*`. It is
+  `private:`, `emit:`, `extensions:` and `run:` with a word), never `*`. It is
   added where a session's scopes are worked out (`Account::principal`),
   so it holds from the next request.
 - Taking a given scope away also removes it from the keys that person
@@ -237,6 +237,33 @@ with more authority than whoever asked for it.
   never through the Trash, and a number it removes is never given again
   (`records.retired`), so nothing kept under a removed row's id reaches
   another page. Tests: the API suite's `pageparts.rs`.
+- Applying one blueprint is `run:<name>` (card 282, decision 0033):
+  `kernel::principal::run_scope` names it without its version, and a
+  `*` is refused in it (`named`), since it matches one name and no
+  pattern. It is the one scope that is a part of another beside its area
+  (`PART_OF`): `covers` holds it for whoever holds `blueprints:run`, so
+  that whoever may apply every blueprint gives, and makes keys of, each
+  one's, and giving it them is giving what they hold already. It is asked
+  in one place, as every apply is, `Engine::apply_once`
+  (`Principal::require_apply`), so the route, `mw apply`, applying a
+  process again (`current.rs`, asked by name once the process is read,
+  `require_applying` before), a `call` or `start` step
+  (`runs::ran::permit_applying`, as whoever applied the step's instance),
+  what an agent's slot activates and a fleet's rows start, and what a
+  start takes up and applies again are held alike. A refusal names
+  `run:<name>`; one who may apply no blueprint is told `blueprints:run`,
+  as before. Applying over a running instance as somebody else asks
+  `blueprints:run` of its `permissions` by the blueprint's name
+  (`may_apply_over`). What an action that applies on a blueprint's behalf
+  takes (`project.set_up`, the gateway's, comparisons') is still
+  `blueprints:run`, as are the routes that set a project up, save setups,
+  start conductors and the rest that apply what they choose: not lowered.
+  What a blueprint's meta `requires` is asked of whoever applies it after
+  its definition is read and before anything is started or changed
+  (`runner::asked::required`), and checked as it is loaded and wherever it
+  is read (`behaviour::requires_well`: a scope `named`, never one held
+  only while elevated). Tests: the API suite's `runnamed.rs`, the CLI
+  suite's `runnamed.rs`, the kernel suite's `scopes.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or

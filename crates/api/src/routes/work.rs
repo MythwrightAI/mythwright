@@ -341,8 +341,12 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
 /// the one an offer of a conductor's message is taken through
 /// ([`super::offered`]), so a person's apply is one thing however it is asked.
 pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) -> kernel::Result<Value> {
-    // Before anything is read or said: applying takes this.
-    who.require("blueprints:run")?;
+    // Before anything is read or said: applying takes applying any blueprint, or one by its name (`run:<name>`),
+    // which is asked as soon as the name is read, before anything is said of the project.
+    who.require_applying()?;
+    if let Some(name) = text(body, "blueprint") {
+        who.require_apply(name)?;
+    }
     let project = text(body, "project").map(str::to_string);
     // A project that is not there is said so now. Applied all the same,
     // the instance was started under a name nothing answers to: a

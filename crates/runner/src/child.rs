@@ -35,7 +35,7 @@ use crate::comparing::Start;
 use crate::engine::{Apply, Engine, Live};
 use crate::labels;
 use crate::run::RunCx;
-use crate::step::{Done, Each, permit};
+use crate::step::{Done, Each};
 use crate::update::Asker;
 use runs::sink::Sink;
 
@@ -344,7 +344,7 @@ pub(crate) async fn start(
     let environment = environment.transpose().map_err(|err| format!("`environment`: {err}"))?;
     let environment =
         environment.as_ref().and_then(Value::as_str).filter(|named| !named.is_empty()).map(str::to_string);
-    permit(&cx.shape, &cx.principal, "blueprints:run")?;
+    runs::ran::permit_applying(&cx.shape, &cx.principal, &name).map_err(ActionError::new)?;
     // A text that calls itself, or texts that call each other, are held to
     // how deep a tree may go: the step fails, saying so, before anything
     // is started.

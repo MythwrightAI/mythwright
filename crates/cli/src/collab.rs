@@ -804,7 +804,11 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
             let Some(account) = found else {
                 return Err(format!("there is no account for {email}; `{} whoami` says yours", brand::CLI));
             };
-            let at = format!("/api/accounts/{}/given/{}", text(&account, "id"), crate::client::encode(scope));
+            let at = format!(
+                "/api/accounts/{}/given/{}",
+                text(&account, "id"),
+                crate::client::encode_segment(scope)
+            );
             let method = if taking { reqwest::Method::DELETE } else { reqwest::Method::PUT };
             let done = client.call(method, &at, None).await?;
             show(client, &done, || {
