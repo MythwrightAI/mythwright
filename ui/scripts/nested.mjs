@@ -15,8 +15,8 @@
 // notes by period, each table naming the one above; private days. A shop's
 // listings naming its products (card 1185): a product opened in its table, its
 // Etsy listing opened in place with its fields in the order of the listings'
-// first view (but its name, card 1186), its long description folded to four lines with Show all, its title changed there
-// and seen saved, in its drawer and its History; what is open kept after a
+// first view (but its name, card 1186), its long description folded to four lines with Show all, read there, its title
+// changed in its details opened from it with Enter and seen saved, in its drawer and its History; what is open kept after a
 // reload; the view changed to leave out the tags, and the section set to another
 // view from its menu; at a phone's width within the window; the same open in the
 // product's drawer and on a page showing the products; a reader who may not
@@ -373,14 +373,16 @@ async function linkedInPlace(browser, problems, expect) {
   expect(`its properties within the phone's width, to ${inSight}`, inSight <= 390);
   await phone.close();
 
-  // Its title changed there is saved, the drawer shows it, and its History says it.
-  await etsy.locator('[data-prop="title"] .doc-prop-value').click();
-  const box = etsy.locator('[data-prop="title"] input');
+  // Read in place, changed in its details (card 1186): Enter on its title opens them at it, its editor open, where the
+  // change is saved; the value in place says it, the drawer shows it, and its History says it.
+  await etsy.locator('[data-prop="title"] .doc-prop-value').focus();
+  await page.keyboard.press('Enter');
+  const drawer = page.locator('.drawer[data-rest]');
+  const box = drawer.locator('.row-props [data-prop="title"] input');
   await box.fill('A Creek in St. Thomas, a Pissarro print');
   await box.press('Enter');
+  expect('no editor in place', (await etsy.locator('.doc-prop-pick').count()) === 0);
   await etsy.locator('[data-prop="title"] .doc-prop-value', { hasText: 'a Pissarro print' }).waitFor();
-  await listing(page, 'Etsy').locator(':scope > .within-line .within-name').click();
-  const drawer = page.locator('.drawer[data-rest]');
   await drawer.locator('.row-props [data-prop="title"]', { hasText: 'a Pissarro print' }).waitFor();
   const saved = JSON.parse((await cli('record', 'show', 'shop-listings-1', '--json')).stdout).data.title;
   expect(`the title saved, got ${saved}`, saved === 'A Creek in St. Thomas, a Pissarro print');
@@ -465,18 +467,21 @@ async function linkedInPlace(browser, problems, expect) {
   await page.screenshot({ path: `${out}/nested-13-page.png` });
   await desk.close();
 
-  // A reader who may not change the listings reads them there, each value saying why it is not theirs to change.
+  // A reader who may not change the listings reads them there, each value saying why it is not theirs to change, and
+  // pressed opens the listing's details, where it is not theirs to change either.
   const reader = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const theirs = await signedIn(reader, ['projects:read', 'records:read', 'channels', 'search', 'inbox', 'themes']);
   await product(theirs);
   await turn(theirs, 'Etsy').click();
   const read = listing(theirs, 'Etsy').locator('.within-props');
   await read.locator('[data-prop="title"]').waitFor();
-  expect('the title not theirs to change', (await read.locator('[data-prop="title"] .doc-prop-value').getAttribute('aria-disabled')) === 'true');
   const why = await read.locator('[data-prop="title"] .doc-prop-value').getAttribute('title');
   expect(`it to say why, got ${why}`, /records:write/.test(why ?? ''));
-  await read.locator('[data-prop="title"] .doc-prop-value').click({ force: true });
-  expect('no box to change it in', (await read.locator('[data-prop="title"] input').count()) === 0);
+  await read.locator('[data-prop="title"] .doc-prop-value').click();
+  const details = theirs.locator('.drawer[data-rest] .row-props [data-prop="title"] .doc-prop-value');
+  await details.waitFor();
+  expect('the title not theirs to change in its details', (await details.getAttribute('aria-disabled')) === 'true');
+  expect('no box to change it in, there or in place', (await theirs.locator('[data-prop="title"] input').count()) === 0);
   await theirs.screenshot({ path: `${out}/nested-11-reader.png` });
   await reader.close();
 }

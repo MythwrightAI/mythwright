@@ -1,15 +1,18 @@
-// A row under a row opens into its own fields, each changed where it is (card 1186; the owner, of a product whose
-// listings were each a name alone: Product › Etsy › its title and description).
+// A row under a row opens into its own fields, read there and changed in its details (card 1186; the owner, of a
+// product whose listings were each a name alone: Product › Etsy › its title and description; then "make it so you can
+// edit only in the details panel").
 //
 //   DAEMON=../target/debug/factory node scripts/rowfields.mjs [out-dir]
 //
 // A shop's listings name its products. A product opened in its table lists its listings, each closed line saying the
 // start of its title after its name; its name's tip says it opens that listing. Etsy is opened with Enter on its
 // arrow: its own fields, not the product it is under nor the name the line says, those that say nothing folded behind
-// Show 3 empty, the long description cut to four lines with Show all. Tab goes across them; the title is changed there
-// with the keys, in its box while it is long and on its line once it is short, and read back from the daemon; the description changed through the API is drawn again in place with
-// nothing read again by hand. Show 3 empty shows the rest. Escape closes it and puts the caret back on its arrow; its
-// name opens the listing in its drawer. The same at a phone's width, within the window. Pictures at 1280 and 390, the
+// Show 3 empty, the long description cut to four lines with Show all. Tab goes across them; Enter on the title opens
+// the listing's details at it, its box open with the caret in it, where it is changed with the keys and read back from
+// the daemon, and the value in place says it; nothing is changed in place. Edit opens the details too. The description
+// changed through the API is drawn again in place. Show 3 empty shows the rest. Escape closes it and puts the caret
+// back on its arrow; its name opens the listing in its drawer. At a phone's width, within the window, a tap on a value
+// opens the details at it. Pictures at 1280 and 390, the
 // line closed and Etsy open, before anything is asserted, so that a run on the client before the change is the
 // picture of before. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -166,7 +169,7 @@ try {
   const whole = await words.evaluate((one) => ({ height: one.clientHeight, whole: one.scrollHeight }));
   expect(`the description whole after Show all, got ${JSON.stringify(whole)}`, whole.whole <= whole.height + 1);
 
-  // Tab goes across its fields, from its arrow to its title, and the title is changed there with the keys.
+  // Tab goes across its fields, from its arrow to its title.
   await line(page, 'Etsy').locator('.within-turn').focus();
   const at = () => page.evaluate(() => document.activeElement?.closest('[data-prop]')?.getAttribute('data-prop') ?? document.activeElement?.className ?? '');
   const passed = [];
@@ -175,29 +178,29 @@ try {
     passed.push(await at());
   }
   expect(`Tab to come to the title across the fields, got ${passed}`, passed.at(-1) === 'title' && ['status', 'tags', 'description'].every((one) => passed.includes(one)));
-  // A title as long as a shop's is written in a box: Enter puts the caret in it, and Tab on to the next keeps it.
+  // Enter on it opens the listing's details at the title, its box open with the caret in it: changed there with the keys,
+  // and Tab on to the next keeps it. Nothing of it is changed in place.
+  const drawer = page.locator('.drawer[data-rest]');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => !!document.activeElement?.closest('[data-prop="title"] .doc-prop-pick'));
+  await page.waitForFunction(() => !!document.activeElement?.closest('.drawer [data-prop="title"] .doc-prop-pick'));
+  expect('no editor in place', (await etsy.locator('.doc-prop-pick').count()) === 0);
   await page.keyboard.press('Control+A');
   await page.keyboard.type('A Creek in St. Thomas, a Pissarro print');
   await page.keyboard.press('Tab');
-  await etsy.locator('[data-prop="title"] .doc-prop-value', { hasText: 'a Pissarro print' }).waitFor();
+  await drawer.locator('.row-props [data-prop="title"] .doc-prop-value', { hasText: 'a Pissarro print' }).waitFor();
   const record = async () => JSON.parse((await cli('record', 'show', 'shop-listings-1', '--json')).stdout).data;
   const saved = (await record()).title;
   expect(`the title saved, got ${saved}`, saved === 'A Creek in St. Thomas, a Pissarro print');
-  // Short now, it is written on a line: Enter, the words, Enter, and the caret is back on it for Tab to go on from.
-  await etsy.locator('[data-prop="title"] .doc-prop-value').focus();
-  await page.keyboard.press('Enter');
-  const box = etsy.locator('[data-prop="title"] input');
-  await box.waitFor();
-  await box.fill('A Creek in St. Thomas, the Pissarro print');
-  await box.press('Enter');
-  await etsy.locator('[data-prop="title"] .doc-prop-value', { hasText: 'the Pissarro print' }).waitFor();
-  const caret = await at();
-  expect(`the caret back on the title, got ${caret}`, caret === 'title');
-  const again = (await record()).title;
-  expect(`the title saved again, got ${again}`, again === 'A Creek in St. Thomas, the Pissarro print');
+  // The value in place says it, with nothing read again by hand.
+  await etsy.locator('[data-prop="title"] .doc-prop-value', { hasText: 'a Pissarro print' }).waitFor();
   await page.screenshot({ path: `${out}/rowfields-5-edited.png` });
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
+  // Edit, under its fields, opens its details too.
+  await etsy.getByRole('button', { name: 'Edit', exact: true }).click();
+  await drawer.locator('.row-props [data-prop="title"]').waitFor();
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
 
   // Changed elsewhere (an agent, another tab), it is drawn again where it is open.
   await cli('record', 'set', 'shop-listings-1', 'description=Written again by somebody else.');
@@ -220,22 +223,22 @@ try {
   expect(`the caret back on Etsy's arrow, got ${back}`, back === 'Open what is in Etsy');
   expect('the product still open', (await listing(page, 'Shopify').count()) === 1);
   const after = await line(page, 'Etsy').locator('.within-hint').innerText();
-  expect(`Etsy's closed line to say its new title, got ${after}`, after.trim() === 'A Creek in St. Thomas, the Pissarro print');
+  expect(`Etsy's closed line to say its new title, got ${after}`, after.trim() === 'A Creek in St. Thomas, a Pissarro print');
 
   // Its name opens that listing, in its drawer.
   await line(page, 'Etsy').locator('.within-name').click();
-  const drawer = page.locator('.drawer[data-rest]');
-  await drawer.locator('.row-props [data-prop="title"]', { hasText: 'the Pissarro print' }).waitFor();
+  await drawer.locator('.row-props [data-prop="title"]', { hasText: 'a Pissarro print' }).waitFor();
   await page.keyboard.press('Escape');
   await desk.close();
 
-  // At a phone's width: within the window, and changed there with a tap.
+  // At a phone's width: within the window, and a tap on a value opens the details at it, its editor open.
   const wide = await small.evaluate(() => document.documentElement.scrollWidth);
   expect(`the page no wider than the phone, got ${wide}`, wide <= 390);
   const right = await etsyThere.evaluate((one) => one.getBoundingClientRect().right);
   expect(`Etsy's fields within the phone's width, to ${right}`, right <= 390);
   await etsyThere.locator('[data-prop="status"] .doc-prop-value').tap();
-  await small.locator('select[aria-label="Status"], [role="listbox"], .tag-pick, .choice-pick').first().waitFor();
+  await small.locator('.drawer [data-prop="status"] .doc-prop-pick').waitFor();
+  expect('no editor in place on the phone', (await etsyThere.locator('.doc-prop-pick').count()) === 0);
   await small.screenshot({ path: `${out}/rowfields-7-phone-editing.png` });
   await phone.close();
 

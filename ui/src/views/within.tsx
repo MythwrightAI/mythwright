@@ -11,9 +11,9 @@
 // opened into them, and again when one is added, changed or taken away.
 //
 // Each of them is opened in place (card 1185): its properties under it, as
-// its drawer draws them and changed there, and under them what names it in
-// turn, so the tree goes on (`linkedopen.tsx`). Its name opens it in its
-// drawer. Closed, a line says its row's title after its name (card 1186);
+// its drawer draws them, read only and changed in its drawer (card 1186),
+// and under them what names it in turn, so the tree goes on
+// (`linkedopen.tsx`). Its name opens it in its drawer. Closed, a line says its row's title after its name (card 1186);
 // Escape among what is open closes it, the caret back on its arrow.
 
 import { signal } from '@preact/signals';

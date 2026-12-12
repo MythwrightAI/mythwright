@@ -27,6 +27,7 @@
 // writes its rows (`byhand.ts`), each is read as words. A required field that says nothing says so beside it.
 
 import { Fragment } from 'preact';
+import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
@@ -82,6 +83,22 @@ export interface RowOf {
   fold?: boolean;
   /** Fields that say nothing are folded behind Show N empty, and shown in their places once it is pressed (card 1186). */
   empties?: boolean;
+  /**
+   * Read only, each value pressed (or Enter on it) to be changed elsewhere: under the row it names, a row's values open its
+   * details at that field, where it is changed as any row's (the owner, card 1186).
+   */
+  opens?: (field: Field) => void;
+}
+
+/**
+ * The field a row's details were opened to change (card 1186, `asked`): the first of its properties drawn for that row,
+ * where it may be changed, opens its editor, or has the caret put on it, and says it was heard by putting this back.
+ */
+export const askedField = signal<{ record: string; field: string } | null>(null);
+
+/** Opens `field` of the row `record` for changing, as its details are next drawn. */
+export function askField(record: string, field: string): void {
+  askedField.value = { record, field };
 }
 
 /** Who an `actor` field can be given to: the factory's agents, as a table's cells offer them. */
@@ -144,6 +161,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
       noun={noun}
       offered={(field) => offeredFor(field, all?.rows.value ?? [])}
       fold={of?.fold}
+      opens={of?.opens}
       onChange={(field, next) => void change(field, next)}
     />
   );
@@ -167,7 +185,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
  * The lines themselves, of a row that is or of one being made (`row` null, `rowmaking.tsx`): each field's name, and its
  * value changed in place. `what` is said of a required field that says nothing, where whoever draws them says it.
  */
-export function PropLines(props: { project: string; library: Collection; standing?: string[]; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; fold?: boolean; onChange: (field: Field, next: unknown) => void }) {
+export function PropLines(props: { project: string; library: Collection; standing?: string[]; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; fold?: boolean; opens?: (field: Field) => void; onChange: (field: Field, next: unknown) => void }) {
   const { project, library, fields, row, data, closed, kept, noun } = props;
   const people = peopleHere();
   // Carried to another line by its grip, a property is put there among its table's columns for everybody (card 1138):
@@ -181,6 +199,9 @@ export function PropLines(props: { project: string; library: Collection; standin
     const value = data[field.name];
     // Read as words where only what keeps the table writes it: it is what happened (`readfield.tsx`).
     const reads = kept !== null && closed === null;
+    const opens = props.opens;
+    // Asked for as its row's details opened (`askField`): only where it is changed, never where it is only read.
+    const asked = !opens && !!row && askedField.value?.record === row.id && askedField.value.field === field.name;
     const unsaid = props.what !== null && field.required && isEmpty(value) && !why && !reads;
     return (
       <div key={field.name} class={carrying.carried === field.name ? 'doc-prop carried' : 'doc-prop'} data-prop={field.name} data-carry={field.name === known ? undefined : field.name}>
@@ -193,13 +214,25 @@ export function PropLines(props: { project: string; library: Collection; standin
             // Pressed as in its cell: opening reads, and what one does is asked as it is pressed.
             row && <ButtonCell field={field} row={row} at={{ project, name: library.name, fields }} />
           ) : names(field) ? (
-            <Relation project={project} field={field} value={value} self={row?.id} closed={reads ? kept : why} reads={reads} onChange={(next) => props.onChange(field, next)} />
+            <Relation project={project} field={field} value={value} self={row?.id} closed={reads ? kept : why} reads={reads || !!opens} onChange={(next) => props.onChange(field, next)} />
           ) : reads ? (
             <span class="doc-prop-read">
               <ReadValue project={project} field={field} value={value} people={people} />
             </span>
           ) : (
-            <Value field={{ ...field, of: props.offered(field) }} value={value} people={people} called={row ? knownBy(row, fields) : ''} picturing={row?.id} project={project} closed={why} fold={props.fold} onChange={(next) => props.onChange(field, next)} />
+            <Value
+              field={{ ...field, of: props.offered(field) }}
+              value={value}
+              people={people}
+              called={row ? knownBy(row, fields) : ''}
+              picturing={row?.id}
+              project={project}
+              closed={why}
+              fold={props.fold}
+              opens={opens && (() => opens(field))}
+              asked={asked}
+              onChange={(next) => props.onChange(field, next)}
+            />
           )}
           {unsaid && (
             <span class="doc-prop-unsaid" role="note">
@@ -240,7 +273,7 @@ function writtenLong(field: Field, value: unknown): boolean {
  * One property's value, and what it is changed with, there: a switch for a yes or no, a day from the calendar, a list
  * of scopes in its cell's panel, words over a line in a box, and the cell's editor for anything else.
  */
-function Value({ field, value, people, called, picturing, project, closed, fold, onChange }: { field: Field; value: unknown; people: Person[]; called: string; picturing?: string; project: string; closed: string | null; fold?: boolean; onChange: (next: unknown) => void }) {
+function Value({ field, value, people, called, picturing, project, closed, fold, opens, asked, onChange }: { field: Field; value: unknown; people: Person[]; called: string; picturing?: string; project: string; closed: string | null; fold?: boolean; opens?: () => void; asked?: boolean; onChange: (next: unknown) => void }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef<HTMLButtonElement>(null);
@@ -299,8 +332,32 @@ function Value({ field, value, people, called, picturing, project, closed, fold,
     coming.observe(at, { childList: true, subtree: true });
     return () => coming.disconnect();
   }, [editing]);
+  // Asked for as its row's details opened (card 1186): its editor opened where it has one, the caret on it otherwise.
+  useLayoutEffect(() => {
+    if (!asked) return;
+    askedField.value = null;
+    const own = shown.current ?? box.current;
+    own?.scrollIntoView({ block: 'nearest' });
+    if (closed || field.kind === 'flag' || field.kind === 'date' || field.kind === 'button') shown.current?.focus();
+    else setEditing(true);
+  }, [asked]);
   const folding = useFolding();
   const name = heading(field);
+  // Read only (card 1186): what it says, pressed to change it where its row's details are.
+  if (opens) {
+    return (
+      <>
+        <button ref={shown} type="button" class="ghost doc-prop-value doc-prop-opens" aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'edit it in its details'}`} title={closed ?? `Edit ${name} in its details`} onClick={opens}>
+          {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <Words words={said(value)} fold={fold ? folding : undefined} /> : field.kind === 'choice' ? <Tag of={value} field={field} said={optionLabel(field, value)} /> : <Shown field={field} value={value} people={people} />}
+        </button>
+        {fold && long && folding.more && (
+          <button type="button" class="ghost link doc-prop-more" aria-expanded={folding.whole} onClick={() => folding.setWhole(!folding.whole)}>
+            {folding.whole ? 'Show less' : 'Show all'}
+          </button>
+        )}
+      </>
+    );
+  }
   if (field.kind === 'flag') {
     const on = value === true;
     return (

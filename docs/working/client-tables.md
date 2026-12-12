@@ -323,19 +323,21 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `notestree.mjs` check it.
 - **A linked row opens in place** (card 1185; the owner, of a shop's products, whose listings were each a
   name alone, wanting Product › Etsy › its title, description and tags without leaving the table; card 1186 the keys,
-  the hint and which fields). Every row listed under the row it names has its own expand (`within-turn`, Enter on it
+  the hint, which fields, and "edit only in the details panel"). Every row listed under the row it names has its own expand (`within-turn`, Enter on it
   as on any button); its name opens it in its drawer over its table, as a relation's link does (`openNamed`, *Open this
   listing*), a document as its file. Closed, a line says its row's title after its name, faint and cut at the line's
   end, where the line does not say it already (`hintOf` in `ui/src/linkedopen.ts`). Opened, it shows its
   properties as its drawer does, by the same component (`OpenedHere` in `views/linkedopen.tsx` over `DocProps` and
-  `PropLines`, under the table's groups), each changed there under the same rules (who may, `closedWhy`; a table only
-  what keeps it writes is read, `byhand.ts`; a refused change put back), and under them what names it in turn, so the
-  tree goes on. A long text shows its first four lines, cut where a line ends and never inside a word, with **Show
+  `PropLines`, under the table's groups), read only there (`opens` of `RowOf`), and under them what names it in turn,
+  so the tree goes on. A value is never changed in place: pressing it, or Enter on it, opens the row's details over
+  what is open (`openRow`) at that field, its editor open (`askField`), where it is changed as any row's; **Edit**
+  under the fields opens them too. What is changed there is drawn again in place. A long text shows its first four lines, cut where a line ends and never inside a word, with **Show
   all** where there is more (`Words` of `docprops.tsx`, `fold`, measured as drawn and as its room changes). Fields that
   say nothing fold behind **Show N empty**, shown in their places once it is pressed (`empties`); a required one stays.
-  Keys: Tab goes across the fields, Enter on one opens its editor with the caret in it (a long text's box too), Enter
-  or Escape there puts the caret back on the value, Tab out of a long text keeps it, and Escape among the fields closes
-  the row, the caret back on its arrow (`onClose` of `OpenedHere`). Which
+  Keys: Tab goes across the fields, Enter on one opens the details at it with the caret in its editor (a long text's
+  box too), and Escape among the fields closes the row, the caret back on its arrow (`onClose` of `OpenedHere`), but
+  while details are open, whose Escape it is. In any row's details, Enter or Escape in an editor puts the caret back
+  on the value, and Tab out of a long text keeps it. Which
   fields show, and in what order, is what a view of its table shows (`ui/src/linkedopen.ts`, with cases): the table's
   first view as the reader has it, their own changes to it among it, or the view the section's menu was set to
   (`SectionView`, the section's name over its rows while one is open, *Fields of listings shown*); the field by which

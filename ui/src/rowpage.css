@@ -101,3 +101,7 @@ dl:has(> .doc-prop > dt > .carry-grip) { position: relative; }
 .named-opened { grid-column: 1 / -1; min-width: 0; }
 .named-opened .within-props { position: static; width: auto; margin: 0 0 6px 8px; }
 .within-props-name { margin: 0 0 4px; color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 600; }
+/* Under the fields of a row opened in place, Edit, which opens its details, where it is changed (card 1186). */
+.within-props-foot { display: flex; justify-content: flex-end; margin: 2px 0 0; }
+.within-edit { height: auto; padding: 0 2px; border: 0; color: var(--dim); font-size: calc(12px * var(--size)); }
+.within-edit:hover { color: var(--text); }

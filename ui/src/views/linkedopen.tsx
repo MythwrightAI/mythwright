@@ -1,7 +1,8 @@
 // A row opened in place under the row it names (card 1185; the owner, of a product whose listings, Etsy and Shopify,
 // were each a name alone, wanting Product › Etsy › its title, description and tags without leaving the table): its
-// properties as its drawer draws them (`DocProps`, `PropLines`), each changed there under the same rules, a long text
-// folded with Show more. Which fields, in what order, is what a view of its table shows (`linkedopen.ts`): the table's
+// properties as its drawer draws them (`DocProps`, `PropLines`), read only, a long text folded with Show all. A value
+// pressed, or Enter on it, or Edit, opens the row's details over what is open, at that field, where it is changed as
+// any row's (the owner, card 1186: edited only in the details panel). Which fields, in what order, is what a view of its table shows (`linkedopen.ts`): the table's
 // first, as the reader has it, or the one the section's menu was set to. What is open, and the view a section shows,
 // are the reader's, kept in the browser as the bands they fold are.
 
@@ -14,9 +15,9 @@ import { rowWords } from '../sits.ts';
 import { projectName } from '../store.ts';
 import { knownBy, titled } from '../table.ts';
 import type { Row } from '../table.ts';
-import { DocProps } from './docprops.tsx';
+import { askField, DocProps } from './docprops.tsx';
 import { Dropdown } from './dropdown.tsx';
-import { rowsOf } from './within.tsx';
+import { openRow } from './records.tsx';
 
 function kept(key: string): string | null {
   try {
@@ -85,6 +86,11 @@ export function OpenedHere({ project, table, row, by, named = false, onClose }: 
     return () => observer.disconnect();
   }, []);
   const words = knownBy(row, table.fields) || row.id;
+  // Its details, over what is open, at the field pressed where one was: it is changed there as any row is.
+  const edit = (field: string | null) => {
+    if (field) askField(row.id, field);
+    openRow(project, table.name, row);
+  };
   return (
     <section
       ref={drawn}
@@ -92,8 +98,9 @@ export function OpenedHere({ project, table, row, by, named = false, onClose }: 
       aria-label={`${words}, opened here`}
       data-row={row.id}
       onKeyDown={(event) => {
-        // A property's editor stops its own Escape, to leave it as it was: one that reaches here is the panel's.
-        if (event.key !== 'Escape' || !onClose || event.defaultPrevented) return;
+        // A property's editor stops its own Escape, to leave it as it was: one that reaches here is the panel's, but for
+        // while a row's details are open over it (Edit), whose Escape it is, as they are on top.
+        if (event.key !== 'Escape' || !onClose || event.defaultPrevented || document.querySelector('.drawer[data-rest]')) return;
         event.preventDefault();
         event.stopPropagation();
         onClose(event.currentTarget);
@@ -118,11 +125,16 @@ export function OpenedHere({ project, table, row, by, named = false, onClose }: 
             still: true,
             fold: true,
             empties: true,
-            // The line it is listed by is drawn again as what it is called changes.
-            onWritten: () => rowsOf(project, table.name).read(),
+            // Read here, changed in its details (the owner, card 1186): a value pressed opens them at it.
+            opens: (field) => edit(field.name),
           }}
         />
       </dl>
+      <div class="within-props-foot">
+        <button type="button" class="ghost link within-edit" title={`Edit ${words} in its details`} onClick={() => edit(null)}>
+          Edit
+        </button>
+      </div>
     </section>
   );
 }
