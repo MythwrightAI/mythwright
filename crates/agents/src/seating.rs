@@ -63,7 +63,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             "out",
             "each agent that could not be, as `agent`, `why` (what is so of it), `rule` and `way` (what would let \
              it be); none where every one could",
-        ),
+        )
+        .idempotent(),
         |agents, cx, args| async move {
             let names = listed(&args, "agents").unwrap_or_default();
             let mut out = Vec::new();

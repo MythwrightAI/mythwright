@@ -115,6 +115,17 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
         </select>
       </label>
       <label>
+        Who reports
+        <select value={form.captain ?? ''} onChange={(event) => set({ captain: event.currentTarget.value })}>
+          <option value="">The council: its count</option>
+          {choices.map((name) => (
+            <option key={name} value={name}>
+              A captain, {name}: words the report under the count, and does not vote
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         What it comes to
         <select value={form.outcome} onChange={(event) => set({ outcome: event.currentTarget.value as CouncilForm['outcome'] })}>
           <option value="verdict">A verdict: approved or not</option>

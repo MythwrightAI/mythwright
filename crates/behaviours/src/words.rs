@@ -275,6 +275,7 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("council/again.md"),
     shipped!("council/before-all.md"),
     shipped!("council/before-own.md"),
+    shipped!("council/captain.md"),
     shipped!("council/ballot.md"),
     shipped!("council/blind.md"),
     shipped!("council/discuss.md"),

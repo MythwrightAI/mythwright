@@ -3872,6 +3872,27 @@ steps moves, after the round before is read). Not raced through a comparison:
 what is new is reached only through a param. The simulation's `balloted.rs`
 plays a council that talks it over first, two turns, at every place.
 
+### A captain (card 1076, P6)
+
+`std/council` 11 hands `reporter`, `captain_sees` and `report` where they are
+not their usual; `std/council-session` 9 asks a captain once its last question
+has closed and says its words under the count (`channels.md`, *A captain*). 10
+is answered by 11 and 8 by 9 (`behaviours::WAS`): handed none of these, a
+session reports as 8 did, step for step. The simulation's `balloted.rs` plays a
+council with a captain at every place.
+
+### Seats that rotate (card 1076, P7)
+
+`std/council` 12 hands `pick` where a seat is of a role or a list;
+`std/council-session` 10 draws such seats as it begins (`agent.draw`;
+`channels.md`, *Seats that rotate*). 11 is answered by 12 and 9 by 10
+(`behaviours::WAS`): a session of named seats alone draws nothing and decides
+as 9 did. The simulation's `balloted.rs` plays drawn seats at every place.
+
+How the session talks it over and its captain are files of their own too
+(`behaviours/std/parts/council-session-talk.js`, `-captain.js`), joined after
+its text, as its cases are before it.
+
 The two scripts' cases are files of their own (`behaviours/std/cases/`), a
 function `cases()` the meta calls, joined before each text by `concat!` in
 `behaviours::SCRIPTS`: one text as it ships, as a factory keeps it.
