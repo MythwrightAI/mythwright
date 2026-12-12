@@ -869,6 +869,7 @@ stays in doing, and the channel says that no agent is available."
         _ => {
             return crate::help_copies::topic(name)
                 .or_else(|| crate::help_who::topic(name))
+                .or_else(|| crate::help_channels::topic(name))
                 .or_else(|| crate::help_asked::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
                 .or_else(|| crate::help_granted::topic(name))
