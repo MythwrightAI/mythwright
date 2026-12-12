@@ -93,6 +93,7 @@ mod researched;
 mod resource;
 mod restarted;
 mod ruled;
+mod runnamed;
 mod savedpinned;
 mod session_kept;
 mod shifted;

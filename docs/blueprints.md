@@ -212,7 +212,8 @@ saying which.
 | `takes` | Its settings, each `{ name, kind, default, sentence }`, read as `view.about` (below). |
 | `hears` | For one that stands and waits: the events, time of day or `poll` it is begun for (below). |
 | `does` | The actions it may decide, by name (`mw actions` lists them; below). |
-| `holds` | What whoever starts it must hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
+| `holds` | What it may use beyond what its actions take, at the most (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it lacks what that step takes. |
+| `requires` | What whoever applies it must hold before anything starts (`requires: ["fleet:write"]`), by every way of applying; never a scope held only while elevated (below). |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`: a log feed beside a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed: a secret named by a setting (`{ secret: "${params.key}" }`). |
@@ -312,6 +313,19 @@ blueprint holds ([What it may decide](#what-it-may-decide)).
 The mark is on the name, not a mapping (`{ action, optional: true }`), so
 that `does` stays a list of names wherever it is read and written: the
 interface `--source` writes, `mw process`, the API.
+
+### Who may start one
+
+Applying a blueprint takes `blueprints:run`, which is every blueprint's,
+or `run:<name>`, which is that one's alone (`run:std/agent`): a key, a
+person or an agent may be given the second without the first
+(`mw key deploy --scope run:deploy`). It is asked wherever a blueprint is
+applied: `mw apply`, applying a process again, a step that calls or
+starts one (as whoever applied the blueprint the step is of), what a
+fleet's rows and an agent's slot start, and what is started again after
+a restart. What the blueprint's steps take is held on top, step by step,
+and so is what its meta `requires`, before anything is started. One that
+calls another needs that one's too.
 
 ### Starting one by hand
 

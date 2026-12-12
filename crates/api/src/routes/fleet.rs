@@ -672,6 +672,15 @@ async fn credential_issue(
         .get("scopes")
         .and_then(Value::as_array)
         .map(|scopes| scopes.iter().filter_map(|scope| scope.as_str().map(str::to_string)).collect());
+    // One blueprint's is named whole: a pattern would be held as a name no blueprint has.
+    let applies_one = |scope: &&String| scope.starts_with("run:") && !kernel::principal::named(scope);
+    if let Some(wrong) = asked.iter().flatten().find(applies_one) {
+        return Err(Error::invalid(format!(
+            "`{wrong}` names no blueprint: `run:` is followed by one blueprint's name whole, such as \
+             `run:std/agent`, with no pattern"
+        ))
+        .into());
+    }
     if let Some(beyond) = asked.iter().flatten().find(|scope| !who.can(scope)) {
         return Err(Error::denied(format!(
             "a key holds no more than whoever makes it, and you do not hold `{beyond}`: leave it out, or have \

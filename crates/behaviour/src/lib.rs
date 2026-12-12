@@ -40,7 +40,7 @@ pub mod whose;
 
 use std::sync::Arc;
 
-pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use, not_here};
+pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use, not_here, requires_well, requires_wrong};
 pub use read::{Answer, Decision, OWN, read, read_within};
 pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};

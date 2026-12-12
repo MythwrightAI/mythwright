@@ -207,6 +207,10 @@ impl Engine {
         }
         // What it holds beyond its actions, for what it calls or starts.
         needs.extend(meta.holds.iter().cloned());
+        // What it requires of whoever applies it is asked of them as it is applied, and so must be askable.
+        if let Some(wrong) = meta.requires.iter().find(|scope| !behaviour::requires_well(scope)) {
+            return Err(format!("`{name}` {}", behaviour::requires_wrong(wrong)));
+        }
         // One it uses only where it is may come after whoever loaded it vouched for what it takes, so what it takes
         // is what the rest of it holds, and never more: said here where it is here, and refused as it runs where not.
         for does in &meta.optional {
@@ -235,6 +239,24 @@ impl Engine {
         needs.dedup();
         Ok(needs)
     }
+}
+
+/// Refuses `by` applying `shape` where it does not hold what the blueprint `requires` of whoever applies it,
+/// naming each, before anything is started or changed: a person, a key, a step or what another instance starts alike.
+pub(crate) fn required(shape: &runs::Shape, by: &kernel::Principal) -> kernel::Result<()> {
+    let lacking: Vec<String> =
+        shape.requires.iter().filter(|scope| !by.can(scope)).map(|scope| format!("`{scope}`")).collect();
+    if lacking.is_empty() {
+        return Ok(());
+    }
+    Err(kernel::Error::denied(format!(
+        "{} is not allowed to apply `{}`: it requires {} of whoever applies it, which {} does not hold, and \
+         nothing was started or changed",
+        by.name,
+        kernel::text::unversioned(&shape.name),
+        lacking.join(", "),
+        by.name
+    )))
 }
 
 /// What an instance of `shape`, read from `source`, is keyed by where

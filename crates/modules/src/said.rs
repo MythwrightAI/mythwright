@@ -35,6 +35,7 @@ const FIELDS: &[&str] = &[
     "words",
     "cases",
     "holds",
+    "requires",
     "one_at_a_time",
     "stops",
     "keeps_nothing",
@@ -110,6 +111,15 @@ fn names(what: &str, value: Option<&Value>) -> Result<Vec<String>, String> {
             Ok(found)
         }
         Some(other) => Err(format!("its {what}s are {other}, where they are a list of names")),
+    }
+}
+
+/// What whoever applies it must hold (`requires`): scopes the system checks, none held only while elevated.
+fn required(value: Option<&Value>) -> Result<Vec<String>, String> {
+    let said = names("required scope", value)?;
+    match said.iter().find(|scope| !behaviour::requires_well(scope)) {
+        Some(wrong) => Err(behaviour::requires_wrong(wrong)),
+        None => Ok(said),
     }
 }
 
@@ -414,7 +424,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses, description, \
+             cases, holds, requires, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses, description, \
              carried and labels"
         ));
     }
@@ -461,6 +471,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "words": names("words file", value.get("words"))?,
         "cases": cases,
         "holds": names("permission", value.get("holds"))?,
+        "requires": required(value.get("requires"))?,
         "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
         "stops": stops,
         "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
