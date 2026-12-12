@@ -6,7 +6,7 @@
 // Three projects of folders that were said, Shop with a board and files a
 // few folders down, Depot with one file, and Bulk with more files that say
 // one word than a search draws at once; channels open, private and a
-// project's; and two lines in the inbox, conversations somebody else wrote to her. In each
+// project's; and four lines in the inbox, two naming her in channels and two conversations somebody else wrote to her. In each
 // panel the box stands between the head and what is listed, and what is
 // typed there narrows everything the panel lists to what says every word
 // of it, nothing more being asked of the daemon for it: in Resources a
@@ -94,7 +94,7 @@ try {
   await cli('channel', 'create', 'Pay rises', '--kept');
   await nell('post', 'general', '@ada', 'the', 'quince', 'is', 'in');
   await nell('post', 'ops', '@ada', 'the', 'sloe', 'is', 'ripe');
-  // What names her is on her bell; what waits on her in the inbox is written to her: two conversations, in the same words.
+  // What names her and what is written to her are lines of the one inbox (card 1307): two conversations, in the same words.
   await nell('to', 'ada', '--subject', 'Quince', '@ada', 'the', 'quince', 'is', 'in');
   await nell('to', 'ada', '--subject', 'Sloe', '@ada', 'the', 'sloe', 'is', 'ripe');
   // Two topics, for the Topics panel's box.
@@ -365,11 +365,24 @@ try {
   // ---- Inbox ----------------------------------------------------------------------
   await side('Inbox');
   const inbox = navOf('Inbox');
-  await until(() => inbox.locator('.inbox-line').count(), 2, 'both lines in the inbox');
+  // One box since card 1307: the two conversations written to her and the two lines of the channels that name her.
+  await until(() => inbox.locator('.inbox-line').count(), 4, 'the four lines in the inbox');
+  // Each line by where it is of and what it says, since a line naming her and a conversation say the same words.
+  const placedOf = () =>
+    inbox.evaluate((nav) =>
+      [...nav.querySelectorAll('.inbox-line, .panel-none')]
+        .filter((one) => one.getClientRects().length > 0)
+        .map((one) => (one.matches('.panel-none') ? one.textContent.trim() : `${one.querySelector('.inbox-where')?.textContent.trim() ?? ''}: ${one.querySelector('.inbox-words')?.textContent.trim() ?? ''}`))
+        .join(' | '),
+    );
   await type('Inbox', 'sloe');
-  await until(() => linesOf('Inbox'), '@ada the sloe is ripe', 'a line found by its words');
+  await until(placedOf, 'Sloe · with Nell: @ada the sloe is ripe | #ops: @ada the sloe is ripe', 'the lines found by their words, the conversation and the line naming her in #ops');
+  await type('Inbox', 'ops sloe');
+  await until(placedOf, '#ops: @ada the sloe is ripe', 'a line found by where it was said and its words');
   await type('Inbox', 'nell quince');
-  await until(() => linesOf('Inbox'), '@ada the quince is in', 'a line found by who said it and what it is about');
+  await until(placedOf, 'Quince · with Nell: @ada the quince is in | #general: @ada the quince is in', 'the lines found by who said them and what they are about');
+  await type('Inbox', 'quince with');
+  await until(placedOf, 'Quince · with Nell: @ada the quince is in', 'a conversation found by what it is about and who is in it');
   await laid('Inbox', 'with a line looked for');
   await page.screenshot({ path: `${out}/sought-4-inbox.png` });
   await type('Inbox', 'damson');
@@ -481,7 +494,7 @@ try {
       ['Resources', 'pricing', 'pricing.md', '[data-project="bulk"]'],
       ['Channels', 'pay rises', 'Pay rises', '.grouped-channel'],
       ['Pages', 'sloes', 'Where the sloes grow', '.topic-line'],
-      ['Inbox', 'sloe', '@ada the sloe is ripe', '.inbox-line'],
+      ['Inbox', 'ops sloe', '@ada the sloe is ripe', '.inbox-line'],
     ]) {
       const button = name === 'Inbox' ? phone.locator('.rail .rail-inbox') : phone.locator('.rail').getByRole('button', { name, exact: true });
       if ((await button.getAttribute('aria-pressed')) !== 'true') await button.tap();
