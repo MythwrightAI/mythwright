@@ -100,6 +100,7 @@ mod builders;
 mod buttons;
 mod byhand;
 mod calledoff;
+mod captained;
 mod carded;
 mod cardreleases;
 mod cardsclosed;
