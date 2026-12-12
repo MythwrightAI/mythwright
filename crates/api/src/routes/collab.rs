@@ -625,11 +625,16 @@ async fn item_press(
     Ok(Json(json!(pressing)))
 }
 
+/// A card taken to the Trash, saying the cards not done that waited on it (`waited`, each as whoever asks may read
+/// it, and how many more they may not, `unseen`), which it frees (card 1342).
 async fn item_remove(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    let trash = app.studio.board.remove(&id, &who).await?;
-    Ok(Json(crate::trash::moved(&app, trash).await))
+    let removed = app.studio.board.remove(&id, &who).await?;
+    let mut answer = crate::trash::moved(&app, removed.trash).await;
+    answer["waited"] = json!(removed.waited);
+    answer["unseen"] = json!(removed.unseen);
+    Ok(Json(answer))
 }

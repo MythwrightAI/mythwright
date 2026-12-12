@@ -46,7 +46,7 @@ use journal::EventQuery;
 use kernel::{Result, Source};
 use serde_json::{Value, json};
 
-use crate::board::Board;
+use crate::board::{BOARD, Board};
 use crate::models::{Card, Moved};
 
 const MOVED: &str = "board.item.moved";
@@ -120,6 +120,16 @@ impl Board {
         let since = self.stopped_about().await? - ABOUT_THEN_MS;
         // Asked of where the cards are kept, so that a board of thousands
         // said long ago is not read to find that none of them was written.
+        // What waited on a card taken to the Trash as the daemon stopped was let go of as a second write: looked at
+        // again here (card 1342), as a card written then is, below.
+        let records = self.collections.rows(project);
+        for (gone, at) in projects::trashed::records_since(&records, project, BOARD, since).await? {
+            let waiting = self.collections.waiting_on(&gone).await?;
+            self.tell_elsewhere(project, &waiting).await;
+            for (_, id) in &waiting {
+                self.free(id, Some(at), crate::board::FREED_TRASHED).await?;
+            }
+        }
         let written = self.collections.written_since(&board, since).await?;
         let mut late = Vec::new();
         if written.is_empty() {
@@ -131,10 +141,10 @@ impl Board {
         for card in &written {
             let waiting = self.collections.waiting_on(&card.id).await?;
             let moved = crate::board::item(card.clone());
-            self.tell_elsewhere(&moved, &waiting).await;
+            self.tell_elsewhere(&moved.project, &waiting).await;
             if last.as_ref() == Some(&moved.status) {
                 for (_, id) in &waiting {
-                    self.free(id, Some(card.updated)).await?;
+                    self.free(id, Some(card.updated), crate::board::FREED_DONE).await?;
                 }
             }
         }
