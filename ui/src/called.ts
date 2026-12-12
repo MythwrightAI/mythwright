@@ -34,6 +34,17 @@ export function projectNamed(typed: string, id: string, projects: { id: string; 
   return { name };
 }
 
+/** The id a project is to have, or why not, as the daemon checks it before anything is asked: lowercase letters and digits with single dashes between words, not its id already, nor another project's. */
+export function projectIdentified(typed: string, id: string, projects: { id: string }[]): { id: string } | { wrong: string } {
+  const said = typed.trim();
+  const slug = said.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (said === '') return { wrong: 'Say the id it is to have.' };
+  if (said !== slug) return { wrong: slug ? `An id is lowercase letters and digits, with single dashes between words: ${slug}, say.` : 'An id is lowercase letters and digits, with single dashes between words.' };
+  if (said === id) return { wrong: `${id} is its id already.` };
+  if (projects.some((one) => one.id === said)) return { wrong: `There is already a project ${said}: say another id.` };
+  return { id: said };
+}
+
 /** What a table is to be called, or why not; nothing (`null`), where it is to be called by its name again. */
 export function tableTitled(typed: string): { title: string | null } | { wrong: string } {
   const title = typed.trim();

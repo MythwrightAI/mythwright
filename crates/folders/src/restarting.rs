@@ -85,6 +85,25 @@ impl Restarting {
         self.asked.notified().await;
     }
 
+    /// Whether something keeps the daemon running, which would start it
+    /// again once it stopped.
+    pub fn kept(&self) -> bool {
+        self.kept || crate::folder::kept(&self.data)
+    }
+
+    /// Has the daemon stopped and started again by what keeps it running,
+    /// as at once as it can, where something does: for what is done only
+    /// as a daemon starts (a project's id changed, `renamed`). Whether it
+    /// was asked.
+    pub fn ask(&self) -> bool {
+        if !self.kept() {
+            return false;
+        }
+        self.again.store(true, Ordering::SeqCst);
+        self.asked.notify_one();
+        true
+    }
+
     /// Whether a step asked for it: the node is then stopped to come back.
     pub fn again(&self) -> bool {
         self.again.load(Ordering::SeqCst)

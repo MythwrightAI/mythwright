@@ -265,6 +265,55 @@ impl Secrets {
         Ok(())
     }
 
+    /// Carries every value kept for the project `from`'s environments,
+    /// and the key its telemetry hashes with, to `to`, sealed again under
+    /// the names they are sought by now (each is sealed under its name):
+    /// for a project whose id was changed, as a start carries it
+    /// (`folders::renamed`), before anything reads them. Done again after
+    /// a stop it does what was left: what is under `to` is written again
+    /// with the same values, and `from`'s are taken away only once each is
+    /// under `to`. How many it carried.
+    pub fn carry_project(&self, from: &str, to: &str) -> Result<usize> {
+        self.environment_dir(from, "x")?;
+        self.environment_dir(to, "x")?;
+        let mut carried = 0;
+        let kept = self.dir.join(PROJECTS).join(from);
+        for environment in std::fs::read_dir(&kept).into_iter().flatten().flatten() {
+            let environment = environment.file_name().to_string_lossy().into_owned();
+            let Ok(dir) = self.environment_dir(from, &environment) else { continue };
+            for file in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let name = file.file_name().to_string_lossy().into_owned();
+                if refused(&name).is_some() || !file.path().is_file() {
+                    continue;
+                }
+                let value = self.open(&environments::project::sought(from, &environment, &name))?;
+                self.keep(&environments::project::sought(to, &environment, &name), &value)?;
+                carried += 1;
+            }
+        }
+        let (was, now) = (self.dir.join(TELEMETRY).join(from), self.dir.join(TELEMETRY).join(to));
+        if was.is_file() {
+            let sealed = std::fs::read(&was)?;
+            let plain = self
+                .seal
+                .open(&format!("{TELEMETRY}/{from}"), &sealed)
+                .map_err(|err| Error::invalid(err.message))?;
+            let plain = String::from_utf8(plain)
+                .map_err(|_| Error::invalid(format!("what is kept as `{TELEMETRY}/{from}` is not text")))?;
+            self.sealed_at(&now, &format!("{TELEMETRY}/{to}"), &plain, true)?;
+            carried += 1;
+        }
+        let _ = std::fs::remove_dir_all(&kept);
+        let _ = std::fs::remove_file(&was);
+        Ok(carried)
+    }
+
+    /// The secrets kept in `dir`, sealed with `seal`: for what works on a
+    /// factory's folder with no daemon there (`folders::renamed`).
+    pub fn at(dir: PathBuf, seal: link::kept::Seal) -> Secrets {
+        Secrets::new(dir, seal)
+    }
+
     /// The value of the factory's secret `name`. Only ever one of the
     /// factory's: a name is what a behaviour says, and may be worked out,
     /// so one that reads as a project's environment's is refused here, and

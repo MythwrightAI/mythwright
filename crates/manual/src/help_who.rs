@@ -736,7 +736,8 @@ inbox hold neither until they are given it (`{cli} help key`,
             "{cli} project list | project tree <project> | project forget <project>
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project trust <name> | project distrust <name>
-{cli} project rename <project> <name>
+{cli} project rename <project> <name> [--id <new-id> [--move-folder]]
+{cli} project aliases [--days N]
 {cli} project move <project> <dir>
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
@@ -808,6 +809,26 @@ not. A project's own words (a role's prompt, what `text.put` names with
 everybody who reads it: what it is called, and not its id, which
 everything knows it by and which stays as it was. It is refused where
 another project is called the same. It takes writing the project's files.
+
+`--id <new-id>` gives it another id too (the name may then be left out):
+its address, what its tables, runs, outline, pipelines, environments,
+settings files and its own place are kept by, the channel named after it,
+and the scopes of keys that name it (`emit:otel.spans.<project>`, or a
+topic with the id as a word), which are the same keys after. It is carried
+as the factory starts, so the factory starts again at once where `{cli} up`
+or the desktop app keeps it running, and otherwise at its next start. The
+old id answers for it as an alias, in commands, the API and links, for as
+many days as `project aliases` says, and its channel says so. Cards and
+rows keep their ids and branches, and are found by them for good; what
+was said before is kept as it was said; its agents keep their names. An
+old id is never another project's. `--move-folder` moves its folder too,
+where the folder is named after its id. It is the factory owner's to do,
+and refused while anything works in the project (an agent's turn, a
+running service, a step's program), saying what.
+
+`project aliases` lists the ids projects had and until when each answers;
+`--days N` says how many days an old id answers from when it was changed,
+which the factory's owner says, and holds at once for every alias.
 
 `project move <project> <dir>` moves the project's folder to `<dir>`: the
 folder itself, which becomes `<dir>`, so `<dir>` is not there yet or is

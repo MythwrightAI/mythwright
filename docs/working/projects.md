@@ -217,6 +217,88 @@ environment holds.
   the old place is begun again (`agents::remembered`, `at` beside what is
   kept of it).
 
+## A project's id changed (card 1326)
+
+- `mw project rename <project> [<name>] --id <new-id> [--move-folder]`,
+  `PATCH /api/projects/{id}` with `id` (and `move_folder`), *Change id…*
+  beside *Rename…* in the project's gear and row (`projectRename` in
+  `ui/src/views/outline.tsx`, shown to whoever holds `admin`). The
+  factory owner's (`admin`): every run stops with the daemon to carry it,
+  and every key and script that says the id comes to say the new one.
+  Refused before anything is done where the id is not what a name comes to
+  (`kernel::text::slug`), is the factory's own (`kernel::paths`), another
+  project's, an id another project had (for good: below), a project's in
+  the Trash, while another change waits, and while anything works in the
+  project (what holds a use of its folder, its services, its turns in
+  hand), naming each (`Projects::new_id_refused`, `note_new_id`,
+  `folders::renamed::change_id`).
+- **Carried as the daemon starts, never under one at work.** What a
+  running daemon holds in memory is held by the id (a project's journal,
+  its conductor, its instances, its folders), so the route writes a note
+  (`projects::newid::RENAMING` in the factory's `kv`, with
+  `project.id.changing`) and asks the daemon to start again at once
+  where something keeps it running (`Restarting::ask`: `mw up`, the
+  desktop app); otherwise the answer says it is carried at the next start.
+  `folders::renamed::carry` runs before `Journal::open`, as `repack`'s
+  leftovers are cleared, on the files as files: the project's own journal,
+  `search.db`, the files beside them, and the factory's database last, in
+  the write that marks the note carried. Then `renamed::take_up` (first in
+  `api::take_up`, beside the folders' moves) makes the old id an alias,
+  takes the note away and says `project.id.changed`, one write
+  (`Projects::finish_new_ids`), and the channel is told
+  (`projects::newid::OWED`). Each step finds what it did when it is done
+  again; the API suite's `reidentified.rs` plays a stop after the note,
+  after the project's journal, after every file but the factory's, and
+  before the alias (`renamed::Stop`).
+- **What is carried.** Every column called `project` of every table but
+  `events` (so a new table is carried without a word here: name the
+  column `project`); `projects.id`; the project's row in the Trash; `kv`
+  keys that are the id or begin with it and `/` or a line break (not the
+  note's own namespace); the channel named after it where no channel has
+  the new name; `emit:` scopes of keys, people, grants and slots whose
+  topic has the id as a word, and the names of the keys the factory made
+  for it (`otel-<id>`, `measure-<id>`); a pipeline's contract's `topic`
+  and `std/fill`'s, by the same rule; what instances were applied with
+  and hold, and what a step or run under way was handed: a `project` that
+  is the id, `projects` lists (what a principal opens), its conductor
+  (`conductor:<id>`), a `topic` with the id as a word, a `channel` that
+  was renamed; the conductor as a member of channels, projects and
+  workspaces; what follows, an inbox line or a message is about. The
+  guards that keep a row's project from changing (`runs::schema`'s
+  `BEFORE UPDATE` triggers) are let go of in that write and made again
+  word for word before it is kept. Beside the databases: the factory's
+  place for its own files (`projects::own::kept_at`), its environments'
+  secrets and telemetry key, sealed again under the names that say the
+  new id (`Secrets::carry_project`), its measuring key for agents, and its
+  settings files (`<brand>/<kind>/<id>.toml`).
+- **What is not, and why.** Events are kept as they were said. Cards and
+  rows keep their ids, which begin with the old id, with their branches
+  and worktrees: every reference to them (relations, histories, instance
+  keys such as `role-shop-agents-1`, comments, links) would otherwise have
+  to change with them. So an id a project had is known for good
+  (`project_aliases`, the last step of the projects' list): a record's id
+  is found through it (`Projects::former`, `Collections::rows`,
+  `Collection::formers`, filled where tables are read), and no other
+  project is ever given it. New records are numbered on under the new id.
+  Agents keep their names, pools and instance keys theirs, and the
+  project's journal its name and file (`journals.name`, never shown), so
+  that every handler's place stays where it was. A key's secret is hashed,
+  but its scopes are not: the key is the same key and needs no making
+  again. The folder moves only with `--move-folder`, by the move a folder
+  always moves by, before the note.
+- **The old id answers for a while** (`projects::aliases`): in commands,
+  the API and links, for as many days as the factory keeps an alias
+  (`DAYS`, 30, unless the owner says: `mw project aliases --days N`,
+  `PUT /api/project-aliases`, kept in `kv` as `projects.aliases`, and
+  worked out from when the id was changed each time, so it holds at once).
+  The doors ask it before any route is matched (`api::aliased`, wrapped
+  around the router: a layer of the router runs after matching): the part
+  after `/api/<family>/` that is a `{project}`, `?project=`, a JSON body's
+  `project`, a topic a script says (`/api/emit/…`, `/in/<key>/…`); a link
+  of the client's, a library's, page's or site's is sent on (308). While
+  no alias answers nothing of a request is read. Past it the old id is
+  refused, saying the new (`Projects::missing`).
+
 ## What a project starts with: `std/project`
 
 - What a new project may start with is settings: rows, never a text.

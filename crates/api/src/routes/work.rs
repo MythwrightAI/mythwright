@@ -136,18 +136,66 @@ async fn project(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     Ok(Json(json!(app.studio.projects.get(&id).await?)))
 }
 
-/// Calls a project something else: `{ "name": ... }`. Its id is as it was.
+/// Calls a project something else: `{ "name": ... }`, what people read
+/// it as; and with `"id"`, gives it another id from the daemon's next
+/// start, which is asked at once where something keeps the daemon running
+/// (`folders::renamed`), its folder moved with it where `"move_folder"`
+/// says so. Either may be said alone.
 async fn project_rename(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let name = body
-        .get("name")
-        .and_then(Value::as_str)
-        .ok_or_else(|| Error::invalid("`name` is needed: what the project is to be called"))?;
-    Ok(Json(json!(app.studio.projects.rename(&id, name, &who).await?)))
+    let name = body.get("name").and_then(Value::as_str);
+    let new_id = body.get("id").and_then(Value::as_str);
+    if name.is_none() && new_id.is_none() {
+        return Err(Error::invalid(
+            "`name` is needed: what the project is to be called (or `id`, the id it is to have)",
+        )
+        .into());
+    }
+    if let Some(to) = new_id {
+        // Refused before its name is changed, so that a request refused changes nothing.
+        who.require("admin")?;
+        if let Some(why) = app.studio.projects.new_id_refused(&id, to) {
+            return Err(Error::invalid(why).into());
+        }
+    }
+    let mut answer = match name {
+        Some(name) => json!(app.studio.projects.rename(&id, name, &who).await?),
+        None => json!(app.studio.projects.get(&id).await?),
+    };
+    if let Some(to) = new_id {
+        let move_folder = body.get("move_folder").and_then(Value::as_bool).unwrap_or(false);
+        let movers = folders::project_folder::Movers {
+            studio: &app.studio,
+            agents: &app.agents,
+            hosting: &app.hosting,
+        };
+        let asked = folders::renamed::change_id(&movers, &id, to, move_folder, &who).await?;
+        if let Some(moved) = &asked.moved {
+            answer["path"] = json!(moved.path);
+        }
+        let restarts = app.restarting.ask();
+        let said = match restarts {
+            true => format!(
+                "`{id}` becomes `{to}` now: the factory starts again to carry it, and `{id}` answers for it as an \
+                 alias for {} days",
+                app.studio.projects.alias_days()
+            ),
+            false => format!(
+                "`{id}` becomes `{to}` as the factory next starts (nothing keeps this one running to start it \
+                 again now: `{cli} down`, then `{cli} up`), and `{id}` answers for it as an alias for {} days from then",
+                app.studio.projects.alias_days(),
+                cli = brand::CLI
+            ),
+        };
+        answer["id_change"] = json!({
+            "to": asked.to, "restarts": restarts, "moved": asked.moved, "folder": asked.folder, "said": said,
+        });
+    }
+    Ok(Json(answer))
 }
 
 /// Says whether a project's own files may stand in for the behaviours

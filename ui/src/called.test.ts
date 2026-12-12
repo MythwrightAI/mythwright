@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { projectNamed, tableCalled, tableTitled } from './called.ts';
+import { projectIdentified, projectNamed, tableCalled, tableTitled } from './called.ts';
 
 test('a table is called what somebody called it, else what its blueprint says, else its name as it reads', () => {
   assert.equal(tableCalled({ name: 'test-runs' }), 'Test-runs');
@@ -27,4 +27,13 @@ test('a table is called something, or by its name again where nothing is typed',
   assert.deepEqual(tableTitled('  '), { title: null });
   assert.deepEqual(tableTitled('a\tb'), { wrong: 'What a table is called is one line of words.' });
   assert.ok('wrong' in tableTitled('x'.repeat(81)));
+});
+
+test("a project's new id is what an id can be, and nobody else's, refused before anything is asked otherwise", () => {
+  const all = [{ id: 'shop' }, { id: 'depot' }];
+  assert.deepEqual(projectIdentified(' argo-fab ', 'shop', all), { id: 'argo-fab' });
+  assert.deepEqual(projectIdentified('Argo Fab', 'shop', all), { wrong: 'An id is lowercase letters and digits, with single dashes between words: argo-fab, say.' });
+  assert.deepEqual(projectIdentified('shop', 'shop', all), { wrong: 'shop is its id already.' });
+  assert.deepEqual(projectIdentified('depot', 'shop', all), { wrong: 'There is already a project depot: say another id.' });
+  assert.deepEqual(projectIdentified('  ', 'shop', all), { wrong: 'Say the id it is to have.' });
 });
