@@ -68,10 +68,12 @@ says which, changed while the daemon runs:
 Said as nothing, it is the usual. `--activates` is said once for each, or
 with commas; `{cli} agent list` says what each agent activates, and what
 of it runs now where that differs. Naming a blueprint is applying it, as
-adding the agent is (`blueprints:run`). In a fleet it is the `activates`
-cell of the agent's row in the project's `agents` table, and giving it a
-value takes the same. An agent this factory does not start activates
-nothing: it reacts itself (`{cli} react`).
+adding the agent is applying `std/agent`: each takes `run:<name>`, or
+`blueprints:run`, which is every blueprint's, and `usual` and `none` take
+`run:std/agent-reactions`. In a fleet it is the `activates` cell of the
+agent's row in the project's `agents` table, and writing each takes the
+same, as does changing the row while it names it. An agent this factory
+does not start activates nothing: it reacts itself (`{cli} react`).
 
 Which emoji `std/agent-reactions` puts are its settings, `working` (⏳)
 and `taken` (none), each heard at the agent's next turn, the daemon

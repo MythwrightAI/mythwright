@@ -82,7 +82,7 @@ async fn the_first_run_story_from_a_terminal() {
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["processes"]).await.ok();
-    for one in ["std/fleet@36", "std/arrangement@23", "std/role@7", "std/working@23", "std/pool@10"] {
+    for one in ["std/fleet@37", "std/arrangement@23", "std/role@7", "std/working@23", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -103,7 +103,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet@36\"")
+        all.contains("\"blueprint\": \"std/fleet@37\"")
             && all.contains("\"author\": \"conductor:riverside-shop\""),
         "{all}"
     );
@@ -583,9 +583,11 @@ async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_w
     // Without its library it has no documents either, and the rest as ever.
     let made = rig.run(&["project", "create", "Ledger", "--without", "docs"]).await.ok();
     assert!(made.contains(&format!("It has a board (`{cli} board ledger`) and a fleet")), "{made}");
-    // The documents a library starts with, by name: the folder the
-    // project is made in may have `docs/` in its own path.
-    assert!(!made.contains("It has a library") && !made.contains("docs/overview.md"), "{made}");
+    // Read after the project's path, which is the end of the first line:
+    // the folder the project is made in may have `docs/` anywhere in it.
+    let (first, after) = made.split_once('\n').unwrap_or((&made, ""));
+    assert!(first.starts_with("project `ledger` created at "), "{made}");
+    assert!(!after.contains("It has a library") && !after.contains("docs/"), "{made}");
     assert!(!rig.project("ledger").join("docs").exists());
     assert!(!rig.placed("ledger").join(fleet_file()).exists());
 

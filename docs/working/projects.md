@@ -282,7 +282,16 @@ environment holds.
   project is ever given it. New records are numbered on under the new id.
   Agents keep their names, pools and instance keys theirs, and the
   project's journal its name and file (`journals.name`, never shown), so
-  that every handler's place stays where it was. A key's secret is hashed,
+  that every handler's place stays where it was. So a journal's name says
+  the id its project had when it was made, and whose it is, is what its
+  row says (`Journal::project_named`, which `Engine::whose_heard` asks):
+  read from the name (`journal::project_of`), what was said in the
+  project's journal was nobody's to its own instances, and its fleet took
+  no change of its team (card 1356; `reidentified.rs` plays a team
+  applied after the change and a card worked, stopped anywhere). The next
+  arrangement names the agents it brings up for the new id
+  (`<new-id>-<row>-1`), and those of the old leave as they finish, as for
+  a row called something else. A key's secret is hashed,
   but its scopes are not: the key is the same key and needs no making
   again. The folder moves only with `--move-folder`, by the move a folder
   always moves by, before the note.
@@ -1127,6 +1136,28 @@ environment holds.
   each place of a round at its time of day and of one as the file
   changes), studio suite `contracts.rs` (`typed::when`), client
   `fills.test.ts`, `pipelinerows.test.ts` and the check `synced.mjs`.
+
+### A table kept to its last days (card 887)
+
+- **The contract** says `name` and `[retain]` alone (`typed::contract::retained`): `table`, `days` (1 to
+  3,650), `field` (a date field; left out, a row is aged by when it was made), `when` (`every <while>` or
+  `at <time of day with its zone>`, `typed::when::of_retain`) and `deletes` (`trash` or `forever`).
+  Anything a filling contract says beside them is refused, naming it.
+- **Set** through `Fills::set` like any contract, so `mw pipeline set`, Edit and the client's New all take it.
+  A fill and a retention of one name are refused as one becoming the other. Over a table that is there,
+  the setter must be able to change its rows (`may_change`); the board, a table of a model and one kept
+  outside the database are refused (`settings::retained::refused`).
+- **Run** by `std/retain`, kept going by `std/fills` 4 as `retain-<row>`, labelled `pipeline` and called
+  by the pipeline's name. It waits on `std/later` or `std/pipeline-at`, as `std/synced` does, and each
+  round is one run of it (`on.waited`, `on.due`) that asks `retain.round`.
+- **A round** finds a window of rows past the days (by `created`, or by the first ten letters of the date
+  field before the day so many days ago), holds their turns, and in one write deletes them, puts one Trash
+  entry and says `project.fill.retained` (`studio::expired`). Rows mended by hand stay.
+- **Credited** to the factory for the pipeline: each entry's `by` is `system:<name>` and each event says
+  `credit`. Each window is measured (`records.expired`, `records.expired_rows`), and the round
+  (`pipeline.retained`).
+- **Seen** on the Pipelines page as any pipeline: Source is its timer, Reads its rounds, Writes `−N removed`,
+  each round's diff its windows with Restore. API suite `retained.rs`; client check `retention.mjs`.
 
 ### Triggers and environments
 

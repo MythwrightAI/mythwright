@@ -437,7 +437,7 @@ the simulation, stopped at each point and restarted.
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
 - **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 8 and
-  `std/board` 25 (the two card fields); the versions before stay
+  `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
 - **Held by** the API suite's `bykind.rs`, the `deciding` suite's
@@ -763,7 +763,9 @@ channel says what its agents are held to (`docs/working/channels.md`,
   say it since) and arranges again (`asked: agent <name>`); the stage
   takes the row in, and a card that waited for a person is due again
   (`stage.taken`, `staffed`). 22 and 34, 35 are kept registered. The API
-  suite's `seatedout.rs` plays it.
+  suite's `seatedout.rs` plays it. `std/fleet` 37 (card 1348) holds the
+  same and declares its team's `activates` taking each blueprint written
+  by its own permission (`security.md`); 36 is kept registered.
 - **A council of a row of `segments` seats external agents** (card 1345):
   `std/turn` 11 with `seats` asks `agent.task` with `external` and, where
   said, `waits` from its `seat_waits` (which a review row's `seat_waits`

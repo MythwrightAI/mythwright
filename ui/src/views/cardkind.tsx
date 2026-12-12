@@ -6,7 +6,7 @@
 // them keeps no line for it.
 
 import { closedOf, closedSaid } from '../closing.ts';
-import { cardKind, parentOf, partsOf, progressSaid } from '../kinds.ts';
+import { cardKind, circleOf, circleSaid, parentOf, parentsOf, partsOf, progressSaid } from '../kinds.ts';
 import { cardRelease, stateSaid } from '../releasing.ts';
 import type { Row } from '../table.ts';
 
@@ -87,17 +87,26 @@ export function KindTag({ card, kinds }: { card: Card; kinds: Row[] }) {
 /**
  * A card's parts in its form, under what it holds: how many of them are done, and each by its title and the column it
  * is in, pressed to open it. Nothing where no card is part of it; what it is part of is a field of the form (Part of).
+ * A card in a circle of parts, made before the daemon refused one, says so above them (card 1355).
  */
-export function CardParts({ card, rows, finished, onOpen }: { card: string; rows: Row[]; finished: string | undefined; onOpen: (id: string) => void }) {
+export function CardParts({ card, rows, parents, finished, onOpen }: { card: string; rows: Row[]; parents?: Record<string, string>; finished: string | undefined; onOpen: (id: string) => void }) {
   // In the order they were added, wherever each stands on the board.
   const cards = [...rows].sort((a, b) => a.number - b.number).map((row) => ({ id: row.id, status: String(row.data.status ?? ''), more: row.data, title: String(row.data.title ?? row.id) }));
   const parts = partsOf(card, cards, finished);
-  if (parts.parts.length === 0) return null;
+  const circle = circleOf(card, parents ?? parentsOf(cards, undefined));
+  if (parts.parts.length === 0 && !circle) return null;
   return (
     <div class="card-parts-list" role="group" aria-label="Its parts">
-      <span class="faint">
-        Its parts: <span class="card-parts-said">{progressSaid(parts)}</span>
-      </span>
+      {circle && (
+        <p class="card-parts-circle danger" role="note">
+          {circleSaid(circle)}.
+        </p>
+      )}
+      {parts.parts.length > 0 && (
+        <span class="faint">
+          Its parts: <span class="card-parts-said">{progressSaid(parts)}</span>
+        </span>
+      )}
       <ul>
         {parts.parts.map((id) => {
           const part = cards.find((one) => one.id === id)!;

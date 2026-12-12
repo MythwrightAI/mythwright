@@ -23,7 +23,7 @@ use crate::tables;
 pub const NAME: &str = "std/fleet";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
-pub const VERSION: &str = "36";
+pub const VERSION: &str = "37";
 
 /// What an external agent's slot says runs it (`extensions::EXTERNAL`), written here as the agents' events say it:
 /// nothing here stands on the crate that keeps slots.
@@ -120,12 +120,15 @@ pub fn behaviour() -> Stands {
 
 /// The same under the versions before it: before its architect was first
 /// told to put cards in order by a feature that gathers them, which
-/// projects no longer have (34), and before it was arranged again as an
-/// external agent of the project came, went or took a role (35). A fleet
-/// applied under either goes on under what it is now, and its rows keep
-/// their words.
-pub fn was() -> [Stands; 2] {
-    ["34", "35"].map(|version| {
+/// projects no longer have (34); before it was arranged again as an
+/// external agent of the project came, went or took a role (35); and
+/// before its team's `activates` took each blueprint written by its own
+/// permission (`run:<name>`, decision 0034) where it took applying any
+/// (`blueprints:run`, 36). A fleet applied under any goes on under what it
+/// is now, and its rows keep their words; its team's table is declared
+/// anew as it is applied again.
+pub fn was() -> [Stands; 3] {
+    ["34", "35", "36"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was

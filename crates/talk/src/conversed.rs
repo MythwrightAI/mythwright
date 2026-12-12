@@ -151,6 +151,7 @@ impl Channels {
             alone: false,
             conversation: true,
             archived: None,
+            asks_first: false,
         };
         let message = Message {
             id: self.journal.new_id("msg"),

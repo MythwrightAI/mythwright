@@ -19,6 +19,7 @@ import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { ContractForm } from './contractform.tsx';
+import type { NewKind } from './contractform.tsx';
 import { byLines, LineDiff } from './linediff.tsx';
 import { whatIs } from './running.tsx';
 
@@ -128,7 +129,11 @@ export function DiffView({ diff, failed }: { diff: Diff; failed: string }) {
   );
 }
 
-/** Opens a pipeline's contract to edit, as a Form and as its TOML (`contractform.tsx`); or a new one where `name` is nothing. */
-export function editContract(project: string, name: string | null): void {
-  const mine = open(name ? `Edit ${name}` : 'New pipeline that fills a table', () => <ContractForm project={project} name={name} onDone={() => drawer.value === mine && (drawer.value = null)} />);
+/** Opens a pipeline's contract to edit, as a Form and as its TOML (`contractform.tsx`); or a new one where `name` is nothing, of the kind `made` says. */
+export function editContract(project: string, name: string | null, made: NewKind = { kind: 'fill' }): void {
+  const title = name ? `Edit ${name}` : made.kind === 'retain' ? NEW_RETENTION : 'New pipeline that fills a table';
+  const mine = open(title, () => <ContractForm project={project} name={name} made={made} onDone={() => drawer.value === mine && (drawer.value = null)} />);
 }
+
+/** What a new retention pipeline is called where it is offered (card 887). */
+export const NEW_RETENTION = 'Keep a table to its last days';

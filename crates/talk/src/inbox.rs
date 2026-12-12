@@ -168,6 +168,11 @@ pub enum Kind {
     Given,
     /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own.
     Decided,
+    /// Its owner was added to a channel (`why` `added`, about the channel) or invited to one that asks first (`why`
+    /// `invited`, about the invitation, which they accept or decline), or an invitation they made was declined or
+    /// withdrawn by somebody else (`why` `declined`, `withdrawn`, about it, card 1349): opening the channel
+    /// ([`crate::invited`]).
+    Invited,
 }
 
 impl Kind {
@@ -182,6 +187,7 @@ impl Kind {
             Kind::Notice => "notice",
             Kind::Given => "given",
             Kind::Decided => "decided",
+            Kind::Invited => "invited",
         }
     }
 
@@ -195,6 +201,7 @@ impl Kind {
             "notice" => Kind::Notice,
             "given" => Kind::Given,
             "decided" => Kind::Decided,
+            "invited" => Kind::Invited,
             _ => Kind::Named,
         }
     }
@@ -432,7 +439,13 @@ pub(crate) fn passed_over(
          FROM inbox i
          LEFT JOIN messages m ON m.id = CASE i.kind WHEN 'named' THEN i.about ELSE i.said_by END
          LEFT JOIN channels c ON c.id = m.channel
-         WHERE i.id = ?1 AND i.kind IN ('named', 'message')",
+         WHERE i.id = ?1 AND i.kind IN ('named', 'message')
+         UNION ALL
+         -- That they were added to a channel (card 278), or that an invitation they made there was declined or
+         -- withdrawn (card 1349): a line of it, as one of something said there is.
+         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
+         FROM inbox i LEFT JOIN channels c ON c.id = i.place
+         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why IN ('added', 'declined', 'withdrawn')",
     )?;
     for id in lines {
         let found: Option<(Option<bool>, bool)> =

@@ -20,6 +20,7 @@ mod extending;
 pub mod followers;
 pub mod follows;
 mod inbox;
+mod invitations;
 pub mod kept;
 mod limits;
 mod reacted;

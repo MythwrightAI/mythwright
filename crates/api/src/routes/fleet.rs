@@ -545,10 +545,23 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
     if grant.is_some() || !ids.is_empty() {
         super::fleetheld::invited_held(&app, grant.as_ref(), &ids).await?;
     }
+    // The channels whoever registers with it is added to or asked to join (card 278), each one whoever invites may
+    // write in, asked before anything is made.
+    let (mut channels, mut called) = (Vec::new(), Vec::new());
+    for asked in super::collab::strings(&body, "channels").unwrap_or_default() {
+        let reader = app.studio.channels.may_write(&asked, &who).await?;
+        let channel = app.studio.channels.get(&reader, &asked).await?;
+        if !channels.contains(&channel.id) {
+            called.push(studio::door::called(&channel));
+            channels.push(channel.id);
+        }
+    }
+    let brings = talk::invited::brings(&who, &channels);
     let identity = &app.studio.identity;
-    let (code, expires) = identity.invite_into(&who, text(&body, "email"), lasts, grant, &ids).await?;
+    let email = text(&body, "email");
+    let (code, expires) = identity.invite_bringing(&who, email, lasts, (grant, &ids), brings).await?;
     let groups: Vec<&str> = found.iter().map(|group| group.name.as_str()).collect();
-    Ok(Json(json!({ "code": code, "expires": expires, "groups": groups })))
+    Ok(Json(json!({ "code": code, "expires": expires, "groups": groups, "channels": called })))
 }
 
 async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {

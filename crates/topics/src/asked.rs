@@ -95,8 +95,7 @@ pub fn visualise_told(
 }
 
 /// The line said under the reply a visual was asked for in answer to, once it came out: made, with a link to its page
-/// and where on it, or not, and why. `title` is its page's, `page` its id. A library's document, which no `topic:` link
-/// names (its id holds a `:`), is named by its title as the document the line is said on (card 836).
+/// and where on it, or not, and why. `title` is its page's, `page` its id.
 pub fn came_out_line(one: &visual::Visual, page: &str, title: &str) -> String {
     let what = if one.kind == "simulation" { "simulation" } else { "picture" };
     let of = match (one.heading.trim(), one.passage.trim()) {
@@ -104,10 +103,8 @@ pub fn came_out_line(one: &visual::Visual, page: &str, title: &str) -> String {
         ("", words) => format!(" of \"{}\"", words.chars().take(80).collect::<String>()),
         (heading, _) => format!(" of \"{heading}\""),
     };
-    let link = match kernel::topics::link_of(&format!("{}{page}", kernel::topics::LINKED)) {
-        Some(_) => format!("[{}](topic:{page})", title.replace(['[', ']'], "")),
-        None => format!("this document, \"{}\"", title.trim()),
-    };
+    // A library's document is linked to by its id as a page is (card 1352), escaped where it must be.
+    let link = format!("[{}]({})", title.replace(['[', ']'], ""), kernel::topics::address_of(page, None));
     match one.status.as_str() {
         FAILED => format!(
             "The {what}{of} asked for here could not be made: {}.",

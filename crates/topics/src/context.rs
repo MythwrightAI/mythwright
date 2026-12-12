@@ -67,20 +67,17 @@ pub struct May {
 fn cite(about: &About, read: bool) -> String {
     let cli = brand::CLI;
     let ids = if read { format!(" (`{cli} page list` gives each page's id)") } else { String::new() };
-    // A library's document is named by no such link (its id holds a `:`): it is not offered one that is drawn as
-    // words (card 836).
-    let this = match kernel::topics::link_of(&format!("{}{}", kernel::topics::LINKED, about.id)) {
-        Some(_) => format!(": this page is `[{}](topic:{})`", about.title, about.id),
-        None => String::new(),
-    };
     format!(
         "Say where what you state as a fact comes from: put a footnote marker after it, [^1], [^2] in the order \
          you first use them, and end your answer with one line for each, as \
          `[^1]: Author, *Title*, Publisher, Year. https://… (checked <the date you read it>)`; write only sources \
-         you have read. When you name another page, link it by its id, `[its title](topic:<its id>)`{ids}{this}. \
-         An article's boxes are blocks of code: ```infobox (`title:`, then \
+         you have read. When you name another page, link it by its id, `[its title](topic:<its id>)`{ids}: this \
+         page is `[{title}]({address})`. An article's boxes are blocks of code: ```infobox (`title:`, then \
          `Key: value` lines), ```series (`title:`, then a page's link a line) and ```note (a line pointing \
          elsewhere).\n",
+        title = about.title.replace(['[', ']'], ""),
+        // A library's document is linked to by its id as a page is (card 1352), escaped where it must be.
+        address = kernel::topics::address_of(&about.id, None),
     )
 }
 

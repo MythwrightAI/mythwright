@@ -60,6 +60,20 @@ impl Identity {
         grant: Option<crate::membered::Grant>,
         groups: &[String],
     ) -> Result<(String, i64)> {
+        self.invite_bringing(by, email, lasts, (grant, groups), None).await
+    }
+
+    /// The same, bringing whoever it lets in what `brings` says, kept as it is said for whatever reads it as their
+    /// account is made (card 278, [`crate::arriving`]): the channels it names. Asked of what is there by whoever
+    /// offers it (`api`).
+    pub async fn invite_bringing(
+        &self,
+        by: &Principal,
+        email: Option<&str>,
+        lasts: Option<std::time::Duration>,
+        (grant, groups): (Option<crate::membered::Grant>, &[String]),
+        brings: Option<String>,
+    ) -> Result<(String, i64)> {
         by.require("admin")?;
         let groups = self.may_invite_into(groups, by)?;
         if !self.tier().await?.allows_team() {
@@ -79,16 +93,20 @@ impl Identity {
         let grants = grant.map(|grant| serde_json::to_string(&grant).unwrap_or_default());
         let groups = crate::joined::kept(&groups, by);
         let row = (code.clone(), email, by.id.clone(), now, grants);
-        self.journal
-            .db()
-            .call(move |connection| {
-                connection.execute(
-                    "INSERT INTO invites (code, email, created_by, created, expires, grants, groups) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                    params![row.0, row.1, row.2, row.3, expires, row.4, groups],
-                )
-            })
-            .await?;
+        let arriving = self.arriving.get().cloned();
+        // What it brings is said by what reads it, in the write that makes it (card 1349).
+        let wrote = self.journal.write(move |writing| {
+            writing.transaction().execute(
+                "INSERT INTO invites (code, email, created_by, created, expires, grants, groups, brings) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![row.0, row.1, row.2, row.3, expires, row.4, groups, brings],
+            )?;
+            if let (Some(arriving), Some(brings)) = (arriving, &brings) {
+                arriving.invited(writing, brings, &crate::bringing::id_of(&row.0))?;
+            }
+            Ok(())
+        });
+        wrote.await?;
         Ok((code, expires))
     }
 

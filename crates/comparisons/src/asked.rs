@@ -85,7 +85,7 @@ pub(crate) fn register(registry: &mut Registry) {
     )
     .arg("counts", T::List, "the events about its things that are counted")
     .within("counts", COUNTS)
-    .capability("blueprints:run")
+    .applying()
     .output("name", "what the comparison is called")
     .output("ways", "the names of its ways, as it now has them")
     .output("ended", "true where it had ended, and was answered as it is")
@@ -124,7 +124,7 @@ pub(crate) fn register(registry: &mut Registry) {
          goes as it is written.",
     )
     .required("name", T::String, "what the comparison is called")
-    .capability("blueprints:run")
+    .applying()
     .output("name", "what the comparison is called")
     .output("ended", "when it ended")
     .idempotent();
@@ -133,6 +133,7 @@ pub(crate) fn register(registry: &mut Registry) {
             let compared = Comparisons::of(cx.engine())?;
             let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
             let one = compared.comparison(name).await?;
+            one.may_apply(cx.principal())?;
             let here = one.project.as_deref() == cx.project();
             if !one.asked || !here {
                 return Err(Error::invalid(format!(
@@ -166,7 +167,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .required("name", T::String, "what the comparison is called")
     .required("thing", T::String, "the thing, as the events it counts say which thing they are about")
     .required("way", T::String, "the way it is written down as")
-    .capability("blueprints:run")
+    .applying()
     .output("name", "what the comparison is called")
     .output("written", "true where it was written down now, false where it was already")
     .idempotent();
@@ -192,7 +193,7 @@ pub(crate) fn register(registry: &mut Registry) {
         "for each way to change, by its name, its share: a whole number, 1 or more; the ways not named keep theirs",
     )
     .arg("why", T::String, "why, in a sentence, which is said with the change")
-    .capability("blueprints:run")
+    .applying()
     .output("name", "what the comparison is called")
     .output("shares", "each way's share, as it now is")
     .idempotent();

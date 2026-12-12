@@ -225,6 +225,10 @@ Links are where they are written, and nothing is rewritten. A document
 linking to a page (`[the rule](topic:@-topics-3)`) or to another document
 by path (`guides/install.md`) counts among what links to it.
 
+A page or a document links a document by its id, as it links a page:
+`[installing it](topic:shop-docs:guides:install)`. Pressed, the link opens
+the document as its file, and the document counts the page among what links to it.
+
 A project's site names a document in a route as it names a page
 (`"page": "shop-docs:guides:install"`), and the library as a wiki (`"wiki":
 "shop-docs"`). The pictures beside a document's file are put out with it.
@@ -726,6 +730,9 @@ See [what Ada said](topic:@-topics-49#817039).
 ```
 
 - The second leads to a reply, by the number `mw page show` prints.
+- An id is written as it is in letters, digits and `@_.:-`. Any other
+  character, such as a space in a file named by hand, is written as its
+  bytes, `%20` for a space, so that it cannot end the link early.
 - The words are the writer's. The link leads by id, so a new title or a move
   changes nothing; pointed at, it shows the title as it is now.
 - Pressed, it opens the page, or the page at the reply.

@@ -26,3 +26,17 @@ export const kindsTaken = (project: string, take: string[]) => call<Kinds>('POST
 
 /** Kinds that ship turned down: not offered again. */
 export const kindsDeclined = (project: string, decline: string[]) => call<Kinds>('POST', at(project), { decline });
+
+/** A board's hierarchy of card types (card 1032): each kind with the kinds it may be part of, and those offered. */
+export interface Hierarchy {
+  kinds: { id: string; title: string; parents: string[]; titles: string[] }[];
+  presets: { name: string; title: string; chosen: boolean }[];
+}
+
+const tree = (project: string) => `/board/${encodeURIComponent(project)}/hierarchy`;
+
+/** A board's hierarchy of card types. */
+export const hierarchyOf = (project: string) => call<Hierarchy>('GET', tree(project));
+
+/** A board's hierarchy set as one offered, by its name, or `none` for every kind held to no rule. */
+export const hierarchyChosen = (project: string, preset: string) => call<Hierarchy>('POST', tree(project), { preset });

@@ -278,6 +278,7 @@ pub fn floor(read: &Read, tables: &[String], pipelines: &[String]) -> Contract {
         shape: None,
         keep: None,
         views: Vec::new(),
+        retain: None,
     }
 }
 

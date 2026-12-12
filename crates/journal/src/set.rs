@@ -124,6 +124,11 @@ pub(crate) struct Set {
     kept: Kept,
     /// Each by its project.
     projects: RwLock<BTreeMap<String, Journal>>,
+    /// Each one's project, by the journal's name: what its row says, and
+    /// never what its name says, which is the id the project had when its
+    /// journal was made (a project's id can change, `folders::renamed`,
+    /// and its journal keeps its name and file).
+    whose: RwLock<BTreeMap<String, String>>,
     /// How much of each project its journal keeps, as its row says
     /// ([`keeps`]).
     keeps: RwLock<BTreeMap<String, i64>>,
@@ -273,6 +278,7 @@ impl Journal {
             folder,
             kept,
             projects: RwLock::default(),
+            whose: RwLock::default(),
             keeps: RwLock::default(),
             moved: RwLock::default(),
             makes: RwLock::default(),
@@ -315,6 +321,7 @@ impl Journal {
     fn set_of(&self, project: &str, journal: Journal, keeps: i64) {
         if let Some(set) = self.inner.set.get() {
             set.keeps.write().expect("journal lock").insert(project.to_string(), keeps);
+            set.whose.write().expect("journal lock").insert(journal.name().to_string(), project.to_string());
             set.projects.write().expect("journal lock").insert(project.to_string(), journal);
             set.made.send_modify(|made| *made += 1);
         }
@@ -357,6 +364,15 @@ impl Journal {
     /// The journal of `project`'s own, where it has one.
     pub fn of_project(&self, project: &str) -> Option<Journal> {
         self.inner.set.get()?.projects.read().expect("journal lock").get(project).cloned()
+    }
+
+    /// The project whose own the journal called `name` is, as its row of
+    /// `journals` says: none for the factory's own, and for a journal
+    /// this one does not keep beside it. Asked by what hears in a
+    /// project's journal whose project that is: the name says the id the
+    /// project had when its journal was made, which may be another now.
+    pub fn project_named(&self, name: &str) -> Option<String> {
+        self.inner.set.get()?.whose.read().expect("journal lock").get(name).cloned()
     }
 
     /// The journal that keeps what is said of `project`: its own where

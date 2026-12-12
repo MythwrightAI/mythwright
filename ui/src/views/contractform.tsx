@@ -11,8 +11,11 @@ import { ApiError, api, call } from '../api.ts';
 import type { Doc } from '../contracttoml.ts';
 import { APPROVE, DELETES, FILE_WHEN, KINDS, SOURCE_KINDS, formOf, newField, placed, writeForm } from '../contractform.ts';
 import type { FieldRow, Form } from '../contractform.ts';
-import { NEW_CONTRACT } from '../fills.ts';
+import { NEW_CONTRACT, newRetention } from '../fills.ts';
+import { isRetention, retainFormOf, retainPlaced, writeRetainForm } from '../retainform.ts';
+import type { RetainForm } from '../retainform.ts';
 import { toast } from '../store.ts';
+import { RetainTab } from './retainform.tsx';
 
 const TIPS = {
   name: 'What the pipeline is called.',
@@ -331,14 +334,20 @@ function FormTab({ project, form, onForm, misses, onText }: { project: string; f
   );
 }
 
-export function ContractForm({ project, name, onDone }: { project: string; name: string | null; onDone: () => void }) {
-  const [text, setText] = useState<string | null>(name ? null : NEW_CONTRACT);
+/** What a new contract is: one that fills a table, or one that keeps a table (`table`, where it is named) to its last days. */
+export type NewKind = { kind: 'fill' } | { kind: 'retain'; table?: string };
+
+export function ContractForm({ project, name, onDone, made = { kind: 'fill' } }: { project: string; name: string | null; onDone: () => void; made?: NewKind }) {
+  const [text, setText] = useState<string | null>(name ? null : made.kind === 'retain' ? newRetention(made.table) : NEW_CONTRACT);
   const [version, setVersion] = useState(0);
   const [wrong, setWrong] = useState('');
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<'form' | 'text'>('form');
   // What the Form was read from, and what it showed of it then: its changes are written over that text.
   const [read, setRead] = useState<{ doc: Doc; was: Form; now: Form } | null>(null);
+  // A retention's Form is its own (card 887): read from the same text, written back the same way.
+  const [kept, setKept] = useState<{ doc: Doc; was: RetainForm; now: RetainForm } | null>(null);
+  const retention = text !== null && isRetention(text);
   const [unread, setUnread] = useState('');
   const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -350,20 +359,31 @@ export function ContractForm({ project, name, onDone }: { project: string; name:
   }, [project, name]);
   // The Form is read from the text each time it is shown.
   useEffect(() => {
-    if (tab !== 'form' || text === null || read) return;
+    if (tab !== 'form' || text === null || read || kept) return;
     try {
+      if (isRetention(text)) {
+        const { doc, form } = retainFormOf(text);
+        setKept({ doc, was: form, now: structuredClone(form) });
+        setUnread('');
+        return;
+      }
       const { doc, form } = formOf(text);
       setRead({ doc, was: form, now: structuredClone(form) });
       setUnread('');
     } catch (err) {
       setUnread(err instanceof Error ? err.message : String(err));
     }
-  }, [tab, text, read]);
+  }, [tab, text, read, kept]);
   const misses = useMemo(() => {
     const at = new Map<string, string[]>();
-    for (const one of wrong ? placed(wrong) : []) at.set(one.at, [...(at.get(one.at) ?? []), one.said]);
+    for (const one of wrong ? (retention ? retainPlaced(wrong) : placed(wrong)) : []) at.set(one.at, [...(at.get(one.at) ?? []), one.said]);
     return at;
-  }, [wrong]);
+  }, [wrong, retention]);
+  const onKept = (now: RetainForm) => {
+    if (!kept) return;
+    setKept({ ...kept, now });
+    setText(writeRetainForm(kept.doc, kept.was, now));
+  };
   const onForm = (now: Form) => {
     if (!read) return;
     setRead({ ...read, now });
@@ -375,7 +395,10 @@ export function ContractForm({ project, name, onDone }: { project: string; name:
   };
   const show = (next: 'form' | 'text') => {
     if (next === tab) return;
-    if (next === 'form') setRead(null);
+    if (next === 'form') {
+      setRead(null);
+      setKept(null);
+    }
     setTab(next);
   };
   const save = async () => {
@@ -416,7 +439,8 @@ export function ContractForm({ project, name, onDone }: { project: string; name:
         ))}
       </div>
       <p class="faint">
-        {name ? `Version ${version}. ` : ''}Where its rows come from, when, and what each field is made of. It is checked as it is saved; `mw help pipeline` says every part.
+        {name ? `Version ${version}. ` : ''}
+        {retention ? 'The table it keeps to its last days, how, and when.' : 'Where its rows come from, when, and what each field is made of.'} It is checked as it is saved; `mw help pipeline` says every part.
       </p>
       {tab === 'text' && (
         <textarea class="contract-text" aria-label="Contract" spellcheck={false} rows={22} value={text} onInput={(event) => setText(event.currentTarget.value)} />
@@ -431,6 +455,7 @@ export function ContractForm({ project, name, onDone }: { project: string; name:
         </p>
       )}
       {tab === 'form' && read && !unread && <FormTab project={project} form={read.now} onForm={onForm} misses={misses} onText={() => show('text')} />}
+      {tab === 'form' && kept && !unread && <RetainTab project={project} form={kept.now} onForm={onKept} misses={misses} />}
       {loose.map((one) => (
         <p key={one} class="pipeline-step-why" role="alert">
           {one}

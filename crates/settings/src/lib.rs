@@ -42,6 +42,7 @@ pub mod printed;
 pub mod printed_connect;
 pub mod ran;
 pub mod reports;
+pub mod retained;
 pub mod runs_kept;
 pub mod versions;
 
@@ -50,8 +51,11 @@ pub use followed::{Following, NEVER, allowed};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 pub use reports::Reports;
 
-/// Says what this crate emits, and the actions of the pipelines that fill a table ([`fills`]).
-pub fn register(registry: &mut runner::Registry, studio: &studio::Studio) {
+/// Says what this crate emits, and the actions of the pipelines that fill a table ([`fills`]) and keep one ([`retained`]).
+/// `began` is when the daemon began, by its clock: a retention pipeline's round due before then was due while it was
+/// stopped, and says so (`retained`).
+pub fn register(registry: &mut runner::Registry, studio: &studio::Studio, began: i64) {
     registry.emits(events::events());
     fills::register(registry, studio);
+    retained::register(registry, studio, began);
 }

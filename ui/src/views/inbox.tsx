@@ -100,6 +100,8 @@ export function openLine(line: Line): void {
   // A page's question answered opens the page, where the answer is drawn under it.
   if (line.kind === 'decided') return openTab({ kind: 'topic', id: line.place });
   if (opensItsPage(line)) return openTab({ kind: 'inbox', id: line.id });
+  // Added to a channel, it opens the channel.
+  if (line.kind === 'invited') return openTab({ kind: 'channel', id: line.place });
   const record = opensRecord(line);
   if (record) return showComment(record);
   const to = opens(line);
@@ -206,7 +208,8 @@ function SaveLine({ line, words }: { line: Line; words: string }) {
 function Row({ line }: { line: Line }) {
   // A notice says where by the project it is of, where it is of one.
   const where = whereOf(line) || (line.kind === 'notice' && line.project ? projectName(line.project) : '');
-  const to = opens(line) ?? opensRecord(line) ?? opensNotice(line);
+  // Added to a channel, or invited to one, it opens the channel or its own page (card 278).
+  const to = opens(line) ?? opensRecord(line) ?? opensNotice(line) ?? (line.kind === 'invited' || null);
   // What a blueprint told is pressed whatever it is about: it is then read, and its own page opened.
   const told = line.kind === 'told';
   const words = wordsOf(line);

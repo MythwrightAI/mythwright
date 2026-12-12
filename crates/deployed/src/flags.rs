@@ -267,7 +267,8 @@ async fn compare(
     Path((id, flag)): Path<(String, String)>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    // Of the blueprint it starts, by its name, as any comparison is (`Comparisons::compare`).
+    who.require_applying()?;
     app.studio.projects.get(&id).await?;
     let text = |key: &str| body.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     let rows = rows(&app, &id, &who).await?;

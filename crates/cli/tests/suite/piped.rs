@@ -106,3 +106,36 @@ async fn the_pipelines_a_projects_triggers_run_are_listed_beside_those_that_fill
     let (fills, runs) = (listed.find("Builds  build.ran → builds  on"), listed.find("gates  by hand"));
     assert!(fills.is_some() && runs.is_some() && fills < runs, "{listed}");
 }
+
+const SAMPLES: &str = r#"name = "Samples"
+
+[retain]
+table = "builds"
+days = 30
+when = "every 6h"
+"#;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pipeline_that_keeps_a_table_to_its_last_days_is_set_from_a_file_and_listed_by_what_it_keeps() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("samples.toml");
+    std::fs::write(&file, SAMPLES).unwrap();
+    let set = rig.run(&["pipeline", "set", "shop", file.to_str().unwrap()]).await;
+    assert_eq!(set.ok().trim(), "Samples is set.");
+    let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
+    for line in [
+        "Samples  every 6h → builds  on",
+        "1 Source  kept every 6h; not kept yet",
+        "3 Shapes  contract v1 · its last 30 days, by when each row was made, the rest to the Trash",
+        "4 Writes  -0 removed · 0 failed",
+    ] {
+        assert!(listed.contains(line), "{line}\n{listed}");
+    }
+    let wrong = rig.dir.join("wrong.toml");
+    std::fs::write(&wrong, SAMPLES.replace("every 6h", "watch")).unwrap();
+    let refused = rig.run(&["pipeline", "set", "shop", wrong.to_str().unwrap()]).await;
+    assert!(refused.code != 0 && refused.err.contains("`[retain] when` is `watch`"), "{}", refused.err);
+    let help = rig.run(&["help", "pipeline"]).await.ok();
+    assert!(help.contains("[retain]") && help.contains("deletes = \"trash\""), "{help}");
+}

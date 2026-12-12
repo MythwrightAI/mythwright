@@ -1136,7 +1136,7 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`, `following`, `notice`, `given`, `decided`), its subject, what opens it (`place`), who it is from, how
+  `commented`, `followed`, `following`, `notice`, `given`, `decided`, `invited`), its subject, what opens it (`place`), who it is from, how
   often it was told, and when it was read and put away. A notice is one of its lines with
   the rest (*The inbox and what you are told*, below); the column `bell` is 0 for every line.
 - It stores no message text: words are read from the message as the box's owner may
@@ -1865,6 +1865,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - Client: `wordsOf` says `did` for a change that is no reply; `opensRecord`
   opens the page at the reply, or at its head (`at` null). Checked by
   `ui/scripts/tagged.mjs`.
+- From a terminal, `follow page:<title>`, `unfollow` and `page follow
+  [--not]` are checked by the CLI suite's `topics.rs`: a reply of
+  another tells, one's own does not, and nothing after unfollowing.
 
 ## Following anything, and how often
 

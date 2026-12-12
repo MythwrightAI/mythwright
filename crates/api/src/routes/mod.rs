@@ -56,6 +56,7 @@ mod live;
 mod machine;
 mod membered;
 mod members;
+mod nested;
 mod noted;
 mod offered;
 pub(crate) mod otlp;
@@ -135,6 +136,7 @@ pub fn router(app: App) -> Router {
         .merge(waited::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
+        .merge(nested::routes())
         .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())

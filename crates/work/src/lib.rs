@@ -6,7 +6,9 @@
 //! what an agent's queue does (`queues`), and whose turn it is when agents
 //! talk something over (`discussed`), who a step's work is named for
 //! (`named`), what an agent's program remembered of a conversation
-//! (`remembered`), and the agents' tables as text (`slots`).
+//! (`remembered`), the agents' tables as text (`slots`), and whether a
+//! card's being part of another would close a circle (`parted`), and which kinds
+//! of card a board lets be part of which (`nested`).
 //!
 //! It stands on nothing in the workspace, and is below `kernel`, which
 //! offers each module under the name it always had (`kernel::cards`, …):
@@ -16,6 +18,8 @@ pub mod cards;
 pub mod discussed;
 pub mod gathered;
 pub mod named;
+pub mod nested;
+pub mod parted;
 pub mod pool;
 pub mod pressed;
 pub mod queues;

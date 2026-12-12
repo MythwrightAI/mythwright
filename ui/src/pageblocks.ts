@@ -7,6 +7,8 @@
 // list, a quote or a fenced block (columns, a section), is a link. A block is drawn by its page's title as it is now,
 // whatever its words say.
 
+import { pageAddress, pageLinkOf } from './pagelinks.ts';
+
 /** One sub-page's block: its page, and where its paragraph is in the body (its line, without the line's end). */
 export interface Held {
   page: string;
@@ -23,10 +25,11 @@ function fenceOf(line: string): [string, number] | null {
   return long >= 3 ? [mark, long] : null;
 }
 
-/** The page a line links to, where the line is nothing but one link to a page. */
+/** The page a line links to, where the line is nothing but one link to a page (not to one of its replies), its id read as any link's is (`pageLinkOf`). */
 function linkedAlone(line: string): string | null {
-  const found = /^\[([^\][]*)\]\(topic:([A-Za-z0-9@\-_:.]+)\)$/.exec(line);
-  return found ? found[2]! : null;
+  const found = /^\[[^\][]*\]\((topic:[^)]*)\)$/.exec(line);
+  const link = found ? pageLinkOf(found[1]!) : null;
+  return link && link.reply === null ? link.topic : null;
 }
 
 /** The blocks of `body`, in the order they stand, of the pages `sub` says are sub-pages of it. */
@@ -62,7 +65,7 @@ export function held(body: string, sub: (page: string) => boolean): Held[] {
 /** The paragraph a block of `page` called `title` is written as. */
 export function blockOf(page: string, title: string): string {
   const words = title.replace(/[[\]]/g, ' ').trim();
-  return `[${words || 'Untitled'}](topic:${page})`;
+  return `[${words || 'Untitled'}](${pageAddress(page)})`;
 }
 
 /** `body` with the block of `page` taken out, and the blank line it stood with. */

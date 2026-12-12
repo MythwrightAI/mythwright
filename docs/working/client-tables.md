@@ -578,6 +578,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   again on `board.item.*`, and **Mark released** (the day, today unless changed, and an optional git
   tag, written as one change). The row is followed on `record.updated`, since the form is of the
   row as it was opened. `cardreleases.mjs` checks it.
+- **A board of one card type** (card 1032; `ui/src/kindviews.ts`, with cases): Add a view lists, under its
+  layouts, a board for each of the board's types (`more` of `ViewTabs`). Picked, it is a private view laid out as a
+  board, filtered to that type and named in the plural (Tasks); a type whose hierarchy lets it be part of others is
+  gathered by Part of. Where a view is held to that type alone, the item opens it instead. `kindboards.mjs` checks it.
 - **By a text column** (card 1094, as Notion has it): every text but the one a record is called by
   is offered in Group whether or not rows are in hand (`groupable`; a table read a window at a time
   has none), each of its words a band in order of the words, and the rows that say nothing last under
@@ -796,7 +800,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Duplicate property, What filling it takes, Delete property, by `shapes` for the same people; and
   Add a property opens `AddColumn` under it. Automations (`AutomationsPart`, card 158) is first how
   its rows get here (`views/rowsource.tsx`: "People write its rows" where they do, and each process
-  that feeds it by its name alone, opening its page in the table's place; what Source of Details opened; the blueprint, its last run and the Activity lines'
+  that feeds it by its name alone, opening its page in the table's place; each pipeline that keeps it to its last days by what it keeps,
+  and Keep its last days… to whoever may set pipelines, card 887; what Source of Details opened; the blueprint, its last run and the Activity lines'
   Analytics, Activity and Measurements are shown in the table's place under a path back, card 799,
   *Tabs* in client.md; and a table a pipeline fills names the process that fills it, by its name alone, card 904, which
   opens that process's page in the table's place too, a run of it likewise), then what acts on its rows: its automations

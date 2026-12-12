@@ -8,6 +8,7 @@
 mod across;
 pub mod added;
 mod alongside;
+mod arrivals;
 mod asfiles;
 // Whose each row kept here is came out of this crate as plain lines (`windowed::apart`), and is offered under the
 // name it had here.
@@ -185,6 +186,8 @@ impl Studio {
         // message puts in the box of somebody it names.
         channels.names_with(Arc::new(identity.naming()));
         channels.inbox.holds_with(Arc::new(people::held));
+        // A person invited to register from a channel is added to it, or asked, as their account is made.
+        identity.arriving_with(Arc::new(arrivals::Arrivals(channels.arrivals())));
         // A project's new channel is put where each person keeps its siblings in their own arrangement.
         channels.arranges_with(Arc::new(people::arranged::followed));
         let collections = Collections::open(journal.clone(), projects.clone()).await?;
