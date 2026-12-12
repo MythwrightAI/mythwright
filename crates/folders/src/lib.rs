@@ -27,6 +27,7 @@ pub mod profile;
 pub mod project_folder;
 pub mod reached;
 pub mod registry;
+pub mod renamed;
 pub mod repack;
 pub mod restarting;
 pub mod snapshot;

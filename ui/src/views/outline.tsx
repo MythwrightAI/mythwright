@@ -23,7 +23,7 @@ import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import type { Project } from '../api.ts';
-import { projectNamed, tableCalled, tableTitled } from '../called.ts';
+import { projectIdentified, projectNamed, tableCalled, tableTitled } from '../called.ts';
 import { namesOf } from '../envsheld.ts';
 import { outlineFold, projectFold } from '../folds.ts';
 import { gitListed } from '../gitpage.ts';
@@ -58,6 +58,8 @@ export function documentAt(project: string, path: string): TopicLine | null {
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
 export const mayArrange = (): boolean => covers(me.value?.principal.scopes ?? [], 'projects:write');
+/** Whether whoever reads it may give a project another id: whoever manages the factory, as the daemon asks. */
+const mayChangeId = (): boolean => covers(me.value?.principal.scopes ?? [], 'admin');
 
 /** What a project lists under it today, in the order it always did (`keysOf`). */
 export function listingOf(project: Project): Listing {
@@ -104,6 +106,7 @@ type Asking =
   | { kind: 'newTable'; drawn: Drawn; into: string | null }
   | { kind: 'refolder'; drawn: Drawn; folder: string; name: string }
   | { kind: 'project'; project: Project }
+  | { kind: 'projectId'; project: Project }
   | { kind: 'folderOf'; project: Project }
   | { kind: 'table'; project: string; name: string }
   | { kind: 'thing'; drawn: Drawn; thing: string }
@@ -292,7 +295,9 @@ export function tableLines(project: string, name: string): Offered[] {
 /** The line of a project's page's gear that calls it something else. */
 export function projectRename(project: Project): Offered[] {
   if (!mayArrange()) return [];
-  return [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'project', project }) }];
+  const lines: Offered[] = [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'project', project }) }];
+  if (mayChangeId()) lines.push({ label: 'Change id…', mark: signs.pencil(), act: () => (asking.value = { kind: 'projectId', project }) });
+  return lines;
 }
 
 /** What is asked, while something is: drawn once, by the frame. */
@@ -390,6 +395,28 @@ export function OutlineAsked() {
         save={async (typed) => {
           const answer = await call<Project>('POST', `/projects/${encodeURIComponent(project.id)}/move`, { to: typed.trim() });
           projects.value = projects.value.map((one) => (one.id === answer.id ? { ...one, path: answer.path, folder: answer.folder } : one));
+        }}
+        onClose={close}
+      />
+    );
+  }
+  if (now.kind === 'projectId') {
+    const { project } = now;
+    return (
+      <Named
+        key={`project-id-${project.id}`}
+        title={`Change the id of ${project.name}`}
+        label="Project id"
+        typed={project.id}
+        says={`What commands, scripts, keys and its address know it by. The factory starts again to carry it, and ${project.id} answers for it as an alias for a while; cards and rows keep their ids.`}
+        check={(typed) => {
+          const said = projectIdentified(typed, project.id, projects.value);
+          return 'wrong' in said ? said.wrong : null;
+        }}
+        same={(typed) => typed.trim() === project.id}
+        save={async (typed) => {
+          const answer = await call<Project & { id_change?: { said: string } }>('PATCH', `/projects/${encodeURIComponent(project.id)}`, { id: typed.trim() });
+          if (answer.id_change) toast(answer.id_change.said);
         }}
         onClose={close}
       />

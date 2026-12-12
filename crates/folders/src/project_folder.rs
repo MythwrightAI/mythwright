@@ -55,7 +55,7 @@ pub async fn take_up(studio: &Studio) -> Vec<Moved> {
 /// What works in `id`'s folder that holds no use of it: the services
 /// running there, and any turn in hand of its agents that is not yet at
 /// work (a start that has not yet given it to its agent).
-async fn at_work(movers: &Movers<'_>, id: &str) -> Vec<String> {
+pub(crate) async fn at_work(movers: &Movers<'_>, id: &str) -> Vec<String> {
     let mut at_work: Vec<String> = movers
         .hosting
         .services()

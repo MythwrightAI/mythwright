@@ -22,6 +22,7 @@ fn leads(fields: Value) -> Collection {
         type_version: None,
         created: 0,
         updated: 0,
+        formers: Vec::new(),
         history: Vec::new(),
         at: None,
         takes: None,

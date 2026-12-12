@@ -193,6 +193,7 @@ pub fn router(app: App) -> Router {
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
+        .merge(crate::aliased::routes())
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())
         .merge(external::routes())
@@ -216,7 +217,7 @@ pub fn router(app: App) -> Router {
         // (decision 0012, `doors`): around every route above, and not the fallback.
         .route_layer(middleware::from_fn_with_state(app.clone(), crate::doors::layer))
         .fallback(no_such_route);
-    Router::new()
+    let routed = Router::new()
         .nest("/api", api)
         .merge(crate::documents::routes())
         .merge(crate::mockups::routes())
@@ -241,7 +242,11 @@ pub fn router(app: App) -> Router {
         // Last, around everything: what is answered, gzipped where it is worth it and whoever asked takes it
         // (`squeezed`); what never changes compressed once and kept with the node.
         .layer(middleware::from_fn_with_state(app.squeezed.clone(), served::squeezed::layer))
-        .with_state(app)
+        .with_state(app.clone());
+    // An old id of a project's that still answers is its id before any route is matched (`aliased`): a layer of the
+    // router itself runs once a route is matched, too late to change what is asked.
+    let aliased = middleware::from_fn_with_state(app, crate::aliased::layer);
+    Router::new().fallback_service(tower::Layer::layer(&aliased, routed))
 }
 
 /// An API route this daemon does not have.

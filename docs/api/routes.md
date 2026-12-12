@@ -119,7 +119,9 @@ with the kind `elevate`.
 | `GET /api/projects` | `projects:read` | Lists the projects whoever asks opens (decision 0012). A route whose path names a project answers whoever does not open it as for a project that is not there. |
 | `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with, and `channel`: a channel there is for its fleet to report in, in the place of one of its own, which is then not made (`blueprints:run`, and read of the channel). |
 | `GET /api/projects/{id}` | `projects:read` | One project. |
-| `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
+| `PATCH /api/projects/{id}` | `projects:write`; `admin` with `id` | Renames a project (`name`); with `id` (and `move_folder`), gives it another id, carried as the factory next starts, which it does at once where something keeps it running (`id_change` says which), the old id answering as an alias (card 1326). Refused while anything works in it. |
+| `GET /api/project-aliases` | `projects:read` | The ids projects had, of the projects whoever asks opens, each with until when it answers (`answers`), and how many days an old id answers (`days`). |
+| `PUT /api/project-aliases` | `admin` | Says how many days an old id answers for the project it is now: `days`, at most 3650. Holds at once for every alias. |
 | `DELETE /api/projects/{id}` | `projects:write`; `blueprints:run` while something runs for it; `admin` and `agents:write` while it has agents | Forgets a project into the Trash, leaving its files. |
 | `POST /api/projects/{id}/trust` | `admin`; trusting, also `elevated:grant` | Whether the project's own files may stand in for shipped blueprints: `trusted`. |
 | `POST /api/projects/{id}/move` | `projects:write`; `admin` outside the factory's own place for projects | Moves the project's folder to `to`, a whole path that is not there or is an empty folder; refused while something works in it, naming what. Answers the project, `moved` (where it was, whether it was copied, its worktrees) and `said`. |

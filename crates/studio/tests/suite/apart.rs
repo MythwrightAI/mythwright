@@ -23,6 +23,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
     let named = |table: &str| match table {
         "project_files" | "collections" | "workspace_projects" => "kept.project",
         "channels" => "kept.name",
+        // An id a project had, by itself.
+        "project_aliases" => "kept.alias",
         // Whoever makes a channel is in it under their own name: a row
         // of who is in one is named after its channel.
         "channel_members" => "(SELECT name FROM channels WHERE id = kept.channel)",

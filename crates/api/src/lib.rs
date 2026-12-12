@@ -10,6 +10,7 @@
 //! `/api/events`. Nothing in the API is meant to be asked repeatedly; a
 //! client reads a thing once and then follows the stream.
 
+mod aliased;
 pub mod commands;
 pub mod documented;
 mod documents;
@@ -48,8 +49,8 @@ use tokio::task::AbortHandle;
 // What works on the data folder as files is `folders`', offered here
 // under the names it always had.
 pub use folders::{
-    across, arrival, folder, moved, place, profile, project_folder, registry, repack, restarting, snapshot,
-    startover,
+    across, arrival, folder, moved, place, profile, project_folder, registry, renamed, repack, restarting,
+    snapshot, startover,
 };
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
@@ -216,6 +217,9 @@ impl Node {
         // cut off before or after it was decided: a file that no
         // project's journal is kept in.
         let unnamed = moved::clear(data);
+        // And each change of a project's id that was asked is carried, before anything holds the id in
+        // memory (`folders::renamed`): a stop in the middle of one carries the rest now.
+        renamed::carry(data, None)?;
         // Opened waiting for the disk or not, as was said: the journals
         // of its projects are then opened as this one was.
         let open = |file: &std::path::Path| match config.disk {
@@ -521,7 +525,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought, shaped, ran, conducting.clone(), analytics),
+            (behaviours, brought, shaped, ran, conducting.clone(), analytics, restarting.clone()),
         );
         app.ways.lasting(config.way_lasts_ms);
         app.resuming.keeps(phases.clone());
@@ -835,6 +839,8 @@ async fn take_up(app: &App) -> Result<usize> {
     // A project's folder a stop cut off in the middle of moving is where
     // it is going before anything that works in it is begun.
     folders::project_folder::take_up(&app.studio).await;
+    // And a project's id that was carried as it started answers by its old id too, said in its channel.
+    renamed::take_up(&app.studio).await;
     app.resuming.mark("project folders");
     // What was running is found before anything is resumed, so resumed
     // steps find their services where they left them.

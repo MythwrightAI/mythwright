@@ -573,6 +573,7 @@ page events/process.adopted.md
 page events/process.let_be.md
 page events/process.taken_over.md
 page events/process.told.md
+page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
@@ -601,6 +602,8 @@ page events/project.flag.changed.md
 page events/project.flag.unchanged.md
 page events/project.folder.made.md
 page events/project.git.changed.md
+page events/project.id.changed.md
+page events/project.id.changing.md
 page events/project.moved.md
 page events/project.moving.md
 page events/project.placed.md

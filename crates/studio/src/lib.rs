@@ -8,6 +8,7 @@
 mod across;
 pub mod added;
 mod alongside;
+mod asfiles;
 // Whose each row kept here is came out of this crate as plain lines (`windowed::apart`), and is offered under the
 // name it had here.
 pub use ::windowed::apart;

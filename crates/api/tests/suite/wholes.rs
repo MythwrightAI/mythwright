@@ -17,6 +17,13 @@ use crate::Rig;
 /// What is let through, and why: a file, the words on the line, the reason.
 const LET_THROUGH: &[(&str, &str, &str)] = &[
     (
+        "crates/folders/src/renamed.rs",
+        "connection.transaction()",
+        "a project's id is carried on the files of a data folder nothing has opened yet, each on a connection \
+         opened for it (`journal::moved::open`), before the daemon opens its journal, and never on the \
+         journal's thread",
+    ),
+    (
         "crates/folders/src/snapshot.rs",
         "connection.unchecked_transaction()",
         "what is left out of a copy is taken out of the copy's own file, on a connection opened for it \
