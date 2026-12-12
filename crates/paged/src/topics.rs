@@ -27,7 +27,7 @@ pub mod tabs;
 pub mod tree;
 
 pub use cover::{COVER, COVER_POSITION, Cover, cover_of, cover_said};
-pub use linked::{LINKED, Link, Linking, link_of, linking_of, links_in, links_to};
+pub use linked::{LINKED, Link, Linking, PLAIN, address_of, link_of, linking_of, links_in, links_to};
 pub use tree::{Landing, Line, PARENT, Refused, Tree, between, landing};
 
 /// The table every topic is a row of, at the factory's own place.

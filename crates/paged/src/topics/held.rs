@@ -47,8 +47,8 @@ pub fn held(body: &str, sub: &dyn Fn(&str) -> bool) -> Vec<Held> {
             continue;
         }
         let Some(page) = linked_alone(text) else { continue };
-        if sub(page) && !found.iter().any(|one| one.page == page) {
-            found.push(Held { page: page.to_string(), start, end: start + text.len() });
+        if sub(&page) && !found.iter().any(|one| one.page == page) {
+            found.push(Held { page, start, end: start + text.len() });
         }
     }
     found
@@ -61,25 +61,28 @@ fn fence_of(line: &str) -> Option<(char, usize)> {
     (long >= 3).then_some((mark, long))
 }
 
-/// The page a line links to, where the line is nothing but one link to a page.
-fn linked_alone(line: &str) -> Option<&str> {
+/// The page a line links to, where the line is nothing but one link to a page (not to one of its replies), its id
+/// read as any link's is (`super::linked::link_of`).
+fn linked_alone(line: &str) -> Option<String> {
     let rest = line.strip_prefix('[')?;
-    let close = rest.find("](topic:")?;
+    let close = rest.find("](")?;
     let words = &rest[..close];
     if words.contains(['[', ']']) {
         return None;
     }
-    let page = rest[close + "](topic:".len()..].strip_suffix(')')?;
-    let plain =
-        !page.is_empty() && page.chars().all(|one| one.is_ascii_alphanumeric() || "@-_:.".contains(one));
-    plain.then_some(page)
+    let address = rest[close + 2..].strip_suffix(')')?;
+    super::linked::link_of(address).filter(|link| link.reply.is_none()).map(|link| link.topic)
 }
 
 /// The paragraph a block of `page` called `title` is written as.
 pub fn block_of(page: &str, title: &str) -> String {
     let words: String = title.chars().map(|one| if one == '[' || one == ']' { ' ' } else { one }).collect();
     let words = words.trim();
-    format!("[{}](topic:{page})", if words.is_empty() { "Untitled" } else { words })
+    format!(
+        "[{}]({})",
+        if words.is_empty() { "Untitled" } else { words },
+        super::linked::address_of(page, None)
+    )
 }
 
 /// `body` with the block of `page` taken out, and the blank line it stood with: as it was where it holds none.

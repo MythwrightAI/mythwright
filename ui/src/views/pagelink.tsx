@@ -1,9 +1,9 @@
 // A link to a page of the topics, drawn (`pagelinks.ts` reads it): the
 // page's icon and the words written, as a link that opens the page, or the page at the reply
-// it names, and that says the page's title as it is now where it is
-// pointed at. The page is found by its id among the topics the client
-// has read (`topicsread.ts`), so a new title or a move changes nothing of
-// where it leads.
+// it names (a library's document in its own tab, as its file: `tabOfPage`),
+// and that says the page's title as it is now where it is pointed at. The
+// page is found by its id among the topics the client has read
+// (`topicsread.ts`), so a new title or a move changes nothing of where it leads.
 //
 // A page the reader cannot open (it was removed, or they may not read
 // topics) is never drawn with the words written, which are most often its
@@ -19,6 +19,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { hrefOf } from '../address.ts';
 import { covers } from '../holds.ts';
 import { CANNOT_OPEN, CANNOT_OPEN_WHY } from '../pagelinks.ts';
+import { tabOfPage } from '../shelf.ts';
 import { me } from '../store.ts';
 import { topics, topicsRead, wantTopics } from '../topicsread.ts';
 import { showReply } from '../topicshown.ts';
@@ -67,14 +68,16 @@ export function PageLink({ topic, reply, children }: { topic: string; reply: num
       </span>
     );
   }
-  const href = hrefOf({ kind: 'topic', id: page.id, title: page.title });
+  // A library's document opens in its own tab, as its file (card 1352); any other page as itself.
+  const tab = tabOfPage(page);
+  const href = hrefOf(tab);
   const open = (event: MouseEvent) => {
     wait();
     card.hide();
     // A reply is shown where it is on its page; the page itself opens as any address of this factory does.
     if (reply === null || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    showReply(page.id, reply);
+    showReply(page.id, reply, tab);
   };
   return (
     <>

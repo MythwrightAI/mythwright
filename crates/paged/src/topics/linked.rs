@@ -8,7 +8,19 @@
 //! ```text
 //! [Chytrid fungus](topic:@-topics-49)          the page
 //! [what Ada said](topic:@-topics-49#817039)    one of its replies
+//! [Installing it](topic:shop-docs:guides:install)   a library's document
 //! ```
+//!
+//! An id is written as it is where each of its characters is one of
+//! [`PLAIN`]: letters and digits of ASCII and `@_.:-`, which is every id the
+//! factory makes (a page's `@-topics-49`; a document's
+//! `<project>-<library>:<path>`, its folders parted by `:`, its file named
+//! by its title's slug). Any other character (one a person gave a file by
+//! hand: a space, a bracket, a letter outside ASCII) is written as each
+//! byte of it in UTF-8, `%` and two hex digits (`My%20notes`), as an
+//! address on the web writes it, so that nothing an id holds ends the link
+//! early (`)`, a space), opens another (`[`, `]`, `(`), or is read as its
+//! reply (`#`).
 //!
 //! The words are the writer's, as any link's are. What is read here is
 //! read the same by the client (`ui/src/pagelinks.ts`, through
@@ -22,6 +34,15 @@ use super::tabs::Seen;
 
 /// How the address of a link to a topic begins.
 pub const LINKED: &str = "topic:";
+
+/// The characters besides ASCII's letters and digits an id is written with
+/// as they are in a link: any other is written as its bytes, `%XX` each.
+pub const PLAIN: &str = "@_.:-";
+
+/// Whether a character of an id is written as it is in a link.
+fn plain(c: char) -> bool {
+    c.is_ascii_alphanumeric() || PLAIN.contains(c)
+}
 
 /// The languages of the blocks of code an article draws as boxes (an
 /// info box, a series, a note at its head: `ui/src/boxes.ts`), whose
@@ -37,18 +58,60 @@ pub struct Link {
 }
 
 /// Where an address leads, where it is a link to a topic: `topic:` and an
-/// id of letters, digits and `@_.-`, and `#` and a number for a reply.
+/// id written in [`PLAIN`] characters and `%XX` escapes, and `#` and a
+/// number for a reply. An escape that is not two hex digits, or bytes that
+/// are not UTF-8, lead nowhere.
 pub fn link_of(to: &str) -> Option<Link> {
     let rest = to.strip_prefix(LINKED)?;
     let (topic, reply) = match rest.split_once('#') {
-        Some((topic, reply)) => (topic, Some(reply.parse::<u64>().ok()?)),
+        Some((topic, reply)) if reply.bytes().all(|b| b.is_ascii_digit()) => {
+            (topic, Some(reply.parse::<u64>().ok()?))
+        }
+        Some(_) => return None,
         None => (rest, None),
     };
-    let fits = |c: char| c.is_ascii_alphanumeric() || "@_.-".contains(c);
-    if topic.is_empty() || !topic.chars().all(fits) {
-        return None;
+    let topic = unescaped(topic)?;
+    (!topic.is_empty()).then_some(Link { topic, reply })
+}
+
+/// An id as a link writes it, its escapes read: nothing where a character
+/// is neither [`PLAIN`] nor in an escape, or an escape is not one.
+fn unescaped(written: &str) -> Option<String> {
+    let mut bytes = Vec::with_capacity(written.len());
+    let mut rest = written.bytes();
+    while let Some(byte) = rest.next() {
+        match byte {
+            b'%' => {
+                let high = (rest.next()? as char).to_digit(16)?;
+                let low = (rest.next()? as char).to_digit(16)?;
+                bytes.push((high * 16 + low) as u8);
+            }
+            byte if plain(byte as char) => bytes.push(byte),
+            _ => return None,
+        }
     }
-    Some(Link { topic: topic.to_string(), reply })
+    String::from_utf8(bytes).ok()
+}
+
+/// The address of a link to the page `topic`, or to its reply `reply`: its
+/// id with each character that is not [`PLAIN`] written as `%XX` bytes, so
+/// that [`link_of`] reads it back whole.
+pub fn address_of(topic: &str, reply: Option<u64>) -> String {
+    let mut out = String::from(LINKED);
+    for c in topic.chars() {
+        if plain(c) {
+            out.push(c);
+        } else {
+            let mut utf8 = [0u8; 4];
+            for byte in c.encode_utf8(&mut utf8).bytes() {
+                out.push_str(&format!("%{byte:02X}"));
+            }
+        }
+    }
+    if let Some(reply) = reply {
+        out.push_str(&format!("#{reply}"));
+    }
+    out
 }
 
 /// A line with each piece of code in it (between two backticks) blanked

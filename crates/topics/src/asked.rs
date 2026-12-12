@@ -103,7 +103,8 @@ pub fn came_out_line(one: &visual::Visual, page: &str, title: &str) -> String {
         ("", words) => format!(" of \"{}\"", words.chars().take(80).collect::<String>()),
         (heading, _) => format!(" of \"{heading}\""),
     };
-    let link = format!("[{}](topic:{page})", title.replace(['[', ']'], ""));
+    // A library's document is linked to by its id as a page is (card 1352), escaped where it must be.
+    let link = format!("[{}]({})", title.replace(['[', ']'], ""), kernel::topics::address_of(page, None));
     match one.status.as_str() {
         FAILED => format!(
             "The {what}{of} asked for here could not be made: {}.",

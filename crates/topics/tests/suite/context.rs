@@ -142,6 +142,10 @@ fn an_agent_is_asked_to_say_where_its_facts_come_from_and_to_link_the_pages_it_n
     assert!(!unread.contains("page list"), "{unread}");
     // Asked before what it is given, so that it reads as how to answer and not as part of the topic.
     assert!(given.find("[^1]:").unwrap() < given.find("What is known now").unwrap(), "{given}");
+    // A library's document is linked by its id as a page is, escaped where it must be (card 1352).
+    let doc = About { id: "shop-docs:My notes".into(), title: "My [notes]".into(), ..about("") };
+    let given = prompt(&doc, &[], &said("ada", "@scout say"), ALL);
+    assert!(given.contains("this page is `[My notes](topic:shop-docs:My%20notes)`"), "{given}");
 }
 
 #[test]

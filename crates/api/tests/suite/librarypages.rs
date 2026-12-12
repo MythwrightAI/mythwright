@@ -287,6 +287,50 @@ async fn links_between_documents_and_pages_are_kept_and_found_both_ways() {
 }
 
 #[tokio::test]
+async fn a_page_or_a_document_linking_a_librarys_document_by_its_id_is_among_what_links_to_that_document() {
+    let rig = Rig::new().await;
+    let dir = shop(&rig, "https://example.invalid").await;
+    // A file named by hand, whose id holds what a link may not: it is written escaped (card 1352).
+    write(&dir, "docs/My notes (draft).md", "# My notes\n\nSoon.\n");
+    write(
+        &dir,
+        "docs/howto.md",
+        "# How to\n\nThe ways, after [installing it](topic:shop-docs:guides:install).\n",
+    );
+    rig.send("/api/projects/shop/scan", json!({})).await;
+    let body = "Read [installing it](topic:shop-docs:guides:install), [the notes](topic:shop-docs:My%20notes%20%28draft%29) \
+                and [what was asked of the first way](topic:shop-docs:howto:first#3).";
+    let page = rig.send("/api/pages", json!({ "title": "Where to start", "body": body })).await;
+    let page = page["id"].as_str().unwrap().to_string();
+    let linking = |doc: &'static str| {
+        let rig = &rig;
+        async move {
+            let said = rig.read(&format!("/api/pages/{doc}/linked")).await;
+            let mut ids: Vec<String> = said["linked"]
+                .as_array()
+                .unwrap_or_else(|| panic!("{doc}: {said}"))
+                .iter()
+                .map(|one| one["id"].as_str().unwrap().to_string())
+                .collect();
+            ids.sort();
+            ids
+        }
+    };
+    // The overview links it by where it is (`guides/install.md`), the how-to and the page by its id.
+    assert_eq!(
+        linking("shop-docs:guides:install").await,
+        [page.clone(), "shop-docs:howto".to_string(), "shop-docs:overview".to_string()]
+    );
+    assert_eq!(linking("shop-docs:My%20notes%20%28draft%29").await, std::slice::from_ref(&page));
+    assert_eq!(
+        linking("shop-docs:howto:first").await,
+        std::slice::from_ref(&page),
+        "a link to a reply is a link to its page"
+    );
+    assert_eq!(linking("shop-docs:howto").await, Vec::<String>::new(), "an id is whole");
+}
+
+#[tokio::test]
 async fn a_page_made_under_a_librarys_page_is_a_document_named_by_its_title_in_that_folder() {
     let rig = Rig::new().await;
     let dir = shop(&rig, "https://example.invalid").await;

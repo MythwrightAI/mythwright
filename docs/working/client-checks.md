@@ -748,6 +748,7 @@ itself.
 | `docprops.mjs` | A document's properties in its drawer's Details (card 840), the document keeping its own row beside it (`pageRowKept`, card 1241). |
 | `library.mjs` | A project's library, its layouts, and comments on a document, a page as every page is (card 735). |
 | `librarypages.mjs` | A project's library as pages (card 734). |
+| `doclinks.mjs` | A page's `topic:` link to a library's document, its id escaped where it must be, opening the document as its file (card 1352). |
 | `projectdocs.mjs` | The projects' documents in the Pages panel (card 787, card 1167), read by two people. |
 | `onepage.mjs` | One page view for every page (card 735). |
 | `selected.mjs` | Comments on selected words of a library's document, a page (Comment on the bar over them), marks, the page's margin cards. |

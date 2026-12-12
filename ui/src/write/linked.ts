@@ -14,6 +14,7 @@ import { isBoxLanguage } from '../boxes.ts';
 import { linkWords, pageAddress, pageLinkOf, pagesOffered, pageTyping, writtenLink } from '../pagelinks.ts';
 import type { Offered } from '../pagelinks.ts';
 import type { SubPaged } from './subpaged.ts';
+import { tabOfPage } from '../shelf.ts';
 import { openTab } from '../store.ts';
 import { topics, wantTopics } from '../topicsread.ts';
 import { showReply } from '../topicshown.ts';
@@ -48,8 +49,11 @@ function asking(state: EditorState): { from: number; typed: string } | null {
 export function openLinked(href: string): boolean {
   const link = pageLinkOf(href);
   if (!link) return false;
-  if (link.reply !== null) showReply(link.topic, link.reply);
-  else openTab({ kind: 'topic', id: link.topic, title: topics.peek().find((line) => line.id === link.topic)?.title });
+  const line = topics.peek().find((one) => one.id === link.topic);
+  // A library's document opens in its own tab, as its file (card 1352).
+  const tab = line ? tabOfPage(line) : { kind: 'topic' as const, id: link.topic };
+  if (link.reply !== null) showReply(link.topic, link.reply, tab);
+  else openTab(tab);
   return true;
 }
 
