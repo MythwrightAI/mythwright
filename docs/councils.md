@@ -167,7 +167,10 @@ it came to and why, and where it thinks the seats are wrong. What it
 writes is said in your thread under the count, marked as its own; it
 cannot change the count, holds no seat unless one names it, and runs
 nothing. A captain that fails or runs out of time leaves the count, with
-one line saying why. A blind council's captain is kept apart as a seat is:
+one line saying why. What it wrote, or why it wrote nothing, is kept on the
+session's row of Council sessions (`captain`, `captain_said`), read as the
+rest of that table is (from `std/council` 13: a council applied before keeps
+it from when it is next applied). A blind council's captain is kept apart as a seat is:
 it needs a wall.
 
 ## Talking it over

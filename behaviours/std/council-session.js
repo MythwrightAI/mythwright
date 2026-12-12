@@ -112,7 +112,9 @@
 // round before is of its own question. Blind and talked over first, each
 // seat's vote carries the room's thread as it stood once the talk ended, read
 // whole (`channel.thread`), so that what a person said there is carried with
-// what the seats said; 11 carried the talk turns' replies alone.
+// what the seats said; 11 carried the talk turns' replies alone. And handed
+// `captain_kept` (`std/council` 13), what its captain wrote, or why it wrote
+// nothing, is written on its session's row (`captain`, `captain_said`).
 
 var meta = {
   name: "std/council-session",
@@ -156,6 +158,7 @@ var meta = {
     { name: "discussion", kind: "text", default: "", says: "`none`, each seat answers alone; `asked`, each is asked first whether to talk it over, and more than half saying so, they do; `always`, its agents talk it over first. As `mode` says, if empty." },
     { name: "reporter", kind: "text", default: "bot", says: "Who words its report: `bot`, the council's count alone; or `agent:<name>`, a captain, asked once the last question has closed and handed every ballot, whose words are said under the count." },
     { name: "captain_sees", kind: "text", default: "named", says: "How its captain is handed the ballots: `named`, each by its seat's name; `numbered`, by its number." },
+    { name: "captain_kept", kind: "flag", default: false, says: "Whether its council's sessions table keeps what its captain writes: who (`captain`) and its words or why there are none (`captain_said`), on its session's row." },
     { name: "report", kind: "text", default: "reasons", says: "What the asking thread is told: `reasons`, each seat's word and why; `count`, each seat's word alone." },
     {
       name: "questions", kind: "list", default: [],
@@ -781,6 +784,13 @@ function next(view) {
     // Its captain, where it has one (version 9), asked once the last question has closed: its words under the count.
     var captain = captained(s, about, asked, tally);
     if (captain === null) throw WAIT;
+    // Kept with the session (version 12), where its council's table has the room: read as every session's row is.
+    if (captain.by && about.captain_kept && kept && kept.id) {
+      var row = s.decide("captain-row", "record.update", { id: kept.id, fields: {
+        captain: captain.by, captain_said: captain.words ? captain.words : "wrote nothing: " + captain.why,
+      } });
+      if (!row) throw WAIT;
+    }
     var bare = about.report === "count";
     var body = (asked.length === 1 ? counted(asked[0], bare) : asked.map(function (one, at) {
       return "Question " + (at + 1) + ": " + counted(one, bare);

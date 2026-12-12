@@ -718,7 +718,7 @@ async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_sess
             left += connection
                 .execute(
                     "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots', '$.procedured'),
-                         behaviour = replace(behaviour, '@12', '@6'), source = replace(source, '@12', '@6')
+                         behaviour = replace(behaviour, '@13', '@6'), source = replace(source, '@13', '@6')
                      WHERE key = 'council-shop-design'",
                     [],
                 )

@@ -3,7 +3,8 @@
 //! question has closed, handed every ballot of the session (by seat name, or by number where `captain_sees =
 //! numbered`), in a thread of the room or, blind, in a channel kept to it; what it writes is said by the council under
 //! the count, marked as the captain's, and changes nothing of the count. A captain that fails leaves the bot's report,
-//! with one line saying why. `report = count` leaves the seats' reasons out of what the asking thread is told.
+//! with one line saying why. `report = count` leaves the seats' reasons out of what the asking thread is told. What
+//! the captain wrote, or why it wrote nothing, is kept on its session's row of Council sessions (card 1334).
 
 #![cfg(unix)]
 
@@ -12,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::kept_agents::holder;
-use crate::sat::{REJECTS, council, ended, room_of, room_said, say, shop, thread};
+use crate::sat::{REJECTS, council, ended, room_of, room_said, rows_of, say, shop, thread};
 
 fn program(does: &[&str]) -> Vec<String> {
     does.iter().map(|one| one.to_string()).collect()
@@ -151,4 +152,39 @@ async fn a_blind_councils_captain_is_asked_in_a_channel_kept_to_it() {
     // Nothing of the room is its.
     let room = room_of(&rig, "shop-review-room").await;
     assert!(room_said(&rig, &room).await.iter().all(|(top, _)| !top.contains("For the captain")));
+}
+
+#[tokio::test]
+async fn what_a_captain_writes_or_why_it_wrote_nothing_is_kept_on_its_sessions_row_read_as_the_rest_of_it_is() {
+    // Card 1334: the captain's words were said in the asking thread and kept in no table.
+    let fails = program(&["read", "where", "second look", "(", "err", "it fell over", "exit", "3", ")", "say", PUSHES_BACK[2]]);
+    let programs = vec![("ann", program(APPROVES)), ("bo", program(REJECTS)), ("cleo", fails)];
+    let rig = node("api-captained-kept", false, programs).await;
+    let (_, channel) = shop(&rig, &["ann", "bo", "cleo"]).await;
+    let params = json!({ "seats": ["agent:ann", "agent:bo"], "reporter": "agent:cleo", "blind": "no" });
+    let applied = council(&rig, params).await;
+    assert!(applied["instance"].is_string(), "{applied}");
+    for asked in ["@review look at shop-12", "@review a second look at shop-12"] {
+        let after = rig.mark();
+        say(&rig, &channel, asked).await;
+        ended(&rig, after).await;
+    }
+    let sessions = rows_of(&rig, "council-sessions").await;
+    assert_eq!(sessions.len(), 2, "{sessions:?}");
+    assert_eq!(sessions[0]["captain"], "cleo", "{sessions:?}");
+    assert!(
+        sessions[0]["captain_said"].as_str().is_some_and(|said| said.starts_with("Bo misread the total")),
+        "{sessions:?}"
+    );
+    assert!(
+        sessions[1]["captain_said"].as_str().is_some_and(|said| said.starts_with("wrote nothing: ")),
+        "{sessions:?}"
+    );
+    // Kept as the rest of the table is: an agent that does not hold private:councils reads none of it.
+    let dan = json!({ "name": "dan", "adapter": "builtin", "project": "shop", "scopes": kernel::principal::AGENT_SCOPES });
+    rig.send("/api/agents", dan).await;
+    let dan = std::fs::read_to_string(rig.dir.join("data/slots/dan/token")).unwrap();
+    let path = "/api/collections/shop/council-sessions/records";
+    let (_, read) = rig.call(Method::GET, path, Some(dan.trim()), None).await;
+    assert!(!read.to_string().contains("Bo misread the total"), "{read}");
 }

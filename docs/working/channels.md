@@ -886,7 +886,14 @@ value said as `null` (`usual`) is said no more.
   wrote nothing: …". `report = count` leaves each seat's reasons out of the
   asking thread. The session ends saying `captain: wrote` or `wrote
   nothing`, never what. Checked by `captained.rs`, the cases, and the
-  simulation's `balloted.rs` played with a captain.
+  simulation's `balloted.rs` played with a captain. From `std/council` 13
+  (card 1334) the Council sessions it declares have `captain` and
+  `captain_said` (group Captain) and its kept tables say `captains`, so its
+  sessions are handed `captain_kept` where it has a captain, and
+  `std/council-session` 12 writes the captain's words, or "wrote nothing: …",
+  on the session's row (`captain-row`, `record.update`) before the count is
+  said; a council of 12 not applied again since hands none, its table lacking
+  the fields (`captained.rs`).
 - **Seats that rotate** (card 1076, P7). `council.seated` reads `role:<word>`
   and `among:<name> …` beside named agents, counts them as agents for
   `discuss`, and refuses a named agent twice. `std/council` 12 takes `pick`
