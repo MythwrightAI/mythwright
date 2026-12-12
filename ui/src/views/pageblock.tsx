@@ -1,27 +1,22 @@
 // A page's blocks (card 905): a sub-page's block, drawn by the page's title as it is now whatever its words say
 // (B1, `held.ts`); what is said when an edit takes one out of the body (the bar) and of a page whose block was
-// taken out (the note, with its ×); and a table on the page (B2, `tabled.ts`), drawn by the one table view through
-// whatever the reader may read of it, and a table kept from the reader as just that, with no name and no count.
+// taken out (the note, with its ×); and a table on the page (B2, `tabled.ts`), drawn as the table's own page draws it
+// (`pagetable.tsx`) through whatever the reader may read of it, and a table kept from the reader as just that, with no
+// name and no count.
 
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { hrefOf } from '../address.ts';
-import { KEPT_HERE, listTable } from '../listviews.ts';
 import { usePeople } from '../peopleknown.ts';
-import { bareOf, formBlock, tabledBlock, tabledOf } from '../tabled.ts';
-import type { Tabled } from '../tabled.ts';
-import type { Layout, Row, View } from '../table.ts';
+import { formBlock, tabledBlock, tabledOf } from '../tabled.ts';
 import { topics, wantTopics } from '../topicsread.ts';
-import { useEvents } from '../ui.tsx';
-import { Laid, useViews } from './laid.tsx';
 import { FormSending } from './formfill.tsx';
 import { readFormIn } from '../formsapi.ts';
 import { mayChoose } from '../icons.ts';
 import { me } from '../store.ts';
 import { TopicIcon } from './pageicon.tsx';
-import { showRow } from './records.tsx';
-import { opensInto, Within } from './within.tsx';
+import { Kept, TableOf } from './pagetable.tsx';
 import type { ComponentChildren } from 'preact';
 
 /** The title of the page `id` as it is now, where it is read. */
@@ -168,69 +163,6 @@ function FormBlock({ project, form, full }: { project: string | null; form: stri
           Edit
         </a>
       )}
-    </section>
-  );
-}
-
-/** A table kept from whoever reads: nothing of its name or how many rows it has. */
-function Kept() {
-  return (
-    <p class="table-block-kept" role="note" data-table-block="kept">
-      A table kept from you
-    </p>
-  );
-}
-
-/** The table `name` of `project`, read for a block: its declaration and its rows, read again as they change. */
-function TableOf({ project, name, block }: { project: string; name: string; block: Tabled }) {
-  const [table, setTable] = useState<Collection | 'kept' | null>(null);
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [asked, setAsked] = useState(0);
-  useEffect(() => {
-    let gone = false;
-    api.collections(project).then(
-      (all) => gone || setTable(all.find((one) => one.name === name) ?? 'kept'),
-      () => gone || setTable('kept'),
-    );
-    api.records(project, name).then(
-      (read) => gone || setRows(read),
-      () => gone || setTable('kept'),
-    );
-    return () => {
-      gone = true;
-    };
-  }, [project, name, asked]);
-  useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === name && setAsked((n) => n + 1), [project, name]);
-  if (table === 'kept') return <Kept />;
-  if (table === null || rows === null) return <p class="table-block-said faint">Reading the table…</p>;
-  const view = block.view === null ? null : (table.views.find((one) => one.name === block.view) ?? null);
-  if (block.view !== null && !view) {
-    return (
-      <p class="table-block-said faint" role="note">
-        {`${name} has no view called ${block.view}: name a saved view, or a layout.`}
-      </p>
-    );
-  }
-  const bare = bareOf(block.layout ?? 'table', table.fields.map((field) => ({ name: field.name, kind: field.kind, own: field.kind === 'records' && field.of.includes(name) })));
-  const shown: View = view ?? { name: 'On the page', kind: bare.kind, by: bare.by };
-  return <TableLaid project={project} table={table} rows={rows} shown={shown} note={view ? null : bare.note} full={block.full} />;
-}
-
-function TableLaid({ project, table, rows, shown, note, full }: { project: string; table: Collection; rows: Row[]; shown: View; note: string | null; full: boolean }) {
-  const list = useMemo(() => listTable(project, `page-table:${table.name}:${shown.name}`, table.fields, { ...shown }), [project, table, shown.name, shown.kind, shown.by]);
-  const views = useViews(project, list, list.name, shown.kind as Layout['kind'], KEPT_HERE);
-  return (
-    <section class={full ? 'table-block table-block-full' : 'table-block'} aria-label={table.name} data-table-block={table.name}>
-      <div class="table-block-head">
-        <span class="table-block-name">{table.name}</span>
-        {note && <span class="faint table-block-note">{note}</span>}
-      </div>
-      <div class="table-body">
-        <Laid views={views} fields={table.fields} rows={rows} people={[]} what="record" byHand={false} onOpen={(row) => showRow(project, table.name, row.id)}
-          // Each row opened into the rows that name it, each of those opened in place as in its own table (card 1185).
-          within={opensInto(project, table.name) ? (row) => <Within project={project} name={table.name} id={row.id} /> : undefined}
-        />
-      </div>
     </section>
   );
 }

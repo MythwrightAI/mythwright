@@ -76,6 +76,8 @@
 .ProseMirror .writer-drawn:hover > .writer-drawn-edit, .ProseMirror .writer-drawn:focus-within > .writer-drawn-edit, .ProseMirror-focused .writer-drawn.chosen > .writer-drawn-edit, .ProseMirror .writer-drawn-edit:focus-visible { opacity: 1; }
 /* Where nothing points (a phone) it always shows, under the drawing at its right, over nothing of it. */
 @media (hover: none) { .ProseMirror .writer-drawn-edit { position: static; display: flex; width: fit-content; margin: 4px 0 0 auto; opacity: 1; } }
+/* A table on a page keeps it at its head's right end, beside its title, where room is kept for it (card 1316): never its head. */
+@media (hover: none) { .ProseMirror .writer-drawn[data-drawn="table-block"] > .writer-drawn-edit { position: absolute; top: 0; margin: 0; } }
 /* Over a text shown, what it is and the way back to its drawing. */
 .ProseMirror .writer-drawn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 2px; font-size: calc(12px * var(--size)); white-space: normal; user-select: none; }
 .ProseMirror .writer-drawn-done { height: calc(24px * var(--tall)); padding: 0 12px; border: 1px solid var(--line); border-radius: calc(5px * var(--round)); background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); }

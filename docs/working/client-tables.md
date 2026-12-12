@@ -336,7 +336,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   it names the row it is under is left out, a document's text and place too. No other list of fields is kept: a person
   says which by changing that view. What is open (`client.within.opened`, by the row it is under, the section and
   itself, the newest 400) and the view each section shows (`client.within.view.<project>.<table>.<field>`) are the
-  reader's, kept in the browser. The same is open in a table, a table on a page (`pageblock.tsx`), the library's
+  reader's, kept in the browser. The same is open in a table, a table on a page (`pagetable.tsx`), the library's
   list, and among a row's properties where its table shows the relation on it (`NamedLines`, an expand beside each
   link, what is open drawn under the property with its name); under a table's line it is as wide as the table shows,
   not as it is (`--room`, the width of `.grid-scroll`), held at its left as the table is scrolled sideways. **+ New**
@@ -650,8 +650,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
   across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
   `views/viewfind.tsx`, handed to `ViewsHead` as `onNew` and drawn by `TuneRow` as `adds`, the primary button as tall as
-  the row's tools. It is named after the table's rows where it has a word for them (`newSaid` in `sits.ts`: New build,
-  New document, New mockup; New where a row is all a row is called) and stands in every layout, at the same place: on
+  the row's tools. It says New, whatever a row is called (card 1313, the owner: `newSaid` in `sits.ts`), and is called
+  after the table's rows where it is read out or pointed at (`newNamed`: New build, New document, New mockup, New row
+  where a row is all a row is called; the drawer it may open keeps *New <row>* as its heading) and stands in every layout, at the same place: on
   a table it writes a row at the foot as `+ New` there does, elsewhere (a chart, a calendar, a board, a list, a gallery,
   a graph, a study) the new row's name is asked above what is laid out (`NewRow` in `laid.tsx`); Enter adds it, Escape
   gives it up. Only where people write the table's rows (`offered` of `byhand.ts`): a table its pipeline or blueprint
@@ -1046,6 +1047,22 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   each stood is kept by the tab under the view (`rowgraph.<at>`), as is the thing chosen; a row the
   page was asked to show (`current`) is the one chosen. Flat only: 3D is the workspace graph's.
 - `pipelinetable.mjs` checks it on the Pipelines page.
+
+## A table on a page
+
+A table block on a page (card 905, B2; `views/pagetable.tsx`) is drawn as the table's own page draws the same view
+(card 1316, the owner: an inline database looks like the database, as Notion's does): the one `Laid` and
+`TableLayout`, with the view's columns in the table's order (`columns`), its widths, filter, sort and colours, its
+rows called what the table calls them (`2 tasks`, `rowWords`), each cell as the table's page draws it and changed in
+place where the table is written by hand, its column heads and their menu. Over it the table's title, a link that
+opens the table at that view; no frame but the table's own lines, and none of the page's own rules for a table
+written in it (`page.css` leaves out `.grid`). A block that says `view:` shows that view (`useViews`' `held`),
+whichever its reader looks at on the table's page; one that says only `layout:` shows the first of the table's views
+laid out so, and where the table has none, a view of its own kept in the browser (`listviews.ts`). Its text is the
+editor's Edit as text away, at its head's right end, shown as it is pointed at (always on a phone), never its head.
+What a page's table lacks of the table's page: the bar of the view's tabs, filter, sort and search over it (the view
+is changed on the table's page, or by the column heads here), rows chosen together, and reading a window at a time
+(it reads every row). `pagetable.mjs` holds it to the table's page by boxes at 1280 and 390.
 
 ## Lists that are no table
 
