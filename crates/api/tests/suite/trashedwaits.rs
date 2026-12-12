@@ -55,7 +55,7 @@ async fn a_card_taken_to_the_trash_frees_what_waited_on_it_and_given_back_is_wai
     rig.node().app.journal.emit("after.asked", kernel::Source::default(), data).await.unwrap();
     says(&rig, &rug, format!("after {floor}, {walls}, not done yet"), 0).await;
 
-    // The floor goes to the Trash: what waited on it is said, and waits on it no more.
+    // The floor goes to the Trash: what waited on it is said, and waits on it no more; answered once it is freed.
     let mark = rig.mark();
     let gone = remove(&rig, &floor).await;
     let trash = gone["trash"].as_str().expect("what it is in the Trash").to_string();
@@ -63,7 +63,8 @@ async fn a_card_taken_to_the_trash_frees_what_waited_on_it_and_given_back_is_wai
         gone["waited"].as_array().unwrap().iter().filter_map(|one| one["id"].as_str()).collect();
     assert_eq!(waited, [shelves.as_str(), rug.as_str()], "{gone}");
     assert_eq!(gone["waited"][0]["title"], "Put the shelves up");
-    assert_eq!(gone["waited"][0]["status"], "backlog");
+    assert_eq!(gone["waited"][0]["status"], "ready");
+    assert_eq!(gone["waited"][1]["status"], "backlog");
     assert_eq!(gone["unseen"], 0);
     // The shelves waited on nothing else: the board frees them to Ready, saying why.
     let freed = moved(&rig, &shelves, "ready", mark).await;

@@ -12,9 +12,10 @@
 //! that wait on nothing else. Given back, every card that names it is told
 //! to look again (`after.again`), so that one that says what it waits for
 //! says this card again. Both are a second write after the one that moves
-//! the card, as a move's are (`freed`); a daemon stopped between the two
-//! looks again as it starts (`crate::unsaid`, and `std/cards`' look at
-//! every card that says it waits).
+//! the card, as a move's are (`freed`); a card taken away has those it
+//! frees moved before it is answered (card 1359), and a daemon stopped
+//! between the two looks again as it starts (`crate::unsaid`, and
+//! `std/cards`' look at every card that says it waits).
 
 use kernel::{Principal, Result, Source};
 use serde_json::{Value, json};
@@ -30,7 +31,7 @@ pub struct Removed {
     pub trash: Option<String>,
     /// The cards not done that waited on it, as whoever took it away may read
     /// them (`Board::across`'s words: id, project, title, column), which wait
-    /// on it no more.
+    /// on it no more: each in the column it is in once freed.
     pub waited: Vec<Value>,
     /// How many more waited on it that they may not read, said only as a count.
     pub unseen: usize,
@@ -53,6 +54,16 @@ impl Board {
         self.collections.across.kept(&record.id, &record.project, Vec::new());
         drop(across);
         let waiting = self.collections.waiting_on(&record.id).await?;
+        // Freed before it is answered (card 1359), with no turn held here: each card freed takes its own. Left to a
+        // task after the answer, the board was read again whenever that task came to run, so a `freed` chosen after
+        // the delete answered moved a card the delete had left. Each move is its own write with its event, as a
+        // move's are; one that fails is not the delete's failure, which is kept, and a daemon stopped before the
+        // moves makes them as it starts (`crate::unsaid`).
+        self.tell_elsewhere(&record.project, &waiting).await;
+        for (_, other) in &waiting {
+            let _ = self.free(other, None, FREED_TRASHED).await;
+        }
+        // Read once they were freed, so that each is said where it now is.
         let (mut waited, mut unseen) = (Vec::new(), 0);
         for (_, other) in &waiting {
             match self.seen(other, by).await? {
@@ -61,13 +72,6 @@ impl Board {
                 None => unseen += 1,
             }
         }
-        let (board, project) = (self.clone(), record.project);
-        tokio::spawn(async move {
-            board.tell_elsewhere(&project, &waiting).await;
-            for (_, other) in &waiting {
-                let _ = board.free(other, None, FREED_TRASHED).await;
-            }
-        });
         Ok(Removed { trash, waited, unseen })
     }
 
