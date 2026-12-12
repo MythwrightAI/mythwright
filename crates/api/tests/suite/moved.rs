@@ -34,7 +34,11 @@ pub(crate) fn from_before(data: &Path) {
 /// (`journal::keeps`), as a program before this one listed or made it:
 /// its row says so, and its file holds nothing of the tables such a
 /// journal does not keep, which a file made now was given a few rows of
-/// as the project was added.
+/// as the project was added. Below what is run, that is the runner's
+/// rows, what is kept beside them and what was said: a start stopped
+/// just after the project was added has the project's conductor applied
+/// there under load, and a start after this one, which reads none of
+/// it, gives the project another (card 1354's crowd).
 pub(crate) fn kept_less(data: &Path, project: &str, keeps: i64) {
     let connection = journal::copy::Connection::open(data.join("journal.db")).unwrap();
     let said = connection.execute("UPDATE journals SET keeps = ?1 WHERE project = ?2", (keeps, project));
@@ -43,6 +47,20 @@ pub(crate) fn kept_less(data: &Path, project: &str, keeps: i64) {
     let above = studio::apart::KEPT_APART.iter().chain(agents::apart::KEPT_APART);
     for (table, _) in above.filter(|(_, level)| keeps < *level) {
         own.execute(&format!("DELETE FROM {table}"), []).unwrap();
+    }
+    if keeps < journal::keeps::RUNS {
+        // The deepest first, as a move takes them out; a file made with no run in it yet has none of them.
+        let there = |table: &str| {
+            let asked = "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)";
+            own.query_row(asked, [table], |row| row.get::<_, bool>(0)).unwrap()
+        };
+        for (table, _) in runs::apart::TABLES.iter().rev().filter(|(table, _)| there(table)) {
+            own.execute(&format!("DELETE FROM {table}"), []).unwrap();
+        }
+        for (name, _, _) in runs::beside::KEPT {
+            own.execute("DELETE FROM kv WHERE namespace = ?1", [name]).unwrap();
+        }
+        own.execute("DELETE FROM events", []).unwrap();
     }
 }
 
@@ -61,21 +79,6 @@ async fn told(rig: &Rig, project: &str, n: u64) {
     let mark = rig.mark();
     thing(rig, project, n).await;
     rig.event("run.finished", |event| event.seq > mark && event.data["flow"] == "on.thing").await;
-}
-
-/// Waits until the conductor of `project` listens with nothing of it under way: its first run and the one it begins
-/// as it listens are over.
-async fn conductor_at_rest(rig: &Rig, project: &str) {
-    let started = rig
-        .event("instance.started", |event| {
-            event.data["project"] == project && event.data["key"] == "conductor"
-        })
-        .await;
-    let id = started.source.instance.clone().expect("an instance says which it is");
-    rig.event("run.finished", |event| {
-        event.source.instance.as_deref() == Some(id.as_str()) && event.data["flow"] == "on.listening"
-    })
-    .await;
 }
 
 /// Waits until what a start since `mark` began for the conductor of `project` is over, and for what keeps its runs:
@@ -133,6 +136,15 @@ async fn settled(rig: &Rig, project: &str, mark: u64, fresh: bool) {
         }
     };
     finished(id, "on.started", said).await;
+}
+
+/// Holds the stopped factory at `data` to having nothing of its one project in the way of a move, saying what is
+/// where there is: a move cut off is only a move begun.
+fn at_rest(data: &Path) {
+    let asked = api::moved::look(data, None).unwrap();
+    for project in &asked.projects {
+        assert!(project.moves(), "`{}` is in the way: {}", project.id, project.in_the_way.join("; "));
+    }
 }
 
 /// How often the counter of `project` said it heard something.
@@ -361,13 +373,15 @@ async fn a_move_cut_off_leaves_the_project_as_it_was_or_moved_and_the_daemon_cle
     // As a program from before this one listed a journal: a file that
     // keeps nothing of what is run.
     kept_less(&data, "shop", journal::keeps::NOTHING);
+    let mark = rig.mark();
     rig.start().await;
     let (shop, _) = counter(&rig, "shop").await;
     told(&rig, "shop", 1).await;
     // The project's conductor, which the factory's gives it as this start takes up what the last left, at rest: one
     // of its runs under way at the stop keeps the project from being moved (`in_the_way`), which is no move cut off.
-    // Under load it was still listening here once in a few runs (card 953's crowd).
-    conductor_at_rest(&rig, "shop").await;
+    // Under load it was still listening here once in a few runs (card 953's crowd). The one this start gave, applied
+    // since the mark: one the start before applied, in the file that keeps nothing now, is never run again (card 1354).
+    settled(&rig, "shop", mark, true).await;
     rig.stop().await;
     let (factory, journals) = (data.join("journal.db"), data.join("journals"));
     let files = |journals: &Path| -> Vec<String> {
@@ -384,11 +398,13 @@ async fn a_move_cut_off_leaves_the_project_as_it_was_or_moved_and_the_daemon_cle
     // Cut off with the project's file written and nothing decided: the
     // project is as it was, and the daemon takes the file away as it
     // starts, and says so.
+    at_rest(&data);
     let moved = api::moved::run(&data, None, Some(Stop::Written), |_| {}).await.unwrap();
     assert!(moved.is_empty());
     assert_eq!(files(&journals), ["shop.2.db", "shop.db"]);
     assert_eq!(listed(&data), [("shop".to_string(), "shop.db".to_string(), 0, false)]);
     assert_eq!(rows(&factory, "instances"), 1);
+    let mark = rig.mark();
     rig.start().await;
     let cleared = rig.event("system.move_cleared", |_| true).await;
     assert_eq!(cleared.data["files"], json!(1), "{}", cleared.data);
@@ -396,11 +412,15 @@ async fn a_move_cut_off_leaves_the_project_as_it_was_or_moved_and_the_daemon_cle
     assert_eq!(rig.count_of("system.moved_apart").await, 0);
     told(&rig, "shop", 2).await;
     assert_eq!(heard(&rig, &shop).await, json!(2));
+    // The project's conductor, taken up by this start, runs again for it, as what keeps its runs does: under way at
+    // the stop, either keeps the project from being moved (card 1354's crowd, once in forty).
+    settled(&rig, "shop", mark, false).await;
     rig.stop().await;
 
     // Cut off with the move decided and the file it had before not yet
     // taken away: the project is moved, into the file its row names,
     // and the one no row names is cleared.
+    at_rest(&data);
     let moved = api::moved::run(&data, None, Some(Stop::Decided), |_| {}).await.unwrap();
     assert!(moved.is_empty());
     assert_eq!(files(&journals), ["shop.2.db", "shop.db"]);
