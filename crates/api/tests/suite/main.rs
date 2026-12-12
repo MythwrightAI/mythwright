@@ -222,6 +222,7 @@ mod halfdone;
 mod handed;
 mod hearing;
 mod held;
+mod helpers;
 mod hiddentests;
 mod histories;
 mod holding;

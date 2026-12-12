@@ -133,6 +133,34 @@ agent:
     - when: ${ event.type == "result" }
       each: ${ event.permission_denials }
       refused: ${ item.tool_name }
+    # The helpers it starts (its subagents), card 1324. A `tool_use` of its
+    # tool for that starts one, under the description it gave it: the tool
+    # is `Agent` in what it prints, and was `Task` before 2.1.63, so both
+    # are read. What a helper says is said on lines carrying
+    # `parent_tool_use_id`, the id of the call that started it: the usage
+    # of each such message is the helper's, counted once for each message,
+    # whose lines each repeat it. Its `task_notification` lines say a
+    # `usage.total_tokens` of a helper too, which are not read: what the
+    # documentation says of the same figure elsewhere (the Agent tool's
+    # result, the `subagent_completed` event of its telemetry) is that it
+    # is the helper's last request alone, not its run.
+    # Its result's `usage` is its own loop's alone, so a helper's tokens
+    # are beside the turn's and never in them; its `total_cost_usd` counts
+    # its helpers, and it says no cost of a helper by itself. Written from
+    # the program's documentation (the Agent SDK's pages on subagents and
+    # its TypeScript reference, 2026-12-11) and NOT tried against the
+    # program: where its lines say these otherwise, no helper is read and
+    # nothing else changes.
+    - when: ${ event.type == "assistant" }
+      each: ${ event.message.content }
+      helper:
+        id: '${ item.type == "tool_use" && (item.name == "Agent" || item.name == "Task") ? item.id : null }'
+        words: ${ item.input.description ?? item.input.subagent_type ?? "a helper" }
+    - when: ${ event.type == "assistant" && event.parent_tool_use_id != null }
+      helper:
+        id: ${ event.parent_tool_use_id }
+        adds: ${ (event.message.usage.input_tokens ?? 0) + (event.message.usage.cache_read_input_tokens ?? 0) + (event.message.usage.cache_creation_input_tokens ?? 0) + (event.message.usage.output_tokens ?? 0) }
+        once: ${ event.message.id ?? event.uuid }
 
   # How it is handed a sign-in the factory holds, for an agent that is told
   # to draw one. Written from the program's documentation and NOT tried

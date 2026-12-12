@@ -80,6 +80,9 @@ pub struct TurnInfo {
     /// What its program said it was refused, where it said (`Reply::refused`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<String>,
+    /// The helpers its program said it started, where it said (`Reply::helpers`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub helpers: Vec<extensions::helped::Helper>,
     pub input_tokens: u64,
     pub output_tokens: u64,
     pub created: i64,
@@ -151,7 +154,7 @@ impl TurnInfo {
 pub const TURN: &str = "id, slot, kind, thread, prompt, channel, reply_to, options, status, reply, error, decision, \
                     cost_usd, input_tokens, output_tokens, created, started, finished, labels, cwd, outlives, \
                     restarts, again, most, until, project, coalesce(nth, rowid), kept, asking, asked_by, refused, hidden, \
-                    coalesce(cost_said, cost_usd > 0)";
+                    coalesce(cost_said, cost_usd > 0), helpers";
 
 pub fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
     Ok(TurnInfo {
@@ -194,6 +197,10 @@ pub fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
             .and_then(|said| serde_json::from_str(&said).ok())
             .unwrap_or_default(),
         cost_said: row.get::<_, i64>(32)? != 0,
+        helpers: row
+            .get::<_, Option<String>>(33)?
+            .and_then(|said| serde_json::from_str(&said).ok())
+            .unwrap_or_default(),
         kept_from: false,
         asked: None,
     })
@@ -220,6 +227,12 @@ impl TurnInfo {
             error: None,
             decision: None,
             refused: Vec::new(),
+            // How many it started, and what they took, stay; what each was given to do is its words.
+            helpers: self
+                .helpers
+                .into_iter()
+                .map(|helper| extensions::helped::Helper { words: String::new(), ..helper })
+                .collect(),
             labels: Default::default(),
             cwd: None,
             hidden: Vec::new(),

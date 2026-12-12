@@ -455,6 +455,7 @@ applied, in order. Lines that are not JSON are ignored.
 | `refused` | Something the program was refused as it went (say, a tool it asked permission for and was not given), as a word. Each time a rule gives one, it is added to the turn's list of refusals. It is shown with the turn's result and decides nothing by itself, unless the stage's row says `refused_means: blocked`. |
 | `plan` | The turn's whole list of tasks, as the program says it each time it changes (a to-do list, a plan): `tasks`, the list in the line, and for each element, as `task`, its `words` and its `state`. |
 | `task` | One task of that list, where the program says one at a time: `id`, what the program calls it, by which a later line changes it; its `words`, where the line says them; and its `state`. A task first seen with no words is passed over. |
+| `helper` | A helper the turn's program started (another agent it handed a piece of its work to: what some programs call a subagent), or what one took: `id`, what the program calls it; its `words`, what it was given to do, which start it; `tokens`, all it has taken so far as the program counts them, of which the last said is kept; `adds`, what one line adds to that, with `once`, a value said again on each line that repeats the same figure, so that it is counted once; and `cost_usd`, what it cost so far. A helper first seen with no words is passed over. |
 
 A field that reaches for something a line does not have is skipped, not
 an error: lines differ.
@@ -480,6 +481,15 @@ such a list: where it says none, none is read, and the agent is shown at
 work with what it last did. A slot may ask its agent for one (`steps`),
 which adds the words of the prompt `prompts/steps.md` (a part of the
 factory, changed while it runs) to what it is told and sets `turn.steps`.
+
+The helpers a turn started are kept with the turn: how many, what each
+was given to do, and what each took where the program says. The agent's
+history shows them under each turn, the Agent requests table says how many
+and what each was given (`helpers`, `helped`), and a card's measures add up
+those of all its turns (`helpers`, `helper_tokens`). A helper's tokens are
+beside the turn's own, never in them: map `input_tokens` and
+`output_tokens` to what the program says of its own loop alone, where it
+says that apart. A package that says no `helper` reports none.
 
 ### `models`: what can be chosen
 

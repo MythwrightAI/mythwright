@@ -60,3 +60,15 @@ from = "whole_ms"
 to = "whole_seconds"
 kind = "number"
 change = "seconds-from-ms"
+
+# The helpers its agents' programs said they started (card 1324), and the tokens those took, of the programs whose
+# packages say how they tell: beside the turns' own tokens, never in them.
+[[fields]]
+from = "helpers"
+to = "helpers"
+kind = "number"
+
+[[fields]]
+from = "helper_tokens"
+to = "helper_tokens"
+kind = "number"

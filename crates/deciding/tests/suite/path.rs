@@ -556,6 +556,8 @@ fn turn(nth: i64, agent: &str, does: Does, begun: u64) -> Turn {
         took_ms: None,
         kept_from: false,
         way: None,
+        helpers: 0,
+        helper_tokens: 0,
     }
 }
 
