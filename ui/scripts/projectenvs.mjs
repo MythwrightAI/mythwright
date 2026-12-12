@@ -36,6 +36,14 @@
 //   DAEMON=../target/debug/factory node scripts/projectenvs.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a project's environments page and drawer, variables, secrets (a name typed as
+// a program reads it, `HOOK`, offered as `Use hook` with where its variable is
+// chosen said under it, and a secret's line saying the agent whose own row
+// hands it as another variable, card 941), rules; a member added by nobody may
+// run one under its rules, with no Add an environment, and reads the standard
+// rights in the page's settings.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

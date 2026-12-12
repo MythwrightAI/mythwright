@@ -13,6 +13,13 @@
 // is opened and put away by the channel's button. (A drawer opened beside a channel puts its panel away the
 // same way, `views/oneside.ts`; what opens one there now opens it over its own table's tab.) The Pipelines page's
 // settings panel giving way to a drawer is `pipelinesettings.mjs`'s. Pictures of each, dark and (`SCHEME=light`) light. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 881) one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer by the
+// gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big as
+// tall; the panel's on the page title's line, the drawer's level with it over the page's top row and its » at its
+// left, card 1218), the table's head keeping its buttons beside a row's drawer (`pageRowKept`, card 1241); a
+// channel's gear (`oneside-*-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

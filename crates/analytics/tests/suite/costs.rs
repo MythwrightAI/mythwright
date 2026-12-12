@@ -1,6 +1,7 @@
 //! What a window of a feed costs the database, however long the history.
 //!
-//! The figures of `docs/build-times.md`, *A table's Analytics*, are of
+//! The figures of `docs/working/data.md`, *A table's whole history, and
+//! who looked at it*, are of
 //! `ROWS=400000 MEASURE=1 cargo test -p analytics --release costs`.
 
 use std::time::Instant;

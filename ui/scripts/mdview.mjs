@@ -12,6 +12,22 @@
 // asks for is anywhere but the factory. At a phone's width the table scrolls in its own box and the head's buttons are
 // at least 40px tall. A project's Markdown file opened from Files is written in place, formatted, with Source beside.
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1207) a Markdown file attached to a card read formatted or as its source: notes.md opened from the
+// Attachments tab shown Formatted at first, by the renderer pages use, its title a heading of the first level, its
+// two sections of the second, its table a table (Item and Price, its cells), its list a list, its words made strong
+// and its code as code, with no line of the source and no mark of Markdown; a picture beside it (another of the
+// card's) drawn from what is attached, one not beside it said, one on the web a link; a link to a file not beside it
+// said by its title, one on the web opened in a window of its own; Formatted and Source within the viewer's head; a
+// link to a heading of it bringing that heading to the top of the text with the page's address unchanged, and one to
+// steps.md showing it ("2 of 4"), formatted too; Source showing its text with its lines numbered and Save of
+// notes.md; a log offering neither; Escape closing the viewer with the drawer still open though what had the keyboard
+// went with the Markdown file; Source kept as the viewer is closed and opened again and as the page is loaded again,
+// and Formatted kept once chosen again; a project's Markdown file opened from Files written in place, formatted (its
+// title and its table), with Source at its top; at 390 by touch Formatted the first time, the table within the
+// screen, the text not scrolled sideways as a whole and every button in the head at least 40px tall; nothing asked of
+// anywhere but the factory (`mdview-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

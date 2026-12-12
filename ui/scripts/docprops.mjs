@@ -12,6 +12,14 @@
 //   DAEMON=../target/debug/factory node scripts/docprops.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a document's properties in its drawer's Details (card 840), the document keeping its own row beside it
+// (`pageRowKept`, card 1241): Public and Tags each a row, Tags Empty and set by typing a new one, kept beside the
+// file with the file unchanged; Public turned on and off putting the first line `<!-- public -->` on and taking it
+// off and nothing else; a guide called by the heading after its mark; the library grouped by tags under its Tools
+// panel's Group line (a document with two in both) and held to one by its Filter's dropdown. Each property's grip
+// clear of its name and of the drawer's edge (card 1210, `docprops-0-grip.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

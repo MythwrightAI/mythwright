@@ -30,6 +30,23 @@
 // own boxes and the page never sideways. Nothing of the page lies over
 // anything else, and nothing is fetched from anywhere but the daemon. The
 // environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a long article read as a paper, at 1440 and a phone's width: a table
+// (headings, rules, right-aligned figures, a pipe and bold in cells, a footnote
+// marker, its link to a page followed), five diagrams (a wide flowchart, a
+// state diagram laid sideways, a gantt of eight weeks, a pie, a mind map of
+// seven branches) each inside its column with its words at 10.5px or more, the
+// gantt scrolling in its box with the edge that has more marked and opened
+// whole by Open and by pressing it, the pie's slices told apart and from the
+// page, the mind map's box fitted to it; Contents in view after 3000px, the
+// section marked; Linked from with the three pages of a series gathered into
+// one folded line that unfolds; Edit and Save after a letter typed and taken
+// back keeping the post byte for byte, the table in the editor as its text;
+// Aa's Typeface (For you in the Design panel, card 1221) Serif on the article's
+// words and headings, kept after a reload and on the phone, Sans again; nothing
+// over anything else, nothing fetched elsewhere. Run it with `LOOK` and
+// `SCHEME=light` too.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

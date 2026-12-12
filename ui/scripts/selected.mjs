@@ -21,6 +21,13 @@
 //   DAEMON=../target/debug/factory node scripts/selected.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// comments on selected words of a library's document, a page (Comment on the bar over
+// them), marks, the page's margin cards, its Source marking the same words and opening
+// them in the drawer, words rewritten said no longer there, none drawn as published, the
+// drawer in a narrow window (the page's title on a line of its own over its buttons,
+// nothing over anything, card 1263) and on a phone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

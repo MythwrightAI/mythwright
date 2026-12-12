@@ -7,6 +7,12 @@
 // how often it may be sent; each is saved as it is made. Only she sees it until she shares it; shared, Who may send
 // it and Copy link are offered, with what is plainly true of each, and Members let in is kept. A form the daemon will
 // not take is refused in its sentence: one that asks nothing. Each drawn with nothing over anything, in the scheme `SCHEME` says (dark unless it says light).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 926, F6) a view laid out as a form made from Add a view, asking what the table needs at first and keeping it
+// asked; a question added, made required and put first, the form titled and limited, each saved as it is made; Share,
+// then Who may send it (Members kept), Copy link and the plain words; a form that asks nothing refused in the
+// daemon's sentence (`formmake-*-<scheme>.png`).
 import { resolve } from 'node:path';
 import { pageCrowded } from './crowded.mjs';
 import { browsing, expect, factory } from './formrig.mjs';

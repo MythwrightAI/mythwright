@@ -16,6 +16,16 @@
 // `PATHS=/about,/` the addresses opened, each a cold load (both). `MEASURE=1` only says what it measured; `LIST=1` also
 // says each request before the client was drawn, with its bytes. Each address is loaded `TIMES=<n>` times (3) and the
 // middle one of each figure held. Its factory and its signed-in browser are `seeded.mjs`, which `reload.mjs` shares.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the client's first load over a remote link (card 1296): a factory of 25 projects across five workspaces, the client
+// opened cold at `/about` and at `/` in a browser whose network is made a remote one (Chromium's emulation:
+// `LATENCY=` 50 ms to each answer, `DOWN=` 5000 and `UP=` 1000 kbit/s), three times each: the requests made, the kB
+// that came over the network for them as sent (gzipped where they were) and the ms until the client was drawn (its
+// rail, the loading screen going), the middle of each held to `[firstload]` of `build-budget.toml`; the time only
+// where the machine was quiet. `LIST=1` says each request before it was drawn with its bytes and encoding, `FRAMES=1`
+// what the event stream said meanwhile, `SHOTS=1` keeps a picture of each address, `MEASURE=1` only says what it
+// measured. Walked alone, as the resting-rate ones are.
 import { join, resolve } from 'node:path';
 import { between, mark, renderers } from './machine.mjs';
 import { holdTo, middle, seeded, signedIn } from './seeded.mjs';

@@ -17,6 +17,10 @@
 // nothing kept of it. Run with `TRIAL=1` it fails for nothing and says,
 // for each kind of tab, what it lost. The environment variables are those
 // of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// every kind of tab shown again exactly as left (scroll, drawer, unfolded
+// parts, the view chosen); `TRIAL=1`, `ONLY=board`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

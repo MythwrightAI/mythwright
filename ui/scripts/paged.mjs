@@ -46,6 +46,35 @@
 //
 // The environment variables are those of walkthrough.mjs. Several may be
 // run at once, each with a folder of its own under `out-dir`.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a view read a page at a time (`paging.ts`, `views/pagedrows.tsx`,
+// `views/pagesize.tsx`, `views/boardpages.tsx`): a table of six thousand runs
+// whose view says nothing paged at 50 with no draft, every reading held inside
+// the page; Off in the Tools panel kept as nought and read a window at a time
+// as it is scrolled, never whole; Default there saying nothing again; the
+// control beside the pager by the pointer (75) and the keys (100, the keyboard
+// on it again), a number typed and Off; the reader's own setting (Rows per
+// page) worn at once by a view that says nothing; no pager on a table of fewer
+// rows than a page; a row added from page one of two brought into view on the
+// second; a row opened by its address over the table, the table turned to its
+// page and the row marked (card 976); 50 a page chosen, a draft; Next and
+// Previous by their buttons and by Alt and Page Down or Page Up, each page from
+// its top and read inside its ends; the page's number typed (card 878): a small
+// field with no edge at rest, 37 and Enter going to page 37 from its top and
+// read inside its ends, 500, 0, "ten" and 2.5 going nowhere, Escape letting a
+// half typed number go, 120 the last with Next closed, 1 the first again
+// (`paged-2-typed-*.png`, `SCHEME=light` too); saved for everyone and read
+// again at page one; words searched for going back to page one; a board laid
+// out as a table paged, and its columns not until the view says 25: the board
+// read with each column's first 25, the long column's next pages read by the
+// rank of their first card by the button and by the keys from a card; a card
+// added while a column shows page 2 and ranked onto page 1 not shown there, and
+// one placed among page 2's cards shown in its place, the column counting both;
+// and on a phone the pager in the window, a page turned and a size chosen by
+// touch (`paged-*.png`). `ROWS=<n>` and `CARDS=<n>` set how many. A check of a
+// table drawn as it is scrolled turns pages off first for who looks
+// (`scripts/unpaged.mjs`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

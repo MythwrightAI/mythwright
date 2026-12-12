@@ -19,6 +19,22 @@
 // failed. Then light at 390 px: asked from the command line, the card's
 // before and after side by side, rejected with nothing written. No agent's
 // real program is run.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the project's designer (`docs/working/design.md`, *Agents*), the stand-in (`cli-standin`) as the designer,
+// each turn held until the check lets it go and answered with what the check last wrote: Ask the designer run
+// from the palette, a frame of its own saying who is making it and where it stands while the turn is held;
+// the card in review drawing the new screen, saying the canvas places it, and Accept putting it on the
+// canvas. The sign-in heading selected, Alt+Shift+C changing it by request: the sign-in frame marked while it
+// is made, the card drawing the screen before and after with the heading outlined and nothing else, Accept
+// redrawing the frame with the heading still selected; Changes on the card draws the screen's file line by
+// line, the heading's new words a line put in, inside its box, and Side by side the pictures again (card
+// 1281), on a desk and on the phone. An answer naming a token there is not refused, the sentence on the
+// canvas while the designer is asked again, and on the card once it has failed after three turns, nothing
+// written. Dark at 1440 wide, then light at 390, nothing wider than the phone and nothing crowded. Needs
+// `STANDIN` (`cargo test -p cli --no-run` builds it). The designer's cards are a pill in the canvas's bar
+// (card 811): Designing while one is made, to review, Not made, its panel opening each card by Open card, a
+// refusal it failed over alone in red, and the panel wholly in a phone.
 import { execFile, spawn } from 'node:child_process';
 import { access, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';

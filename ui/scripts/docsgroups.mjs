@@ -11,6 +11,14 @@
 //   DAEMON=../target/debug/factory node scripts/docsgroups.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a channel's Docs tab in groups (card 850): no Media tab, Docs first; a
+// message with a picture, a text file and a page bringing one to Media, Files
+// and Artifacts, in that order after Documents, each head saying how many;
+// Files folded and still folded after a reload; the page looked at in place and
+// back to the groups; the picture opened over the page
+// (`docsgroups-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

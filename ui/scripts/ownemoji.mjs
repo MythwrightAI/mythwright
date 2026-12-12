@@ -13,6 +13,27 @@
 // with it. Ada removes `:shipit:` from the picker's foot: Moved to Trash,
 // and wherever it was written or reacted it reads `:shipit:` as text, for
 // both, at once; Undo gives the picture back.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the factory's own emoji (card 1253): Ada at 1280 opens the composer's picker,
+// finds Custom before Emoji with Add emoji, adds `:shipit:` from a chosen
+// picture (its name made from the file's, changed by hand, how it will look
+// shown before Add), finds it marked and Enter puts it in; the message sent
+// draws it as its picture, loaded; she reacts with it found by "ship" (and
+// "zzqx" finds nothing). Nell at a phone's width sees both with nothing read
+// again, adds `:lgtm:` from Add reaction's picker (it and its form wholly in
+// the screen) and reacts with it, which Ada hears. Ada removes `:shipit:` from
+// the picker's foot: Moved to Trash, and the message and the reaction read
+// `:shipit:` as text for both at once; Undo draws the picture again; `mw emoji
+// list` lists both. The pictures are drawn by the check as PNGs, nothing
+// fetched. screen, the reactions inside it and nothing scrolling sideways. In a
+// channel of twelve agents the arrows go down through who can be named after @
+// to the last and back up to the first, and through the shortcodes offered for
+// `:fa` (card 1278, `arrowsKeepInSight` in `offered.mjs`): after each key the
+// one marked is wholly inside the list's room, and where it was in sight
+// already the list has not scrolled (before, it was marked out of sight under
+// the list's foot). The headless browser here has no colour emoji font: the
+// pictures draw each emoji as a box.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, rm, writeFile, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';

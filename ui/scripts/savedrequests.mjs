@@ -19,6 +19,16 @@
 // from the Saved section, Try is as it was saved, with both answers.
 // Pictures are taken of each. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// Try on `GET /api/records/{id}` with `{{card}}` refused under no environment,
+// saved in a project into the folder Cards under `dev` and listed in the API
+// page's Saved section, sent by the daemon with `{{card}}` filled from `dev`
+// and its answer kept, sent again after the card moved, the two kept answers
+// compared: what changed in the body line by line as a code review draws a
+// change (the status line taken out, the body not also beside it, card 1281),
+// then Side by side each with its body (the status among what differs), opened
+// again from Saved as it was saved; `mw api answers` lists both.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

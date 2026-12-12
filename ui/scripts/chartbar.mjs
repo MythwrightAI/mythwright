@@ -28,6 +28,29 @@
 //
 // The environment variables are those of walkthrough.mjs. Run it with
 // `SCHEME=light` too.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 990) a chart's bar on the table of builds `chartzoom.mjs` draws: shown
+// with the pointer over the chart and not away, at its top centre (within 2 px)
+// over no point nor the plot, reached by Shift+Tab from the plot (shown then
+// too), Zoom in's tooltip `Zoom in (+)` and the log scale's `(Shift+L)`; Zoom
+// in zooms both axes (fewer points), Zoom out puts both back, the x axis alone
+// and Zoom in zooms Date alone, Reset puts it back; on the plot `y` then `=`
+// zooms Y alone, `0` ends it, `b` both; `p` makes a drag pan, the point under
+// the pointer following it 100 px (within 3), no box drawn; Copy gives the
+// heads `Name,Date,Seconds (passed),Seconds (failed)` and a line a point in
+// range; `s` makes a box choose points, the head saying `N chosen`, the rest
+// under half opacity, nothing zoomed, Copy giving those alone, Escape letting
+// them go and Copy then giving all 24; the log scale drawn and in the view's
+// draft (`log: true`), and back; `failed` hidden by its legend button (only the
+// passed points drawn), unchecked in the bar's Series menu, shown again from
+// it; a PNG and an SVG saved, named `Seconds.png`/`.svg`, the SVG with no
+// classes and the theme's colours written on it; `f` puts it in full screen,
+// taller, Escape out; no fading where less motion is asked for; at 390 px the
+// bar folded to Zoom in, Zoom out, Reset and More, then the view's Filter and
+// Search (card 1060), shown with nothing hovering, it and its menu inside the
+// screen, nothing over anything (`chartbar-*-<scheme>.png`). Run it with
+// `SCHEME=light` too.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

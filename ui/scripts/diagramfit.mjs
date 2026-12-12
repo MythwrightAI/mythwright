@@ -14,6 +14,16 @@
 // as a reader does (the page told she may not write it) and as she writes
 // it, at 1440 px and at 390. The environment variables are those of
 // walkthrough.mjs (`SCHEME`, `LOOK` among them).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a topic's article with a diagram 1.36 times as wide as the reading column and
+// one 4.4 times, read (the page told its reader may not write) and written in
+// place, at 1440 and 390 px, by element boxes: the first made as small as the
+// column at 1440, every node inside it, its words 10 px or more, nothing to
+// scroll; the second as large as it was drawn, opened at its left edge with its
+// first node whole and the shade only at its right, and at its end only at its
+// left; at 390 both opened at their left edges, the page not scrolling
+// sideways. `FITS` and `WIDE` set how many nodes each has; `SCHEME`, `LOOK`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

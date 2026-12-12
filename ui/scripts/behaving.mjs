@@ -11,6 +11,13 @@
 // what it may do, what it ends with); and its Versions. By the boxes at a desk's width and a phone's: nothing over anything
 // else, nothing scrolling sideways. The environment variables are those
 // of walkthrough.mjs, and `LOOK` (`looked.ts`).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a process of a behaviour, shown by what it says of itself and tabs of tables (card 904): Runs first, Steps (counted
+// over its runs), Triggers (what it is begun for), Settings and Versions, a run opened as its own page from its row;
+// as a page (card 857): the lead saying what it is written in and its version, what it takes as a table (a name in
+// code, a default as a value, Must be given), its actions as chips with their summaries as tips, and of a fleet's
+// role the first few, More settings for the rest and a box finding one.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
