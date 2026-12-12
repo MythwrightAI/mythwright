@@ -163,6 +163,7 @@ itself.
 | `spaces.mjs` | Workspaces in the side panel foot, moving projects and channels, renaming and removing. |
 | `foldered.mjs` | Projects listed under the folders they were moved into on the disk (`project move`). |
 | `narrowed.mjs` | Activity, Measurements and Agents narrowed to the panel's workspace or one project. |
+| `sysresources.mjs` | System resources under Measurements: followed, read-only, the factory's and a project's (card 852). |
 | `folding.mjs` | Folds of the Resources and Channels panels, Collapse all and Expand all. |
 | `glyphless.mjs` | Every mark of a thing drawn, never by a letter a font may lack (card 1014). |
 | `marked.mjs` | Every line of a project's tree in Resources with a toggle and a mark in columns of their own. |
@@ -317,6 +318,9 @@ itself.
   out, at a phone's width.
 - `narrowed.mjs`: Activity, Measurements and Agents narrowed to the panel's workspace or one
   project (Processes' Project column by the projects' names).
+- `sysresources.mjs` (card 852): System resources under the factory's Measurements, the machine and the
+  daemon over a table of its parts, its views and no button that adds a row, followed by one stream and
+  asked nothing more, a second sample's window said; a project's page its rows alone; a phone's width.
 - `folding.mjs`: folds of the Resources and Channels panels, Collapse all and Expand all; uses
   `joined.mjs`.
 - `glyphless.mjs` (cards 1014, 1015): every mark of a thing drawn, never by a letter a font may lack. A

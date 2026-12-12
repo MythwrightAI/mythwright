@@ -161,6 +161,11 @@ struct At {
     /// Where each piece of work asked while it was held was asked, and
     /// when: what is never done, and whoever waits on it waits for ever.
     held_back: Mutex<Vec<(&'static Location<'static>, Instant)>>,
+    /// The system's number for the thread, once it has said: what a
+    /// project's share of the daemon's processor is read by (System
+    /// resources, `hosting::spent`). Never said where the system does not
+    /// name its threads so.
+    thread: OnceLock<u32>,
 }
 
 impl At {
@@ -352,6 +357,7 @@ impl Db {
             file: file.map(|(path, _)| path.to_path_buf()),
             doing: Mutex::new(("waiting for work", None, Instant::now())),
             held_back: Mutex::default(),
+            thread: OnceLock::new(),
         });
         let says = at.clone();
         std::thread::Builder::new()
@@ -362,6 +368,11 @@ impl Db {
                 // anything while there is anything they could do about it.
                 let mut never_done = Vec::new();
                 crate::gather::here();
+                // As the system says of the thread asking (Linux); elsewhere nothing.
+                let link = std::fs::read_link("/proc/thread-self").ok();
+                if let Some(thread) = link.as_deref().and_then(kernel::spent::thread_of) {
+                    let _ = says.thread.set(thread);
+                }
                 let (most, deep) = crate::gather::said();
                 // Taken from the queue and not yet done: what is done
                 // apart from the commit that was open when it came.
@@ -626,6 +637,13 @@ impl Db {
     /// ([`Db::standing`] says what and where).
     pub fn holds_back(&self) -> bool {
         !self.at.held_back.lock().expect("database lock").is_empty()
+    }
+
+    /// The system's number for the thread that does its work, where the
+    /// system names threads so (Linux): whose share of the daemon's
+    /// processor that thread's is.
+    pub fn thread(&self) -> Option<u32> {
+        self.at.thread.get().copied()
     }
 
     /// The file the database is in: none, for one in memory. For whoever

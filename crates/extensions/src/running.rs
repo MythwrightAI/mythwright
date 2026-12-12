@@ -183,6 +183,7 @@ pub async fn begin(
                 process.forget();
                 return Err(GONE.to_string());
             }
+            owned(turn, process.pid());
             Ok(kept_running(process, &watch, kept.outlives.clone()))
         }
         (Some(kept), Some(watch)) => {
@@ -192,18 +193,30 @@ pub async fn begin(
                 .map_err(|err| format!("could not hand `{program}` what it is asked: {err}"))?;
             let process = kept::begin(&mut command, &kept.files, &kept.unsay)
                 .map_err(|err| format!("could not start `{program}`: {err}"))?;
+            owned(turn, process.pid());
             Ok(kept_running(process, &watch, kept.outlives.clone()))
         }
         _ => {
             let mut command = adapter::command(program, turn)?;
             let input = more(&mut command);
             let mut child = adapter::start(command, program, &input).await?;
+            if let Some(pid) = child.id() {
+                owned(turn, pid);
+            }
             let group = Some(Group::of(&child));
             let stdout = child.stdout.take().ok_or("the agent has no output")?;
             let stderr = child.stderr.take();
             let lines = BufReader::new(stdout).lines();
             Ok(Running::Piped { child: Box::new(child), group, lines, stderr })
         }
+    }
+}
+
+/// Says the program numbered `pid` is `turn`'s, for System resources to
+/// count what it and everything it starts spend under its agent.
+fn owned(turn: &Turn, pid: u32) {
+    if let Some(hosting) = &turn.hosting {
+        hosting.owns(pid, kernel::spent::Owner::new(kernel::spent::Part::Turn, &turn.slot, None));
     }
 }
 
