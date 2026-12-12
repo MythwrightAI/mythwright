@@ -4,8 +4,10 @@
 // is typed narrows them); one chosen is a new filter, opened at once in its
 // editor (`filtermenu.tsx`). Each filter is a chip saying its column, what it
 // is to be and what it is given; pressed, it opens its editor; its × takes it
-// away. All of them hold at once ("and"). Sort lists what the view is sorted
-// by (`sortmenu.tsx`), one chip for all of it. What is chosen is a change to
+// away. All of them hold at once ("and"); rules joined by "or" are a filter
+// group, one chip that opens the group's builder (`filtergroup.tsx`), as
+// Notion's advanced filter is. Sort lists what the view is sorted by
+// (`sortmenu.tsx`), one chip for all of it. What is chosen is a change to
 // the view: the reader's own until saved for everybody, as any change to a
 // view everybody sees is (`drafts.ts`).
 //
@@ -18,14 +20,17 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { QueryLine, readLine, withRead } from '../queryline.ts';
 import type { Queried } from '../queryline.ts';
-import { begun, conditionSaid } from '../filtering.ts';
-import type { Condition } from '../filtering.ts';
+import { begun, conditionSaid, filterable, partSaid } from '../filtering.ts';
+import type { Condition, FilterPart } from '../filtering.ts';
+import { groupSaid, grouped, isGroup, joinOf, partsOf } from '../filtergroups.ts';
+import type { Clause, Join } from '../filtergroups.ts';
 import { heading } from '../table.ts';
 import type { Field, Row, Sort } from '../table.ts';
 import type { Colouring } from '../tinting.ts';
 import { classes, many } from '../util.ts';
 import { Dropdown } from './dropdown.tsx';
 import { ColumnPick, FilterEditor } from './filtermenu.tsx';
+import { GroupEditor } from './filtergroup.tsx';
 import { signs } from './signs.tsx';
 import { SortEditor } from './sortmenu.tsx';
 import { Tag, worded } from './tag.tsx';
@@ -39,9 +44,9 @@ export interface TuneProps {
   fields: Field[];
   /** The rows in hand, for what a column holds to be offered. */
   rows: Row[];
-  filter: Condition[];
+  filter: FilterPart[];
   sorts: Sort[];
-  onFilter: (next: Condition[]) => void;
+  onFilter: (next: FilterPart[]) => void;
   onSorts: (next: Sort[]) => void;
   /** How a thing a column holds is said: a record by what it is called, somebody by name. */
   say: (field: string, thing: string) => string;
@@ -68,7 +73,7 @@ export function askFilter(at: string, field: string): void {
   asked.value = { at, field };
 }
 
-type Open = { what: 'pick'; opener: HTMLElement } | { what: 'edit'; at: number; opener: HTMLElement } | { what: 'sortpick'; opener: HTMLElement } | { what: 'sort'; opener: HTMLElement };
+type Open = { what: 'pick'; opener: HTMLElement } | { what: 'edit'; at: number; opener: HTMLElement } | { what: 'group'; at: number; opener: HTMLElement } | { what: 'sortpick'; opener: HTMLElement } | { what: 'sort'; opener: HTMLElement };
 
 /**
  * What was chosen of each view's filter and sort and is not yet said back by the view, by where the view is kept
@@ -79,7 +84,7 @@ const chosen = signal<Record<string, Chosen>>({});
 
 /** What was chosen of a view and is not yet said back by it. */
 interface Chosen {
-  filter?: Condition[];
+  filter?: FilterPart[];
   sorts?: Sort[];
   colours?: Colouring[];
 }
@@ -93,7 +98,7 @@ function choose(at: string, now: Chosen): void {
 }
 
 /** A view's filter and sort as they are drawn, with the latest of them for a change made before the page is drawn again. */
-export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[]; colours: Colouring[] } };
+export type Tuned = TuneProps & { now: () => { filter: FilterPart[]; sorts: Sort[]; colours: Colouring[] } };
 
 /**
  * A view's filter and sort as whatever draws them has them: what was chosen stands until the view comes back saying it
@@ -165,7 +170,7 @@ export function useTune(given: TuneProps, sortless = false): { buttons: Componen
   };
   const added = (field: Field, opener: HTMLElement) => {
     const now = latest.current.filter;
-    const there = now.findIndex((one) => one.field === field.name);
+    const there = now.findIndex((one) => !isGroup(one) && one.field === field.name);
     if (there >= 0) return setOpen({ what: 'edit', at: there, opener });
     latest.current.onFilter([...now, begun(field)]);
     setOpen({ what: 'edit', at: now.length, opener });
@@ -185,24 +190,61 @@ export function useTune(given: TuneProps, sortless = false): { buttons: Componen
   const kindOf = (name: string) => props.fields.find((field) => field.name === name)?.kind ?? 'text';
   // The condition being edited: as the filter has it, or as it last had it while the view is read again under it.
   const lastEdited = useRef<Condition | undefined>(undefined);
-  const editing = open?.what === 'edit' ? (props.filter[open.at] ?? lastEdited.current) : undefined;
+  const editingPart = open?.what === 'edit' ? props.filter[open.at] : undefined;
+  const editing = open?.what === 'edit' ? ((editingPart && !isGroup(editingPart) ? editingPart : undefined) ?? lastEdited.current) : undefined;
   lastEdited.current = editing;
+  // The group being built, the same way.
+  const lastGroup = useRef<FilterPart | undefined>(undefined);
+  const groupPart = open?.what === 'group' ? props.filter[open.at] : undefined;
+  const building = open?.what === 'group' ? ((groupPart && isGroup(groupPart) ? groupPart : undefined) ?? lastGroup.current) : undefined;
+  lastGroup.current = building;
+  // A group added from Filter: rules any one of which holds, the reason for a group beside the chips, which all hold.
+  const addGroup = (opener: HTMLElement) => {
+    const now = latest.current.filter;
+    const first = props.fields.find(filterable);
+    latest.current.onFilter([...now, grouped<Condition>('any', first ? [begun(first)] : [])]);
+    setOpen({ what: 'group', at: now.length, opener });
+  };
   // With no sort, Sort is the columns to sort by and never an editor of nothing (card 1062): opened so, or come to it
   // as the last sort is taken away.
   const what = open?.what === 'sort' && props.sorts.length === 0 ? 'sortpick' : open?.what;
 
-  const panel = open && !(open.what === 'edit' && !editing) && (
+  const panel = open && !(open.what === 'edit' && !editing) && !(open.what === 'group' && !building) && (
     <Dropdown
       opener={open.opener}
-      width={what === 'pick' || what === 'sortpick' ? 260 : 340}
+      width={what === 'pick' || what === 'sortpick' ? 260 : what === 'group' ? 560 : 340}
       // The sorts are as wide as what they hold, no wider than that (card 1062).
       fit={what === 'sort'}
-      label={what === 'pick' ? 'Add a filter' : what === 'edit' ? `Filter by ${editing ? named(editing.field) : ''}` : what === 'sortpick' ? 'Sort by' : 'Sort this view'}
-      step={open.what === 'edit' ? `edit ${open.at}` : what}
-      shows={`${what}${what === 'edit' ? JSON.stringify(editing) : ''}${JSON.stringify(props.sorts)}`}
+      label={what === 'pick' ? 'Add a filter' : what === 'edit' ? `Filter by ${editing ? named(editing.field) : ''}` : what === 'group' ? 'Filter group' : what === 'sortpick' ? 'Sort by' : 'Sort this view'}
+      step={open.what === 'edit' || open.what === 'group' ? `${open.what} ${open.at}` : what}
+      shows={`${what}${what === 'edit' ? JSON.stringify(editing) : ''}${what === 'group' ? JSON.stringify(building) : ''}${JSON.stringify(props.sorts)}`}
       onClose={close}
     >
-      {open.what === 'pick' && <ColumnPick fields={props.fields} label="Filter by" onPick={(field) => added(field, open.opener)} />}
+      {open.what === 'pick' && (
+        <ColumnPick
+          fields={props.fields}
+          label="Filter by"
+          onPick={(field) => added(field, open.opener)}
+          more={
+            <button type="button" class="ghost tune-pick-group" title="Rules joined by and or by or, held together as one filter" onClick={() => addGroup(open.opener)}>
+              {signs.plus()}
+              Add a filter group
+            </button>
+          }
+        />
+      )}
+      {open.what === 'group' && building && isGroup(building) && (
+        <GroupEditor<Condition>
+          join={joinOf(building)}
+          parts={partsOf(building)}
+          fresh={() => {
+            const first = props.fields.find(filterable);
+            return first ? begun(first) : { field: '', is: 'contains' };
+          }}
+          leaf={(rule, change) => <ViewRule tune={props} rule={rule} onChange={change} />}
+          onChange={(join: Join, parts: Clause<Condition>[]) => latest.current.onFilter(latest.current.filter.map((one, nth) => (nth === open.at ? grouped(join, parts) : one)))}
+        />
+      )}
       {open.what === 'edit' && editing && (
         <FilterEditor
           fields={props.fields}
@@ -274,6 +316,29 @@ export function useTune(given: TuneProps, sortless = false): { buttons: Componen
           </span>
         )}
         {props.filter.map((one, at) => {
+          if (isGroup(one)) {
+            const whole = partSaid(props.fields, one, props.say);
+            return (
+              <span key={`${at}.group`} class="view-chip view-chip-group" data-chip="group">
+                <button type="button" class="ghost view-chip-said" aria-haspopup="dialog" aria-label={`Filter group: ${whole}`} title={whole} onClick={(event) => setOpen({ what: 'group', at, opener: event.currentTarget })}>
+                  {signs.filter()}
+                  <span class="truncate">{groupSaid(one)}</span>
+                </button>
+                <button
+                  type="button"
+                  class="ghost icon view-chip-out"
+                  aria-label={`Remove the filter group: ${whole}`}
+                  title="Remove"
+                  onClick={() => {
+                    if (open?.what === 'group' || open?.what === 'edit') close();
+                    props.onFilter(props.filter.filter((_, nth) => nth !== at));
+                  }}
+                >
+                  {signs.cross()}
+                </button>
+              </span>
+            );
+          }
           const said = conditionSaid(kindOf(one.field), one, (thing) => props.say(one.field, thing));
           return (
             <span key={`${at}.${one.field}`} class="view-chip" data-chip={one.field}>
@@ -292,7 +357,7 @@ export function useTune(given: TuneProps, sortless = false): { buttons: Componen
                 title="Remove"
                 onClick={() => {
                   // Taken away while its editor is open, the editor goes with it.
-                  if (open?.what === 'edit') close();
+                  if (open?.what === 'edit' || open?.what === 'group') close();
                   props.onFilter(props.filter.filter((_, nth) => nth !== at));
                 }}
               >
@@ -316,6 +381,12 @@ export function useTune(given: TuneProps, sortless = false): { buttons: Componen
     return read;
   };
   return { buttons, chips, query };
+}
+
+/** One rule of a view's filter group: its column chosen in it, what it is to be and what it is given, as a filter's own
+ * editor draws them (`FilterEditor`). */
+export function ViewRule({ tune, rule, onChange }: { tune: Pick<TuneProps, 'fields' | 'rows' | 'say'>; rule: Condition; onChange: (next: Condition) => void }) {
+  return <FilterEditor fields={tune.fields} rows={tune.rows} say={tune.say} condition={rule} onChange={onChange} onField={(field) => onChange(begun(field))} />;
 }
 
 /**

@@ -119,7 +119,7 @@ pub fn kept_out(held: &[Held], find: Option<&Find>, data: &Map<String, Value>) -
     let mut out: Vec<String> = held
         .iter()
         .filter(|one| !shows(std::slice::from_ref(*one), data))
-        .map(|one| one.column.name.clone())
+        .flat_map(|one| one.columns().into_iter().map(|column| column.name.clone()))
         .collect();
     out.dedup();
     if find.is_some_and(|find| !find.finds(data)) {

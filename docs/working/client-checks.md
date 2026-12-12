@@ -694,6 +694,7 @@ itself.
 | `cardnow.mjs` | What is being done with a card now, on the stage it is in at the top of its Stages tab. |
 | `ruled.mjs` | A board's rules and the one button at the head of every column. |
 | `viewfilter.mjs` | A view's Filter and Sort as Notion has them, on a table of builds. |
+| `viewgroups.mjs` | Filters joined by and or by or in the client's filter builder: a view's filter group, New table from telemetry and a table's Telemetry, on a table of builds and Shop's telemetry (card 1227). |
 | `boardsearch.mjs` | A board's own search and its Filter and Sort for the whole view. |
 | `selectlook.mjs` | Every select looks as the text field beside it (card 854). |
 | `viewtools.mjs` | A view's search, Filter and Sort in a row of their own under its tabs, by element boxes. |

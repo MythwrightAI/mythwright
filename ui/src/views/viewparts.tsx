@@ -23,7 +23,10 @@ import type { Start } from '../blocked.ts';
 import { startBlocked, turnOnDependencies } from '../shaped.ts';
 import { attempt } from '../store.ts';
 import { viewLink } from '../address.ts';
-import { begun, conditionSaid } from '../filtering.ts';
+import { begun, conditionSaid, filterable, partSaid } from '../filtering.ts';
+import type { Condition } from '../filtering.ts';
+import { groupSaid, grouped, isGroup, joinOf, partsOf } from '../filtergroups.ts';
+import { GroupEditor } from './filtergroup.tsx';
 import { heading, titled } from '../table.ts';
 import type { Field } from '../table.ts';
 import { ColumnPick, FilterEditor } from './filtermenu.tsx';
@@ -38,7 +41,7 @@ import { ColoursPart } from './colourpart.tsx';
 import { appearance } from '../appearancekept.ts';
 import { loadSaid, pageSize } from '../paging.ts';
 import type { Detail, ToolLine } from './tabledetails.tsx';
-import { sortsSaid } from './viewtune.tsx';
+import { sortsSaid, ViewRule } from './viewtune.tsx';
 import type { Tuned } from './viewtune.tsx';
 
 /** What the view's lines and parts are drawn from. */
@@ -171,15 +174,45 @@ function FilterPart({ at, tune, open }: { at: string; tune: Tuned; open: (at: st
         label="Filter by"
         onPick={(field) => {
           const now = tune.now().filter;
-          const there = now.findIndex((one) => one.field === field.name);
+          const there = now.findIndex((one) => !isGroup(one) && one.field === field.name);
           if (there < 0) tune.onFilter([...now, begun(field)]);
           open(`filter/${there < 0 ? now.length : there}`);
         }}
+        more={
+          <button
+            type="button"
+            class="ghost tune-pick-group"
+            title="Rules joined by and or by or, held together as one filter"
+            onClick={() => {
+              const now = tune.now().filter;
+              const first = tune.fields.find(filterable);
+              tune.onFilter([...now, grouped<Condition>('any', first ? [begun(first)] : [])]);
+              open(`filter/${now.length}`);
+            }}
+          >
+            {signs.plus()}
+            Add a filter group
+          </button>
+        }
       />
     );
   }
   const nth = which === undefined ? -1 : Number(which);
   const editing = tune.filter[nth];
+  if (editing && isGroup(editing)) {
+    return (
+      <GroupEditor<Condition>
+        join={joinOf(editing)}
+        parts={partsOf(editing)}
+        fresh={() => {
+          const first = tune.fields.find(filterable);
+          return first ? begun(first) : { field: '', is: 'contains' };
+        }}
+        leaf={(rule, change) => <ViewRule tune={tune} rule={rule} onChange={change} />}
+        onChange={(join, parts) => tune.onFilter(tune.now().filter.map((one, k) => (k === nth ? grouped(join, parts) : one)))}
+      />
+    );
+  }
   if (editing) {
     return (
       <FilterEditor
@@ -199,6 +232,27 @@ function FilterPart({ at, tune, open }: { at: string; tune: Tuned; open: (at: st
     <div class="tools-part-lines">
       {tune.filter.length === 0 && <p class="faint tools-said">No filter: the view shows every {tune.what}. Each filter added holds at once.</p>}
       {tune.filter.map((one, k) => {
+        if (isGroup(one)) {
+          const whole = partSaid(tune.fields, one, tune.say);
+          return (
+            <div key={`${k}.group`} class="tools-condition">
+              <button type="button" class="ghost table-detail" data-line={`filter/${k}`} title={whole} onClick={() => open(`filter/${k}`)}>
+                <span class="table-detail-mark" aria-hidden="true">
+                  {signs.filter()}
+                </span>
+                <span class="truncate">
+                  {groupSaid(one)}: <span class="faint">{whole}</span>
+                </span>
+                <span class="table-detail-more" aria-hidden="true">
+                  {signs.on()}
+                </span>
+              </button>
+              <button type="button" class="ghost icon tools-condition-out" aria-label={`Remove the filter group: ${whole}`} title="Remove" onClick={() => tune.onFilter(tune.now().filter.filter((_, n) => n !== k))}>
+                {signs.cross()}
+              </button>
+            </div>
+          );
+        }
         const said = conditionSaid(kindOf(one.field), one, (thing) => tune.say(one.field, thing));
         const field = tune.fields.find((each) => each.name === one.field);
         return (

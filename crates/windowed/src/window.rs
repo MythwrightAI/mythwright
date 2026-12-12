@@ -40,6 +40,7 @@ use kernel::{Error, Result};
 pub mod figures;
 pub mod filter;
 pub mod found;
+pub mod grouped;
 pub mod read;
 pub mod statements;
 
@@ -433,12 +434,61 @@ impl Order {
     }
 }
 
-/// What a view is held to in one column: a condition of its filter
-/// ([`filter::Test`]), worked out for whoever reads.
+/// What a view is held to: one column checked by a condition of its filter
+/// ([`filter::Test`]), worked out for whoever reads, or a group of these,
+/// all of them to pass or (`any`) one ([`grouped`]).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Held {
-    pub column: Column,
-    pub test: filter::Test,
+pub enum Held {
+    One { column: Column, test: filter::Test },
+    Group { any: bool, of: Vec<Held> },
+}
+
+impl Held {
+    pub fn one(column: Column, test: filter::Test) -> Held {
+        Held::One { column, test }
+    }
+
+    /// The columns it checks, those of its groups too.
+    pub fn columns(&self) -> Vec<&Column> {
+        match self {
+            Held::One { column, .. } => vec![column],
+            Held::Group { of, .. } => of.iter().flat_map(Held::columns).collect(),
+        }
+    }
+
+    /// Whether a row holding `data` passes it.
+    pub fn passes(&self, data: &Map<String, Value>) -> bool {
+        match self {
+            Held::One { column, test } => filter::passes(column, test, data.get(&column.name)),
+            Held::Group { any: true, of } => of.iter().any(|one| one.passes(data)),
+            Held::Group { any: false, of } => of.iter().all(|one| one.passes(data)),
+        }
+    }
+
+    /// The same, as the database says it of each row.
+    pub fn sql(&self) -> String {
+        match self {
+            Held::One { column, test } => filter::sql(column, test),
+            Held::Group { any, of } => {
+                let joined =
+                    of.iter().map(Held::sql).collect::<Vec<_>>().join(if *any { " OR " } else { " AND " });
+                format!(
+                    "({})",
+                    if of.is_empty() { (if *any { "0" } else { "1" }).to_string() } else { joined }
+                )
+            }
+        }
+    }
+
+    /// What it goes by, for the mark of a reading: a condition as it always was.
+    fn said(&self) -> Value {
+        match self {
+            Held::One { column, test } => json!([column.name, format!("{test:?}")]),
+            Held::Group { any, of } => {
+                json!({ if *any { "any" } else { "all" }: of.iter().map(Held::said).collect::<Vec<_>>() })
+            }
+        }
+    }
 }
 
 /// What a view held to `only` (for each column named, the things a row
@@ -457,7 +507,7 @@ pub fn held(
         .filter(|(_, any)| !any.is_empty())
         .filter_map(|(name, any)| {
             let any = any.iter().map(|one| one.trim().to_string()).collect();
-            column(name).map(|column| Held { column, test: filter::Test::Any { any, nothing: false } })
+            column(name).map(|column| Held::one(column, filter::Test::Any { any, nothing: false }))
         })
         .collect();
     held.extend(banded(columns, band));
@@ -470,27 +520,54 @@ fn banded(columns: &[Column], band: Option<(&str, &str)>) -> Option<Held> {
     let column = columns.iter().find(|column| column.name == by)?.clone();
     let key = key.trim();
     let any = if key.is_empty() { Vec::new() } else { vec![key.to_string()] };
-    Some(Held { column, test: filter::Test::Any { any, nothing: key.is_empty() } })
+    Some(Held::one(column, filter::Test::Any { any, nothing: key.is_empty() }))
 }
 
-/// What a view filtered by `conditions` and read for one `band` is held
+/// What a view filtered by `clauses` and read for one `band` is held
 /// to, for `reader`: each condition of a column the table has, worked out
-/// for them; those that hold nothing back left out.
+/// for them; those that hold nothing back left out, and a group left with
+/// nothing. A group of one is that one, and a group joined as the parts
+/// around it are (all of them, at the top) is those parts, so a filter's
+/// conditions that must all hold stand side by side, where an index may
+/// gather by one of them.
 pub fn held_to(
     columns: &[Column],
-    conditions: &[filter::Condition],
+    clauses: &[filter::Clause],
     band: Option<(&str, &str)>,
     reader: &filter::Reader,
 ) -> Vec<Held> {
-    let mut held: Vec<Held> = conditions
-        .iter()
-        .filter_map(|condition| {
-            let column = columns.iter().find(|column| column.name == condition.field)?.clone();
-            let test = filter::test(&column, condition, reader)?;
-            Some(Held { column, test })
-        })
-        .collect();
+    let mut held = held_among(columns, clauses, reader, false);
     held.extend(banded(columns, band));
+    held
+}
+
+fn held_among(
+    columns: &[Column],
+    clauses: &[filter::Clause],
+    reader: &filter::Reader,
+    any: bool,
+) -> Vec<Held> {
+    let mut held = Vec::new();
+    for clause in clauses {
+        match clause {
+            filter::Clause::One(condition) => {
+                let Some(column) = columns.iter().find(|column| column.name == condition.field) else {
+                    continue;
+                };
+                if let Some(test) = filter::test(column, condition, reader) {
+                    held.push(Held::one(column.clone(), test));
+                }
+            }
+            filter::Clause::Group(group) => {
+                let mut of = held_among(columns, group.of(), reader, group.any());
+                if of.len() == 1 || group.any() == any {
+                    held.append(&mut of);
+                } else if !of.is_empty() {
+                    held.push(Held::Group { any: group.any(), of });
+                }
+            }
+        }
+    }
     held
 }
 
@@ -500,20 +577,23 @@ pub fn held_to(
 /// is as it was.
 pub fn stamped(held: Vec<Held>, now: i64, me: &str) -> Vec<Held> {
     held.into_iter()
-        .map(|mut one| {
-            if let filter::Test::Any { any, .. } = &mut one.test
-                && one.column.stamp
-            {
-                if one.column.kind == "time" {
-                    let since = kernel::stamped::reach(any).map_or(i64::MAX, |back| now - back);
-                    one.test = filter::Test::Moments(Some(since), None);
-                } else {
-                    for any in any.iter_mut().filter(|any| *any == kernel::stamped::ME) {
-                        *any = me.to_string();
+        .map(|one| match one {
+            Held::Group { any, of } => Held::Group { any, of: stamped(of, now, me) },
+            Held::One { column, mut test } => {
+                if let filter::Test::Any { any, .. } = &mut test
+                    && column.stamp
+                {
+                    if column.kind == "time" {
+                        let since = kernel::stamped::reach(any).map_or(i64::MAX, |back| now - back);
+                        test = filter::Test::Moments(Some(since), None);
+                    } else {
+                        for any in any.iter_mut().filter(|any| *any == kernel::stamped::ME) {
+                            *any = me.to_string();
+                        }
                     }
                 }
+                Held::One { column, test }
             }
-            one
         })
         .collect()
 }
@@ -555,7 +635,7 @@ pub fn holds(column: &Column, value: Option<&Value>) -> Vec<String> {
 
 /// Whether a row holding `data` is shown by a view held to `held`.
 pub fn shows(held: &[Held], data: &Map<String, Value>) -> bool {
-    held.iter().all(|one| filter::passes(&one.column, &one.test, data.get(&one.column.name)))
+    held.iter().all(|one| one.passes(data))
 }
 
 /// What a view held to `held` checks of each row, as the database says
@@ -564,7 +644,7 @@ pub fn shows_sql(held: &[Held]) -> String {
     if held.is_empty() {
         return "1".into();
     }
-    held.iter().map(|one| filter::sql(&one.column, &one.test)).collect::<Vec<_>>().join(" AND ")
+    held.iter().map(Held::sql).collect::<Vec<_>>().join(" AND ")
 }
 
 /// A mark of what a reading of a view goes by: the view, what it is held
@@ -573,7 +653,7 @@ pub fn shows_sql(held: &[Held]) -> String {
 pub fn mark(view: &str, held: &[Held], sorts: &[Sort], words: &[String]) -> String {
     let mut said = json!({
         "view": view,
-        "held": held.iter().map(|one| json!([one.column.name, format!("{:?}", one.test)])).collect::<Vec<_>>(),
+        "held": held.iter().map(Held::said).collect::<Vec<_>>(),
         "sort": sorts.first().map(|sort| json!([sort.field, sort.down])),
     });
     if sorts.len() > 1 {
@@ -717,16 +797,18 @@ pub fn plan(asked: &Asked<'_>) -> Result<Plan> {
     let gather = asked
         .held
         .iter()
-        .filter_map(|one| match &one.test {
-            filter::Test::Any { any, nothing: false } if !any.is_empty() && one.column.how().is_some() => {
-                Some((one, any))
+        .filter_map(|one| match one {
+            Held::One { column, test: filter::Test::Any { any, nothing: false } }
+                if !any.is_empty() && column.how().is_some() =>
+            {
+                Some((column, any))
             }
             _ => None,
         })
-        .find(|(one, _)| indexed(&one.column.name) || big)
-        .map(|(one, any)| Gather {
-            column: one.column.clone(),
-            keys: any.iter().map(|thing| key(&one.column, Some(&Value::String(thing.clone())))).collect(),
+        .find(|(column, _)| indexed(&column.name) || big)
+        .map(|(column, any)| Gather {
+            column: column.clone(),
+            keys: any.iter().map(|thing| key(column, Some(&Value::String(thing.clone())))).collect(),
         });
     if let Some(gather) = &gather
         && !indexed(&gather.column.name)

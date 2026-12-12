@@ -186,9 +186,9 @@ impl Handles {
 }
 
 /// What a table that fills from telemetry keeps, as its line in the project's Telemetry says it: which items (each
-/// condition of its `where` in words), and for how many days.
+/// part of its `where` in words, a group whole), and for how many days.
 fn kept(said: &mut Value, contract: &typed::contract::Contract) {
-    let keeps: Vec<String> = contract.source.r#where.iter().map(typed::contract::Condition::said).collect();
+    let keeps: Vec<String> = contract.source.r#where.iter().map(typed::contract::picked::said).collect();
     said["keeps"] = json!(keeps);
     said["days"] = json!(contract.keep.map(|keep| keep.days));
 }

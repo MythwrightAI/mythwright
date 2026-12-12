@@ -29,7 +29,7 @@ mod reading;
 
 pub use changing::{Change, shape, shape_keyed, took, waited};
 pub use looked::Looked;
-pub use picked::{Condition, MOST_CONDITIONS, picks};
+pub use picked::{Condition, MOST_CONDITIONS, Picked, picks};
 pub use reading::{read, read_held};
 
 /// The model, and the table its rows are kept in.
@@ -122,10 +122,10 @@ pub struct Source {
     /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub items: String,
-    /// For an event of items: which of them are rows (`[source] where`, card 1206), every condition to hold; all of
-    /// them where it says none.
+    /// For an event of items: which of them are rows (`[source] where`, card 1206), every part to hold, each a
+    /// condition or a group of them joined by "and" or by "or" (card 1227); all of them where it says none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub r#where: Vec<Condition>,
+    pub r#where: Vec<Picked>,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,

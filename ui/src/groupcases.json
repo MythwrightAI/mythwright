@@ -1,0 +1,78 @@
+{
+  "about": "Cases of a view's filter joined by and or by or (card 1227), held by the daemon (`crates/windowed/tests/suite/grouped.rs`, as a row in hand is checked and as the database checks it) and by the client (`filtergroups.test.ts`). Each case is a filter over the `rows` of a table with the `fields`, read by `reader`, and the rows it shows, by id. A list is every part at once; `{ any: [...] }` is any one of its parts, `{ all: [...] }` every one.",
+  "reader": { "now": 1796119200000, "zone": "UTC", "me": "user:ada" },
+  "fields": [
+    { "name": "status", "kind": "choice", "of": ["ready", "done", "failed"] },
+    { "name": "ms", "kind": "number", "of": [] },
+    { "name": "route", "kind": "text", "of": [] },
+    { "name": "labels", "kind": "list", "of": [] }
+  ],
+  "rows": [
+    { "id": "a", "status": "ready", "ms": 10, "route": "/api/a", "labels": ["ui"] },
+    { "id": "b", "status": "done", "ms": 2500, "route": "/checkout", "labels": ["ops"] },
+    { "id": "c", "status": "failed", "ms": 300, "route": "/api/c", "labels": [] },
+    { "id": "d", "status": "done", "ms": 50, "route": "/home", "labels": ["ui", "ops"] }
+  ],
+  "cases": [
+    {
+      "of": "a list of conditions alone is every one of them, as a filter saved before groups were",
+      "filter": [{ "field": "status", "is": "any", "value": ["done"] }, { "field": "ms", "is": "ge", "value": 100 }],
+      "shows": ["b"]
+    },
+    {
+      "of": "a group any of shows a row that meets one of its conditions",
+      "filter": [{ "any": [{ "field": "status", "is": "any", "value": ["failed"] }, { "field": "ms", "is": "ge", "value": 2000 }] }],
+      "shows": ["b", "c"]
+    },
+    {
+      "of": "a group all of is its conditions side by side",
+      "filter": [{ "all": [{ "field": "status", "is": "any", "value": ["done"] }, { "field": "ms", "is": "ge", "value": 100 }] }],
+      "shows": ["b"]
+    },
+    {
+      "of": "a group any of beside a condition: the condition and the group both hold",
+      "filter": [{ "field": "route", "is": "contains", "value": "/api" }, { "any": [{ "field": "status", "is": "any", "value": ["failed"] }, { "field": "ms", "is": "lt", "value": 20 }] }],
+      "shows": ["a", "c"]
+    },
+    {
+      "of": "a group all of inside a group any of",
+      "filter": [{ "any": [{ "all": [{ "field": "status", "is": "any", "value": ["done"] }, { "field": "ms", "is": "lt", "value": 100 }] }, { "field": "route", "is": "contains", "value": "checkout" }] }],
+      "shows": ["b", "d"]
+    },
+    {
+      "of": "groups three deep",
+      "filter": [{ "any": [{ "all": [{ "any": [{ "field": "labels", "is": "any", "value": ["ui"] }, { "field": "labels", "is": "any", "value": ["ops"] }] }, { "field": "ms", "is": "lt", "value": 100 }] }, { "field": "status", "is": "any", "value": ["failed"] }] }],
+      "shows": ["a", "c", "d"]
+    },
+    {
+      "of": "a condition given nothing to go by is left out of its group, and does not show every row",
+      "filter": [{ "any": [{ "field": "status", "is": "any", "value": ["failed"] }, { "field": "route", "is": "contains" }] }],
+      "shows": ["c"]
+    },
+    {
+      "of": "a group of conditions given nothing holds nothing back",
+      "filter": [{ "any": [{ "field": "route", "is": "contains" }, { "field": "status", "is": "any", "value": [] }] }],
+      "shows": ["a", "b", "c", "d"]
+    },
+    {
+      "of": "an empty group holds nothing back",
+      "filter": [{ "any": [] }, { "field": "ms", "is": "lt", "value": 100 }],
+      "shows": ["a", "d"]
+    },
+    {
+      "of": "a condition of a column the table has not is left out of its group",
+      "filter": [{ "any": [{ "field": "gone", "is": "contains", "value": "x" }, { "field": "ms", "is": "ge", "value": 2000 }] }],
+      "shows": ["b"]
+    },
+    {
+      "of": "a row with nothing in a column meets none of in a group any of",
+      "filter": [{ "any": [{ "field": "labels", "is": "none", "value": ["ui"] }, { "field": "ms", "is": "gt", "value": 1000 }] }],
+      "shows": ["b", "c"]
+    },
+    {
+      "of": "a group any of that no row meets shows none",
+      "filter": [{ "any": [{ "field": "status", "is": "any", "value": ["ready"] }, { "field": "route", "is": "contains", "value": "home" }] }, { "field": "ms", "is": "gt", "value": 1000 }],
+      "shows": []
+    }
+  ]
+}

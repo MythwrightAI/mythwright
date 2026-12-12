@@ -3,15 +3,23 @@
 //! An item that does not pass is counted by the round that writes (`fill.items`) and no row is made of it. A filter
 //! picks among what came; it cannot bring back what was never sent. `at_least` and `at_most` compare a number, or a
 //! log level by how severe it is (card 1219); a field the contract reads into a number column is held to a number.
+//!
+//! Conditions may be joined in groups (card 1227), as a view's filter is (`windowed::window::grouped`): a group is
+//! `{ any = [...] }`, any one of its conditions to hold, or `{ all = [...] }`, every one, and holds groups in turn,
+//! three deep at most. A `where` written as a list of conditions alone reads as it always did: every one to hold.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use windowed::window::grouped::{self, Clause, Group, MOST_DEPTH};
 
 use super::*;
 
+/// One part of a `where`: a condition, or a group of them.
+pub type Picked = Clause<Condition>;
+
 /// The words a condition may say, in the order they are written.
 pub const WORDS: [&str; 6] = ["is", "in", "not", "starts", "at_least", "at_most"];
-/// The most conditions a `where` says, and the most values an `in` or a `not` lists.
+/// The most conditions a `where` says, in every group together, and the most values an `in` or a `not` lists.
 pub const MOST_CONDITIONS: usize = 20;
 pub const MOST_VALUES: usize = 100;
 
@@ -127,28 +135,64 @@ fn number(value: &Value) -> Option<f64> {
     }
 }
 
-/// Whether `item` passes the `where` of `source`: every condition holds; with none, every item does.
+/// Whether `item` passes the `where` of `source`: every part holds, a group as it is joined; with none, every item
+/// does.
 pub fn picks(source: &Source, item: &Map<String, Value>) -> bool {
-    source.r#where.iter().all(|condition| condition.holds(item))
+    source.r#where.iter().all(|part| part.holds(&|condition: &Condition| condition.holds(item)))
 }
 
-/// The conditions of a `where` as TOML wrote them, what is wrong said a sentence each.
-pub(super) fn read(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Condition> {
+/// A part of a `where` as one line of words: a condition as it says itself, a group as `any of (status is error;
+/// ms at least 2000)`.
+pub fn said(part: &Picked) -> String {
+    match part {
+        Clause::One(condition) => condition.said(),
+        Clause::Group(group) => format!(
+            "{} of ({})",
+            if group.any() { "any" } else { "all" },
+            group.of().iter().map(said).collect::<Vec<_>>().join("; ")
+        ),
+    }
+}
+
+/// The parts of a `where` as TOML wrote them, what is wrong said a sentence each.
+pub(super) fn read(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Picked> {
     let toml::Value::Array(items) = value else {
         wrong.push(
             "`[source] where` is a list of conditions, each a field and one word: `where = [{ field = \"status\", \
-             is = \"error\" }]`"
+             is = \"error\" }]`, or groups of them, as `{ any = [...] }`"
                 .into(),
         );
         return Vec::new();
     };
-    let mut conditions = Vec::new();
-    for (at, item) in items.iter().enumerate() {
-        let named = format!("condition {} of `[source] where`", at + 1);
+    read_parts(items, "", wrong)
+}
+
+/// The parts of a list, each named by where it stands (`condition 2.1`: the first of the second part).
+fn read_parts(items: &[toml::Value], at: &str, wrong: &mut Vec<String>) -> Vec<Picked> {
+    let mut parts = Vec::new();
+    for (nth, item) in items.iter().enumerate() {
+        let place = format!("{at}{}", nth + 1);
+        let named = format!("condition {place} of `[source] where`");
         let toml::Value::Table(cells) = item else {
             wrong.push(format!("{named} is written `{{ field = \"status\", is = \"error\" }}`"));
             continue;
         };
+        let joined = ["any", "all"].into_iter().find(|join| cells.contains_key(*join));
+        if let Some(join) = joined {
+            if cells.len() > 1 {
+                wrong.push(format!(
+                    "{named} is a group, which says `{join}` and nothing else: `{{ {join} = [{{ field = \"status\", \
+                     is = \"error\" }}] }}`"
+                ));
+            }
+            let Some(toml::Value::Array(inner)) = cells.get(join) else {
+                wrong.push(format!("{named}: `{join}` is a list of conditions, as `{join} = [{{ field = \"status\", is = \"error\" }}]`"));
+                continue;
+            };
+            let of = read_parts(inner, &format!("{place}."), wrong);
+            parts.push(Clause::Group(if join == "any" { Group::Any(of) } else { Group::All(of) }));
+            continue;
+        }
         let mut condition = Condition::default();
         for (key, value) in cells {
             let json = super::reading::json(value);
@@ -215,9 +259,9 @@ pub(super) fn read(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Conditio
                 )),
             }
         }
-        conditions.push(condition);
+        parts.push(Clause::One(condition));
     }
-    conditions
+    parts
 }
 
 /// What is wrong with the `where` of `contract`, a sentence each.
@@ -234,11 +278,31 @@ pub(super) fn check(contract: &Contract) -> Vec<String> {
                 .into(),
         );
     }
-    if source.r#where.len() > MOST_CONDITIONS {
+    if grouped::leaves(&source.r#where).len() > MOST_CONDITIONS {
         wrong.push(format!("`[source] where` says at most {MOST_CONDITIONS} conditions"));
     }
-    for (at, condition) in source.r#where.iter().enumerate() {
-        let named = format!("condition {} of `[source] where`", at + 1);
+    if grouped::depth(&source.r#where) > MOST_DEPTH {
+        wrong.push(format!("`[source] where` holds groups in groups at most {MOST_DEPTH} deep"));
+    }
+    check_parts(contract, &source.r#where, "", &mut wrong);
+    wrong
+}
+
+/// What is wrong with each part of a list, each named by where it stands.
+fn check_parts(contract: &Contract, parts: &[Picked], at: &str, wrong: &mut Vec<String>) {
+    for (nth, part) in parts.iter().enumerate() {
+        let place = format!("{at}{}", nth + 1);
+        let named = format!("condition {place} of `[source] where`");
+        let condition = match part {
+            Clause::One(condition) => condition,
+            Clause::Group(group) => {
+                if group.of().is_empty() {
+                    wrong.push(format!("{named} is a group of no conditions: give it one, or take it away"));
+                }
+                check_parts(contract, group.of(), &format!("{place}."), wrong);
+                continue;
+            }
+        };
         if condition.field.is_empty() {
             wrong.push(format!("{named} names no field: `field = \"status\"`"));
         }
@@ -263,40 +327,49 @@ pub(super) fn check(contract: &Contract) -> Vec<String> {
             wrong.push(format!("{named} lists at most {MOST_VALUES} values"));
         }
     }
-    wrong
 }
 
-/// The `where` of `source` written as TOML, a condition a line; nothing where it says none.
+/// The `where` of `source` written as TOML, a part a line, a group on its line whole; nothing where it says none.
 pub(super) fn render(source: &Source, out: &mut String) {
     if source.r#where.is_empty() {
         return;
     }
+    out.push_str("where = [\n");
+    for part in &source.r#where {
+        let Some(written) = rendered(part) else { continue };
+        out.push_str(&format!("  {written},\n"));
+    }
+    out.push_str("]\n");
+}
+
+/// One part as an inline table: `{ field = "status", is = "error" }`, `{ any = [{ ... }, { ... }] }`.
+fn rendered(part: &Picked) -> Option<String> {
     let quoted = |value: &Value| match value {
         Value::String(text) => Value::String(text.clone()).to_string(),
         other => other.to_string(),
     };
-    out.push_str("where = [\n");
-    for condition in &source.r#where {
-        let word = match condition {
-            Condition { is: Some(is), .. } => format!("is = {}", quoted(is)),
-            Condition { any: Some(any), .. } => {
-                format!("in = [{}]", any.iter().map(quoted).collect::<Vec<_>>().join(", "))
-            }
-            Condition { not: Some(Value::Array(many)), .. } => {
-                format!("not = [{}]", many.iter().map(quoted).collect::<Vec<_>>().join(", "))
-            }
-            Condition { not: Some(not), .. } => format!("not = {}", quoted(not)),
-            Condition { starts: Some(starts), .. } => {
-                format!("starts = {}", quoted(&Value::String(starts.clone())))
-            }
-            Condition { at_least: Some(least), .. } => format!("at_least = {}", quoted(least)),
-            Condition { at_most: Some(most), .. } => format!("at_most = {}", quoted(most)),
-            _ => continue,
-        };
-        out.push_str(&format!(
-            "  {{ field = {}, {word} }},\n",
-            quoted(&Value::String(condition.field.clone()))
-        ));
-    }
-    out.push_str("]\n");
+    let condition = match part {
+        Clause::One(condition) => condition,
+        Clause::Group(group) => {
+            let of: Vec<String> = group.of().iter().filter_map(rendered).collect();
+            return Some(format!("{{ {} = [{}] }}", if group.any() { "any" } else { "all" }, of.join(", ")));
+        }
+    };
+    let word = match condition {
+        Condition { is: Some(is), .. } => format!("is = {}", quoted(is)),
+        Condition { any: Some(any), .. } => {
+            format!("in = [{}]", any.iter().map(quoted).collect::<Vec<_>>().join(", "))
+        }
+        Condition { not: Some(Value::Array(many)), .. } => {
+            format!("not = [{}]", many.iter().map(quoted).collect::<Vec<_>>().join(", "))
+        }
+        Condition { not: Some(not), .. } => format!("not = {}", quoted(not)),
+        Condition { starts: Some(starts), .. } => {
+            format!("starts = {}", quoted(&Value::String(starts.clone())))
+        }
+        Condition { at_least: Some(least), .. } => format!("at_least = {}", quoted(least)),
+        Condition { at_most: Some(most), .. } => format!("at_most = {}", quoted(most)),
+        _ => return None,
+    };
+    Some(format!("{{ field = {}, {word} }}", quoted(&Value::String(condition.field.clone()))))
 }

@@ -492,14 +492,14 @@ async fn what_the_release_kept_of_a_projects_telemetry_is_read_as_it_was_and_its
 }
 
 /// A server's span of `ms` milliseconds, its ids made of `nth`.
-fn timed(nth: u8, name: &str, ms: u64) -> Value {
+pub(crate) fn timed(nth: u8, name: &str, ms: u64) -> Value {
     let mut one = span(nth, name, "/batch", false, &[]);
     one["endTimeUnixNano"] = json!(format!("{}", 1_700_000_000_000_000_000u64 + ms * 1_000_000));
     one
 }
 
 /// A spans table called `name`, its name and how long each took as columns, keeping what `conditions` pick.
-fn spans_table(name: &str, conditions: &str) -> String {
+pub(crate) fn spans_table(name: &str, conditions: &str) -> String {
     let fills = name.to_lowercase().replace(' ', "-");
     format!(
         "name = \"{name}\"\nfills = \"{fills}\"\n\n[source]\nkind = \"event\"\ntopic = \"otel.spans.shop\"\nitems = \

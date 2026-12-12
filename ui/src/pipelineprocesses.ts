@@ -16,6 +16,7 @@
 // These are functions of plain values, with their cases in
 // `pipelineprocesses.test.ts`.
 
+import { isGroup } from './filtergroups.ts';
 import type { Instance } from './api.ts';
 import { unversioned } from './conductors.ts';
 import { PIPELINE_FIELDS, PIPELINES_LIST } from './pipelinerows.ts';
@@ -173,5 +174,5 @@ export function pipelinesAmong(rows: readonly Row[]): Row[] {
 
 /** Whether a view is held to pipelines, so that what it lists is called pipelines (its search, its count, its legend). */
 export function heldToPipelines(view: Pick<View, 'filter'>): boolean {
-  return (view.filter ?? []).some((one) => one.field === 'labels' && one.is === 'any' && Array.isArray(one.value) && one.value.includes(PIPELINE));
+  return (view.filter ?? []).some((one) => !isGroup(one) && one.field === 'labels' && one.is === 'any' && Array.isArray(one.value) && one.value.includes(PIPELINE));
 }
