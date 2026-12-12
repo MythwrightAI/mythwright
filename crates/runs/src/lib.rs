@@ -51,6 +51,7 @@ pub mod applying;
 pub mod archive;
 pub mod asked;
 pub mod beside;
+pub mod called;
 pub mod copy;
 pub mod decided;
 pub mod delivery;

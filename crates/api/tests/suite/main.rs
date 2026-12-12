@@ -241,6 +241,7 @@ mod keptby;
 mod keptrows;
 mod keyed;
 mod keymap;
+mod keystroked;
 mod kinded;
 mod labels;
 mod laidout;
