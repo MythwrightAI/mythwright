@@ -17,6 +17,17 @@
 // Ada unpins one from the list and Nell's head says one. At a phone's
 // width a touch brings a message's actions up inside the screen, and Save
 // is pressed there. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a message saved and pinned (card 707): Nell saves one from its hover actions
+// (the bookmark filled) and another by keys (Tab to the newest, k, s), finds
+// both under Saved at the head of her inbox (no bell's Saved line since card
+// 1255), opens one in its thread from there, and unsaves one; Ada, who manages
+// the channel, pins one from its hover and one by p, sees Pinned at the
+// channel's head (dropped down, Escape) and in the Tools panel's Pinned tab,
+// and the mark over the message; Nell sees both there, has no Pin and no Unpin;
+// Ada unpins one from the list; at a phone's width, the actions brought up by a
+// touch. Crowded with `crowd-ui.sh`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

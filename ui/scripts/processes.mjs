@@ -39,6 +39,22 @@
 //   - and nothing on the page throws.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (cards 858, 859 C7, 901) Activity's Processes as one table, its tabs
+// Processes, Recent runs, Log and History; its first view Processes, its columns
+// beginning Name, Does and Blueprint, each row called for what it does (Shop's
+// pipeline by its name, Build times, saying `build.ran → …` as its page says it;
+// a watcher whose blueprint names nothing by its blueprint and key); the keeper
+// of Shop's pipelines out of the way there, its pipeline under Shop's conductor,
+// and in All processes called by its role with the pipeline under it; the tree
+// rooted at the factory's conductor, held by element boxes (Shop's conductor and
+// what is of no project one step in, Shop's watcher and pipeline under Shop's
+// conductor, every row set in below a row one step out); the conductors labelled
+// conductor, the Pipelines view holding the table to what is labelled pipeline;
+// a label added in a process's details (its word made a label), shown in its row
+// with no reload, said by `mw processes` and in the Log, and removed, leaving
+// the Pipelines view; at a desk and a phone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

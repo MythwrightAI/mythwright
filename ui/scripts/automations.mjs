@@ -31,6 +31,26 @@
 //   - and its boxes at three widths of the panel and at a phone's.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 158) the Automations panel one list (card 970: the line of what fills the table
+// and each automation alike, each opening its controls, then New automation, no
+// headings and nothing said of none), holding its place as it is read (card 912: what
+// feeds the table and its automations held back by the page's routes and released in
+// turn, the list, the line of what feeds it and New automation where they stood at
+// first draw, by their boxes); an automation made by hand from an empty Automations
+// panel, as the owner's example: a table the insights example's Build times pipeline
+// fills from a script's `build.ran` said with a key (its panel naming the process that
+// fills it, Build times, and nothing else, card 904), New automation (When comes to
+// match, an inbox message to me), a condition Seconds > 1200 by the filter's editor
+// with the sentence and the words following it, nothing to set on a table a blueprint
+// keeps, Try it on a row (the newest does not match, another chosen does, nobody told),
+// saved and on; a build over it told once in the inbox, from the bot, opening the row;
+// one under it none; a second one more; when it last acted opening that row; switched
+// off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by
+// keys alone; the page never read again; its boxes at three widths; the bot's page
+// listing them and opening the table's panel; a member who may not change records
+// reading them with no switch, Edit or New automation (`automations-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

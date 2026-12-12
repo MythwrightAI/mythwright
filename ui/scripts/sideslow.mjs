@@ -22,6 +22,17 @@
 // slower the browser is (eight). `MEASURE=1` only says what each drag cost,
 // frame by frame, for a build from before a change (`UI=<folder>` serves that
 // build). The other environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the side panel's edge with the browser slowed eight times
+// (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`) beside a board of three hundred
+// cards in columns and beside a topic that is a list of six hundred, two hundred
+// topics in the panel's tree: out, back and narrower than it was, the panel's edge
+// within 3 px of the pointer at every frame, the line at the panel's edge, the page
+// beside against it (the room it has not taken drawn as its ground) and never laid
+// out at another width; let go, laid out once with nothing left moved; called off,
+// as it was; the keyboard and pressing twice. Says what each drag cost, frame by
+// frame with `FRAMES=1`; `MEASURE=1` only says (`UI=<folder>` for another build).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

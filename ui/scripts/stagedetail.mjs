@@ -15,6 +15,20 @@
 // it against the longest. Nothing of it lies over anything else, past the drawer's sides or scrolls sideways at
 // 1280, 900 and a phone's 390, in the dark theme and the light. `mw board path` says the whole reason and the turns.
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1294) what a stage of a card's path opens, in its Stages tab: a card worked from Backlog to Done by a
+// stand-in worker that says what its turn took, said something on in Done and sent back to Backlog with a reason
+// longer than a line, worked again and done; every node a tab of one list (vertical, one reached by Tab) with no
+// tooltip of its own; Done pressed opens under the drawing when it came and left and how long, the whole reason it
+// was sent back with round 1, what was said there, and its line marked in History; the first Doing who brought it
+// there, its turn with its tokens and cost, what its turns came to, Round 1 of what it cost marked, and the turn's
+// log; by the keyboard the arrows, Home and End moving without opening, Enter and Space opening, Escape closing with
+// the keyboard left on the stage; what was said opened marked in Comments; Times drawn with a bar for each column,
+// the longest the whole track; nothing of what a stage opens over the drawing, past the drawer or scrolled sideways
+// at 1280 and 900 (under the drawing) and 390 (in place under the stage pressed, over the next), in the dark theme
+// and the light; `mw board path` saying the whole reason and each stay's turns. `SHOTS=before ONLY_SHOTS=1` takes the
+// pictures of the path at each width and theme and holds nothing, for the code before (`stagedetail-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

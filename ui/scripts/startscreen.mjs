@@ -13,6 +13,17 @@
 // shows the factory's own screen; the palette's Open the Start page brings Start back, nothing of it (its Setup Guide, what
 // its search finds) in the accent, and closed again it stays closed.
 // Pictures are `startscreen-*.png`. The environment variables are those of walkthrough.mjs; several may run at once.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 776) Start closes as any tab does and stays closed; with no tab open the pane shows the start screen the
+// factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
+// that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open
+// System run from it and closed again, Recent's Shop opened; the file saved on disk changing the open screen at once
+// (a header of its own, a button of a command the client has not saying so, the Setup Guide gone); a file that cannot
+// be read shown as it ships with a line saying why; read again, still no tab and the factory's own screen; the
+// palette's Open the Start page bringing Start back, nothing of the Start page (its Setup Guide, what its search
+// finds) in the accent, dark and light, and closed again staying closed over a reload; `mw part start` saying how it
+// stands (`startscreen-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

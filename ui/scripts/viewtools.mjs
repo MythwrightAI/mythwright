@@ -34,6 +34,29 @@
 //
 // Pictures in the dark and the light theme. The environment variables are
 // those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a view's search, Filter and Sort in a row of their own under its tabs, by
+// element boxes: directly under the tabs and on the left, Add card still at the
+// right of the row of tabs and Analytics and Follow above; a filter set on
+// Board (label ui, a change kept as the reader's draft) and a search typed
+// there ("cart") are not on Table, and Table's own filter (label ops) is not on
+// Board, each as it was after switching views and after a reload; a project's
+// table (`stages`) has the same row, its search there and Filter dropping its
+// panel down under it; a column hidden from its head brings the view's draft
+// note at the right end of that row, its words, Reset and Save on one line
+// (card 1113), over none of the row's own, and the table's head row does not
+// move by a pixel as it comes or goes; a filter added from the dropdown puts
+// its chip under the row and leaves the note where it stood; with the Tools
+// panel open it stays at the narrower row's end, whole where it has room and
+// else folded into a …, and at 840 px wide with the panel open (no room) it is
+// the … on the row's line, nothing wrapped; a list view of it searched in its
+// own box narrows the list and not the table's view; Doing's head says nothing
+// while nothing is at work or waiting, then "Paused" on a line of its own under
+// the name, and "The worker is busy" once the bot gave the held stand-in worker
+// a card; at 390 px the tabs, Add card, Search, Filter and Sort are apart and
+// inside the screen, and Doing's sentence apart from its name and count
+// (`viewtools-*-dark.png`, `viewtools-*-light.png`).
 import { execFile, spawn } from 'node:child_process';
 import { access, chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';

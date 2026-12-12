@@ -13,6 +13,11 @@
 // then one that is, and taken away again. Nothing here is told to the fleet
 // but by changing a row. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a fleet's agents and stages tables opened as tabs and edited; a row's Count
+// changed in place in its drawer, nothing written while it is typed and the
+// fleet following it once Enter keeps it (card 1131).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

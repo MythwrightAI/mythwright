@@ -22,6 +22,19 @@
 //   DAEMON=../target/debug/factory node scripts/drawerseam.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (cards 1218, 1215, 1241) a library's document, long enough to scroll, in its own tab with its Details open at 1280:
+// the drawer at the workbench's top, on a ground other than the page's, the » first in its head and nothing of the
+// page's there; the page's Source, Design (Aa's place, card 1221), Copy link, Pin and gear in its own row at its
+// right edge, clear of the drawer, each pressed where it is drawn; Source showing the page's Markdown and back,
+// Design opening the panel whose For you is Aa's whole menu, the page's (its Text read larger, then usual), the gear
+// going back to the drawer's tabs and then putting the drawer away; at rest neither scroll bar drawing a thumb in the
+// seam and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the
+// same, the », Open in new tab and its path (its title whole), its own Source, Design (card 1218, Aa's place), Copy
+// link, Pin and gear at the right, the library's row in the library, clear of the drawer; its Design's For you
+// offering Text alone, which chosen larger reads larger in the drawer and not in the library, nothing put on the
+// page's root; its gear opening it in a tab (`drawerseam-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

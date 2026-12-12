@@ -17,6 +17,21 @@
 // Public switched on in Details is kept, the drawer's head naming it there, the switch drawn in the text's colour
 // and not the accent; nothing over anything else and nothing sideways. The
 // environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a document's properties at the top of Details in its drawer (card 840), a group under a quiet Properties
+// heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
+// drawer attached, flush right from the page's top, over its top row on that side, to the foot with the row of
+// tabs across the top over it (card 1218), square, no shadow, a rule at its left, the page beside it keeping its
+// own row, clear of the drawer, and at a phone's width under it (`pageRowKept`, card 1241); at a desk's width
+// nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and
+// R (nothing typed) opening the drawer at Details with no heading of its own, Title, Public and Tags its first
+// lines above Discussion, Public said once, Title changed there (Enter keeps, Escape does not) and the breadcrumb
+// following, every label at one column and every value at another, alike, each tip its whole name first; a tag
+// written there kept; the keys again closing it, the text where it was; opened at Comments by the gear, the keys
+// bringing Details and then closing it; at a phone's width Details by the gear, the drawer's head naming it,
+// Public switched on there kept, the switch in the text's colour and not the accent, nothing over anything else
+// nor sideways (`propsdetails-*-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

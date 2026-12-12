@@ -23,6 +23,13 @@
 // anything else and nothing scrolls sideways, with the drawer open and at
 // a phone's width, where the drawer has the screen. The environment
 // variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// tables that sit beside a board, opened from its Details, column marks and their menus; a stage's row changed in
+// place from a column's menu (card 1131), an action's switches kept as they are turned and laid in the properties'
+// value column, and the agents' row with a heading over each group of its properties and its Holds said the usual,
+// open by area in the cell's panel; the agents' table's seven groups of columns (What they activate since card 1204)
+// at a desk and on a phone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

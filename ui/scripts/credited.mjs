@@ -25,6 +25,16 @@
 //
 // The environment variables are those of walkthrough.mjs, and `SCHEME`
 // (`dark` or `light`).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 824) a row of Build times a pipeline filled says Created by and Last
+// edited by `conductor · Build times` in its cells and its drawer's foot, never
+// who set the pipeline up; its drawer reads every field as words (a choice its
+// chip, the log's address a link, the long command as wrapped text) with
+// nothing to write in or press, no toolbar, Save or Remove; its history says
+// `conductor (Build times)`, and something said on it is kept; a note of a
+// table people write has values changed in place, Remove and no Save (card
+// 1131); a phone (`credited-*.png`, `SCHEME` dark or light).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -34,6 +34,29 @@
 //     and a phone's.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 805) a project's pipelines that fill a table: the insights example's
+// Build times and Merge trains set from a terminal and filled by a script
+// (`--from gate.sh`); the Pipelines page listing both as rows of its table
+// (what each does, `build.ran → Build times`, source with the event, the key,
+// the script and the device, what it fills, On, today, the contract's version),
+// a row opened in the drawer with its four steps (the event, the key, the
+// script and the device; reads; the contract's version and fields; rows added
+// and changed), no Sync now for an event; Merge trains' Diff › with each
+// field's was and now, Runs listing both rounds and the first's diff; Pause
+// (said in the drawer and the row; a build said meanwhile writes nothing) and
+// Resume; Edit refused in a sentence, then saved as version 2, which the row
+// says; the table's Automations naming the process that fills it, Build times,
+// and nothing else nor of other tables (card 904), pressed to open that
+// process's page on its Runs (in the table's place, `sametab.mjs` holds the
+// path), its tab called Build times and nothing of its blueprint or key, its
+// Steps tab saying each step laid out by what it does, its Triggers naming
+// `build.ran` and no hole and its path `Shop › Build times › Build times` (card
+// 928), a run of what it heard drawn with its steps as boxes as std/fill lays
+// them out (one not run hollow) and its row step opened to what it Received;
+// the page never read again; its boxes at three widths and a phone's
+// (`fedby-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

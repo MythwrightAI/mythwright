@@ -19,6 +19,18 @@
 //   - put away, the row reaches the window's buttons as it did.
 //
 // Pictures are `tabrow-*.png`. The environment variables are those of walkthrough.mjs; several may run at once.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (cards 1218, 1241, in place of cards 995 and 971) the desktop window where the client draws its own buttons, twelve
+// pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the right edge
+// reaching the window's buttons over the drawer, New tab alone at its end (no mark, no bell: card 1255) and above it;
+// the drawer from just under the row of tabs to the foot with a rule at its left, the page's top row in the page,
+// ending at its right edge beside the drawer with nothing of it in the drawer's head, every button of it pressed
+// where it is drawn; the chosen tab on its page's ground with nothing between; split in two at 1400, where the right
+// group would be left a strip, the drawer over the page under the row, a tab of the right row clear of New tab at its
+// end (`cramped.ts`) and the right page's top row ending where the drawer begins, each button pressed where it is
+// drawn (`--drawer-over`), and at 1960 the left row over its own column and the right page's top row at that page's
+// right edge; put away, the row reaching the window's buttons (`tabrow-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
