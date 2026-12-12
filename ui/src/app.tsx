@@ -54,7 +54,7 @@ import {
 } from './store.ts';
 import { holdBand, holdWhere } from './drawerband.ts';
 import { drawerText, drawerWorn } from './drawerread.ts';
-import { peekOf } from './views/docpeek.tsx';
+import { peekOf } from './views/peeked.ts';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
 import { openedOut } from './views/drawerout.tsx';

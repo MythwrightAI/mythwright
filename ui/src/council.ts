@@ -34,6 +34,12 @@ export interface CouncilSettings {
   least?: number;
   /** How it talks it over (`std/council` 10): `none`, `asked`, `always`; empty, as `mode` says. */
   discussion?: string;
+  /** Who words its report (`std/council` 11): `bot`, or `agent:<name>`, a captain; how it is handed the ballots; what the thread is told. */
+  reporter?: string;
+  captain_sees?: string;
+  report?: string;
+  /** How a seat of a role or a list is drawn each session (`std/council` 12). */
+  pick?: string;
 }
 
 /** The procedure a council's sessions run unless it says another. */
@@ -49,6 +55,8 @@ export interface CouncilForm {
   outcome: 'verdict' | 'score' | 'summary';
   /** Where each seat answers: its usual (empty), a channel of its own (`yes`), or the council's room (`no`). */
   blind?: '' | 'yes' | 'no';
+  /** A captain who words its report, by the agent's name; none, if empty: its count alone. */
+  captain?: string;
 }
 
 /** Names as a sentence lists them: `a`, `a and b`, `a, b and c`. */
@@ -63,6 +71,9 @@ export function seatSaid(seat: string): string {
   const [kind, who] = at < 0 ? ['', seat] : [seat.slice(0, at), seat.slice(at + 1)];
   if (kind === 'person') return `@${who.replace(/^@/, '')}`;
   if (kind === 'bot') return `the command ${who}`;
+  // Drawn each session (`std/council` 12): any agent of a role, or one of a list.
+  if (kind === 'role') return `any ${who}`;
+  if (kind === 'among') return `one of ${listedSaid(who.split(/\s+/).filter(Boolean))}`;
   return who;
 }
 
@@ -83,6 +94,16 @@ export function settingsSaid(settings: CouncilSettings): string[] {
   if (settings.procedure && settings.procedure !== SHIPPED_PROCEDURE) lines.push(`Its sessions run the procedure ${settings.procedure}.`);
   if (settings.memory === 'fresh') lines.push('Each seat is handed nothing of the round before.');
   if (settings.memory === 'all') lines.push('Each seat is handed every seat’s reasons of the round before, named by nobody.');
+  const captain = settings.reporter?.startsWith('agent:') ? settings.reporter.slice('agent:'.length) : '';
+  if (captain) {
+    const sees = settings.captain_sees === 'numbered' ? 'each seat by its number' : 'each seat by its name';
+    lines.push(`A captain, ${captain}, words its report under the count, handed every ballot (${sees}); it does not vote.`);
+  }
+  if (settings.report === 'count') lines.push('The asking thread is told each seat’s word, its reasons left in the ballots.');
+  if (seats.some((seat) => seat.startsWith('role:') || seat.startsWith('among:'))) {
+    const how: Record<string, string> = { first: 'the one brought up first', turn: 'each in turn', least: 'the one given the least so far', rank: 'the one ranked highest' };
+    lines.push(`Who sits in a seat of a role or a list is drawn each session (${how[settings.pick ?? ''] ?? 'at random'}), never the same agent twice.`);
+  }
   const needed = settings.needed && settings.needed > 0 ? `${settings.needed} of ${seats.length}` : 'more than half';
   if ((settings.outcome ?? 'verdict') === 'verdict') {
     lines.push(`A verdict: approved when ${needed} choose ${settings.yes ?? 'approve'}, not when one says ${settings.no ?? 'reject'}.`);
@@ -108,6 +129,7 @@ export function appliedOf(form: CouncilForm, channel: { name: string; project?: 
       mode: form.mode === 'asked' ? 'independent' : form.mode,
       outcome: form.outcome,
       ...(form.mode === 'asked' ? { discussion: 'asked' } : {}),
+      ...(form.captain ? { reporter: `agent:${form.captain}` } : {}),
       // Said only where somebody chose: its usual is the daemon's to work out, from the walls its seats have.
       ...(form.blind ? { blind: form.blind } : {}),
     },

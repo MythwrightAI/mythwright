@@ -272,7 +272,7 @@ async fn a_council_set_to_what_makes_no_sense_says_so_as_it_is_applied_and_takes
     shop(&rig, &["ann"]).await;
     let applied = council(&rig, json!({ "seats": ["ann"] })).await;
     assert!(
-        applied.to_string().contains("a seat is `agent:<name>`, `person:<handle>` or `bot:<command>`"),
+        applied.to_string().contains("a seat is `agent:<name>`, `role:<word>` (any agent of that role)"),
         "{applied}"
     );
     let applied = council(&rig, json!({ "seats": ["agent:ann"], "mode": "discuss" })).await;

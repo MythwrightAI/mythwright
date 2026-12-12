@@ -13,6 +13,7 @@ page actions/agent.answer.md
 page actions/agent.assign.md
 page actions/agent.consult.md
 page actions/agent.counted.md
+page actions/agent.draw.md
 page actions/agent.ensure.md
 page actions/agent.let_go.md
 page actions/agent.marked.md

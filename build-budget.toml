@@ -762,11 +762,23 @@ other_pages_wakes = 600
 # would bring this down next. Each ceiling is room for the client to grow
 # and no more: a ceiling met is a read made for each project again, or a
 # part of the client that is no longer split out, to be found by `LIST=1`.
+#
+# Card 1321 took what the client's first script held of the editor
+# (ProseMirror and markdown-it, which small names of the editor's modules
+# brought in) and of its thirty-seven views, each now a part fetched as its
+# tab is drawn, and has the page ask for the parts its first script imports
+# beside it (`modulepreload`): its first script 3,149 kB as built (before
+# compression) became 2,290 kB, and a first load at e189aaefb, 24 requests,
+# 1,295 kB and 2,355 ms, became 45 requests, 1,057 kB and 1,983 to 2,261
+# ms (both at a load of 17 to 27, so the times are not held). The requests
+# are more: what the parts share is split by the bundler into many small
+# files, asked for together. kB's ceiling is a third over the 1,057, as it
+# was over the 1,330; the requests' and the time's stay.
 [firstload]
-# Requests made before the client is drawn (40 measured).
+# Requests made before the client is drawn (45 measured).
 firstload_requests = 60
-# kB that came over the network for them (1,330 measured).
-firstload_kb = 1800
+# kB that came over the network for them (1,057 measured).
+firstload_kb = 1450
 # ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
 firstload_ms = 4000
 
@@ -810,21 +822,36 @@ firstload_ms = 4000
 # (`all_requests`, counted from here), became 24 and 25, both, at a load of
 # 17 to 22. The requests' ceilings are a fifth over that, rounded up; the
 # times stay as they were, no run having been quiet.
+#
+# Card 1321 made each of the client's views a part of its own, fetched as
+# its tab is drawn: its parts are many small files, each a request that the
+# browser answers from its own cache on a reload and that reaches nothing.
+# So the requests counted are those that reached the daemon (the page and
+# its reads), and those the cache answered are said beside them: at
+# 0767999e1's merge before the card (e189aaefb), 13 to 15 before the
+# screen was gone and 15 and 16 all told, with 9 answered by the cache; after
+# it, 14 and 15, 15 and 16, with 32 answered by the cache, at a load of 23.
+# The times did not move beyond the machine's spread (the API first asked at
+# 4x at 159 and 162 ms): on a reload the browser keeps the client's script
+# compiled, so a smaller one is a first load's gain (`[firstload]`). The
+# requests' ceilings are a fifth over 15 and 16, rounded up to 20.
 [reload]
-# Requests made before the loading screen was gone, at 1x (24 measured).
-reload_1x_requests = 30
-# Requests made until the network was quiet, at 1x (24 measured).
-reload_1x_all_requests = 30
+# Requests that reached the daemon before the loading screen was gone, at
+# 1x (14 measured).
+reload_1x_requests = 20
+# Requests that reached the daemon until the network was quiet, at 1x (15
+# measured).
+reload_1x_all_requests = 20
 # ms until the rail was drawn, at 1x (58 measured).
 reload_1x_rail_ms = 100
 # ms until the loading screen was gone, at 1x (74 measured).
 reload_1x_gone_ms = 200
 # ms until the API was first asked, at 1x (25 measured).
 reload_1x_first_api_ms = 100
-# The same at 4x (25 measured).
-reload_4x_requests = 30
-# (25 measured.)
-reload_4x_all_requests = 30
+# The same at 4x (15 measured).
+reload_4x_requests = 20
+# (16 measured.)
+reload_4x_all_requests = 20
 # (341 measured.)
 reload_4x_rail_ms = 600
 # (380 measured.)

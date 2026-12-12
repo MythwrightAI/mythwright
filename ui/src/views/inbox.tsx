@@ -54,7 +54,7 @@ import { attempt, openTab, projectName, showCard, showSide, side, turn, turned }
 import { grab } from '../titlebar.tsx';
 import { SideFold, Twist } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
-import { showThread } from './channel.tsx';
+import { showThread } from './threadopen.ts';
 import { openRow } from './records.tsx';
 import { SpaceFoot } from './chosen.tsx';
 import { ComposeMark } from './conversed.tsx';

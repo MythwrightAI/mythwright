@@ -111,13 +111,18 @@ pub const SCRIPTS: &[(&str, &str)] = &[
             include_str!("../../../behaviours/std/council.js")
         ),
     ),
-    // Its cases and its text, each a file of its own and one text as it ships: the cases first, read by its meta.
+    // Its cases, its text and how it talks it over, each a file of its own and one text as it ships: the cases first,
+    // read by its meta.
     (
         "std/council-session",
         concat!(
             include_str!("../../../behaviours/std/cases/council-session.js"),
             "\n",
-            include_str!("../../../behaviours/std/council-session.js")
+            include_str!("../../../behaviours/std/council-session.js"),
+            "\n",
+            include_str!("../../../behaviours/std/parts/council-session-talk.js"),
+            "\n",
+            include_str!("../../../behaviours/std/parts/council-session-captain.js")
         ),
     ),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
@@ -184,6 +189,8 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "7"),
     ("std/council", "8"),
     ("std/council", "9"),
+    ("std/council", "10"),
+    ("std/council", "11"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/council-session", "3"),
@@ -191,6 +198,8 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council-session", "5"),
     ("std/council-session", "6"),
     ("std/council-session", "7"),
+    ("std/council-session", "8"),
+    ("std/council-session", "9"),
     ("std/fill", "1"),
     ("std/fill", "2"),
     ("std/fill", "3"),

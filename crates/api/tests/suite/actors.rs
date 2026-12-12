@@ -396,9 +396,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/conversed.ts", 2, CLIENT_NO_BOT_COUNTED),
     (
         "ui/src/council.ts",
-        3,
-        "a council's seat as written (`person:`, `bot:`) by its kind and tail, and the agents among a channel's \
-         members that sit on its council; a conductor is no seat",
+        4,
+        "a council's seat as written (`person:`, `bot:`) by its kind and tail, the agents among a channel's \
+         members that sit on its council, and its captain as its `reporter` says it (`agent:<name>`); a conductor \
+         is no seat and no captain",
     ),
     ("ui/src/decided.ts", 1, NO_AGENT),
     ("ui/src/designsite.ts", 1, NOT_AN_ACTOR),

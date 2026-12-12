@@ -23,13 +23,8 @@ import { Plugin, Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { heldOver } from './heldover.ts';
 
-/**
- * What a page says as a head comes to be held over it (`--held-head`): an
- * editor given the keyboard a moment before puts a caret it put in sight
- * again, below the head (a topic's head is held only once a document of it
- * has the keyboard, and then covered the first block in sight).
- */
-export const HELD_HEAD = 'held-head';
+import { HELD_HEAD } from './heldhead.ts';
+export { HELD_HEAD };
 
 /**
  * The editors whose caret stays where it is as they are next given the

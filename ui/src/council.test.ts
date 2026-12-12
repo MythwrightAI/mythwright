@@ -21,6 +21,12 @@ test('a council says what it is set to in plain words, a line each', () => {
   for (const [what, settings, said] of cases) assert.deepEqual(settingsSaid(settings), said, what);
   assert.equal(listedSaid([]), '');
   assert.equal(seatSaid('person:@ada'), '@ada');
+  assert.equal(seatSaid('role:reviewer'), 'any reviewer');
+  assert.equal(seatSaid('among:ann bo cy'), 'one of ann, bo and cy');
+  assert.equal(
+    settingsSaid({ seats: ['role:reviewer', 'agent:ann'], pick: 'least' })[2],
+    'Who sits in a seat of a role or a list is drawn each session (the one given the least so far), never the same agent twice.',
+  );
 });
 
 test('adding a council applies the blueprint once for each name in a channel, with the agents as seats', () => {
@@ -45,6 +51,13 @@ test('adding a council applies the blueprint once for each name in a channel, wi
   // Blind seats may talk it over (P5): in the room, each voting in a channel of its own.
   assert.equal(lacks({ ...form, mode: 'discuss', blind: 'yes' }, 'review', false), null);
   assert.equal(lacks({ ...form, agents: ['ann'], mode: 'asked' }, 'review', false), 'Talking it over takes two agents at least.');
+  assert.equal(appliedOf({ ...form, captain: 'cleo' }, { name: 'shop', project: 'shop' }, 'review').params.reporter, 'agent:cleo');
+  assert.equal('reporter' in appliedOf(form, { name: 'shop', project: 'shop' }, 'review').params, false);
+  assert.deepEqual(settingsSaid({ seats: ['agent:ann'], reporter: 'agent:cleo', captain_sees: 'numbered', report: 'count' }).slice(2), [
+    'A captain, cleo, words its report under the count, handed every ballot (each seat by its number); it does not vote.',
+    'The asking thread is told each seat’s word, its reasons left in the ballots.',
+    'A verdict: approved when more than half choose approve, not when one says reject.',
+  ]);
   const asked = appliedOf({ ...form, mode: 'asked' }, { name: 'shop', project: 'shop' }, 'review').params;
   assert.deepEqual([asked.mode, asked.discussion], ['independent', 'asked']);
   assert.equal(

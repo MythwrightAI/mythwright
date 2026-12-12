@@ -33,7 +33,7 @@ import { channels, openTab, toast } from '../store.ts';
 import { managesPins, pinForEveryone, pinsOf, unpinForEveryone } from '../toolspins.ts';
 import { tabRound } from '../ui.tsx';
 import { classes, when } from '../util.ts';
-import { showThread } from './channel.tsx';
+import { showThread } from './threadopen.ts';
 import { signs } from './signs.tsx';
 import { TakeOffMenu } from './unattached.tsx';
 import { EmojiButton, toggleOnMessage } from './reactions.tsx';

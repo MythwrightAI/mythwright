@@ -184,8 +184,16 @@ pub fn counted_by(
 pub const MODES: &[&str] = &["independent", "discuss"];
 
 /// The kinds a seat may be of: an agent's turn, a person asked in their
-/// inbox, or a bot's command and what it prints.
-pub const SEAT_KINDS: &[&str] = &["agent", "person", "bot"];
+/// inbox, or a bot's command and what it prints; and from card 1076's P7 an
+/// agent drawn each session from a role (`role:<word>`) or a list
+/// (`among:<name> <name> …`).
+pub const SEAT_KINDS: &[&str] = &["agent", "person", "bot", "role", "among"];
+
+/// The kinds of seat an agent sits in: one named, or one drawn.
+pub const AGENT_KINDS: &[&str] = &["agent", "role", "among"];
+
+/// What a seat may be, as a refusal says it.
+const SEAT_WORDS: &str = "`agent:<name>`, `role:<word>` (any agent of that role), `among:<name> <name> …` (one of them), `person:<handle>` or `bot:<command>`";
 
 /// A council's seats as they are said (`agent:<name>`, `person:<handle>`,
 /// `bot:<command>`), each as its kind and who or what it is; refused, in
@@ -210,22 +218,30 @@ pub fn seated(
     for seat in seats {
         let (kind, who) = seat.split_once(':').map_or(("", ""), |(kind, who)| (kind.trim(), who.trim()));
         if !SEAT_KINDS.contains(&kind) || who.is_empty() {
+            return Err(format!("a seat is {SEAT_WORDS}; `{seat}` is none of them"));
+        }
+        // An agent named twice would be asked twice in one session, which a draw never does either.
+        if kind == "agent" && read.iter().any(|(was, named)| was == "agent" && named == who) {
             return Err(format!(
-                "a seat is `agent:<name>`, `person:<handle>` or `bot:<command>`; `{seat}` is none of them"
+                "`agent:{who}` sits on the council twice; an agent sits once a session: name another, or seat a \
+                 role (`role:<word>`) to draw from"
             ));
         }
-        read.push((kind.to_string(), who.trim_start_matches('@').to_string()));
+        // A list's names one space apart, as it is drawn from.
+        let who = match kind {
+            "among" => who.split_whitespace().collect::<Vec<_>>().join(" "),
+            _ => who.trim_start_matches('@').to_string(),
+        };
+        read.push((kind.to_string(), who));
     }
     let all = read.len() as i64;
     if all == 0 {
-        return Err(
-            "a council has a seat at least: `agent:<name>`, `person:<handle>` or `bot:<command>`".into()
-        );
+        return Err(format!("a council has a seat at least: {SEAT_WORDS}"));
     }
     if needed > all {
         return Err(format!("{needed} cannot approve of {all} seats"));
     }
-    if mode == "discuss" && read.iter().filter(|(kind, _)| kind == "agent").count() < 2 {
+    if mode == "discuss" && read.iter().filter(|(kind, _)| AGENT_KINDS.contains(&kind.as_str())).count() < 2 {
         return Err("a council discusses where two of its seats at least are agents".into());
     }
     Ok(read)
