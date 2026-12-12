@@ -125,9 +125,14 @@ reviews, segments and its tables) is in `fleet.md`.
   (`Board::given_back`, from the Trash's restore route), so one that says
   what it waits for says it again; it is blocked again, and one freed to
   Ready meanwhile waits for it when the round asks. Both are second writes
-  after the one that moves the card, as a move's are; a daemon stopped
-  between frees them as it starts (`unsaid`, which looks at the board's
-  rows put in the Trash since about the stop, `projects::trashed::records_since`).
+  after the one that moves the card, as a move's are, each its own write
+  with its event. The delete is answered once what it frees is moved
+  (card 1359), and `waited` says each where it is then: left to a task
+  after the answer, the board was read again whenever the task ran, so a
+  `freed` chosen after the delete was answered moved a card the delete had
+  left. A daemon stopped between frees them as it starts (`unsaid`, which
+  looks at the board's rows put in the Trash since about the stop,
+  `projects::trashed::records_since`), and needs no event of it.
   API suite `trashedwaits.rs`.
 - **`mw board remove <card>`** (card 1341) is the client's Remove from
   the command line: `DELETE /api/board/items/{id}?in_hand=refuse`, refused
