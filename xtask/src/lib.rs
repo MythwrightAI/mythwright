@@ -33,6 +33,8 @@
 //! cargo said of each thing it built. `costs` is what each crate costs, read
 //! from cargo's timings report and metadata, the system and the history;
 //! `searched` what a search costs, from the times the measuring set wrote.
+//! `prose` finds the walls of prose in the public guides and says what the
+//! `prose` gate makes of them, given the room each file has.
 
 pub mod brought;
 pub mod changes;
@@ -46,6 +48,7 @@ pub mod menu;
 pub mod notices;
 pub mod package;
 pub mod played;
+pub mod prose;
 pub mod rate;
 pub mod reached;
 pub mod searched;

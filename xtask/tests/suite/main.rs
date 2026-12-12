@@ -32,6 +32,7 @@ mod notices;
 #[cfg(unix)]
 mod package;
 mod played;
+mod prose;
 mod rate;
 mod reached;
 mod scope;
