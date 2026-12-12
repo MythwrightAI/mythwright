@@ -265,7 +265,9 @@ try {
   await page.screenshot({ path: `${out}/planbar-1-begun.png` });
 
   // ── Over the box: nobody typing, and the pill of the agents ─────────────
-  expect(`an agent at work never to be said to be typing, got "${await composer.locator('.typing-line').innerText()}"`, (await composer.locator('.typing-line').innerText()).trim() === '');
+  // Who is typing is said under the last message (card 1176).
+  const typingLine = page.locator('.channel > .split .messages .typing-line');
+  expect(`an agent at work never to be said to be typing, got "${await typingLine.innerText()}"`, (await typingLine.innerText()).trim() === '');
   await shown(composer.locator('.agents-pill.busy', { hasText: /^1 agent at work$/ }), 'the words to count the one at work');
   // By the keyboard: reached, opened at its first line, Escape back on the pill.
   await pill.focus();
@@ -419,7 +421,7 @@ try {
   await cli('post', 'general', '@planner @scout @ranger BARE-WORK: all of you look');
   const three = [await came('bare'), await came('bare'), await came('bare')];
   await shown(composer.locator('.agents-pill.busy', { hasText: /^3 agents at work$/ }), 'one line of words counting three at work');
-  const over = (await composer.locator('.composer-status').innerText()).replace(/\s+/g, ' ').trim();
+  const over = (await composer.locator('.composer-strip').innerText()).replace(/\s+/g, ' ').trim();
   expect(`over the box only the words counting them, no agent's name, got "${over}"`, over === '3 agents at work');
   await pill.focus();
   await page.keyboard.press('Enter');

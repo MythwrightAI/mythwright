@@ -1,5 +1,6 @@
-// The line that says who is writing in a channel or a thread of it, over
-// where one writes there.
+// The line that says who is writing in a channel or a thread of it: in a
+// channel and a thread the next line of what is said, under its last message
+// (`log`, card 1176), and under a card's box on the card.
 //
 // Words that small, in the quietest colour there is, came and went unseen.
 // So while somebody is writing three dots swell in turn before the words,
@@ -10,10 +11,10 @@
 
 import { typingLine } from '../typing.ts';
 
-export function Typing({ names, edge }: { names: string[]; edge?: boolean }) {
+export function Typing({ names, log }: { names: string[]; log?: boolean }) {
   const says = typingLine(names);
   return (
-    <div class={edge ? 'typing-line typing-edge' : 'typing-line'} aria-live="polite">
+    <div class={log ? 'typing-line typing-log' : 'typing-line'} aria-live="polite">
       {says && (
         // Said by the words; the dots are for the eye.
         <span class="typing-dots" aria-hidden="true">

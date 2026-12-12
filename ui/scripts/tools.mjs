@@ -261,9 +261,9 @@ try {
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
   // With the fleet idle nothing over the box says agents are at work (card 876: the words come only while one is, and
-  // what their list says then is `planbar.mjs`'s), and nothing stands there in their place: over the box only the line
-  // of who is typing, saying nothing.
-  const composerHead = page.locator('.channel > .split .composer-status');
+  // what their list says then is `planbar.mjs`'s), and nothing stands there in their place: over the box only the strip
+  // where what waits to go would be, holding nothing (card 1176).
+  const composerHead = page.locator('.channel > .split .composer-strip');
   expect(`nothing over the box while the fleet is idle, got ${await page.locator('.channel > .split .agents-pill').count()} agents at work and "${await composerHead.innerText()}"`, (await page.locator('.channel > .split .agents-pill').count()) === 0 && (await composerHead.innerText()).trim() === '');
   await page.screenshot({ path: `${out}/tools-1-asking.png` });
 

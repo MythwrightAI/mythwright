@@ -1,8 +1,5 @@
-/* The line over where one writes (`views/channel.tsx`): which people are typing, and beside it at its end the pill of
-   the channel's agents (`views/agentspill.tsx`). The line has its room whether or not anybody is typing or any agent
-   is there, so that nothing moves as they come and go. */
-.composer-box > .composer-status { order: -4; display: flex; align-items: center; gap: 8px; min-width: 0; height: calc(20px * var(--tall)); margin-bottom: 2px; contain: inline-size; }
-.composer-status > .typing-line { flex: 1 1 auto; }
+/* The words that count the channel's agents at work (`views/agentspill.tsx`), at the end of the strip over the box
+   (`composer.css`), whose room is there whether or not any agent is at work. */
 .agents-pill-room { flex: none; display: inline-flex; }
 /* Words, not a pill (card 876): underlined as the app's links are, the words alone, with the app's own mark on their
    left in grey, breathing quietly while it is there. Nothing behind them, pointed at or pressed. */
