@@ -34,3 +34,7 @@
 .add-council .council-drawn-seat { gap: 8px; align-items: center; min-height: 28px; }
 .add-council .council-drawn-add { gap: 8px; align-items: flex-end; flex-wrap: wrap; }
 .add-council .council-drawn-add label { min-width: 12rem; }
+/* What lets each seat see past it (card 1334), under its settings, as they are listed. */
+.council-seen .council-past { margin-top: 8px; }
+.council-seen .council-past > p { margin: 0 0 4px; }
+.council-seen .council-past ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }

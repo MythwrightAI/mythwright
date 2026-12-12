@@ -91,7 +91,11 @@ added by somebody who may not bring agents into channels (`agents:write`).
 Left to its usual, a council is blind where every seat can be kept apart,
 and open otherwise; its card in the Tools panel says which, and why it is
 open where it could have been blind. On a factory started with no walls
-(`--walls off`, Windows, macOS) every council is open.
+(`--walls off`, Windows, macOS) every council is open. Under its settings
+the card says, for each seat and each agent that may sit in it, what lets
+it see past its seat: it reads the asking channel, where the council's last
+report is said; it holds `private:councils`, which reads every ballot; or it
+has no wall.
 
 A blind council may talk it over first (`discussion = always`, or `asked`
 and more than half say `talk`): the talk is in its room, which anybody

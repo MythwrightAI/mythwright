@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
 import type { Bots } from '../bots.ts';
-import { amongChecked, apartOf, appliedOf, lacks, PICKS, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOf, tablesOffered, withRole } from '../council.ts';
+import { amongChecked, apartOf, appliedOf, lacks, pastSeats, PICKS, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOf, tablesOffered, withRole } from '../council.ts';
 import type { CouncilForm, CouncilRoom, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
@@ -265,6 +265,7 @@ export function CouncilSeen({ member, channel }: { member: Member; channel?: Cha
           ))}
         </ul>
       )}
+      {settings && channel && <SeatsSeePast seats={settings.seats ?? []} channel={channel} />}
       {tables && <CouncilTablesOpen tables={tables} />}
       {channel && before.length > 0 && (
         <div class="council-before">
@@ -312,5 +313,38 @@ export function CouncilTablesOpen({ tables }: { tables: CouncilTables }) {
         </button>
       ))}
     </p>
+  );
+}
+
+/**
+ * Per seat of a council, what lets the agent in it see past its seat: reading the asking channel, holding
+ * `private:councils`, having no wall (card 1334). Worked out from the agents as the page has them, which follow their
+ * events; each seat says so where nothing does.
+ */
+function SeatsSeePast({ seats, channel }: { seats: string[]; channel: Channel }) {
+  const said = pastSeats(seats, agents.value, channel);
+  if (said.length === 0) return null;
+  return (
+    <div class="council-past">
+      <p class="faint">What lets each seat see past its seat</p>
+      <ul>
+        {said.map((one, at) => (
+          <li key={`${one.seat}-${at}`} class="council-past-seat">
+            <span class="council-past-who">{one.seat}</span>
+            {one.agents.length === 0 ? (
+              <span class="faint">: no agent here sits in it</span>
+            ) : (
+              <ul>
+                {one.agents.map((agent) => (
+                  <li key={agent.name} data-agent={agent.name}>
+                    {agent.name}: {agent.sees.length === 0 ? 'nothing of these' : agent.sees.join('; ')}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

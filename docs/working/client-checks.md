@@ -1689,7 +1689,9 @@ part of itself; that one is not run alone.
 - `councilseats.mjs`: a council's seats beyond the agents named (card 1334), on a factory with
   no walls: in the add dialog, ann and bo checked made one seat by One of those checked (neither
   checked any more) and Any reviewer added from the roles, how a drawn seat is chosen set, and the
-  council applied with `among:ann bo`, `role:reviewer` and that pick; the dialog at a desk and a phone.
+  council applied with `among:ann bo`, `role:reviewer` and that pick; its card in the Tools panel
+  saying per seat what lets each agent see past it (ann and bo read `#shop`; cy, the reviewer,
+  holds `private:councils`; each has no wall); the dialog at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, under Channels, Pages and Resources (the program's mark last on the rail), its grey dot
   while anything waits (no number, never the accent), never orange, one count (card 1307); its lines (conversations
   written to her, one raised in a thread), counts and reading; Mark all as read; then what names her in a channel a

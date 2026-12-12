@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { amongChecked, apartOf, appliedOf, foldOf, lacks, listedSaid, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered, withRole } from './council.ts';
+import { amongChecked, apartOf, appliedOf, foldOf, lacks, listedSaid, pastSeats, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered, withRole } from './council.ts';
 import { kindOf, listed } from './members.ts';
 
 test('a council says what it is set to in plain words, a line each', () => {
@@ -172,4 +172,28 @@ test('adding a council may seat any agent of a role, or one of the agents checke
   // Drawn seats count as seats, and as agents for talking it over.
   assert.equal(lacks(roles, 'review', false), null);
   assert.equal(lacks({ ...form, agents: [], drawn: ['role:reviewer'], mode: 'discuss' }, 'review', false), 'Talking it over takes two agents at least.');
+});
+
+test("a council says per seat what lets the agent in it see past its seat, from its slot (card 1334)", () => {
+  const slots = [
+    { name: 'ann', role: 'reviewer', scopes: ['board:read'], sees: { walled: true } },
+    { name: 'bo', role: 'reviewer', scopes: ['channels', 'private:councils'], sees: { walled: false } },
+    { name: 'cy', scopes: ['channels:read'], wall: true },
+  ];
+  const shop = { name: 'shop', members: [{ actor: 'user:u1' }, { actor: 'agent:ann' }] };
+  const said = pastSeats(['agent:ann', 'role:reviewer', 'among:cy dan', 'person:ada', 'bot:./check'], slots, shop);
+  assert.deepEqual(said, [
+    { seat: 'ann', agents: [{ name: 'ann', sees: ['reads #shop, where the council’s last report is said'] }] },
+    {
+      seat: 'any reviewer',
+      agents: [
+        { name: 'ann', sees: ['reads #shop, where the council’s last report is said'] },
+        { name: 'bo', sees: ['reads #shop, where the council’s last report is said', 'holds private:councils, which reads every ballot', 'has no wall, so its program sees the whole device'] },
+      ],
+    },
+    { seat: 'one of cy and dan', agents: [{ name: 'cy', sees: ['reads #shop, where the council’s last report is said'] }] },
+  ]);
+  // A channel kept to its members is read by its members alone, whatever an agent holds.
+  const kept = pastSeats(['agent:bo', 'agent:ann'], slots, { ...shop, kept: true });
+  assert.deepEqual(kept.map((one) => one.agents[0]?.sees.length), [2, 1]);
 });

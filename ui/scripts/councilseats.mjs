@@ -7,7 +7,9 @@
 // reviewer who holds private:councils and is in no channel. From Add or invite channel member she picks A council,
 // checks ann and bo and presses One of those checked: the seat says "one of ann and bo", and neither is checked any
 // more; she adds Any reviewer from the roles, and chooses how a drawn seat is chosen, Each in turn. Added, the
-// council's settings are the two drawn seats and that pick. Nothing of the dialog lies over anything else at the desk's width or a phone's. The environment variables
+// council's settings are the two drawn seats and that pick. Its line under #shop pressed, its card in the Tools
+// panel says per seat what lets each agent see past its seat: ann and bo read #shop and have no wall; cy holds
+// private:councils and has no wall. Nothing of the dialog lies over anything else at the desk's width or a phone's. The environment variables
 // are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -17,7 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { openAdding, pickLine } from './adding.mjs';
 import { pageCrowded } from './crowded.mjs';
-import { sideSettled } from './drawer.mjs';
+import { sideSettled, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -125,6 +127,24 @@ try {
   const { stdout } = await cli('bots', '--json');
   const council = JSON.parse(stdout).bots.find((one) => one.actor === 'council:review');
   expect(`the council applied with the drawn seats and the pick, got ${JSON.stringify(council?.settings)}`, council?.settings?.seats?.join() === 'among:ann bo,role:reviewer' && council?.settings?.pick === 'turn');
+
+  // ── What lets each seat see past it, on the council's card ──────────────────
+  const line = page.locator('.nav .nav-who.council', { hasText: 'review' });
+  await line.waitFor();
+  await line.click();
+  const card = toolsAtRest(page).locator('.council-seen');
+  await card.locator('.council-past').waitFor();
+  const past = async (agent) => card.locator(`.council-past li[data-agent="${agent}"]`).first().innerText();
+  for (const agent of ['ann', 'bo']) {
+    const said = await past(agent);
+    expect(`${agent} reading #shop and having no wall, got "${said}"`, said.includes('reads #shop') && said.includes('has no wall') && !said.includes('private:councils'));
+  }
+  const hers = await past('cy');
+  expect(`cy holding private:councils, got "${hers}"`, hers.includes('holds private:councils') && hers.includes('has no wall'));
+  const seats = await card.locator('.council-past-who').allInnerTexts();
+  expect(`a line for each seat, got ${seats}`, seats.join() === 'one of ann and bo,any reviewer');
+  await apart(page, '.council-seen', 'in the card at the desk');
+  await page.screenshot({ path: `${out}/councilseats-2-past.png` });
 
   // ── A phone's width, by touch ───────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

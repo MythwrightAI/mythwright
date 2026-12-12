@@ -266,3 +266,52 @@ export function seatableOf(slots: { name: string; project: string | null; adapte
     .filter((slot) => (project && slot.project === project) || (!slot.project && slot.works !== 'own'))
     .map((slot) => slot.name);
 }
+
+/** An agent as what lets it see past its seat is worked out from: its slot as the daemon lists it. */
+export interface SeatSlot {
+  name: string;
+  role?: string;
+  scopes: string[];
+  wall?: boolean;
+  sees?: { walled: boolean };
+}
+
+/**
+ * Per seat, what lets the agent sitting in it see past its seat (card 1334, §2.3 of the design): it reads the
+ * asking channel, where the council's last report is said; it holds `private:councils`, which reads every ballot
+ * and session; it has no wall, which shows its program the whole device. Worked out from the slot as the daemon
+ * lists it (`sees`, `agents::allowed::seen`), for each agent that may sit there: the one named, each of a list, or
+ * each of the role. A person or a command sits as itself, and is not said.
+ */
+export function pastSeats(
+  seats: string[],
+  slots: SeatSlot[],
+  asking: { name: string; kept?: boolean; members: { actor: string }[] },
+): { seat: string; agents: { name: string; sees: string[] }[] }[] {
+  const of = (name: string) => slots.find((slot) => slot.name === name);
+  const past = (slot: SeatSlot): string[] => {
+    const said: string[] = [];
+    const member = asking.members.some((one) => one.actor === `agent:${slot.name}`);
+    const reads = slot.scopes.some((scope) => scope === '*' || scope === 'channels' || scope === 'channels:read');
+    if (member || (!asking.kept && reads)) said.push(`reads #${asking.name}, where the council’s last report is said`);
+    if (slot.scopes.includes('private:councils')) said.push('holds private:councils, which reads every ballot');
+    const walled = slot.sees ? slot.sees.walled : slot.wall !== false;
+    if (!walled) said.push('has no wall, so its program sees the whole device');
+    return said;
+  };
+  return seats.flatMap((seat) => {
+    const at = seat.indexOf(':');
+    const [kind, who] = at < 0 ? ['agent', seat] : [seat.slice(0, at), seat.slice(at + 1)];
+    const names =
+      kind === 'agent'
+        ? [who]
+        : kind === 'among'
+          ? who.split(/\s+/).filter(Boolean)
+          : kind === 'role'
+            ? slots.filter((slot) => slot.role === who).map((slot) => slot.name)
+            : null;
+    if (!names) return [];
+    const agents = names.map((name) => of(name)).filter((slot): slot is SeatSlot => !!slot).map((slot) => ({ name: slot.name, sees: past(slot) }));
+    return [{ seat: seatSaid(seat), agents }];
+  });
+}
