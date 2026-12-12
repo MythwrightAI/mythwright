@@ -13,6 +13,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call, shown, upload } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { EMOJI } from './emoji.ts';
 import { stream } from './events.ts';
 import { covers } from './holds.ts';
@@ -47,7 +48,7 @@ export async function readOwnEmoji(): Promise<void> {
     return;
   }
   const nth = ++asked;
-  const read = await call<{ emoji: Own[]; may_add: boolean; most_bytes: number }>('GET', '/emoji').catch(() => null);
+  const read = await gathered<{ emoji: Own[]; may_add: boolean; most_bytes: number }>('/emoji', OWN).catch(() => null);
   if (nth !== asked || me.value?.actor !== who || !read) return;
   ownEmoji.value = read.emoji;
   ownMay.value = { add: read.may_add, most: read.most_bytes };

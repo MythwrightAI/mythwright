@@ -229,10 +229,11 @@ pub fn chosen(checks: &[String], asked: &Asked, touched: Option<&[String]>) -> R
     Ok(chosen)
 }
 
-/// Whether `check` measures a factory at rest, or how long the client takes to load (`firstload`, card 1296), and is
-/// walked alone: the time either takes is the machine's as much as its own beside other checks.
+/// Whether `check` measures a factory at rest, or how long the client takes to load (`firstload`, card 1296) or to
+/// reload (`reload`, card 1318), and is walked alone: the time each takes is the machine's as much as its own beside
+/// other checks.
 pub fn resting(check: &str) -> bool {
-    check == "restrate" || check.starts_with("restrate-") || check == "firstload"
+    check == "restrate" || check.starts_with("restrate-") || check == "firstload" || check == "reload"
 }
 
 /// `chosen` told apart: those walked in groups, and those walked alone

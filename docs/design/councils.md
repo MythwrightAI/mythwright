@@ -45,6 +45,22 @@ to P7 in order; its decision entry is [0031](../decisions/0031-a-council-is-one-
   talk. Not built here: grouping seat channels under the council in the side panel, and the per-seat "what lets it
   see past its seat" in the council's Settings (§2.3), beyond the card's one line of why it is open.
 
+- **As P4 built it** (2026-12-11). `procedure`, `memory`, `pass` and `least` are `std/council` 9's; the questions are
+  the procedure's, which hands them to the session that ships as its `questions` param, so a procedure of one's own
+  may be as small as `examples/councils/two-questions.js` (it `call`s `std/council-session`). A question's steps are
+  the first's keys behind `q<n>-`. `memory = own` and `all` hand the first question's word and reason of the round
+  before, and the outcome it came to; §2.6's "what changed since, as the sessions table says it" is that outcome
+  alone, as the table knows nothing else of the thing. A pass mark of 0 is none (a number has no "none"), and
+  `least` holds a score with no pass mark too. A procedure that cannot be started is said in the asking thread by
+  the council. The cases of both scripts moved to `behaviours/std/cases/`, joined before each text as it ships.
+
+- **As P5 built it** (2026-12-11). §2.7 says how a blind council talks it over (in the room; each vote a ballot in its
+  seat channel carrying the room's thread), so P3's refusal of blind with `discuss` is lifted. The thread a blind
+  ballot carries is what each talk turn said, read from those turns' replies: the session has no action that reads a
+  channel, and a person's words in the talk are not carried. `asked`'s question is `talk` or `alone`, counted as a
+  verdict (more than half `talk`), its ballots kept with the format `verdict: talk or alone`. A question of a
+  procedure says its own `discussion`, else the session's.
+
 For the @design council. Round 1 (`9d0dfc685`) was 4 of 10; round 2 (`6231dc5b7`) was 5 of 10. This round answers
 the five seats that rejected round 2 and the conditions of the five that approved it. Nothing here is built. Every
 `file:line` was opened and read at `c37a83710`; the release is now `eb3f2fcb1`, and none of the 22 files that changed

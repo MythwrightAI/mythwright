@@ -232,6 +232,10 @@ pub const TOPIC: Model = Model {
         Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
         // Whether it is drawn as a web page in the factory: its Web page switch (card 1221).
         Has { name: kernel::topics::page::WEB, kind: "flag", required: false, own: false },
+        // Its colour scheme, typeface and text size, tokens of its design library (card 1221, This page).
+        Has { name: kernel::topics::page::SCHEME, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::TYPEFACE, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::TEXT, kind: "text", required: false, own: false },
         // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
         Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
         // Whether it has a discussion: replies, an answer, a status, followers (`kernel::topics::discussion_of`).
@@ -254,6 +258,9 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::HERO,
         kernel::topics::page::BACKGROUNDS,
         kernel::topics::page::WEB,
+        kernel::topics::page::SCHEME,
+        kernel::topics::page::TYPEFACE,
+        kernel::topics::page::TEXT,
         kernel::topics::visual::VISUALS,
         kernel::topics::DISCUSSION,
         kernel::topics::UNPLACED,

@@ -398,13 +398,31 @@ the client's own letters, or Serif, a book's, for an article's text, its
 headings and its title (a thread, its replies and the rest of the client
 keep their letters), and where its column stands. Each is kept with your
 account and is the same on a library's documents; System has them under
-Appearance. A page peeked at in the drawer keeps its own Aa, the size of
-its text there.
+Appearance. A page peeked at in the drawer has Design in its head too,
+where its Aa stood: a panel floating under it whose For you is the size of
+its text there alone and whose This page is its own rows, with **Design it
+whole**, which opens it in a tab with its whole Design panel.
 
 **This page** is the page's own, for everyone who reads it, saved as each is
 changed, as its words are (no Save for everyone): first the **Web page**
 switch (On: drawn as a web page; Off: a plain document), then its template,
-width, cover and colours, the same rows as the Page group of Details. On,
+width, cover and colours, then its **Scheme**, **Typeface** and **Text**,
+the same rows as the Page group of Details. Scheme, Typeface and Text are the
+page's own look from its design library: one of its colour schemes (Light,
+Dark, Accent: the whole page on that ground, its words and what is drawn on
+it in the scheme's colours), one of its font families (Sans, Serif, Mono)
+and one of its text sizes (Small, Body, Large, Display) for the article's
+words; each **The site's** where it says none. They are drawn at once, here
+for everyone who reads it and on its site the same, the site wearing them on
+the page's article (a scheme, a typeface or a size the library has not is
+drawn as none and said among the publish's notes). Whoever chose a text size
+or Serif of their own under For you reads in theirs here; a site always draws
+the page's. In a project with no design library yet, This page says so
+first, that its templates, widths, colours, schemes, typefaces and text sizes
+come from one and that until then its blocks are those that ship, and offers
+**Make one**, which gives the project the library that ships (`mw design
+init`), its choices offered as soon as it is made; whoever may not make one
+(who may not write the page, or run blueprints) is told so in its place. On,
 the page is drawn as a web page where it is read here: in its library's
 typeface, its column as wide as its width says (the library's wide one
 where it says none, unless you chose a width of your own), its sections
@@ -880,6 +898,17 @@ and the blocks of keys alone (a button, a gallery, a component, a form)
 are drawn and changed with Edit as text, as before. An agent writes the
 same text as ever.
 
+**Moved by its grip.** Every block of a section, a column or a card has a
+grip of its own beside it, as the page's blocks have: carried, it goes into
+another section or column, or out onto the page, the section or column it
+would go into outlined and a line where it would land; a block of the page
+carried into a section goes in the same way, and a whole section is carried
+by the grip in the margin. Its menu's **Move up** and **Move down** (Ctrl
+and / opens it from the keyboard) take it a place at a time, into a section
+from beside it and out of one at its top or foot. Each is one change of the
+page, undone by Ctrl and Z; a column whose last block went keeps an empty
+line to type in.
+
 **Its style.** A section, columns and cards say how they are drawn in a
 few keys at their top, each a token of the project's design library (or
 of the library that ships, for a page of no project), never a number of
@@ -951,10 +980,14 @@ width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
 A route of the site that names a template of its own is drawn in that
 one. They are the page's fields `page_template`, `page_width`,
-`page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`):
+`page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`),
+and its look `page_scheme` (`scheme.dark`), `page_typeface`
+(`font.family.serif`) and `page_text` (`text.large`), a branch carrying them
+as it carries the rest:
 
 ```
 mw record set @-topics-12 page_template=article-page page_width=width.wide page_hero=title
+mw record set @-topics-12 page_scheme=scheme.dark page_typeface=font.family.serif page_text=text.large
 ```
 
 ## Tabs

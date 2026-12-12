@@ -42,7 +42,15 @@ test('adding a council applies the blueprint once for each name in a channel, wi
   // Where each answers is said only where somebody chose; its usual is the daemon's to work out.
   assert.deepEqual(appliedOf({ ...form, blind: 'yes' }, { name: 'shop', project: 'shop' }, 'review').params.blind, 'yes');
   assert.equal('blind' in appliedOf({ ...form, blind: '' }, { name: 'shop', project: 'shop' }, 'review').params, false);
-  assert.equal(lacks({ ...form, mode: 'discuss', blind: 'yes' }, 'review', false), 'Blind seats answer each on their own.');
+  // Blind seats may talk it over (P5): in the room, each voting in a channel of its own.
+  assert.equal(lacks({ ...form, mode: 'discuss', blind: 'yes' }, 'review', false), null);
+  assert.equal(lacks({ ...form, agents: ['ann'], mode: 'asked' }, 'review', false), 'Talking it over takes two agents at least.');
+  const asked = appliedOf({ ...form, mode: 'asked' }, { name: 'shop', project: 'shop' }, 'review').params;
+  assert.deepEqual([asked.mode, asked.discussion], ['independent', 'asked']);
+  assert.equal(
+    settingsSaid({ seats: ['agent:ann', 'agent:bo'], discussion: 'asked', turns: 4 })[1],
+    'Each is asked first whether to talk it over; where more than half say so, they do, 4 turns at most, then each answers.',
+  );
 });
 
 test('a council says whether its seats are kept apart, and why not where they could be', () => {
@@ -50,6 +58,13 @@ test('a council says whether its seats are kept apart, and why not where they co
   assert.deepEqual(apartOf({ instance: { state: { open_because: '`cleo` works with no wall' } } } as never), { blind: false, because: '`cleo` works with no wall' });
   assert.equal(apartOf({ instance: { state: { room: { id: 'c2', name: 'shop-review-room' } } } } as never), null);
   assert.deepEqual(settingsSaid({ seats: ['agent:ann'], blind: 'yes' })[2], 'Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
+  assert.deepEqual(settingsSaid({ seats: ['agent:ann'], outcome: 'score', pass: 7, procedure: 'two-questions', memory: 'all' }), [
+    'One seat: ann.',
+    'Each answers for itself.',
+    'Its sessions run the procedure two-questions.',
+    'Each seat is handed every seat’s reasons of the round before, named by nobody.',
+    'A score from 0 to 10: the mean, the middle and the spread of what they gave. It passes at a mean of 7.',
+  ]);
 });
 
 test('a council is a member of its own kind, listed after the bots', () => {

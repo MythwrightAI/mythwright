@@ -12,7 +12,7 @@
 // that says its own template is drawn in that one all the same.
 
 import { useEffect, useState } from 'preact/hooks';
-import { BACKGROUNDS, backgroundsWritten, FULL, HERO, HERO_NAMES, HEROES, offersOf, partsOf, TEMPLATE, WEB, WIDTH } from '../pagesettings.ts';
+import { BACKGROUNDS, backgroundsWritten, FULL, HERO, HERO_NAMES, HEROES, offersOf, partsOf, SCHEME, TEMPLATE, TEXT, TYPEFACE, WEB, WIDTH } from '../pagesettings.ts';
 import type { Hero } from '../pagesettings.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { useDesign } from './layoutblocks.tsx';
@@ -65,6 +65,12 @@ export function PageGroup({ topic, mayChange, set }: { topic: TopicWhole; mayCha
   );
 }
 
+/** A token as a choice calls it: its last word, as the panel's block chosen names one (`scheme.dark` is Dark). */
+const called = (path: string): string => {
+  const last = path.split('.').at(-1) ?? path;
+  return last.charAt(0).toUpperCase() + last.slice(1).replaceAll('-', ' ');
+};
+
 /** The rows of a page's settings, the Web page switch first: in Details' Page group and the Design panel's This page. */
 export function PageRows({ topic, mayChange, set, place = 'details' }: { topic: TopicWhole; mayChange: boolean; set: Setter; place?: string }) {
   const project = topic.project;
@@ -93,6 +99,10 @@ export function PageRows({ topic, mayChange, set, place = 'details' }: { topic: 
   const widthOptions = keep(settings.width, [['', "The template's"], ...offers.widths.map((one): [string, string] => [one.path, `${one.path.slice('width.'.length)} (${one.value})`]), [FULL, 'The whole width']]);
   const heroOptions: [string, string][] = HEROES.map((one: Hero) => [one, HERO_NAMES[one]]);
   const colourOptions: [string, string][] = [['', "The template's"], ...offers.colours.map((one): [string, string] => [one, one])];
+  // Its own scheme, typeface and text size (card 1221), each of the library's tokens; nothing is the site's own.
+  const schemeOptions = keep(settings.scheme, [['', "The site's"], ...offers.schemes.map((one): [string, string] => [one, called(one)])]);
+  const typefaceOptions = keep(settings.typeface, [['', "The site's"], ...offers.typefaces.map((one): [string, string] => [one, called(one)])]);
+  const textOptions = keep(settings.text, [['', "The site's"], ...offers.texts.map((one): [string, string] => [one, called(one)])]);
   return (
       <dl class="topic-details-list">
         <dt title="Web page">Web page</dt>
@@ -120,6 +130,9 @@ export function PageRows({ topic, mayChange, set, place = 'details' }: { topic: 
             <Choice key={part.id} id={id(`colour-${part.id}`)} label={`${part.name} colour`} value={backgrounds.find(([one]) => one === part.id)?.[1] ?? ''} options={keep(backgrounds.find(([one]) => one === part.id)?.[1] ?? null, colourOptions)} disabled={!mayChange} onChoose={colour(part.id)} />
           ))
         )}
+        <Choice id={id('scheme')} label="Scheme" value={settings.scheme ?? ''} options={schemeOptions} disabled={!mayChange} onChoose={choose(SCHEME)} />
+        <Choice id={id('typeface')} label="Typeface" value={settings.typeface ?? ''} options={typefaceOptions} disabled={!mayChange} onChoose={choose(TYPEFACE)} />
+        <Choice id={id('text')} label="Text" value={settings.text ?? ''} options={textOptions} disabled={!mayChange} onChoose={choose(TEXT)} />
       </dl>
   );
 }

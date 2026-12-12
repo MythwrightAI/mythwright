@@ -270,6 +270,8 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
         .map(|one| json!({ "title": one.title, "href": render::link(&asking.context, &one.address) }))
         .collect();
     let (cover, beside) = laidout::cover_asked(topic, prefix);
+    let (look, wrong) = laidout::look(&placed.address, &topic.settings, asking.library);
+    paged.notes.extend(wrong);
     match beside {
         Some(laidout::Beside::Attached(id, path)) => paged.pictures.push((id, path)),
         Some(laidout::Beside::Framed(project, path)) => paged.frames.push((project, path)),
@@ -282,6 +284,7 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
         "cover": cover, "coverPosition": topic.cover_position,
         "hero": topic.settings.hero.as_deref().unwrap_or("band"),
         "library": style_library(asking.library),
+        "look": look,
     });
     let drawn = match &asking.topics.drawer {
         Some(drawer) => drawer(&asked),

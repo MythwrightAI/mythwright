@@ -257,3 +257,24 @@ async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_str
         "the event taken out is not handed over"
     );
 }
+
+#[tokio::test]
+async fn the_events_followed_from_where_meta_said_they_were_hand_on_all_that_was_said_after_it_and_nothing_before()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.board("shop").await;
+    rig.send("/api/board/shop/items", json!({ "title": "Before" })).await;
+    // A page reads meta first, then everything else, then its stream connects (card 1320): what was said between is
+    // handed on, so its first connection need not read again what it read.
+    let meta = rig.read("/api/meta").await;
+    let at = meta["at"].as_str().expect("a place, to whoever is signed in").to_string();
+    rig.send("/api/board/shop/items", json!({ "title": "Between" })).await;
+    let address = format!("{}/api/events?topics=board.item.created&since={at}", rig.url);
+    let mut stream = crate::client().get(address).bearer_auth(&rig.token).send().await.unwrap();
+    rig.send("/api/board/shop/items", json!({ "title": "After" })).await;
+    let heard = frames(&mut stream, |_, data| data["data"]["title"] == "After").await;
+    let titles: Vec<&Value> =
+        heard.iter().filter(|(kind, _)| kind == "message").map(|(_, data)| &data["data"]["title"]).collect();
+    assert_eq!(titles, [&json!("Between"), &json!("After")], "{heard:?}");
+}

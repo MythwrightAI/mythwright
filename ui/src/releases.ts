@@ -3,7 +3,10 @@
 //
 // The notes of each release came with the program: the daemon hands out
 // which there are and the notes as a page, and nothing is fetched from
-// anywhere else. They are read once it is known who is signed in. What
+// anywhere else. They are read where they are shown (the Releases page,
+// System › Version), not as the page starts (card 1320: 48 kB of notes
+// read on every reload); whether there is something new is said from the
+// newest release, which `/api/meta` says beside who is signed in. What
 // was last shown is one person's own: kept in this browser under who is
 // signed in, as the workspace they look at is, and asked of nobody; a
 // browser that keeps nothing goes on with what it was shown since the
@@ -13,7 +16,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { call } from './api.ts';
 import { isNews, releasesOf } from './help.ts';
 import type { Release } from './help.ts';
-import { me, openTab } from './store.ts';
+import { me, meta, openTab } from './store.ts';
 
 const SAVED = 'client.releases.seen';
 const kept = (actor: string) => `${SAVED}:${actor}`;
@@ -24,6 +27,11 @@ export const releases = signal<Release[]>([]);
 export const notes = signal<string | null>(null);
 /** The newest release this browser was shown the list at. */
 const seen = signal<string | null>(null);
+
+/** Reads them, as whoever is signed in, where nothing was read yet. */
+export function needReleases(): void {
+  if (releases.peek().length === 0 && notes.peek() === null) void readReleases();
+}
 
 /** Reads them, as whoever is signed in. A daemon from before has none, and then nothing is new. */
 export async function readReleases(): Promise<void> {
@@ -38,29 +46,33 @@ export async function readReleases(): Promise<void> {
 }
 
 const actor = computed(() => me.value?.actor ?? null);
-// Read once it is known who is signed in, with what this browser kept for them; let go of when nobody is.
+// What this browser kept for whoever is signed in, once it is known who; what was read of them let go of as they change.
 effect(() => {
   const who = actor.value;
   seen.value = null;
-  if (!who) {
-    releases.value = [];
-    notes.value = null;
-    return;
-  }
+  releases.value = [];
+  notes.value = null;
+  if (!who) return;
   try {
     seen.value = localStorage.getItem(kept(who));
   } catch {
     /* nothing is kept here: shown once for each time the page is opened */
   }
-  void readReleases();
+});
+
+/** The releases as far as they are known: those read, or before they are, the newest as `/api/meta` says it. */
+const known = computed<Release[]>(() => {
+  if (releases.value.length > 0) return releases.value;
+  const newest = meta.value?.latest_release;
+  return newest && typeof newest.title === 'string' ? [{ title: newest.title, at: newest.at }] : [];
 });
 
 /** Whether the newest release is one this browser has not been shown the list at. */
-export const news = computed(() => isNews(releases.value, seen.value));
+export const news = computed(() => isNews(known.value, seen.value));
 
 /** The list of releases was shown: what is newest is new no longer. */
 export function sawReleases(): void {
-  const newest = releases.peek()[0]?.title;
+  const newest = known.peek()[0]?.title;
   if (newest === undefined || newest === seen.peek()) return;
   seen.value = newest;
   const who = actor.peek();

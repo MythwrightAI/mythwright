@@ -329,8 +329,20 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
     // Whether this caller is signed in, so a client can show the sign-in
     // form straight away instead of asking who it is and being refused.
     let signed_in = crate::state::who(&parts, &app).await.is_ok();
+    // Where the journals are as this is answered, read before anything else of it: a page that follows the events from
+    // here (`/api/events?since=`) misses nothing said after what it reads next, so its first connection need not read
+    // again what it has just read (card 1320).
+    let at = if signed_in { json!(journal::cursor::at(&app.journal.now())) } else { Value::Null };
+    // The newest release whose notes came with the program, so that a page says there is something new without reading
+    // every release's notes (`/api/releases`) until they are opened (card 1320).
+    let latest_release = match pages::releases::releases(pages::releases::NOTES).into_iter().next() {
+        Some(newest) if signed_in => json!({ "title": newest.title, "at": newest.at }),
+        _ => Value::Null,
+    };
     Ok(Json(json!({
         "signed_in": signed_in,
+        "at": at,
+        "latest_release": latest_release,
         "name": brand::DISPLAY,
         "id": brand::ID,
         "cli": brand::CLI,

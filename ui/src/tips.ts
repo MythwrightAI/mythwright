@@ -24,10 +24,11 @@
 // disabled one, in the desktop window) or one that comes under a pointer at
 // rest is said by the client too, never by the system (card 1062).
 //
-// While something is carried (a tab, `workbench.tsx`), nothing is said
-// (`hushTips`): a tab's name was shown over the row it was carried along,
-// in the desktop window, where the pointer held by the tab still went
-// over the others.
+// While something is carried (a tab, `workbench.tsx`) or an edge is held
+// (`held.ts`), nothing is said (`hushTips`): a tab's name was shown over the
+// row it was carried along, in the desktop window, where the pointer held by
+// the tab still went over the others; and a column's edge dragged took the
+// title of every head it crossed (card 1314).
 
 export interface Box {
   left: number;
@@ -193,7 +194,9 @@ export function sayTitles(): void {
     'pointermove',
     (event) => {
       last = { x: event.clientX, y: event.clientY };
-      if (!hushed && event.pointerType === 'mouse') ask();
+      // With a button down the pointer is carrying something or selecting: nothing is said, and the page is not asked
+      // what is under it at each frame of a drag, where that asking laid the page out ahead of the drag's own drawing.
+      if (!hushed && event.pointerType === 'mouse' && event.buttons === 0) ask();
     },
     true,
   );

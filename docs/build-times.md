@@ -2824,6 +2824,106 @@ the database takes them back to back: 31 ms alone. Asked together, the
 hundred reads of 25 such outlines' projects took 618 to 635 ms at a load
 of 16, the same as a hundred sent at once, which a browser cannot do.
 
+## A cached reload, 2026-12-11
+
+The owner asked why a reload feels slow in the desktop window and on the
+web: the loading screen stays up (card 1318, from the analyst's review of
+the reload). `ui/scripts/reload.mjs` plays it: the factory of the first
+load (25 projects across five workspaces, each with its fleet's two
+agents) and 20 idle agents more, the client opened at `/` once so that its
+files are cached, then reloaded five times at the machine's speed and at
+four times slower (Chromium's slowing of the page's processor, near what
+the desktop window's engine gives), held to `[reload]` of
+`build-budget.toml`. Measured at 4538cd5d2, the debug build, on a busy
+machine (a load of 22 to 36 of 32 processors), two runs:
+
+| | requests | rail drawn, ms | screen gone, ms | API first asked, ms |
+|---|---|---|---|---|
+| 1x | 36, 37 | 930, 468 | 1,258, 789 | 41, 34 |
+| 4x | 37, 37 | 1,104, 743 | 1,452, 1,084 | 303, 164 |
+
+Where the time went, by `LIST=1`: everything of the client came from the
+cache, and the first read of the API was asked 34 ms after the
+navigation (164 ms at 4x): the client's script is not what holds a cached
+reload on this engine. Of the four reads the page waited on before it drew
+anything, the projects, the channels and the speaker were in within 25 ms;
+`/api/agents` took 722 ms (455 at 4x), and the rail was drawn as it came.
+That read asks every instance alive twice, and then, for each agent, each
+file that keeps turns for those it has in hand: 70 agents and up to 28
+files (the factory's own and each project's).
+
+Card 1319 took it out of the way. The page is drawn without waiting for
+the agents, as it already was for what runs where (`enter` in
+`ui/src/store.ts`): nothing drawn first needs them, and what says
+something of there being none (the Setup Guide's step, an empty list of
+agents) waits until they are read (`agentsRead`). And the read itself
+asks every instance alive once for both things it reads of them, and
+each file that keeps turns one question for every agent it may hold a
+turn of (`Agents::at_hand_of_each`), where it asked one for each agent:
+up to some 1,960 questions one after another for 70 agents, and now one
+a file. The API suite's `agentslisted.rs` holds that the list says of
+each agent what its own readings say, on 20 agents and 22 files, and that
+the reading at once takes at most half the time of one at a time (3 ms
+against 26 there). Measured again beside a run of the code before it at
+the same load (12 to 15):
+
+| | requests | rail drawn, ms | screen gone, ms | API first asked, ms |
+|---|---|---|---|---|
+| 1x before | 37 | 369 | 390 | 27 |
+| 1x after | 36, 36, 35 | 58, 93, 63 | 74, 108, 73 | 25, 37, 28 |
+| 4x before | 38 | 528 | 855 | 117 |
+| 4x after | 36, 37, 37 | 341, 301, 207 | 380, 353, 235 | 168, 159, 120 |
+
+`/api/agents` itself took 50 and 91 ms, against 310. At 1x the loading
+screen is now gone before it would have come (400 ms); before, a reload
+either just beat it (326 to 405 ms) or crossed it and waited for its fade
+(807 ms), the cliff the review named. At 4x what is left is mostly the
+client's own script: the API is first asked at 120 to 170 ms and the rail
+drawn some 150 ms after. The first load over a remote link
+(`firstload.mjs`) went from 2,911 to 2,440 ms beside it, 39 requests to 37.
+
+### The first reads, once each (card 1320)
+
+After card 1319 a reload made 35 to 37 requests before the loading screen
+was gone, and two more after: `/api/me` asked after `/api/meta`, which had
+already found who was asking; ten small reads of the reader's own
+settings asked one by one as the event stream came up, beside the inbox,
+the bots and 48 kB of every release's notes; and the workspaces and what
+runs where read again as the stream came up, having been read a moment
+before. Now `/api/me` is asked beside meta, which says where the journals
+were and the newest release; the stream follows from that place, so its first connection reads
+nothing again, which only a return does; the ten go as one
+`GET /api/together` of their own (30 ms), not mixed with the reads of the
+projects (124 ms), which would hold them; and the notes are read where
+they are shown. At a load of 16 to 22, the debug build:
+
+| | requests before gone | requests all told | screen gone, ms |
+|---|---|---|---|
+| 1x before | 35 | 37 | 91 |
+| 1x after | 24, 24 | 24, 24 | 86, 89 |
+| 4x before | 37 | 38 | 289 |
+| 4x after | 24, 25 | 24, 25 | 253, 256 |
+
+The times are within what the machine moves: on this link and this
+machine the requests were never the wait. Over a link between two
+machines, where each request waits the link's time there and back and a
+browser sends six at a time, they are: the first load (`firstload.mjs`,
+50 ms to each answer) went from 37 requests and 1,346 kB to 26 and
+1,299 kB, its time within the machine's spread (2,440 and 2,468 ms, at a
+load of 15 and 24).
+
+### The loading screen leaves without blocking (card 1322)
+
+The screen went two frames after the first view was drawn, then faded for
+the whole 300 ms whatever it had come to, and took every press meanwhile.
+It now goes as the view is drawn (an animation begins with the first frame
+painted, which paints the view under it), in as much of the 300 ms as it
+had come (a screen at 0.68 went in 205 ms), and takes no press as it goes.
+At a load of 37 to 40, the debug build, back to back: the screen gone at
+93 ms at 1x and 314 ms at 4x, 11 to 35 ms after the rail was drawn,
+became 66 and 275 ms, the same moment as the rail. `booting.mjs` holds the
+press and the shorter fade.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.

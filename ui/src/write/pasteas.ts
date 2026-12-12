@@ -96,10 +96,9 @@ interface Doing {
 const doings = new WeakMap<EditorView, Doing>();
 
 /** Turns the block at `index` of the document into the link it holds shown `as` (its block's menu, `handle.ts`). */
-export function turnLink(view: EditorView, index: number, as: LinkAs): void {
-  let at = 0;
-  for (let one = 0; one < index; one++) at += view.state.doc.child(one).nodeSize;
-  const link = linkOf(view.state.doc.child(index));
+export function turnLink(view: EditorView, at: number, as: LinkAs): void {
+  const node = view.state.doc.nodeAt(at);
+  const link = node ? linkOf(node) : null;
   if (link) doings.get(view)?.make(at, as, link.url);
 }
 

@@ -62,13 +62,20 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     who.require("agents:read")?;
     // Each with what its model is called, as far as is known without asking.
     let mut slots: Vec<Value> = Vec::new();
+    // Every instance alive, read once for both of what is read from it (card 1319: it was read twice).
+    let live = agents::removed::alive(&app.engine).await?;
     // What is running that brings each up and counts it, where something
     // does: its project is that one's, and it is not moved from here.
-    let brought = app.agents.bringing(&app.engine).await?;
+    let brought = agents::Agents::bringing_of(&live);
     // What each activates beyond the hard rules, as its slot says and as runs now (decision 0026, card 1204).
-    let activating = app.agents.activating(&app.engine).await?;
+    let activating = agents::Agents::activating_of(&live);
     // Of the projects whoever asks opens: one of no project is the factory's (decision 0012, D8).
-    for slot in app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)) {
+    let shown: Vec<agents::Slot> =
+        app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)).collect();
+    // What each is at and what waits for it, for a page that opened after it began: each file that keeps turns asked
+    // once for all of them, not once for each (card 1319).
+    let mut hands = app.agents.at_hand_of_each(&shown.iter().collect::<Vec<_>>(), &who).await?;
+    for slot in shown {
         let mut described = json!(slot);
         described["model_name"] = json!(app.agents.model_name(&slot));
         // The id its program last said it used, so that a message that names it is said by the name above.
@@ -93,8 +100,7 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         if slot.external() {
             described["external"] = json!(app.agents.standing(&slot).await?);
         }
-        // What it is at and what waits for it, for a page that opened after it began.
-        let hand = app.agents.at_hand(&slot.name, &who).await?;
+        let hand = hands.remove(&slot.name).unwrap_or_default();
         if let Some(at) = hand.working {
             described["working"] = json!(at);
         }

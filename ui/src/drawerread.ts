@@ -1,6 +1,6 @@
 // The size of the text of a page read in the drawer beside another (card 1218; the owner, 2026-12-09: "just make it so
-// the setting/formatting buttons apply to the drawer page"). A page peeked at in the drawer has its own Aa in the
-// drawer's head, whose Text is that page's alone: the page under it keeps the size its own Aa chose, kept with the
+// the setting/formatting buttons apply to the drawer page"). A page peeked at in the drawer has its own Design in the
+// drawer's head (`views/peekdesign.tsx`), whose For you's Text is that page's alone: the page under it keeps the size its own Aa chose, kept with the
 // account (`appearancekept.ts`). Kept in this browser for every page read in the drawer, until another is chosen there;
 // nothing chosen, the drawer's pages read at the account's size, as the rest. Worn as `data-read-text` on the drawer
 // and `--drawer-read-size` (`appearance.css`).

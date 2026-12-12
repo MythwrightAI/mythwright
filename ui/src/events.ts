@@ -61,7 +61,7 @@ export function followsAny(patterns: string[], topics: string[]): boolean {
 export class Stream {
   private source: EventSource | null = null;
   private subscriptions = new Set<Subscription>();
-  private statusListeners = new Set<(up: boolean) => void>();
+  private statusListeners = new Set<(up: boolean, back: boolean) => void>();
   private standingListeners = new Set<(standing: Standing) => void>();
   /** Not yet asked for, arriving, or asked for and not arriving (`standing.ts`). */
   standing: Standing = 'waiting';
@@ -131,7 +131,11 @@ export class Stream {
     return () => this.subscriptions.delete(subscription);
   }
 
-  onStatus(listener: (up: boolean) => void): () => void {
+  /**
+   * Calls `listener` each time the stream is up or down: `back` where it is up again after it was lost, and not where it
+   * is the first connection of an `open` (card 1320), which follows from a place handed to it before anything was read.
+   */
+  onStatus(listener: (up: boolean, back: boolean) => void): () => void {
     this.statusListeners.add(listener);
     return () => this.statusListeners.delete(listener);
   }
@@ -187,20 +191,20 @@ export class Stream {
       this.standing = standing;
       for (const listener of this.standingListeners) listener(standing);
     }
-    this.setUp(standing === 'live');
-    if (heard !== 'opened') return;
     // Back after it was lost: whatever shows something it follows reads it again, once for the return (card 1140). The
     // daemon hands over what was kept since the stream's place, and says `behind` of what it only passed on; but a
     // reading that failed while it could not be reached is in neither (a channel opened then said it could not be
     // read, and went on saying so until pressed), nor is what was shown of a channel where it took events out.
-    this.readAgain = cameBack(was, standing);
+    if (heard === 'opened') this.readAgain = cameBack(was, standing);
+    this.setUp(standing === 'live');
+    if (heard !== 'opened') return;
     if (this.readAgain) this.behind([], true);
   }
 
   private setUp(up: boolean): void {
     if (this.up === up) return;
     this.up = up;
-    for (const listener of this.statusListeners) listener(up);
+    for (const listener of this.statusListeners) listener(up, up && this.readAgain);
   }
 }
 

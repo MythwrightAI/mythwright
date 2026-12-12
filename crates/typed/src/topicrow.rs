@@ -65,6 +65,13 @@ pub struct Topic {
     /// Whether it is drawn as a web page in the factory (`kernel::topics::page::WEB`); nothing is off.
     #[serde(default, deserialize_with = "kept")]
     pub page_web: Option<bool>,
+    /// Its colour scheme, typeface and text size (`kernel::topics::page::SCHEME`, `TYPEFACE`, `TEXT`).
+    #[serde(default, deserialize_with = "kept")]
+    pub page_scheme: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub page_typeface: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub page_text: String,
     /// The moving pictures agents made of its passages and sections, in the order they were asked for, each as JSON
     /// (`kernel::topics::visual::visuals_of` reads them).
     #[serde(default, deserialize_with = "kept")]

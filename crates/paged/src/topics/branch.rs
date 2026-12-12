@@ -30,6 +30,9 @@ pub const CARRIED: &[&str] = &[
     page::HERO,
     page::BACKGROUNDS,
     page::WEB,
+    page::SCHEME,
+    page::TYPEFACE,
+    page::TEXT,
     super::COVER,
     super::COVER_POSITION,
 ];

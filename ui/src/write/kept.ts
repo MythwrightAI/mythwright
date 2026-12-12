@@ -308,6 +308,8 @@ function laidKept(node: Node, text: string): string | null {
       if (!was) return partWritten(part, splits);
       const blocks: Node[] = [];
       part.forEach((block) => blocks.push(block));
+      // A part left with an empty line alone keeps it (`partWritten`), where keeping its text would write nothing.
+      if (untrailed(blocks).length === 0) return partWritten(part, splits);
       return keptPart(was.join('\n'), splits).written(schema.node('doc', null, blocks));
     },
     frame,

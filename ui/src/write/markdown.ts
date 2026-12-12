@@ -490,7 +490,10 @@ let partWriter: Sparing | null = null;
 export function partWritten(part: Node, splits: boolean): string {
   const blocks: Node[] = [];
   part.forEach((block) => blocks.push(block));
-  return blocksWritten(untrailed(blocks), splits);
+  // A part left with nothing but an empty line (its last block moved out of it, `laidmoves.ts`) keeps that line, as
+  // `&nbsp;` (`BLANK`): a part that says nothing would not read as its block's part.
+  const kept = untrailed(blocks);
+  return blocksWritten(kept.length > 0 ? kept : blocks.slice(0, 1), splits);
 }
 
 /** Blocks of a part of a typed layout block written as they are (`partWritten`). */

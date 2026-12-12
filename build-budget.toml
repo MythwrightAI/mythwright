@@ -769,6 +769,68 @@ firstload_requests = 60
 firstload_kb = 1800
 # ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
 firstload_ms = 4000
+
+# Held by `ui/scripts/reload.mjs` (card 1318): the same 25 projects across
+# five workspaces (each with its fleet's two agents) and 20 idle agents
+# more, 70 in all, the client opened at `/` once so that its files are in
+# the browser's cache, then reloaded five times at each of two speeds of
+# the page's processor (Chromium's own slowing: 1x, and 4x, near what the
+# desktop window's engine gives), on the machine's own link, the middle of
+# each held. By the page's clock from its navigation: when the side
+# panel's rail was drawn, when the loading screen was gone from the page,
+# the requests made until it was, and when the first request of the API
+# was asked (the client's script read and run, from the cache). Requests
+# are held always; the times only where the machine was quiet
+# (`machine.mjs`), and said otherwise.
+#
+# Measured on 2026-12-11 at 4538cd5d2, the debug build, on a busy machine
+# (a load of 15 to 36 of 32 processors, so no run held its times): 36 to
+# 38 requests; at 1x the screen gone at 390 to 1,258 ms, at 4x at 855 to
+# 1,452 ms. `/api/agents` took 310 to 722 ms of it, and the page drew
+# nothing until it was in: the rest of the first reads were in within
+# 25 ms. After card 1319, which draws the page without waiting for the
+# agents and reads them with one question of each file that keeps turns
+# (50 to 91 ms), two runs at a load of 12 and 15: 36 and 37 requests; at
+# 1x the rail at 58 and 93 ms, the screen gone at 74 and 108 ms (never
+# shown: it comes at 400), the API first asked at 25 and 37 ms; at 4x the
+# rail at 341 and 301 ms, gone at 380 and 353 ms, the API at 168 and
+# 159 ms. Each ceiling is room for the client to grow and no more:
+# requests a fifth over what was measured, a time half again over the
+# quieter run's, rounded up to 100 ms. A ceiling met is a read the start
+# waits on again, or more of the client run before it asks anything, to
+# be found by `LIST=1`.
+#
+# Card 1320 asked `/api/me` beside `/api/meta`, read where the journals are
+# and the newest release with meta, followed the events from that place so that
+# the first connection reads nothing again (`/api/workspaces` and
+# `/api/processes` were read twice), gathered the reader's own settings
+# (ten reads as the stream came up) into one `GET /api/together`, and
+# reads the releases' notes where they are shown: 35 to 37 requests before
+# the screen was gone, 36 to 38 all told until the network was quiet
+# (`all_requests`, counted from here), became 24 and 25, both, at a load of
+# 17 to 22. The requests' ceilings are a fifth over that, rounded up; the
+# times stay as they were, no run having been quiet.
+[reload]
+# Requests made before the loading screen was gone, at 1x (24 measured).
+reload_1x_requests = 30
+# Requests made until the network was quiet, at 1x (24 measured).
+reload_1x_all_requests = 30
+# ms until the rail was drawn, at 1x (58 measured).
+reload_1x_rail_ms = 100
+# ms until the loading screen was gone, at 1x (74 measured).
+reload_1x_gone_ms = 200
+# ms until the API was first asked, at 1x (25 measured).
+reload_1x_first_api_ms = 100
+# The same at 4x (25 measured).
+reload_4x_requests = 30
+# (25 measured.)
+reload_4x_all_requests = 30
+# (341 measured.)
+reload_4x_rail_ms = 600
+# (380 measured.)
+reload_4x_gone_ms = 600
+# (168 measured.)
+reload_4x_first_api_ms = 300
 # What a search takes (card 1299), held by the `budget` gate from the last
 # run of docs/search-history.csv (`cargo xtask search-costs`): the measuring
 # set of twenty queries in six groups, and two again by a reader who may

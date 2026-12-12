@@ -341,13 +341,14 @@ async fn a_blind_council_whose_seats_cannot_be_kept_apart_is_refused_saying_what
     let said = applied.to_string();
     assert!(said.contains("`cleo` works with no wall"), "{applied}");
     assert!(said.contains("make the council open (`blind` = `no`)"), "{applied}");
-    // A person, and a council that talks it over first: neither sits blind yet.
+    // A person does not sit blind yet; a council that talks it over first may (P5), so what refuses it then is the
+    // wall alone.
     let applied = council(&rig, json!({ "seats": ["agent:ann", "person:ada"], "blind": "yes" })).await;
     assert!(applied.to_string().contains("a person cannot sit blind"), "{applied}");
     let applied =
         council(&rig, json!({ "seats": ["agent:ann", "agent:cleo"], "mode": "discuss", "blind": "yes" }))
             .await;
-    assert!(applied.to_string().contains("a council that talks it over first is open"), "{applied}");
+    assert!(applied.to_string().contains("`cleo` works with no wall"), "{applied}");
     // Left to its usual, a council with a seat that cannot sit blind is open, and asks in its room.
     let applied = council(&rig, json!({ "seats": ["agent:ann", "agent:cleo"] })).await;
     assert!(applied["instance"].is_string(), "{applied}");

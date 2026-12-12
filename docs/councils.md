@@ -34,6 +34,11 @@ mw apply std/council --key council-shop-review \
 | `within` | how long an agent's seat may take, as `30m` | none |
 | `waits` | how long a person's seat is waited for, as `4h` | `1d` |
 | `blind` | `yes`: each agent seat answers in a channel of its own and reads no other's answer; `no`: every seat answers in the room; empty: blind where every seat can be kept apart | empty |
+| `procedure` | the blueprint each session runs: the one that ships, or one of your own | `std/council-session` |
+| `memory` | what a seat is handed of the round before about the same thing: `own` (its own word and reason), `fresh` (nothing), `all` (every seat's reasons, named by nobody) | `own` |
+| `pass` | of a score, the least mean that passes it; none where 0 | `0` |
+| `least` | of a score, how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0 | `0` |
+| `discussion` | `none`: each seat answers alone; `asked`: each is first asked whether to talk it over, and where more than half say `talk`, its agents do; `always`: its agents talk it over first; empty: as `mode` says | empty |
 
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
 than two agents, an asker that is no agent or sits on it) are refused as
@@ -84,6 +89,12 @@ and open otherwise; its card in the Tools panel says which, and why it is
 open where it could have been blind. On a factory started with no walls
 (`--walls off`, Windows, macOS) every council is open.
 
+A blind council may talk it over first (`discussion = always`, or `asked`
+and more than half say `talk`): the talk is in its room, which anybody
+who reads channels reads, and each seat's vote after it is a ballot in its
+own channel carrying what each said in the room, since that channel's
+thread remembers nothing of the room.
+
 ```sh
 mw apply std/council --key council-shop-review --param channel=shop \
   --param name=review --param 'seats=["agent:shop-architect", "agent:shop-critic"]' \
@@ -92,6 +103,47 @@ mw apply std/council --key council-shop-review --param channel=shop \
 
 A council added before blind seats (before `std/council` 8) stays open
 until it is applied again with its settings.
+
+## A procedure of your own
+
+What a session does is a blueprint, its **procedure**: `std/council-session`
+as it ships, which asks one question in the council's format. Yours may ask
+more, each with a format of its own, and say what each outcome leads to.
+Load it while the factory runs and set the council to it; its next session
+runs it, and one under way finishes as it began:
+
+```sh
+mw blueprint load examples/councils/two-questions.js
+mw apply std/council --key council-shop-review --param channel=shop \
+  --param name=review --param 'seats=["agent:shop-architect", "agent:shop-critic"]' \
+  --param procedure=two-questions
+```
+
+`examples/councils/two-questions.js` asks for a verdict and, where the seats
+approve, a score of how good it is. It hands the session that ships its
+`questions`: each its `words`, a format (`outcome`, `yes`, `no`, `needed`,
+`scale`, `pass`, `least`; the council's where it says none) and `leads`, what
+each outcome leads to (`{ "passed": 2 }`: question 2 next; any other ends the
+session with that question's). Each seat answers a ballot a question, each
+ballot keeping the format it was handed with however the council is set
+meanwhile, and the council says each question's count in your thread. A
+procedure that cannot be started is said there too, with what to do.
+
+## Talking it over
+
+With `discussion = always` (or `mode = discuss`) a council's agents talk
+it over in a thread of its room first, a turn at a time, until they agree
+or have had `turns`, and then each answers there. With `asked`, each seat
+is first handed a ballot asking whether to talk it over, answered `talk`
+or `alone`: a question like any, kept with the ballots; where more than
+half say `talk`, they do, and otherwise each answers alone. Your thread is
+told what they chose ("Talk it over first: …") above the count. A question
+of a procedure of your own may say its own `discussion`.
+
+Each seat is handed what its council's `memory` says of the round before
+about the same thing: its own word and reason (`own`, the usual), nothing
+(`fresh`), or every seat's reasons named by nobody (`all`). Whoever asked is
+always told every reason, named.
 
 A council added before it had a room (before `std/council` 6) asks its
 seats in your thread, as it did, until it is applied again (its Settings…

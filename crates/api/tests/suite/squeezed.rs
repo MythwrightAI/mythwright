@@ -82,8 +82,13 @@ async fn the_apis_answers_are_gzipped_where_they_are_read_and_worth_it_and_never
     assert!(plain.len() > 2048, "{}", plain.len());
     let (status, encoding, _, gzipped) = asked(&rig, "/api/meta", Some("gzip")).await;
     assert_eq!((status, encoding.as_deref()), (StatusCode::OK, Some("gzip")));
-    let read: serde_json::Value = serde_json::from_slice(&inflated(&gzipped)).unwrap();
-    assert_eq!(read, serde_json::from_slice::<serde_json::Value>(&plain).unwrap());
+    // Where the journals are moves as the factory goes on between the two (card 1320); the rest is the same.
+    let without_at = |bytes: &[u8]| {
+        let mut read: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        read.as_object_mut().unwrap().remove("at");
+        read
+    };
+    assert_eq!(without_at(&inflated(&gzipped)), without_at(&plain));
 
     // Too small to be worth it.
     let (_, encoding, vary, _) = asked(&rig, "/api/me", Some("gzip")).await;

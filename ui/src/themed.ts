@@ -17,6 +17,7 @@
 
 import { batch, effect } from '@preact/signals';
 import { ApiError, call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { stream } from './events.ts';
 import { covers } from './holds.ts';
 import { madeThemes, me, offeredThemes, setTheme, theme, themesRead, wearable } from './store.ts';
@@ -27,7 +28,7 @@ import type { Look } from './looks.ts';
 const at = (id: string) => encodeURIComponent(id);
 
 export const themes = {
-  list: () => call<Themed>('GET', '/themes'),
+  list: () => gathered<Themed>('/themes', OWN),
   make: (name: string, colours: Colours, light: Colours | null = null, look: Look = {}) => call<KeptTheme>('POST', '/themes', { name, colours, light, look }),
   change: (id: string, name: string, colours: Colours, light: Colours | null, look: Look = {}) => call<KeptTheme>('PUT', `/themes/${at(id)}`, { name, colours, light, look }),
   takeAway: (id: string) => call<unknown>('DELETE', `/themes/${at(id)}`),
