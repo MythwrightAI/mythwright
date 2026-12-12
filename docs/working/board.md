@@ -125,9 +125,14 @@ reviews, segments and its tables) is in `fleet.md`.
   (`Board::given_back`, from the Trash's restore route), so one that says
   what it waits for says it again; it is blocked again, and one freed to
   Ready meanwhile waits for it when the round asks. Both are second writes
-  after the one that moves the card, as a move's are; a daemon stopped
-  between frees them as it starts (`unsaid`, which looks at the board's
-  rows put in the Trash since about the stop, `projects::trashed::records_since`).
+  after the one that moves the card, as a move's are, each its own write
+  with its event. The delete is answered once what it frees is moved
+  (card 1359), and `waited` says each where it is then: left to a task
+  after the answer, the board was read again whenever the task ran, so a
+  `freed` chosen after the delete was answered moved a card the delete had
+  left. A daemon stopped between frees them as it starts (`unsaid`, which
+  looks at the board's rows put in the Trash since about the stop,
+  `projects::trashed::records_since`), and needs no event of it.
   API suite `trashedwaits.rs`.
 - **`mw board remove <card>`** (card 1341) is the client's Remove from
   the command line: `DELETE /api/board/items/{id}?in_hand=refuse`, refused
@@ -882,9 +887,8 @@ reviews, segments and its tables) is in `fleet.md`.
   kinds`), and said in the board's settings file (`settings::file::KINDS`,
   `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
   card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
-  daemon or the client treats a kind specially**: a kind is what the
-  board's people make of it, and nothing enforces a kind against what a
-  card is part of.
+  daemon or the client treats a kind specially** but the board's
+  hierarchy, below: a kind is what the board's people make of it.
 - **The kinds that ship are given once** (`rows.defaults`,
   `studio::defaults`, generic over any table): what a table has had of
   them is kept by project and table in the project's journal
@@ -923,6 +927,47 @@ reviews, segments and its tables) is in `fleet.md`.
   (`Crumb` in `views/boardcolumn.tsx`, card 1046), its title cut short
   where long, which opens that card; the line under the title is for
   lists and tables only.
+- **No card is part of itself, through others or not** (card 1355). A
+  write that would close a circle of `part_of` is refused with nothing
+  written, the circle named (`work::parted::refused`), whichever door asks.
+  The check is in the transaction that keeps the card (`board::closes`,
+  from `Collections::save_also`), as a ring of Waits on is refused there.
+  A write that leaves `part_of` as it was is let through, so a card in an
+  older circle is still moved. A plan's tickets are held to the same
+  (`gathered::fit`): one may not be what the planned card is part of.
+- **A card given back from the Trash comes back part of nothing** where
+  its `part_of` would close a circle by now (`board::unparted`), said in
+  its history in the same write (`board.item.unparted`).
+- **A circle made earlier is read, never walked for ever.** Every walk up
+  the parts stops at the first card it passes twice (`work::parted`,
+  `circleOf` in `ui/src/kinds.ts`). `Board::parts` says the circle and what
+  to do (`circle`, `said`), and so do `mw board parts` and the card's form.
+  Tests: the API suite's `circled.rs`, the CLI suite's `circled.rs`.
+- **A board's hierarchy of card kinds is a setting** (card 1032). Each kind
+  says the kinds a card of it may be part of: its `parents`, a `records` of
+  `kinds` (`std/board` 25). A kind that says none is held to no rule, which is
+  how every board starts, so a board changes only when its people say so.
+- The rule is said in the board's settings file by titles (`parents =
+  ["Feature", "Bug"]`): a cell naming rows of its own table is written by
+  their titles and read back to their ids (`settings::file`).
+- It is set kind by kind or as the hierarchy offered (`work::nested::PRESETS`:
+  tasks part of features, bugs and issues, the owner's own), all in one write:
+  `POST /api/board/{project}/hierarchy`, `mw board hierarchy`, and the client's
+  card types (`views/cardtree.tsx`: Part of in a type's form, the offer above).
+- **Every door holds a card to it** (`board::nested`, beside `board::closes`
+  in `Collections::save_also`). A write changing what a card is part of, or
+  its kind, is refused with nothing written where the parent's kind is not
+  one its kind may be part of, or where a part of it may not be part of its
+  new kind. The sentence names the rule (`work::nested::up_refused`,
+  `down_refused`).
+- A write that leaves both as they were is let through, so a card made
+  before a rule is still moved and retitled. A card given back from the Trash
+  comes back as it was. A kind a rule names that is in the Trash is passed
+  over. Tests: the API suite's `nested.rs`, the CLI suite's `nested.rs`.
+- **A board of one type** is a saved view (`ui/src/kindviews.ts`): Add a
+  view offers one for each kind, laid out as a board and filtered to it, and
+  opens the one there is rather than making another. A kind with `parents` is
+  gathered by `part_of`, so tasks stand in bands under their features.
 - The board is filtered to a kind or a parent, and gathered by parent into
   bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
   `ui/src/ordered.ts` offers a `record` field, of another table or, where

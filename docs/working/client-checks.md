@@ -609,6 +609,7 @@ itself.
 | `queryline.mjs` | A line in the syntax of issue trackers' search typed in a board's search (card mythwright-36). |
 | `cardclosed.mjs` | Why a closed card was closed (card mythwright-36). |
 | `cardtypes.mjs` | A board's card types under Card types, the first line of the Board settings of its Tools panel, as GitHub lists issue types. |
+| `kindboards.mjs` | A board's hierarchy of card types taken as offered and set in a type's form, and a board of one type from Add a view (card 1032). |
 
 ### Blueprints and runs
 
@@ -748,6 +749,7 @@ itself.
 | `docprops.mjs` | A document's properties in its drawer's Details (card 840), the document keeping its own row beside it (`pageRowKept`, card 1241). |
 | `library.mjs` | A project's library, its layouts, and comments on a document, a page as every page is (card 735). |
 | `librarypages.mjs` | A project's library as pages (card 734). |
+| `doclinks.mjs` | A page's `topic:` link to a library's document, its id escaped where it must be, opening the document as its file (card 1352). |
 | `projectdocs.mjs` | The projects' documents in the Pages panel (card 787, card 1167), read by two people. |
 | `onepage.mjs` | One page view for every page (card 735). |
 | `selected.mjs` | Comments on selected words of a library's document, a page (Comment on the bar over them), marks, the page's margin cards. |

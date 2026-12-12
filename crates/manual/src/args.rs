@@ -56,6 +56,8 @@ const TAKES_VALUE: &[&str] = &[
     "colour",
     "description",
     "icon",
+    // A board's hierarchy of card types, as one of those offered (`board hierarchy --preset`).
+    "preset",
     // A page's cover from a picture of its project's library, and how far down it the band shows (`page cover`).
     "library",
     "position",

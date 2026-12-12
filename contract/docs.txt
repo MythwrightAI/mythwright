@@ -408,6 +408,7 @@ page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
 page events/board.item.stays.md
+page events/board.item.unparted.md
 page events/board.item.unringed.md
 page events/board.item.updated.md
 page events/bookmark.kept.md

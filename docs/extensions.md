@@ -276,6 +276,27 @@ requires:
   a version that does not meet that need: the refusal names the package
   whose need it would break and what it needs, and nothing is installed.
 
+### Several packages as one step
+
+Where the new `tracker` needs `helper` 2 and the old `tracker` needs `helper`
+below 2, neither can be updated first. So several packages go in as one step:
+
+```sh
+mw package update --all              # every one that is not the one that came
+mw package update tracker helper     # those named
+mw package add ./tracker ./helper    # several folders, files or archives
+```
+
+- The set's needs are checked against each other as if all were in place,
+  and against the packages left as they are.
+- All of them are installed, or none. Every unmet need is said in one refusal.
+- Each new copy is written whole beside the old ones, then all are put in
+  place together. A daemon stopped part-way starts with the old copies, or
+  with every new one, never some of each.
+- Each copy replaced is kept in its new folder (`extension.was.yaml`).
+- `package.added` is said of each, with `together` naming the whole set.
+- Archives each take their own `--sha256`, given in the same order.
+
 ### Where an installed package came from
 
 Each install keeps, beside the copy, where it came from (`origin.json` in

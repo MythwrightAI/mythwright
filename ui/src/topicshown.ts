@@ -13,6 +13,7 @@
 
 import { signal } from '@preact/signals';
 import { openTab } from './store.ts';
+import type { Tab } from './tab.ts';
 import type { TopicAsk, TopicPane } from './topicdrawer.ts';
 
 /** What a topic's page is asked to show, until the page takes it up. */
@@ -23,10 +24,10 @@ export function askTopic(topic: string, pane: TopicPane | null, seq: number | nu
   topicAsked.value = section ? { topic, pane, seq, section } : { topic, pane, seq };
 }
 
-/** Opens a topic's page with its comments at the reply said at `seq`. */
-export function showReply(topic: string, seq: number): void {
+/** Opens a topic's page with its comments at the reply said at `seq`: in `tab`, which is a library's document's own (`tabOfPage`) for one. */
+export function showReply(topic: string, seq: number, tab: Tab = { kind: 'topic', id: topic }): void {
   askTopic(topic, 'comments', seq);
-  openTab({ kind: 'topic', id: topic });
+  openTab(tab);
 }
 
 /**

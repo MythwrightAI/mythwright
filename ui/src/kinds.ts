@@ -46,6 +46,41 @@ export function partsOf(id: string, cards: { id: string; status: string; more?: 
   return { parts: parts.map((card) => card.id), done: parts.filter((card) => card.status === finished).length };
 }
 
+/**
+ * The circle of parts card `id` is in, where following what each card is part of (`parents`, by id) comes back to it:
+ * `[id, …, id]`, as `work::parted` walks it. Nothing where the walk comes to a card part of nothing, to one it does not
+ * know, or round to another card it passed: each card is passed once, so a board tied any way is walked once. Such a
+ * circle was made before the daemon refused one (card 1355).
+ */
+export function circleOf(id: string, parents: Readonly<Record<string, string>>): string[] | null {
+  const path = [id];
+  let at = parents[id]?.trim() ?? '';
+  while (at !== '') {
+    path.push(at);
+    if (at === id) return path;
+    if (path.indexOf(at) < path.length - 1) return null;
+    at = parents[at]?.trim() ?? '';
+  }
+  return null;
+}
+
+/** What is said of a card in a circle of parts, where it is shown: the circle, and what to do. */
+export function circleSaid(circle: string[]): string {
+  return `${circle[0]} is in a circle of parts: ${circle.join(' → ')}. Each is part of the next, so none of them is under the others: take one of them out of what it is part of`;
+}
+
+/** What each card is part of, by its id: of the cards in hand, and of those the board left out (`rest`). */
+export function parentsOf(items: { id: string; more?: Record<string, unknown> }[], rest: readonly (readonly [string, string, string])[] | undefined): Record<string, string> {
+  const parents: Record<string, string> = {};
+  for (const [id, , parent] of rest ?? []) if (parent) parents[id] = parent;
+  for (const item of items) {
+    const parent = parentOf(item.more);
+    if (parent) parents[item.id] = parent;
+    else delete parents[item.id];
+  }
+  return parents;
+}
+
 /** How far a card's parts have come, in words: `1 of 2 done`; nothing for a card nothing is part of. */
 export function progressSaid({ parts, done }: { parts: string[]; done: number }): string {
   return parts.length === 0 ? '' : `${done} of ${parts.length} done`;

@@ -583,9 +583,11 @@ async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_w
     // Without its library it has no documents either, and the rest as ever.
     let made = rig.run(&["project", "create", "Ledger", "--without", "docs"]).await.ok();
     assert!(made.contains(&format!("It has a board (`{cli} board ledger`) and a fleet")), "{made}");
-    // The documents a library starts with, by name: the folder the
-    // project is made in may have `docs/` in its own path.
-    assert!(!made.contains("It has a library") && !made.contains("docs/overview.md"), "{made}");
+    // Read after the project's path, which is the end of the first line:
+    // the folder the project is made in may have `docs/` anywhere in it.
+    let (first, after) = made.split_once('\n').unwrap_or((&made, ""));
+    assert!(first.starts_with("project `ledger` created at "), "{made}");
+    assert!(!after.contains("It has a library") && !after.contains("docs/"), "{made}");
     assert!(!rig.project("ledger").join("docs").exists());
     assert!(!rig.placed("ledger").join(fleet_file()).exists());
 

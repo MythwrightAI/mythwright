@@ -210,6 +210,11 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("title", String, "its title")
             .field("dropped", List, "the cards it no longer waits on, by id")
             .field(kernel::became::CHANGES, String, "what its history says of it"),
+        card("board.item.unparted", "A card given back from the Trash was given back part of nothing, as the card it was part of had come to be one of its parts while it was away: said in the write that gives it back (card 1355).")
+            .maybe("title", String, "its title")
+            .field("was", String, "the card it was part of, by id")
+            .field("circle", List, "the circle being part of it would have closed, by id, from the card back to it")
+            .field(kernel::became::CHANGES, String, "what its history says of it"),
         EventSpec::new(
             "after.again",
             "A card that waits on cards is to be looked at again: one it waits on, of another board, was moved or taken \
