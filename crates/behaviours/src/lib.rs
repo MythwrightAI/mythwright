@@ -111,13 +111,16 @@ pub const SCRIPTS: &[(&str, &str)] = &[
             include_str!("../../../behaviours/std/council.js")
         ),
     ),
-    // Its cases and its text, each a file of its own and one text as it ships: the cases first, read by its meta.
+    // Its cases, its text and how it talks it over, each a file of its own and one text as it ships: the cases first,
+    // read by its meta.
     (
         "std/council-session",
         concat!(
             include_str!("../../../behaviours/std/cases/council-session.js"),
             "\n",
-            include_str!("../../../behaviours/std/council-session.js")
+            include_str!("../../../behaviours/std/council-session.js"),
+            "\n",
+            include_str!("../../../behaviours/std/parts/council-session-talk.js")
         ),
     ),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
