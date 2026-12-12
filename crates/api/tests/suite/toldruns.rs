@@ -219,6 +219,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
+        "let is_round = |run: &runner::RunInfo| match &retained {",
+        1,
+        "which of the pipeline's runs read above are its rounds (a retention pipeline's, card 887): its flow and \
+         whether it said what it removed, read by the daemon; each is said as the rounds above decided",
+    ),
+    (
+        "crates/settings/src/fills.rs",
         "pub fn round(run: &runner::RunInfo, whole: bool) -> Value {",
         1,
         "one round said, whole or not as the rounds above decided",

@@ -35,6 +35,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/proposal-round", "8"),
     ("std/connect", "3"),
     ("std/synced", "3"),
+    ("std/retain", "1"),
     ("std/tutorial", "1"),
     ("std/starter", "1"),
     ("std/agent-reactions", "3"),

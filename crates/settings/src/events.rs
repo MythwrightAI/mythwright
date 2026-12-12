@@ -78,6 +78,28 @@ pub fn events() -> Vec<EventSpec> {
         .field("rows", Int, "how many rows went")
         .field("trash", String, "the entry of the Trash they are in; nothing where the factory keeps nothing deleted")
         .maybe("doing", String, "which of the things done under its step's name sent them"),
+        EventSpec::new(
+            crate::retained::RETAINED,
+            "A window of the rows of a table a retention pipeline keeps to its last days, past them, went to the \
+             Trash as one entry (or for good, where the pipeline says so), in the one write that says this \
+             (`retain.round`, a round of `std/retain`): nothing is said of each row.",
+        )
+        .field("project", String, "the project")
+        .field("pipeline", String, "the pipeline, by its name")
+        .field("credit", String, "what it was done for, as the factory's own doing: the pipeline, by its name")
+        .field("table", String, "the table")
+        .field("instance", String, "the process whose round it was")
+        .field("window", Int, "which window of the round's, from 1")
+        .field("rows", Int, "how many rows went")
+        .maybe("trash", String, "the entry of the Trash they are in; not said where they went for good")
+        .maybe("doing", String, "which of the things done under its step's name sent them"),
     ];
-    behaviour::events::heard(all, &[("settings", "records:read"), (crate::expiring::EXPIRED, "records:read")])
+    behaviour::events::heard(
+        all,
+        &[
+            ("settings", "records:read"),
+            (crate::expiring::EXPIRED, "records:read"),
+            (crate::retained::RETAINED, "records:read"),
+        ],
+    )
 }

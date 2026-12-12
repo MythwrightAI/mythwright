@@ -3722,6 +3722,21 @@ refused), so there is no same work to race them on. The race of 2
 against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
 still holds.
 
+### A table kept to its last days (card 887)
+
+`std/retain` 1 keeps a table to the rows of its last days, as a retention pipeline's contract says (`[retain]`,
+`docs/working/projects.md`). It is labelled `pipeline` and called by its pipeline's name. It waits as `std/synced`
+waits, on `std/later` or `std/pipeline-at`, and each round is one run that asks `retain.round` and ends `kept`
+with what a filling round says: `added` and `changed` none, `removed`, and each window's Trash entry as its diff.
+
+`std/fills` 4 keeps one going for each retention pipeline that is on (`retain-<row>`), handed the pipeline by
+its name, its row and its `when`, and stops it when paused or removed. For every other pipeline it decides what
+3 did, step for step: 3's cases are kept whole in 4. 3 is answered by 4 (`behaviours::WAS`).
+
+**Not raced**: on every pipeline 3 can run, 4 decides what 3 decided, and a race would count the same outcome.
+The one difference is a retention contract, which 3 cannot run at all (`fill.contracts` says it runs nothing),
+so there is no same work on which the two could come out apart.
+
 ### Every council's sessions in one table (card 962)
 
 `std/council` 3 keeps a council's sessions and its seats' answers in two

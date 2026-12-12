@@ -49,6 +49,9 @@ pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     if text(one, "origin") == "connect" {
         return file(one, ago);
     }
+    if text(one, "origin") == "retain" {
+        return retained(one, ago);
+    }
     let state = if !text(one, "says").is_empty() {
         format!("refused: {}", text(one, "says"))
     } else if one["on"] == false {
@@ -159,6 +162,41 @@ fn file(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
             contract["fields"].as_array().map_or(0, Vec::len)
         ),
         format!("  4 Writes  {wrote}"),
+    ]
+    .join("\n")
+}
+
+/// A table kept to its last days: its table, how, and what its rounds took away, as `pipeline list` prints it.
+fn retained(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
+    let retain = &one["contract"]["retain"];
+    let steps = &one["steps"];
+    let when = text(retain, "when");
+    let said = typed::when::of_retain(when).map(|when| when.said()).unwrap_or_else(|_| when.to_string());
+    let last = steps["source"]["last"]
+        .as_i64()
+        .map_or_else(|| "not kept yet".to_string(), |at| format!("last {}", ago(at)));
+    let aged = match text(retain, "field") {
+        "" => "by when each row was made".to_string(),
+        field => format!("by its `{field}`"),
+    };
+    let goes = if text(retain, "deletes") == "forever" { "let go for good" } else { "to the Trash" };
+    let failed: u64 =
+        one["failed"].as_object().map_or(0, |all| all.values().map(|one| count(one, "count")).sum());
+    [
+        format!(
+            "{}  {said} → {}  {}",
+            text(one, "name"),
+            text(retain, "table"),
+            if one["on"] == false { "paused" } else { "on" }
+        ),
+        format!("  1 Source  kept {said}; {last}"),
+        format!("  2 Reads   {} in the last day", plural(count(&steps["reads"], "today"), "round")),
+        format!(
+            "  3 Shapes  contract v{} · its last {} days, {aged}, the rest {goes}",
+            count(one, "version"),
+            count(retain, "days")
+        ),
+        format!("  4 Writes  -{} removed · {failed} failed", count(&steps["writes"], "removed")),
     ]
     .join("\n")
 }

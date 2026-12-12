@@ -122,6 +122,9 @@ export function rowIdOf(kind: 'fill' | 'runs' | 'connect', name: string): string
 
 /** The source of a pipeline that fills, as a thing of `@sources`: its event, and who said it last where anybody has. */
 export function fillSource(fill: Fill): { id: string; title: string } | null {
+  // A table kept to its last days is set off by its timer or its time of day.
+  const retain = fill.contract?.retain;
+  if (retain) return { id: `timer:${retain.when}`, title: whenWords(retain.when) };
   // A file is its file, and its format where its contract says one.
   if (connectedOnce(fill) || keptInSync(fill)) {
     const path = fill.contract?.source.path ?? '';
@@ -167,8 +170,9 @@ export function pipelineRows(
     // A round of it under way: waiting for whoever began it, or syncing.
     const round = connects.find((one) => one.round && one.pipeline === fill.name && UNDER_WAY.includes(one.stage));
     const state = connectedOnce(fill) ? ONCE : round ? (round.waits || round.stage === 'waiting' ? WAITS : SYNCING) : fill.on ? ON : PAUSED;
-    // A file's is its file; any other's the event it hears.
-    const setsOff = fill.contract?.source.kind === 'file' ? (fill.contract.source.path ?? '') : (fill.contract?.source.topic ?? '');
+    // A file's is its file, a retention's its timer; any other's the event it hears.
+    const retain = fill.contract?.retain;
+    const setsOff = retain ? whenWords(retain.when, zone) : fill.contract?.source.kind === 'file' ? (fill.contract.source.path ?? '') : (fill.contract?.source.topic ?? '');
     rows.push(
       row(rowIdOf('fill', fill.name), {
         title: fill.name,
@@ -182,8 +186,8 @@ export function pipelineRows(
         refused: fill.steps.reads.refused,
         failed,
         contract: fill.version,
-        syncs: keptInSync(fill) ? whenWords(fill.contract?.sync.when ?? '', zone) : null,
-        next: keptInSync(fill) && fill.on ? (fill.next ?? null) : null,
+        syncs: retain ? whenWords(retain.when, zone) : keptInSync(fill) ? whenWords(fill.contract?.sync.when ?? '', zone) : null,
+        next: (keptInSync(fill) || retain) && fill.on ? (fill.next ?? null) : null,
       }),
     );
   }

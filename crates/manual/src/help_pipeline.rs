@@ -141,6 +141,30 @@ a time, each thousand one entry there, given back whole and gone for good after
 written again is young again. A table people write by hand is never trimmed,
 nor a row somebody mended by hand: the night says it passed them over.
 
+A pipeline may keep a table to the rows of its last days instead of filling
+one. Its contract says its name and `[retain]` alone:
+
+  name = \"Build samples, last 30 days\"
+
+  [retain]
+  table = \"build-samples\"        # the table it keeps
+  days = 30                      # how many days of rows it keeps, 1 to 3,650
+  field = \"date\"                 # optional: a date field a row is aged by; left
+                                 # out, each row is aged by when it was made
+  when = \"at 03:00 Europe/Zagreb\" # or `every 6h` (a minute at the least)
+  deletes = \"trash\"              # or `forever`: let go for good, no Trash entry
+
+Each round sends the rows past its days to the Trash, a thousand at a time,
+each thousand one entry there, given back whole. A row dated before the day
+so many days ago goes; one whose field says no date stays. A row somebody
+mended by hand stays too.
+
+A round is the factory's own doing for the pipeline, never whoever set it:
+its entries say so. It may keep a table only pipelines write, or one people
+write where you may change its rows. The board, a table the factory reads
+(`fills`) and one kept outside the factory are refused. `list` shows each
+round's rows removed under Writes; `pause` stops it until `on`.
+
 A file's pipeline is made by smart connect ({cli} help connect): `when =
 \"once\"` made its table once, and nothing runs it again; `when = \"asked\"`
 keeps the table in sync with the file, by its `key` (one with none only adds

@@ -84,3 +84,33 @@ pub fn of_file(when: &str) -> Result<When, String> {
         )),
     }
 }
+
+/// What a retention pipeline's `[retain] when` says (card 887): so long
+/// after the round its timer last began (`every 6h`, a minute at the
+/// least), or at a time of day with its zone (`at 03:00 Europe/Zagreb`);
+/// or why it is neither, in a sentence that says how one is written.
+pub fn of_retain(when: &str) -> Result<When, String> {
+    let when = when.trim();
+    let (word, rest) = when.split_once(char::is_whitespace).unwrap_or((when, ""));
+    let rest = rest.trim();
+    match (word, rest) {
+        ("every", "") | ("at", "") | ("", _) => Err(format!(
+            "`[retain] when` says when a round keeps the table: `every 6h` (a minute at the least) or `at 03:00 \
+             Europe/Zagreb`{}",
+            if when.is_empty() { String::new() } else { format!(", and it is `{when}`") }
+        )),
+        ("every", rest) => match kernel::duration::parse(rest) {
+            Ok(ms) if ms >= LEAST_EVERY_MS => Ok(When::Every(ms)),
+            Ok(_) => Err(format!("`[retain] when = \"every {rest}\"` is more often than once a minute")),
+            Err(why) => Err(format!("`[retain] when = \"every {rest}\"` says no while: {why}")),
+        },
+        ("at", rest) => match behaviour::at::read(rest) {
+            Ok(_) => Ok(When::At(rest.to_string())),
+            Err(why) => Err(format!("`[retain] when = \"{when}\"`: {why}")),
+        },
+        _ => Err(format!(
+            "`[retain] when` is `{when}`, which is neither `every 6h` (a minute at the least) nor `at 03:00 \
+             Europe/Zagreb`"
+        )),
+    }
+}
