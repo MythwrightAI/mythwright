@@ -44,6 +44,7 @@ mod scopes;
 mod shared;
 mod sites;
 mod sought;
+mod spent;
 mod spoken;
 mod styled;
 mod talked;

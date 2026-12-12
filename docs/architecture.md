@@ -776,6 +776,7 @@ What still runs on a timer, in full:
 | Taking from every journal events older than 14 days (keeping the newest 50,000) and measurements older than 90 (`journal::housekept`) | hourly | journals |
 | A sign-in that was set aside being good again | once, at the earliest such moment, while a turn waits | turns waiting for a sign-in |
 | Sampling this device's load and memory (`hosting::sampled`, `device.sample`, `ASKED_ONLY` of `/api/events`) | 30 s, kept in memory | nothing |
+| Sampling what each part of the factory spends for System resources (`hosting::spent`, `/proc`; asked once by `GET /api/metrics/resources`) | 5 s, only while a Measurements page follows `/api/metrics/resources/follow`; it stops as the last goes | Measurements pages open |
 | The client's frame meter, while a person has it on (`meter.ts`; in the page; `frames.measured`) | each second; each minute | pages with the meter on |
 
 Adding a timer means adding a row here.

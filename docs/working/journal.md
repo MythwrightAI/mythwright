@@ -578,6 +578,15 @@ each point and restarted, then compared with a run never stopped.
   rows (`rollups` in `crates/journal/src/metrics.rs`), and a write not kept
   puts values back first (`gather::then`). Read through `rollups`; remove
   from memory only on the database thread (`between.rs`).
+- System resources (`hosting::spent`) are read from `/proc` and kept in no
+  journal. A sample is taken when asked (`GET /api/metrics/resources`) and
+  every five seconds only while a page follows it; none at rest.
+- Each database's thread says its number as it starts (`Db::thread`), so
+  that a project's share of the daemon's processor is its database's.
+- A program started for something is said to be its own (`Hosting::owns`):
+  a turn's program, a step's. What it starts is counted with it, found by
+  parent and by group (`kernel::spent::attribute`); a service is found by
+  its number, as `services()` lists it.
 
 ## How long run logs are kept
 

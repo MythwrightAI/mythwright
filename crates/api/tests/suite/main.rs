@@ -455,6 +455,7 @@ mod studiomoved;
 mod styled;
 mod synced;
 mod syncedraced;
+mod sysresources;
 mod tableblocks;
 mod tablemade;
 mod tableremoved;

@@ -657,6 +657,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/system/views` | anybody signed in | As `GET /api/me/views`. |
 | `PUT /api/system/views` | `admin` | Whether the factory keeps who looks at what, from now on: `kept`. |
 | `GET /api/metrics/labels` | `fleet:read` | The labels measurements have, and their values. |
+| `GET /api/metrics/resources` | `fleet:read` (a project's rows to whoever opens it) | System resources: what the daemon's parts, each project, turn, service and step spend of the machine, sampled now; `projects` narrows to some, leaving out the daemon and the machine. |
+| `GET /api/metrics/resources/follow` | `fleet:read` (a project's rows to whoever opens it) | Server-sent events: the same at once and every five seconds, sampled only while somebody follows; `projects` as above. |
 | `GET /api/services/{name}/log` | `fleet:read` | What a service printed: `after`, `tail`. |
 | `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q` (words, `"phrases"`, `-words`, and `kind:`, `project:`, `by:`, `label:`, `before:`, `after:`, `field:value`), `kind`, `project`, `here` (the project looked at, which counts for more), `limit`. Says `instead` where words that found nothing were tried as the index's nearest, and `unread` for filters passed over; `index` is as `/api/search/status` answers. |
 | `GET /api/search/settings` | `search` | The search's settings, each with its value, default, kind and sentence, and the index kept. |

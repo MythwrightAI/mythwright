@@ -64,6 +64,7 @@ impl Action for Shell {
             let tag = format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt());
             let launch = launch_from(&cx, &args, &hosting, &tag, fenced.as_ref())?;
             let proc = launch.start()?;
+            hosting.owns(proc.pid, step_owner(&cx));
             // From here on a restart can find the process again.
             cx.checkpoint(proc.saved()).await?;
             follow(cx, args, proc, hosting.watch()).await
@@ -80,9 +81,17 @@ impl Action for Shell {
                 ));
             };
             cx.log('s', &format!("picked up process {} after a restart", proc.pid));
+            hosting.owns(proc.pid, step_owner(&cx));
             follow(cx, args, proc, hosting.watch()).await
         })
     }
+}
+
+/// Whose a step's program is in System resources: its step's, by the
+/// blueprint and the step, for its project.
+fn step_owner(cx: &ActionCx) -> kernel::spent::Owner {
+    let name = format!("{} · {}", cx.behaviour(), cx.step());
+    kernel::spent::Owner::new(kernel::spent::Part::Step, name, cx.project())
 }
 
 /// Builds a launch from the arguments of a `shell` step, behind the wall

@@ -34,6 +34,7 @@ pub mod secrets;
 mod service;
 pub mod shares;
 mod shell;
+pub mod spent;
 mod system;
 pub mod tested;
 pub mod toolchains;
@@ -101,6 +102,9 @@ struct Inner {
     /// Where a test holds the next service stopped, once, before what it
     /// came to is kept ([`Hosting::holds_a_stop_once`]).
     held: Mutex<Option<(kernel::Cancel, kernel::Cancel)>>,
+    /// What System resources keeps: whose each program is, the sample
+    /// before, who follows ([`spent`]).
+    spent: spent::Spent,
 }
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
@@ -143,6 +147,7 @@ impl Hosting {
                 apart: OnceLock::new(),
                 rules: OnceLock::new(),
                 held: Mutex::default(),
+                spent: spent::Spent::default(),
             }),
         })
     }

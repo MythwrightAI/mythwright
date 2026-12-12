@@ -77,6 +77,7 @@ mod settled;
 mod setups;
 mod signins;
 pub(crate) mod spaced;
+mod spent;
 mod talked;
 mod themes;
 mod together;
@@ -168,6 +169,7 @@ pub fn router(app: App) -> Router {
         .merge(setups::routes())
         .merge(settled::routes())
         .merge(fleet::routes())
+        .merge(spent::routes())
         .merge(grouped::routes())
         .merge(members::routes())
         .merge(fleetheld::routes())
