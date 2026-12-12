@@ -625,13 +625,57 @@ async fn item_press(
     Ok(Json(json!(pressing)))
 }
 
+/// Why a card an agent has in hand is not taken away, and what to do: wait for the turn, or move the card off,
+/// which calls its round off.
+fn in_hand_said(card: &studio::Item, first: &str, held: &Value) -> String {
+    let doing = match held["does"].as_str() {
+        Some("works") => "working it",
+        Some("looks") => "looking it over",
+        Some("plans") => "planning it",
+        Some("contends") => "working one of its tries",
+        Some("judges") => "judging its tries",
+        _ => "on it",
+    };
+    let (id, slot, at) = (&card.id, held["slot"].as_str().unwrap_or("an agent"), &card.card.status);
+    format!(
+        "{slot} has {id} in hand just now, {doing}, and it is not taken away from under it: wait for its turn to \
+         end, or move {id} out of {at} first, which calls its round off (`{cli} board move {id} {first}`), and take \
+         it away then",
+        cli = brand::CLI
+    )
+}
+
 /// A card taken to the Trash, saying the cards not done that waited on it (`waited`, each as whoever asks may read
-/// it, and how many more they may not, `unseen`), which it frees (card 1342).
+/// it, and how many more they may not, `unseen`), which it frees (card 1342). With `?in_hand=refuse` it is refused
+/// where an agent has it in hand, as `mw board remove` asks (card 1341); `allow`, the usual, takes it from the agent,
+/// whose round is called off as a card taken away calls it off.
 async fn item_remove(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    Query(asked): Query<std::collections::BTreeMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
+    match asked.get("in_hand").map(String::as_str) {
+        None | Some("allow") => {}
+        Some("refuse") => {
+            // Nothing of who has it is said to whoever may not take it away, nor read it.
+            who.require("board:write")?;
+            let (board, record) = app.studio.board.card(&id).await?;
+            board.may_read_row(&id, &record.data, &who)?;
+            let card = studio::board::item(record);
+            if let Some(held) = app.agents.holding_card(&id).await? {
+                let first =
+                    app.studio.board.columns(&card.project).await?.into_iter().next().unwrap_or_default();
+                return Err(Error::conflict(in_hand_said(&card, &first, &held)).into());
+            }
+        }
+        Some(other) => {
+            return Err(Error::invalid(format!(
+                "`in_hand={other}` is not a way: `refuse` refuses a card an agent has in hand, `allow` takes it"
+            ))
+            .into());
+        }
+    }
     let removed = app.studio.board.remove(&id, &who).await?;
     let mut answer = crate::trash::moved(&app, removed.trash).await;
     answer["waited"] = json!(removed.waited);

@@ -34,6 +34,7 @@ mod help_resource;
 mod help_steps;
 mod help_table;
 mod help_templates;
+mod help_trash;
 mod help_who;
 
 pub mod args;

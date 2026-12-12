@@ -129,6 +129,13 @@ reviews, segments and its tables) is in `fleet.md`.
   between frees them as it starts (`unsaid`, which looks at the board's
   rows put in the Trash since about the stop, `projects::trashed::records_since`).
   API suite `trashedwaits.rs`.
+- **`mw board remove <card>`** (card 1341) is the client's Remove from
+  the command line: `DELETE /api/board/items/{id}?in_hand=refuse`, refused
+  with a sentence where an agent's turn on the card is running
+  (`Agents::holding_card`: who, what it does there, and to move the card
+  out of its column first, which calls its round off). `allow`, the usual,
+  is what the client asks: a card taken away mid-round has its round
+  called off by its stage (`unboarded`). CLI suite `unboarded.rs`.
 - **Waiting on a card of another board** (card 1079): `after` may name a
   card of another project's board, where whoever names it may read that
   board (and that card, `may_read_row`) as well as change this one

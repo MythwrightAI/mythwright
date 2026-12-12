@@ -103,6 +103,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_limits.rs",
         "help_queue.rs",
         "help_templates.rs",
+        "help_trash.rs",
         "help_notices.rs",
         "help_measured.rs",
         "help_members.rs",
