@@ -301,6 +301,12 @@ const READERS: &[(&str, usize, &str)] = &[
         "a person or an agent has a handle and an agent asks; anybody else has none, and what they \
          ask the factory's bot says",
     ),
+    (
+        "crates/talk/src/invited.rs",
+        2,
+        "only a person is invited to a channel or told they were added, in their box; a conductor, as a bot, is \
+         added as one always was, and an agent brought in by its own door",
+    ),
     ("crates/talk/src/actions.rs", 1, "the tail of a `bot:` or `council:` actor it has just made itself"),
     (
         "crates/talk/src/bots.rs",

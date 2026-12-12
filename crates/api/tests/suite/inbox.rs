@@ -271,8 +271,13 @@ async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_r
     let mark = rig.mark();
     say(rig, &mira.token, &review, json!({ "body": "@nell bullace" })).await;
     assert_eq!(since(rig, mark).await, ["channel.message"]);
+    // Added, she is told so in her box (card 278): put away, that line is no part of what is held here.
     let add = async |to: &str| {
-        does(rig, &mira.token, &format!("/api/channels/{to}/members"), json!({ "actor": nell.actor })).await
+        does(rig, &mira.token, &format!("/api/channels/{to}/members"), json!({ "actor": nell.actor })).await;
+        for line in inbox(rig, &nell.token, false).await.0.iter().filter(|line| line["kind"] == "invited") {
+            does(rig, &nell.token, &format!("/api/inbox/{}/away", line["id"].as_str().unwrap()), json!({}))
+                .await;
+        }
     };
     add(&review).await;
     say(rig, &mira.token, &review, json!({ "body": "@nell mirabelle" })).await;

@@ -1296,7 +1296,9 @@ value said as `null` (`usual`) is said no more.
   `GET /api/channels/{id}/invitations` (through the channel's door) lists
   those that wait. Events of one take `member:<channel>;<invitee>`, so an
   invitee hears of an invitation to a kept channel they are not in. A line
-  of kind `invited` is never passed over: it names no message.
+  that asks is never passed over (the invitee reads no channel yet); one of
+  being added is passed over while its owner cannot read the channel, as a
+  line of something said there is (`inbox::passed_over`).
 - **Agents** are brought in straight away whatever the channel says: an
   agent the factory starts has no inbox, and nothing an agent does anywhere is
   accepting something; the route brings agents in by their own door

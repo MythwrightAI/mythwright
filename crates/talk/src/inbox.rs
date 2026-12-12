@@ -437,7 +437,12 @@ pub(crate) fn passed_over(
          FROM inbox i
          LEFT JOIN messages m ON m.id = CASE i.kind WHEN 'named' THEN i.about ELSE i.said_by END
          LEFT JOIN channels c ON c.id = m.channel
-         WHERE i.id = ?1 AND i.kind IN ('named', 'message')",
+         WHERE i.id = ?1 AND i.kind IN ('named', 'message')
+         UNION ALL
+         -- That they were added to a channel (card 278): a line of it, as one of something said there is.
+         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
+         FROM inbox i LEFT JOIN channels c ON c.id = i.place
+         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why = 'added'",
     )?;
     for id in lines {
         let found: Option<(Option<bool>, bool)> =

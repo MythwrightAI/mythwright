@@ -70,7 +70,7 @@ with the kind `elevate`.
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
 | `PUT /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant`, holding `{scope}` | Gives a person one scope beyond their role. |
 | `DELETE /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant` | Takes a given scope away, from the person and from their keys. |
-| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. |
+| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. `channels`: those whoever registers with it is added to, or asked to join, as each says then (card 278), each one whoever invites may write in. |
 | `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
 | `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
 | `POST /api/groups` | `admin` and `elevated:grant` | Makes a group: `name`, `holds`. |
@@ -514,7 +514,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/channels` | `channels:read` | The channels whoever asks may read, with their members. |
 | `POST /api/channels` | `channels:write`; `agents:write` to name agents | Makes a channel: `name`, `topic`, `kept`, `alone`, `members`, `workspace` or `project`. |
 | `GET /api/channels/{id}` | `channels:read`, members | One channel, with its members. |
-| `PATCH /api/channels/{id}` | `channels:write`, a manager of it or `admin` | Renames a channel (`name`), or says what it is for (`topic`). |
+| `PATCH /api/channels/{id}` | `channels:write`, a manager of it or `admin` | Renames a channel (`name`), says what it is for (`topic`), or whether a person added is asked first (`asks_first`, card 278). |
 | `DELETE /api/channels/{id}` | `admin` | Puts a channel in the Trash; `force` though something running posts there. |
 | `GET /api/channels/{id}/messages` | `channels:read`, members | Messages, oldest first: `before`, `limit`, `thread`. |
 | `POST /api/channels/{id}/messages` | `channels:write`, members | Says something: `body`, `attachments`, `thread`, `reply_to`, `mark`. An agent under a grant names it in `x-grant` and says words alone, for whoever gave it (`for`, `for_name`, `grant` on the message; decision 0029). |
@@ -533,7 +533,12 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/emoji/{name}` | `emoji:read` | One's picture, as itself (a PNG, GIF, WebP or SVG), inert opened by itself; fetched by a page's own address with `by`. |
 | `POST /api/emoji` | `emoji:write` | Adds one called `name` (said in the address, `?name=`) (2 to 32 lower-case letters, digits, `-` and `_`, never a built-in's), the picture the body, 256 KB at most and told by its bytes. Said as `emoji.added`. |
 | `DELETE /api/emoji/{name}` | `emoji:write`, and having added it or `admin` | Removes one into the Trash (`trash`, `kept`), where its name is held until it is given back. Said as `emoji.removed`. Written by name it then reads as its name. |
-| `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. |
+| `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. A person is told in their inbox; where the channel asks first they are invited instead, and the channel is answered with the `invitation` beside it. An agent is brought in straight away. |
+| `GET /api/channels/{id}/invitations` | `channels:read`, whoever reads it | How its invitations go (`asks_first`) and the `invitations` that wait. |
+| `GET /api/invitations/{id}` | `channels:read`; its invitee, its maker or whoever reads its channel | One invitation to a channel: its `status` (`waiting`, `accepted`, `declined`, `withdrawn`, `expired`). |
+| `POST /api/invitations/{id}/accept` | `channels:write`, its invitee | Accepts it: they are in the channel from that write. Answers the `invitation` and the `channel`. |
+| `POST /api/invitations/{id}/decline` | `channels:write`, its invitee | Declines it. |
+| `DELETE /api/invitations/{id}` | `channels:write`; whoever made it, or a manager of its channel | Withdraws it while it waits. |
 | `POST /api/channels/{id}/managers` | `channels:write`, a manager of it or `admin` | Makes a member a manager of it, or not: `member`, `manages`. |
 | `POST /api/channels/{id}/leave` | `channels:write`, members; `agents:write` with `agent` | Takes whoever asks, or the `agent` named, out of the channel. |
 | `POST /api/channels/{id}/agents` | `agents:write`, `channels:write`, as adding an agent | Adds an agent, or says it again, and brings it into the channel. |

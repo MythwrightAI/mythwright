@@ -490,17 +490,30 @@ impl Channels {
         Ok(now_is)
     }
 
+    /// What brings whoever an invitation to register names a channel for into it as their account is made
+    /// (`people::Arriving`): held apart from the channels, which hold what holds the accounts.
+    pub fn arrivals(&self) -> Arrivals {
+        Arrivals { inbox: self.inbox.clone() }
+    }
+}
+
+/// What brings a person invited to register from a channel into it ([`Channels::arrivals`]).
+pub struct Arrivals {
+    inbox: crate::Inbox,
+}
+
+impl Arrivals {
     /// The turn at changing who is in anything, for what changes it in
     /// another's write (`people::Arriving`): taken before that write, and
-    /// kept until [`Channels::arrived`] is told.
+    /// kept until [`Arrivals::arrived`] is told.
     pub fn membership_turn(&self) -> std::sync::Arc<tokio::sync::Mutex<()>> {
-        self.memory.changing.clone()
+        self.inbox.memory.changing.clone()
     }
 
     /// In the write that makes the account of `member` (called `name`):
     /// each channel `brings` names ([`brings`]) that is there, added to or
     /// asked to join as it says now. The channels kept to their members
-    /// they were added to, for [`Channels::arrived`].
+    /// they were added to, for [`Arrivals::arrived`].
     pub fn arrive_in(
         &self,
         writing: &mut Writing<'_>,
@@ -530,7 +543,7 @@ impl Channels {
     /// After that write: whoever arrived is remembered in the kept channels they were added to.
     pub fn arrived(&self, member: &str, kept: &[String]) {
         for channel in kept {
-            self.memory.joined(channel, member);
+            self.inbox.memory.joined(channel, member);
         }
     }
 }

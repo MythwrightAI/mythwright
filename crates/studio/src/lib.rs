@@ -187,7 +187,7 @@ impl Studio {
         channels.names_with(Arc::new(identity.naming()));
         channels.inbox.holds_with(Arc::new(people::held));
         // A person invited to register from a channel is added to it, or asked, as their account is made.
-        identity.arriving_with(Arc::new(arrivals::Arrivals(channels.clone())));
+        identity.arriving_with(Arc::new(arrivals::Arrivals(channels.arrivals())));
         // A project's new channel is put where each person keeps its siblings in their own arrangement.
         channels.arranges_with(Arc::new(people::arranged::followed));
         let collections = Collections::open(journal.clone(), projects.clone()).await?;

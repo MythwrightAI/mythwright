@@ -3,10 +3,10 @@
 //! and meet here (`people::Arriving`, `talk::invited`).
 
 use people::Arriving;
-use talk::Channels;
 
-/// The channels, reading what an invitation brings as its account is made.
-pub(crate) struct Arrivals(pub(crate) Channels);
+/// The channels' side, reading what an invitation brings as its account is made: what holds the channels holds what
+/// holds the accounts, so it is the part of them that does not (`talk::invited::Arrivals`).
+pub(crate) struct Arrivals(pub(crate) talk::invited::Arrivals);
 
 impl Arriving for Arrivals {
     fn turn(&self) -> std::sync::Arc<tokio::sync::Mutex<()>> {

@@ -188,6 +188,11 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
         Some(json!({ "actor": nell.actor })),
     )
     .await;
+    // Added, she is told so in her box (card 278): put away, it is no part of what is held here.
+    for line in inbox(rig, &nell.token, false).await.0.iter().filter(|line| line["kind"] == "invited") {
+        let away = format!("/api/inbox/{}/away", line["id"].as_str().unwrap());
+        does(rig, &nell.token, Method::POST, &away, None).await;
+    }
     let mark = rig.mark();
     say(rig, &mira.token, &review, json!({ "body": "the pay round" })).await;
     assert_eq!(since(rig, mark).await, ["channel.message"]);
