@@ -13,6 +13,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { appearanceOf, readFace, readSize, SAVED_APPEARANCE, savedOf, UNCHOSEN, USUAL_APPEARANCE } from './appearance.ts';
 import type { Appearance } from './appearance.ts';
 import { stream } from './events.ts';
@@ -24,7 +25,7 @@ import { colourChosen } from './wearing.ts';
 export type KeptAppearance = { appearance: Appearance | null; nth: number; changed?: number | null };
 
 export const appearing = {
-  read: () => call<KeptAppearance>('GET', '/appearance'),
+  read: () => gathered<KeptAppearance>('/appearance', OWN),
   keep: (setting: Appearance) => call<KeptAppearance>('PUT', '/appearance', keptOf(setting)),
 };
 

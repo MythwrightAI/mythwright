@@ -799,17 +799,32 @@ firstload_ms = 4000
 # quieter run's, rounded up to 100 ms. A ceiling met is a read the start
 # waits on again, or more of the client run before it asks anything, to
 # be found by `LIST=1`.
+#
+# Card 1320 read who is signed in, where the journals are and the newest
+# release with `/api/meta`, followed the events from that place so that
+# the first connection reads nothing again (`/api/workspaces` and
+# `/api/processes` were read twice), gathered the reader's own settings
+# (ten reads as the stream came up) into one `GET /api/together`, and
+# reads the releases' notes where they are shown: 35 to 37 requests before
+# the screen was gone, 36 to 38 all told until the network was quiet
+# (`all_requests`, counted from here), became 24 and 25, both, at a load of
+# 17 to 22. The requests' ceilings are a fifth over that, rounded up; the
+# times stay as they were, no run having been quiet.
 [reload]
-# Requests made before the loading screen was gone, at 1x (36 measured).
-reload_1x_requests = 45
+# Requests made before the loading screen was gone, at 1x (24 measured).
+reload_1x_requests = 30
+# Requests made until the network was quiet, at 1x (24 measured).
+reload_1x_all_requests = 30
 # ms until the rail was drawn, at 1x (58 measured).
 reload_1x_rail_ms = 100
 # ms until the loading screen was gone, at 1x (74 measured).
 reload_1x_gone_ms = 200
 # ms until the API was first asked, at 1x (25 measured).
 reload_1x_first_api_ms = 100
-# The same at 4x (36 measured).
-reload_4x_requests = 45
+# The same at 4x (25 measured).
+reload_4x_requests = 30
+# (25 measured.)
+reload_4x_all_requests = 30
 # (341 measured.)
 reload_4x_rail_ms = 600
 # (380 measured.)

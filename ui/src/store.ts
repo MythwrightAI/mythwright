@@ -662,9 +662,10 @@ stream.on(['collection.ensured', 'collection.removed', 'collection.restored'], (
 stream.on(['collection.icon', 'collection.views', 'collection.fields', 'drafted.kept'], (event) => void refreshCollections(event.data.project));
 
 // A daemon that has come back may be a newer one, with other actions.
-stream.onStatus((up) => {
-  if (!up) return;
-  // And what came and went while it was away was not heard.
+stream.onStatus((up, back) => {
+  if (!up || !back) return;
+  // And what came and went while it was away was not heard. Not at the first connection, which follows from before what
+  // runs where was first read (`enter`, card 1320: it was read twice on every reload).
   if (me.value) usedChanged();
 });
 
@@ -787,8 +788,11 @@ async function enter(): Promise<void> {
   await api.learnShows();
   if (sendsOn()) return;
   // Listen first, then read: anything that changes while reading arrives as
-  // an event and is read again, so nothing falls between the two.
-  stream.open();
+  // an event and is read again, so nothing falls between the two. Followed
+  // from where the journals were as `/api/meta` was answered, before any of
+  // this was read (card 1320): its first connection need not read again what
+  // was just read, wherever it came among the reads.
+  stream.open(meta.value?.at ?? undefined);
   // What runs where and how far search has indexed are filled in as they come: the page is not held for them (card 1296).
   void learnUsed();
   void api.searchStatus().then((now) => (indexing.value = now), () => (indexing.value = null));
@@ -813,7 +817,8 @@ export async function boot(): Promise<void> {
   clientIs(meta.value.client_build, false);
   if (meta.value.signed_in) {
     try {
-      me.value = await api.me();
+      // Said with the rest of meta (card 1320); asked of a daemon from before.
+      me.value = meta.value.me ?? (await api.me());
       await enter();
     } catch (err) {
       if (!(err instanceof ApiError && err.status === 401)) throw err;
@@ -823,8 +828,8 @@ export async function boot(): Promise<void> {
 }
 
 export async function signedIn(): Promise<void> {
-  me.value = await api.me();
   meta.value = await api.meta();
+  me.value = meta.value.me ?? (await api.me());
   await enter();
 }
 

@@ -112,8 +112,9 @@ stream.on(['project.removed', 'channel.removed'], () => {
 // reading before could not be done (a daemon going down for an upgrade
 // as the page read them): left unread, the side panel would list every
 // workspace's projects and offer no workspace to choose until a reload.
-stream.onStatus((up) => {
-  if (up && spacesAsked.value) changed();
+// Not at the first connection, which follows from before they were first read (card 1320: read twice on every reload).
+stream.onStatus((up, back) => {
+  if (up && back && spacesAsked.value) changed();
 });
 // The next word the stream brings, of anything, asks again what failed on its way and is no longer asked again by itself.
 const unreadLeft = () => {

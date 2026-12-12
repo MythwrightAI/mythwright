@@ -2849,6 +2849,36 @@ client's own script: the API is first asked at 120 to 170 ms and the rail
 drawn some 150 ms after. The first load over a remote link
 (`firstload.mjs`) went from 2,911 to 2,440 ms beside it, 39 requests to 37.
 
+### The first reads, once each (card 1320)
+
+After card 1319 a reload made 35 to 37 requests before the loading screen
+was gone, and two more after: `/api/me` asked after `/api/meta`, which had
+already found who was asking; ten small reads of the reader's own
+settings asked one by one as the event stream came up, beside the inbox,
+the bots and 48 kB of every release's notes; and the workspaces and what
+runs where read again as the stream came up, having been read a moment
+before. Now meta says who is asking, where the journals were and the newest
+release; the stream follows from that place, so its first connection reads
+nothing again, which only a return does; the ten go as one
+`GET /api/together` of their own (30 ms), not mixed with the reads of the
+projects (124 ms), which would hold them; and the notes are read where
+they are shown. At a load of 16 to 22, the debug build:
+
+| | requests before gone | requests all told | screen gone, ms |
+|---|---|---|---|
+| 1x before | 35 | 37 | 91 |
+| 1x after | 24, 24 | 24, 24 | 86, 89 |
+| 4x before | 37 | 38 | 289 |
+| 4x after | 24, 25 | 24, 25 | 253, 256 |
+
+The times are within what the machine moves: on this link and this
+machine the requests were never the wait. Over a link between two
+machines, where each request waits the link's time there and back and a
+browser sends six at a time, they are: the first load (`firstload.mjs`,
+50 ms to each answer) went from 37 requests and 1,346 kB to 26 and
+1,299 kB, its time within the machine's spread (2,440 and 2,468 ms, at a
+load of 15 and 24).
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.

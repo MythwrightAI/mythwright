@@ -11,6 +11,7 @@
 
 import { signal } from '@preact/signals';
 import { ApiError, call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { stream } from './events.ts';
 import { covers } from './holds.ts';
 import { me } from './store.ts';
@@ -29,7 +30,7 @@ export function readCode(): Promise<void> {
   reading = (async () => {
     if (!me.value) return;
     try {
-      const status = await call<CodeStatus | { off: string }>('GET', '/code');
+      const status = await gathered<CodeStatus | { off: string }>('/code', OWN);
       codeOn.value = 'off' in status ? null : status;
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) codeOn.value = null;

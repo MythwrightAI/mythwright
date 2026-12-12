@@ -4,7 +4,7 @@
 // are (`themes:read`); nobody's once nobody is signed in.
 
 import { effect, signal } from '@preact/signals';
-import { call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { stream } from './events.ts';
 import { covers } from './holds.ts';
 import { startedOf } from './startscreen.ts';
@@ -20,7 +20,7 @@ export async function readStarted(): Promise<void> {
   const who = me.value?.actor;
   if (!who || !covers(me.value?.principal.scopes ?? [], 'themes:read')) return;
   const nth = ++asked;
-  const read = await call<unknown>('GET', '/parts/start').catch(() => null);
+  const read = await gathered<unknown>('/parts/start', OWN).catch(() => null);
   if (nth !== asked || me.value?.actor !== who) return;
   const screen = startedOf(read);
   if (screen) started.value = screen;

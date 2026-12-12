@@ -693,6 +693,18 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   second time. Channels read and their threads are read again by `readSaidAgain`
   (`ui/src/said.ts`); the inbox read again on every return as it did
   (`onStatus`). `streamback.mjs` holds it.
+- **The first connection reads nothing again** (card 1320). A page starting asks `/api/meta` first,
+  which says who is signed in (as `/api/me` does), where the journals were as it answered (`at`)
+  and the newest release; it follows the events from `at` (`stream.open(at)` in `enter`), so
+  everything said after that is handed on, wherever its first reads came. So what reads again as
+  the stream comes back reads again only on a return (`onStatus`'s `back`, where it came back
+  after it was lost): the workspaces and what runs where were read twice on every reload. What is
+  read once the stream is there, and again on each return, the reader's own settings
+  (appearance, keys, arrangement, clock, themes, emoji, the factory's stylesheet and start screen,
+  code, people), goes as one `GET /api/together` of its own kind (`gathered(path, OWN)`), apart
+  from the reads of the projects, which would hold it. The releases' notes (48 kB) are read where
+  they are shown, the Releases page and System › Version (`needReleases`); whether one is new is
+  said from meta's `latest_release` until then. `reload.mjs` holds the requests of a reload.
 - **A read made of every project goes with the rest** (card 1296). What the page reads of each
   project or workspace as it starts (its files, tables, outline, environments, a workspace's
   tree) is asked through `gathered` (`ui/src/gathered.ts`), not `call`: every read asked before

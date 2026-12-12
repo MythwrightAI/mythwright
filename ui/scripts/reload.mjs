@@ -7,7 +7,8 @@
 // each speed of `RATES`, Chromium's own slowing of the page's processor (1 as the machine is; 4 near what the desktop
 // window's engine gives). Of each reload, by the page's own clock from its navigation: when the side panel's rail was
 // drawn, when the loading screen was gone from the page (taken away, faded or never seen), the requests made until it
-// was, and when the first request of the API was asked, which is how long the client's script took to be read and run.
+// was and until the network was quiet (card 1320: a read made twice came after), and when the first request of the API
+// was asked, which is how long the client's script took to be read and run.
 // Each, the middle of its reloads, is held to its line of `[reload]` in `build-budget.toml`, which says why it is what
 // it is. The requests are held always: they are the client's and the daemon's whatever runs beside them. The times only
 // where the stretch was quiet (`machine.mjs`), and said otherwise.
@@ -16,7 +17,7 @@
 //
 // `PROJECTS=<n>` (25), `WORKSPACES=<n>` (5), `AGENTS=<n>` (20), `RATES=1,4`, `TIMES=<n>` (5), `PATH_AT=/` the address
 // reloaded. `MEASURE=1` only says what it measured; `LIST=1` also says each request before the loading screen was
-// gone, of the first reload at each speed.
+// gone, of the first reload at each speed, and `LIST=all` each until the network was quiet.
 import { resolve } from 'node:path';
 import { between, mark, renderers } from './machine.mjs';
 import { holdTo, middle, seeded, signedIn } from './seeded.mjs';
@@ -92,7 +93,7 @@ try {
     const origin = (all.find((one) => one.document) ?? all[0]).at;
     const before = all.filter((one) => one.at <= origin + gone / 1000);
     const api = all.find((one) => new URL(one.url).pathname.startsWith('/api/'));
-    return { rail: Math.round(rail), gone: Math.round(gone), requests: before.length, first_api: api ? Math.round((api.at - origin) * 1000) : null, before, origin };
+    return { rail: Math.round(rail), gone: Math.round(gone), requests: before.length, all_requests: all.length, first_api: api ? Math.round((api.at - origin) * 1000) : null, before, all, origin };
   };
 
   figures = {};
@@ -105,13 +106,14 @@ try {
     for (let nth = 0; nth < TIMES; nth += 1) {
       const one = await reload();
       each.push(one);
-      console.log(`${rate}x #${nth + 1}: the rail drawn at ${one.rail} ms, the loading screen gone at ${one.gone} ms after ${one.requests} requests, the API first asked at ${one.first_api} ms`);
+      console.log(`${rate}x #${nth + 1}: the rail drawn at ${one.rail} ms, the loading screen gone at ${one.gone} ms after ${one.requests} requests (${one.all_requests} all told), the API first asked at ${one.first_api} ms`);
       if (process.env.LIST && nth === 0)
-        for (const one_asked of one.before) console.log(`  ${Math.round((one_asked.at - one.origin) * 1000)} ms  ${one_asked.done === null ? 'not done' : `${Math.round((one_asked.done - one_asked.at) * 1000)} ms there and back`}  ${one_asked.url.slice(url.length, url.length + 120)}`);
+        for (const one_asked of process.env.LIST === 'all' ? one.all : one.before) console.log(`  ${Math.round((one_asked.at - one.origin) * 1000)} ms  ${one_asked.done === null ? 'not done' : `${Math.round((one_asked.done - one_asked.at) * 1000)} ms there and back`}  ${one_asked.url.slice(url.length, url.length + 120)}`);
     }
     const of = (what) => middle(each.map((one) => one[what]));
     Object.assign(figures, {
       [`reload_${rate}x_requests`]: of('requests'),
+      [`reload_${rate}x_all_requests`]: of('all_requests'),
       [`reload_${rate}x_rail_ms`]: of('rail'),
       [`reload_${rate}x_gone_ms`]: of('gone'),
       [`reload_${rate}x_first_api_ms`]: of('first_api'),

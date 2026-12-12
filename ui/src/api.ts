@@ -22,7 +22,7 @@ import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
 export type { SentAnswer } from './saved.ts';
 import { type Elevation, elevating } from './elevate.ts';
 import { ApiError, sentOnce } from './sent.ts';
-import { gathered } from './gathered.ts';
+import { gathered, OWN } from './gathered.ts';
 export { ApiError } from './sent.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
@@ -55,6 +55,12 @@ export type Fields = Record<string, Json>;
 
 export interface Meta {
   name: string;
+  /** Where the journals were as it was answered, for the events to be followed from (card 1320); nothing where nobody is signed in or the daemon is from before. */
+  at?: string | null;
+  /** Who is signed in, as `/api/me` says it (card 1320); nothing where nobody is or the daemon is from before. */
+  me?: Me | null;
+  /** The newest release whose notes came with the program (card 1320); nothing where nobody is signed in. */
+  latest_release?: { title: string; at: string } | null;
   /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */
   most_file_bytes?: number;
   /** The largest file attached to a message or a record, and how many one message carries; a daemon from before says neither. */
@@ -637,7 +643,7 @@ export const api = {
   /** Where the file of an attachment is fetched from. */
   attachmentUrl: (attachment: string) => shown(`/api/attachments/${id(attachment)}`),
   /** The people with an account on this installation. */
-  people: () => call<{ people: Member[] }>('GET', '/people').then((answer) => answer.people),
+  people: () => gathered<{ people: Member[] }>('/people', OWN).then((answer) => answer.people),
   /** Adds a person who has an account here to a channel. */
   addPerson: (channel: string, actor: string) => call<Channel>('POST', `/channels/${id(channel)}/members`, { actor }),
   bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; groups?: string[]; project?: string }) =>

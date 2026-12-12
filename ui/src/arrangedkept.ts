@@ -25,6 +25,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { ApiError, call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { arrangementOf, copyOf, copyRead, drawnOver, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withHidden } from './arranged.ts';
 import type { Arrangement, ArrangementChange, KeptArrangement } from './arranged.ts';
 import { groupingOf } from './channelgroups.ts';
@@ -44,7 +45,7 @@ export const OLD_LATELY = 'client.side.lately';
 const under = (key: string, actor: string) => `${key}:${actor}`;
 
 export const arranging = {
-  read: () => call<KeptArrangement>('GET', '/arranged'),
+  read: () => gathered<KeptArrangement>('/arranged', OWN),
   keep: (arrangement: Arrangement) => call<KeptArrangement>('PUT', '/arranged', arrangement),
   first: (arrangement: Arrangement) => call<KeptArrangement>('POST', '/arranged/first', arrangement),
 };
