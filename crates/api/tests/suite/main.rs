@@ -333,6 +333,7 @@ mod profiles;
 mod projectbots;
 mod projectsaid;
 mod proposalraced;
+mod provenance;
 mod publicsite;
 mod queried;
 mod queued;

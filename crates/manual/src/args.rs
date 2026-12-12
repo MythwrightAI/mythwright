@@ -94,6 +94,8 @@ const TAKES_VALUE: &[&str] = &[
     "adapter",
     "view",
     "version",
+    // The SHA-256 a package's folder or archive is to have (`package add --sha256`).
+    "sha256",
     "path",
     "without",
     "project",

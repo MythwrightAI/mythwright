@@ -82,6 +82,7 @@ mod presence;
 mod pressed;
 mod privatenotes;
 mod profiles;
+mod provenance;
 mod queried;
 mod queued;
 mod reacted;

@@ -44,6 +44,13 @@ async fn the_package_that_came_with_the_program_is_taken_in_place_of_the_install
     assert!(listed.contains("not the one that came with this"), "{listed}");
     assert!(listed.contains(&format!("`{cli} package update <name>` (or `--all`)")), "{listed}");
     assert!(listed.contains("  sample: the one that came says `agent.wall.signin` besides"), "{listed}");
+    // Kept with where it came from, the copy is told from one somebody changed.
+    let version = brand::VERSION;
+    assert!(
+        listed.contains(&format!("; the copy is as it came with the program at {version}, unchanged")),
+        "{listed}"
+    );
+    assert!(listed.contains(&format!("came with the program at {version}")), "{listed}");
     let status = copy.run(&["status"]).await;
     assert!(status.contains("not the ones that came with this installation: sample"), "{status}");
 
@@ -77,11 +84,15 @@ async fn the_package_that_came_with_the_program_is_taken_in_place_of_the_install
     assert_eq!(again.trim(), "`sample` is already the one that came with this installation");
 
     // And every one that differs is taken at a word: here a copy its
-    // owner changed, which reads as an earlier one does.
+    // owner changed and installed from a file of their own, which says so.
     let changed = manifest("keeps: [\".sample\"]\n    signin: [\".sample/auth\", \".sample/more\"]");
     let file = made.0.join("changed.yaml");
     std::fs::write(&file, changed).unwrap();
     copy.run(&["package", "add", file.to_str().unwrap()]).await;
+    let listed = copy.run(&["package", "list"]).await;
+    let elsewhere =
+        format!("; the copy was installed from the file {}, not from the program", file.display());
+    assert!(listed.contains(&elsewhere), "{listed}");
     let all = copy.run(&["package", "update", "--all"]).await;
     assert!(all.contains("`sample` is now the one that came with this installation"), "{all}");
     assert!(all.contains("the one that came says something else of `agent.wall.signin`."), "{all}");

@@ -1,0 +1,78 @@
+//! What a package says of its own version and of what it needs (card 298):
+//! read and listed, refused where it is not a version or not what is
+//! wanted of one, and each need the program or the packages installed do
+//! not meet said in a sentence.
+
+use extensions::Extension;
+use serde_json::json;
+
+fn manifest(more: &str) -> String {
+    format!(
+        "extension: reach\ntitle: Reach\nprogram: reach\nactions:\n  knock:\n    description: Knock.\n    args: [\"knock\"]\n{more}"
+    )
+}
+
+#[test]
+fn a_packages_version_and_what_it_needs_are_read_and_listed() {
+    let read = Extension::load(&manifest(
+        "version: 1.2.0\nrequires:\n  version: \">= 0.5\"\n  packages:\n    tracker: \">= 1.0, < 2\"\n    helper: \"*\"\n",
+    ))
+    .unwrap();
+    assert_eq!(read.versioned.version.as_deref(), Some("1.2.0"));
+    let listed = read.listed();
+    assert_eq!(listed["version"], "1.2.0");
+    assert_eq!(
+        listed["requires"],
+        json!({ "version": ">= 0.5", "packages": { "tracker": ">= 1.0, < 2", "helper": "*" } })
+    );
+    // One that says neither lists nothing of them.
+    let plain = Extension::load(&manifest("")).unwrap().listed();
+    assert_eq!((&plain["version"], &plain["requires"]), (&json!(null), &json!(null)));
+}
+
+#[test]
+fn a_version_or_a_need_that_does_not_read_is_refused_where_it_is_written() {
+    let refused = |more: &str| Extension::load(&manifest(more)).err().unwrap().join("\n");
+    assert!(refused("version: 1.2\n").contains("`version` must be three numbers"));
+    assert!(refused("version: 1.2.x\n").contains("`version` cannot be read: `1.2.x` is not a version"));
+    assert!(
+        refused("requires:\n  version: \"0.5\"\n")
+            .contains("`requires.version` cannot be read: `0.5` says no comparison")
+    );
+    assert!(refused("requires:\n  packages: [tracker]\n").contains("`requires.packages` must be a mapping"));
+    assert!(refused("requires:\n  colour: blue\n").contains("`requires.colour` is not a known field"));
+}
+
+#[test]
+fn each_need_the_program_or_the_packages_installed_do_not_meet_is_said_in_a_sentence() {
+    let read = Extension::load(&manifest(
+        "requires:\n  version: \">= 9\"\n  packages:\n    tracker: \">= 1.0\"\n    helper: \">= 2\"\n    other: \"*\"\n    old: \">= 1\"\n",
+    ))
+    .unwrap();
+    let installed = |name: &str| match name {
+        "tracker" => Some(Some("1.4.0".to_string())),
+        "helper" => Some(Some("1.9.0".to_string())),
+        "old" => Some(None),
+        _ => None,
+    };
+    let unmet = read.versioned.unmet("reach", "0.5.0", &installed);
+    assert_eq!(unmet.len(), 4, "{unmet:#?}");
+    assert!(
+        unmet[0].starts_with("`reach` needs ") && unmet[0].contains("at >= 9, and this is 0.5.0"),
+        "{}",
+        unmet[0]
+    );
+    assert!(
+        unmet
+            .iter()
+            .any(|one| one.contains("`reach` needs `helper` at >= 2, and `helper` 1.9.0 is installed"))
+    );
+    assert!(unmet.iter().any(|one| one.contains("the `old` installed says no version")));
+    assert!(unmet.iter().any(|one| one.contains("needs the package `other` (*), which is not installed")));
+    // Met, nothing is said.
+    let met = |name: &str| Some(Some(if name == "helper" { "2.0.0" } else { "1.0.0" }.to_string()));
+    let all =
+        Extension::load(&manifest("requires:\n  version: \">= 0.5\"\n  packages:\n    helper: \">= 2\"\n"))
+            .unwrap();
+    assert!(all.versioned.unmet("reach", "0.5.0", &met).is_empty());
+}

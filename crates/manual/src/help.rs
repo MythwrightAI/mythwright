@@ -144,68 +144,7 @@ A pipeline runs a folder of them with the step `requests.run`.
         "resource" | "resources" => crate::help_resource::resource(),
         "tree" => crate::help_resource::tree(),
         "type" | "types" => crate::help_resource::types(),
-        "packages" | "package" => format!(
-            "{cli} package list | check <folder> | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh] | modes <name>
-
-Out of the box an agent runs on the built-in assistant, which needs no model
-and understands only a few requests. A real agent is somebody's command-line
-program, and this product does not know any of them: each comes as a
-package, a folder with an `extension.yaml` that says which program
-it is, how a turn is put to it, how what it prints is read, and how to ask it
-which models it offers.
-
-  {cli} package check <folder>  read and check a package as installing would, here, installing nothing
-  {cli} package add <folder>    install a package (it is checked first)
-  {cli} package add <name>      install one that came with this installation; over one of
-                                that name, it replaces it and keeps the old copy beside it
-  {cli} package list            what is installed, whether its program is here, and which are
-                                not the ones that came with this installation
-  {cli} package update <name>   take the one that came with this installation in place of the
-                                installed copy of that name, and say where the two differed
-  {cli} package update --all    the same for every installed package that is not the one that came
-  {cli} package models <name>   the models it offers, as the program itself lists them
-  {cli} package modes <name>    its program's own approval modes, in the program's words: what
-                                each lets it do unasked, which is its default, and which of
-                                `read`, `edit` and `full` each stands for. The program enforces
-                                them, not the factory, and they differ from program to program;
-                                an agent is given one with `agent add --permission <mode>`
-  {cli} package remove <name>
-
-A package is installed as a copy, and an installation that is upgraded goes on
-with the copy: what a newer program's package says is not said here until the
-one that came is taken. Nothing takes it unasked, since the copy may be one
-its owner changed, and nothing tells such a copy from an earlier one: `list`
-says only that the two differ. `update` replaces the copy whatever was changed
-in it, and keeps it beside the new one (`extension.was.yaml`).
-
-Then `{cli} agent add <name> --adapter <package> [--model <id>]`, or pick
-both when bringing an agent into a channel. The program must be installed and
-signed in on the daemon's device, as whoever runs the daemon.
-
-An agent of a fleet runs on what its row of the project's `agents` says, in
-the cell `adapter`, and is changed there:
-
-  {cli} record list <project> agents                       the rows, each by its id
-  {cli} record set <project>-agents-2 adapter=<package>  the agents of that row, from their next piece of work
-
-A row that says none has its agents run on what could run an agent when
-they were first brought up: a package that was installed with its program
-there, else the built-in assistant. Installing a package later does not
-move a fleet that is up, so its rows are told.
-
-A package may bring blueprints as well as, or instead of, an agent: how
-somebody's product is kept in step. While it is installed they are started by
-name, `{cli} apply <package>/<name>`, and `{cli} package list` says which
-there are. One of them has no more authority than whoever starts it.
-
-It may bring actions too: each a way its program is run, which a blueprint
-decides as `<package>.<name>`. The program is run directly, with no shell, and
-doing one takes `extensions:<package>` rather than `shell`. `{cli} package
-list` says which there are, and `{cli} actions <package>.<name>` shows one.
-
-Writing one, step by step, is `{cli} help extension`; the client's Create
-extension opens a channel to write one in with an agent of the factory."
-        ),
+        "packages" | "package" => crate::help_packages::packages(),
         "record" | "records" => format!(
             "{cli} record list <project> <collection> [--follow [--view <view>]]
 {cli} record add <project> <collection> <field=value>... [--override]

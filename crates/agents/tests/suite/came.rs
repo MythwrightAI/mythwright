@@ -160,3 +160,27 @@ async fn the_package_that_came_is_taken_in_place_of_the_copy_only_when_asked_and
     assert_eq!(std::fs::read_to_string(&file).unwrap(), came);
     assert_eq!(std::fs::read_to_string(&beside).unwrap(), changed);
 }
+
+#[tokio::test]
+async fn a_copy_changed_since_it_came_with_the_program_is_told_from_one_as_it_came() {
+    let mut rig = Rig::new().await;
+    let came = manifest("[\".sample\"]").replace("title: Sample", "title: Sample\nversion: 1.0.0");
+    std::fs::create_dir_all(rig.dir.join("offered/sample")).unwrap();
+    std::fs::write(rig.dir.join("offered/sample/extension.yaml"), &came).unwrap();
+    rig.agents.add_offered("sample", &ada()).await.unwrap();
+    let origin = rig.agents.origin("sample").unwrap();
+    assert_eq!(
+        (origin.from.as_str(), origin.version.as_deref(), origin.program.as_str()),
+        ("program", Some("1.0.0"), brand::VERSION)
+    );
+    assert_eq!(origin.manifest, came, "its manifest is kept as it came");
+    let listed = |rig: &Rig| origin.listed(&rig.agents.extension("sample").unwrap().source);
+    assert_eq!(listed(&rig)["changed"], false);
+
+    // Changed in place and read again as a start reads it, it says so; what it came as is as it was.
+    let file = rig.dir.join("extensions/sample/extension.yaml");
+    std::fs::write(&file, came.replace("title: Sample", "title: Sample, mine")).unwrap();
+    rig.restart().await;
+    assert_eq!(listed(&rig)["changed"], true);
+    assert_eq!(rig.agents.origin("sample").unwrap(), origin);
+}
