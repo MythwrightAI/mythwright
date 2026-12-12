@@ -46,11 +46,31 @@ impl Board {
         let waiting = self.collections.waiting_on(&card.id).await?;
         self.tell_elsewhere(&card.project, &waiting).await;
         if self.columns(&card.project).await?.last() == Some(&card.status) {
-            for (_, id) in &waiting {
-                self.free(id, None, DONE).await?;
-            }
+            self.frees(&waiting, DONE).await;
         }
         Ok(())
+    }
+
+    /// Frees each card of `waiting` where its board frees one, one after
+    /// another, as a card done or taken to the Trash does: one whose move
+    /// fails stays where it is, and says so in its history with why
+    /// (`board.item.stays`), and the rest are freed all the same. A move
+    /// done and a card taken away go about it the same way, and neither is
+    /// failed by one of them.
+    pub(crate) async fn frees(&self, waiting: &[(String, String)], note: &'static str) {
+        for (_, id) in waiting {
+            if let Err(failed) = self.free(id, None, note).await {
+                self.unfreed(id, &failed.message).await;
+            }
+        }
+    }
+
+    /// Says in the history of the card `id` that the bot could not move it
+    /// where its board frees it, and why, where the card can be read to say
+    /// it of; where it cannot, nothing is there to say it in.
+    async fn unfreed(&self, id: &str, why: &str) {
+        let Ok((_, record)) = self.card(id).await else { return };
+        let _ = self.stays(&item(record), &format!("it could not be moved: {why}")).await;
     }
 
     /// Says `after.again` of each card of `waiting` on another board than

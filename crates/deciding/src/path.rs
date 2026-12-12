@@ -66,6 +66,8 @@ kernel::came! {
         Left => "left",
         /// It is in the board's last column: finished.
         End => "end",
+        /// It passes through a column whose stage is not for it (card 1145).
+        Through => "through",
     }
 }
 
@@ -137,6 +139,10 @@ pub struct Ahead {
     /// stage allows it was given.
     pub sent: i64,
     pub given: i64,
+    /// The words its kind is known by (the word it ships as, what the board
+    /// calls it, its row's id), for the stages that say which cards they
+    /// are for (`only`, `skip`).
+    pub kinds: Vec<String>,
 }
 
 /// A rule, as it is read, with the cells of its row.
@@ -270,6 +276,12 @@ impl<'a> Walk<'a> {
             return;
         }
         let rule = self.rule_of(&at).map(|rule| (rule.ruled.clone(), rule.cells));
+        if let Some((ruled, _)) = &rule
+            && at.column != DOING
+            && self.through(&at, after, on, &when, ruled)
+        {
+            return;
+        }
         match rule {
             None => self.unruled(at, after, on, when),
             Some((ruled, cells)) => match ruled.does.as_str() {
@@ -280,6 +292,51 @@ impl<'a> Walk<'a> {
                 _ => self.started(at, after, on, when, &ruled),
             },
         }
+    }
+
+    /// A column whose stage is not for the card, as its row or the card
+    /// says (`deciding::passing`): it passes through, on to where the stage
+    /// hands it. Whether it did.
+    fn through(&mut self, at: &At, after: &str, on: On, when: &str, ruled: &Ruled) -> bool {
+        let words = |name: &str| -> Vec<String> {
+            let cell = self.asked.card.get(name);
+            match cell {
+                Some(Value::Array(all)) => all.iter().map(kernel::text::display).collect(),
+                Some(Value::String(one)) if !one.trim().is_empty() => vec![one.clone()],
+                _ => Vec::new(),
+            }
+        };
+        let asked = crate::passing::Passing {
+            title: ruled.title.clone(),
+            column: ruled.column.clone(),
+            only: ruled.only.clone(),
+            skip: ruled.skip.clone(),
+            labels: words("labels"),
+            kinds: self.asked.kinds.clone(),
+            skips: words("skips"),
+            through: words("through"),
+            pass: ruled.pass.clone(),
+            columns: self.asked.columns.clone(),
+            came: String::new(),
+        };
+        let Ok(came) = crate::passing::passes(&asked) else { return false };
+        if !came.passes {
+            return false;
+        }
+        let id = self.push(
+            after,
+            on,
+            when.to_string(),
+            at,
+            Kind::Through,
+            format!("passes through: {}", came.why),
+        );
+        let step = self.step(&id);
+        step.main = true;
+        step.rule = ruled.id.clone();
+        let next = At { column: came.to.clone(), taken: String::new() };
+        self.from(next, &id, On::Pass, "untouched".into(), false);
+        true
     }
 
     /// A column no rule moves cards out of: it waits there for a person,
@@ -543,9 +600,21 @@ impl<'a> Walk<'a> {
 
 /// The names of the card's fields that [`ahead`] reads of how it is
 /// worked, and that may be tried over it to see where it would go: its
-/// own review policy and where what its worker asks goes.
-pub const TRIED: [&str; 9] =
-    ["seats", "needed", "picks", "seating", "decides", "asks_first", "asks_wait", "asks_then", "asks_lead"];
+/// own review policy, where what its worker asks goes, and the stages it
+/// says it skips and goes through.
+pub const TRIED: [&str; 11] = [
+    "seats",
+    "needed",
+    "picks",
+    "seating",
+    "decides",
+    "asks_first",
+    "asks_wait",
+    "asks_then",
+    "asks_lead",
+    "skips",
+    "through",
+];
 
 /// The card's fields with what is tried over them: each of [`TRIED`] that
 /// is given, a value that says nothing taking the card's own away so that
@@ -569,6 +638,20 @@ pub fn tried(card: &Map<String, Value>, over: &Map<String, Value>) -> Result<Map
                     .map(Value::from)
                     .map_err(|_| format!("`{name}` is a count, as `3`; it says `{count}`"))?,
             },
+            // The stages it skips or goes through: a list as JSON writes it, or words between commas.
+            Value::String(words) if matches!(name.as_str(), "skips" | "through") => {
+                match serde_json::from_str::<Value>(words.trim()) {
+                    Ok(Value::Array(all)) => Value::Array(all),
+                    _ => Value::Array(
+                        words
+                            .split(',')
+                            .map(str::trim)
+                            .filter(|one| !one.is_empty())
+                            .map(Value::from)
+                            .collect(),
+                    ),
+                }
+            }
             other => other.clone(),
         };
         fields.insert(name.clone(), value);

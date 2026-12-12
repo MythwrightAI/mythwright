@@ -123,7 +123,7 @@ pub fn meta(
 
 /// The actions every stage may decide, beside its own.
 pub const DOES: &[&str] =
-    &["board.get", "board.list", "board.hold", "board.update", "board.move", "channel.post"];
+    &["board.get", "board.list", "board.hold", "board.update", "board.move", "channel.post", "item.passes"];
 
 /// What the event a run was begun for says at `path` (`/data/card`).
 pub fn heard<'a>(steps: &'a Steps, path: &str) -> &'a Value {

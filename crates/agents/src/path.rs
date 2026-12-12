@@ -71,6 +71,7 @@ impl Agents {
             assignee: assignee.clone(),
             sent: number("rounds"),
             given: card.card.given as i64,
+            kinds: crate::assign::kinds_of(self, &card.card.more).await,
         };
         let turns = self.turns_in(&spent::conversations(id), by).await?;
         let now = self.now_on(id, &turns, &lines, &assignee).await?;

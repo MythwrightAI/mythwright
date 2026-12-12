@@ -186,7 +186,8 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     // is no part of the model: the cards it waits on and those it blocks, what is asked on it
     // and who asked, how often it was sent back, what it waits for, how soon it is to be worked,
     // the cards whose work it puts right, the kind it is, the card it is part of and the
-    // release it goes out in, why it was closed and what it duplicates, and what a stage keeps of a card it works (where it took it from,
+    // release it goes out in, why it was closed and what it duplicates, the stages it skips and goes through, and what a
+    // stage keeps of a card it works (where it took it from,
     // what its agent is next to be told, and where in its round it asked).
     assert_eq!(
         names(&is),
@@ -225,8 +226,10 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
             "seating",
             "seats",
             "sent",
+            "skips",
             "status",
             "taken",
+            "through",
             "title",
             "waiting"
         ]

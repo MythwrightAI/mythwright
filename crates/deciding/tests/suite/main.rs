@@ -19,6 +19,7 @@ mod drawn;
 mod finished;
 mod gathered;
 mod passed;
+mod passing;
 mod path;
 mod policy;
 mod pressed;

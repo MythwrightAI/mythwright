@@ -24,12 +24,12 @@ pub const NAME: &str = "std/planning";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where something is begun for each card that comes to it, such as a proposal of how to do it.";
-pub const VERSION: &str = "7";
+pub const VERSION: &str = "8";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `does`, `role`, `agents` (how many the role has), `pass`, \
-                   `rounds`, `picks`, `after_restart`, `restarts`, and `begins`, the blueprint that is begun for \
-                   a card.";
+                   `rounds`, `picks`, `after_restart`, `restarts`, which cards it is for (`only`, `skip`), and \
+                   `begins`, the blueprint that is begun for a card.";
 
 fn heard_by() -> Vec<Handler> {
     let column = "${params.row.column}";
@@ -57,6 +57,17 @@ pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
     does.extend(["work.owed", "segments.next"]);
     Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
+}
+
+/// The same under the version before, before a card it is not for passed
+/// through (7): a stage begun under it goes on, with what it keeps, under
+/// what it is now.
+pub fn was() -> [Stands; 1] {
+    ["7"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -114,7 +125,10 @@ fn updated(steps: &mut Steps) -> Option<()> {
 fn taking(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
         let again = changed.staffed()
-            && (changed.came_to_have() || changed.moved("column") || changed.moved("actions"));
+            && (changed.came_to_have() || changed.moved("column") || changed.moved("actions"))
+            // Which cards it is for: a card waiting here it is no longer for passes through.
+            || changed.moved("only")
+            || changed.moved("skip");
         let mut set = Map::new();
         set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
         Some(set)
@@ -174,14 +188,26 @@ fn usual(steps: &Steps) -> Value {
 /// A card here is due what the stage does with one: something is started
 /// for it, after what the project lays before it; or nothing.
 fn begun(steps: &mut Steps) -> Option<()> {
-    if stage::is(&row(steps, "agents"), 0) {
-        return Some(());
-    }
     let (project, column, channel) =
         (steps.text("project"), row_text(steps, "column"), steps.text("channel"));
     let id = heard_text(steps, "/data/card");
     let note = heard_or(steps, "/data/note", json!(""));
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
+    // A card the stage is not for passes through, whoever is in its role:
+    // not one something was begun for here already.
+    let begun = match kept(steps, "had") {
+        Value::Array(had) => had.iter().any(|entry| shown(&entry["card"]) == id),
+        _ => false,
+    };
+    if card.text_or("/status", "") == column
+        && !begun
+        && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "pass"))?
+    {
+        return crate::passing::on(steps, &id, &passed);
+    }
+    if stage::is(&row(steps, "agents"), 0) {
+        return Some(());
+    }
     let asked = json!({
         "item": id,
         "found": card.ok,

@@ -224,7 +224,12 @@ reviews, segments and its tables) is in `fleet.md`.
     told line's press, the application project's merge card and the
     `board.move` action), since none holds a turn there. Where they are
     nobody any more or may not move it, it stays and its history says why
-    (`board.item.stays`). Chosen with `PATCH …/fields/after` `{ "freed": … }`,
+    (`board.item.stays`). A move done and a card taken away free their
+    cards the same way (`Board::frees`): one whose move fails (a card it
+    also waits on could not be read, its board's store not answering) stays
+    and says why in its history (*it could not be moved: …*), and the cards
+    after it are freed all the same; a move once stopped at the first that
+    failed. Chosen with `PATCH …/fields/after` `{ "freed": … }`,
     `mw table column <project> board after --freed ready`, the board's file
     (`freed`) or the Dependencies part of its Tools panel; said in Ready's
     rules (`served::rules`). API suite `waitsacross.rs`; client
@@ -894,6 +899,12 @@ reviews, segments and its tables) is in `fleet.md`.
   card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
   daemon or the client treats a kind specially** but the board's
   hierarchy, below: a kind is what the board's people make of it.
+- **A kind is read only where a setting names it**: a rule's `gives_to`
+  and a stage's `only` and `skip` (`docs/working/fleet.md`, *Which cards a
+  stage is for*), beside the hierarchy's `parents`. A line names a kind by
+  the word it ships as, what the board calls it now or its row's id
+  (`agents::assign::kinds_of`), so a line written by the word a kind ships
+  as keeps working when it is renamed.
 - **The kinds that ship are given once** (`rows.defaults`,
   `studio::defaults`, generic over any table): what a table has had of
   them is kept by project and table in the project's journal

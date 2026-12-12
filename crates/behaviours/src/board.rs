@@ -19,7 +19,7 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "25";
+pub const VERSION: &str = "26";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -101,14 +101,16 @@ pub fn behaviour() -> Stands {
 /// back by the cards it waits on (`blocking`, 20), before a card could
 /// go out in one of the board's releases (21), and before its columns that
 /// ship were drawn in colours (22), and before a closed card said why it
-/// was closed (`closed_as`, `duplicate_of`, 23), and before a kind said the
-/// kinds a card of it may be part of (`parents`, 24). A board applied under one
+/// was closed (`closed_as`, `duplicate_of`, 23), before a kind said the
+/// kinds a card of it may be part of (`parents`, 24), and before a card
+/// said which stages it skips and goes through (`skips`, `through`, 25). A
+/// board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
 /// `after` with `blocking` and fills it from what the cards wait on, and
 /// gives a `status` that says no colours those of the columns that ship).
-pub fn was() -> [Stands; 9] {
-    ["16", "17", "18", "19", "20", "21", "22", "23", "24"].map(|version| {
+pub fn was() -> [Stands; 10] {
+    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -256,6 +258,12 @@ pub fn fields(columns: Value) -> Value {
         "asks_wait": { "type": "text", "suggests": ["1h", "never"], "hidden": true },
         "asks_then": { "type": "text", "suggests": ["channel", "nowhere"], "hidden": true },
         "asks_lead": { "type": "text", "suggests": ["on", "off"], "hidden": true },
+        // The stages it passes through untouched, and those it goes through
+        // whatever their rows say of the cards they are for, each by its
+        // title or column (`deciding::passing`, card 1145): set on a card
+        // whose way is to differ, and so no column of a view by default.
+        "skips": { "type": "list", "hidden": true },
+        "through": { "type": "list", "hidden": true },
         // Who is on it and what each does there, set in its Members tab
         // alone (so no form has a place for it), and said in its history in
         // the words of what changed.

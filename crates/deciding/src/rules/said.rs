@@ -64,6 +64,10 @@ pub struct Ruled {
     pub paused: bool,
     pub gives: String,
     pub gives_to: Vec<String>,
+    /// Which cards it is for: the lines of its `only` and `skip`
+    /// ([`crate::passing`]).
+    pub only: Vec<String>,
+    pub skip: Vec<String>,
 }
 
 impl Ruled {
@@ -81,6 +85,10 @@ impl Ruled {
             Some(Value::Bool(on)) => *on,
             Some(Value::String(said)) => matches!(said.trim(), "true" | "on" | "yes"),
             _ => false,
+        };
+        let lines = |name: &str| -> Vec<String> {
+            let cell = cells.get(name).and_then(Value::as_array);
+            cell.map(|lines| lines.iter().map(kernel::text::display).collect()).unwrap_or_default()
         };
         let title = text("title");
         let or = |said: String, usual: String| if said.is_empty() { usual } else { said };
@@ -101,11 +109,9 @@ impl Ruled {
             driven: text("driven"),
             paused: flag("paused"),
             gives: text("gives"),
-            gives_to: cells
-                .get("gives_to")
-                .and_then(Value::as_array)
-                .map(|lines| lines.iter().map(kernel::text::display).collect())
-                .unwrap_or_default(),
+            gives_to: lines("gives_to"),
+            only: lines("only"),
+            skip: lines("skip"),
             title,
         }
     }
@@ -221,7 +227,7 @@ fn giving(rule: &Ruled, lines: &[GivesTo]) -> String {
     match gives_word(&rule.gives).unwrap_or("role") {
         "least" => format!("the {} given least so far", rule.role),
         "members" => format!("one of its members, else to {role}"),
-        "labels" if !lines.is_empty() => {
+        "labels" | "role" if !lines.is_empty() => {
             let each: Vec<String> = lines
                 .iter()
                 .map(|line| {
@@ -236,7 +242,9 @@ fn giving(rule: &Ruled, lines: &[GivesTo]) -> String {
                     format!("{fits} to {to}")
                 })
                 .collect();
-            format!("whom its labels say ({}), else to {role}", each.join(", "))
+            let kinds = lines.iter().any(|line| matches!(line.fits, super::Fits::Kind(_)));
+            let by = if kinds { "its labels and kind" } else { "its labels" };
+            format!("whom {by} say ({}), else to {role}", each.join(", "))
         }
         _ => role,
     }
@@ -319,6 +327,17 @@ fn rule_said(board: &BoardRules, rule: &Ruled, bot: &str) -> RuleSaid {
             }
         }),
         other => format!("When a card comes to {here}, {bot} starts {other} for it{}.", on_pass("it")),
+    };
+    // What it does of a card it is not for, where its row says which it is for.
+    let to = match rule.pass.is_empty() {
+        true => {
+            board.columns.iter().skip_while(|one| **one != rule.column).nth(1).cloned().unwrap_or_default()
+        }
+        false => rule.pass.clone(),
+    };
+    let says = match crate::passing::sentence(&rule.only, &rule.skip, &to) {
+        Some(more) => format!("{says} {more}"),
+        None => says,
     };
     let takes = rule.does == "work";
     let mut state = None;

@@ -366,6 +366,27 @@ fn a_plan_a_blueprint_of_its_own_and_a_review_that_passes_nowhere_go_as_their_ro
 }
 
 #[test]
+fn a_column_whose_stage_is_not_for_the_card_is_passed_through_on_to_where_the_stage_hands_it() {
+    // Review skips bugs: a bug goes from Doing's work straight on to Staging, nobody looking.
+    let mut asked = Ahead { status: "ready".into(), kinds: vec!["bug".into(), "Bug".into()], ..board() };
+    asked.rows[1].1.insert("skip".into(), json!(["kind:bug"]));
+    let steps = ahead(&asked);
+    let through = step(&steps, "review", Kind::Through);
+    assert_eq!(through.says, "passes through: the stage skips cards of kind bug");
+    assert!(through.main && through.rule == "shop-stages-2");
+    let next = steps.iter().find(|one| one.after == through.id).unwrap();
+    assert_eq!((next.column.as_str(), next.on, next.kind), ("staging", On::Pass.word(), Kind::Person.word()));
+    assert!(!steps.iter().any(|one| one.kind == Kind::Review.word()), "nobody looks: {:#?}", lines(&steps));
+    // A card that says it goes through review, whatever its row says, is looked over there.
+    let card = cells(json!({ "through": ["review"] }));
+    let steps = ahead(&Ahead { card, ..asked });
+    assert!(steps.iter().any(|one| one.kind == Kind::Review.word()), "{:#?}", lines(&steps));
+    // What a card says it skips may be tried over it, as words between commas.
+    let tried = tried(&cells(json!({})), &cells(json!({ "skips": "review, staging" }))).unwrap();
+    assert_eq!(tried["skips"], json!(["review", "staging"]));
+}
+
+#[test]
 fn every_kind_of_step_and_every_edge_is_reached() {
     let mut kinds = BTreeSet::new();
     let mut edges = BTreeSet::new();
@@ -386,6 +407,7 @@ fn every_kind_of_step_and_every_edge_is_reached() {
         .rows
         .push(("s".into(), cells(json!({ "title": "staging", "does": "std/deploy", "pass": "done" }))));
     walked(planned);
+    walked(Ahead { card: cells(json!({ "skips": ["review"] })), ..board() });
     assert_eq!(kinds, Kind::ALL.iter().map(|one| one.word()).collect(), "a kind no case reaches");
     assert_eq!(edges, On::ALL.iter().map(|one| one.word()).collect(), "an edge no case reaches");
 }

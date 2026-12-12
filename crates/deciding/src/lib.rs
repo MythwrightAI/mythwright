@@ -47,6 +47,7 @@ pub mod finished;
 pub mod flagsdue;
 pub mod gathered;
 pub mod passed;
+pub mod passing;
 pub mod path;
 pub mod picks;
 pub mod policy;

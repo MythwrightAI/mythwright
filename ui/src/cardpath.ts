@@ -42,7 +42,7 @@ export interface Step {
   on: 'next' | 'pass' | 'fail' | 'asks' | 'person';
   when: string;
   column: string;
-  kind: 'wait' | 'work' | 'review' | 'plan' | 'stage' | 'person' | 'asks' | 'left' | 'end';
+  kind: 'wait' | 'work' | 'review' | 'plan' | 'stage' | 'person' | 'asks' | 'left' | 'end' | 'through';
   says: string;
   also: string[];
   who: string;
@@ -66,8 +66,8 @@ export interface CardPath {
   times?: Times;
 }
 
-/** The fields of a card that may be tried over its path: its own review policy and where its worker's questions go. */
-export const TRIED = ['seats', 'needed', 'picks', 'seating', 'decides', 'asks_first', 'asks_wait', 'asks_then', 'asks_lead'];
+/** The fields of a card that may be tried over its path: its own review policy, where its worker's questions go, and the stages it skips and goes through. */
+export const TRIED = ['seats', 'needed', 'picks', 'seating', 'decides', 'asks_first', 'asks_wait', 'asks_then', 'asks_lead', 'skips', 'through'];
 
 /**
  * What of the inputs changed in a card's form (`more`, only what was changed there) is tried over its path, as the
