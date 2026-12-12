@@ -30,10 +30,12 @@
 //! it, with the branches and worktrees named after them: each is found by
 //! it for good (`projects::aliases`). Its agents keep their names, pools
 //! and instances theirs, and its journal its name and file, which are the
-//! program's own and never shown. A key's secret is kept hashed, but its
-//! scopes are not, so a key is the same key after and needs no making
-//! again. Its folder is moved only where whoever asked said so
-//! (`move_folder`), by the move a project's folder is always moved by.
+//! program's own and never shown: whose that journal is, is what its row
+//! says (`journal::Journal::project_named`), never its name. A key's
+//! secret is kept hashed, but its scopes are not, so a key is the same
+//! key after and needs no making again. Its folder is moved only where
+//! whoever asked said so (`move_folder`), by the move a project's folder
+//! is always moved by.
 //!
 //! **A stop anywhere.** Each file is carried in one write that finds it
 //! was done where it is done again (nothing is left that says the old id),
