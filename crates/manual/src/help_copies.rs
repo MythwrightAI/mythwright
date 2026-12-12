@@ -12,6 +12,8 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} up --profile NAME         start the factory of that profile
 {cli} --profile NAME <command>  any command, to that factory
 {cli} profile reset NAME        that profile started over, its data put aside
+{cli} profile set NAME VALUE    one variable of this factory's profile, the rest left
+{cli} profile unset NAME...     those variables no longer set, the rest left
 
 A factory is one daemon with its own data folder: its own database, accounts,
 credentials and address. It can be given a profile, a name such as `prod` or
@@ -54,6 +56,11 @@ them is handed to it as a setting):
                                 the variables of prod, in place of whatever was set
   {cli} --profile prod apply std/profile
                                 none: they are cleared
+  {cli} --profile prod profile set replicas 4
+                                one changed, every other as it was (`std/profile`
+                                with `set`); held as soon as it is said
+  {cli} --profile prod profile unset api
+                                that one no longer set, the rest as they were
 A value is text, a number, or true or false; one that was not set reads as
 nothing. They are not for secrets: they are shown, and kept as they are. A
 copy of a factory does not carry them.

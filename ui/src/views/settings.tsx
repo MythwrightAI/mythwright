@@ -33,6 +33,7 @@ import { IconsPanel } from './iconspanel.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
+import { ProfileVariables } from './profilevars.tsx';
 import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { GrantsPanel } from './grants.tsx';
@@ -193,6 +194,7 @@ export function System() {
     ...(admin
       ? [
           { key: 'logs', name: 'Logs of runs', sign: 'run' as const, group: 'This machine', draw: () => <LogsPanel /> },
+          { key: 'variables', name: 'Profile variables', sign: 'environments' as const, group: 'This machine', draw: () => <ProfileVariables /> },
           { key: 'files', name: 'Files of this machine', sign: 'folder' as const, group: 'This machine', draw: () => <FoldersPanel /> },
           { key: 'trash', name: 'Trash', sign: 'bin' as const, group: 'This machine', draw: () => <TrashPanel /> },
         ]

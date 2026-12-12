@@ -161,12 +161,12 @@ async fn act(args: &Args) -> ExitCode {
         // list the factories keep, not of a daemon.
         "profiles" | "env" | "environments" if !args.has("help") => return profiles::list(args).await,
         // A profile started over: asked of the list and of its folder, not of the daemon this would talk to.
-        "profile" if !args.has("help") => {
+        "profile" if !args.has("help") && !matches!(args.word(1), Some("set" | "unset")) => {
             return match args.word(1) {
                 Some("reset") => profiles::reset(args).await,
                 _ => {
                     eprintln!(
-                        "error: `{} profile` does: reset <name>. `{} profiles` lists them",
+                        "error: `{} profile` does: reset <name>, set <name> <value>, unset <name>. `{} profiles` lists them",
                         brand::CLI,
                         brand::CLI
                     );
@@ -245,6 +245,7 @@ async fn act(args: &Args) -> ExitCode {
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
+        "profile" => profiles::change(&client, args).await,
         "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,

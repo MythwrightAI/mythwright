@@ -451,6 +451,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `PUT /api/projects/{id}/flags/{flag}/{environment}` | `projects:write` | Sets a flag's `value` in an environment, or asks whoever must approve. |
 | `DELETE /api/projects/{id}/flags/{flag}/{environment}` | `projects:write` | Removes a flag from an environment. |
 | `POST /api/projects/{id}/flags/{flag}/compare` | `blueprints:run` | Starts a flag given to a share as a comparison: `environment`, `blueprint`, `per`, `counts`. |
+| `GET /api/profile/vars` | `blueprints:read` | The variables of this factory's profile (`vars`) and what it is called (`profile`). Changed through `std/profile` (`POST /api/apply` with `vars`, or `set` and `unset` for some of them, card 1323). |
 | `GET /api/profiles` | `fleet:read` | The other factories on this device, and where each is opened. |
 | `GET /api/environments` | `fleet:read` | The same, by the name it had before. |
 | `POST /api/profiles/{name}/reset` | `admin` and `elevated:erase` | Another profile on this device started over: its factory stopped, and its data folder put aside, dated, beside where it was. Never this factory, nor the factory's own folder. |

@@ -70,6 +70,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/machine", Factory(MANAGED)),
     ("/api/profiles", Factory(MANAGED)),
     (
+        "/api/profile/vars",
         Factory("what is true of this factory's profile, of no project, read by whoever reads blueprints"),
     ),
     (

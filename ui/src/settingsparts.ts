@@ -26,6 +26,7 @@ export const SETTINGS_SECTIONS = [
   'secrets',
   'credentials',
   'logs',
+  'variables',
   'files',
   'trash',
   'version',

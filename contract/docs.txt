@@ -145,6 +145,7 @@ page actions/pool.turn.md
 page actions/process.adopt.md
 page actions/process.decided.md
 page actions/process.owed.md
+page actions/profile.change.md
 page actions/profile.set.md
 page actions/project.begin.md
 page actions/project.create.md

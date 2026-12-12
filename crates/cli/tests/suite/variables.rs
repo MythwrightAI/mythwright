@@ -95,7 +95,7 @@ async fn one_blueprint_reads_what_the_owner_of_each_factory_said_of_its_profile(
     // And a map is what the param is: anything else is not taken for one.
     let text = home.run(&["--profile", "prod", "apply", "std/profile", "--param", "vars=api"]).await;
     assert_eq!(text.code, 1, "{}", text.out);
-    assert!(text.err.contains("param `vars` of `std/profile@2` must be object"), "{}", text.err);
+    assert!(text.err.contains("param `vars` of `std/profile@3` must be object"), "{}", text.err);
 
     // They are the factory's: there after its daemon has been stopped and
     // started again, with nothing left running to hold them.
@@ -120,4 +120,45 @@ async fn one_blueprint_reads_what_the_owner_of_each_factory_said_of_its_profile(
     );
     prod.stop().await;
     dev.stop().await;
+}
+
+/// The variables of the factory's profile, as the API says them now.
+async fn said_vars(rig: &crate::Rig) -> serde_json::Value {
+    let read = rig.run(&["api", "GET", "/api/profile/vars", "--json"]).await.ok();
+    serde_json::from_str::<serde_json::Value>(&read).unwrap()["vars"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_variable_of_the_profile_is_set_and_unset_from_the_terminal_and_every_other_stays_as_it_was() {
+    let rig = crate::Rig::signed_in().await;
+    rig.run(&["apply", "std/profile", "--param", r#"vars={"api":"https://api.example","replicas":3}"#])
+        .await
+        .ok();
+
+    let set = rig.run(&["profile", "set", "replicas", "4"]).await.ok();
+    assert!(set.contains("`replicas` is 4 now"), "{set}");
+    assert!(set.contains("the profile's variables: api, replicas"), "{set}");
+    assert_eq!(said_vars(&rig).await, serde_json::json!({ "api": "https://api.example", "replicas": 4 }));
+    // Text where it is not a number, true or false, given in words after its name.
+    rig.run(&["profile", "set", "region", "north", "east"]).await.ok();
+    rig.run(&["profile", "set", "live", "true"]).await.ok();
+    let vars = said_vars(&rig).await;
+    assert_eq!(
+        (&vars["region"], &vars["live"], &vars["api"]),
+        (
+            &serde_json::json!("north east"),
+            &serde_json::json!(true),
+            &serde_json::json!("https://api.example")
+        )
+    );
+
+    let unset = rig.run(&["profile", "unset", "api", "live"]).await.ok();
+    assert!(unset.contains("`api` is no longer set") && unset.contains("`live` is no longer set"), "{unset}");
+    assert_eq!(said_vars(&rig).await, serde_json::json!({ "region": "north east", "replicas": 4 }));
+    let again = rig.run(&["profile", "set", "replicas", "4"]).await.ok();
+    assert!(again.contains("nothing changed"), "{again}");
+    let refused = rig.run(&["profile", "set", "replicas"]).await;
+    assert!(refused.code != 0 && refused.err.contains("say what `replicas` is"), "{}", refused.err);
+    let help = rig.run(&["help", "profile"]).await.ok();
+    assert!(help.contains("profile set NAME VALUE") && help.contains("profile unset NAME"), "{help}");
 }
