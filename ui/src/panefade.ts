@@ -9,7 +9,7 @@
 // `.context-tabs`) in its parent: every tab component of a drawer and a Tools panel lays out so.
 
 import { goesOut, stillOf } from './still.ts';
-import { still as lessMotion } from './tabheld.ts';
+import { still as lessMotion } from './reduced.ts';
 
 /** How long one tab's content takes to give way to another's, in milliseconds: the style sheet's `pane-leaving` too. */
 export const PANE_FADE = 140;
