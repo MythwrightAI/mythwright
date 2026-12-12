@@ -79,6 +79,23 @@ pub async fn install(
     agents.add_package_from(source, beside, given, by).await
 }
 
+/// Installs several packages as one step (`Agents::add_packages_from`):
+/// the behaviours of each are loaded and kept first, so that one that does
+/// not load refuses them all before anything is installed.
+pub async fn install_all(
+    agents: &Agents,
+    brought: &modules::Brought,
+    asked: &[agents::Asked],
+    by: &Principal,
+) -> Result<Vec<Arc<Extension>>> {
+    by.require("admin")?;
+    for one in asked {
+        let read = Agents::read_package(&one.source, &one.beside)?;
+        brought.keep(&behaviours_of(&read), &words_of(&read), Some(by)).await?;
+    }
+    agents.add_packages_from(asked, by, None).await
+}
+
 /// Keeps what a package installed some other way brings (one that came
 /// with the product, taken by its name).
 pub async fn kept(

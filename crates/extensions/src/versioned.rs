@@ -14,7 +14,10 @@
 //! What is checked is said as it is installed: one whose needs are not met
 //! is refused, and so is one put in place of a package another installed
 //! one needs at a version it is not, and nothing is installed
-//! (`agents::Agents::add_package_from`).
+//! (`agents::Agents::add_package_from`). Several installed in one step are
+//! checked against each other as if all were in place, and against the
+//! packages left as they are ([`unmet_together`]): where one of them is
+//! not met, none is installed.
 
 use std::collections::BTreeMap;
 
@@ -105,6 +108,20 @@ impl Versioned {
         program: &str,
         installed: &dyn Fn(&str) -> Option<Option<String>>,
     ) -> Vec<String> {
+        self.unmet_beside(name, program, installed, &|_| None)
+    }
+
+    /// The same, with the packages installed with it in one step (`with`,
+    /// said as `installed` is) taken in place of those of their names that
+    /// are installed: what it needs of one of them is said of the one
+    /// installed with it.
+    pub fn unmet_beside(
+        &self,
+        name: &str,
+        program: &str,
+        installed: &dyn Fn(&str) -> Option<Option<String>>,
+        with: &dyn Fn(&str) -> Option<Option<String>>,
+    ) -> Vec<String> {
         let mut unmet = Vec::new();
         let read = |text: &str| versions::wanted(text).ok();
         if let Some(wanted) = self.program.as_deref()
@@ -119,6 +136,22 @@ impl Versioned {
         }
         for (needed, wanted) in &self.packages {
             let Some(rule) = read(wanted) else { continue };
+            if let Some(given) = with(needed) {
+                match given {
+                    None if !rule.all.is_empty() => unmet.push(format!(
+                        "`{name}` needs `{needed}` at {wanted}, and the `{needed}` installed with it says no \
+                         version: install one that says it"
+                    )),
+                    Some(have) if !versions::version(&have).is_ok_and(|have: Version| rule.meets(&have)) => {
+                        unmet.push(format!(
+                            "`{name}` needs `{needed}` at {wanted}, and the `{needed}` installed with it is \
+                             {have}: install versions of the two that meet each other"
+                        ))
+                    }
+                    _ => {}
+                }
+                continue;
+            }
             match installed(needed) {
                 None => unmet.push(format!(
                     "`{name}` needs the package `{needed}` ({wanted}), which is not installed: install it first \
@@ -164,4 +197,28 @@ impl Versioned {
              `requires`: install a version of `{needed}` that does, or update or remove `{name}` first"
         ))
     }
+}
+
+/// What of the needs of packages installed together in one step is not
+/// met, each a sentence: each of `together` (by its name) asked as if all
+/// of them were already in place, beside the packages `installed` that
+/// are not among them; and each of those asked whether one of the set
+/// would break what it needs. Nothing where all are met.
+pub fn unmet_together(
+    together: &[(&str, &Versioned)],
+    program: &str,
+    installed: &[(&str, &Versioned)],
+) -> Vec<String> {
+    let with = |name: &str| together.iter().find(|(one, _)| *one == name).map(|(_, it)| it.version.clone());
+    let left = |name: &str| installed.iter().find(|(one, _)| *one == name).map(|(_, it)| it.version.clone());
+    let mut unmet = Vec::new();
+    for (name, versioned) in together {
+        unmet.extend(versioned.unmet_beside(name, program, &left, &with));
+    }
+    for (name, versioned) in installed.iter().filter(|(name, _)| with(name).is_none()) {
+        for (needed, given) in together {
+            unmet.extend(versioned.broken_by(name, needed, given.version.as_deref()));
+        }
+    }
+    unmet
 }

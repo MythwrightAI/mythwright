@@ -121,7 +121,7 @@ pub use deciding::picks::Order;
 pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
-pub use installed::Taken;
+pub use installed::{Asked, Taken};
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};
 pub use signins::{NewSignIn, SignIn};
@@ -138,7 +138,7 @@ use slotted::{MODEL_REPORTED, MODELS_KEPT, SLOT, every_mode, read_slot};
 // beside what it offers.
 pub use extensions::{
     Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, archived,
-    brought, declared, extension, handed, origin, planned, program, running,
+    brought, declared, extension, handed, origin, planned, program, running, staged,
 };
 
 /// Where it keeps, for each package, what of its manifest it has said is
@@ -210,6 +210,9 @@ struct Inner {
     /// Held from choosing who work goes to until it is in their queue, so
     /// that two choices made together do not both find the same agent free.
     choosing: tokio::sync::Mutex<()>,
+    /// Held while packages are checked and put in place, so that what a step
+    /// checks is what is there when it puts its copies in place.
+    installing: tokio::sync::Mutex<()>,
     /// Cards a board's rule gave an agent that has no turn on them yet,
     /// each with whom and when (`assign`).
     promised: Mutex<HashMap<String, (String, i64)>>,
@@ -298,6 +301,19 @@ impl Agents {
         if let Some(program) = &config.program {
             hosting::placed::place(&config.bin, program);
         }
+        // A step of packages cut off part-way is finished, or undone, before any is read.
+        let finished = match staged::finish(&config.extensions) {
+            Ok(finished) => finished,
+            Err(err) => {
+                let problem = format!(
+                    "packages installed together were cut off part-way, and could not be put in place: {err}"
+                );
+                let _ = journal
+                    .emit("package.broken", Source::actor("system"), json!({ "problem": problem }))
+                    .await;
+                None
+            }
+        };
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {
             let data = json!({ "problem": problem });
@@ -332,6 +348,7 @@ impl Agents {
                 given: Mutex::new(given),
                 filed,
                 choosing: tokio::sync::Mutex::default(),
+                installing: tokio::sync::Mutex::default(),
                 promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
@@ -345,6 +362,9 @@ impl Agents {
             "builtin",
             Arc::new(extensions::builtin::Builtin::new(studio, fleet_up, deciding::chosen::DECISION)),
         );
+        if let Some(decided) = &finished {
+            agents.said_finished(decided).await;
+        }
         for extension in extensions.values() {
             agents.say_retired(extension, Source::actor("system")).await;
         }

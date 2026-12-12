@@ -4,7 +4,7 @@
 pub fn packages() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} package list | check <folder> | add <folder> [--sha256 <hex>] | add <name> | update <name>|--all | remove <name> | models <name> [--fresh] | modes <name>
+        "{cli} package list | check <folder> | add <folder>... [--sha256 <hex>]... | add <name>... | update <name>...|--all | remove <name> | models <name> [--fresh] | modes <name>
 
 Out of the box an agent runs on the built-in assistant, which needs no model
 and understands only a few requests. A real agent is somebody's command-line
@@ -26,7 +26,8 @@ which models it offers.
                                 not the ones that came with this installation
   {cli} package update <name>   take the one that came with this installation in place of the
                                 installed copy of that name, and say where the two differed
-  {cli} package update --all    the same for every installed package that is not the one that came
+  {cli} package update --all    the same for every installed package that is not the one that came,
+                                as one step (several names are taken the same way)
   {cli} package models <name>   the models it offers, as the program itself lists them
   {cli} package modes <name>    its program's own approval modes, in the program's words: what
                                 each lets it do unasked, which is its default, and which of
@@ -40,6 +41,11 @@ of the program, and other packages at their versions (`requires`). One whose
 needs are not met is refused, each need in a sentence, and a package another
 installed one needs is not removed until that one is, nor replaced by a version
 that does not meet that need.
+
+Several packages are installed as one step: `add` given several, and `update`
+given several names or `--all`. Their needs are checked against each other as
+if all were in place, so two that need each other's new version go together.
+All of them are installed or none, and every unmet need is said at once.
 
 A package is installed as a copy, kept with where it came from: the program,
 a folder, a file or an archive, with its version, its SHA-256 and its manifest

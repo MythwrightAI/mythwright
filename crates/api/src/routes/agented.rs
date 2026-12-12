@@ -31,6 +31,7 @@ pub fn routes() -> Router<App> {
         )
         .route("/packages/{name}", delete(extension_remove))
         .route("/packages/{name}/update", post(extension_update))
+        .route("/packages/update", post(extensions_update))
 }
 
 /// An agent as a request to add or change one says it: what it leaves unsaid is as it was, or as a new one's is.
@@ -201,6 +202,9 @@ async fn extension_add(
     Auth(who): Auth,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    if let Some(several) = body.get("packages") {
+        return Ok(Json(extensions_add(&app, &who, several).await?));
+    }
     let extension = match text(&body, "name") {
         Some(name) => {
             shaped::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
@@ -232,6 +236,63 @@ async fn extension_update(
         info["differs"] = differs.to_json();
     }
     Ok(Json(info))
+}
+
+/// Installs several packages as one step, all or none: `{ "packages": [...] }`, each as one is asked alone
+/// (one that came with the product by `name`, or its `source` or `archive`), their `requires` asked of each other
+/// as if all were in place.
+async fn extensions_add(app: &App, who: &kernel::Principal, several: &Value) -> Result<Value, Error> {
+    who.require("admin")?;
+    let Some(several) = several.as_array().filter(|several| !several.is_empty()) else {
+        return Err(Error::invalid(
+            "`packages` is a list of the packages to install together, each as one is given alone",
+        ));
+    };
+    let mut asked = Vec::new();
+    for one in several {
+        asked.push(match text(one, "name") {
+            Some(name) => app.agents.asked_of_what_came(name)?,
+            None => {
+                let (source, beside, given) = super::packaged::given(one)?;
+                agents::Asked { source, beside, given }
+            }
+        });
+    }
+    let added = shaped::packaged::install_all(&app.agents, &app.brought, &asked, who).await?;
+    let listed: Vec<Value> = added.iter().map(|extension| super::packaged::listed(app, extension)).collect();
+    Ok(json!({ "packages": listed }))
+}
+
+/// Takes the packages that came with this installation in place of the installed copies of `names` as one step,
+/// or of every one that is not the one that came where none is named: all or none, so two that each need the
+/// other's new version are taken together. Each is answered as one taken alone is, and `together` names those
+/// replaced.
+async fn extensions_update(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let names: Vec<String> = match body.get("names") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(names) => serde_json::from_value(names.clone())
+            .map_err(|_| Error::invalid("`names` is a list of the installed packages' names to update"))?,
+    };
+    let taken = app.agents.take_all_that_came(&names, &who, None).await?;
+    let mut answered = Vec::new();
+    let mut together = Vec::new();
+    for one in &taken {
+        if one.differs.is_some() {
+            shaped::packaged::kept(&app.brought, one.extension.clone(), &who).await?;
+            together.push(one.extension.name.clone());
+        }
+        let mut info = super::packaged::listed(&app, &one.extension);
+        info["updated"] = json!(one.differs.is_some());
+        if let Some(differs) = &one.differs {
+            info["differs"] = differs.to_json();
+        }
+        answered.push(info);
+    }
+    Ok(Json(json!({ "packages": answered, "together": together })))
 }
 
 async fn extension_remove(

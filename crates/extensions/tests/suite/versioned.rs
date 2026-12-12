@@ -1,7 +1,8 @@
 //! What a package says of its own version and of what it needs (card 298):
 //! read and listed, refused where it is not a version or not what is
 //! wanted of one, and each need the program or the packages installed do
-//! not meet said in a sentence.
+//! not meet said in a sentence; and several installed together asked of
+//! each other as if all were in place.
 
 use extensions::Extension;
 use serde_json::json;
@@ -100,4 +101,38 @@ fn a_version_put_in_place_of_a_package_another_needs_is_said_to_break_that_need_
     assert_eq!(versioned.broken_by("reach", "tracker", Some("1.4.0")), None);
     assert_eq!(versioned.broken_by("reach", "helper", None), None);
     assert_eq!(versioned.broken_by("reach", "other", Some("0.1.0")), None);
+}
+
+#[test]
+fn packages_installed_together_are_asked_of_each_other_as_if_all_were_in_place_and_of_those_left() {
+    use extensions::versioned::{Versioned, unmet_together};
+    let at = |version: &str, packages: &[(&str, &str)]| Versioned {
+        version: Some(version.into()),
+        program: None,
+        packages: packages.iter().map(|(name, wanted)| (name.to_string(), wanted.to_string())).collect(),
+    };
+    // The old `tracker` needs `helper` below 2 and the new one needs 2: together the new ones meet each other.
+    let (helper, tracker) = (at("2.0.0", &[]), at("2.0.0", &[("helper", ">= 2")]));
+    let old = (at("1.0.0", &[]), at("1.0.0", &[("helper", "< 2")]));
+    let left = [("helper", &old.0), ("tracker", &old.1)];
+    assert!(unmet_together(&[("helper", &helper), ("tracker", &tracker)], "0.5.0", &left).is_empty());
+    // Alone, each is held back by the other's copy installed.
+    assert_eq!(unmet_together(&[("tracker", &tracker)], "0.5.0", &left).len(), 1);
+    assert_eq!(unmet_together(&[("helper", &helper)], "0.5.0", &left).len(), 1);
+
+    // One of the set that does not meet another's need, and one left that the set breaks, are each said.
+    let low = at("1.5.0", &[]);
+    let reach = at("1.0.0", &[("helper", "< 2")]);
+    let left = [("helper", &old.0), ("tracker", &old.1), ("reach", &reach)];
+    let said = unmet_together(&[("helper", &helper), ("tracker", &tracker)], "0.5.0", &left);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].starts_with("`helper` 2.0.0 would not meet what `reach` needs of it"), "{said:?}");
+    let said = unmet_together(&[("helper", &low), ("tracker", &tracker)], "0.5.0", &left);
+    assert_eq!(
+        said,
+        [
+            "`tracker` needs `helper` at >= 2, and the `helper` installed with it is 1.5.0: install versions of the \
+          two that meet each other"
+        ]
+    );
 }
