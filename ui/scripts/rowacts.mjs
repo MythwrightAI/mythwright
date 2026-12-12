@@ -246,7 +246,7 @@ try {
   await light.screenshot({ path: `${out}/rowacts-09-chosen-light.png`, clip: { x: 0, y: 0, width: 420, height: 320 } });
 
   // ── Nell's inbox: a line's × ─────────────────────────────────────────────
-  // What waits on her: a conversation written to her (what names her in a channel is on her bell).
+  // A line of her inbox: a conversation written to her (a channel's line naming her would be one too, card 1307).
   await cli('to', 'nell', '--subject', 'Warehouse', 'the', 'northern', 'warehouse', 'plan', 'is', 'ready', 'for', 'a', 'look', 'before', 'the', 'winter');
   const theirs = await signedIn('nell@example.com');
   const box = await toPanel(theirs, 'Inbox');
