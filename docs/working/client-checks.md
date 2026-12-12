@@ -331,6 +331,11 @@ part of itself; that one is not run alone.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
   across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
   channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
+- `searchquick.mjs` (card 1301): the search of everything as it is typed, every request to `/api/search` held by the
+  check: a project and its channel the page holds shown before any answer, and the first line in the same box once the
+  daemon's answer comes with a message under it; a question made stale by the next key stopped by the page (its request
+  failed), and its answer let go after the later one's never shown; how long after the last key and after a kind
+  chosen the daemon is asked, printed and not held.
 - `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Extensions, its tip
   saying the dialog's keys; pressed, the panel with the caret in its box; hits listed by kind and
   place inside the panel, the kinds wrapping; Cards narrowing them; Enter and Down and Enter opening
@@ -1581,8 +1586,8 @@ part of itself; that one is not run alone.
   under a message below what is read moves neither the list's scroll nor a message in sight. The same in the
   thread in the Tools panel, replying from its box. Crowded with `crowd-ui.sh`.
 - `agentreactions.mjs`: an agent's own reactions (card 1177): a stand-in held by the check, asked in a channel
-  with it open, shows its 👍 and ⏳ under the message, named as its, with no line saying it is on it; let go, its
-  answer comes and the ⏳ goes, the 👍 staying.
+  with it open, shows its ⏳ alone under the message, named as its, with no line saying it is on it and no 👍
+  (card 1312); let go, its answer comes and the ⏳ goes, nothing left.
 - `agentactivates.mjs`: which blueprints an agent's slot activates (card 1204): an agent added by hand's setup
   says, under What it activates, its box empty for the usual, what `usual` stands for with what each is for
   (`std/agent-reactions` and its sentence), `none`, and that it activates std/agent-reactions now; `none` saved,

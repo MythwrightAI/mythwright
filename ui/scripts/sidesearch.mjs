@@ -83,6 +83,12 @@ try {
   };
   /** Each hit in the panel as it reads: its kind, what it is called and where it is. */
   const HITS = `[...document.querySelectorAll('nav[aria-label="Search"] .hit')].map((hit) => [...hit.querySelectorAll('.row > *')].map((one) => one.textContent.trim()).filter(Boolean).join(' | '))`;
+  /**
+   * Everything "cart" finds, the daemon's answer in: what the page holds that is called so (the channel) is listed the
+   * moment a key or a kind is pressed, and the daemon's answer goes after it (card 1301), so a wait for the channel alone
+   * reads the list before the cards and the message are in it.
+   */
+  const ALL_FOUND = `((hits) => hits.length === 4 && ['channel | #cart-talk', 'card | Add a cart', 'card | Cart icon', 'message | #cart-talk'].every((one) => hits.some((hit) => hit.startsWith(one))))(${HITS})`;
   /** Waits until `ok` holds in the page, and says what `readNow` reads where it never does. */
   const until = async (page, ok, what, readNow, arg) => {
     const held = await page.waitForFunction(ok, arg, { timeout: 15000 }).then(
@@ -151,7 +157,7 @@ try {
 
   // Typed, what is found is listed, each with its kind.
   await page.keyboard.type('cart');
-  await until(page, `${HITS}.some((one) => one.startsWith('card | Add a cart')) && ${HITS}.some((one) => one.startsWith('channel | #cart-talk'))`, '"cart" to find the cards and the channel', read);
+  await until(page, ALL_FOUND, '"cart" to find the cards, the channel and the message', read);
   await laid(page, 'with "cart" found');
   await shot(page, '2-found');
 
@@ -162,7 +168,7 @@ try {
   expect('Cards pressed', (await panelOf(page).getByRole('button', { name: 'Cards', exact: true }).getAttribute('aria-pressed')) === 'true');
   await shot(page, '3-cards');
   await panelOf(page).getByRole('button', { name: 'All', exact: true }).click();
-  await until(page, `${HITS}.some((one) => one.startsWith('channel | #cart-talk'))`, 'All to list everything again', read);
+  await until(page, ALL_FOUND, 'All to list everything again, the daemon\'s answer in', read);
 
   // Enter opens the one chosen in a tab and the list stays; Down and Enter open the next.
   const hits = await read();
@@ -235,7 +241,7 @@ try {
       const lit = await signedIn({ width: 1360, height: 860 }, 'light');
       await rail(lit, 'Search').click();
       await boxOf(lit).fill('cart');
-      await until(lit, `${HITS}.some((one) => one.startsWith('channel | #cart-talk'))`, 'in light, "cart" to find the channel', () => lit.evaluate(HITS));
+      await until(lit, ALL_FOUND, 'in light, "cart" to find the cards, the channel and the message', () => lit.evaluate(HITS));
       await laid(lit, 'in light');
       await lit.mouse.move(800, 500);
       await shot(lit, '6-light');
@@ -248,7 +254,7 @@ try {
       await boxOf(phone).waitFor();
       await sideSettled(phone);
       await boxOf(phone).fill('cart');
-      await until(phone, `${HITS}.some((one) => one.startsWith('channel | #cart-talk'))`, `at ${width} wide, "cart" to find the channel`, () => phone.evaluate(HITS));
+      await until(phone, ALL_FOUND, `at ${width} wide, "cart" to find the cards, the channel and the message`, () => phone.evaluate(HITS));
       await laid(phone, `at ${width} wide, ${scheme}`);
       const crowded = await pageCrowded(phone, 'nav[aria-label="Search"]');
       expect(`nothing of the Search panel over anything else at ${width} wide, ${scheme}: ${crowded.join('; ')}`, crowded.length === 0);

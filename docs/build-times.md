@@ -507,6 +507,39 @@ costs a lookup of its rows' short columns, so it was not narrowed.
 What remains of `a` (23 ms) is FTS5 ranking every entry with a word
 beginning so, before the pool is cut.
 
+**A word's beginning read as one word** (card 1303), 2026-12-11 at
+4612303c8 against 56b945f93, run one after the other (a load of 13.93 and
+17.41 on 32 processors): busy both, so the budget's figures were left as
+they were. What remained of `a` was not ranking but finding: FTS5 read a
+beginning (`"a"*`) by merging the list of every word it begins before
+bm25 was asked of any. The words index now keeps each word's first one,
+two and three letters beside it (`prefix = '1 2 3'`, a step after the
+last, which makes it again from the entries as a factory starts), so a
+beginning of up to three letters is one list. What is found is the same
+byte for byte (1300's dump, 5.6 MB). Warm p50 and cold p50, in ms:
+
+| Query | before, warm | after, warm | before, cold | after, cold |
+|---|---|---|---|---|
+| Q1 `a` | 21.7 | 3.7 | 23.4 | 5.4 |
+| Q2 `se` | 8.9 | 2.5 | 10.6 | 4.0 |
+| Q3 `sea` | 5.1 | 3.3 | 7.9 | 5.6 |
+| Q4 `sea ` | 2.0 | 1.9 | 3.7 | 3.6 |
+
+The `short` group's warm p95 fell from 21.8 to 3.7 ms; every other group's
+p50 is within about a twentieth of what it was. Asked of the index alone (the pool of
+120, ranked by bm25), `a` took 15.9 ms before and 3.2 after, `s` 13.5 and
+2.6, `se` 6.6 and 2.1, `sea` 3.4 and 1.3. `2 3` left `a` at 11.4 ms;
+`1 2` left `sea` at 2.5; `1 2 3 4` made `sear` 1.0 rather than 1.5 for 7 MB
+more. The file is a fifth larger (70 to 84 MB), and making the words index
+again on the set's 7,394 entries took 1.2 to 1.6 s. What a short
+beginning ranks is not capped: bm25 over all 6,956 entries that say a
+word beginning `a` is in the 3.2 ms, and a cap would change the page.
+Preparing a statement takes 2 µs once a connection has read the schema
+(0.17 ms the first time), so the factory's connection, which is kept
+open, has nothing to gain from keeping them: what a cold query carries
+beyond a warm one is SQLite reading the index's pages into a connection
+that has none of them.
+
 ## The rules
 
 ### Debug info is line tables only

@@ -8,12 +8,16 @@
 // the bottom says how far along it is.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, SEARCH_LIMIT } from '../api.ts';
 import type { Hit } from '../api.ts';
 import { chips, said, without } from '../queried.ts';
-import { active, attempt, indexing, openTab, paletteOpen, paletteWith, projectName, tabs } from '../store.ts';
+import { heldHits, merged } from '../heldhits.ts';
+import type { Held } from '../heldhits.ts';
+import { stopped } from '../sent.ts';
+import { active, attempt, channels, indexing, openTab, paletteOpen, paletteWith, projectName, projects, tabs } from '../store.ts';
 import { tabKey } from '../tab.ts';
+import { topics } from '../topicsread.ts';
 import { showReply } from '../topicshown.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { count, found } from '../util.ts';
@@ -78,44 +82,62 @@ export interface Answer {
 const UNASKED: Answer = { hits: null, instead: null };
 
 /**
- * What `text` finds among `kind`, asked a moment after typing stops, answers to questions since replaced
- * dropped; and which hit is chosen. The dialog and the Search panel ask the same way. `first` is what to show
- * until the first answer comes (what the panel was left showing), and `keep` is told each answer.
+ * How long typing is let go on before the daemon is asked, in ms: one asked at each key would answer in time (a search
+ * takes the engine 2 to 25 ms since card 1300, and one made stale is stopped), and this lets a run of keys pressed
+ * together go as one. A kind chosen asks at once (card 1301).
+ */
+export const TYPING = 40;
+
+/**
+ * What `text` finds among `kind`, and which hit is chosen. The dialog and the Search panel ask the same way. What the
+ * page holds that answers it by name is shown the moment it is typed, and as soon as the page has read it
+ * (`heldhits.ts`); the daemon is asked a moment after typing stops, a question replaced since stopped and its answer
+ * dropped, and what it answers is put after what was shown, which stays where it was. `first` is what to show until the
+ * first answer comes (what the panel was left showing), and `keep` is told each answer as it is shown.
  */
 export function useSearched(text: string, kind: Hit['kind'] | null, first: Answer = UNASKED, keep?: (answer: Answer) => void) {
+  // What the daemon answered last: shown under what the page holds until it answers what is asked now.
   const [answer, setAnswer] = useState<Answer>(first);
   const [chosen, setChosen] = useState(0);
-  const answered = (next: Answer) => {
-    setAnswer(next);
-    keep?.(next);
-  };
+  const asked = useRef(text);
+  const page: Held = { projects: projects.value, channels: channels.value, pages: topics.value };
+  const held = useMemo(() => (text.trim() ? heldHits(text, kind, page) : []), [text, kind, page.projects, page.channels, page.pages]);
   useEffect(() => {
-    const query = text.trim();
-    if (!query) {
-      answered(UNASKED);
+    const typed = asked.current !== text;
+    asked.current = text;
+    if (typed) setChosen(0);
+    if (!text.trim()) {
+      setAnswer(UNASKED);
+      keep?.(UNASKED);
       return;
     }
-    let stale = false;
+    const stop = new AbortController();
     const here = lookedAt();
-    const timer = setTimeout(() => {
+    const answered = (next: Answer) => {
+      setAnswer(next);
+      keep?.({ hits: merged(held, next.hits), instead: next.instead });
+    };
+    const ask = () => {
       void api
-        .search(text.trimStart(), undefined, kind ?? undefined, here)
+        .search(text.trimStart(), undefined, kind ?? undefined, here, stop.signal)
         .then((found) => {
-          if (stale) return;
+          if (stop.signal.aborted) return;
           answered({ hits: found.hits, instead: found.instead ?? null });
-          setChosen(0);
+          // One of what was shown at once stays chosen: it is where it was.
+          setChosen((was) => (was < held.length ? was : 0));
           indexing.value = found.index;
         })
-        .catch(() => {
-          if (!stale) answered({ hits: [], instead: null });
+        .catch((err) => {
+          if (!stop.signal.aborted && !stopped(err)) answered({ hits: [], instead: null });
         });
-    }, 120);
+    };
+    const timer = setTimeout(ask, typed ? TYPING : 0);
     return () => {
-      stale = true;
+      stop.abort();
       clearTimeout(timer);
     };
   }, [text, kind]);
-  return { ...answer, chosen, setChosen };
+  return { hits: text.trim() ? merged(held, answer.hits) : answer.hits, instead: answer.instead, chosen, setChosen };
 }
 
 /** Up and Down through what was found, and Enter opens the one chosen: the same in the dialog and the panel. */
@@ -186,8 +208,10 @@ export function Palette() {
   const input = useFocus<HTMLInputElement>();
   useEffect(() => {
     paletteWith.value = { text: '', kind: null };
-    // Typed on from where it was left: the caret after what was handed on.
-    input.current?.setSelectionRange(text.length, text.length);
+    // Typed on from where it was left: the caret after what was handed on, and after anything typed since the keys that
+    // opened it, which is already in the box by now (a key pressed at once once went before what was typed, card 1301).
+    const end = input.current?.value.length ?? 0;
+    input.current?.setSelectionRange(end, end);
   }, []);
   const list = useRef<HTMLDivElement>(null);
   const close = () => (paletteOpen.value = false);

@@ -59,8 +59,8 @@ is brought up and stopped with it, and handed `slot`, its name. Its slot
 says which, changed while the daemon runs:
 
   usual     those that ship for every agent: `std/agent-reactions`, which
-            puts the agent's own 👍 on what it is asked as it takes it and
-            its ⏳ while it is at work on it, taken off when it is done
+            puts the agent's own ⏳ on what it is asked while it is at work
+            on it, taken off when it is done, and nothing as it takes it
   none      nothing: said alone, the agent shows nothing of its own
   <name>    a blueprint by its name, the factory's or the project's own
             (`{cli} blueprint load`), beside `usual` or in its place
@@ -71,7 +71,20 @@ of it runs now where that differs. Naming a blueprint is applying it, as
 adding the agent is (`blueprints:run`). In a fleet it is the `activates`
 cell of the agent's row in the project's `agents` table, and giving it a
 value takes the same. An agent this factory does not start activates
-nothing: it reacts itself (`{cli} react`)."
+nothing: it reacts itself (`{cli} react`).
+
+Which emoji `std/agent-reactions` puts are its settings, `working` (⏳)
+and `taken` (none), each heard at the agent's next turn, the daemon
+running on; said empty, it is none:
+
+  {cli} apply std/profile --param 'vars={{\"reactions_taken\":\"👍\"}}'
+            for every agent: the factory's variables `reactions_taken`
+            and `reactions_working` (set whole: say the others you keep,
+            `{cli} help profile`)
+  {cli} apply --process <instance> --param taken=👍
+            for one agent: its instance, which `{cli} agent list --json`
+            says under `activates`, `running`; kept as the agent is
+            brought up again, and chosen over the factory's"
         ),
         _ => return None,
     })
