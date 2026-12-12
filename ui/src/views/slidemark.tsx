@@ -14,8 +14,8 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { SLIDE_EASE, SLIDE_MS, inRow, markAt, slides } from '../slidemark.ts';
 import type { Axis } from '../slidemark.ts';
+import { still } from '../reduced.ts';
 
-const stillAsked = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The mark of the row it is drawn in, last in it: under the tab `chosen` finds there across (`x`), beside it down
@@ -53,7 +53,7 @@ function follow(row: HTMLElement, mark: HTMLElement, axis: Axis, chosen: string)
     const other = tab !== under;
     under = drawn ? tab : null;
     if (shown && !other && to === mark.style.transform) return;
-    const slide = slides({ was: shown, other, drawn, moving: moving !== null, still: stillAsked() }) && typeof mark.animate === 'function';
+    const slide = slides({ was: shown, other, drawn, moving: moving !== null, still: still() }) && typeof mark.animate === 'function';
     // Where it is drawn now, part of the way along where it is sliding: the next slide goes on from there.
     const from = moving ? getComputedStyle(mark).transform : mark.style.transform;
     moving?.cancel();
