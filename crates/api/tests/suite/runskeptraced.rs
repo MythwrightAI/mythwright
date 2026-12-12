@@ -54,7 +54,7 @@ async fn played(way: &str) -> (Vec<Value>, (usize, usize), Vec<Value>) {
         let loaded = rig.send("/api/blueprints", json!({ "source": source })).await;
         assert_eq!(loaded["version"], format!("{was}r"), "{loaded}");
     }
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         said_in_its_file(&rig, "shop", "whole_days = 1\ndeleted_days = 2\nat = \"03:00 UTC\"").await;
     assert!(applied.get("error").is_none(), "{applied}");

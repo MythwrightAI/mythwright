@@ -36,7 +36,7 @@ steps:
 pub(crate) async fn shop(rig: &Rig) {
     // People are invited onto a team's tier.
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/apply", json!({ "source": LEADS, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
 }

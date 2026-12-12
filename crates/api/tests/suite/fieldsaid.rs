@@ -60,7 +60,7 @@ on:
 
 async fn planned() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": PLAN, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     rig
@@ -155,7 +155,7 @@ steps:
 #[tokio::test]
 async fn what_a_table_kept_private_carries_is_heard_by_nobody_it_is_kept_from() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Life" })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": MOODS, "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let made =
@@ -182,7 +182,7 @@ async fn what_a_table_kept_private_carries_is_heard_by_nobody_it_is_kept_from() 
 async fn a_field_kept_for_itself_or_guarded_is_never_carried_and_a_table_that_carries_nothing_says_what_it_did()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     for (field, why) in [
         ("{ type: text, quiet: true, said: true }", "quiet"),
         ("{ type: text, takes: shell, said: true }", "takes"),

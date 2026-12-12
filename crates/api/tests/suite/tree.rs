@@ -31,8 +31,8 @@ async fn usual(rig: &Rig) -> String {
 
 /// Projects `mill` and `shop`, `shop` with its tables and a note.
 async fn groups(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
-    rig.send("/api/projects", json!({ "name": "Mill", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Mill", "bare": true, "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     rig.send("/api/collections/shop/notes/records", json!({ "fields": { "title": "Call the kiln man" } }))

@@ -51,7 +51,7 @@ const BLOCKS: &str = "# Ponds\n\n````columns\n## Still\nWater that rests.\n---\n
 /// A project with the library that ships and a table for messages, a page about it, and a site that shows the page.
 async fn ponds(template: Option<&str>) -> (Rig, String) {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Ponds" })).await;
+    rig.send("/api/projects", json!({ "name": "Ponds", "set_up": false })).await;
     let init = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "ponds", "wait": true }))
         .await;

@@ -55,7 +55,7 @@ async fn a_member_is_not_left_opening_less_than_an_agent_of_a_project_they_open_
     let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     rig.send("/api/workspaces", json!({ "name": "Lab" })).await;
     for (name, workspace) in [("A", home.as_str()), ("B", home.as_str()), ("C", "lab")] {
-        rig.send("/api/projects", json!({ "name": name, "workspace": workspace })).await;
+        rig.send("/api/projects", json!({ "name": name, "workspace": workspace, "set_up": false })).await;
     }
     rig.send("/api/agents", json!({ "name": "builder-a", "project": "a" })).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
@@ -131,7 +131,7 @@ async fn an_agent_is_asked_only_by_whoever_opens_every_project_it_opens() {
 /// invited (`whole` in `home`): her actor.
 async fn named_on_b(rig: &Rig) -> String {
     for name in ["A", "B"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.send("/api/agents", json!({ "name": "builder-a", "project": "a" })).await;
     rig.send("/api/agents/builder-a/narrow", json!({})).await;
@@ -256,7 +256,7 @@ async fn joining_or_leaving_a_group_is_held_to_the_fleet_as_naming_is() {
 async fn an_agent_moved_to_another_project_leaves_the_one_it_was_named_on() {
     let rig = Rig::new().await;
     for name in ["A", "B"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.send("/api/agents", json!({ "name": "mover", "project": "a" })).await;
     let named = |members: &Value, project: &str| {

@@ -34,7 +34,7 @@ async fn asked(
 #[tokio::test]
 async fn who_opens_what_is_said_and_read_by_whoever_manages_the_factory_alone() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let (me, theirs) = grace(&rig).await;
     let owner = rig.token.clone();
     let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
@@ -111,7 +111,7 @@ async fn a_slot_made_is_named_on_its_project_and_whole_in_every_workspace_and_on
  {
     let rig = Rig::new().await;
     rig.send("/api/workspaces", json!({ "name": "Lab" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/agents", json!({ "name": "builder", "project": "shop" })).await;
     let kept = rig.read("/api/members").await;
     assert!(kept["projects"]["shop"].as_array().unwrap().contains(&json!("agent:builder")), "{kept}");

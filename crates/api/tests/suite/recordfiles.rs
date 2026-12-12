@@ -81,7 +81,7 @@ async fn fetched(rig: &Rig, token: &str, id: &str) -> (StatusCode, String, Strin
 #[tokio::test]
 async fn a_picture_attached_to_a_card_is_listed_read_back_and_said_in_its_history_and_taken_away() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
 
@@ -141,7 +141,7 @@ async fn a_picture_attached_to_a_card_is_listed_read_back_and_said_in_its_histor
 #[tokio::test]
 async fn what_is_attached_is_added_by_whoever_may_change_the_record_and_read_by_whoever_may_read_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let applied = rig.send("/api/apply", json!({ "source": NOTES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -195,7 +195,7 @@ async fn what_is_attached_is_added_by_whoever_may_change_the_record_and_read_by_
 async fn a_card_deleted_keeps_what_is_attached_in_the_trash_gives_it_back_with_it_and_takes_it_away_for_good()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
     let (_, kept) = attach(&rig, &rig.token, "shop-1", "till.png", "image/png", b"\x89PNG").await;
@@ -223,7 +223,7 @@ async fn a_card_deleted_keeps_what_is_attached_in_the_trash_gives_it_back_with_i
 #[tokio::test]
 async fn a_blueprints_step_attaches_a_file_of_the_project_to_a_card_as_whoever_applied_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
     let written = json!({ "path": "shots/after.png", "content": "after" });
@@ -259,7 +259,7 @@ outputs:
 #[tokio::test]
 async fn a_blueprints_step_reads_what_is_attached_to_a_card_and_a_card_with_nothing_attached_has_none() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
     rig.send("/api/board/shop/items", json!({ "title": "Sweep the floor" })).await;
@@ -323,7 +323,7 @@ async fn a_project_deleted_for_good_from_the_trash_or_at_once_takes_the_files_at
  {
     let rig = Rig::new().await;
     for name in ["Shop", "Till"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         rig.board(&name.to_lowercase()).await;
         rig.send(&format!("/api/board/{}/items", name.to_lowercase()), json!({ "title": "Fix it" })).await;
     }
@@ -351,7 +351,7 @@ async fn a_project_deleted_for_good_from_the_trash_or_at_once_takes_the_files_at
 async fn a_document_or_a_mockup_deleted_through_its_file_takes_what_is_attached_to_it_and_a_file_inside_a_mockup_does_not()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "source": AS_FILES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -390,7 +390,7 @@ steps:
 #[tokio::test]
 async fn a_folder_deleted_for_good_or_at_once_takes_what_is_attached_to_every_document_and_mockup_under_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": NESTED, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let filled = async || {
@@ -430,7 +430,7 @@ async fn a_folder_deleted_for_good_or_at_once_takes_what_is_attached_to_every_do
 async fn an_attachment_taken_away_goes_into_the_trash_and_is_given_back_whole_or_deleted_for_good_by_whoever_may_change_its_record()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
     let (_, kept) = attach(&rig, &rig.token, "shop-1", "till.png", "image/png", b"\x89PNG the till").await;

@@ -273,7 +273,7 @@ async fn adopting_a_folder_is_the_owners_and_never_one_that_holds_the_factorys_o
     std::fs::create_dir_all(&elsewhere).unwrap();
     std::fs::write(elsewhere.join("README.md"), "# Theirs\n").unwrap();
     let adopt = async |token: &str, name: &str, path: &Path| {
-        let body = json!({ "name": name, "path": path });
+        let body = json!({ "name": name, "path": path, "set_up": false });
         rig.call(Method::POST, "/api/projects", Some(token), Some(body)).await
     };
 
@@ -283,8 +283,14 @@ async fn adopting_a_folder_is_the_owners_and_never_one_that_holds_the_factorys_o
     let (status, body) = adopt(&member, "Theirs", &elsewhere).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
     assert!(said(&body).contains("needs `admin`"), "{body}");
-    let (status, made) =
-        rig.call(Method::POST, "/api/projects", Some(&member), Some(json!({ "name": "Made Here" }))).await;
+    let (status, made) = rig
+        .call(
+            Method::POST,
+            "/api/projects",
+            Some(&member),
+            Some(json!({ "name": "Made Here", "set_up": false })),
+        )
+        .await;
     assert_eq!(status, StatusCode::OK, "{made}");
     assert_eq!((&made["brownfield"], &made["trusted"]), (&json!(false), &json!(true)));
 
@@ -333,7 +339,7 @@ async fn recent(rig: &Rig, token: &str) -> BTreeSet<String> {
 #[tokio::test]
 async fn a_caller_is_told_only_of_what_its_scopes_let_it_read() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let talk = key(&rig, &["channels:read"]).await;
@@ -439,7 +445,7 @@ async fn a_request_that_changes_something_and_says_it_comes_from_elsewhere_is_re
         let mut request = crate::client()
             .request(method, format!("{}{path}", rig.url))
             .bearer_auth(&rig.token)
-            .json(&json!({ "name": "made" }));
+            .json(&json!({ "name": "made", "set_up": false }));
         for (name, value) in headers {
             request = request.header(*name, *value);
         }
@@ -517,7 +523,7 @@ steps:
 #[tokio::test]
 async fn a_projects_files_cannot_be_written_into_its_repository_or_through_a_link_to_nothing() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.dir.join("data/projects/shop");
     let write = async |path: &str| {
         let body = json!({ "path": path, "content": "[core]\n\tfsmonitor = ./run-me\n" });

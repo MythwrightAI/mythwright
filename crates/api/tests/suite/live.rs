@@ -104,7 +104,7 @@ async fn table(rig: &Rig, name: &str, more: &str) {
 }
 
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     table(rig, "notes", "").await;
 }
 

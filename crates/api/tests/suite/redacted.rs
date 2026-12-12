@@ -248,7 +248,7 @@ async fn a_project_turns_a_pattern_off_keeps_only_the_keys_it_names_and_hashes_t
     assert_eq!(rows(&rig, "logs").await[0]["body"], "mail to grace@example.com with ‹secret›");
 
     // Another project's key hashes the same value to another text.
-    rig.send("/api/projects", json!({ "name": "Depot", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "bare": true, "set_up": false })).await;
     let depot = key(&rig, &rig.token, &["emit:otel.metrics.depot"]).await;
     let asked = json!({ "redaction": { "allowed": ["user.id", "region"], "hashed": ["user.id"] } });
     let (status, answer) = rig.call(Method::PUT, "/api/otlp/depot", Some(&rig.token), Some(asked)).await;

@@ -27,7 +27,7 @@ fn encoded(path: &str) -> String {
 #[tokio::test]
 async fn reads_asked_together_are_each_answered_as_their_own_route_answers_them_alone() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let paths = [
         "/projects/shop/tree",
         "/collections?project=shop",
@@ -56,7 +56,7 @@ async fn reads_asked_together_are_each_answered_as_their_own_route_answers_them_
 #[tokio::test]
 async fn a_key_is_answered_together_only_what_it_would_be_alone() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let narrow = key(&rig, &["board:read"]).await;
     let paths = ["/projects/shop/tree", "/agents", "/collections?project=shop"];
     let (status, answer) = together(&rig, &narrow, &paths).await;
@@ -101,7 +101,7 @@ async fn only_reads_of_the_api_are_asked_together_and_never_a_stream_or_a_togeth
 #[tokio::test]
 async fn the_processes_alive_are_read_with_only_the_fields_asked() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let only = rig.read("/api/processes?live=true&limit=5000&fields=id,project,blueprint").await;
     let whole = rig.read("/api/processes?live=true&limit=5000").await;
     let (only, whole) = (only["instances"].as_array().unwrap(), whole["instances"].as_array().unwrap());

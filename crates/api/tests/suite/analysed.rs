@@ -27,7 +27,7 @@ pub(crate) async fn shop(label: &str) -> (Rig, ManualClock) {
     let moved = clock.clone();
     let rig = Rig::with(label, |config, _| config.clock = Some(Arc::new(moved))).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     (rig, clock)

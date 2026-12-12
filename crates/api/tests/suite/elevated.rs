@@ -79,7 +79,7 @@ async fn each_dangerous_act_is_refused_at_rest_and_done_once_elevated() {
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let grace_id = grace.actor.trim_start_matches("user:").to_string();
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let acts: Vec<(Method, String, Option<Value>)> = vec![
         (Method::PUT, format!("/api/accounts/{grace_id}/given/environments:secrets"), None),
         (Method::POST, "/api/groups".into(), Some(json!({ "name": "deploys", "holds": ["channels"] }))),

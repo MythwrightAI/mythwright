@@ -29,7 +29,7 @@ async fn read(rig: &Rig, path: &str) -> String {
 #[tokio::test]
 async fn tokens_that_check_are_written_and_said_and_tokens_that_do_not_are_refused_naming_the_token() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let mark = rig.mark();
     let (status, body) = put(&rig, "design/tokens.json", TOKENS).await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -63,7 +63,7 @@ async fn tokens_that_check_are_written_and_said_and_tokens_that_do_not_are_refus
 #[tokio::test]
 async fn a_component_is_held_to_its_form_and_to_the_tokens_of_its_project() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     put(&rig, "design/tokens.json", TOKENS).await;
     let chip = json!({
         "name": "chip",
@@ -166,7 +166,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
 #[tokio::test]
 async fn a_screen_is_held_to_its_form_and_the_canvas_to_the_screens_there_are() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     put(&rig, "design/tokens.json", TOKENS).await;
     let home = json!({
         "name": "home", "title": "Home", "device": "tablet",
@@ -207,7 +207,7 @@ async fn a_screen_is_held_to_its_form_and_the_canvas_to_the_screens_there_are() 
 async fn a_component_that_would_hold_itself_through_others_is_refused_naming_the_loop_and_instances_carry_overrides()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     put(&rig, "design/tokens.json", TOKENS).await;
     let instance = |id: &str, of: &str| json!({ "id": id, "kind": "instance", "props": { "component": of } });
     let component = |name: &str, children: Value| {
@@ -265,7 +265,7 @@ async fn a_component_that_would_hold_itself_through_others_is_refused_naming_the
 #[tokio::test]
 async fn what_an_interaction_goes_to_is_held_to_the_screens_there_are_and_a_flow_starts_on_its_page() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     put(&rig, "design/tokens.json", TOKENS).await;
     let screen = |name: &str, acts: Value| {
         json!({ "name": name, "device": "phone", "root": { "id": "root", "kind": "frame", "children": [

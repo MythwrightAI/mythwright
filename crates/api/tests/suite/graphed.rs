@@ -53,7 +53,7 @@ struct Shop {
 }
 
 async fn shop(rig: &Rig) -> Shop {
-    let made = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(made["path"].as_str().unwrap());
     rig.board("shop").await;
     let tools = id(&rig.send("/api/pages", json!({ "title": "Tools", "project": "shop" })).await);

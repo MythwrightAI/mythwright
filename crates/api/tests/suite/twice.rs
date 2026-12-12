@@ -46,7 +46,7 @@ const LEAVING: [&str; 4] = ["left_row", "left_card", "left_said", "left_many"];
 
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig
 }

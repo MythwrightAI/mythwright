@@ -49,7 +49,7 @@ fn has(members: &[(String, String)], actor: &str) -> bool {
 /// A factory with the project Shop, its conductor up, and a channel of it, `counter`, and one of nobody's, `general`.
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     conducted(&rig, "shop").await;
     rig.send("/api/channels", json!({ "name": "counter", "project": "shop" })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;

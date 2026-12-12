@@ -533,7 +533,7 @@ async fn a_factory_from_before_membership_opens_to_everybody_what_it_did_and_so_
     let grace = rig.send("/api/auth/register", grace).await["account"]["id"].as_str().unwrap().to_string();
     let grace = format!("user:{grace}");
     rig.send("/api/workspaces", json!({ "name": "Lab" })).await;
-    rig.send("/api/projects", json!({ "name": "Bench", "workspace": "lab" })).await;
+    rig.send("/api/projects", json!({ "name": "Bench", "workspace": "lab", "set_up": false })).await;
     rig.send("/api/agents", json!({ "name": "builder", "project": "bench" })).await;
     let after = members(&rig).await;
     for workspace in workspaces.iter().chain([&"lab".to_string()]) {

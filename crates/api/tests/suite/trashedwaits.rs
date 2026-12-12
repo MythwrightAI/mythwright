@@ -16,7 +16,7 @@ use crate::lanes::moved;
 /// A `shop` project with a board, and so with what looks after its cards;
 /// its Waits on frees a card to Ready where `freed` says so.
 async fn board(rig: &Rig, freed: &str) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let path = "/api/collections/shop/board/fields/after";

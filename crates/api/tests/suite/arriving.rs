@@ -24,7 +24,7 @@ use crate::{in_time, soon};
 async fn a_copy_with_a_large_project_journal_is_put_in_place_writing_about_what_it_holds() {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "web", "params": { "columns": ["backlog"] }, "wait": true });
     assert_eq!(prod.send("/api/apply", board).await["finished"]["status"], "ok");
     // Cards with long bodies, kept in the project's own journal: a journal
@@ -100,7 +100,7 @@ async fn a_factory_whose_copy_is_being_put_in_place_answers_every_request_with_h
 async fn a_start_asked_to_stop_while_its_copy_is_put_in_place_stops_there_and_starting_again_finishes_it() {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     let to = shared.snapshot("prod-copy");
     taken(&prod, &to).await;
 

@@ -73,7 +73,7 @@ const HERO: &str = "import * as THREE from 'three';\nimport { OrbitControls } fr
 #[tokio::test]
 async fn three_is_served_under_every_way_in_and_a_page_with_a_script_is_given_one_import_map() {
     let rig = rig().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     put(&rig, "scenes/hero/index.html", SCENE).await;
     put(&rig, "scenes/hero/hero.js", HERO).await;
     put(&rig, "scenes/hero/plain.html", "<p>No script.</p>\n").await;
@@ -145,7 +145,7 @@ async fn site_framing(rig: &Rig, page: &str) {
 #[tokio::test]
 async fn a_sites_frame_is_given_the_map_live_and_an_export_its_whole_folder_and_three_where_it_imports_it() {
     let rig = rig().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     put(&rig, "scenes/hero/index.html", SCENE).await;
     put(&rig, "scenes/hero/hero.js", HERO).await;
     put(&rig, "scenes/hero/models/chair.glb", "glTF").await;
@@ -197,7 +197,7 @@ async fn a_sites_frame_is_given_the_map_live_and_an_export_its_whole_folder_and_
 async fn a_site_with_no_frame_that_imports_three_is_given_none_and_a_frame_where_the_site_goes_only_what_it_names()
  {
     let rig = rig().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A scene in the folder the site is published into: its folder is never copied whole, and its source stays.
     put(&rig, "site/hero.html", "<script src=\"run.js\"></script>\n").await;
     put(&rig, "site/run.js", "document.title = 'run';\n").await;

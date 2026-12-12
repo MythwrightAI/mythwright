@@ -130,7 +130,7 @@ on:
 #[tokio::test]
 async fn what_is_said_of_a_workspaces_topic_is_nobodys_and_a_projects_handlers_hear_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": HEARS, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Retired stores" })).await;

@@ -36,7 +36,7 @@ const PAGE: &str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=
 
 /// The project `life` with a library kept private, one that is not, and a mockup.
 async fn life(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Life" })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": NOTES, "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     for (path, content) in [

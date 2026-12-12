@@ -11,7 +11,7 @@ use crate::insights::switch;
 #[tokio::test]
 async fn the_measuring_key_says_its_projects_measure_topics_and_is_refused_every_other() {
     let rig = shop().await;
-    rig.send("/api/projects", json!({ "name": "Yard", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "bare": true, "set_up": false })).await;
     let on = switch(&rig, true, &[]).await;
     assert_eq!(on["key"], true, "{on}");
     assert_eq!(on["topics"], json!(["build.ran.shop", "test.ran.shop", "deploy.ran.shop"]));

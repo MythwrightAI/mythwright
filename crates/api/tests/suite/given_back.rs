@@ -187,7 +187,7 @@ async fn a_node_holds_three_files_for_the_journal_of_each_project_and_gives_them
         assert_eq!(open_under(&journals, ""), 0);
         let before = held_under(&data);
         for name in ["Shop", "Yard", "Loft"] {
-            rig.send("/api/projects", json!({ "name": name })).await;
+            rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         }
         // What a journal of its own costs a node: its database, the log
         // beside it and what the two are read through, each a file held
@@ -291,7 +291,7 @@ async fn a_node_stopped_while_a_database_is_at_work_waits_for_its_file_and_says_
         return;
     }
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 
     // The order is made, and not left to a disk that is slow: the thread
     // of a project's database is kept at a piece of work, as it is by
@@ -358,7 +358,7 @@ async fn a_node_that_is_let_go_of_is_given_back_whole_with_its_journals_and_its_
     // suite that starts hundreds came to seven gigabytes.
     for stopped in [false, true] {
         let mut rig = Rig::new().await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         rig.board("shop").await;
         let app = &rig.node().app;
         let journals = [app.journal.downgrade(), app.journal.of(Some("shop")).downgrade()];

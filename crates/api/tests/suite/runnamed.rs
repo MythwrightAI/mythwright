@@ -270,7 +270,7 @@ async fn what_a_fleets_row_starts_is_applied_as_whoever_applied_the_fleet_and_he
     )
     .await;
     load(&rig, WATCHED).await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     for args in [
         &["init", "--quiet", "."][..],

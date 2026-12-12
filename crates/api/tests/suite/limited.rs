@@ -128,7 +128,7 @@ async fn an_agent_asked_on_a_card_is_shown_as_many_of_its_comments_as_the_boards
  {
     // Says back what it was handed.
     let rig = rig("api-limited-comments", &[("echo", &["cat"])]).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board =
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(board["finished"]["status"], "ok", "{board}");
@@ -186,7 +186,7 @@ function next(view) {
 #[tokio::test]
 async fn a_step_sent_back_by_what_is_done_as_it_fails_goes_again_as_often_as_its_decision_says() {
     let rig = rig("api-limited-recoveries", &[]).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let loaded = rig.send("/api/blueprints", json!({ "source": FAILS, "file": "tries-again.js" })).await;
     let named = format!("tries-again@{}", loaded["version"].as_str().unwrap());
     let mut tried = Vec::new();

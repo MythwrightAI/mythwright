@@ -73,7 +73,7 @@ async fn process(rig: &Rig, group: &str, name: &str) -> Option<Value> {
 /// A factory with the group `research` and the type `experiment` kept by `keeper` version 1.
 async fn research() -> (Rig, String) {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Research" })).await;
+    rig.send("/api/projects", json!({ "name": "Research", "set_up": false })).await;
     let kept = rig.loaded(&keeper(1)).await;
     let (status, saved) = save(&rig, &rig.token, experiment(1, first_fields(), Some(&kept))).await;
     assert_eq!(status, StatusCode::OK, "{saved}");
@@ -345,8 +345,8 @@ async fn a_type_takes_no_name_the_factory_uses_whichever_source_says_it() {
 #[tokio::test]
 async fn save_as_type_writes_a_type_from_a_tables_declaration_and_another_group_uses_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Research" })).await;
-    rig.send("/api/projects", json!({ "name": "Lab" })).await;
+    rig.send("/api/projects", json!({ "name": "Research", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Lab", "set_up": false })).await;
     let source = "blueprint: table-of-mine\nsteps:\n  t:\n    do: collection.ensure\n    with:\n      name: trials\n      \
                   fields: { title: { type: text, required: true }, stage: { type: choice, of: [planned, done] }, \
                   open: { type: button } }\n      views: { all: { kind: table } }\n";

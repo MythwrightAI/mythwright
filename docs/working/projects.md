@@ -373,14 +373,22 @@ environment holds.
 
 ## Asking for a setup
 
-- A project is given anything only where whoever adds it asks (`set_up`).
+- A project starts with what whoever adds it asks (`set_up`), and with the
+  default setup's rows that are on where the request says nothing (card 1358).
   `set_up` is `true` (every row that is on), a list of the default's rows by
   name, each optionally with what it is handed
   (`{ "name": "board", "with": { "columns": [...] } }`), rows of the
   request's own (a row that says its `blueprint`), or
   `{ "setup": "<name>", "rows": [...] }`. `mw project create --setup <name>`.
-- A request that says nothing adds the project alone. That is not the same as
-  an empty list: an empty list also gives no documents.
+- A request that says nothing is set up as `true`: the API, the command line
+  and the client give the same project for the same ask, and what that is is
+  the factory's default setup, which its owner changes (philosophy 0001).
+- `false` adds the project alone, with its first two documents. An empty list
+  also adds it alone, and gives no documents.
+- The answer always says what was set up (`set_up`): each row given, by its
+  name, with its instance; `left` and `there` where any; `{}` for nothing.
+- A test of the API suite that only needs a project to be there says
+  `"set_up": false`, so that no fleet is started for it.
 - The command line and the client's dialog ask for the usual rows unless told
   not to (`--bare`, a switch). A test, a check or a package's example that adds
   a project through the command line says `--bare` unless what the project

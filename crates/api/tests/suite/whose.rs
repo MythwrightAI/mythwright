@@ -293,7 +293,7 @@ async fn a_workspaces_events_are_nobodys_and_what_is_placed_says_whose_it_is_fro
     let say = |words: &'static str| rig.send("/api/channels/floor/messages", json!({ "body": words }));
     // A workspace is above projects: what is said of one is no project's.
     rig.send("/api/workspaces", json!({ "name": "Front" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A project put in one is said as the project's own news.
     put(&rig, "/api/projects/shop/workspace", json!({ "workspace": "front" })).await;
     // A channel made for no project, which is the usual workspace's own,

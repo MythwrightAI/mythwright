@@ -20,7 +20,7 @@ async fn a_factory_at_rest_looks_at_no_file_on_a_timer() {
     })
     .await;
     rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let watch = rig.node().app.hosting.watch();
     // Both that follow the application project's own folder are following it: its parts, and its types, which have

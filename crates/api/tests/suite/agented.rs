@@ -12,7 +12,7 @@ use crate::Rig;
 
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig
 }
 
@@ -141,7 +141,7 @@ async fn an_agent_added_by_hand_follows_its_text_applied_again_and_a_stopped_one
 
     // Moved, its text is applied in the other project and nothing of it
     // stops: it keeps the credential it had.
-    rig.send("/api/projects", json!({ "name": "Cafe" })).await;
+    rig.send("/api/projects", json!({ "name": "Cafe", "set_up": false })).await;
     let token = || std::fs::read_to_string(rig.dir.join("data/slots/helper/token")).unwrap();
     let had = token();
     let moved = json!({ "project": "cafe" });

@@ -51,7 +51,7 @@ fn names(views: &[Value]) -> Vec<&str> {
 #[tokio::test]
 async fn a_contracts_views_come_with_its_table_and_set_again_take_the_place_of_those_it_declared_before() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     let token = key(&rig, &["emit:rest.measured", "emit:rest.again"]).await;
 
     // Made by its pipeline, the table is shown as its contract says: gathered by train, the newest first, and a chart.

@@ -249,7 +249,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     rig.send("/api/channels/general/agents", json!({ "name": "helper" , "template": "helper" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Shop" })).await;
     rig.count("agent.turn.finished", 1).await;
     let said = transcript(&rig, "general").await;
@@ -385,7 +385,7 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
 #[tokio::test]
 async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let client = crate::client();
     let open = |last: Option<String>| {
         let mut request =
@@ -447,7 +447,7 @@ async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() 
 #[tokio::test]
 async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // The fleet set up by hand is the one that ships, up once this answers.
     let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
     assert!(applied["instance"].is_string(), "{applied}");
@@ -501,7 +501,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
 #[tokio::test]
 async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 
     // A project has no board until a behaviour makes one, and says so.
     let (status, none) = rig.get("/api/board/shop").await;
@@ -746,7 +746,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Kept as files instead: one file a card, in the project.
-    rig.send("/api/projects", json!({ "name": "Blog" })).await;
+    rig.send("/api/projects", json!({ "name": "Blog", "set_up": false })).await;
     let body =
         json!({ "blueprint": "std/board", "project": "blog", "params": { "store": "files" }, "wait": true });
     let applied = rig.send("/api/apply", body).await;
@@ -760,7 +760,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
 #[tokio::test]
 async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // The fleet set up by hand is the one that ships, up once this answers.
     let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
     assert!(applied["instance"].is_string(), "{applied}");

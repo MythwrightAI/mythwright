@@ -473,8 +473,9 @@ $ curl -s -H "Authorization: Bearer $KEY" $URL/api/projects
 into a folder of it (`mw project move`) is listed under that folder.
 
 `POST /api/projects` with `{"name": "stock"}` makes one, set up as `mw
-project create` sets it up (a board, a fleet, a library), and answers the
-project, with `first_commit` saying what was committed.
+project create` sets it up (a board, a fleet, a library). It answers the
+project, with `first_commit` saying what was committed and `set_up` what it
+was given. `"set_up": false` makes the project alone.
 
 ### Cards
 

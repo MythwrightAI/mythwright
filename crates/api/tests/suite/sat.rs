@@ -38,7 +38,7 @@ pub(crate) async fn rig(label: &str, programs: &[(&str, &[&str])]) -> Rig {
 /// The project `shop`, a repository with a branch `shop-12` that adds a
 /// file, its channel, and an agent of it on each program of `agents`.
 pub(crate) async fn shop(rig: &Rig, agents: &[&str]) -> (PathBuf, String) {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     git(&dir, &["config", "user.name", "Ada"]);

@@ -13,7 +13,7 @@ async fn invited_to_a_workspace_naming_one_project_bob_opens_that_project_alone_
     let rig = Rig::new().await;
     let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     for name in ["A", "B"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.send("/api/agents", json!({ "name": "architect-a", "project": "a" })).await;
     rig.send("/api/channels", json!({ "name": "a-talk", "project": "a" })).await;

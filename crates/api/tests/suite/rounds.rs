@@ -319,7 +319,7 @@ async fn a_commit_the_agent_made_itself_is_left_as_it_is() {
 #[tokio::test]
 async fn a_task_is_done_in_the_directory_it_names_and_one_outside_the_project_is_refused() {
     let rig = rig_whose_agent(&["swallow", "say", "%:cwd%"]).await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     std::fs::create_dir_all(dir.join("parts/till")).unwrap();
     rig.send("/api/agents", json!({ "name": "builder", "adapter": "writer", "project": "shop" })).await;

@@ -676,7 +676,7 @@ async fn work_begun_again_after_a_restart_is_called_off_where_its_card_was_moved
 #[tokio::test]
 async fn an_instance_stopped_as_the_daemon_went_is_said_to_be_stopped_and_to_be_over_as_one_thing_and_once() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // Something that stays, listening.
     let stays = "blueprint: stays\non:\n  heard:\n    event: shop.nothing\n    do: noop\n";
     let applied = rig.send("/api/apply", json!({ "source": stays, "project": "shop", "wait": true })).await;

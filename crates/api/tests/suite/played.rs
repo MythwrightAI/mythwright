@@ -53,7 +53,7 @@ steps:
 /// A node with a project that has `hello` as a behaviour of its own.
 async fn rig(handed: bool) -> Rig {
     let rig = Rig::owned(Rig::with("api-played", |config, _| config.handed = handed).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let file = json!({ "path": format!("@blueprints/{}", brand::text_file("hello")), "content": HELLO });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(file)).await;

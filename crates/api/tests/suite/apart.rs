@@ -86,7 +86,7 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
     }
     let (mut rig, data) = rig("apart-own").await;
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     let (shop, run) = counter(&rig, "shop").await;
     let (yard, _) = counter(&rig, "yard").await;
@@ -155,7 +155,7 @@ async fn a_project_whose_journal_says_nothing_of_what_is_run_stays_with_the_fact
         return;
     }
     let (mut rig, data) = rig("apart-before").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     // As a program from before listed a journal: it says nothing of
     // what is run, and nothing was ever run there.
@@ -175,7 +175,7 @@ async fn a_project_whose_journal_says_nothing_of_what_is_run_stays_with_the_fact
     let one = rig.read(&format!("/api/processes/{shop}")).await;
     assert_eq!(one["instance"]["state"]["heard"], json!(2), "{one}");
     // A project added now is run by a conductor of its own, beside it.
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     let (yard, _) = counter(&rig, "yard").await;
     assert_eq!(rows(&data.join("journals").join("yard.db"), "instances"), 1);
     assert_eq!(ids(&rig.read("/api/processes?project=yard").await), [yard]);
@@ -187,7 +187,7 @@ async fn a_project_given_such_a_journal_while_something_of_it_runs_is_not_run_by
         return;
     }
     let (mut rig, data) = rig("apart-both").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let marked = |rows: i64| {
         let connection = journal::copy::Connection::open(data.join("journal.db")).unwrap();
         assert_eq!(connection.execute("UPDATE journals SET keeps = ?1", [rows]).unwrap(), 1);

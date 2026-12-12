@@ -24,7 +24,7 @@ fn public(heading: &str, rest: &str) -> String {
 /// A project `shop` with a library over its `docs` folder, which holds
 /// only what the test puts in it; and where the project is.
 async fn shop(rig: &Rig, documents: &[(&str, &str)]) -> PathBuf {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     // A new project has a page or two of its own to begin with.
     let _ = std::fs::remove_dir_all(dir.join("docs"));

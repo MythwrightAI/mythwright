@@ -167,7 +167,7 @@ async fn a_projects_own_round_loaded_while_a_card_is_worked_is_what_the_next_car
  {
     let (rig, hold) = held_worker().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     let first = add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &first, "ready", None).await;
     rig.event("agent.turn.started", |event| event.data["slot"] == "shop-worker-1").await;
@@ -273,7 +273,7 @@ async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_n
  {
     let (rig, at) = crate::fleets::rig().await;
     shop(&rig, json!({ "reviewers": 1 })).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     let hold = crate::fleets::hold(&at);
     let first = add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &first, "ready", None).await;

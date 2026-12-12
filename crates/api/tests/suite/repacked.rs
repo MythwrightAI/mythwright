@@ -175,7 +175,7 @@ async fn the_search_index_is_made_again_when_its_file_is_taken_away_while_the_fa
     let mut data = PathBuf::new();
     let rig = Rig::with("repacked-search", |config, _| data = config.data_dir.clone()).await;
     let mut rig = Rig::owned(rig).await;
-    rig.send("/api/projects", serde_json::json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", serde_json::json!({ "name": "Shop", "set_up": false })).await;
     let search = |rig: &Rig| rig.node().app.studio.search.clone();
     search(&rig).catch_up().await.unwrap();
     let before = search(&rig).status().await.docs;
@@ -262,7 +262,7 @@ async fn a_move_nobody_was_told_of_is_said_on_a_factory_from_before(rewritten: b
         data = config.data_dir.clone();
     });
     let mut rig = Rig::owned(rig.await).await;
-    rig.send("/api/projects", serde_json::json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", serde_json::json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let id = crate::fleets::add(&rig, "Add a cart", &[]).await;
     {

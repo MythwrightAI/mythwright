@@ -23,7 +23,7 @@ fn named<'a>(listed: &'a Value, name: &str) -> Option<&'a Value> {
 #[tokio::test]
 async fn a_project_lists_the_behaviours_it_runs_with_what_each_is_written_in_its_settings_and_its_runs() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A project runs its conductor from when it is made (card 859), which may have begun by now or not:
     // whatever else it lists, nothing of its own is there before anything is applied.
     let none = rig.read("/api/projects/shop/blueprints").await;

@@ -33,7 +33,7 @@ async fn add(rig: &Rig, table: &str, fields: Value) -> String {
 #[tokio::test]
 async fn what_a_council_kept_in_tables_of_its_own_is_carried_into_its_projects_tables_of_councils_once() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.post("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     // Its tables of its own, as version 2 of `std/council` kept them, with two sessions and three seats' answers.
     decided(

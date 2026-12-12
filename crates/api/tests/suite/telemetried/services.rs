@@ -16,7 +16,7 @@ const KEYS: &str = "/api/projects/shop/telemetry/keys";
 
 /// Shop, its telemetry switched on by its owner, and the project's key it answered once.
 async fn on(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     let asked = Some(json!({ "on": true }));
     let (status, said) = rig.call(Method::PUT, "/api/projects/shop/telemetry", Some(&rig.token), asked).await;
     assert_eq!(status, StatusCode::OK, "{said}");

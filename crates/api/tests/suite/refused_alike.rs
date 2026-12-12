@@ -42,7 +42,7 @@ async fn every_kind_of_refusal_is_answered_by_resources_as_by_api() {
 #[tokio::test]
 async fn each_refusal_the_resolver_can_be_made_to_answer_is_answered_as_an_api_route_answers_its_kind() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/credentials", json!({ "name": "helper", "scopes": ["channels:read"] })).await;
     let key = made["token"].as_str().unwrap().to_string();
     let asked = |path: &'static str, token: Option<String>| {

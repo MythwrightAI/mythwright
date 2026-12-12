@@ -119,7 +119,7 @@ function next(view) {
 #[tokio::test]
 async fn a_script_whose_run_fails_does_what_its_on_fail_says_and_one_that_ends_well_does_not() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let loaded = rig.send("/api/blueprints", json!({ "source": KEEPER, "file": "keeper.js" })).await;
     assert_eq!(loaded["name"], "keeper", "{loaded}");
     let apply = |item: &str| json!({ "blueprint": "keeper", "key": item, "project": "shop", "params": { "item": item }, "wait": true });

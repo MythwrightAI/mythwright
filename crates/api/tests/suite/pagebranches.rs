@@ -291,7 +291,7 @@ async fn making_or_choosing_a_branch_is_refused_to_whoever_may_not_write_the_pag
 #[tokio::test]
 async fn a_branch_is_on_no_route_of_a_site() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Ponds" })).await;
+    rig.send("/api/projects", json!({ "name": "Ponds", "set_up": false })).await;
     let init = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "ponds", "wait": true }))
         .await;

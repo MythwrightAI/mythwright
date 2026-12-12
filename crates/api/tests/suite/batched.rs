@@ -27,7 +27,7 @@ steps:
 const BATCH: &str = "/api/collections/shop/notes/records/batch";
 
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let applied = rig.send("/api/apply", json!({ "source": NOTES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

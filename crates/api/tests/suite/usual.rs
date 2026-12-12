@@ -101,9 +101,9 @@ async fn a_project_added_with_the_usual_has_a_board_a_fleet_and_a_library_and_on
         assert!(live.iter().any(|name| name == behaviour), "`{behaviour}` among {live:?}");
     }
 
-    // Said nothing of it, a project is added alone, as it always was.
-    let bare = rig.send("/api/projects", json!({ "name": "Depot" })).await;
-    assert!(bare["set_up"].is_null(), "{bare}");
+    // Asked for nothing (`false`), a project is added alone, and said to have been given nothing.
+    let bare = rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
+    assert_eq!(bare["set_up"], json!({}), "{bare}");
     assert_eq!(running(&rig, "depot").await, Vec::<String>::new());
     assert_eq!(tables(&rig, "depot").await, Vec::<String>::new());
     let tree = rig.read("/api/projects/depot/tree").await;
@@ -120,13 +120,13 @@ async fn a_project_added_with_the_usual_has_a_board_a_fleet_and_a_library_and_on
 async fn a_project_is_handed_out_saying_whose_its_folder_is() {
     let rig = Rig::new().await;
     // Added with nothing said of a folder, the factory makes it one of its own.
-    let made = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(made["folder"], "own", "{made}");
     // Added with a folder, the project is that folder: one that is there, and one that is not yet.
     let theirs = rig.dir.join("theirs");
     std::fs::create_dir_all(&theirs).unwrap();
     std::fs::write(theirs.join("README.md"), "# Theirs\n").unwrap();
-    let taken = rig.send("/api/projects", json!({ "name": "Theirs", "path": theirs })).await;
+    let taken = rig.send("/api/projects", json!({ "name": "Theirs", "path": theirs, "set_up": false })).await;
     assert_eq!((&taken["folder"], &taken["brownfield"]), (&json!("given"), &json!(true)), "{taken}");
     let begun = rig.dir.join("begun");
     let new = rig.send("/api/projects", json!({ "name": "Begun", "path": begun, "set_up": ["board"] })).await;
@@ -150,18 +150,20 @@ async fn a_project_is_handed_out_saying_whose_its_folder_is() {
     let asked = Some(json!({ "name": "Yard", "path": rig.dir.join("yard") }));
     let (status, refused) = rig.call(Method::POST, "/api/projects", Some(&member), asked).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
-    let (status, refused) = rig.post("/api/projects", json!({ "name": "Yard", "path": "yard" })).await;
+    let (status, refused) =
+        rig.post("/api/projects", json!({ "name": "Yard", "path": "yard", "set_up": false })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert_eq!(refused["error"]["message"], "a project's path must be absolute");
     // A folder that is another project's is refused, naming it.
-    let (status, refused) = rig.post("/api/projects", json!({ "name": "Yard", "path": theirs })).await;
+    let (status, refused) =
+        rig.post("/api/projects", json!({ "name": "Yard", "path": theirs, "set_up": false })).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert_eq!(refused["error"]["message"], format!("{} is already a project", theirs.display()));
     assert!(!rig.dir.join("yard").exists(), "nothing was made for what was refused");
     let (status, none) = rig.get("/api/projects/yard").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{none}");
     // And one that had been refused its folder is added with another.
-    let later = rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    let later = rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     assert_eq!(later["folder"], "own", "{later}");
 }
 
@@ -354,7 +356,7 @@ async fn a_fleet_asked_for_with_no_board_is_left_out_and_said_to_be_with_why() {
 async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_command_and_works_the_board_once_it_is_there()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let apply = json!({ "blueprint": "fleet", "project": "shop", "wait": true });
     // It is not refused: it comes up, and whoever applied it is told what it has nothing to work without.
     let applied = rig.send("/api/apply", apply.clone()).await;
@@ -384,7 +386,7 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
     let again = rig.send("/api/apply", apply).await;
     assert!(again["said"].is_null(), "{again}");
     // And what works no board says nothing of one: a library, applied for a project with none.
-    rig.send("/api/projects", json!({ "name": "Ledger" })).await;
+    rig.send("/api/projects", json!({ "name": "Ledger", "set_up": false })).await;
     let library =
         rig.send("/api/apply", json!({ "blueprint": "std/docs", "project": "ledger", "wait": true })).await;
     assert!(library["said"].is_null(), "{library}");
@@ -496,7 +498,7 @@ async fn what_a_project_is_given_later_is_left_out_for_the_lack_of_what_it_needs
     assert!(ledger_has(&rig, &["agents", "board", "contests", "stages"]).await);
 
     // A project added alone is given all of it the same way.
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     let given = rig.send("/api/projects/depot/starts", json!({ "names": ["board", "fleet", "docs"] })).await;
     for name in ["board", "fleet", "docs"] {
         assert!(given[name].is_string(), "{given}");
@@ -593,7 +595,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
     assert_eq!(status, StatusCode::NOT_FOUND, "{none}");
     assert_eq!(none["error"]["message"], "there is no project `nowhere`");
 
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let (status, wrong) =
         rig.post("/api/projects/shop/starts", json!({ "names": ["board", "garden"] })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");

@@ -52,7 +52,7 @@ impl Scenario for Decided {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-approving").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         let applied =
             rig.send("/api/apply", json!({ "source": SETTINGS, "project": "shop", "wait": true })).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");

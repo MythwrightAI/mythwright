@@ -53,7 +53,7 @@ fn said(body: &Value) -> String {
 
 /// The project `life`, its tables, and a note of each kind written by its owner.
 async fn life(rig: &Rig) -> std::path::PathBuf {
-    let project = rig.send("/api/projects", json!({ "name": "Life" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": NOTES, "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     for (path, content) in [

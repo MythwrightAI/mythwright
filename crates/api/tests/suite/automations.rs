@@ -17,7 +17,7 @@ const BASE: &str = "/api/projects/shop/automations";
 
 /// Shop, with a table of builds its rows of which a script writes.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     table(rig, "builds").await;
 }
@@ -410,7 +410,7 @@ async fn a_daemon_stopped_as_it_is_due_tells_it_once() {
 #[tokio::test]
 async fn a_card_that_comes_to_a_column_is_told_and_given_a_label_and_moving_one_is_refused() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let me = me(&rig).await;
     let then = json!([

@@ -21,7 +21,7 @@ use crate::snapshots::{
 async fn a_copied_repository_cannot_reach_the_working_directories_of_the_one_it_was_copied_from() {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     let web = prod.dir.join("data").join("projects").join("web");
     // A repository with a lane open: a working directory of its own under
     // `.lanes`, which the repository knows by its whole path. (Made by
@@ -104,7 +104,7 @@ async fn a_board_kept_by_a_store_service_has_no_store_in_a_copy_and_never_the_ot
     let prod = shared.factory("prod").await;
     let file = prod.dir.join("store/cards.db");
     let store = api::store::StoreServer::start(&file, "127.0.0.1:0".parse().unwrap()).await.unwrap();
-    prod.send("/api/projects", json!({ "name": "Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let params =
         json!({ "store": "service", "database": store.url(), "columns": ["backlog", "doing", "done"] });
     let board = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
@@ -180,7 +180,7 @@ async fn a_project_in_a_directory_outside_the_factory_arrives_empty_and_is_named
     let site = shared.0.join("site");
     std::fs::create_dir_all(&site).unwrap();
     std::fs::write(site.join("README.md"), "# The site, where it always was\n").unwrap();
-    prod.send("/api/projects", json!({ "name": "Site", "path": site })).await;
+    prod.send("/api/projects", json!({ "name": "Site", "path": site, "set_up": false })).await;
     // Its board is kept as files, in that directory.
     let params = json!({ "store": "files", "columns": ["backlog", "done"] });
     let board = json!({ "blueprint": "std/board", "project": "site", "params": params, "wait": true });
@@ -238,7 +238,7 @@ async fn a_project_in_a_directory_outside_the_factory_arrives_empty_and_is_named
 async fn an_arrival_that_was_cut_short_is_finished_by_starting_from_the_same_snapshot_again() {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     let to = shared.snapshot("prod-copy");
     let manifest = taken(&prod, &to).await;
     let other = taken(&prod, &shared.snapshot("another")).await;
@@ -458,7 +458,7 @@ async fn a_snapshot_that_was_not_made_as_a_factory_makes_one_still_arrives_signe
  {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     prod.send("/api/agents", json!({ "name": "builder", "project": "web" })).await;
     let kept = prod.send("/api/apply", json!({ "source": crate::snapshots::keeper() })).await;
     let keeper = kept["instance"].as_str().unwrap().to_string();

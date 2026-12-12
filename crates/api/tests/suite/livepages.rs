@@ -37,7 +37,7 @@ fn write(dir: &Path, path: &str, text: &str) {
 /// The project `sim`, holding a page in `web/` that imports its engine
 /// from `sim/` beside it, and where its folder is.
 async fn sim(rig: &Rig) -> PathBuf {
-    let made = rig.send("/api/projects", json!({ "name": "Sim" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Sim", "set_up": false })).await;
     let dir = PathBuf::from(made["path"].as_str().unwrap());
     write(&dir, "web/index.html", PAGE);
     write(&dir, "web/style.css", "canvas { width: 100%; }\n");

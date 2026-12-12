@@ -291,7 +291,7 @@ async fn a_step_for_another_device_that_prints_what_it_was_handed_gives_its_hub_
 async fn what_a_step_for_another_device_prints_is_said_there_as_taking_what_set_its_run_off() {
     use crate::told::{RESTED, following, key, told_until_rested};
     let Fleet { hub, member, .. } = fleet().await;
-    hub.send("/api/projects", json!({ "name": "Life" })).await;
+    hub.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     // A handler on the hub hears a record of a table kept private change,
     // and has the member print what the record is called.
     let says = crate::standin::cmd(&["say", "it went badly for %TITLE%"]);

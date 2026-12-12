@@ -51,7 +51,7 @@ async fn table(rig: &Rig, group: &str, name: &str) -> Value {
 async fn groups() -> Rig {
     let rig = Rig::new().await;
     for name in ["Research", "Lab", "Studio"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig
 }

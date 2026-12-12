@@ -73,7 +73,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     let dir = rig.dir.join("shop");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("README.md"), "# Shop\n").unwrap();
-    rig.send("/api/projects", json!({ "name": "Shop", "path": dir })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "path": dir, "set_up": false })).await;
     let base = "/api/projects/shop/environments";
     rig.send(base, json!({ "name": "dev" })).await;
 
@@ -241,7 +241,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
 #[tokio::test]
 async fn running_an_environment_takes_what_applying_takes_and_fetching_takes_writing_the_project_and_shell() {
     let rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "-b", "main", "."]);
     git(&dir, &["config", "user.name", "Ada"]);
@@ -321,7 +321,7 @@ async fn running_an_environment_takes_what_applying_takes_and_fetching_takes_wri
 #[tokio::test]
 async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_and_never_that_nothing_did() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let base = "/api/projects/shop/environments";
     rig.send(base, json!({ "name": "dev" })).await;
     let last = |shown: &Value| shown["last"].clone();

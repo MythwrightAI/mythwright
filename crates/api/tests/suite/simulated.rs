@@ -116,7 +116,7 @@ pub(crate) async fn shop(workers: u64, reviewers: u64, own: &[(&str, String)], r
 /// A project `shop` that is a repository and has a board, and no fleet:
 /// its folder.
 pub(crate) async fn shop_with_a_board(rig: &Rig, own: &[(&str, String)]) -> PathBuf {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     for (name, text) in own {
         let path = format!("@blueprints/{}", brand::text_file(name));

@@ -158,7 +158,7 @@ impl Scenario for Watched {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-watched").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         rig.board("shop").await;
         let added = rig.send("/api/board/shop/items", json!({ "title": "Add a cart" })).await;
         let card = added["id"].as_str().unwrap().to_string();
