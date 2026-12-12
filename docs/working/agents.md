@@ -938,6 +938,13 @@ external agent is in a kept channel as a person is.
   out. Nobody left fails the seat with a sentence naming those kept out.
   `std/review` and `std/seat` pass the card's assignee where the row says
   `another_program` (handed down by `segments::SEATED`).
+- **Counted among who reviews** (card 1345): `agent.outside`
+  (`crates/agents/src/present.rs`) lists the external agents listed with a
+  project that sit in a role, as `could_sit` would offer them (active, not
+  leaving, not a kept channel's alone); `std/arrangement` counts each as
+  one of its role for a stage that reviews (`docs/working/fleet.md`).
+  `agent.slot.stopped` and `agent.slot.removed` say `adapter`, so that the
+  project's fleet hears an external agent's going by it.
 - Its credential is stored only as a hash. It joins with an invitation
   (`crates/people/src/enrolled.rs`, in `kv` by the secret's hash, not copied):
   `Agents::invite` by whoever may add agents and holds its scopes

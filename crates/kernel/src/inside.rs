@@ -414,6 +414,11 @@ pub const COUNTING: &[Row] = &[
         "the cell of those rows whose numbers are added up; how many of them there are, where it is not said",
     ),
     ("*.unless", "string", "a cell of those rows: one in which it is so is left out"),
+    (
+        "*.for",
+        "string",
+        "a cell: one of those rows that says something in it is counted only for a row that says the same there",
+    ),
 ];
 
 /// What `gathering` holds where rows are read: lists of what a cell says.

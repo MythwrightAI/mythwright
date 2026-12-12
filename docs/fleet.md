@@ -980,7 +980,11 @@ It takes:
   `asking`;
 - the words it may end with, each `word=what it comes to`: `ends`
   (`done=on ask=asks` if not said). What a word comes to is decided by a
-  block (`turn.came`), never in a text.
+  block (`turn.came`), never in a text;
+- with `seats`, how long a seat given to an external agent is waited
+  for: `seat_waits` (`4h`; the stage's row's, where it says one, and a day
+  otherwise). One agent's turn is work, and is never given to an external
+  agent; a seat of a council may be.
 
 If the daemon stops in the middle of it, whatever called it calls it
 again, and its agent is given the turn it had: the agent is asked once.
@@ -1476,12 +1480,23 @@ stage's `seat_waits` says. Not answered by then, it is called off and has
 chosen neither, which a review of one seat comes out undecided on: the
 card is left in review for a person. The card moved out of review, the
 review decided by the other seats, or the agent stopped, ends its seat as
-it ends anybody's. How many look at a card is still counted from the
-fleet's own `agents`: an external agent of the role sits among them, and
-a stage whose role has nobody in the fleet waits for a person.
+it ends anybody's.
+
+How many look at a card counts it: each external agent listed with the
+project (`invite --project`) that sits in the stage's role is one more of
+the role beside the fleet's own `agents`, for a stage that reviews and
+never for one that works, since it is given no work. So a review whose
+role has only an external agent opens for it, one seat, rather than
+waiting for a person; and a card that waited for a person because nobody
+was there is begun as soon as one is invited, given the role, or let in
+again (the fleet is arranged again as an external agent of the project
+comes, goes, is stopped or is given a role). An external agent of no
+project still sits where it is named or drawn, but is not counted.
 
 Councils seat external agents the same way (`docs/councils.md`), waited
-for as long as the council's `waits` says.
+for as long as the council's `waits` says; so does a council a row of
+`segments` lays in (`std/turn` with `seats`), waited for as long as its
+`seat_waits` says, or the stage's row, or a day.
 
 ## Talking a card over with an agent
 

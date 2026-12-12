@@ -228,7 +228,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
-    into.add(Arc::new(turn::was()));
+    for was in turn::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
@@ -260,8 +262,11 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
+    into.add(Arc::new(arrangement::was()));
     into.add(Arc::new(fleet::behaviour()));
-    into.add(Arc::new(fleet::was()));
+    for was in fleet::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(board::behaviour()));
     for was in board::was() {
         into.add(Arc::new(was));

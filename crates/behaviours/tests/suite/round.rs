@@ -75,6 +75,7 @@ fn each_of_the_round_is_found_by_its_name_and_the_version_after_its_texts_last()
         ("std/work", "13"),
         ("std/turn", "9"),
         ("std/turn", "10"),
+        ("std/turn", "11"),
         ("std/keep", "3"),
         ("std/send", "3"),
         ("std/run", "9"),
@@ -205,6 +206,31 @@ fn a_turn_asks_its_agent_by_the_word_it_was_given_and_once_more_where_its_time_r
     let again = &answer["do"][6]["with"];
     assert_eq!(again["blueprint"], "std/turn");
     assert_eq!((&again["with"]["agent"], &again["with"]["given"]), (&json!("shop-worker-1"), &json!(1)));
+}
+
+#[test]
+fn a_turn_looked_at_by_several_may_seat_an_external_agent_and_one_agents_turn_never_does() {
+    let words = json!({ "asking": "round-7", "options": ["approve", "send_back"] });
+    let done = || {
+        vec![
+            ended("card", "board.get", card("review")),
+            ended("words", "turn.came", words.clone()),
+            ended("asks", "text.put", json!({ "text": "Look at it." })),
+        ]
+    };
+    // A council of a row of `segments` (card 1345): its seats may be external agents, waited for as long as the row
+    // says, and a day where it says nothing (`agent.task` reads none as a day).
+    let (_, answer) = answered("std/turn", json!({ "seats": 2, "seat_waits": "4h" }), done());
+    let turn = &answer["do"][3]["with"];
+    assert_eq!((&turn["external"], &turn["waits"], &turn["seats"]), (&json!(true), &json!("4h"), &json!(2)));
+    assert!(turn.get("program_apart").is_none(), "it keeps out no program it was not told to: {turn}");
+    let (_, answer) = answered("std/turn", json!({ "seats": 2 }), done());
+    let turn = &answer["do"][3]["with"];
+    assert_eq!((&turn["external"], turn.get("waits")), (&json!(true), None));
+    // One agent's turn is work, which an external agent is never given.
+    let (_, answer) = answered("std/turn", json!({ "seat_waits": "4h" }), done());
+    let turn = &answer["do"][3]["with"];
+    assert_eq!((turn.get("external"), turn.get("waits")), (None, None), "{turn}");
 }
 
 #[test]

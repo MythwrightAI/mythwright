@@ -23,11 +23,14 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("model", String, "the model its program says it runs on")
             .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind"),
-        slot("agent.slot.stopped", "An agent was stopped taking work.").maybe("project", String, "the project its agent is in, where it is in one"),
+        slot("agent.slot.stopped", "An agent was stopped taking work.")
+            .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("adapter", String, "what ran it"),
         slot("agent.slot.removed", "An agent was taken away for good, by a person: its slot, its credential and its place in every channel. What it said and did stays.")
             .field("turns", Int, "how many pieces of work it was asked, which stay as they are")
             .field("channels", List, "the channels it was in, by name")
-            .maybe("project", String, "the project it worked in, where it worked in one"),
+            .maybe("project", String, "the project it worked in, where it worked in one")
+            .maybe("adapter", String, "what ran it"),
         slot(
             "agent.slot.invited",
             "An invitation was made for an agent this factory does not start to join by. The invitation is in no event.",

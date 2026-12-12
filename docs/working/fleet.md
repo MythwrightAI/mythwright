@@ -715,6 +715,26 @@ channel says what its agents are held to (`docs/working/channels.md`,
   a stage whose row says neither begins what it always did. With nobody
   eligible, each seat says why and the review comes out undecided: the
   card is left for a person with those words. 13 and 1 are kept registered.
+- **An external agent of a review's role is counted among who looks**
+  (card 1345). `std/arrangement` 23 asks `agent.outside` (the external
+  agents listed with the project that sit in a role, active, not a kept
+  channel's alone) and hands each to `rows.read`'s `counting.agents` as a
+  row `{ role, count: 1, does: review }`, with `for: does`: a row of the
+  list that says something in `for` counts only for a stage row that says
+  the same there (`kernel::rows`). So a review's `agents`, and from it its
+  `seats` and its pool's `at_once`, count them, and a work stage of the
+  same role does not, nor is it spared the *no row has that role* line.
+  `std/fleet` 36 hears `agent.slot.created`, `.updated`, `.stopped` and
+  `.removed` of its project where `adapter` is `external` (the last two
+  say it since) and arranges again (`asked: agent <name>`); the stage
+  takes the row in, and a card that waited for a person is due again
+  (`stage.taken`, `staffed`). 22 and 34, 35 are kept registered. The API
+  suite's `seatedout.rs` plays it.
+- **A council of a row of `segments` seats external agents** (card 1345):
+  `std/turn` 11 with `seats` asks `agent.task` with `external` and, where
+  said, `waits` from its `seat_waits` (which a review row's `seat_waits`
+  reaches as anything the stage says of itself does, by `fitted`). Its one
+  agent's turn says neither. 9 and 10 are kept registered.
 - A council that is a member of a channel (`std/council`, asked by
   `@<name>`) is not that step: its seats are steps of its session's own
   run, one `agent.task` each, so that a seat may be of any kind and what

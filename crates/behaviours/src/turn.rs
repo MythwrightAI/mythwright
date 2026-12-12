@@ -22,7 +22,7 @@ use crate::stepped::{Did, Stands, Steps, beside, ended, meta, takes, truthy};
 pub const NAME: &str = "std/turn";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "An agent's turn on a card.";
-pub const VERSION: &str = "10";
+pub const VERSION: &str = "11";
 
 pub fn behaviour() -> Stands {
     let (text, int) = (|default: &str| Some(json!(default)), |default: i64| Some(json!(default)));
@@ -65,6 +65,12 @@ pub fn behaviour() -> Stands {
         ("needed", "int", int(0), "How many of them have to choose `yes`."),
         ("yes", "text", text("approve"), "What each chooses for the work."),
         ("no", "text", text("send_back"), "What each chooses against it."),
+        (
+            "seat_waits",
+            "text",
+            text(""),
+            "With `seats`: how long an external agent's seat is waited for, as `4h`; a day where nothing is said.",
+        ),
         ("prompt", "text", text(""), "What it is asked; else the card and `told`."),
         ("told", "text", text(""), "Where no `prompt` is handed: what the agent is to do with the card."),
         ("note", "text", text(""), "With no `prompt`: what was said as it came."),
@@ -106,12 +112,15 @@ pub fn behaviour() -> Stands {
     }
 }
 
-/// The same under the version before whatever asks for a round could say
-/// its agent's answer itself (9): asked for under it, it is as now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "9".into();
-    was
+/// The same under the versions before whatever asks for a round could say
+/// its agent's answer itself (9), and before an external agent might sit
+/// in one of its seats (10): asked for under either, it is as now.
+pub fn was() -> [Stands; 2] {
+    ["9", "10"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -145,10 +154,7 @@ fn turned(steps: &mut Steps) -> Option<Value> {
     )?;
     let asks = steps.must("asks", "text.put", asked(steps, &card, &words))?;
     let dir = steps.about("dir");
-    let turn = steps.must(
-        "turn",
-        "agent.task",
-        json!({
+    let mut asked = json!({
             // Whoever was named, or else the agent the card names as given it.
             "slot": steps.text("agent"),
             "given": card.text_or("/assignee", ""),
@@ -173,8 +179,13 @@ fn turned(steps: &mut Steps) -> Option<Value> {
             "needed": steps.about("needed"),
             "yes": steps.text("yes"),
             "no": steps.text("no"),
-        }),
-    )?;
+    });
+    // Looked at by several, a seat may be an external agent's, waited for as long as the row says (version 11, card
+    // 1345), as a review's and a council's are; one agent's turn on the card is work, and is never one's.
+    if steps.int("seats") > 0 {
+        asked = crate::review::seat_of(asked, &Value::Null, &json!(false), &steps.about("seat_waits"));
+    }
+    let turn = steps.must("turn", "agent.task", asked)?;
     // Where its time ran out and its program was stopped, the same agent is
     // asked once, briefly, in the same conversation, what is done and what
     // is left; what it says is what its turn comes to.

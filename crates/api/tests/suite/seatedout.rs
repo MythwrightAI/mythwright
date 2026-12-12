@@ -1,20 +1,26 @@
 //! A review seat given to an external agent, answered over HTTP (card 1336), and a review row that keeps its seats
-//! off the program that worked the card (card 1337), played with the fleet that ships and its stand-ins.
+//! off the program that worked the card (card 1337), played with the fleet that ships and its stand-ins; a review
+//! whose role has only an external agent, and a council a row of `segments` lays in, seating one (card 1345).
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
-use crate::fleets::{add, card, params, rig, shop};
+use crate::fleets::{add, add_row, card, params, rig, shop};
 use crate::lanes::{move_card, moved};
 
 /// `walls`, an external agent of `shop` in the role `reviewer`, joined: its token.
 async fn walls(rig: &Rig) -> String {
+    outsider(rig, "reviewer").await
+}
+
+/// The same in the role `role`.
+async fn outsider(rig: &Rig, role: &str) -> String {
     let asked =
-        json!({ "name": "walls", "project": "shop", "role": "reviewer", "scopes": ["inbox", "board:read"] });
+        json!({ "name": "walls", "project": "shop", "role": role, "scopes": ["inbox", "board:read"] });
     let (status, invited) = rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(asked)).await;
     assert_eq!(status, StatusCode::OK, "{invited}");
-    assert_eq!(invited["agent"]["role"], "reviewer", "{invited}");
+    assert_eq!(invited["agent"]["role"], role, "{invited}");
     let handed = json!({ "invitation": invited["invitation"] });
     let (status, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(handed)).await;
     assert_eq!(status, StatusCode::OK, "{joined}");
@@ -96,4 +102,58 @@ async fn a_review_row_that_keeps_out_the_workers_program_gives_no_seat_on_it_and
     let reviewer: Vec<Value> =
         rig.read("/api/agents/shop-reviewer-1/turns").await["turns"].as_array().unwrap().clone();
     assert!(reviewer.is_empty(), "it was asked nothing: {reviewer:?}");
+}
+
+/// The seat waiting for `walls`, answered `choice` with `words` over HTTP as it.
+async fn answers(rig: &Rig, token: &str, choice: &str, words: &str) {
+    rig.event("agent.turn.queued", |event| event.data["slot"] == "walls").await;
+    let (status, asked) = rig.call(Method::GET, "/api/agent/seats", Some(token), None).await;
+    assert_eq!(status, StatusCode::OK, "{asked}");
+    let turn = asked["seats"][0]["turn"].as_str().unwrap_or_else(|| panic!("a seat waits for it: {asked}"));
+    let answer = json!({ "words": words, "choice": choice });
+    let path = format!("/api/agent/seats/{turn}");
+    let (status, ended) = rig.call(Method::POST, &path, Some(token), Some(answer)).await;
+    assert_eq!(status, StatusCode::OK, "{ended}");
+}
+
+#[tokio::test]
+async fn a_review_whose_role_has_only_an_external_agent_waits_for_a_person_until_it_comes_and_then_opens_for_it()
+ {
+    let (rig, _) = rig().await;
+    // The fleet's row of reviewers brings up nobody.
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    let reviewed = moved(&rig, &id, "review", 0).await;
+    let waits = rig.event("card.waits", |event| event.data["card"] == id.as_str()).await;
+    assert!(waits.data["why"].as_str().unwrap().contains("reviewer"), "{}", waits.data);
+
+    // An external agent of the role comes: the fleet counts it among who reviews, and the card waiting is begun.
+    let token = walls(&rig).await;
+    rig.event("fleet.arranged", |event| event.data["asked"] == "agent walls").await;
+    answers(&rig, &token, "approve", "The cart adds up.").await;
+    moved(&rig, &id, "done", reviewed).await;
+    let passed = rig.event("review.passed", |event| event.data["card"] == id.as_str()).await;
+    assert!(passed.data["by"].as_str().unwrap().contains("walls"), "{}", passed.data);
+}
+
+#[tokio::test]
+async fn a_council_a_row_of_segments_lays_where_a_card_is_worked_seats_an_external_agent_of_its_role() {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    // Nobody the fleet starts is a `looker`: the one seat is the external agent's.
+    let row = json!({
+        "title": "Second look", "stage": "work", "order": 15, "does": "std/turn", "role": "looker",
+        "seats": 1, "needed": 1, "ends": ["passed=on failed=back"],
+    });
+    add_row(&rig, "segments", row).await;
+    let token = outsider(&rig, "looker").await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    answers(&rig, &token, "approve", "It is what the card asks.").await;
+    // Looked at, it goes on to its review as the row says, and through it.
+    let reviewed = moved(&rig, &id, "review", 0).await;
+    moved(&rig, &id, "done", reviewed).await;
+    let looked: Vec<Value> = rig.read("/api/agents/walls/turns").await["turns"].as_array().unwrap().clone();
+    assert_eq!(looked.len(), 1, "{looked:?}");
 }

@@ -325,7 +325,8 @@ impl Agents {
         for channel in channels.asked_into(&slot.name).await.unwrap_or_default() {
             let _ = channels.leave(&own, &channel, &slot.principal().actor()).await;
         }
-        let mut data = json!({ "slot": slot.name });
+        // What ran it: an external agent stopped is heard by its project's fleet (card 1345).
+        let mut data = json!({ "slot": slot.name, "adapter": slot.adapter });
         if let Some(project) = &slot.project {
             data["project"] = json!(project);
         }
