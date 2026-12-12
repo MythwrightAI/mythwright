@@ -4,7 +4,8 @@
 //! A package is installed as a copy of its one file. What comes with the
 //! product goes on changing, and the copy says what the package said when
 //! it was installed. Nothing is replaced unasked: the copy may be one its
-//! owner changed.
+//! owner changed. Every install is a step of one or more packages, checked
+//! as a set and put in place whole on disk (`extensions::staged`).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -16,6 +17,7 @@ use crate::Agents;
 use crate::came::Differs;
 use crate::extension::{self, Extension, MANIFEST, REPLACED};
 use extensions::origin::{Given, Origin};
+use extensions::staged;
 
 use slotted::installed::differing;
 pub use slotted::installed::{Over, Taken};
@@ -137,6 +139,60 @@ impl Agents {
         Ok(Taken { extension, differs: Some(differs) })
     }
 
+    /// Takes the packages that came with this installation in place of the
+    /// installed copies of `names` as one step ([`Agents::add_packages_from`]),
+    /// or of every installed package that is not the one that came, where
+    /// none is named: so two that each need the other's new version are
+    /// taken together. Those already the ones that came are left as they
+    /// are; each is given back in the order named.
+    pub async fn take_all_that_came(
+        &self,
+        names: &[String],
+        by: &Principal,
+        stop: Option<staged::Stop>,
+    ) -> Result<Vec<Taken>> {
+        by.require("admin")?;
+        let names = if names.is_empty() { self.behind_what_came() } else { names.to_vec() };
+        let mut found = Vec::new();
+        for name in &names {
+            let came = self.came(name)?;
+            let installed = self.inner.extensions.lock().expect("agents lock").get(name).cloned();
+            let Some(installed) = installed else {
+                return Err(Error::not_found(format!(
+                    "`{name}` came with this installation and is not installed, so there is nothing to update; \
+                     `{} package add {name}` installs it",
+                    brand::CLI
+                )));
+            };
+            let differs = differing(&installed, &came);
+            found.push((name.clone(), came, installed, differs));
+        }
+        let asked: Vec<Asked> = found
+            .iter()
+            .filter(|(.., differs)| differs.is_some())
+            .map(|(_, came, ..)| Asked {
+                source: came.source.clone(),
+                beside: came.files.clone(),
+                given: Given::program(),
+            })
+            .collect();
+        let added =
+            if asked.is_empty() { Vec::new() } else { self.add_packages_from(&asked, by, stop).await? };
+        Ok(found
+            .into_iter()
+            .map(|(name, _, installed, differs)| {
+                let extension = added.iter().find(|one| one.name == name).cloned().unwrap_or(installed);
+                Taken { extension, differs }
+            })
+            .collect())
+    }
+
+    /// The package that came with this installation called `name`, as a step of several asks it.
+    pub fn asked_of_what_came(&self, name: &str) -> Result<Asked> {
+        let came = self.came(name)?;
+        Ok(Asked { source: came.source.clone(), beside: came.files.clone(), given: Given::program() })
+    }
+
     /// Installs a package from its manifest, or replaces the one of that name.
     pub async fn add_extension(&self, source: &str, by: &Principal) -> Result<Arc<Extension>> {
         self.add_package(source, &BTreeMap::new(), by).await
@@ -175,11 +231,104 @@ impl Agents {
         given: &Given,
         by: &Principal,
     ) -> Result<Arc<Extension>> {
+        let asked = Asked { source: source.to_string(), beside: beside.clone(), given: given.clone() };
+        let mut added = self.add_packages_from(&[asked], by, None).await?;
+        Ok(added.remove(0))
+    }
+
+    /// Installs several packages as one step, each in place of the one of
+    /// its name where there is one: all of them, or none. Their `requires`
+    /// are asked of each other as if all were already in place, and of the
+    /// packages left as they are, and every need not met is said in one
+    /// refusal. On disk the step is whole however the daemon stops
+    /// ([`staged`]): the old copies stay, or every new one is in place.
+    /// `stop` is for a test that plays a daemon cut off part-way.
+    pub async fn add_packages_from(
+        &self,
+        asked: &[Asked],
+        by: &Principal,
+        stop: Option<staged::Stop>,
+    ) -> Result<Vec<Arc<Extension>>> {
         // A package says what program this daemon runs: the owner's call.
         by.require("admin")?;
-        let extension = Extension::load_package(source, beside).map_err(|problems| {
-            Error::invalid(format!("the package does not check: {}", problems.join("; ")))
-        })?;
+        let mut read: Vec<Extension> = Vec::new();
+        for one in asked {
+            let extension = Extension::load_package(&one.source, &one.beside).map_err(|problems| {
+                Error::invalid(format!("the package does not check: {}", problems.join("; ")))
+            })?;
+            if read.iter().any(|before| before.name == extension.name) {
+                return Err(Error::invalid(format!(
+                    "`{}` is given twice in one step: give each package once. Nothing was installed.",
+                    extension.name
+                )));
+            }
+            self.may_be_called(&extension)?;
+            read.push(extension);
+        }
+        // One step at a time: what is checked is what is there when it is put in place.
+        let _held = self.inner.installing.lock().await;
+        let unmet = {
+            let installed = self.inner.extensions.lock().expect("agents lock");
+            let together: Vec<(&str, &extensions::versioned::Versioned)> =
+                read.iter().map(|one| (one.name.as_str(), &one.versioned)).collect();
+            let left: Vec<(&str, &extensions::versioned::Versioned)> =
+                installed.values().map(|one| (one.name.as_str(), &one.versioned)).collect();
+            extensions::versioned::unmet_together(&together, brand::VERSION, &left)
+        };
+        if !unmet.is_empty() {
+            return Err(Error::conflict(format!("{}. Nothing was installed.", unmet.join("; "))));
+        }
+        let dir = self.inner.config.extensions.clone();
+        let origins: Vec<Origin> = asked
+            .iter()
+            .zip(&read)
+            .map(|(one, extension)| {
+                let version = extension.versioned.version.as_deref();
+                one.given.origin(&one.source, &one.beside, version, brand::VERSION)
+            })
+            .collect();
+        let names: Vec<String> = read.iter().map(|one| one.name.clone()).collect();
+        {
+            let (dir, names, by) = (dir.clone(), names.clone(), by.actor());
+            let copies: Vec<(String, String, Origin, BTreeMap<String, String>)> = asked
+                .iter()
+                .zip(&read)
+                .zip(&origins)
+                .map(|((one, extension), origin)| {
+                    (extension.name.clone(), one.source.clone(), origin.clone(), extension.files.clone())
+                })
+                .collect();
+            let decided = staged::Decided { packages: names, by };
+            let stopped = tokio::task::spawn_blocking(move || -> std::io::Result<Option<staged::Stop>> {
+                staged::begin(&dir)?;
+                for (name, source, origin, files) in &copies {
+                    write_copy(&dir, name, source, origin, files)?;
+                }
+                staged::put_in_place(&dir, &decided, stop)
+            })
+            .await
+            .map_err(|err| Error::internal(format!("installing packages crashed: {err}")))??;
+            if let Some(at) = stopped {
+                return Err(Error::internal(format!("installing was stopped at {at:?}, where a test said")));
+            }
+        }
+        let mut added = Vec::new();
+        for (extension, origin) in read.into_iter().zip(&origins) {
+            let extension = Arc::new(extension);
+            self.take_in(&extension);
+            let data = added_said(&extension, origin, &names);
+            let _ = self.inner.journal.emit("package.added", Source::actor(by.actor()), data).await;
+            self.say_retired(&extension, Source::actor(by.actor())).await;
+            added.push(extension);
+        }
+        // One that says less of its program's sign-in than the one it
+        // replaces: its agents may be in no kept channel any more.
+        self.settle_kept().await;
+        Ok(added)
+    }
+
+    /// Refuses a package a name it cannot have here.
+    fn may_be_called(&self, extension: &Extension) -> Result<()> {
         let taken = self.inner.adapters.lock().expect("agents lock").contains_key(&extension.name)
             && !self.inner.extensions.lock().expect("agents lock").contains_key(&extension.name);
         if taken {
@@ -197,47 +346,11 @@ impl Agents {
                 extension.name, extension.name
             )));
         }
-        let unmet = {
-            let installed = self.inner.extensions.lock().expect("agents lock");
-            let at = |name: &str| installed.get(name).map(|one| one.versioned.version.clone());
-            let mut unmet = extension.versioned.unmet(&extension.name, brand::VERSION, &at);
-            // Put in place of one another installed package needs, it must still be what that one needs.
-            let version = extension.versioned.version.as_deref();
-            unmet.extend(
-                installed
-                    .values()
-                    .filter(|one| one.name != extension.name)
-                    .filter_map(|one| one.versioned.broken_by(&one.name, &extension.name, version)),
-            );
-            unmet
-        };
-        if !unmet.is_empty() {
-            return Err(Error::conflict(format!("{}. Nothing was installed.", unmet.join("; "))));
-        }
-        let dir = self.inner.config.extensions.join(&extension.name);
-        std::fs::create_dir_all(&dir)?;
-        // The one it replaces is kept beside it: it may be one its owner
-        // changed, and what is installed over it does not know.
-        if let Ok(was) = std::fs::read_to_string(dir.join(MANIFEST))
-            && was != source
-        {
-            std::fs::write(dir.join(REPLACED), was)?;
-        }
-        std::fs::write(dir.join(MANIFEST), source)?;
-        let origin = given.origin(source, beside, extension.versioned.version.as_deref(), brand::VERSION);
-        origin.write(&dir)?;
-        // What is beside it is what this package names, and nothing an
-        // earlier one of its name left.
-        let _ = std::fs::remove_dir_all(dir.join(extensions::brought::BLUEPRINTS));
-        let _ = std::fs::remove_dir_all(dir.join(extensions::brought::BEHAVIOURS));
-        for (file, text) in &extension.files {
-            let path = dir.join(file);
-            if let Some(folder) = path.parent() {
-                std::fs::create_dir_all(folder)?;
-            }
-            std::fs::write(path, text)?;
-        }
-        let extension = Arc::new(extension);
+        Ok(())
+    }
+
+    /// Has a package whose copy is in place be the one found by its name, and what runs agents of it.
+    fn take_in(&self, extension: &Arc<Extension>) {
         let name = extension.name.clone();
         self.inner.extensions.lock().expect("agents lock").insert(name.clone(), extension.clone());
         self.inner.models.lock().expect("agents lock").remove(&name);
@@ -247,19 +360,20 @@ impl Agents {
             // It may be replacing one of its name that did bring an agent.
             self.inner.adapters.lock().expect("agents lock").remove(&name);
         }
-        let behaviours: Vec<&String> = extension.behaviours.keys().collect();
-        let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
-        let data = json!({
-            "package": name, "program": extension.program, "actions": actions,
-            "blueprints": behaviours, "version": origin.version, "from": origin.from,
-            "sha256": origin.sha256,
-        });
-        let _ = self.inner.journal.emit("package.added", Source::actor(by.actor()), data).await;
-        self.say_retired(&extension, Source::actor(by.actor())).await;
-        // One that says less of its program's sign-in than the one it
-        // replaces: its agents may be in no kept channel any more.
-        self.settle_kept().await;
-        Ok(extension)
+    }
+
+    /// Says that the packages a step that was cut off decided were put in
+    /// place as the daemon started (`staged::finish`): each as it is said
+    /// when installed, and that it was finished.
+    pub(crate) async fn said_finished(&self, decided: &staged::Decided) {
+        let source = Source::actor(decided.by.clone());
+        for name in &decided.packages {
+            let Some(extension) = self.extension(name) else { continue };
+            let Some(origin) = self.origin(name) else { continue };
+            let mut data = added_said(&extension, &origin, &decided.packages);
+            data["finished"] = json!(true);
+            let _ = self.inner.journal.emit("package.added", source.clone(), data).await;
+        }
     }
 
     /// Says once what a package's manifest still says that is no longer
@@ -316,4 +430,64 @@ impl Agents {
         let _ = self.inner.journal.emit("package.removed", Source::actor(by.actor()), data).await;
         Ok(())
     }
+}
+
+/// A package as it is asked to be installed in a step of several: its
+/// manifest, the files of its folder beside it, and where it came from.
+#[derive(Clone, Debug)]
+pub struct Asked {
+    pub source: String,
+    pub beside: BTreeMap<String, String>,
+    pub given: Given,
+}
+
+/// Writes the new copy of a package whole, staged beside the one in place:
+/// its manifest, where it came from, and the files it names, and nothing an
+/// earlier one of its name left. The copy it replaces is kept in it: it may
+/// be one its owner changed, and what is installed over it does not know.
+fn write_copy(
+    dir: &std::path::Path,
+    name: &str,
+    source: &str,
+    origin: &Origin,
+    files: &BTreeMap<String, String>,
+) -> std::io::Result<()> {
+    let copy = staged::new_copy(dir, name);
+    std::fs::create_dir_all(&copy)?;
+    let here = dir.join(name);
+    match std::fs::read_to_string(here.join(MANIFEST)) {
+        Ok(was) if was != source => std::fs::write(copy.join(REPLACED), was)?,
+        // The same manifest again: what it once replaced is still what it replaced.
+        Ok(_) => {
+            if let Ok(was) = std::fs::read_to_string(here.join(REPLACED)) {
+                std::fs::write(copy.join(REPLACED), was)?;
+            }
+        }
+        Err(_) => {}
+    }
+    std::fs::write(copy.join(MANIFEST), source)?;
+    origin.write(&copy)?;
+    for (file, text) in files {
+        let path = copy.join(file);
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        std::fs::write(path, text)?;
+    }
+    Ok(())
+}
+
+/// What `package.added` says of a package installed, with those installed in the same step where there were more.
+fn added_said(extension: &Extension, origin: &Origin, together: &[String]) -> serde_json::Value {
+    let behaviours: Vec<&String> = extension.behaviours.keys().collect();
+    let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
+    let mut data = json!({
+        "package": extension.name, "program": extension.program, "actions": actions,
+        "blueprints": behaviours, "version": origin.version, "from": origin.from,
+        "sha256": origin.sha256,
+    });
+    if together.len() > 1 {
+        data["together"] = json!(together);
+    }
+    data
 }

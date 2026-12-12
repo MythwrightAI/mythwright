@@ -834,6 +834,20 @@ the stand-in program (`crates/hosting/standin`).
   Update in the client): installed through `add_extension` (`admin`, the old
   copy kept once as `extension.was.yaml`, `package.added`, `settle_kept`);
   an identical one writes nothing; one not installed is refused.
+- Every install is a step of one or more (`Agents::add_packages_from`;
+  `add_package_from` is a step of one). The set is checked by
+  `versioned::unmet_together`: each member against the others as if in place,
+  and each package left as it is by `broken_by`. All or none.
+- On disk a step is `extensions::staged`: new copies written whole under
+  `extensions/.staged/new`, decided by `decided.json` renamed into place, then
+  each old folder renamed aside and the new one in. `staged::finish` at the
+  daemon's start rolls a decided step forward and an undecided one back.
+- A step finished at a start says `package.added` with `finished`. The doors
+  are `POST /api/packages` with `packages`, `POST /api/packages/update`
+  (`take_all_that_came`), `mw package add <a> <b>` and `update --all`.
+- `installing`, a lock of `Agents`, holds a step from its check to its last
+  rename. The cut part-way is played by the API suite's `onestep.rs`
+  (`staged::Stop`), restarting the daemon at each place.
 
 ## Making a package: Create extension (card 1123)
 

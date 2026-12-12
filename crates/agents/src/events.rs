@@ -183,7 +183,18 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("blueprints", List, "the blueprints it brings, written as JavaScript")
             .maybe("version", String, "its version, as its manifest says it")
             .field("from", String, "where it came from: program, folder, file, archive or text")
-            .field("sha256", String, "its SHA-256: its archive's, or its files' hashed as one"),
+            .field("sha256", String, "its SHA-256: its archive's, or its files' hashed as one")
+            .maybe(
+                "together",
+                List,
+                "every package installed in the same step, itself among them, where it was installed with others: \
+                 all of them were put in place, or none",
+            )
+            .maybe(
+                "finished",
+                Bool,
+                "the step was cut off part-way after it was decided, and was finished as the daemon started",
+            ),
         EventSpec::new(
             "package.retired",
             "A package's manifest still says texts in the language of 0.1.0's blueprints, which are no longer \
