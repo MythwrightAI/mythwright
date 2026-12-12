@@ -443,6 +443,8 @@ impl Agents {
                 ("agent.cost_usd", reply.cost_usd.unwrap_or(0.0)),
                 ("agent.input_tokens", reply.input_tokens as f64),
                 ("agent.output_tokens", reply.output_tokens as f64),
+                // How many helpers its program started, where its package says how it tells (card 1324).
+                ("agent.helpers_count", reply.helpers.len() as f64),
             ];
             for (name, value) in spent {
                 if value > 0.0 {
@@ -461,6 +463,9 @@ impl Agents {
         }
         if !reply.refused.is_empty() {
             data["refused"] = json!(reply.refused);
+        }
+        if !reply.helpers.is_empty() {
+            data["helpers"] = json!(reply.helpers);
         }
         if called_off && !ok {
             data["called_off"] = json!(true);

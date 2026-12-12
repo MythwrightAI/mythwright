@@ -40,6 +40,25 @@
 //     does, with the way back at its head, which puts it away.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the Tools panel beside a table: opened from the head's Tools button it slides in and takes room, the table wholly
+// beside it and nothing over it; it stands from the top of the page's area to its foot, the head level with it and
+// ending before it, the row of tabs over both, on a table, a list, a board and a library; it is one list with no
+// tabs, headed Settings as the gear's tip says and called so to whoever hears it (the panel Page settings, its list
+// Settings, Details nowhere), the view's settings first (Layout, Property visibility, Filter, Sort, Group, Load
+// limit, Conditional colour, Chart, Copy link to view), and no gear in the head; Aisle left out under Property
+// visibility is gone from the table at once; the view's Filter dropdown holds it to those doing and its Sort orders
+// them most points first (the column's head saying so) with the panel open; laid out as a list under Layout, the
+// list is held and sorted the same, then a table again; read again, it is open on Chart at once with the rows as
+// left; its close button gives the room back, the head has no Layout button, and opened again at its Layout line it
+// has the ways to lay the view out; a table's Details in their groups (View settings, Table settings with Rename…,
+// Save as type…, Edit properties, Automations and View archived rows, Data, Activity, Last edited; no Copy link but
+// the view's), its Automations saying People write its rows and opening what declared it, and the palette's Settings
+// of this page opening the panel there; a board sorted by Created, descending, from its Sort with the panel open (a
+// chip under its views), and its Details hold its settings, data, tables and tools, Add a column asking about the
+// columns; a library's has its layout, and Details with no CSV; at a phone's width it has the screen as the drawer
+// does, its Details whole there, and its way back puts it away (`tabletools-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

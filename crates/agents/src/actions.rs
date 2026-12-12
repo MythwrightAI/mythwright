@@ -124,6 +124,7 @@ fn report(turn: &TurnInfo) -> Value {
         "decision": turn.decision,
         "cost_usd": turn.cost_usd,
         "refused": turn.refused,
+        "helpers": turn.helpers,
         "duration_ms": turn.finished.unwrap_or(turn.created) - turn.started.unwrap_or(turn.created),
         "again": turn.restarts,
     })
@@ -777,6 +778,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("unhidden", "with `hidden`: that its program was shown them all the same, having no wall to hide them")
             .output("cost_usd", "what the turn cost, where the adapter reports it")
             .output("refused", "what the agent's program said it was refused as it went, each by a word, where its package says how it tells; none where it said nothing")
+            .output("helpers", "the helpers the agent's program said it started, each with what it was given to do (`words`) and what it took (`tokens`, `cost_usd`) where it said; none where it said nothing")
             .output("permission", "how much its program was let do unasked, as its agent's slot says: `read`, `edit` or `full`")
             .output("program", "the program its agent runs on, as its slot says")
             .output("model", "the model its agent's slot names, empty where it names none and its program chooses")

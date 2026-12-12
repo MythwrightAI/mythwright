@@ -39,6 +39,14 @@
 //
 // The environment variables are those of walkthrough.mjs, with `LOOK`
 // (`looked.ts`) to hold it at a look of a theme's.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a table whose rows are not written by hand offers no editing (a choice's Options only, for
+// its colours), its row's properties each read as words, nothing to press, and no Remove
+// (card 1131); a table said so from its Details (Rows written by) is read-only at once and
+// editable again when said back. Its rows are put in with `mw record add --override`, since
+// the daemon refuses them to anybody but what keeps the table (card 785; so are `hued.mjs`',
+// `tabsstay.mjs`', `toldtabs.mjs`' and `gitwork.mjs`').
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

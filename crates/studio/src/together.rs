@@ -23,7 +23,7 @@ impl Collections {
     pub async fn tables_and_trashed(&self, project: &str) -> Result<(Vec<Collection>, Vec<String>)> {
         let journal: Journal = self.rows(project);
         let project = project.to_string();
-        journal
+        let (tables, trashed) = journal
             .db()
             .call(move |connection| {
                 let mut tables = connection.prepare_cached(&format!(
@@ -38,6 +38,7 @@ impl Collections {
                     .collect::<rusqlite::Result<Vec<String>>>()?;
                 Ok((tables, trashed))
             })
-            .await
+            .await?;
+        Ok((tables.into_iter().map(|table| self.known(table)).collect(), trashed))
     }
 }

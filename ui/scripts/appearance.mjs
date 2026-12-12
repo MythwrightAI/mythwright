@@ -24,6 +24,15 @@
 // else, and nothing scrolls sideways, at 1280, 1000 and 800 wide and at a
 // phone's, touched, wide and with the largest text. The environment
 // variables are those of walkthrough.mjs, `LOOK` among them.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// Aa's six as For you in the Design panel at a topic's and a document's head
+// (card 1221), the button by the keyboard, Alt, Shift and B putting it away:
+// Wide widens the column by its box (a document's to the whole room, nothing of
+// its properties beside it, card 840), Larger and Dark applied at once and kept
+// with the account and in another browser; untouched, the topic is drawn pixel
+// for pixel as without the reading column; Settings; no overlap or sideways
+// scroll at three widths and a phone's.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

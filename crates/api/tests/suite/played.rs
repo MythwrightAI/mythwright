@@ -195,7 +195,10 @@ async fn a_daemon_asked_to_stop_at_a_step_that_never_begins_goes_on_and_stops_wh
     };
     // The spawned wait has to be listening before the daemon is asked.
     tokio::task::yield_now().await;
-    assert_eq!(rig.send("/api/system/stop", json!({})).await, json!({ "stopping": true }));
+    // With where its data is, which `down` on this machine waits on.
+    let stopping = rig.send("/api/system/stop", json!({})).await;
+    assert_eq!(stopping["stopping"], json!(true), "{stopping}");
+    assert!(stopping["data"].as_str().is_some_and(|data| data.ends_with("data")), "{stopping}");
     tokio::time::timeout(Duration::from_secs(30), stop).await.expect("the daemon is told to stop").unwrap();
 }
 

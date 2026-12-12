@@ -44,3 +44,38 @@ pub fn register(registry: &mut Registry) {
         })
     });
 }
+
+/// Adds `profile.change` to what a behaviour can do: some of the
+/// variables changed, the rest left as they are.
+pub fn register_change(registry: &mut Registry) {
+    let spec = ActionSpec::new(
+        "profile.change",
+        "Change some of what is true of this profile, the copy of the factory it runs in, and leave the rest as it \
+         is: each of `set` given its value, each of `unset` no longer set. Read as `profile.vars.<name>`. Not for \
+         secrets: the values are shown and kept as they are.",
+    )
+    .arg("set", ValueType::Object, "the variables to give a value, each a name and a plain value (text, a number, true or false)")
+    .arg("unset", ValueType::List, "the names of variables that are no longer to be set")
+    .capability("admin")
+    .output("set", "the names that were not set before")
+    .output("changed", "the names that have another value than they had")
+    .output("removed", "the names that are no longer set")
+    .output("names", "every name that is set now")
+    .idempotent();
+    registry.add_fn(spec, |cx, args| -> BoxFut<'static, ActionResult> {
+        Box::pin(async move {
+            let set = args.get("set").and_then(Value::as_object).cloned().unwrap_or_default();
+            let unset: Vec<String> = args
+                .get("unset")
+                .and_then(Value::as_array)
+                .map(|names| names.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            let engine = cx.engine();
+            let changes = engine.change_variables(set, &unset, cx.source(), &cx.principal().name).await?;
+            let names: Vec<String> = engine.variables().keys().cloned().collect();
+            Ok(json!({
+                "set": changes.set, "changed": changes.changed, "removed": changes.removed, "names": names,
+            }))
+        })
+    });
+}

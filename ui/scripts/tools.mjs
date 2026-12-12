@@ -15,6 +15,14 @@
 // A project with a long name, so that its agents have long names, with
 // its board and its fleet as they are first made. The environment
 // variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the Tools panel beside a channel, its edge dragged fast, the frames it moves in held (the frame it is taken hold
+// in, where the page puts itself in its held state, said and not held: it measures the machine's load), and dragged
+// slowed eight times (`SLOWED=<n>`), the panel's edge at the pointer at every frame; runs `toolsslid.mjs`,
+// `toolscard.mjs`. The drag's pace is held where the machine was quiet (`machine.mjs`) and on a busy machine said
+// with why; the channel not drawn again and the panel following the edge are held always (card 986).
+// `TRACE=<file>` keeps the browser's trace of the edge drag.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

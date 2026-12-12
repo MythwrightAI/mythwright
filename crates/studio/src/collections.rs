@@ -43,7 +43,7 @@ pub struct Collections {
     /// project's rows ([`Collections::rows`]). No table of a project's
     /// is asked for through this by itself.
     factory: Journal,
-    projects: Projects,
+    pub(crate) projects: Projects,
     pub(crate) service: StoreService,
     /// Held by whoever reads a record in order to change it, until it has
     /// written it back ([`Collections::changing`]).
@@ -118,6 +118,7 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         fields_kept: ::typed::FieldsKept::read(row.get(15)?),
         of_type: row.get(16)?,
         type_version: row.get(17)?,
+        formers: Vec::new(),
     })
 }
 
@@ -138,7 +139,8 @@ impl Collections {
     /// every place here that reads or writes one of those asks, with the
     /// project it has in hand.
     pub(crate) fn rows(&self, project: &str) -> Journal {
-        self.factory.records_of(Some(project))
+        // An id the project had, as a card's id begins with, keeps naming where its rows are (`projects::aliases`).
+        self.factory.records_of(Some(&self.projects.former(project).unwrap_or_else(|| project.to_string())))
     }
 
     /// The journal that keeps `project`'s records, and what is written with them.
@@ -370,6 +372,7 @@ impl Collections {
             shown: spec.shown,
             created: existing.as_ref().map_or(now, |c| c.created),
             updated: now,
+            formers: Vec::new(),
         };
         self.keep(&mut collection, declared_views).await?;
         crate::closed::say_kept(&collection, &self.projects);
@@ -570,6 +573,13 @@ impl Collections {
                 ))
             })
             .await
+            .map(|found| found.map(|table| self.known(table)))
+    }
+
+    /// `table` as its project is known now: with the ids it had (`typed::Collection::formers`).
+    pub(crate) fn known(&self, mut table: Collection) -> Collection {
+        table.formers = self.projects.formers_of(&table.project);
+        table
     }
 
     pub async fn get(&self, project: &str, name: &str) -> Result<Collection> {
@@ -596,7 +606,7 @@ impl Collections {
                     rows.collect()
                 })
                 .await?;
-            found.extend(listed);
+            found.extend(listed.into_iter().map(|table| self.known(table)));
         }
         found.sort_by(|one, other| (&one.project, &one.name).cmp(&(&other.project, &other.name)));
         Ok(found)
@@ -606,9 +616,9 @@ impl Collections {
     /// `number`, in the order [`Collections::list`] gives them: of every
     /// table only its name and where it keeps its rows are read, and only
     /// one that may own it is read whole, in the same piece of work.
-    async fn may_own(&self, project: &str, id: &str, number: i64) -> Result<Vec<Collection>> {
+    async fn may_own(&self, project: &str, said: &str, id: &str, number: i64) -> Result<Vec<Collection>> {
         let db = self.rows(project).db().clone();
-        let (project, id) = (project.to_string(), id.to_string());
+        let (project, said, id) = (project.to_string(), said.to_string(), id.to_string());
         let read = move |connection: &mut rusqlite::Connection| {
             let mut named = connection.prepare_cached(
                 "SELECT name, store FROM collections WHERE project = ?1 ORDER BY project, name",
@@ -623,7 +633,7 @@ impl Collections {
             for (name, store) in tables {
                 let may = match Store::parse(&store) {
                     Some(Store::Documents | Store::Mockups) => true,
-                    _ => record_id(&project, &name, number) == id,
+                    _ => record_id(&said, &name, number) == id,
                 };
                 if may {
                     found.extend(optional(whole.query_row([&project, &name], read_collection))?);
@@ -631,7 +641,7 @@ impl Collections {
             }
             Ok(found)
         };
-        db.call(read).await
+        Ok(db.call(read).await?.into_iter().map(|table| self.known(table)).collect())
     }
 
     /// Every record of a collection, in the order they were made.
@@ -728,7 +738,10 @@ impl Collections {
             // Only a table that may own the id is read whole: what a table
             // says of itself is read and worked out each time, and a card
             // is looked up at every move and every write on it.
-            for collection in self.may_own(&id[..at], id, number).await? {
+            // An id a project had before its id was changed begins the ids of the rows given then, for good.
+            let said = &id[..at];
+            let project = self.projects.former(said).unwrap_or_else(|| said.to_string());
+            for collection in self.may_own(&project, said, id, number).await? {
                 if !collection.owns(id) {
                     continue;
                 }
@@ -971,23 +984,8 @@ impl Collections {
     }
 }
 
-/// A record as a file (`windowed::files`), of the fields `collection`
-/// declares.
-pub(crate) mod files {
-    use super::{Collection, Record};
-
-    fn named(collection: &Collection) -> Vec<String> {
-        collection.fields.iter().map(|field| field.name.clone()).collect()
-    }
-
-    pub fn write(collection: &Collection, record: &Record) -> String {
-        ::windowed::files::write(&named(collection), record)
-    }
-
-    pub fn read(collection: &Collection, number: i64, text: &str) -> Record {
-        ::windowed::files::read(&collection.project, &collection.name, &named(collection), number, text)
-    }
-}
+/// A record as a file, of the fields its table declares (`asfiles`).
+pub(crate) use crate::asfiles as files;
 
 /// What saving, sharing or taking away a view of `table` takes, asked before
 /// anything else: a way of looking at a table is the table's, saved by

@@ -125,6 +125,8 @@ impl Agents {
                     took_ms: took,
                     kept_from: turn.kept_from,
                     way,
+                    helpers: turn.helpers.len(),
+                    helper_tokens: turn.helpers.iter().filter_map(|helper| helper.tokens).sum(),
                 })
             })
             .collect()

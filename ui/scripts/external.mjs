@@ -37,6 +37,13 @@
 // what it keeps of its credential is there, and nothing of anybody's is
 // read or written anywhere else. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// an agent the factory does not start: invited, joined, given cards; said `joined · connected` while
+// `inbox --follow` runs as it and `away, last connected …` (its card saying what that means) once that
+// program is killed, with the page not read again (card 1153); runs `addmember.mjs`, whose agent made
+// beside a channel begins on Start from None, holding nothing, is filled by Project worker and emptied by
+// None again (card 870).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';

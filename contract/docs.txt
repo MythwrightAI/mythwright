@@ -148,6 +148,7 @@ page actions/pool.turn.md
 page actions/process.adopt.md
 page actions/process.decided.md
 page actions/process.owed.md
+page actions/profile.change.md
 page actions/profile.set.md
 page actions/project.begin.md
 page actions/project.create.md
@@ -221,6 +222,7 @@ page actions/tells.whom.md
 page actions/text.put.md
 page actions/tickets.filed.md
 page actions/tickets.fit.md
+page actions/tickets.given.md
 page actions/tickets.named.md
 page actions/tickets.placed.md
 page actions/tickets.read.md
@@ -576,6 +578,7 @@ page events/process.adopted.md
 page events/process.let_be.md
 page events/process.taken_over.md
 page events/process.told.md
+page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
@@ -604,6 +607,8 @@ page events/project.flag.changed.md
 page events/project.flag.unchanged.md
 page events/project.folder.made.md
 page events/project.git.changed.md
+page events/project.id.changed.md
+page events/project.id.changing.md
 page events/project.moved.md
 page events/project.moving.md
 page events/project.placed.md

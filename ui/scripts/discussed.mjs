@@ -167,6 +167,19 @@ try {
   await box.fill('@helper @architect which table?');
   await discuss.waitFor();
   const inside = async (what) => {
+    // The bar folds anew once its new width is observed, a frame or more after the window is resized (`foldrow.tsx`):
+    // what is measured is the bar once every button of it is inside the composer, or as it stands after five seconds.
+    await page
+      .waitForFunction(
+        () => {
+          const composer = document.querySelector('.composer-box')?.getBoundingClientRect();
+          const buttons = [...document.querySelectorAll('.composer-box .composer-foot button')].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0);
+          return composer && buttons.length > 0 && buttons.every((one) => one.left >= composer.left - 0.5 && one.right <= composer.right + 0.5) && document.documentElement.scrollWidth <= window.innerWidth;
+        },
+        null,
+        { timeout: 5000 },
+      )
+      .catch(() => {});
     const [button, composer] = await Promise.all([discuss.boundingBox(), page.locator('.composer-box').first().boundingBox()]);
     expect(`${what}: Ask them to discuss inside the composer`, button && composer && button.x >= composer.x - 0.5 && button.x + button.width <= composer.x + composer.width + 0.5);
     // And Send beside it, inside too: on a phone the two were wider than the bar, and Send was past the screen's edge.

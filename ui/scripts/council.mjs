@@ -27,6 +27,21 @@
 // both are among the project's tables in the side panel (card 962). Nothing of the dialog or the panel lies over
 // anything else at the desk's width or a phone's. The environment
 // variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a council added to a channel from Add or invite channel member (A council beside an agent, a person and a bot;
+// a name, the project's agents as seats, how they answer and what it comes to; Add council unpressable with
+// nobody seated; New agent from a template… shows a new agent's form in its place and comes back to the
+// council's as it was, card 1076), then a member of its own kind, under the channel in a Councils group; asked
+// there, its opening line in the thread marked council and saying its room, then what they came to with each
+// seat's answer folded until asked for, and nobody else saying anything in that thread; its face pressed reads
+// about it in the Tools panel with its settings in plain words, where its seats answer (`#shop-review-room`),
+// and ann and bo, in `#shop` from before, each with Remove, which takes ann out; its room from the side panel
+// holds a ballot for ann and one for bo; its Sessions there open the table of its sessions (card 780), the one
+// asked a row about the branch, round 1, with what it came to and no new row offered, and its Ballots
+// (`council-ballots`, kept to whoever holds `private:councils`, which the owner does; card 1076, P2) have ann
+// and bo each naming that session; Council sessions among the project's tables in the side panel; at a desk and
+// a phone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

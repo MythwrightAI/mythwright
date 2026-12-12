@@ -21,6 +21,20 @@
 // Pages from the first frame it is seen. Every row of tabs on the page
 // has one mark and no more. The drawer's tabs and the rail again on a
 // phone. The environment variables are those of walkthrough.mjs, and `LOOK`.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the mark of a row of tabs slides (*The mark of a row of tabs slides* in
+// `client.md`): in a card's drawer it is under Details from the first frame,
+// without moving; History pressed, and Attachments by Ctrl and Page Down, its
+// box read in the page at every frame is part of the way between, at rest its
+// left and width the tab's within a pixel, with no tab moving as it goes; a
+// count from the terminal widening Attachments, and one widening Comments
+// before History, it follows; with reduced motion it is never between; the tab
+// chosen draws no line of its own and the mark is the words' colour, never the
+// accent (card 811); one mark to every row of tabs and to the rail; on the rail
+// it slides from Channels to Extensions and rests beside it, goes with the
+// panel and is beside Topics from its first frame after; the drawer and the
+// rail again at a phone's width.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

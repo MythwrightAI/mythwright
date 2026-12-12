@@ -41,7 +41,7 @@ pub const PLAN_TOLD: &str = "When you are asked for the plan of a change, write 
 ]
 ```
 
-Each ticket becomes a card on the board: they are added for you when the document is written, and you add none yourself. `after` lists the tickets, by their place in the list counted from 1, that have to be done before this one is begun. Tickets that wait on nothing of each other are worked side by side, each from the project as it is when its turn comes: name only what truly has to come first, and keep a ticket to what one agent can do in one sitting.
+Each ticket becomes a card on the board: they are added for you when the document is written, and you add none yourself. `after` lists the tickets, by their place in the list counted from 1, that have to be done before this one is begun. Where the project gives its cards by label or kind, a ticket may also say its card's `labels` (a list of words, such as `[\"ui\"]`), its `kind` (one of the board's kinds, by what it is called) and its `priority` (`urgent`, `high`, `normal` or `low`). Tickets that wait on nothing of each other are worked side by side, each from the project as it is when its turn comes: name only what truly has to come first, and keep a ticket to what one agent can do in one sitting.
 
 When the document is written, say in the channel where it is and what its tickets are, in a few lines.
 ";

@@ -23,6 +23,24 @@
 // (206), so that a long one starts at once and plays from anywhere.
 // Nothing on the page over anything else, nothing fetched from anywhere but
 // the daemon, nothing said in error.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1240) videos and sounds attached to a page played on it: a film
+// recorded in the browser (a canvas as WebM) and a WAV attached from the
+// terminal and named in the page's text, read by its writer (the editor) and by
+// somebody who may only read, at 1280 and 390: each film a `<video>` of the
+// attachment's own address with its controls, `preload="metadata"` and nothing
+// playing by itself, no wider than the column, its caption under it, at the
+// side beside the words on a wide window and across on a phone, its length read
+// (readyState of 1 or more) and played muted, its time going on; a film in a
+// table's cell at least 200px wide (or 60% of a phone's width), the table
+// scrolling sideways where it must; the chime an `<audio>` of its address; one
+// never there the line a missing picture is, once brought into view; in the
+// page's Details the Attachments group listing them, nothing over anything, the
+// film pressed opening over the page and playing there; last, a film pasted
+// into the editor attached and played where it was put, captioned by its name;
+// every ask the player made for the film answered with a part (206); nothing
+// fetched elsewhere (`pagevideo-*.png`). `WIDTHS=390` draws the phone's first.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

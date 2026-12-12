@@ -11,6 +11,15 @@
 //
 // The environment variables are those of walkthrough.mjs. Several may be run at once, each with a folder of its own
 // under `out-dir`.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1198) a chart coloured by a column of words keeps each value's colour however its rows arrive: two tables
+// filled by pipelines whose contracts lay them out as a chart of rows a second over time, a line per service, holding
+// the same rows of `api` and `web` at the same four moments, one written api first at each moment and the other web
+// first; opened one after the other, each service's line drawn in the same colour in both (by its computed stroke),
+// the two services apart, the legend naming them in the same order in both, each key the colour of its line (before,
+// the newest row's service took the first colour, so the two swapped) (`chartcolours-1-rows-one-way.png`,
+// `chartcolours-2-rows-other-way.png`). Run it with `SCHEME=light` too.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

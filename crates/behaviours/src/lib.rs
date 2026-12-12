@@ -170,6 +170,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "5"),
     ("std/pipeline", "6"),
     ("std/plan", "5"),
+    ("std/plan", "6"),
     ("std/feature", "6"),
     ("std/told", "6"),
     ("std/told", "7"),
@@ -217,6 +218,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/runs-kept", "2"),
     ("std/agent-reactions", "1"),
     ("std/agent-reactions", "2"),
+    ("std/profile", "2"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.

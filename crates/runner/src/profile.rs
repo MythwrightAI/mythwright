@@ -25,8 +25,10 @@
 //! out of the runner; what is the runner's is what an expression is
 //! handed and what is said of a change. The variables are set whole
 //! ([`Engine::set_variables`]), which a behaviour asks with the
-//! `profile.set` action (`blocks`) and is the owner's to use: what it
-//! changes is what every behaviour in the factory reads.
+//! `profile.set` action (`blocks`), or some of them changed and the rest
+//! left ([`Engine::change_variables`], `profile.change`); either is the
+//! owner's to use: what it changes is what every behaviour in the
+//! factory reads.
 //!
 //! They are not for secrets. They are shown to whoever may read
 //! behaviours and instances, kept in the database as they are, and may
@@ -65,6 +67,36 @@ impl Engine {
     /// `source`.
     pub async fn set_variables(&self, vars: Fields, source: Source, by: &str) -> Result<Changes> {
         let mut changing = self.inner.environment.changing().await;
+        let changes = changing.set(&self.inner.factory, vars).await?;
+        if changes.is_empty() {
+            return Ok(changes);
+        }
+        let data = json!({
+            "set": changes.set, "changed": changes.changed, "removed": changes.removed,
+            "by": source.actor, "by_name": by,
+        });
+        self.inner.factory.emit("system.profile", source, data).await?;
+        Ok(changes)
+    }
+
+    /// Changes some of the variables of this factory's profile and leaves
+    /// the rest as they are: each of `set` given its value, each of
+    /// `unset` no longer set. Read and written under the one turn at
+    /// changing them, so that two changes at once each keep the other's
+    /// (`mw profile set`, `profile.change`); said as a whole set is.
+    pub async fn change_variables(
+        &self,
+        set: Fields,
+        unset: &[String],
+        source: Source,
+        by: &str,
+    ) -> Result<Changes> {
+        let mut changing = self.inner.environment.changing().await;
+        let mut vars = self.inner.environment.vars();
+        for name in unset {
+            vars.remove(name);
+        }
+        vars.extend(set);
         let changes = changing.set(&self.inner.factory, vars).await?;
         if changes.is_empty() {
             return Ok(changes);

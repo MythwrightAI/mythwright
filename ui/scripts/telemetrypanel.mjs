@@ -16,6 +16,26 @@
 // is off and New still offers no Telemetry. Each address and the exporter's lines break only after a slash, an `=` or a
 // `%20` (card 1194). Telemetry on, its key shown, asked whether to switch off and switched off again, is laid out with nothing over anything at a desk's width and a phone's, dark and light
 // (`telemetrypanel-*-<width>-<scheme>.png`). The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 951 O5, card 1100, card 1191, card 1194, card 1196) no Telemetry in Shop's Pipelines page's head, and the
+// table's New never offering it (off, on, off again); its gear's Settings listing Telemetry, Off, under Project
+// settings, which opens with its switch labelled Telemetry, off, and no Switch on nor Withdraw button, saying what
+// switching on makes (the tables Spans, Metrics and Logs, each filled by a pipeline of its own, card 1206); the
+// switch turned on showing the key once with Copy, the three addresses at the factory as the page reached it and the
+// lines an exporter is given, while Spans, Metrics and Logs come as rows of the table beside; Done leaving only that
+// a key is out; loaded again, no key in the page, the gear of Spans' row opening its details with its contract and
+// Telemetry in Settings, which brings the panel at Telemetry as the drawer gives way; a span sent with the key to the
+// address shown a row of Spans, which Telemetry's Spans opens; the gear of Shop's own page, Telemetry, opening the
+// Pipelines page's Settings there; the switch turned off asking first, saying the key stops working at once, and
+// staying on until answered (Cancel leaves it on); switched off, the next span refused, the rows Paused and the
+// switch off; on, its key shown, asked and off again at 1280 and 390 wide, dark and light, nothing over anything else
+// nor sideways; each address and the exporter's lines broken over lines only after a slash, an `=` or a `%20`, or
+// inside the key, never inside a word, and none spilling out of its box (card 1194)
+// (`telemetrypanel-*-<width>-<scheme>.png`). Card 1183: what the log level leaves out said off and on; the key kept
+// in the environment `prod` with Keep it there (its secret `otel-exporter-headers` handed by its builder as
+// `OTEL_EXPORTER_OTLP_HEADERS`, the address and protocol its variables, as `mw` lists them, the key nowhere in them);
+// Spans called by its Name first, its Start a date.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

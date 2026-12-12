@@ -11,6 +11,14 @@
 // have no Features switch and no line of the kinds' own: its Settings lists them as card types (`cardtypes.mjs`), and offers a
 // type taken away back: restored, the card of that kind is of it again. The environment variables
 // are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a card given a kind in its form and drawn with it, opened while every reading of the kinds is held, so that its
+// form offers them though the board had not read them when it was opened; a card two others are part of, saying "0 of
+// 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying what it is part of,
+// a part's face naming it as a breadcrumb before its id that opens it; the board held to a kind (from its Filter) and
+// gathered by what cards are part of (from its Settings); no line of the kinds' own in its Details, and in its
+// Settings a card type taken away offered back and restored with the card of it.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

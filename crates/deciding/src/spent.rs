@@ -186,6 +186,10 @@ pub struct Turn {
     /// Which of several pieces of work on the card it did, where it did
     /// one ([`way`]).
     pub way: Option<String>,
+    /// How many helpers its program said it started, and the tokens they
+    /// took of those that said (card 1324): beside its own, never in them.
+    pub helpers: usize,
+    pub helper_tokens: u64,
 }
 
 impl Turn {
@@ -253,6 +257,9 @@ pub struct Spent {
     pub took_ms: i64,
     /// How many of them said nothing of what they took.
     pub unsaid: usize,
+    /// The helpers their programs said they started, and the tokens those took.
+    pub helpers: usize,
+    pub helper_tokens: u64,
 }
 
 impl Spent {
@@ -270,6 +277,8 @@ impl Spent {
             }
             all.took_ms += turn.took_ms.unwrap_or(0).max(0);
             all.unsaid += usize::from(!turn.says());
+            all.helpers += turn.helpers;
+            all.helper_tokens += turn.helper_tokens;
         }
         all
     }
@@ -429,6 +438,7 @@ fn spent_json(spent: &Spent) -> Value {
     json!({
         "turns": spent.turns, "sent": spent.sent, "wrote": spent.wrote, "cost_usd": spent.cost_usd,
         "cost_unsaid": spent.cost_unsaid, "took_ms": spent.took_ms, "unsaid": spent.unsaid,
+        "helpers": spent.helpers, "helper_tokens": spent.helper_tokens,
     })
 }
 
@@ -438,7 +448,7 @@ pub fn turn_json(turn: &Turn) -> Value {
         "id": turn.id, "agent": turn.agent, "does": turn.does.word(), "status": turn.status,
         "chose": turn.chose, "sent": turn.sent, "wrote": turn.wrote,
         "cost_usd": turn.cost_usd, "cost_said": turn.cost_said, "asked": turn.asked, "took_ms": turn.took_ms,
-        "says": turn.says(),
+        "says": turn.says(), "helpers": turn.helpers, "helper_tokens": turn.helper_tokens,
     });
     if turn.kept_from {
         one["kept_from"] = json!(true);

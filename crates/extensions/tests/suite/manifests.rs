@@ -107,6 +107,10 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             if let Some(plan) = &reading.plan {
                 got["plan"] = json!(plan);
             }
+            // The helpers it started, where it said it started any.
+            if !reading.reply.helpers.is_empty() {
+                got["helpers"] = json!(reading.reply.helpers);
+            }
             assert_eq!(got, expected, "{}", path.display());
             read += 1;
         }
@@ -360,6 +364,65 @@ agent:
     ] {
         assert!(all.contains(expected), "missing: {expected}\n{all}");
     }
+}
+
+#[test]
+fn a_helper_rule_needs_its_id_and_says_once_only_with_what_a_line_adds() {
+    let wrong = r#"
+extension: helping
+agent:
+  program: helping
+  output:
+    - when: ${ event.type == "start" }
+      helper: { words: ${ event.text } }
+    - when: ${ event.type == "usage" }
+      helper: { id: ${ event.of }, once: ${ event.id }, price: 1 }
+    - when: ${ event.type == "result" }
+      reply: ${ event.text }
+"#;
+    let Err(problems) = Extension::load(wrong) else { panic!("this must not load") };
+    let all = problems.join("\n");
+    for expected in [
+        "`agent.output[0].helper` needs `id`",
+        "`agent.output[1].helper.price` is not a known field",
+        "`agent.output[1].helper` says `once`, which is of `adds`",
+    ] {
+        assert!(all.contains(expected), "missing: {expected}\n{all}");
+    }
+}
+
+#[test]
+fn a_helper_is_started_by_a_line_with_its_words_and_one_never_started_is_passed_over() {
+    let source = r#"
+extension: helping
+agent:
+  program: helping
+  output:
+    - when: ${ event.start != null }
+      helper: { id: ${ event.start }, words: ${ event.words } }
+    - when: ${ event.of != null }
+      helper: { id: ${ event.of }, adds: ${ event.adds }, once: ${ event.message }, cost_usd: ${ event.cost } }
+    - when: ${ event.text != null }
+      reply: ${ event.text }
+"#;
+    let extension = Extension::load(source).unwrap();
+    let mut reading = Reading::new(&extension);
+    for line in [
+        r#"{"of":"nobody","adds":5}"#,
+        r#"{"start":"a","words":"Read the cart"}"#,
+        r#"{"start":"b"}"#,
+        r#"{"of":"a","adds":7,"message":"m1"}"#,
+        r#"{"of":"a","adds":7,"message":"m1"}"#,
+        r#"{"of":"a","adds":3,"message":"m2","cost":0.5}"#,
+        r#"{"text":"done"}"#,
+    ] {
+        reading.line(line, &mut |_| {});
+    }
+    assert_eq!(
+        json!(reading.reply.helpers),
+        json!([{ "words": "Read the cart", "tokens": 10, "cost_usd": 0.5 }]),
+        "a line repeating a message's figure counts once; a helper said with no words, or never started, is none"
+    );
 }
 
 /// The first block of code of `language` in `section`, as it is written.

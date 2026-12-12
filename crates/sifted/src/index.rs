@@ -113,7 +113,9 @@ pub struct Asking {
     /// what it says.
     pub title: f64,
     pub body: f64,
-    /// Whether parts of words are looked in too, where the index keeps them.
+    /// Whether parts of words are looked in too, where the index keeps them:
+    /// FTS5 looks in them only where the words find fewer than are wanted,
+    /// or where what is asked is written with no spaces (card 1302).
     pub parts: bool,
     /// What a match found only among parts of words counts for, against
     /// one found among words.

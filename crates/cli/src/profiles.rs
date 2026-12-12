@@ -157,3 +157,61 @@ pub async fn reset(args: &Args) -> ExitCode {
         Err(err) => fail(&err.message),
     }
 }
+
+/// `profile set <name> <value>` and `profile unset <name>...`: some of the
+/// variables of the factory's profile changed through `std/profile`, the
+/// rest left as they are, with nothing else restated. A value is read as
+/// JSON where it is a number, true or false, and is text otherwise.
+pub async fn change(client: &crate::client::Client, args: &Args) -> Result<(), String> {
+    let cli = brand::CLI;
+    let params = match args.word(1) {
+        Some("set") => {
+            let name = args.need(2, "the name of the variable")?;
+            let said = args.words_from(3).join(" ");
+            if said.is_empty() {
+                return Err(format!("say what `{name}` is: `{cli} profile set {name} <value>`"));
+            }
+            let value = match serde_json::from_str::<Value>(&said) {
+                Ok(plain @ (Value::Number(_) | Value::Bool(_))) => plain,
+                _ => Value::String(said),
+            };
+            json!({ "set": { name: value } })
+        }
+        _ => {
+            let names = args.words_from(2);
+            if names.is_empty() {
+                return Err(format!(
+                    "say which variable is no longer to be set: `{cli} profile unset <name>`"
+                ));
+            }
+            json!({ "unset": names })
+        }
+    };
+    let body = json!({ "blueprint": "std/profile", "params": params, "wait": true });
+    let applied = client.post("/api/apply", body).await?;
+    let finished = &applied["finished"];
+    if finished["status"] != "ok" {
+        return crate::applied::applied_as(client, &applied);
+    }
+    let outputs = &finished["outputs"];
+    let names = |key: &str| -> Vec<String> {
+        outputs[key].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
+    };
+    commanded::shown::show(client, &applied, || {
+        let (set, changed, removed, all) = (names("set"), names("changed"), names("removed"), names("names"));
+        let mut lines = Vec::new();
+        for name in set.iter().chain(&changed) {
+            lines.push(format!("`{name}` is {} now", params["set"][name]));
+        }
+        for name in &removed {
+            lines.push(format!("`{name}` is no longer set"));
+        }
+        if lines.is_empty() {
+            lines.push("nothing changed: it was so already".to_string());
+        }
+        let now = if all.is_empty() { "none".to_string() } else { all.join(", ") };
+        lines.push(format!("the profile's variables: {now}"));
+        lines.join("\n")
+    });
+    Ok(())
+}

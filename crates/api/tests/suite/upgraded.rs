@@ -203,6 +203,54 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_project_of_a_factory_from_before_once_its_work_is_merged_is_given_another_id_and_goes_on_under_it()
+{
+    let mut rig = upgraded().await;
+    let board = all_done(&rig).await;
+    let before = census(&rig).await;
+    // Every card merged, and once what tidies after them is done, nothing at work: what a change of id waits for.
+    let mut ended = rig.follow("run.finished");
+    crate::soon("the project to be at rest for its id to change", async {
+        loop {
+            let body = Some(json!({ "id": "orchard" }));
+            let (status, asked) =
+                rig.call(reqwest::Method::PATCH, "/api/projects/shop", Some(&rig.token), body).await;
+            match status {
+                reqwest::StatusCode::OK => return,
+                reqwest::StatusCode::CONFLICT => {
+                    ended.next().await.unwrap();
+                }
+                _ => panic!("{asked}"),
+            }
+        }
+    })
+    .await;
+    rig.restart().await;
+    let changed = rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+    assert_eq!(changed.data["project"], "orchard");
+
+    // Its cards from before, each as it was, under the new id and the old; what was alive is alive under it.
+    assert_eq!(crate::observed::cards(&rig, "orchard").await, board);
+    assert_eq!(crate::observed::cards(&rig, "shop").await, board);
+    let all = rig.read("/api/processes?project=orchard&limit=0").await;
+    let alive = |listed: &Value| {
+        listed["instances"].as_array().unwrap().iter().filter(|one| one["status"] == "active").count()
+    };
+    let was_alive: usize =
+        before.iter().filter(|(key, _)| key.contains(" active ")).map(|(_, count)| count).sum();
+    assert_eq!(alive(&all), was_alive, "{all}");
+    for card in board.as_object().unwrap().keys() {
+        let history = rig.read(&format!("/api/records/{card}/history")).await.to_string();
+        assert!(history.contains("done"), "{card} keeps its history: {history}");
+    }
+    let failed = rig
+        .said(journal::EventQuery { topics: "run.failed".into(), limit: 1000, ..Default::default() })
+        .await;
+    let after: Vec<_> = failed.iter().filter(|event| event.seq > changed.seq).collect();
+    assert!(after.is_empty(), "{after:#?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_fleet_the_program_from_before_left_reports_in_its_own_channel_until_its_team_names_another() {
     let rig = upgraded().await;
     all_done(&rig).await;

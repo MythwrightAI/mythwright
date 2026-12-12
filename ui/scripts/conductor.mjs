@@ -27,6 +27,14 @@
 //     phone's, and nothing on it throws.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 859 C7) a conductor's page from the Bots tab's Conductors (the
+// factory's before Shop's) and from its row in Processes: the channel it speaks
+// in, its process, What it looks after, Undecided, What it did lately; a second
+// process applied from a terminal and one that fails on its first run coming in
+// with the page never read again, the failure with its `mw apply --process
+// <id>`; Apply again; at a desk and a phone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

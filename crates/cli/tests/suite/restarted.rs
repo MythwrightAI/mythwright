@@ -9,7 +9,7 @@
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, BufReader};
 
-use crate::daemon::{Daemon, alive};
+use crate::daemon::{Daemon, alive, kept_by};
 use crate::{command_in, soon};
 
 const TAKEN_UP: &str = "\
@@ -23,15 +23,6 @@ steps:
     do: emit
     with: { topic: errand.after }
 ";
-
-/// The daemon a keeper is keeping: its one child.
-fn kept_by(keeper: u32) -> u32 {
-    let children = std::process::Command::new("pgrep").args(["-P", &keeper.to_string()]).output().unwrap();
-    String::from_utf8_lossy(&children.stdout)
-        .trim()
-        .parse()
-        .expect("what keeps a daemon has one child: the daemon")
-}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_step_has_up_start_the_daemon_again_and_its_run_goes_on_in_the_one_that_comes_back() {

@@ -397,6 +397,34 @@ the stand-in program (`crates/hosting/standin`).
   by the agents suite's `briefed.rs` and `extensions.rs`, the API suite's
   `tasklists.rs` and the packages' examples (`a-plan`, `a-task-list`).
 
+### The helpers a turn started (card 1324)
+
+- A program that hands pieces of its work to other agents (what some call
+  subagents) says so on its lines, and its package's `helper` rules read it
+  (`extensions::helped`): a helper is started by a line naming it with what
+  it was given to do, and a line naming one already started says what it
+  took (`tokens`, its whole so far; `adds`, a part, counted once for each
+  value of `once`). A helper's whole, where the program says one, is its
+  tokens, never its parts added up as well. The core names no program; a
+  package that says no `helper` reports none.
+- Kept with the turn: `Reply::helpers`, the turn's row's `helpers` column
+  (JSON, the agents' table step after `hears`), `TurnInfo::helpers`, handed
+  out with the agent's turns (`GET /api/agents/{name}/turns`, the history
+  drawer shows them under each turn and how many at its head) and said on
+  `agent.turn.finished`, measured as `agent.helpers_count`. One handed
+  without its words keeps how many and what each took, and not what each
+  was given to do. The Agent requests table says `helpers` and `helped`;
+  a card's cost and measures add them up (`deciding::spent`, `helpers`,
+  `helper_tokens`), and the example Card measures contract keeps both.
+- A helper's tokens are beside its turn's own, never in them. The claude
+  package reads its result's `usage` (its own loop alone, as its
+  documentation says) for the turn, and its helpers apart; its
+  `total_cost_usd` counts its helpers, and it says no cost of a helper by
+  itself. Written from its documentation and not tried against it. Played
+  by the claude package's `a-helpers` example, the extensions suite's
+  `manifests.rs`, the requested suite's `rows.rs` and the API suite's
+  `helpers.rs`.
+
 ### What waits for an agent: stopping it, and the order it takes it in
 
 - Two settings of a slot (card 721), each a column of `slots` (`on_stop`,

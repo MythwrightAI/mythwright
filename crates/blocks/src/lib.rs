@@ -36,6 +36,7 @@ use runner::Registry;
 /// Adds all of them to what a behaviour can decide.
 pub fn register(registry: &mut Registry) {
     profile::register(registry);
+    profile::register_change(registry);
     days::register(registry);
     environed::register(registry);
     flagged::register(registry);

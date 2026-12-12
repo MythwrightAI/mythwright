@@ -159,3 +159,21 @@ fn a_name_said_on_an_articles_words_is_a_row_from_an_article_that_says_its_addre
     on_page.data.as_object_mut().unwrap().remove("article");
     assert_eq!(after(None, &of(&on_page, None)).get("article"), None);
 }
+
+#[test]
+fn a_turn_that_started_helpers_says_how_many_and_what_each_was_given_to_do_and_one_that_started_none_says_nothing()
+ {
+    let mut was = Map::new();
+    for (key, value) in [("status", json!("working")), ("picked_ms", json!(2_000)), ("turn", json!("turn-1"))]
+    {
+        was.insert(key.into(), value);
+    }
+    let helped = json!({ "turn": "turn-1", "ok": true, "helpers": [
+        { "words": "Read the cart", "tokens": 210 }, { "words": "Check the prices" },
+    ] });
+    let row = after(Some(was.clone()), &of(&said("agent.turn.finished", 3_000, helped), Some(&was)));
+    assert_eq!((&row["helpers"], &row["helped"]), (&json!(2), &json!("Read the cart; Check the prices")));
+    let none = json!({ "turn": "turn-1", "ok": true });
+    let row = after(Some(was.clone()), &of(&said("agent.turn.finished", 3_000, none), Some(&was)));
+    assert!(row.get("helpers").is_none() && row.get("helped").is_none(), "{row:?}");
+}

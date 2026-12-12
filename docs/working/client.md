@@ -1471,6 +1471,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`client.appearance`). `themes.css` and anything else with a light colour go by `:root[data-light]`,
   never by `prefers-color-scheme`; the one exception is `page.css`, which a published page uses with
   no client. A view in its box is told the same (`viewframe.tsx`).
+- Less movement is one signal, `lessMotion` (`still()` to ask it) in `ui/src/reduced.ts` with its cases (card 1317):
+  what moves from code (tabs settling, the mark of a row of tabs, a row scrolled smoothly, a card flown to its column,
+  a pane or the loading screen fading, a strip of pictures scrolled) reads it, and it follows the system's setting as
+  it is changed while the page is open. Nothing else in the client asks `prefers-reduced-motion` itself
+  (`reduced.test.ts` reads the sources for it); the style sheets' `@media (prefers-reduced-motion: reduce)` rules
+  ask it in their own words, as they always did.
 
 ## The factory's own stylesheet
 

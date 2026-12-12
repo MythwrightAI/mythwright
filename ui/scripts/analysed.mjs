@@ -18,6 +18,14 @@
 // hand, and a line opens its card in the drawer. Nothing of the page lies
 // over anything else or scrolls sideways, on a desk and at a phone's
 // width. Settings has Views, with Ada's own switch and the factory's.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a board's Analytics from Analytics beside Follow in its head, a tab of its own: who looked (people and an agent
+// marked so, each with their views), today's views and viewers in the chart, who did what counted as one table (card
+// 774), the factory's bot by its face, sorted by Commented from the view's Sort, everything that happened newest
+// first, held to a person and to a kind and back, a move made from the terminal coming in at the top as it happens, a
+// line opening its card in the drawer; nothing over anything else on a desk and at a phone's width; System's Views
+// with one's own switch and the factory's.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

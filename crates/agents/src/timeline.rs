@@ -191,7 +191,7 @@ impl Agents {
             "sent": spent["sent"], "wrote": spent["wrote"], "work_ms": spent["took_ms"],
             "rounds": times["rounds"], "back": times["back"], "verdicts": times["verdicts"],
             "added": times["added"], "done": times["done"], "whole_ms": whole, "columns": in_column,
-            "worked": times["worked"],
+            "worked": times["worked"], "helpers": spent["helpers"], "helper_tokens": spent["helper_tokens"],
         }))
     }
 }
@@ -217,6 +217,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .output("verdicts", "how often that was a verdict, not a move back whose note begins `Not a verdict:`")
         .output("columns", "how long it was in each column, by the column's name, in milliseconds")
         .output("whole_ms", "from when it was added to when it came to the board's last column")
+        .output("helpers", "how many helpers its agents' programs said they started, where their packages say how they tell")
+        .output("helper_tokens", "the tokens those helpers took, of those whose programs said")
         .idempotent(),
         |agents, cx, args| async move {
             let id = crate::actions::text(&args, "id").unwrap_or_default();

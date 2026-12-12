@@ -36,6 +36,28 @@
 // `PROFILE=<file>` keeps what the browser spent on the carry, as a
 // profile of the browser's. The other environment variables are those
 // of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a board of a thousand cards, eight hundred in Done, with ten changes of its
+// cards a second coming through the API, the browser four times slower: a press
+// on a card to its drawer within 100 ms (the first, which reads the form's
+// code, 200), no frame over 100 ms and at most two over 50 at rest and while a
+// card is carried onto Done, and the board never read whole for a change of one
+// card; then Done counting every card with its newest fifty shown and Show more
+// at its foot, Show more reading the next fifty with only what is in sight
+// drawn, a card moved into Done from a terminal drawn at its top, a card
+// changed where it was not read left out, and the board's search finding a card
+// of Done that was never read; Done, with some two hundred and fifty cards
+// read, scrolled down and back up a third of its height a frame, at the
+// machine's pace and eight times slower, with every card in sight drawn at
+// every frame (its title laid out, no stretch of the list in sight without its
+// card). What it keeps is bounded (frame times in a buffer that does not grow,
+// at most twenty changes on their way, its process and the page's script under
+// 2 GB), and it says the peak memory of each process under it. Its times (a
+// press to the drawer, frames at rest, carried and let go) are held where the
+// machine was quiet (`machine.mjs`) and on a busy machine said with why; the
+// board not read whole and every card in sight drawn are held always (card
+// 986).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

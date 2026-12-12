@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { KEPT, LEAST, byDay, endedAs, exactly, lengths, short, totals, whereAsked } from './agenthistory.ts';
+import { KEPT, LEAST, byDay, endedAs, exactly, helped, helpersOf, lengths, short, totals, whereAsked } from './agenthistory.ts';
 import type { Turn } from './agenthistory.ts';
 
 const turn = (more: Partial<Turn> = {}): Turn => ({
@@ -132,4 +132,16 @@ test('the exact figures of a turn say what each is of, and its cost only where i
   // Not reported, it is said so, and never nought.
   assert.deepEqual(exactly({ input_tokens: 14_492, output_tokens: 5, cost_usd: 0, cost_said: false }).at(-1), ['Cost', 'not reported']);
   assert.deepEqual(exactly({ input_tokens: 0, output_tokens: 0, cost_usd: 0, cost_said: true }).length, 2, 'one that said nought cost nothing to say');
+});
+
+test('a turn that started helpers says how many, what each was given to do and what each took', () => {
+  const two = turn({ helpers: [{ words: 'Read the cart', tokens: 210 }, { words: 'Check the prices', tokens: 900, cost_usd: 0.02 }] });
+  assert.deepEqual(helped(two), ['Read the cart · 210 tokens', 'Check the prices · 900 tokens · $0.02']);
+  assert.deepEqual(exactly(two).at(-1), ['Helpers', '2']);
+  assert.equal(helpersOf([two, turn(), turn({ helpers: [{ words: '' }] })]), 3);
+  // One whose words are kept from whoever looks still says how many, and nothing of what each was given.
+  assert.deepEqual(helped(turn({ helpers: [{ words: '' }] })), ['a helper']);
+  // One that started none says nothing of helpers.
+  assert.deepEqual(helped(turn()), []);
+  assert.equal(exactly(turn()).some(([what]) => what === 'Helpers'), false);
 });

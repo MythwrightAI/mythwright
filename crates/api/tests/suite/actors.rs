@@ -82,6 +82,12 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
     (
+        "crates/folders/src/renamed.rs",
+        1,
+        "a project's own conductor (`conductor:<project>`) is named by the project's id, so a change of the id \
+         carries it, as an instance's principal, a member and an actor who applied; no other kind is read",
+    ),
+    (
         "crates/agents/src/askedby.rs",
         2,
         "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",

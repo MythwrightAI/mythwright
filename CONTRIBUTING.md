@@ -89,6 +89,11 @@ and are as true for a person. In short:
   they describe.
 - Nothing leaves the machine unasked, and a gate runs the whole product
   with the network cut off to hold it to that.
+- Guides and working docs say what is true now. History (what changed,
+  when, and the card behind it) goes to `docs/archive/`, never deleted.
+  Sentences are short, 15 to 25 words; paragraphs are four lines at most;
+  a table's cells two lines. The `prose` gate holds the public guides and
+  `docs/README.md` to no new block of 150 words or more.
 
 ## How it is put together
 

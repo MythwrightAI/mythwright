@@ -27,6 +27,7 @@ fn table(name: &str, fields: Value) -> Collection {
         shown: Default::default(),
         created: 0,
         updated: 0,
+        formers: Vec::new(),
     }
 }
 

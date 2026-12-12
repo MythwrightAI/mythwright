@@ -933,7 +933,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
   blueprint (a *segment*: `std/run`, or the project's own). It is handed
   the card and what it declares of its row and stage, and ends in a word
   (`came`: `on`, `back`, `again`, `asks`, `left`). The contract is in
-  `docs/blueprints.md` (*Writing a segment*).
+  `docs/fleet.md` (*Writing a segment*).
 - It runs as whoever applied the fleet, so what its row hands it is
   checked against the row's writer at the write: `command` and `with` need
   `shell`, `with` also `secrets:use`, and `with` says only what is more

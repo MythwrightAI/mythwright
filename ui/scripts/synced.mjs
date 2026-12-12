@@ -33,6 +33,20 @@
 //   - the table's Automations say it is kept in sync with the file;
 //   - nothing over anything else nor scrolling sideways at three widths.
 //     No agent's real program is run.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (cards 821 and 822) a file kept in sync: Smart connect… with Keep in sync approved (its When it syncs
+// offered, When I press Sync now unless another is chosen), saying the table is kept in sync and its
+// Pipelines row saying `data/customers.csv → Clients`, On; the file changed and the row's Sync now
+// pressed, the drawer's Writes coming to ~1 changed and Diff › showing Barbara added and Ada's age 36 →
+// 40; the drawer saying plainly whose the rows are and what a change made there becomes; the drawer's
+// Change… setting it to sync When the file changes, its row saying so and the file changed coming to a
+// round by itself whose Runs line says As the file changed; changed again to every hour, the drawer
+// saying Every hour and when next; half the table gone from the file and the drawer's Sync now pressed,
+// A round waits for you opening the rows to take away, Take them away coming to −2 removed; Restore in
+// that round's diff putting Grace back; Pause saying Paused in the drawer and the row, Sync now not to
+// be pressed; the table's Automations naming the process that keeps it, Clients, and nothing else (card
+// 904); the drawer's boxes at three widths; the page never read again (`synced-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { access, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
