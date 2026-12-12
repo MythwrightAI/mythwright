@@ -41,7 +41,11 @@ pub async fn down(client: &Client, args: &Args) -> Result<(), String> {
                     brand::CLI
                 ),
             });
-            Ok(())
+            // Stopped at once, and not at a step: over when the daemon has gone (`gone`).
+            match answer["at"].as_str() {
+                Some(_) => Ok(()),
+                None => crate::gone::waited(client, &answer).await,
+            }
         }
         // Already what was wanted.
         Err(error) if error.starts_with("nothing is answering") => {

@@ -328,9 +328,13 @@ pub async fn serve(args: &Args) -> ExitCode {
     // Nothing is lost by a database that was not put away in time: what
     // was written is in its log, which the next start takes up. It is
     // said, since the next start waits for the file.
-    for left in node.stop_saying(|said| println!("  {said}")).await {
+    let (left, took) = node.stop_saying(|said| println!("  {said}")).await;
+    for left in left {
         eprintln!("warning: stopped before a database was put away, which the next start waits for: {left}");
     }
+    // The last line of a stop, as `started` is of a start: whoever reads
+    // the log, or waits on it, knows the stop is over and where it went.
+    println!("  stopped  {took}");
     if again { ExitCode::from(api::restarting::AGAIN) } else { ExitCode::SUCCESS }
 }
 
@@ -413,8 +417,15 @@ pub async fn up(args: &Args) -> ExitCode {
         // Only ever opened on the first start.
         daemon_args.retain(|arg| arg != "--open");
         match status {
-            // It was asked to stop, and did.
-            Ok(status) if status.success() => return ExitCode::SUCCESS,
+            // It was asked to stop, and did: said, so that the log says
+            // nothing keeps it now, and nobody waits for this to start it.
+            Ok(status) if status.success() => {
+                eprintln!(
+                    "the daemon stopped as it was asked, and nothing keeps it running now: `{} up` starts it again",
+                    brand::CLI
+                );
+                return ExitCode::SUCCESS;
+            }
             // A usage error will not get better by trying again.
             Ok(status) if status.code() == Some(2) => return ExitCode::from(2),
             // Nor will a factory that is being served already, or an

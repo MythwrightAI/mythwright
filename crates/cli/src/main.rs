@@ -37,6 +37,7 @@ mod files;
 mod folders;
 mod formed;
 mod gitseen;
+mod gone;
 mod grouped;
 mod histories;
 mod installed;
@@ -105,11 +106,36 @@ fn main() -> ExitCode {
     };
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build();
     match runtime {
-        Ok(runtime) => runtime.block_on(run(args)),
+        Ok(runtime) => {
+            let done = runtime.block_on(run(args));
+            wound_up(runtime);
+            done
+        }
         Err(err) => {
             eprintln!("error: this program could not start its threads: {err}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// How long work still under way off the runtime's threads is waited for
+/// as the program ends, once what it was asked has been done.
+const ENDING: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Ends the runtime, waiting for work still under way on its blocking
+/// threads for [`ENDING`] at most. Dropped, a runtime waits for that work
+/// however long it takes, and a daemon that had said it was stopping could
+/// go on as a process with its keeper waiting on it, answering nothing and
+/// saying nothing (card 1333): work that is still under way at the bound
+/// is cut off, as a stop of the whole machine would cut it, and said.
+fn wound_up(runtime: tokio::runtime::Runtime) {
+    let began = std::time::Instant::now();
+    runtime.shutdown_timeout(ENDING);
+    if began.elapsed() >= ENDING {
+        eprintln!(
+            "warning: work of this program's was still under way {} s after it was done, and was cut off as it ended",
+            ENDING.as_secs()
+        );
     }
 }
 
