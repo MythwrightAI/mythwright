@@ -143,7 +143,3 @@ export function holdingColumn(on: boolean): void {
   }
 }
 
-/** Whether a column's edge is held now: what is measured of a table waits until it is let go. */
-export function columnHeld(): boolean {
-  return columnHolding;
-}
