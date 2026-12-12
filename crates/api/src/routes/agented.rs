@@ -23,7 +23,12 @@ pub fn routes() -> Router<App> {
         .route("/agents/{name}/turns", get(agent_turns))
         .route("/agents/{name}/try", post(agent_try))
         .route("/providers/{name}/models", get(provider_models).post(provider_models_again))
-        .route("/packages", get(extensions).post(extension_add))
+        .route(
+            "/packages",
+            get(extensions)
+                .post(extension_add)
+                .layer(axum::extract::DefaultBodyLimit::max(super::packaged::MOST_BODY)),
+        )
         .route("/packages/{name}", delete(extension_remove))
         .route("/packages/{name}/update", post(extension_update))
 }
@@ -173,7 +178,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
         .extensions()
         .iter()
         .map(|extension| {
-            let mut info = extension.listed();
+            let mut info = super::packaged::listed(&app, extension);
             let differs = behind.get(&extension.name);
             info["behind"] = json!(differs.is_some());
             if let Some(differs) = differs {
@@ -188,7 +193,9 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
 }
 
 /// Installs a package: one that came with the product, by `{ "name": ... }`,
-/// or any other from its manifest, `{ "source": "<the file's text>" }`.
+/// or any other from its manifest, `{ "source": "<the file's text>" }`, or
+/// its archive, `{ "archive": "<base64>", "sha256": "<hex>" }`
+/// (`packaged::given`), keeping where it came from.
 async fn extension_add(
     State(app): State<App>,
     Auth(who): Auth,
@@ -199,17 +206,13 @@ async fn extension_add(
             shaped::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
         }
         None => {
-            // The files of the package's folder beside its manifest, by
-            // where each is in it: what its manifest names is kept.
-            let beside: std::collections::BTreeMap<String, String> =
-                serde_json::from_value(body.get("files").cloned().unwrap_or_else(|| json!({}))).map_err(
-                    |_| kernel::Error::invalid("`files` is each file's place in the package and its text"),
-                )?;
-            shaped::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
-                .await?
+            // Who may not install hears so before anything of what was sent is read.
+            who.require("admin")?;
+            let (source, beside, given) = super::packaged::given(&body)?;
+            shaped::packaged::install(&app.agents, &app.brought, &source, &beside, &given, &who).await?
         }
     };
-    Ok(Json(extension.listed()))
+    Ok(Json(super::packaged::listed(&app, &extension)))
 }
 
 /// Takes the package that came with this installation in place of the
@@ -223,7 +226,7 @@ async fn extension_update(
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
     shaped::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
-    let mut info = taken.extension.listed();
+    let mut info = super::packaged::listed(&app, &taken.extension);
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {
         info["differs"] = differs.to_json();

@@ -26,6 +26,7 @@ mod help_measured;
 mod help_members;
 mod help_more;
 mod help_notices;
+mod help_packages;
 mod help_pages;
 mod help_pins;
 mod help_pipeline;

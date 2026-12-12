@@ -809,8 +809,26 @@ the stand-in program (`crates/hosting/standin`).
 - What is reported is that the two differ and where (`Agents::behind_by`, over
   `agents::came::differs`): `mw package list`, `mw status`, the package's
   line and page in the client (`ui/src/came.ts`, `views/came.tsx`), and refusal
-  messages (`package_note`, `unparted`). Nothing can tell a changed copy from
-  an older shipped one, so nothing says newer or older.
+  messages (`package_note`, `unparted`). Without an `origin.json` (installed
+  before card 298) nothing tells a changed copy from an older shipped one, so
+  nothing says newer or older.
+- Each install keeps where it came from beside the copy (`origin.json`,
+  `extensions::origin::Origin`, written by `Agents::add_package_from`): the
+  program, a folder, a file, an archive or text, its path, version, SHA-256
+  and the manifest as it came. `changed` (the copy differs from that manifest)
+  tells an edited copy from an earlier program's; `mw package list` and the
+  client say which (`copy_words`, `ui/src/came.ts`).
+- An archive (`extensions::archived`: tar, gzipped tar, zip, read by hand with
+  `flate2`) is sent by `mw` in base64 and installed only with its SHA-256
+  (`api` `routes/packaged.rs`); a folder's hash is `origin::files`. Checked by
+  the API suite's `provenance.rs`, the CLI suite's `provenance.rs` and the
+  extensions suite's `archived.rs`.
+- `version` and `requires` (`extensions::versioned`, `kernel::versions`) are
+  checked in `add_package_from`, which refuses unmet needs with a conflict,
+  and one (new or in place of its name, `take_what_came` included) at a
+  version another installed package's `requires` does not take
+  (`Versioned::broken_by`); `remove_extension` refuses a package another
+  installed one needs.
 - Taking the one that came is explicit (`Agents::take_what_came`,
   `POST /api/extensions/<name>/update`, `mw package update <name>|--all`,
   Update in the client): installed through `add_extension` (`admin`, the old

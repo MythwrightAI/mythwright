@@ -7,6 +7,11 @@
 .ext-open .ext-behind { max-width: 100%; font-size: calc(12px * var(--size)); color: var(--info); }
 /* The button stands whole in the line; the words before it are what gives way. */
 .ext-row .ext-update { flex: none; }
+.ext-open .ext-from { max-width: 100%; font-size: calc(11px * var(--size)); }
+.ext-whence { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+.ext-whence dt { font-weight: 600; }
+.ext-whence dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ext-whence .ext-sha { font-size: calc(11px * var(--size)); }
 
 /* On its page: what is said, with the button at its right, under it where there is no room beside. */
 .ext-came { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; padding: 12px 14px; border-color: var(--info); background: var(--info-soft); }

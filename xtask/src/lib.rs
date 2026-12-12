@@ -34,7 +34,9 @@
 //! from cargo's timings report and metadata, the system and the history;
 //! `searched` what a search costs, from the times the measuring set wrote.
 //! `prose` finds the walls of prose in the public guides and says what the
-//! `prose` gate makes of them, given the room each file has.
+//! `prose` gate makes of them, given the room each file has. `written`
+//! reads the `WRITE_…=1 cargo test …` commands the guides for agents name
+//! and says which no longer match the suites.
 
 pub mod brought;
 pub mod changes;
@@ -59,4 +61,5 @@ pub mod tools;
 pub mod walks;
 pub mod warmth;
 pub mod ways;
+pub mod written;
 pub mod zip;

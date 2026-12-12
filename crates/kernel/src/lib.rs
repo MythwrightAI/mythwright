@@ -71,6 +71,7 @@ pub mod talked;
 pub mod text;
 pub mod topics;
 pub mod trash;
+pub mod versions;
 pub mod walked;
 pub mod whole;
 pub mod why;

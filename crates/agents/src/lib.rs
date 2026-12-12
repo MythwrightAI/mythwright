@@ -137,8 +137,8 @@ use slotted::{MODEL_REPORTED, MODELS_KEPT, SLOT, every_mode, read_slot};
 // needs the agents (`walled`, `shown`, `performed`) is here
 // beside what it offers.
 pub use extensions::{
-    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, brought,
-    declared, extension, handed, planned, program, running,
+    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, archived,
+    brought, declared, extension, handed, origin, planned, program, running,
 };
 
 /// Where it keeps, for each package, what of its manifest it has said is
