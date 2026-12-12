@@ -92,6 +92,7 @@ import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, heldOf, keptSince, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
+import { kindsOffered, kindView, kindViews } from '../kindviews.ts';
 import { RELEASE, releaseUnmade, releasesOf } from '../releasing.ts';
 import { SHOWN_VIEW } from '../away.ts';
 
@@ -718,6 +719,7 @@ export function BoardView({ project }: { project: string }) {
             )}
             onSelect={look}
             onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST }))}
+            more={kindsOffered(kindViews(kindRows, tabbed, table.fields.some((field) => field.name === 'part_of')), look, (one) => save((_, fields, all) => ({ ...kindView(one, all.map((other) => other.name)), hides: leftOutAtFirst(fields), stamps: AT_FIRST })))}
           />
           {/* The board's own action, adding a card, for whoever may. */}
           {writes && (

@@ -609,6 +609,7 @@ itself.
 | `queryline.mjs` | A line in the syntax of issue trackers' search typed in a board's search (card mythwright-36). |
 | `cardclosed.mjs` | Why a closed card was closed (card mythwright-36). |
 | `cardtypes.mjs` | A board's card types under Card types, the first line of the Board settings of its Tools panel, as GitHub lists issue types. |
+| `kindboards.mjs` | A board's hierarchy of card types taken as offered and set in a type's form, and a board of one type from Add a view (card 1032). |
 
 ### Blueprints and runs
 

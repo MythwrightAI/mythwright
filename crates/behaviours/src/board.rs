@@ -19,7 +19,7 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "24";
+pub const VERSION: &str = "25";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -51,7 +51,8 @@ pub const COLOURS: [&str; 9] = ["grey", "accent", "amber", "green", "blue", "red
 /// so that one taken away or called something else is never given again,
 /// and one a later version adds is offered to a board that was given
 /// these and not added to it (`studio::defaults`). Nothing reads what a
-/// kind is: a kind is what people make of it.
+/// kind is but which kinds it may be part of (`parents`, `work::nested`),
+/// which none of these says: a kind is what people make of it.
 pub fn kinds() -> Value {
     json!([
         { "title": "Feature", "description": "A new capability or request", "colour": "purple", "shipped": "feature" },
@@ -100,13 +101,14 @@ pub fn behaviour() -> Stands {
 /// back by the cards it waits on (`blocking`, 20), before a card could
 /// go out in one of the board's releases (21), and before its columns that
 /// ship were drawn in colours (22), and before a closed card said why it
-/// was closed (`closed_as`, `duplicate_of`, 23). A board applied under one
+/// was closed (`closed_as`, `duplicate_of`, 23), and before a kind said the
+/// kinds a card of it may be part of (`parents`, 24). A board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
 /// `after` with `blocking` and fills it from what the cards wait on, and
 /// gives a `status` that says no colours those of the columns that ship).
-pub fn was() -> [Stands; 8] {
-    ["16", "17", "18", "19", "20", "21", "22", "23"].map(|version| {
+pub fn was() -> [Stands; 9] {
+    ["16", "17", "18", "19", "20", "21", "22", "23", "24"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -155,8 +157,9 @@ fn declared(steps: &Steps) -> Value {
 }
 
 /// The table of the kinds a card may be: what each is called, a line on
-/// what it is for, the colour and icon it is drawn with, and the word it shipped as, which is the
-/// factory's. It is a setting of the board, kept in the journal wherever
+/// what it is for, the colour and icon it is drawn with, the kinds a card of it may be part of
+/// (its `parents`, the board's hierarchy of card kinds: none is no rule, card 1032), and the word it
+/// shipped as, which is the factory's. It is a setting of the board, kept in the journal wherever
 /// the cards are kept, so that the board's settings file says it.
 pub fn kinds_table() -> Value {
     json!({
@@ -180,6 +183,8 @@ pub fn kind_fields() -> Value {
         "description": { "type": "text" },
         "colour": { "type": "choice", "of": COLOURS },
         "icon": { "type": "text" },
+        // The kinds a card of it may be part of (`work::nested`): none, any.
+        "parents": { "type": "records", "of": KINDS },
         "shipped": { "type": "text", "quiet": true, "hidden": true },
     })
 }

@@ -578,6 +578,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   again on `board.item.*`, and **Mark released** (the day, today unless changed, and an optional git
   tag, written as one change). The row is followed on `record.updated`, since the form is of the
   row as it was opened. `cardreleases.mjs` checks it.
+- **A board of one card type** (card 1032; `ui/src/kindviews.ts`, with cases): Add a view lists, under its
+  layouts, a board for each of the board's types (`more` of `ViewTabs`). Picked, it is a private view laid out as a
+  board, filtered to that type and named in the plural (Tasks); a type whose hierarchy lets it be part of others is
+  gathered by Part of. Where a view is held to that type alone, the item opens it instead. `kindboards.mjs` checks it.
 - **By a text column** (card 1094, as Notion has it): every text but the one a record is called by
   is offered in Group whether or not rows are in hand (`groupable`; a table read a window at a time
   has none), each of its words a band in order of the words, and the rows that say nothing last under

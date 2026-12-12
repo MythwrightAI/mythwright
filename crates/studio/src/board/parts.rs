@@ -66,7 +66,7 @@ fn named_in(data: &Map<String, Value>) -> Option<&str> {
 }
 
 /// Whether `table` is a board whose cards are part of its own cards.
-fn parted_board(table: &Collection) -> bool {
+pub(in crate::board) fn parted_board(table: &Collection) -> bool {
     table.name == BOARD && table.field(PART_OF).and_then(|field| field.points_at()) == Some(BOARD)
 }
 

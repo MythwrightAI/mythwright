@@ -1,5 +1,6 @@
 //! What a board's cards are laid out by: its columns (`board columns`),
-//! its kinds of card (`board kinds`), and a card's parts (`board parts`).
+//! its kinds of card (`board kinds`), which may be part of which (`board
+//! hierarchy`), and a card's parts (`board parts`).
 
 use serde_json::{Value, json};
 
@@ -119,6 +120,62 @@ fn said(found: &Value) -> String {
         ));
     }
     lines.join("\n")
+}
+
+/// `board hierarchy <project> [<kind>=<kind>,<kind>...]... [--preset tasks|none]`:
+/// each kind with the kinds a card of it may be part of, or them set: by
+/// kind (`Task=Feature,Bug`, `Task=` for no rule), or as a hierarchy offered.
+pub async fn hierarchy(client: &Client, args: &Args) -> Result<(), String> {
+    let preset = args.value("preset");
+    let project = args.need(2, "the project")?;
+    let path = format!("/api/board/{}/hierarchy", encode(project));
+    let mut parents = serde_json::Map::new();
+    for said in args.words_from(3) {
+        let Some((kind, under)) = said.split_once('=') else {
+            return Err(format!(
+                "`{said}` says no kinds: say a kind and the kinds it may be part of, as in `Task=Feature,Bug`, or                  `Task=` for none"
+            ));
+        };
+        let under: Vec<&str> = under.split(',').map(str::trim).filter(|one| !one.is_empty()).collect();
+        parents.insert(kind.trim().to_string(), json!(under));
+    }
+    let found = match (preset, parents.is_empty()) {
+        (Some(_), false) => {
+            return Err("say either `--preset` or the kinds each may be part of, not both".into());
+        }
+        (Some(preset), true) => client.post(&path, json!({ "preset": preset })).await?,
+        (None, false) => client.post(&path, json!({ "parents": parents })).await?,
+        (None, true) => client.get(&path).await?,
+    };
+    show(client, &found, || {
+        let mut lines: Vec<String> = list(&found["kinds"])
+            .iter()
+            .map(|kind| {
+                let titles: Vec<&str> = list(&kind["titles"]).iter().filter_map(Value::as_str).collect();
+                match titles.as_slice() {
+                    [] => format!("{}: part of anything", text(kind, "title")),
+                    _ => format!(
+                        "{}: part of only {}",
+                        text(kind, "title"),
+                        kernel::nested::either(&titles.iter().map(|one| one.to_string()).collect::<Vec<_>>())
+                    ),
+                }
+            })
+            .collect();
+        if lines.is_empty() {
+            lines.push("the board has no kinds".into());
+        }
+        for preset in list(&found["presets"]) {
+            let chosen = if preset["chosen"] == true { " (chosen)" } else { "" };
+            lines.push(format!(
+                "offered: --preset {}, {}{chosen}",
+                text(preset, "name"),
+                text(preset, "title")
+            ));
+        }
+        lines.join("\n")
+    });
+    Ok(())
 }
 
 /// `board parts <card>`: what it is part of, and its parts with how many

@@ -32,6 +32,7 @@ mod hued;
 mod legacy;
 mod membered;
 mod moving;
+mod nested;
 mod parts;
 mod removed;
 
@@ -44,6 +45,8 @@ pub use legacy::LEGACY;
 pub use membered::Membered;
 pub(crate) use membered::may_act;
 pub use moving::Moving;
+pub(crate) use nested::refused as nested_refused;
+pub use nested::{KIND, PARENTS};
 pub use parts::{Named, PART_OF, Parts};
 pub(crate) use parts::{closes, unparted};
 pub use removed::Removed;

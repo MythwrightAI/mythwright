@@ -32,6 +32,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         Some("remove") => return crate::unboarded::remove(client, args).await,
         Some("kinds") => return crate::kinded::kinds(client, args).await,
         Some("parts") => return crate::kinded::parts(client, args).await,
+        Some("hierarchy") => return crate::kinded::hierarchy(client, args).await,
         // A board's columns, or them set in the order given: the same the
         // client's layout of a board's columns asks for.
         Some("columns") => return crate::kinded::columns(client, args).await,

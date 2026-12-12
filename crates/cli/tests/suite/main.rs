@@ -67,6 +67,7 @@ mod measured;
 mod measuring;
 mod membered;
 mod mirrored;
+mod nested;
 mod noticed;
 mod opened;
 mod outlined;

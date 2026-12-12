@@ -99,7 +99,8 @@ impl Collections {
                 let model = self.also_for(collection, say.first().map(|said| &said.source));
                 let table = collection.clone();
                 let paired = !typed::depends::reversed(&table.fields).is_empty();
-                // A card part of cards of its own board is refused a circle of parts (card 1355).
+                // A card part of cards of its own board is refused a circle of parts (card 1355), and being part
+                // of a card its kind may not be part of (card 1032).
                 let parted = table.field(crate::board::PART_OF).is_some();
                 // What a card waits on, changed, is changed under the turn every board's changes take (`crate::across`).
                 let crossing = paired && crate::across::may_change(&table, record, &say);
@@ -138,6 +139,16 @@ impl Collections {
                             crate::board::closes(writing.transaction(), &table, &row, before.as_ref())?;
                         if let Some(circle) = circle {
                             return Ok(Err(Error::conflict(kernel::parted::refused(&circle))));
+                        }
+                        // Nor against what the board's kinds say may be part of which (card 1032).
+                        let refused = crate::board::nested_refused(
+                            writing.transaction(),
+                            &table,
+                            &row,
+                            before.as_ref(),
+                        )?;
+                        if let Some(refused) = refused {
+                            return Ok(Err(Error::conflict(refused)));
                         }
                     }
                     if let Some(also) = also {
