@@ -422,11 +422,27 @@ export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: s
  * text it must have, else its id.
  */
 export function knownBy(row: Row, fields: Field[]): string {
-  const calling = fields.filter((one) => (one.calls ?? 0) > 0).sort((a, b) => a.calls! - b.calls!);
+  const calling = callingFields(fields);
   const called = calling.map((one) => said(row.data[one.name]).trim()).filter(Boolean);
   if (called.length > 0) return called.join(' · ');
   const field = fields.find((one) => one.name === 'title') ?? fields.find((one) => one.kind === 'text' && one.required);
   return (field && said(row.data[field.name]).trim()) || row.id;
+}
+
+/** The fields a row is called by together, in the order they are said: those that say so of themselves. */
+function callingFields(fields: Field[]): Field[] {
+  return fields.filter((one) => (one.calls ?? 0) > 0).sort((a, b) => a.calls! - b.calls!);
+}
+
+/**
+ * The names of the fields `knownBy` says a row by: those it is called by, or where none says so, its title or the
+ * first text every row has to say. A line that says a row by them need not show them again under it (card 1186).
+ */
+export function knownFields(fields: Field[]): string[] {
+  const calling = callingFields(fields);
+  if (calling.length > 0) return calling.map((one) => one.name);
+  const field = fields.find((one) => one.name === 'title') ?? fields.find((one) => one.kind === 'text' && one.required);
+  return field ? [field.name] : [];
 }
 
 /**

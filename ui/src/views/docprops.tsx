@@ -78,8 +78,10 @@ export interface RowOf {
   onWritten?: (row: Row) => void;
   /** Drawn in place under a row it names (card 1185, `linkedopen.tsx`): its view says the order, so none is carried. */
   still?: boolean;
-  /** A long text shows its first lines, with Show more (card 1185). */
+  /** A long text shows its first four lines, with Show all (card 1185, card 1186). */
   fold?: boolean;
+  /** Fields that say nothing are folded behind Show N empty, and shown in their places once it is pressed (card 1186). */
+  empties?: boolean;
 }
 
 /** Who an `actor` field can be given to: the factory's agents, as a table's cells offer them. */
@@ -104,10 +106,15 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
   const fields = of?.fields ?? (only ? library.fields.filter((field) => !field.hidden && only(field)) : propsOf(library.fields));
   // The table's rows, for the tags they hold already: read only where a list offers them.
   const all = fields.some((field) => field.kind === 'list') ? rowsOf(project, library.name) : null;
+  // Whether the fields that say nothing are shown, where they are folded away (`empties`).
+  const [bare, setBare] = useState(false);
   if (!row || fields.length === 0) return null;
   // Only what the row's own values say it needs, where its table says so (`shown_if`, card 1092): read from the row as it
   // is now, so that a change made in place shows and hides the fields it asks for (Runs set to At a time of day: At).
-  const shown = of ? shownOf(fields, row.data) : fields;
+  const asked = of ? shownOf(fields, row.data) : fields;
+  // Those that say nothing, folded away where they are asked to be: a required one stays, to say it has to say something.
+  const quiet = of?.empties ? asked.filter((field) => isEmpty(row.data[field.name]) && !field.required) : [];
+  const shown = bare ? asked : asked.filter((field) => !quiet.includes(field));
   const closed = of?.closed ?? closedWhy(me.value?.principal.scopes ?? [], library, dirty, noun);
   const change = async (field: Field, next: unknown) => {
     if (JSON.stringify(next ?? null) === JSON.stringify(row.data[field.name] ?? null)) return;
@@ -119,7 +126,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
     all?.read();
     of?.onWritten?.(done);
   };
-  return (
+  const lines = (
     <PropLines
       project={project}
       library={library}
@@ -139,6 +146,20 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
       fold={of?.fold}
       onChange={(field, next) => void change(field, next)}
     />
+  );
+  if (quiet.length === 0) return lines;
+  return (
+    <>
+      {lines}
+      <div class="doc-prop doc-prop-empties">
+        <dt />
+        <dd>
+          <button type="button" class="ghost link doc-prop-more" aria-expanded={bare} onClick={() => setBare(!bare)}>
+            {bare ? 'Hide empty' : `Show ${quiet.length} empty`}
+          </button>
+        </dd>
+      </div>
+    </>
   );
 }
 
@@ -222,11 +243,31 @@ function writtenLong(field: Field, value: unknown): boolean {
 function Value({ field, value, people, called, picturing, project, closed, fold, onChange }: { field: Field; value: unknown; people: Person[]; called: string; picturing?: string; project: string; closed: string | null; fold?: boolean; onChange: (next: unknown) => void }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const shown = useRef<HTMLButtonElement>(null);
+  // The key going down in the editor while its own handlers hear it (`onKeyDownCapture`), and nothing once they have.
+  const pressing = useRef<string | null>(null);
+  // Whether the editor was left by Enter or Escape: then the caret goes back to the value, so that Tab goes on from there
+  // (card 1186), and not where the editor was, which is nothing once it is gone. It goes as the key comes up: put on the
+  // value while Enter is still down, Enter would press it and open the editor again.
+  const back = useRef(false);
+  const done = () => {
+    back.current = pressing.current === 'Enter' || pressing.current === 'Escape';
+    pressing.current = null;
+    setEditing(false);
+  };
+  // Before the key can come up: an effect run after the frame is drawn may hear it no more.
+  useLayoutEffect(() => {
+    if (editing || !back.current) return;
+    back.current = false;
+    const up = () => shown.current?.focus();
+    window.addEventListener('keyup', up, { once: true });
+    return () => window.removeEventListener('keyup', up);
+  }, [editing]);
   // Words written in a box are kept as the box is left, not a letter at a time: something may be following the table.
   const typed = useRef<string | null>(null);
   const long = writtenLong(field, value);
   const leave = (keep: boolean) => {
-    setEditing(false);
+    done();
     const words = typed.current;
     typed.current = null;
     if (keep && words !== null) onChange(words);
@@ -242,6 +283,21 @@ function Value({ field, value, people, called, picturing, project, closed, fold,
     };
     window.addEventListener('pointerdown', away, true);
     return () => window.removeEventListener('pointerdown', away, true);
+  }, [editing]);
+  // Opened, words written in a box have the caret in them at once, the box fetched or not yet (card 1186): pressed with
+  // Enter, as by the pointer, they are written in with no second press.
+  useEffect(() => {
+    const at = box.current;
+    if (!editing || !long || !at) return;
+    const take = () => {
+      const into = at.querySelector<HTMLElement>('[contenteditable="true"], textarea');
+      into?.focus();
+      return into !== null;
+    };
+    if (take()) return;
+    const coming = new MutationObserver(() => take() && coming.disconnect());
+    coming.observe(at, { childList: true, subtree: true });
+    return () => coming.disconnect();
   }, [editing]);
   const folding = useFolding();
   const name = heading(field);
@@ -262,11 +318,21 @@ function Value({ field, value, people, called, picturing, project, closed, fold,
       <div
         class={long ? 'doc-prop-pick doc-prop-long' : 'doc-prop-pick'}
         ref={box}
+        // Left with Tab for another input, words written in a box are kept, as when it is pressed away from (card 1186):
+        // not for a menu or a dialog of its own, which it is still being written with.
+        onFocusOut={(event) => {
+          const next = event.relatedTarget;
+          if (!long || !(next instanceof Element) || event.currentTarget.contains(next) || next.closest('[role="menu"], [role="listbox"], [role="dialog"], .dropdown')) return;
+          leave(true);
+        }}
         // Escape is the editor's, to leave it as it was: never the drawer's, which would close under it.
+        onKeyDownCapture={(event) => (pressing.current = event.key)}
         onKeyDown={(event) => {
-          if (event.key !== 'Escape') return;
-          event.stopPropagation();
-          if (long || isScopes(field)) leave(false);
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            if (long || isScopes(field)) leave(false);
+          }
+          pressing.current = null;
         }}
       >
         {isScopes(field) ? (
@@ -287,7 +353,7 @@ function Value({ field, value, people, called, picturing, project, closed, fold,
             value={value}
             people={people}
             onDone={(next) => {
-              setEditing(false);
+              done();
               if (next !== undefined) onChange(next);
             }}
           />
@@ -297,14 +363,14 @@ function Value({ field, value, people, called, picturing, project, closed, fold,
   }
   return (
     <>
-      <button type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
+      <button ref={shown} type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
         {/* A list of scopes that says nothing stands for the usual, and says so, as its cell does. */}
         {/* A choice whose options have words of their own says them, as its row's form did (`Runs: Every…`, card 1092). */}
         {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <Words words={said(value)} fold={fold ? folding : undefined} /> : field.kind === 'choice' ? <Tag of={value} field={field} said={optionLabel(field, value)} /> : <Shown field={field} value={value} people={people} />}
       </button>
       {fold && long && folding.more && (
         <button type="button" class="ghost link doc-prop-more" aria-expanded={folding.whole} onClick={() => folding.setWhole(!folding.whole)}>
-          {folding.whole ? 'Show less' : 'Show more'}
+          {folding.whole ? 'Show less' : 'Show all'}
         </button>
       )}
       {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
@@ -330,7 +396,7 @@ function useFolding(): Folding {
 /**
  * Long words, as a value shows them. Folded (card 1185), they show their first lines whole and nothing after: cut where
  * a line ends, never inside a word and with no mark put over the last of them; whether anything is past them is
- * measured as they are drawn and as their room changes, and only then is Show more offered.
+ * measured as they are drawn and as their room changes, and only then is Show all offered (card 1186).
  */
 function Words({ words, fold }: { words: string; fold?: Folding }) {
   const shown = useRef<HTMLSpanElement>(null);

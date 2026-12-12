@@ -682,6 +682,7 @@ itself.
 | `arranged.mjs` | A fleet's agents and stages tables opened as tabs and edited. |
 | `ordered.mjs` | A board's cards by what comes first, bands by feature and label, labels' colours. |
 | `nested.mjs` | Notes by period, each table naming the one above. |
+| `rowfields.mjs` | A product's Etsy listing opened in place with the keys, its own fields changed there and seen saved, at 1280 and 390 (card 1186). |
 | `notestree.mjs` | The same notes as one Notes tree in the side panel, opened down to a day, its boxes. |
 | `slid.mjs` | A card moved from a terminal slides to its column. |
 | `flight.mjs` | On a board whose columns scroll, a card's flight read every frame stays within what is in sight of the board. |
