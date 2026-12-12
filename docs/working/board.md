@@ -106,6 +106,36 @@ reviews, segments and its tables) is in `fleet.md`.
   (`depends::ring`, with cases in the studio suite's `depends.rs`). A card
   taken away is left named where it was, as any relation's is, and given
   back from the Trash both sides are whole again.
+- **A card in the Trash is waited on by nobody** (card 1342). Named there
+  still, it is read as gone by everything that reads what a card waits on
+  (`board.after`, `Board::blocking`, `Board::left`, the client's
+  `blockersOf`), so taking it away frees what waited on it: `std/cards`
+  looks again at this board's cards that said they wait on it
+  (`taken_away`), those of other boards are told `after.again`, and a
+  board that frees cards to Ready moves those of its Backlog that wait on
+  nothing else, saying *nothing it waited on is left: the last went to the
+  Trash* (`Board::remove` in `board/removed.rs`, `FREED_TRASHED`). Freeing
+  rather than a mark that it waits on a removed card is by the rules
+  already there: a gone card blocked nothing in any of those readers, and
+  the Trash is where a thing is left out of everything that reads what it
+  belonged to (`data.md`); only the bot's move to Ready had not been asked.
+  What answers the delete says the cards not done that waited on it as the
+  asker may read them (`waited`) and how many more they may not
+  (`unseen`). Given back, every card that names it is told `after.again`
+  (`Board::given_back`, from the Trash's restore route), so one that says
+  what it waits for says it again; it is blocked again, and one freed to
+  Ready meanwhile waits for it when the round asks. Both are second writes
+  after the one that moves the card, as a move's are; a daemon stopped
+  between frees them as it starts (`unsaid`, which looks at the board's
+  rows put in the Trash since about the stop, `projects::trashed::records_since`).
+  API suite `trashedwaits.rs`.
+- **`mw board remove <card>`** (card 1341) is the client's Remove from
+  the command line: `DELETE /api/board/items/{id}?in_hand=refuse`, refused
+  with a sentence where an agent's turn on the card is running
+  (`Agents::holding_card`: who, what it does there, and to move the card
+  out of its column first, which calls its round off). `allow`, the usual,
+  is what the client asks: a card taken away mid-round has its round
+  called off by its stage (`unboarded`). CLI suite `unboarded.rs`.
 - **Waiting on a card of another board** (card 1079): `after` may name a
   card of another project's board, where whoever names it may read that
   board (and that card, `may_read_row`) as well as change this one
@@ -178,8 +208,8 @@ reviews, segments and its tables) is in `fleet.md`.
     same board; one of another is told by `after.again`).
   - **A card freed** (`freed` on the board's `after`, `typed::depends::Freed`:
     `stays`, the usual, or `ready`, with who chose it): once the last card a
-    card waits on comes to its own board's last column, a card of a board
-    that says `ready`, in Backlog (or the board's first column,
+    card waits on comes to its own board's last column (or goes to the
+    Trash, card 1342), a card of a board that says `ready`, in Backlog (or the board's first column,
     `depends::freed_from`), is moved to Ready by the factory's bot as whoever
     chose it, asked again each time (`Board::free`, `FREED_BY` as its
     `through`, so its history says the bot moved it and why). Where they are

@@ -71,6 +71,12 @@ pub struct Meta {
     /// starts may use, at the most.
     #[serde(default)]
     pub holds: Vec<String>,
+    /// What whoever applies it must hold beyond what applying takes, for one that needs more than its steps show
+    /// (`requires: ["http:send"]`): asked of whoever applies it, a person, a key, a step or what rows of a table
+    /// start, before anything is started or changed. Each a scope the system checks, never one held only while
+    /// elevated, which nothing that applies holds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub requires: Vec<String>,
     /// Whether the runs of what it hears take turns, one after another,
     /// but for those that say what else they take turns by (`turn`).
     #[serde(default)]
@@ -319,4 +325,24 @@ impl Meta {
 pub fn not_here(action: &str, why: Option<&str>) -> String {
     let why = why.unwrap_or("nothing installed here brings it");
     format!("`{action}` is not here, and this blueprint uses it only where it is: {why}")
+}
+
+/// Whether `scope` may be among what a blueprint `requires` of whoever applies it: a scope the system checks
+/// (`kernel::principal::named`), and none held only while elevated, which nothing that applies ever holds.
+pub fn requires_well(scope: &str) -> bool {
+    kernel::principal::named(scope) && !kernel::principal::elevated(scope)
+}
+
+/// Why `scope` may not be among what a blueprint `requires`, in a sentence.
+pub fn requires_wrong(scope: &str) -> String {
+    match kernel::principal::elevated(scope) {
+        true => format!(
+            "it requires `{scope}` of whoever applies it, which is held only by a person for a few minutes after \
+             they confirm it is them, and never by what applies a blueprint: leave it out"
+        ),
+        false => format!(
+            "it requires `{scope}` of whoever applies it, which is not a scope this factory checks: a scope is an \
+             area, such as `http`, or one thing done in it, such as `http:send`"
+        ),
+    }
 }

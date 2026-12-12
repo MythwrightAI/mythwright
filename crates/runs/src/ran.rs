@@ -109,6 +109,18 @@ pub fn permit(shape: &Shape, principal: &Principal, capability: &str) -> std::re
     Ok(())
 }
 
+/// Why `shape`, run by `principal`, may not start or call the blueprint `name`, if it may not: the behaviour does
+/// not list applying, or whoever runs it may apply neither any blueprint nor that one by its name (`run:<name>`).
+pub fn permit_applying(shape: &Shape, principal: &Principal, name: &str) -> std::result::Result<(), String> {
+    let applies = kernel::principal::APPLIES;
+    if let Some(declared) = &shape.permissions
+        && !declared.iter().any(|granted| behaviour::grants(granted, applies))
+    {
+        return Err(format!("`{}` does not list `{applies}` under `permissions`", shape.name));
+    }
+    principal.require_apply(name).map_err(|refused| refused.message)
+}
+
 /// Whether two bearers are the same one holding the same things. A name is
 /// not authority: someone renamed has not been given or lost anything.
 fn same_authority(one: &Principal, other: &Principal) -> bool {
@@ -134,11 +146,13 @@ pub fn may_apply_over(existing: &ProcessInfo, shape: &Shape, by: &Principal) -> 
     if same_authority(&existing.principal, by) {
         return Ok(());
     }
+    // Applying is asked by the blueprint's name: whoever may apply this one need not apply every one.
+    let applies = |listed: &str| listed == kernel::principal::APPLIES && by.may_apply(&shape.name);
     let lacking: Vec<String> = shape
         .permissions
         .iter()
         .flatten()
-        .filter(|listed| !by.can(listed))
+        .filter(|listed| !by.can(listed) && !applies(listed))
         .map(|listed| format!("`{listed}`"))
         .collect();
     if lacking.is_empty() {

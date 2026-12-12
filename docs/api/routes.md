@@ -346,12 +346,12 @@ secret is filled by the daemon and is never in what is kept or answered.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/apply` | `blueprints:run` | Starts or updates a process of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
+| `POST /api/apply` | `blueprints:run`, or `run:<name>` for that blueprint alone | Starts or updates a process of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. What its meta `requires` is asked too. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
 | `GET /api/processes` | `blueprints:read` | Processes (each kept as an instance: `instances`), by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `supervisor` (what a conductor looks after), `label` and `limit`; each with its `labels`, `supervisor` and `decided`; with `fields` (names and a comma between, as `project,blueprint`), only those of each. |
 | `GET /api/processes/{id}` | `blueprints:read` | One process: what it runs, recent runs, children and graph. |
 | `PUT /api/processes/{id}/labels` | `blueprints:run` | Adds to its labels and takes from them (`add`, `remove`, each a list of words): its `labels` now, its blueprint's with what was added and without what was taken. |
-| `POST /api/processes/{id}/apply` | `blueprints:run` | Applies a running process again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
+| `POST /api/processes/{id}/apply` | `blueprints:run`, or `run:<name>` of its blueprint | Applies a running process again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
 | `POST /api/processes/{id}/stop` | `blueprints:run` | Stops a process and what it started. |
 | `GET /api/processes/{id}/versions` | `blueprints:read` | Every definition the process was applied with, latest first. |
 | `GET /api/processes/{id}/steps` | `blueprints:read` | Its steps laid out, a flow at a time (`flows`: each its `flow`, whether its blueprint lays it out or they were learned from its runs, whether it is housekeeping, how many `runs` were of it, and each step's `key`, what it `says`, and in how many of its last 100 runs it `ended`, `failed` and was `not_run`; `more` learned past twelve), and how many `runs` were read. |

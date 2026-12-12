@@ -213,8 +213,9 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "after.again",
             "A card that waits on cards is to be looked at again: one it waits on, of another board, was moved or taken \
-             away, said in the card's own project's journal after that was kept (card 1079); or what it waits on was \
-             said again, or the board came up, said by `std/cards`.",
+             away, said in the card's own project's journal after that was kept (card 1079); one it waits on, of any \
+             board, was given back from the Trash (card 1342); or what it waits on was said again, or the board came \
+             up, said by `std/cards`.",
         )
         .field("card", String, "the card to be looked at")
         .field("project", String, "its project"),

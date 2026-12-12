@@ -290,6 +290,9 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
             pair("run", "quarrying")
         ]
     );
+    // Somebody, by two words of their name as they are typed, the last begun.
+    let hits = called(&found(&rig, None, "nell%20qu").await);
+    assert_eq!(hits.first(), Some(&pair("person", "Nell Quarry")), "{hits:?}");
     let hits = found(&rig, None, &run).await;
     assert_eq!(called(&hits), [pair("run", &run)], "{hits:?}");
     assert_eq!(hits[0]["link"]["run"], json!(run));

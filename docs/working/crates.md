@@ -140,8 +140,11 @@ ceilings, one test binary per crate) are at the end.
     `ranked.rs`. Where they are kept is the factory's (`search`).
   - *What is found by its name* (`named.rs`): projects, channels, people,
     agents and runs are not indexed, being few or (runs) said too often;
-    whoever lists them (`served::named`, as its asker may read them) hands
-    them to `named::found`, which ranks them against what was typed.
+    whoever lists them (`served::named`, as its asker may read them: each
+    kind at once beside the others, of the runner only what each is
+    called, and runs only where what was typed may begin a run's id,
+    card 1344) hands them to `named::found`, which ranks them against
+    what was typed.
   Something new of how entries are kept, asked, ranked or corrected goes
   here, a pure function where it can be, with its cases in the suite.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
@@ -158,7 +161,9 @@ ceilings, one test binary per crate) are at the end.
   handed to whoever may or may not be told what set it off (`handed`),
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
-  kept beside the rows (`beside`). Since card 1134 also the runner's plain
+  kept beside the rows (`beside`), and what a search reads of the rows to
+  find instances and runs by what they are called and nothing more
+  (`called`, card 1344). Since card 1134 also the runner's plain
   values it names in its own modules: why an action did not succeed and
   what it answers (`acted`), what an apply asks and answers (`applying`),
   what a behaviour decided each step as (`decided`), how a step came out

@@ -280,8 +280,9 @@ impl Engine {
         source: Option<String>,
     ) -> Result<Applied> {
         let by = by.for_later();
-        // Before anything is said of the instance: it needs what applying needs.
-        by.require("blueprints:run")?;
+        // Before anything is said of the instance: it needs what applying needs, of some blueprint; of its own
+        // once that is read (and again as it is applied, `Engine::apply_once`).
+        by.require_applying()?;
         // Noted before it is read: what is asked is what it has, and it
         // may be given something else before this has its turn.
         let at = crate::update::mark();
@@ -295,6 +296,7 @@ impl Engine {
         if take && let Some((bare, _)) = behaviour::of_source(&process.source) {
             name = bare.to_string();
         }
+        by.require_apply(&name)?;
         if !process.status.is_live() {
             let was = match process.status {
                 InstanceStatus::Done => "has finished",

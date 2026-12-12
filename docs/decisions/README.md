@@ -99,3 +99,4 @@ index lists every entry with its status and date.
 | [0030](0030-the-factorys-own-emoji-are-rows-of-its-own-with-their-pictures.md) | The factory's own emoji are rows of its own, with their pictures, and are written by name | proposed | 2026-12-09 |
 | [0031](0031-a-council-is-one-member-whose-seats-answer-ballots-apart.md) | A council is one member whose seats answer ballots apart, each in a channel kept to it | accepted | 2026-12-11 |
 | [0032](0032-the-inbox-is-the-one-place-anybody-is-told-anything.md) | The inbox is the one place anybody is told anything | accepted | 2026-12-11 |
+| [0033](0033-a-blueprint-may-be-applied-by-its-own-permission.md) | A blueprint may be applied by its own permission, and may require more of whoever applies it | accepted | 2026-12-12 |

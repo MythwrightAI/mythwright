@@ -46,7 +46,7 @@ working together
   board <project> [--query LINE] | board columns <project> [<column>...] [--colour <column>=<colour>]... | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board kinds <project> | board kinds add <project> <name> [--description D] [--colour C] [--icon I] | board kinds take|decline <project> <name>... | board parts <card>     the kinds its cards may be, and those that ship offered to it; what a card is part of and its parts, with how many are done (help kinds); the releases its cards go out in (help releases)
   board move <card> <column> [--note TEXT] [--give N] [--closed-as completed|not-planned|duplicate] [--duplicate-of <card>]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows; to the last column, why it is closed (help record)
-  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... [--log] | board review <card> | board approve <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts] [--times]     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under, what its worker handed back and what its work changed; passed by you where it waits on a person (merged where its stage says so); where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
+  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board remove <card> | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... [--log] | board review <card> | board approve <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts] [--times]     who works a card; what it holds; it into the Trash, refused while an agent has it in hand (help trash); what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under, what its worker handed back and what its work changed; passed by you where it waits on a person (merged where its stage says so); where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always] | table remove <project> <table> | table column <project> <table> <field> [--label W | --file on|off|declared | --show-on on|off | ...]     what else a project keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash) | a table, a library or mockups into the Trash whole; a column of it, said or changed as its menu does (help table)
   record comment <record> <words...> | earlier <record> <number> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   study <project> <table> [--filter field=value]... [--answer FIELD] | form read|send|sent|senders <project> <form> [field=value|members|user:<id>|group:<id>]... [--before <seq>]     its rows that are due, a card at a time: what each is called, Enter for its answer (`answer`, else `body`), then 1 to 4 to grade it again, hard, good or easy; the schedule applied to the table (std/spaced) gives it its next day | a form of a table: what it asks, a row sent through it, what you sent, who may send it (help form)
@@ -524,31 +524,6 @@ processors and a great deal going on at once; say fewer to hold it to less.
 `{cli} up` hands the number on to the daemon it keeps running.",
             env = brand::env_var("WORKERS"),
         ),
-        "trash" | "restore" => format!(
-            "{cli} trash | trash restore <id> [--beside] | trash forget <id> | trash --keep DAYS | always
-
-What is deleted goes to the Trash: a row of a table or a card, a file or a
-folder of a project (a document, a mockup), a project forgotten, and a
-channel removed with everything said and attached in it. It is left out of
-everything that lists or reads what it was of, and is given back where it
-was: a card in its column and its place there, or at the bottom of the
-column where its place is taken; a file at its path, or with `--beside`
-beside whatever is there now, as `name (restored).md`; a project in its
-workspace, or the usual one where that is gone; a channel whole, a private
-one to the same members, as `#name-2` where its name is taken. What was
-said on a record or a document is kept with it, and is its again.
-
-`{cli} trash` lists what whoever asks could read, the latest first, each
-with who deleted it and when it goes for good. Giving it back, and
-`{cli} trash forget <id>`, which deletes it for good, are for whoever could
-have deleted it.
-
-`--keep 7` has what has been there seven days deleted for good, at once,
-as the daemon starts and once an hour after that; thirty unless said.
-`--keep 0` deletes at once, with nothing kept, as before there was a Trash,
-and `--keep always` keeps it until somebody deletes it for good. Each is the
-owner's to say, and a snapshot of the factory takes it, with the Trash."
-        ),
         "logs" | "retention" => format!(
             "{cli} logs [--keep DAYS | always] [--folder DIR | usual] [--received-kept BYTES | usual]
           [--stuck-after TIMES | usual] [--runs-whole DAYS | always | usual]
@@ -962,6 +937,7 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_folders::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
                 .or_else(|| crate::help_board::topic(name))
+                .or_else(|| crate::help_trash::topic(name))
                 .or_else(|| crate::help_table::topic(name))
                 .or_else(|| crate::help_history::topic(name))
                 .or_else(|| crate::help_steps::topic(name))

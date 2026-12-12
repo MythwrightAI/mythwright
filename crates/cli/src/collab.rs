@@ -29,6 +29,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         Some("cost") => return crate::spent::cost(client, args).await,
         Some("activity") => return crate::analysed::activity(client, args).await,
         Some("path") => return crate::pathed::path(client, args).await,
+        Some("remove") => return crate::unboarded::remove(client, args).await,
         Some("kinds") => return crate::kinded::kinds(client, args).await,
         Some("parts") => return crate::kinded::parts(client, args).await,
         // A board's columns, or them set in the order given: the same the
@@ -237,7 +238,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         None => {
-            return Err("missing the project: `board <project>`, `board add <project> <title>`, `board move <card> <column>`, `board give <card> <agent>|<person>`, `board set <card> <field=value>...` or `board press <card> <action>`".into());
+            return Err("missing the project: `board <project>`, `board add <project> <title>`, `board move <card> <column>`, `board give <card> <agent>|<person>`, `board set <card> <field=value>...`, `board press <card> <action>` or `board remove <card>`".into());
         }
     }
     Ok(())
@@ -804,7 +805,11 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
             let Some(account) = found else {
                 return Err(format!("there is no account for {email}; `{} whoami` says yours", brand::CLI));
             };
-            let at = format!("/api/accounts/{}/given/{}", text(&account, "id"), crate::client::encode(scope));
+            let at = format!(
+                "/api/accounts/{}/given/{}",
+                text(&account, "id"),
+                crate::client::encode_segment(scope)
+            );
             let method = if taking { reqwest::Method::DELETE } else { reqwest::Method::PUT };
             let done = client.call(method, &at, None).await?;
             show(client, &done, || {

@@ -225,6 +225,374 @@ itself.
 | `members.mjs` | The Members line under Factory; people and agents, each line's menu, direct messages, and the factory's bot last. |
 | `aboutwide.mjs` | The About page's Docs at 1920, 1280, 900 and 390, by the boxes (card 1297). |
 | `about.mjs` | The About page from the rail's mark, at the rail's top over Channels and as big as it (card 1255). |
+- `panes.mjs`: tabs split into groups, resized, joined and remembered, a document saving itself
+  throughout and closed with nothing asked; a crowded tab row scrolled sideways.
+- `inplace.mjs`: the client in a plain browser: one thing in place, history entries,
+  Back/Forward, new browser tabs; nothing over what shows (card 1255: no bar, no mark, no bell, the page at the top of
+  its place) with the side panel there and folded away, a bar that brings the panel back where the rail is hidden by
+  its key and at a phone's width, holding no mark and no bell.
+- `headalign.mjs` (card 1257): the drawer's head on the line of the page's top row beside it, in a browser and in a page
+  told it is the window, at 1280 and 900: a page's gear on the line it had with the drawer closed, within 0.5 px, and
+  the drawer's », title, path and buttons centred on it within 1 px, at Details, Comments and History; and a library's
+  document peeked at, its drawer's head on the library's title's line (`headalign-*.png`).
+- `webchrome.mjs` (card 1255): in a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no
+  bell, the page's own head at the top of its place; the program's mark the rail's last place, under System, as wide
+  as it and on its line, opening the About page with its name as its tip; the inbox's place counting a conversation
+  and a message that names her as one count, its one dot grey over its own corner; no Notifications line at the
+  inbox's head, the mention a line of the box, which opens its channel and is read; a board and then Activity opened from the side panel
+  each in place of what showed, one view at its address; Ctrl-click opening a new browser page at the board's clean
+  address, the first page unchanged; at 390 the side panel's button saying something waits and bringing the rail with
+  the mark over Channels. Then a page told it is the desktop window as the window tells it: the row of tabs at the top
+  with its + and no bell and no mark, the mark on the rail, and a board opened from the side panel adding a tab.
+- `tabbed.mjs`: each workspace's own set of open tabs, switched, restored, and forgotten on
+  sign-out; a text file's unsaved changes kept across them and asked about as its tab closes.
+- `returned.mjs`: every kind of tab shown again exactly as left (scroll, drawer, unfolded
+  parts, the view chosen); `TRIAL=1`, `ONLY=board`.
+- `clicktype.mjs`: pressed at the end of a paragraph of a long article and Enter and words at once,
+  as it opens, once its tab is shown again, and after a comment's card is put away with Escape: the
+  words land where she pressed every time and words chosen before are not typed over. Run it crowded
+  (`crowd-ui.sh … clicktype 2 8`): before `write/pressed.ts` it failed 16 of 16 so.
+- `keptbytes.mjs`: a page open in the editor, nothing typed, changed from a terminal: the change comes in,
+  no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
+  a word typed, and another in a line with `~`: only those change, nothing marked that was not.
+- `toolsline.mjs`: the tools of what is written in a topic a row of their own under the top row (card 848),
+  over the column alone and centred over its text where every tool fits (card 959: the row's middle within a pixel of
+  the text's), by their boxes, at the left, centred, full width and with nothing chosen, its Contents shown and hidden,
+  held at the top while she writes, with the drawer open; at 780 px in the largest text some under "…", the row filling
+  from where the text begins; the line under it as wide as the tools each time; at a phone's width at the head's left
+  as before.
+- `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
+  in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
+  chosen, Escape leaving it, the keyboard taken from it by the editor keeping nothing (the field open with its
+  words and the keyboard back), a press elsewhere keeping it, and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
+  was and pressed renaming, the page not taken to its top; while she writes, the tools a row of their own under
+  the top row beginning where the text begins, no title among them; a long title cut on one line, its whole name
+  its tip; a library's document the same; renamed on a phone; for somebody who may only read, the title and
+  nothing to press, no head (`pagecrumb-*-<scheme>.png`).
+- `passagecomment.mjs`: three paragraphs and a list chosen: Comment on the bar and no Ask; the tutor
+  named with @ and Tab in the passage's card, its answer under it; every block marked, the card beside
+  the first line; a line written above moves the passage and its marks; a phone's width (`STANDIN`).
+- `turnsunder.mjs`: stand-ins asked on words: one held by the check said answering with a turning mark
+  and its time, in the margin and the drawer, gone once let go and answered; one that fails says why
+  with Try again, which asks again; a stopped one said at once to answer nobody; a card's Comments; a
+  phone's width (`STANDIN`).
+- `turnstop.mjs` (card 715): Stop on an agent's turn in hand: on its line in a channel's list of agents at
+  work, beside Ask, asked first in a dialog that says what it does ("Stop maker's turn?"), Cancel
+  leaving the turn in hand; Stop turn calling it off, the channel saying "maker could not answer: Ada
+  called it off", the agent kept and the turn that waited begun; at 390 the line's Stop big enough to
+  touch and the dialog whole on the screen; Stop turn… in the agent's menu on the Agents page while it
+  works, and not once it does not (`STANDIN`).
+- `threadfold.mjs`: a thread of four folded in its margin card (its first, "1 more", the one naming
+  her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
+  of each other and the second moved down; kept after a reload; folded again by the command from the
+  palette and Show less by Enter; the drawer's Comments fold the same thread; a phone's width.
+- `tabheld.mjs`: a tab carried as a browser's is (card 772): Pear pointed at until its tip shows, pressed and carried
+  past Plum, held under the pointer by its box, Plum slid a tab's width into its room and Fig not
+  moved, no `.tip-said` and no tab with a `title`, the order unchanged until let go and the new one after, Pear
+  settled at Plum's place; a tab pressed straight after a drop, the page's animations all but stopped, taken where it
+  is, and the one let go where it is still drawn; Kiwi at the row's start opening a gap there and Escape putting everything back, heard
+  by nothing else and the keyboard still on it; with
+  reduced motion the tabs where they go the frame after the move; a narrow row scrolled to its end with the pointer held
+  there; onto the page's right, the row closed up and the shaded box in greys, two groups; over the second row a gap
+  there and the first closed up, the held tab as wide as that row's, let go into it; a wide tab put at the very end of a
+  narrow, scrolled row; nothing of the drag in the accent's colour.
+- `tabscroll.mjs`: two topics, a document, a board and a table each scrolled to its foot and shown
+  again, by a press on its tab and by Ctrl and Page Down or Up: every frame drawn from the one before
+  the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`
+  a phone's.
+- `tabslide.mjs`: the mark of a row of tabs slides (*The mark of a row of tabs slides* in
+  `client.md`): in a card's drawer it is under Details from the first frame, without moving;
+  History pressed, and Attachments by Ctrl and Page Down, its box read in the page at every frame
+  is part of the way between, at rest its left and width the tab's within a pixel, with no tab
+  moving as it goes; a count from the terminal widening Attachments, and one widening Comments
+  before History, it follows; with reduced motion it is never between; the tab chosen draws no
+  line of its own and the mark is the words' colour, never the accent (card 811); one mark to every row of tabs and to the
+  rail; on the rail it slides from Channels to Extensions and rests beside it, goes with the panel
+  and is beside Topics from its first frame after; the drawer and the rail again at a phone's width.
+- `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
+  removing, the page read again with its reading of the workspaces dropped once its stream is up
+  (asked again by itself); runs `movedto.mjs`, `spacepart.mjs`.
+- `foldered.mjs`: projects listed under the folders they were moved into on the disk (`project
+  move`): a folder of them, folded, kept, found by the panel's box, a folder in it, one moved back
+  out, at a phone's width.
+- `narrowed.mjs`: Activity, Measurements and Agents narrowed to the panel's workspace or one
+  project (Processes' Project column by the projects' names).
+- `folding.mjs`: folds of the Resources and Channels panels, Collapse all and Expand all; uses
+  `joined.mjs`.
+- `glyphless.mjs` (cards 1014, 1015): every mark of a thing drawn, never by a letter a font may lack. A
+  project with a board, a table with rows in an outline folder, a library with a folder, a channel and a page
+  linked from its outline, a page whose icon names no drawing of the set, a project with the fleet, and a
+  workspace's tree linking each kind; in a browser at 1280 and 390, Resources unfolded whole, Channels with
+  who is in one, Pages, the tree, the bar over a library's page, and in the window with a tab of each kind:
+  each element that is a thing's mark holds an svg or only ASCII (a channel's `#`), a page's own emoji let
+  be, and nothing a style puts before or after anything there is a letter outside ASCII (a line's dot); the page whose icon is no drawing is drawn as a page; each link of the tree by its kind's drawing; the
+  side panel's lines as tall as one with no mark (27px, 40 on a phone). A library's page with the side panel folded
+  says its name once: the bar over it says its project, with the project's mark.
+- `marked.mjs`: every line of a project's tree in Resources with a toggle and a mark in columns of
+  their own, aligned by their boxes at every depth; empty lines unfolded saying Nothing inside; a
+  table, Docs and Environments read as unfolded and their rows opened; Left and Right; folds kept;
+  Collapse all and Expand all; a phone's width; Shop's tables read again after a reading failed once
+  (`page.route`), and, failed every time, said under Shop and read at the next event or by Try again
+  (card 689). Every page's reads of the API are recorded, and a failure names those of tables and those
+  that failed or were never answered. `SHOTS=<dir>` puts the picture of the panel there too.
+- `inside.mjs`: Environments, Pipelines, Blueprints and Git unfolded into a project's two
+  environments, the pipeline its triggers name, its running blueprints and its two branches, each
+  saying how it stands (a branch ahead of what it follows); an environment's state and the
+  pipeline's last run changed from a terminal shown without reading the page again; each pressed
+  opening its place (the Environments page, the Pipelines page with the pipeline's row marked, the
+  blueprint's drawer, the Git page at the branch's commits, waited for as the list says it is of that branch, never
+  as a commit both branches hold); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
+  and shown again from the project's menu. A project made with no board and one pipeline that fills a table (card
+  1190) has its Pipelines line and the table it fills and no Pipelines that fill line, its Pipelines line opening the
+  Pipelines page that lists the pipeline; a project with a board and the same pipeline no such line
+  either (`inside-5-pipelines-that-fill.png`). `SHOTS=<dir>` puts its pictures there too.
+- `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
+- `newestpin.mjs` (card 1017): a daily note's library (`examples/period-notes`) with its newest day pinned from its
+  Details (Pin the newest): the line the newest day's title, a day with no date never it, pressed opening that day's
+  note; a day added from a terminal the line at once, with one row read (`sort=day&down=1&limit=1`) and nothing kept
+  again; the same after a reload, nothing asked while nothing changes; at 390 the line inside the screen; Unpin the
+  newest; a library removed taking the line with it, the account's pin kept (`newestpin-*-1280.png`, `-390.png`).
+- `sought.mjs`: the search box of each side panel, narrowing without asking the daemon, and
+  opening search everywhere.
+- `rowacts.mjs`: a side panel row's buttons by boxes, in Resources (a project's row and a line
+  pinned from its menu), Channels and Topics: at rest the name's text reaching near the row's end,
+  cut there, nothing taking room after it; pointed at, the buttons at the row's end, inside it and
+  pressed where drawn, the fade between the name's start and the buttons, its colour the row's
+  ground over the panel's, plain, pointed at and chosen, dark and light; the pinned line's ⋯ opening
+  its menu and Unpin taking it away; the keyboard on a name showing its buttons and Tab going on to
+  the ⋯, a name pressed by the pointer showing none once the pointer leaves; an inbox line's × unseen
+  at rest, over the end of the first row only where pointed at, putting the line away; at a phone's
+  width, touched, the buttons shown in the row's own room.
+- `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
+  across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
+  channel and a person each found and opened; arrows and Enter; narrowing by kind; a channel drawn anew under the open
+  search leaving the keyboard in its box; phone width.
+- `searchquick.mjs` (card 1301): the search of everything as it is typed, every request to `/api/search` held by the
+  check: a project and its channel the page holds shown before any answer, and the first line in the same box once the
+  daemon's answer comes with a message under it; a question made stale by the next key stopped by the page (its request
+  failed), and its answer let go after the later one's never shown; how long after the last key and after a kind
+  chosen the daemon is asked, printed and not held.
+- `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Extensions, its tip
+  saying the dialog's keys; pressed, the panel with the caret in its box; hits listed by kind and
+  place inside the panel, the kinds wrapping; Cards narrowing them; Enter and Down and Enter opening
+  two in tabs while the list and the caret stay; the head's icon opening the dialog with the words
+  and kind; Ctrl+K and Ctrl+Shift+F opening it empty; words, kind and hits kept when another panel
+  was shown; 390 and 412 wide, touched, nothing over anything, a hit pressed putting the panel away.
+  Pictures in dark and light (`sidesearch-*.png`).
+- `filtered.mjs`: the search of everything held to filters typed among its words: each a chip
+  under the box (its × takes it out of what was typed, the caret staying), and a word typed
+  wrong found through the nearest with "Showing results for …" above what was found; phone width.
+- `foot.mjs`: the side panel foot, and what Help at the top right offered, in System › Version since card 1116:
+  the dot on the rail's gear while a release is new, the Setup Guide, what to say in a report copied, What's new and
+  its notes, the way to support only where one is written; the workspace menu, System, Log out.
+- `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
+- `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
+- `gearstill.mjs`: a page's gear and Design (in Aa's place since card 1221) keep their line and their place at the page's right edge as its Details drawer
+  opens and closes (cards 1166, 1241): a short page and a long one whose scrollbar is drawn (the browser told not to
+  hide it), opened by the gear: each as tall, as wide, on the same line and as far from the page's right edge within
+  0.5 px, staying in the page as it narrows; closed again by the gear where it is then, each where it was. At 1280, and
+  at 390 where the drawer lies over the page and they do not move at all.
+- `panelkey.mjs`: Search this panel (card 1165): the Channels box says `Alt /`; Alt and / from a page's text, and from a
+  board with the panel folded away, put the keyboard in the Channels box, showing the panel; with Pages shown, in its
+  box; Ctrl K still opens the search of everything. At 1280, and at 390 where the panel starts put away.
+- `groupcounts.mjs`: a folded branch's count in the Channels panel (card 1164): three projects' branches (long names
+  and a short one), a group of one's own and a channel in no group, each with messages waiting; every count's right
+  edge within 1 px of the channel's and in its colour, at 1280 with the panel dragged to 420 and at 390.
+- `grouprow.mjs` (card 846): a channel group's name begins where the `#` of the channels in no group above it begins, and its fold box where theirs are, by the boxes of the text itself, at every size of text and density a look may say. Run it with `SCHEME=light` too (`grouprow-*.png`).
+- `groupmenu.mjs`: the ⋯ at the right of each group's head in the Channels panel (card 1109): shown when the shop's head is pointed at, at its right; its menu what the project's own does with it (New channel…, Rename…, Move to…, Move to Trash…); New channel… makes the channel the shop's, asking no workspace; Rename… asks the project's name; Move to… offers Studio beside it; Move to Trash… asks first; by the keyboard the head and Tab reach the ⋯, shown, and Enter opens the menu with the keyboard in it; Work, a group of one's own, offers New channel…, Rename… and Remove group saying its channels stay; somebody who may make channels and change no project is offered New channel… alone, and somebody who may do neither has no ⋯ on the shop while Work keeps its; at 390 the ⋯ stands in the head's room and its menu is inside the screen (`groupmenu-*.png`).
+- `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
+  restored; four changes asked with each save's answer held back, every one still drawn as the
+  answers come in one at a time.
+- `samename.mjs`: no two headings of the Channels panel the same: a group refused a project's name in
+  its dialog, the sentence inside it; a project's next channel, made from the command line, in the
+  group its others are in, on the page already open; taken out, under its project again; a project
+  named as a group listed in it under one heading; and from both sides of a private channel, its
+  name refused to who is in it, and for who is not the panel the same to the letter, its search
+  finding nothing and the name free; let in, both headings, the private one locked; left, as before.
+- `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
+  each way.
+- `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when
+  pointed at and not while held; held where the panel ends, following the pointer within a pixel
+  each frame in small moves, in many quick ones (never back, never past, the panel's own edge
+  within 3 px of where the pointer was at every frame, the line at the panel's edge and the
+  page beside against it, neither the page nor the channel laid out at another width) and in one
+  big one, clamped, the pointer's shape kept, no `iframe` taking it, the shell keeping its width
+  until let go, the channel not drawn again and each frame to a budget; kept after a reload,
+  reset by pressing it twice, and moved by the keyboard. `MEASURE=1` says only what a quick drag
+  cost; `THROTTLE=<n>` slows the browser n times.
+- `corner.mjs`: the top right corner of the desktop window, framed as the window frames it where the client draws its
+  buttons, as the side panel's edge is dragged slowly out and back, let go, dragged quickly, and as the window is made
+  narrower and wider: at every frame the end of the first row of tabs (where the + stays; the mark and the bell stood
+  there until card 1255) at or left of the room kept for the window's buttons (`.tabs-corner`) and never under them,
+  that room and the buttons at the window's right, and the row's end not moved across by more than a pixel; at rest the
+  page within the window. Beside Start, and beside a board of several columns in a window 1100 wide. `MEASURE=1` only
+  says what it read, frame by frame.
+- `sametab.mjs` (cards 799 and 805, a browser's check by `IN_PLACE` in `windowed.ts`, its window told so itself): in a browser and in the desktop window, a table of builds the insights example's Build times pipeline fills from a script (`--from gate.sh`), left searched, scrolled and with its Tools panel at Automations; its line of the process that fills it (card 904) showing that process's page in its place under `Shop › Build times › Build times` on its Runs (no tab more; one history entry more and the address `/instance/<id>?from=/shop/build-times`), a run from its Runs going on along the path (`… › Run`, `?from=…&from=/shop/pipelines`), and the path's first part bringing the table back exactly as left; Analytics from the list, back by Alt and the left arrow; Activity back by the path (its address `?from=` and `?project=shop`, narrowed to Shop), a process there (no conductor) opened by its row's Open going on along the path under its blueprint's name, Measurements by the keys; the side panel's line of the table marked as the line showing while each shows in its place and after going back; Ctrl and the middle button opening each as itself in a tab of its own (the window's, not marking the table's line; the browser's, at `/measurements?project=shop` and `/activity?project=shop`, narrowed to Shop with nothing the browser kept saying so, and again once read again); the process's line with Ctrl in the window and by the middle button in a browser opening its page as itself (`/instance/<id>`, no path); what an automation last acted on in the drawer over the same table, as left once closed; a round's run under its path read again, the same path, its middle part bringing back the process's page and its first the table; and on a phone the process's path fitting and going back to the table with its panel (`sametab-*.png`).
+- `spacekeys.mjs` (card 783): Alt, Shift and W opening the menu of workspaces over the side panel's foot with the keyboard
+  on the workspace showing, Down and Enter choosing Yard (the foot saying Yard, the panel listing Depot and not Shop); the
+  palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
+  panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; System ›
+  Keys listing both keys with no clash (`spacekeys-*.png`).
+- `workspaceswitch.mjs` (card 1136), in a browser: general opened in Ada's workspace, the workspace switched to LifeOS showing LifeOS's start and not general, lifeos opened with its messages, switched back showing general with its messages and again lifeos, both after the page is read again; a channel whose reading is held saying it is being read, one refused saying so with Try again, which reads it; the activity of a project of Ada's workspace asked from its page while the panel is of LifeOS showing, Back going to that page and not to general (`workspaceswitch-*.png`, at 1280 and 390).
+- `menukeys.mjs` (the owner, 2026-12-04): the menu of workspaces opened by its key with the keyboard on the workspace
+  showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
+  round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
+  (Ctrl, Shift and W) with Vim mode on, over System › Hotkeys (`menukeys-*.png`). And (card 943) opened by the key, then
+  Down three times, j and k: after each exactly one line drawn chosen, by computed outline or ground, the one with the
+  keyboard; again with `:focus-visible` drawing nothing (the page's rules rewritten, the engine's ring put away), so
+  only the menu's own mark shows it; and again with the pointer resting on another line (`menukeys-lit-*.png`).
+- `blanklines.mjs` (card 927): three Enters at the end of a page's paragraph and a paragraph typed under them (and one
+  more after it): two empty lines shown between, the page kept as `Plan.`, two lines of `&nbsp;` and `After.` (the last
+  not kept), the two back once reloaded and taking room; a reader shown the empty lines and no `&nbsp;`
+  (`blanklines-*.png`).
+- `todo.mjs` (card 924): a to-do list in a page: made by `[] `, `- [ ] `, To-do list in the `/` menu and the tool
+  beside the two lists (pressed again, the line is text again); Enter the next one not done, Tab nesting, Enter on an
+  empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
+  Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
+  who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
+- `drawerseam.mjs` (cards 1218, 1215, 1241): a library's document, long enough to scroll, in its own tab with its
+  Details open at 1280: the drawer at the workbench's top, on a ground other than the page's, the » first in its head
+  and nothing of the page's there; the page's Source, Design (Aa's place, card 1221), Copy link, Pin and gear in its own row at its right edge,
+  clear of the drawer, each pressed where it is drawn; Source showing the page's Markdown and back, Design opening the
+  panel whose For you is Aa's whole menu, the page's (its Text read larger, then usual), the gear going back to the
+  drawer's tabs and then putting the drawer away; at rest neither scroll bar drawing a thumb in the seam
+  and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the same, the
+  », Open in new tab and its path (its title whole), its own Source, Design (card 1218, Aa's place), Copy link, Pin and gear at the right, the
+  library's row in the library, clear of the drawer; its Design's For you offering Text alone, which chosen larger reads larger in the drawer and not in the
+  library, nothing put on the page's root; its gear opening it in a tab (`drawerseam-*.png`).
+- `pagebuttons.mjs` (card 1241): a page's buttons stay on the page while a drawer is open beside it: a wiki page's
+  Details, Comments and History, a document peeked at beside its library and a link opened beside a day's note, at
+  1280, 900 and 390 across (no peek at 390, where its line opens the page), by element boxes: the page's own row in
+  the page, inside its column, its last button at its right edge; at 1280 and 900 clear of the drawer and each pressed
+  where it is drawn (at 900 the drawer lies over the page, and the row ends where it begins); nothing of the page's
+  row in the drawer's head, which holds the », a peeked page's own row or a link's Open in browser; the page's gear
+  drawn once at most and never in the drawer (`pagebuttons-<width>-<kind>.png`).
+- `tabrow.mjs` (cards 1218, 1241, in place of cards 995 and 971): the desktop window where the client draws its own
+  buttons, twelve pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the
+  right edge reaching the window's buttons over the drawer, New tab alone at its end (no mark, no bell: card 1255) and
+  above it; the drawer from just under the
+  row of tabs to the foot with a rule at its left, the page's top row in the page, ending at its right edge beside the
+  drawer with nothing of it in the drawer's head, every button of it pressed where it is drawn; the chosen tab on its page's ground with nothing between; split in two at
+  1400, where the right group would be left a strip, the drawer over the page under the row, a tab of the right row
+  clear of New tab at its end (`cramped.ts`) and the right page's top row ending where the drawer begins, each button
+  pressed where it is drawn (`--drawer-over`), and at 1960 the left row over its own column and the right page's top
+  row at that page's right edge; put away, the row reaching the window's buttons (`tabrow-*.png`).
+- `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
+  the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
+  was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
+  what it kept in its first frame; every tab pressed in turn twice leaving no more elements than the first round, under
+  `AWAKE_NODES` and what shows, the heap under 60 MB (`tabswitch-*.png`).
+- `todobox.mjs` (card 958): each to-do's box on the middle of its first line, by element boxes (within a pixel): a short
+  item, one that wraps and an empty one begun with Enter, the caret's line for that, at every size and density of
+  `looks.ts`, in the writer and where the page is read by one who may not change it (`.prose-todo`) (`todobox-*.png`).
+- `prreview.mjs` (cards 921, 1038): a card in review on a branch, its fleet of nobody, read as a pull request at the top
+  of its Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above its worker's
+  two hand-backs, each one line (the latest first, its words nowhere in Details), above its two files (each folded, one
+  new), above its own fields; the latest hand-back opened from the keyboard over the window in its three parts, the arrow
+  key stepping to the one before and Escape giving the keyboard back to its line; at 390 wide, in a page of its own, the
+  same opened over the whole screen with its words within it; a file opened to its change, unified and side by side, the
+  new file whole, the two commits and the branch; the hand-back said (not asked) in Comments; Approve moving it to done
+  and merging its branch into the project's (`prreview-*-<scheme>.png`, SCHEME).
+- `carddocument.mjs` (card 983): a card in review whose branch makes a long note and changes a README: the note opens Rendered, drawn as a page draws it (its tables as tables), with an outline of its headings that brings one into view; Changes shows its diff; the changed README is folded, opens at its Changes, and Rendered shows it as the branch has it (`carddocument-*-<scheme>.png`).
+- `tablecards.mjs` (card 942): plain tables as cards where their own room is narrow (`views/cardable.tsx`): Shop's
+  Environments page a table at 1280, cards beside the drawer at 1280 and at 760 and 390; its Blueprints page a table at
+  1280 and 760 (its columns fit) and cards at 390; what was run on its page a table at 1280 and cards at 390; at every
+  width nothing scrolled sideways, every cell inside its row and not cut, and a card's lines said by their columns'
+  heads; dark and light (`tablecards-*.png`).
+- `viewonce.mjs` (card 944): a board with more cards in its backlog than a column's first window, its Board shown and
+  then its Table pressed: every frame for a second after, the table's first rows are one order only, the view's own
+  (`Card 001 | Card 002 | Card 003`), never those of the columns' windows first (`viewonce-*.png`).
+- `boardinsights.mjs` (card 946): a board's six cards counted in the Chart of its Tools panel, read as a table at first
+  by status (backlog 4, 66.7%; done 2, 33.3%), by label with a card of three labels in each (`bug 3 50% | ui 2 33.3% |
+  docs 2 33.3% | (none) 1 16.7%`, each bar as long as its share), by kind and by assignee by name; switched to a chart
+  of bars 3 2 2 1 and back; ten days on, none added in the last 7 days and every one in the last 30 and 90; and on a
+  view filtered to Ada's cards, only theirs (`boardinsights-*.png`).
+- `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
+  screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
+  that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open System run
+  from it and closed again, Recent's Shop opened; the file saved on disk changing the open screen at once (a header of its own,
+  a button of a command the client has not saying so, the Setup Guide gone); a file that cannot be read shown as it ships with
+  a line saying why; read again, still no tab and the factory's own screen; the palette's Open the Start page bringing Start
+  back, nothing of the Start page (its Setup Guide, what its search finds) in the accent, dark and light, and closed again staying closed over a reload; `mw part start` saying how it stands (`startscreen-*.png`).
+- `centred.mjs` (card 828): Search everything, the palette, the keyboard shortcuts, New project and Add or invite channel
+  member (at an agent) in windows 1280 by 860 and 1280 by 600, dark and light, each as far from the left as from the right,
+  a short one's top at the least of 12% of the window and centred, one as tall as the window allows 24 px from its top and
+  foot and scrolling inside with its foot in reach; at a phone's width (390 by 844) each in the middle as before
+  (`centred-*.png`).
+- `tabplus.mjs` (card 831): the row's + beside Start alone (shown), beside Shop's page (shown) and with Shop last and not
+  shown: its pointed-at box no more than 4 px past the last tab, the tab shown drawn over it with its sign clear of that
+  tab's right foot, and its + on the middle of the row and no lower than the tab's name, dark and light; run with `LOOK="size=largest
+  density=compact"` and `LOOK="size=smaller density=roomy"` too (`tabplus-*.png`).
+- `toolsruled.mjs` (card 837): the Tools panel beside a channel, at its Board, in each theme that ships, dark and light:
+  nothing in its row of tabs draws a line across under it, and the chosen tab has its line (the sliding mark) under it,
+  as wide as it, in the accent (`toolsruled-*.png`).
+- `pickfill.mjs` (card 829): Add or invite channel member picked then filled: five lines in order in a dialog no wider
+  than 430 px (an agent run here, one from outside, then under a rule a person, a bot, a council), each its mark, title,
+  line under it and chevron, whole and inside the dialog, the keyboard on the first; 3 picking a person, the way back to
+  the lines with the keyboard on it again, 1 picking an agent run here under its title in a wider dialog, its name first,
+  Runs on and Model side by side and May do, unasked under Runs on (an agent program the page is told of beside the
+  built-in one), its standing instructions and what it may do in the channel folded; a name typed kept over going back
+  and picking another; nothing in the accent but a primary button at either step; the Agents tab's Add or invite an
+  agent listing the two ways the same; dark and light (`pickfill-*.png`).
+- `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
+  (not the accent), called New tab with Ctrl T, right against the last tab while the row has room, drawn under the tab shown so that its right foot is whole; pressed, a tab New tab at
+  the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
+  in the new tab's place, and one already open shown where it is with the new tab gone; from the start page there always
+  was, opened beside it with it staying; the palette's New tab and Ctrl and T opening one, and opening no other while one
+  shows; Alt and W closing the tab that shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top where it is, against the row's end
+  (where the mark and the bell stood until card 1255), clear of the window's buttons and not moved across, and a new tab opened there in sight clear of it; the side
+  panel's edge dragged out and back with the + still at every frame; at 390 by 844, touched, the row moved by a finger
+  (touch events) and scrolled to each end with the + in sight, a finger wide, and a tap opening a new tab with its search
+  taking the keyboard. `SCHEME=light` for its pictures in the light theme.
+- `sideslow.mjs`: the side panel's edge with the browser slowed eight times
+  (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`) beside a board of three hundred cards in
+  columns and beside a topic that is a list of six hundred, two hundred topics in the panel's
+  tree: out, back and narrower than it was, the panel's edge within 3 px of the pointer at every
+  frame, the line at the panel's edge, the page beside against it (the room it has not taken
+  drawn as its ground) and never laid out at another width; let go, laid out once with nothing
+  left moved; called off, as it was; the keyboard and pressing twice. Says what each drag cost,
+  frame by frame with `FRAMES=1`; `MEASURE=1` only says (`UI=<folder>` for another build).
+- `sidescroll.mjs`: the side panel's tree of two hundred and sixty topics scrolled quickly by the
+  wheel and as the scrollbar is dragged, every frame drawn taken (`Page.startScreencast`) and read
+  for a band of the list with no words taller than a line; moved a long way at once six times, the
+  next frame read line by line, each line in sight with its words at its box; no line left out of
+  being drawn while nothing is held. Dark and light; `TOPICS=<n>`.
+- `channelscroll.mjs`: a channel of three hundred messages of one line and of several, the newest
+  two hundred drawn, scrolled back quickly by the wheel and as the scrollbar is dragged, every
+  frame read as `sidescroll.mjs` reads them; jumped back a long way six times, the next frame read
+  message by message, each in sight with its words in its box; no message left out of being drawn
+  while nothing is held, and the older ones laid out only in sight while an edge is held. Dark and
+  light; `SAID=<n>`.
+- `outlined.mjs`: a project's things in folders of its outline, as made from a terminal.
+- `arranged-tree.mjs`: the outline arranged from side panel menus: folders, Move to…, rename, the
+  board shown as Roadmap (panel, head, tab, kept, cleared),
+  forget.
+- `outlinedrag.mjs`: outline lines carried to another place by pointer and by Alt plus arrows.
+- `outlinelinks.mjs`: a channel and a page linked under a project from its New… (the picker, by
+  Enter and by pointer) and from a channel's and a page's own menu (Show in a project…), each drawn
+  with its mark and a link mark inside its line and opening where it is; a private one never drawn
+  nor named on a member's page who is not in it; moved into a folder, listed on the project's page,
+  and removed with the channel where it was; the private one deleted for good drawn nowhere, listed
+  on the project's page as A channel deleted for good, never by its name, and taken out of the outline
+  by its Remove link; a wiki of three pages linked from a terminal with nothing placed, after the
+  project's board with a + that unfolds it into its pages, each opening, its fold kept across a
+  reading of the page, and a page with nothing under it last (card 1035), at 1280 and 390.
+  `SCHEME=light` for the light pictures.
+- `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder; New… offering Page… first (card 1110); its dialog asks only the name (and an environment where the project has them), with no "Laid out as", and each table is made as a table (card 1087).
+- `newpage.mjs` (card 1110): a folder's New… in a project's tree offering Page… first; its title asked with the caret in it, saying it is a document of the shop's Docs library shown in Plans; made, opened as its page with its writer and its title, and a line of Plans that opens it; in a project with no library and no wiki the sentence saying the page begins its wiki, the page made a line of its folder, and asked again saying it is a page of its wiki; at 390, by touch, the dialog inside the screen and the page made and opened (`newpage-*.png`).
+- `types.mjs` (card 865, G4): Save as type… from a table's Details, its page opened at `/resource/type:<name>`; Table of a type… from another group's New…, saying what it comes to first; that table's Details saying "Of the type", opening it; behind a version saved from a terminal, Update beside its name showing what changes; no request for an instance of an owner that is a type (`types-*.png`).
+- `tableremoved.mjs`: a table and a library removed into the Trash from the side panel, a table's settings and the Pages panel, behind a question; Undo, a refusal in the daemon's words, and nothing offered without `columns`.
+- `study.mjs`: a table of cards made as a person makes one, studied in a Study view (its answer
+  read under the Tools panel's Layout line) held to one page by its Filter's dropdown (Page is tests):
+  the schedule applied from the view, each card shown (Space) and graded (keys), the count,
+  nothing due with the next day, the days in the table's own view, and on a phone the view held to
+  the other page by its chip's editor and a card graded by touch.
+- `members.mjs`: the Members line under Factory: people and agents, each line's menu, direct
+  messages, and the factory's bot last; the Members page its name opens, People, Agents and Bots tabs, the line still folding,
+  `/agents` landing on Agents.
+- `aboutwide.mjs` (card 1297): the About page's Docs at 1920, 1280, 900 and 390, by the boxes: the guide's column out to the window's edge, its prose at the reading width and its code and tables wider, the long `mw apply std/docs` line of A library whole at 1280 and above, nothing of a guide (the fleet's tables too) past its column or scrolling the page sideways; the list a menu over the guide where the guide beside it would be under its reading width (1280 and 900 beside the side panel, a phone), beside it again at 1280 with the side panel put away; one guide marked as read with the pointer over others, the pointer's mark fainter and not bold; What is and Technical at the same widths (`aboutwide-*.png`).
+- `about.mjs`: the About page from the rail's mark, at the rail's top over Channels and as big as it (card 1255): its three tabs and what a member is shown.
+- `about.mjs`: the About page from the rail's mark, the rail's last item under System and as big as it (card 1295): its three tabs and what a member is shown.
 
 ### Page heads
 

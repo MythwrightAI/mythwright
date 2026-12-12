@@ -34,16 +34,11 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/named.rs",
-        "let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;",
+        "let older = app.engine.run(whole).await.ok();",
         1,
-        "the latest runs, read for a search to find one by its id: only the id and what it is a run of are \
-         answered, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
-    ),
-    (
-        "crates/served/src/named.rs",
-        "runs.extend(app.engine.run(whole).await.ok());",
-        1,
-        "the run a search names whole, read as the latest are, for its id and what it is a run of alone",
+        "the run a search names whole, older than the latest it reads by what they are called \
+         (`Engine::runs_called`, which reads nothing else of them): kept for its id and what it is a run of \
+         alone, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
     ),
     (
         "crates/api/src/routes/work.rs",

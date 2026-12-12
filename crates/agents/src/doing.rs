@@ -97,6 +97,25 @@ impl Agents {
         Ok(self.of_each(self.every_turns(), asked).await?.into_iter().sum())
     }
 
+    /// The agent's turn that has the card `card` in hand now, where one has
+    /// (running: one waiting in its agent's queue is not), with
+    /// when it began and what it does there (`works`, `looks`, ...): what
+    /// taking the card away is refused for where whoever asks says so
+    /// (`mw board remove`, card 1341). Read of every turn, as whoever keeps
+    /// the factory: a turn of a channel kept from the asker still has it.
+    pub async fn holding_card(&self, card: &str) -> Result<Option<Value>> {
+        let turns = self.turns_in(&spent::conversations(card), &Principal::system()).await?;
+        let held = turns.iter().find(|(_, turn)| turn.status == "running");
+        Ok(held.map(|(thread, turn)| {
+            json!({
+                "turn": turn.id,
+                "slot": turn.slot,
+                "does": spent::does(thread, card).map(|does| does.word()),
+                "since": turn.started.unwrap_or(turn.created),
+            })
+        }))
+    }
+
     /// What is being done with the card `card` now: its turns not over,
     /// of `turns` (the card's, as `by` is shown them), in hand first, and
     /// whoever it is given to (`assignee`, an actor), each with the last

@@ -664,4 +664,10 @@ pub fn encode(text: &str) -> String {
     out
 }
 
+/// Percent-encodes a value that is one segment of a path, `/` included: a scope that names a blueprint or a
+/// topic with a `/` in it (`run:std/agent`) is one segment, where [`encode`] would make it two.
+pub fn encode_segment(text: &str) -> String {
+    encode(text).replace('/', "%2F")
+}
+
 pub use manual::printed::{ago, amount, grouped, now_ms, table, took};
