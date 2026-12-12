@@ -1400,6 +1400,10 @@ part of itself; that one is not run alone.
   section's text, its keys first, as the page holds it, and Cancel changes nothing. At 1280 Ada and Grace type in one
   column at once, each in a window of her own: both pages show both words and the text holds both. It prints how long a
   page of 200 blocks, half of them layout blocks, takes to open in the editor (`typedinplace-*.png`).
+- `designmake.mjs`: Make one where a project has no design library (card 1221, P6; `docs/pages.md`, *Design*): at
+  1280 the Design panel's This page of a page of a bare project says so, offers Make one and no scheme; pressed, the
+  library is made (its tokens a file of the project), the sentence goes and the library's schemes are offered at once;
+  at 390 the same from the sheet for another project (`designmake-*.png`).
 - `peekdesign.mjs`: the Design button of a page peeked at in the drawer (card 1218; `docs/pages.md`, *Design*): at
   1280 a library's document peeked at has Design in the drawer's head and no Aa; pressed, a tool panel inside the
   window: For you offering Text alone, Largest making the drawer's text larger and nothing the client's; This page's

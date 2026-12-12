@@ -38,6 +38,7 @@ import { lookMarks } from '../pagelook.ts';
 import { classes } from '../util.ts';
 import { DesignBlocks } from './designblocks.tsx';
 import { DesignBranches } from './designbranches.tsx';
+import { libraryHeld, MakeLibrary } from './designmake.tsx';
 import { ChosenBlock } from './designchosen.tsx';
 import { PageRows } from './topicpagetab.tsx';
 
@@ -123,6 +124,7 @@ export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayCh
 
       <Part name="This page" whose note={mayChange ? "The page's own, saved as you change it, as its words are: everyone sees it here and on its site." : "The page's own: only someone who may write the page changes it."}>
         {!topic.project && <p class="faint design-note">It is of no project, so its template, width and colours are the site's that shows it.</p>}
+        {topic.project && libraryHeld(topic.project) === false && <MakeLibrary project={topic.project} mayChange={mayChange} />}
         <PageRows topic={topic} mayChange={mayChange} set={saving} place="design" />
       </Part>
 

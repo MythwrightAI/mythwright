@@ -133,3 +133,9 @@
 .peek-design-head h2 { margin: 0; font-size: calc(15px * var(--size)); }
 .peek-design .design-line .pills { flex-wrap: wrap; }
 .peek-design-whole { align-self: flex-start; margin-top: 6px; }
+
+/* This page where the project has no design library yet (`designmake.tsx`, card 1221's P6): what it says, Make one, or
+   the sentence that says who may. */
+.design-make { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 8px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.design-make-said, .design-make-not, .design-make-wrong { margin: 0; font-size: calc(12.5px * var(--size)); }
+.design-make-wrong { color: var(--danger, #dc2626); overflow-wrap: anywhere; }

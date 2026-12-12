@@ -417,7 +417,12 @@ for everyone who reads it and on its site the same, the site wearing them on
 the page's article (a scheme, a typeface or a size the library has not is
 drawn as none and said among the publish's notes). Whoever chose a text size
 or Serif of their own under For you reads in theirs here; a site always draws
-the page's. On,
+the page's. In a project with no design library yet, This page says so
+first, that its templates, widths, colours, schemes, typefaces and text sizes
+come from one and that until then its blocks are those that ship, and offers
+**Make one**, which gives the project the library that ships (`mw design
+init`), its choices offered as soon as it is made; whoever may not make one
+(who may not write the page, or run blueprints) is told so in its place. On,
 the page is drawn as a web page where it is read here: in its library's
 typeface, its column as wide as its width says (the library's wide one
 where it says none, unless you chose a width of your own), its sections
