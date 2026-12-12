@@ -26,6 +26,9 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    it keeps for a document's page are not this page's. */
 .topic-doc .writer.page { overflow: visible; padding: 0; background: none; color: var(--text); font-size: calc(15px * var(--size)); scrollbar-gutter: auto; }
 .topic-doc .writer.page > * { max-width: none; }
+/* On a phone a page's article that may be written keeps room at its left for the grip of the block the cursor is in,
+   a finger's size, as a document's page does (`handle.css`): blocks are moved into and out of sections by it (card 1221). */
+@media (max-width: 760px) { .topic-post .topic-doc .writer.page:has(> .ProseMirror[contenteditable="true"]) { padding-left: calc(24px * var(--tall)); } }
 .topic-doc .writer .ProseMirror { min-height: 3.4em; }
 .topic-post .topic-doc .writer .ProseMirror { min-height: 6em; }
 .topic-doc-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: calc(28px * var(--tall)); font-size: calc(12.5px * var(--size)); }

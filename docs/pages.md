@@ -880,6 +880,17 @@ and the blocks of keys alone (a button, a gallery, a component, a form)
 are drawn and changed with Edit as text, as before. An agent writes the
 same text as ever.
 
+**Moved by its grip.** Every block of a section, a column or a card has a
+grip of its own beside it, as the page's blocks have: carried, it goes into
+another section or column, or out onto the page, the section or column it
+would go into outlined and a line where it would land; a block of the page
+carried into a section goes in the same way, and a whole section is carried
+by the grip in the margin. Its menu's **Move up** and **Move down** (Ctrl
+and / opens it from the keyboard) take it a place at a time, into a section
+from beside it and out of one at its top or foot. Each is one change of the
+page, undone by Ctrl and Z; a column whose last block went keeps an empty
+line to type in.
+
 **Its style.** A section, columns and cards say how they are drawn in a
 few keys at their top, each a token of the project's design library (or
 of the library that ships, for a page of no project), never a number of

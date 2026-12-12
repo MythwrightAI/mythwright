@@ -14,6 +14,8 @@
 .block-carrying, .block-carrying * { cursor: grabbing; }
 .writer .block-carried { opacity: 0.4; }
 .page > .block-drop { position: absolute; z-index: 13; height: 3px; margin: 0; max-width: none; border-radius: calc(2px * var(--round)); background: var(--text); pointer-events: none; }
+/* The section or column a carried block would go into (card 1221): outlined round it while it would, with the line inside it. */
+.page > .block-drop-into { position: absolute; z-index: 12; margin: 0; max-width: none; box-sizing: border-box; border: 2px dashed var(--accent); border-radius: calc(8px * var(--round)); background: color-mix(in srgb, var(--accent) 6%, transparent); pointer-events: none; }
 
 /* A phone's width: the page leaves room at its left for the grip, which is a finger's size there and is of the block
    the cursor is in. There is no `+`: a new line is begun where one is writing, and `/` asks for a block. */
