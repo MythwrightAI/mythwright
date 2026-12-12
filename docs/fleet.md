@@ -1082,7 +1082,8 @@ a block,
 ```tickets
 [
   { "title": "Lay the floor", "body": "What is wanted, and how one would know it is done." },
-  { "title": "Put the shelves up", "after": [1] }
+  { "title": "Put the shelves up", "after": [1] },
+  { "title": "Fix the till's screen", "labels": ["ui"], "kind": "bug", "priority": "high" }
 ]
 ```
 ````
@@ -1093,6 +1094,19 @@ and adds a card for each ticket to the board's first column:
   place in the block, counted from 1, and becomes the ids of their
   cards: the card's `after` (Waits on, in its form), which names cards
   of the board, as `mw board set <card> after=<id>,<id>` does.
+- A ticket may say its card's `labels` (a list of words, or one word),
+  its `kind` (one of the board's kinds, by what it is called, in any case,
+  or by its id) and its `priority` (one of the words the board's priority
+  offers, `urgent`, `high`, `normal` and `low` as it ships). So a stage
+  that gives cards by their labels or kind (`gives = "labels"` with
+  `gives_to = ["ui=shop-worker-2"]`, *stages* above) routes a plan's cards
+  to a workstream's worker as it routes any. A label is taken as
+  `mw board add --label` takes one: any word, a new one becoming one of
+  the board's labels, so a label misspelt routes nothing and is not
+  refused. A kind or priority the board has not got, or labels that are
+  not words, add no card of the plan at all: the channel is told every
+  ticket that is wrong and what the board has, and the document keeps its
+  block, to be put right and saved again.
 - With `ready`, the cards are then made ready, once each says what it
   waits on and not before.
 - The block is replaced, in the document, by the list of cards it came

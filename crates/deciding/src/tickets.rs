@@ -1,5 +1,5 @@
-//! The tickets a document lists, asked as actions: `tickets.read` and
-//! `tickets.filed`.
+//! The tickets a document lists, asked as actions: `tickets.read`,
+//! `tickets.given` and `tickets.filed`.
 //!
 //! What each works out is a function of text and plain values and is the
 //! kernel's ([`kernel::tickets`]), offered here under the names it always
@@ -34,6 +34,31 @@ pub(crate) fn register(registry: &mut Registry) {
         Box::pin(async move {
             let read = read(args.get("content").and_then(Value::as_str).unwrap_or_default());
             Ok(json!({ "came": read.came.word(), "tickets": read.tickets, "why": read.why }))
+        })
+    });
+
+    let spec = ActionSpec::new(
+        "tickets.given",
+        "Say what each of a plan's tickets gives the card it becomes beyond its title, body and waiting: its labels, \
+         and its kind and priority checked against what the board has.",
+    )
+    .required("tickets", T::List, "the tickets, as they were read")
+    .arg("kinds", T::List, "the board's kinds, as `record.list` lists them, each with its `id` and its `data`'s `title`")
+    .arg("choices", T::Object, "what each of the board's choices offers, by the field's name, as `board.list` says them")
+    .output("came", &format!("{}: each says only what the board has; or one says what it has not got", Gave::words()))
+    .output(
+        "given",
+        "for each ticket in turn, its `labels` and the `fields` it sets (`kind`, the id of the kind; `priority`), each \
+         only where it says it",
+    )
+    .output("why", "every way they do not fit, in a sentence; empty where they do")
+    .idempotent();
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
+        Box::pin(async move {
+            let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+            let choices = args.get("choices").and_then(Value::as_object).cloned().unwrap_or_default();
+            let given = given(&list("tickets"), &list("kinds"), &choices);
+            Ok(json!({ "came": given.came.word(), "given": given.given, "why": given.why }))
         })
     });
 

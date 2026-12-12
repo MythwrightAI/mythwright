@@ -10,13 +10,20 @@
 //! to where the block was, so that the same document read again lists
 //! none.
 //!
+//! A ticket may also say what the card it becomes is labelled (`labels`, a
+//! list of words), its `kind` (one of the board's kinds, by what it is
+//! called) and its `priority` (one of the words the board's priority
+//! offers), so that a stage that gives cards by label or kind (`gives =
+//! "labels"`) routes the cards of a plan as it routes any.
+//!
 //! Taking the block out of the text, reading it, working out what each
 //! ticket's `after` comes to once the tickets are things with ids, and
-//! writing the document with the block replaced, are the two functions
-//! here: [`read`] and [`filed`]. Neither reads or writes a file, and
-//! neither knows what a ticket becomes.
+//! writing the document with the block replaced, are [`read`] and
+//! [`filed`]; what each ticket gives the card it becomes beyond its title,
+//! body and waiting, checked against what the board has, is [`given`].
+//! None reads or writes a file, and none knows what a ticket becomes.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// What opens the block, and what closes it.
 const OPENS: &str = "```tickets";
@@ -176,4 +183,162 @@ pub fn filed(content: &str, tickets: &[Value], made: &[Value], in_place: &str) -
         None => content.to_string(),
     };
     Ok(Filed { links, ids, content })
+}
+
+/// What a plan's tickets give the cards they become, beyond a title, a body
+/// and what they wait on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gave {
+    /// Each ticket's labels, kind and priority are what the board has (or
+    /// it says none).
+    Given,
+    /// A ticket says something the board has not got, or says it in a way
+    /// that is not read: nothing is to be added.
+    Unfit,
+}
+
+impl Gave {
+    /// Every word it can come to, in the order they are declared.
+    pub const ALL: &'static [Gave] = &[Gave::Given, Gave::Unfit];
+
+    /// The word a behaviour reads.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Gave::Given => "given",
+            Gave::Unfit => "unfit",
+        }
+    }
+
+    /// The words, as a sentence lists them: `` `a` or `b` ``.
+    pub fn words() -> String {
+        format!("`{}` or `{}`", Gave::Given.word(), Gave::Unfit.word())
+    }
+}
+
+/// What [`given`] came to.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Given {
+    pub came: Gave,
+    /// For each ticket in turn, what the card it becomes is given: its
+    /// `labels` (a list, empty where it says none) and `fields`, the
+    /// board's own fields it sets (`kind`, the id of the kind; `priority`,
+    /// the board's word), each only where the ticket says it. None where
+    /// they do not fit.
+    pub given: Vec<Value>,
+    /// Every way they do not fit, in a sentence; empty where they do.
+    pub why: String,
+}
+
+/// What a ticket says of `key`, where it says something: nothing, `null`
+/// and an empty or blank text say nothing.
+fn said<'a>(ticket: &'a Value, key: &str) -> Option<&'a Value> {
+    match ticket.get(key) {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) if text.trim().is_empty() => None,
+        Some(value) => Some(value),
+    }
+}
+
+/// `words` as a sentence lists them, or `none` where there are none.
+fn listed_or_none(words: &[String]) -> String {
+    if words.is_empty() { "none".to_string() } else { words.join(", ") }
+}
+
+/// What each of `tickets` gives the card it becomes, checked against the
+/// board: `kinds` are the rows of its kinds as they are listed (each with
+/// its `id` and its `data`'s `title`), and `choices` what each of its
+/// choices offers by the field's name (`priority`: its words).
+///
+/// Labels are a list of words, or one word; each is kept as it is written,
+/// blank ones and the same twice left out, as adding a card keeps any
+/// label it is given. A kind is named by what it is called, whatever its
+/// letters' case, or by its id; a priority by one of the words the board
+/// offers, whatever its case. Anything else is said, every one of them,
+/// and nothing is given.
+pub fn given(tickets: &[Value], kinds: &[Value], choices: &Map<String, Value>) -> Given {
+    let kind_named = |name: &str| -> Option<String> {
+        let wanted = name.trim().to_lowercase();
+        kinds.iter().find_map(|kind| {
+            let id = kind["id"].as_str()?;
+            let title = kind["data"]["title"].as_str().unwrap_or_default();
+            (id == name.trim() || title.trim().to_lowercase() == wanted).then(|| id.to_string())
+        })
+    };
+    let kind_titles: Vec<String> =
+        kinds.iter().filter_map(|kind| kind["data"]["title"].as_str()).map(str::to_string).collect();
+    let priorities: Vec<String> = choices
+        .get("priority")
+        .and_then(Value::as_array)
+        .map(|words| words.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default();
+    let mut wrong = Vec::new();
+    let mut given = Vec::new();
+    for (place, ticket) in tickets.iter().enumerate() {
+        let number = place + 1;
+        let mut labels: Vec<String> = Vec::new();
+        let mut keep = |label: &str| {
+            let label = label.trim();
+            if !label.is_empty() && !labels.iter().any(|had| had == label) {
+                labels.push(label.to_string());
+            }
+        };
+        match said(ticket, "labels") {
+            None => {}
+            Some(Value::String(one)) => keep(one),
+            Some(Value::Array(many)) => {
+                for one in many {
+                    match one {
+                        Value::String(label) => keep(label),
+                        other => wrong.push(format!(
+                            "the `labels` of ticket {number} are words ([\"ui\", \"docs\"]), and one is {other}"
+                        )),
+                    }
+                }
+            }
+            Some(other) => wrong.push(format!(
+                "the `labels` of ticket {number} are words ([\"ui\", \"docs\"]); they are {other}"
+            )),
+        }
+        let mut fields = Map::new();
+        match said(ticket, "kind") {
+            None => {}
+            Some(Value::String(name)) => match kind_named(name) {
+                Some(id) => {
+                    fields.insert("kind".into(), json!(id));
+                }
+                None => wrong.push(format!(
+                    "the kind of ticket {number}, `{}`, is none of the board's kinds ({})",
+                    name.trim(),
+                    listed_or_none(&kind_titles)
+                )),
+            },
+            Some(other) => wrong.push(format!(
+                "the kind of ticket {number} is what one of the board's kinds is called (\"bug\"); it is {other}"
+            )),
+        }
+        match said(ticket, "priority") {
+            None => {}
+            Some(Value::String(word)) => {
+                match priorities.iter().find(|offered| offered.to_lowercase() == word.trim().to_lowercase()) {
+                    Some(offered) => {
+                        fields.insert("priority".into(), json!(offered));
+                    }
+                    None => wrong.push(format!(
+                        "the priority of ticket {number}, `{}`, is none of the board's priorities ({})",
+                        word.trim(),
+                        listed_or_none(&priorities)
+                    )),
+                }
+            }
+            Some(other) => wrong.push(format!(
+                "the priority of ticket {number} is one of the board's priorities (\"high\"); it is {other}"
+            )),
+        }
+        given.push(json!({ "labels": labels, "fields": fields }));
+    }
+    if wrong.is_empty() {
+        Given { came: Gave::Given, given, why: String::new() }
+    } else {
+        Given { came: Gave::Unfit, given: Vec::new(), why: wrong.join("; ") }
+    }
 }

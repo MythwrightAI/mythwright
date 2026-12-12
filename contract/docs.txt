@@ -219,6 +219,7 @@ page actions/tells.whom.md
 page actions/text.put.md
 page actions/tickets.filed.md
 page actions/tickets.fit.md
+page actions/tickets.given.md
 page actions/tickets.named.md
 page actions/tickets.placed.md
 page actions/tickets.read.md
