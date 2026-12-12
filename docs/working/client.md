@@ -748,12 +748,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   thin line a shade moves along, said as what the agent last did, a tool in brackets as running
   it ("Running Bash"). Idle, no bar: the words idle or not running. Greys of the theme only. The
   card's Stages graph, which has no room for a bar, says the same in words (`doingSaid`).
-- The line over where one writes says which people are typing, never an agent: a page says its
+- **Who is typing is the next line of what is said** (card 1176): under the last message of a channel's or a
+  thread's list, scrolled with it and in sight while the list is at its end, its words where a message's begin
+  (`Typing` with `log` in `views/typing.tsx`). Its room is there whether or not anybody is typing, so nothing moves.
+- The line says which people are typing, never an agent: a page says its
   person is writing while there is something in the box and not sent, at most every three
   seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
   page forgets them six seconds after they were last said to be, or when their message comes
   (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
-- Beside that line, words that count the channel's agents at work (`views/agentspill.tsx`): those
+- At the end of the strip over the box, words that count the channel's agents at work (`views/agentspill.tsx`): those
   with a turn in hand and no others (card 770), and nothing at all while none is (card 876). With
   one or more they are words, not a pill (`1 agent at work`, `3 agents at work`), underlined as the
   app's links are, the app's own mark on their left in the faint grey, breathing (still where less
@@ -775,7 +778,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Send is the composer's primary** (card 896; the owner, 2026-12-04: "send button should be orange"): an arrow on
   the accent's ground, as a primary button is (`.composer-box .send`), fainter while there is nothing to send. It is
   one of the few places the accent is worn.
-- **What waits to go is a small square each, in a row in the box, under what is written** (`Attaching` in `views/attaching.tsx`; card 1128: laid over the foot of what was said, as it was from card 896, it cut the last lines in half where the list was not scrolled to the room left for it. Now the box grows by it, and the channel's list, made shorter, keeps its newest message in sight where the reader was there): a picture
+- **What waits to go is a small square each, in the strip just over the composer** (`Attaching` in `views/attaching.tsx`,
+  in `.composer-strip` at the box's top, above its tools and what is written; card 1176). It takes room of its own, so
+  it lies over nothing said (card 1128), and grows upwards. Under the channel the box stays put and the list, made
+  shorter, keeps its newest message in sight; a thread shorter than its panel keeps its replies still. A picture
   a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
   name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
   × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
@@ -829,7 +835,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   so that it is seen whole beside its Copy.
 - `squeezed.mjs` checks the bar and the tables at 390 and 320 wide, and a desk's at 1280 and in a thread;
   `unbroken.mjs` a page's table of ids beside long sentences at 1280 and 390.
-- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
+- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at, `composerstrip.mjs` where what
+  waits and who is typing stand.
 
 ## A key typed lays the page out once
 

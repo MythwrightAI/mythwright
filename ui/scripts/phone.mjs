@@ -460,14 +460,14 @@ async function walk(browser, url, width, whole, problems) {
   await touchable(beside.getByRole('button', { name: 'Back to the board' }), 'the way back from a card in the panel');
   await beside.getByRole('button', { name: 'Back to the board' }).tap();
   if (whole) {
-    // One of the usual tabs taken away is offered again by the `+`, among the pages that can be pinned there.
-    await beside.getByRole('tab', { name: 'Docs' }).scrollIntoViewIfNeeded();
-    await beside.getByRole('button', { name: 'Remove the Docs tab' }).tap();
+    // The tabs every channel comes with have no × (card 1178); the `+` offers the pages that can be pinned there.
+    expect('no × on the tabs every channel comes with', (await beside.getByRole('button', { name: /^Remove the .* tab$/ }).count()) === 0);
     await beside.getByRole('button', { name: 'Add a tab' }).tap();
-    await onScreen(beside.getByRole('dialog', { name: 'Add a tab' }), 'what the + opens, of tabs to add');
+    const adding = beside.getByRole('dialog', { name: 'Add a tab' });
+    await onScreen(adding, 'what the + opens, of tabs to add');
     await seen('context-add-a-tab');
-    await beside.getByRole('option', { name: /^Docs/ }).tap();
-    await beside.getByRole('tab', { name: 'Docs', selected: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await adding.waitFor({ state: 'detached' });
   }
   await back.tap();
   await beside.waitFor({ state: 'detached' });

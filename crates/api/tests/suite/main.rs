@@ -480,6 +480,7 @@ mod toldgiven;
 mod toldinhand;
 mod toldruns;
 mod toldtabs;
+mod toolstabs;
 mod topiccovers;
 mod topicicons;
 mod topiclinks;

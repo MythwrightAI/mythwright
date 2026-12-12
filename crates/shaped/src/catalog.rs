@@ -53,6 +53,7 @@ pub enum Kind {
     Theme,
     Setting,
     Start,
+    Tools,
     Template,
     Insight,
 }
@@ -67,6 +68,7 @@ impl Kind {
             Kind::Theme => "theme",
             Kind::Setting => "setting",
             Kind::Start => "start",
+            Kind::Tools => "tools",
             Kind::Template => "template",
             Kind::Insight => "insight",
         }
@@ -99,6 +101,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         crate::started::FOLDER if path == crate::started::SCREEN || path == crate::booted::LINES => {
             Some(Kind::Start)
         }
+        crate::tooled::FOLDER if path == crate::tooled::TABS => Some(Kind::Tools),
         crate::templates::FOLDER if crate::templates::name_of(path).is_some() => Some(Kind::Template),
         crate::insights::FOLDER if crate::insights::is_insight(path) => Some(Kind::Insight),
         crate::telemetry::FOLDER if crate::telemetry::is_telemetry(path) => Some(Kind::Insight),
@@ -195,6 +198,11 @@ pub fn shipped(packages: Option<&Path>) -> Vec<Part> {
         path: crate::started::SCREEN.to_string(),
         kind: Kind::Start,
         text: crate::started::SHIPPED.to_string(),
+    });
+    all.push(Part {
+        path: crate::tooled::TABS.to_string(),
+        kind: Kind::Tools,
+        text: crate::tooled::SHIPPED.to_string(),
     });
     all.push(Part {
         path: crate::booted::LINES.to_string(),

@@ -10,6 +10,7 @@
 //! part decline                           turned down
 //! part css [on|off]                      the factory's own stylesheet, and its switch
 //! part start                             the start screen, and whether its file is used
+//! part tools                             the tabs every channel's Tools panel comes with
 //! part booting                           the loading screen, and what was left out of it
 //! ```
 
@@ -18,7 +19,7 @@ use serde_json::json;
 use crate::args::Args;
 use crate::client::{Client, encode};
 use crate::work::{show, text};
-use manual::read::{booting, parts as said, started, styled};
+use manual::read::{booting, parts as said, started, styled, tooled};
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
@@ -80,13 +81,17 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let stands = client.get("/api/parts/start").await?;
             show(client, &stands, || started(&stands));
         }
+        Some("tools") => {
+            let stands = client.get("/api/parts/tools").await?;
+            show(client, &stands, || tooled(&stands));
+        }
         Some("booting") => {
             let stands = client.get("/api/parts/booting").await?;
             show(client, &stands, || booting(&stands));
         }
         Some(other) => {
             return Err(format!(
-                "`{other}` is not something `{} part` does: show, take, keep, leave, hand, set-up, decline, css, start or booting",
+                "`{other}` is not something `{} part` does: show, take, keep, leave, hand, set-up, decline, css, start, tools or booting",
                 brand::CLI
             ));
         }

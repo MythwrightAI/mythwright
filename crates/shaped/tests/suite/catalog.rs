@@ -14,6 +14,8 @@ fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
         ("start/other.toml", None),
         ("start/booting.txt", Some(Kind::Start)),
         ("start/booting.svg", None),
+        ("channels/tools.toml", Some(Kind::Tools)),
+        ("channels/other.toml", None),
         ("agents/worker.toml", Some(Kind::Template)),
         ("agents/my-own.toml", Some(Kind::Template)),
         ("agents/Big.toml", None),

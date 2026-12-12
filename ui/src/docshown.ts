@@ -4,7 +4,8 @@
 // channel's documents where whoever pressed may write in the channel.
 
 import { signal } from '@preact/signals';
-import { contextFront, contextOpen, contextTabs, foldContext, setContextTabs, showContextTab } from './store.ts';
+import { contextFront, contextOpen, foldContext, showContextTab } from './store.ts';
+import { giveOwnTab } from './toolspanel.ts';
 
 /** A file of a project to be read in the Docs tab, with the channel it was pressed in; none when none is. */
 export interface DocAsked {
@@ -22,7 +23,7 @@ export const docAsked = signal<DocAsked | null>(null);
 export function showDoc(asked: DocAsked): void {
   docAsked.value = asked;
   contextFront.value = null;
-  if (!contextTabs.value.includes('docs')) setContextTabs([...contextTabs.value, 'docs']);
+  giveOwnTab('docs');
   showContextTab('docs');
   if (!contextOpen.value) foldContext();
 }

@@ -269,6 +269,9 @@ export function ChannelView({ id }: { id: string }) {
             inThread={under === message.id && contextFront.value === 'thread'}
           />
         ))}
+        {/* Who is typing here, as the next line of what is said (card 1176): scrolled with the list and in sight where it
+            is at its end. Its room is there whether or not anybody is typing, so nothing moves as they come and go. */}
+        {!channel.archived && <Typing names={writingIn(writing.value, id)} log />}
       </div>
       {/* Who can be asked here, over where they are asked: the agents and the bots. The people are in the head.
           Each says by its mark whether it is working, and nothing else on the page does. */}
@@ -356,10 +359,9 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
         {said?.map((message, index) => (
           <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} stop={index === said.length - 1} />
         ))}
+        {/* Who is writing in the thread, as the next line of it under its last reply, as in the channel. */}
+        {!archivedHere && <Typing names={writingIn(writing.value, channel, root.id)} log />}
       </div>
-      {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
-          what is written does, whose room is there whether or not anybody is. */}
-      {!archivedHere && <Typing names={writingIn(writing.value, channel, root.id)} edge />}
       {!archivedHere && (
         <TurnsUnder
           typingSays

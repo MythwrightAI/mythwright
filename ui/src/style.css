@@ -738,12 +738,12 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .format-menu .line-h3 { font-weight: 700; }
 /* Room for two lines before anything is typed; it grows with what is. */
 .composer-box textarea { border: 0; background: transparent; box-shadow: none !important; min-height: calc(48px * var(--tall)); max-height: 220px; padding: 3px 4px; resize: none; }
-/* Who is typing: small and quiet, at the top of where one writes, starting where what is written does.
-   It has its line whether or not anybody is typing, so that nothing moves when somebody begins or stops. */
+/* Who is typing: small and quiet. It has its line whether or not anybody is typing, so that nothing moves when
+   somebody begins or stops. */
 .typing-line { flex: none; height: calc(16px * var(--tall)); min-width: 0; padding: 0 4px 0 9px; font-size: calc(11.5px * var(--size)); line-height: calc(16px * var(--tall)); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Over a thread's box: as far in as the box under it (the composer's margin there, `.thread .composer`), and its words
-   beginning where what is written does (the box's padding and the field's). */
-.typing-line.typing-edge { margin: 0 16px 4px; padding: 0 14px; }
+/* In a channel's or a thread's list it is the next line of what is said (card 1176), its words beginning where a
+   message's do. */
+.messages > .typing-line.typing-log { padding: 0 var(--said-pad) 0 calc(var(--said-pad) + var(--said-face) + var(--said-gap)); }
 
 /* ---- board ------------------------------------------------------------- */
 

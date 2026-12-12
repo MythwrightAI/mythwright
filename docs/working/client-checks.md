@@ -796,12 +796,14 @@ itself.
 | `recalled.mjs` | Up in a channel's box brings back what the reader sent, like a terminal's history. |
 | `modelled.mjs` | Which model wrote an agent's messages, by the provider's name for it. |
 | `carried.mjs` | Who is writing (a second person, never an agent) and the words counting agents at work, nothing while none is. |
+| `composerstrip.mjs` | What waits to go just over the box and who is typing under the last message, at 1280, 390 and in a thread (card 1176). |
 | `planbar.mjs` | What an agent at work is doing, as a bar, from a stand-in whose program says a plan of four tasks and advances it. |
 | `tools.mjs` | The Tools panel beside a channel, its edge dragged fast, the frames it moves in held, and dragged slowed eight times (`SLOWED=<n>`). |
 | `toolsback.mjs` | The back line of the Tools panel and of the drawer. |
 | `docscode.mjs` | A file of code read in the Docs tab of the Tools panel (card 1066). |
 | `docsed.mjs` | The documents a channel keeps to hand, in the Docs tab. |
 | `pinned.mjs` | Tabs pinned to a channel's Tools panel. |
+| `toolstabs.mjs` | The tabs a channel comes with have no ×; an added one does; the factory's `channels/tools.toml` taken up at once (card 1178). |
 | `pinpicker.mjs` | Pin to another channel's picker (card 1107). |
 | `savedpinned.mjs` | A message saved and pinned (card 707). |
 | `reactions.mjs` | Emoji and reactions (card 1168); Nell's 👍 put on Ada's message from a terminal is counted under it and named where pointed at. |

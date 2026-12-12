@@ -5,9 +5,9 @@
 // It holds a few tabs of things worth having to hand while talking: what
 // was attached, who is in the channel and what its agents are at, the
 // board, the documents the channel keeps to hand, the fleet at work. Which tabs it
-// has is the reader's: they add the ones they want and take away the ones
-// they do not, and it comes back as they left it. This is the list of what
-// a tab can be, and the keeping of which there are.
+// comes with is the factory's own, and those are always there; the reader adds
+// others they want and takes those away, and it comes back as they left it.
+// This is the list of what a tab can be, and the keeping of which there are.
 
 import { holdsProject } from './workspaces.ts';
 import type { Held, Workspace } from './workspaces.ts';
@@ -34,17 +34,30 @@ export const PANELS: Panel[] = [
   { id: 'board', name: 'Board', says: 'The plan: the cards on the board, by where they stand.' },
 ];
 
-/** The tabs it has until the reader says otherwise. */
+/**
+ * The tabs every channel's panel comes with, as they ship (card 1178). Which they are is the factory's own,
+ * `channels/tools.toml` of its application project (`shaped::tooled` in the daemon, read by `toolstabskept.ts`): these
+ * are what the panel has until that is read, and where it cannot be. They have no ×: the reader cannot close them.
+ */
 export const DEFAULT_TABS = ['docs', MEMBERS, 'board'];
 
+/** The tabs every channel comes with, from what the daemon hands: those a tab can be, once each; nothing where it hands no list. */
+export function usualOf(read: unknown): string[] | null {
+  const tabs = read !== null && typeof read === 'object' ? (read as { tabs?: unknown }).tabs : null;
+  if (!Array.isArray(tabs)) return null;
+  const known = tabs.map((id) => (typeof id === 'string' ? tabNow(id) : id)).filter((id): id is string => PANELS.some((panel) => panel.id === id));
+  return [...new Set(known)];
+}
+
 /**
- * The usual tabs that came to be usual after readers had kept tabs of their
- * own, each given once to a reader who kept a list before it was usual: the
- * Docs tab. What is kept says which of
- * these the reader was given (`offered`, `keptOf`), so that one they then
- * take away is not given again.
+ * The panel's own tabs as they stand: those every channel comes with (`usual`), in their order and always there,
+ * then those of the reader's own (`kept`) that are not among them, in the order they were added. Only the
+ * reader's own can be closed.
  */
-export const GIVEN_ONCE = ['docs'];
+export function ownTabs(usual: string[], kept: string[]): { id: string; fixed: boolean }[] {
+  const fixed = [...new Set(usual)];
+  return [...fixed.map((id) => ({ id, fixed: true })), ...[...new Set(kept)].filter((id) => !fixed.includes(id)).map((id) => ({ id, fixed: false }))];
+}
 
 /**
  * What a tab is called now, for one a browser kept under a name from
@@ -59,32 +72,28 @@ export function tabNow(id: string): string {
 }
 
 /**
- * The tabs that were kept, without any that is no longer something a tab
- * can be, or the usual ones where none were. What was kept is the tabs and
- * which of `GIVEN_ONCE` were given (`keptOf`); a list kept before that was
- * kept is the tabs alone, and is given each of them, once, at its end.
+ * The panel's own tabs the reader added beside those every channel comes with, as they were kept: without any that is
+ * no longer something a tab can be, each once, under the name it has now. None where none were, or what was kept makes
+ * no sense. A list kept before the tabs every channel comes with were fixed (card 1178) may hold them too, where they
+ * are always there anyway (`ownTabs`); the first change the reader makes keeps only what they added.
  */
 export function tabsOf(saved: string | null | undefined): string[] {
-  if (saved === null || saved === undefined) return [...DEFAULT_TABS];
+  if (saved === null || saved === undefined) return [];
   let kept: unknown;
   try {
     kept = JSON.parse(saved);
   } catch {
-    return [...DEFAULT_TABS];
+    return [];
   }
-  const whole = kept !== null && typeof kept === 'object' && !Array.isArray(kept) ? (kept as { tabs?: unknown; offered?: unknown }) : null;
-  const list = whole ? whole.tabs : kept;
-  if (!Array.isArray(list)) return [...DEFAULT_TABS];
-  const given = whole && Array.isArray(whole.offered) ? whole.offered.filter((id): id is string => typeof id === 'string') : [];
-  // One kept under a name from before is where it was, under the name it has now, once.
+  const list = kept !== null && typeof kept === 'object' && !Array.isArray(kept) ? (kept as { tabs?: unknown }).tabs : kept;
+  if (!Array.isArray(list)) return [];
   const now = list.map((id) => (typeof id === 'string' ? tabNow(id) : id));
-  const tabs = now.filter((id): id is string => PANELS.some((panel) => panel.id === id));
-  return [...new Set([...tabs, ...GIVEN_ONCE.filter((id) => !given.includes(id))])];
+  return [...new Set(now.filter((id): id is string => PANELS.some((panel) => panel.id === id)))];
 }
 
-/** What is kept of the tabs a reader has: the tabs, and that each of `GIVEN_ONCE` was given. */
+/** What is kept of the tabs the reader added. */
 export function keptOf(tabs: string[]): string {
-  return JSON.stringify({ tabs, offered: GIVEN_ONCE });
+  return JSON.stringify({ tabs });
 }
 
 /** What can still be added: every panel that is not a tab already. */

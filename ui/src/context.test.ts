@@ -1,47 +1,35 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addable, boardsShown, DEFAULT_TABS, DEFAULT_WIDTH, firstOf, fitWidth, foldsOf, frontOf, groupOf, keptOf, LEAST_WIDTH, mediaKind, shown, tabsOf, threadsOf, widthOf, writtenOf } from './context.ts';
+import { addable, boardsShown, DEFAULT_TABS, ownTabs, usualOf, DEFAULT_WIDTH, firstOf, fitWidth, foldsOf, frontOf, groupOf, keptOf, LEAST_WIDTH, mediaKind, shown, tabsOf, threadsOf, widthOf, writtenOf } from './context.ts';
 
-test('the panel has its usual tabs until the reader chooses their own', () => {
-  assert.deepEqual(tabsOf(null), DEFAULT_TABS);
-  assert.deepEqual(tabsOf('not json'), DEFAULT_TABS);
+test('a reader has added no tabs of their own until they add one', () => {
+  assert.deepEqual(tabsOf(null), []);
+  assert.deepEqual(tabsOf('not json'), []);
+  assert.deepEqual(tabsOf(JSON.stringify({ tabs: 'board' })), []);
 });
 
-test('the tabs the reader left are the tabs it comes back with, even none', () => {
+test('the tabs the reader added are the tabs it comes back with, even none', () => {
   assert.deepEqual(tabsOf(keptOf(['board', 'docs'])), ['board', 'docs']);
   assert.deepEqual(tabsOf(keptOf([])), []);
+  // Kept as a list alone, or with what an earlier client said beside it.
+  assert.deepEqual(tabsOf('["board","channel"]'), ['board', 'channel']);
+  assert.deepEqual(tabsOf(JSON.stringify({ tabs: ['board'], offered: ['docs'] })), ['board']);
 });
 
-test('the usual tabs begin with Docs, which holds what Media did', () => {
+test('the tabs every channel comes with begin with Docs, which holds what Media did', () => {
   assert.deepEqual(DEFAULT_TABS, ['docs', 'channel', 'board']);
 });
 
 test('a reader who kept Media has Docs where it was, once (card 850)', () => {
   assert.deepEqual(tabsOf(keptOf(['media', 'channel', 'board', 'docs'])), ['docs', 'channel', 'board']);
   assert.deepEqual(tabsOf(keptOf(['board', 'media'])), ['board', 'docs']);
-  assert.deepEqual(tabsOf('["media","board"]'), ['docs', 'board']);
   assert.equal(shown(['docs', 'board'], 'media'), 'docs', 'the tab last shown as Media is shown as Docs');
-});
-
-test('a reader who kept tabs before Docs was usual is given it once, at the end, and not again once it is taken away', () => {
-  // Kept as a list, before what was given was kept with it.
-  assert.deepEqual(tabsOf('["board","channel"]'), ['board', 'channel', 'docs']);
-  assert.deepEqual(tabsOf('[]'), ['docs']);
-  // Already there, it is where the reader put it.
-  assert.deepEqual(tabsOf('["docs","board"]'), ['docs', 'board']);
-  // Given, then taken away, and kept so: it stays away.
-  assert.deepEqual(tabsOf(keptOf(['board', 'channel'])), ['board', 'channel']);
-  // Kept with what was given, though by a page that gave nothing yet.
-  assert.deepEqual(tabsOf(JSON.stringify({ tabs: ['board'], offered: [] })), ['board', 'docs']);
-  // What makes no sense is the usual tabs.
-  assert.deepEqual(tabsOf(JSON.stringify({ tabs: 'board', offered: ['docs'] })), DEFAULT_TABS);
 });
 
 test('a tab that is no longer something a tab can be is left out, and none is there twice', () => {
   assert.deepEqual(tabsOf(keptOf(['board', 'weather', 'board'])), ['board']);
   // The fleet's drawing was a tab until it was taken out of the application.
   assert.deepEqual(tabsOf(keptOf(['channel', 'fleet', 'board'])), ['channel', 'board']);
-  assert.deepEqual(tabsOf('["board","weather","board"]'), ['board', 'docs']);
 });
 
 test('what can be added is what is not a tab already', () => {
@@ -51,7 +39,7 @@ test('what can be added is what is not a tab already', () => {
 test('a browser that kept the tab of the channel as Channel members has it as Channel, where it was, once', () => {
   assert.deepEqual(tabsOf(keptOf(['docs', 'members', 'board'])), ['docs', 'channel', 'board']);
   assert.deepEqual(tabsOf(keptOf(['members', 'channel'])), ['channel']);
-  assert.deepEqual(tabsOf('["agents","members"]'), ['channel', 'docs']);
+  assert.deepEqual(tabsOf('["agents","members"]'), ['channel']);
 });
 
 test('the tab shown is the one asked for while it is there, and the first otherwise', () => {
@@ -143,4 +131,29 @@ test('the Board tab lists as many of a column as the panel holds, and says the r
   assert.deepEqual(firstOf(36, 900, 28), { shown: 33, more: 3 });
   assert.deepEqual(firstOf(20, 0, 28), { shown: 5, more: 15 }, 'a few at least, before the panel is measured');
   assert.deepEqual(firstOf(0, 900, 28), { shown: 0, more: 0 });
+});
+
+test('the tabs every channel comes with are always there, first and in their order, and only those the reader added can be closed (card 1178)', () => {
+  assert.deepEqual(ownTabs(DEFAULT_TABS, []), [
+    { id: 'docs', fixed: true },
+    { id: 'channel', fixed: true },
+    { id: 'board', fixed: true },
+  ]);
+  // A reader who closed one before cannot have closed it: it is there again.
+  assert.deepEqual(ownTabs(DEFAULT_TABS, ['board']).map((one) => one.id), ['docs', 'channel', 'board']);
+  // The factory's list without Board: Board added with the + is the reader's, after the rest, and closes.
+  assert.deepEqual(ownTabs(['channel', 'docs'], ['docs', 'board', 'board']), [
+    { id: 'channel', fixed: true },
+    { id: 'docs', fixed: true },
+    { id: 'board', fixed: false },
+  ]);
+  // A factory that gives none: every tab is the reader's.
+  assert.deepEqual(ownTabs([], ['board']), [{ id: 'board', fixed: false }]);
+});
+
+test('the tabs every channel comes with are read as the daemon hands them: those a tab can be, once each, under their names now', () => {
+  assert.deepEqual(usualOf({ tabs: ['board', 'media', 'weather', 'board', 7] }), ['board', 'docs']);
+  assert.deepEqual(usualOf({ tabs: [] }), []);
+  assert.equal(usualOf({ tabs: 'board' }), null);
+  assert.equal(usualOf(null), null);
 });

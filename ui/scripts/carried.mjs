@@ -6,10 +6,10 @@
 // The one who works here is a stand-in that takes its time and changes
 // nothing, so that there is a while to look. An agent is never said to be
 // typing: working a card, or answering what was said, it is said by the
-// pill of the channel's agents beside the line over the box, which says
+// pill of the channel's agents in the strip over the box, which says
 // how many are at work and opens to what each does (a card pressed there
 // opens it). Nell, a second person, writing in the channel or a thread
-// of it is said in the line, with its dots. The environment variables are
+// of it is said in the line under the last message, with its dots (card 1176). The environment variables are
 // those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { beginsWhereWritten, boxes, DOT, over, paste, standOneOverAnother } from './attaching.mjs';
+import { boxes, DOT, over, paste, standOneOverAnother, typingUnderLast } from './attaching.mjs';
 import { toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { agentsWhole, offeredWhole, toolMenuWhole } from './offered.mjs';
@@ -99,9 +99,9 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
   // While a person is writing in a channel, the channel says so in a line
-  // at the top of the box one writes in, over its tools, beginning where
-  // what is written begins, whose room is there whether or not anybody is
-  // writing, so that nothing moves as it comes and goes.
+  // under its last message, the next line of what is said (card 1176),
+  // beginning where a message's words begin, whose room is there whether or
+  // not anybody is writing, so that nothing moves as it comes and goes.
   const channels = page.getByRole('button', { name: 'Channels', exact: true });
   if ((await channels.getAttribute('aria-pressed')) !== 'true') await channels.click();
   // Every branch of the channels starts folded (`folded.mjs`): the project's, which holds `shop`, is unfolded as a person would.
@@ -123,8 +123,8 @@ try {
   expect(`nobody to be said to be writing yet, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
   // An agent working a card that its fleet reports in this channel is at work and not writing here: nobody
-  // is said to be typing, and the words that count the channel's agents at work, at the other end of that line's
-  // room and nothing while none is (card 876), say one is, moving nothing; opened, its line says it works on the card,
+  // is said to be typing, and the words that count the channel's agents at work, at the end of the strip over the box
+  // and nothing while none is (card 876), say one is, moving nothing; opened, its line says it works on the card,
   // and pressed, the card is opened beside the channel, where the agent's card says the same.
   const pill = page.locator('.channel > .split .agents-pill');
   expect('nothing said of the agents while none is at work', (await pill.count()) === 0);
@@ -135,14 +135,14 @@ try {
   expect(`nobody to be said to be typing while a card is worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   const working = await placed();
   const quietly = await atWork.boundingBox();
-  const room = await page.locator('.channel > .split .composer-status').boundingBox();
+  const room = await page.locator('.channel > .split .composer-strip').boundingBox();
   expect(
     `nothing to move as a card is worked: the box was at ${unworked.written.y} and is at ${working.written.y}, the line at ${unworked.said.y} and ${working.said.y}, the list ${unworked.list.height} and ${working.list.height} tall`,
     unworked.written.y === working.written.y && unworked.said.y === working.said.y && unworked.list.height === working.list.height,
   );
   expect(
-    `the pill to lie in the line's room beside who is typing, over where one writes: it is at ${JSON.stringify(quietly)}, that room at ${JSON.stringify(room)}, who is typing at ${JSON.stringify(working.said)}`,
-    quietly.y >= room.y - 0.5 && quietly.y + quietly.height <= room.y + room.height + 0.5 && quietly.x >= working.said.x + working.said.width - 0.5 && quietly.x + quietly.width <= room.x + room.width + 0.5 && room.y + room.height <= working.written.y,
+    `the pill to lie at the end of the strip over where one writes, clear of who is typing: it is at ${JSON.stringify(quietly)}, the strip at ${JSON.stringify(room)}, who is typing at ${JSON.stringify(working.said)}`,
+    quietly.y >= room.y - 0.5 && quietly.y + quietly.height <= room.y + room.height + 0.5 && quietly.x + quietly.width <= room.x + room.width + 0.5 && room.y + room.height <= working.written.y && working.said.y + working.said.height <= room.y + 0.5,
   );
   expect('no dots for an agent at work', (await page.locator('.channel > .split .typing-dots').count()) === 0);
   {
@@ -195,28 +195,28 @@ try {
     return measured;
   });
   expect(`the line's room to be there with nobody writing, ${sixteen} tall, got ${JSON.stringify(quiet.said)}`, quiet.said.height === sixteen);
-  expect('no such line among what was said', (await page.locator('.messages .typing-line').count()) === 0);
+  expect('the line to be among what was said, once', (await page.locator('.channel > .split .messages .typing-line').count()) === 1 && (await page.locator('.channel > .split .composer .typing-line').count()) === 0);
   writes();
   await page.waitForFunction(() => /is typing/.test(document.querySelector('.channel > .split .typing-line')?.textContent ?? ''), null, { timeout: 15000 });
   expect(`the line to say who is writing, got "${await line.innerText()}"`, (await line.innerText()).trim() === 'Nell is typing…');
   const busy = await placed();
-  // Where the words begin (the dots before them), against where the name of whoever said something does, by the boxes.
+  // Where the words begin (the dots before them), against where the last message's words do, by the boxes.
   expect(`the line to be over where one writes: it is at ${JSON.stringify(busy.said)}, what is written at ${JSON.stringify(busy.written)}`, busy.said.y + busy.said.height <= busy.written.y);
-  await beginsWhereWritten(page, expect, '.channel > .split', 'while somebody is writing in the channel');
+  await typingUnderLast(page, expect, '.channel > .split', 'while somebody is writing in the channel');
   expect(
     `nothing to have moved as somebody began to write: the box was at ${quiet.written.y} and is at ${busy.written.y}, the line at ${quiet.said.y} and ${busy.said.y}, the list ${quiet.list.height} and ${busy.list.height} tall`,
     quiet.written.y === busy.written.y && quiet.said.y === busy.said.y && quiet.list.height === busy.list.height,
   );
   expect(
-    `the last thing said to be whole above where one writes: it ends at ${busy.last.y + busy.last.height}, the list at ${busy.list.y + busy.list.height}, the line begins at ${busy.said.y}`,
-    busy.last.y + busy.last.height <= busy.list.y + busy.list.height + 0.5 && busy.list.y + busy.list.height <= busy.said.y,
+    `the last thing said to be whole, the line under it and in sight: it ends at ${busy.last.y + busy.last.height}, the line is from ${busy.said.y} to ${busy.said.y + busy.said.height}, the list ends at ${busy.list.y + busy.list.height}`,
+    busy.last.y + busy.last.height <= busy.said.y + 0.5 && busy.said.y + busy.said.height <= busy.list.y + busy.list.height + 0.5,
   );
   expect('the list to be at its end', await page.locator('.messages').evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight < 2));
   await page.screenshot({ path: `${out}/carried-5-typing.png` });
-  // A picture pasted while somebody is writing waits in the box, under what is written (card 1128): the line that
-  // says who is writing stays at the box's top, and the list at its newest message, whole above the box.
+  // A picture pasted while somebody is writing waits in the strip over the box (card 1176): the line that says who is
+  // writing stays under the last message, and the list at its end, whole above the box.
   await paste(box, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
-  await page.locator('.composer-box .attaching-picture').waitFor();
+  await page.locator('.channel > .split .composer .attaching-picture').waitFor();
   await standOneOverAnother(page, expect, 'while somebody is writing');
   const waited = await placed();
   expect(
@@ -229,7 +229,7 @@ try {
     await page.screenshot({ path: `${out}/carried-5-typing-attaching.png`, clip: { x: busy.list.x, y: near.y - 140, width: near.x + near.width - busy.list.x, height: near.height + 140 } });
   }
   await page.getByRole('button', { name: /^Remove pasted-/ }).click();
-  await page.locator('.composer-box .attaching').waitFor({ state: 'detached' });
+  await page.locator('.channel > .split .composer .attaching').waitFor({ state: 'detached' });
   // Beside the words three dots move, so that the line is seen: inside
   // the line's own room, before its words, in the theme's grey of its words (`--dim`), never the accent; and
   // they are seen to move while everything else stays where it is.
@@ -286,13 +286,13 @@ try {
   const after = await placed();
   expect(`nothing to move as the writing stops: the box was at ${busy.written.y} and is at ${after.written.y}`, after.written.y === busy.written.y && after.said.y === busy.said.y);
   expect('the dots to be gone with the words', (await page.locator('.channel > .split .typing-line .typing-dots').count()) === 0);
-  // And so at three widths and a phone's: the line's words begin where what is written does, whoever is writing.
+  // And so at three widths and a phone's: the line's words begin where a message's do, whoever is writing.
   const usual = page.viewportSize();
   const across = async (scope, said) => {
     for (const width of [1100, 880, 390]) {
       await page.setViewportSize({ width, height: usual.height });
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      await beginsWhereWritten(page, expect, scope, `${said} at ${width} wide`);
+      await typingUnderLast(page, expect, scope, `${said} at ${width} wide`);
     }
     await page.setViewportSize(usual);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -327,8 +327,8 @@ try {
   await page.getByRole('button', { name: 'Write under the channel again' }).click();
   await page.locator('.context-write').waitFor({ state: 'detached' });
 
-  // A thread says who is writing in it in a line over its box, beginning where what is written in it begins. The
-  // architect is asked there and takes its time answering, said by nobody as typing; Nell writes there, and is.
+  // A thread says who is writing in it in a line under its last reply, as the channel does. The architect is asked
+  // there and takes its time answering, said by nobody as typing; Nell writes there, and is.
   const root = page.locator('.channel > .split .messages .message').last();
   await root.hover();
   await root.getByRole('button', { name: 'Reply in thread' }).click();
@@ -337,16 +337,16 @@ try {
   await reply.waitFor();
   // A thread opened opens the panel it is read in, which comes in from the channel's edge: measured once it is at rest.
   await toolsAtRest(page).waitFor();
-  const inThread = { box: '.thread .composer-box', written: '.thread .composer-box textarea', typing: '.thread .typing-edge', list: '.thread .messages' };
+  const inThread = { box: '.thread .composer-box', written: '.thread .composer-box textarea', foot: '.thread .composer-box .composer-foot', typing: '.thread .typing-line', list: '.thread .messages' };
   const threadQuiet = await boxes(page, inThread);
   expect(`the thread's line to be there with nobody writing in it, ${sixteen} tall, over its box, got ${JSON.stringify(threadQuiet.typing)} over ${JSON.stringify(threadQuiet.box)}`, !!threadQuiet.typing && Math.abs(threadQuiet.typing.height - sixteen) <= 0.1 && threadQuiet.typing.bottom <= threadQuiet.box.y + 0.5);
-  await beginsWhereWritten(page, expect, '.thread', 'in a thread with nobody writing');
+  await typingUnderLast(page, expect, '.thread', 'in a thread with nobody writing');
   const rootId = await root.getAttribute('data-id');
   await cli('post', 'shop', '@shop-architect-1 what comes after the cart?', '--thread', rootId);
   await page.waitForFunction(() => document.querySelectorAll('.thread .messages .message').length > 1, null, { timeout: 30000 });
   writes(rootId);
-  await page.waitForFunction(() => /is typing/.test(document.querySelector('.thread .typing-edge')?.textContent ?? ''), null, { timeout: 30000 });
-  const threadLine = page.locator('.thread .typing-edge');
+  await page.waitForFunction(() => /is typing/.test(document.querySelector('.thread .typing-line')?.textContent ?? ''), null, { timeout: 30000 });
+  const threadLine = page.locator('.thread .typing-line');
   expect(`the thread's line to say who is writing there, got "${await threadLine.innerText()}"`, (await threadLine.innerText()).trim() === 'Nell is typing…');
   // Said once, where she writes: the channel's own line does not name whoever is writing in a thread of it.
   {
@@ -354,12 +354,12 @@ try {
     expect(`the channel's line not to name who is writing in a thread, got "${there}"`, !there.includes('Nell'));
   }
   const threadBusy = await boxes(page, inThread);
-  await beginsWhereWritten(page, expect, '.thread', 'while somebody is writing in a thread');
-  // What was asked is said in the thread too, which is taller by it, and where one writes follows it down: the line
-  // keeps its place over the box and its size, and moves nothing of the box.
-  const kept = (one) => ({ over: Math.round((one.box.y - one.typing.bottom) * 10) / 10, line: [one.typing.x, one.typing.width, one.typing.height], box: [one.box.x, one.box.width, one.box.height] });
+  await typingUnderLast(page, expect, '.thread', 'while somebody is writing in a thread');
+  // What was asked is said in the thread too, which is taller by it: the line follows it down under the last reply, as
+  // big as it was, and the box keeps its size.
+  const kept = (one) => ({ line: [one.typing.x, one.typing.width, one.typing.height], box: [one.box.x, one.box.width, one.box.height] });
   expect(
-    `the thread's line to keep its place over the box as somebody began to write there, was ${JSON.stringify(kept(threadQuiet))}, is ${JSON.stringify(kept(threadBusy))}`,
+    `the thread's line to keep its size, and the box its, as somebody began to write there, was ${JSON.stringify(kept(threadQuiet))}, is ${JSON.stringify(kept(threadBusy))}`,
     JSON.stringify(kept(threadQuiet)) === JSON.stringify(kept(threadBusy)),
   );
   await page.screenshot({ path: `${out}/carried-7-typing-thread.png` });
@@ -367,7 +367,7 @@ try {
     // On a phone's width, while it still says so.
     await page.setViewportSize({ width: 390, height: usual.height });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await beginsWhereWritten(page, expect, '.thread', 'in a thread on a phone');
+    await typingUnderLast(page, expect, '.thread', 'in a thread on a phone');
     await page.screenshot({ path: `${out}/carried-8-typing-thread-phone.png` });
     await page.setViewportSize(usual);
   }
@@ -376,15 +376,15 @@ try {
   // And in a window too low for it over the box, where it goes under or scrolls in itself.
   await named('.thread', 'named in a thread', [...sizes, { width: 1100, height: 420 }]);
   stopsWriting();
-  // A picture pasted in the thread while somebody writes there waits in its box, under what is written (card 1128): the
-  // line that says who is writing stays over the box and clear of it, and what is written as tall as it was.
+  // A picture pasted in the thread while somebody writes there waits in the strip over its box (card 1176): the line
+  // that says who is writing stays under the last reply, clear of the box, and what is written as tall as it was.
   const before = await boxes(page, inThread);
   await paste(reply, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
-  await thread.locator('.composer-box .attaching-picture').waitFor();
-  const waiting = await boxes(page, { ...inThread, strip: '.thread .composer-box > .attaching' });
+  await thread.locator('.composer .attaching-picture').waitFor();
+  const waiting = await boxes(page, { ...inThread, strip: '.thread .composer-strip > .attaching' });
   expect(
-    `what waits in the thread to be in its box, under what is written, got ${JSON.stringify(waiting.strip)} in ${JSON.stringify(waiting.box)} under ${JSON.stringify(waiting.written)}`,
-    waiting.strip.x >= waiting.box.x - 0.5 && waiting.strip.right <= waiting.box.right + 0.5 && waiting.strip.bottom <= waiting.box.bottom + 0.5 && waiting.strip.y >= waiting.written.bottom - 0.5,
+    `what waits in the thread to be in its box, over its tools and what is written, got ${JSON.stringify(waiting.strip)} in ${JSON.stringify(waiting.box)} over ${JSON.stringify(waiting.foot)}`,
+    waiting.strip.x >= waiting.box.x - 0.5 && waiting.strip.right <= waiting.box.right + 0.5 && waiting.strip.y >= waiting.box.y - 0.5 && waiting.strip.bottom <= Math.min(waiting.foot.y, waiting.written.y) + 0.5,
   );
   expect(`the thread's line of who is writing to stay over its box and clear of what waits, got ${JSON.stringify(waiting.typing)} over ${JSON.stringify(waiting.box)}`, waiting.typing.bottom <= waiting.box.y + 0.5 && !over(waiting.strip, waiting.typing));
   expect(`what is written in the thread to be as tall as it was, was ${before.written.height}, is ${waiting.written.height}`, before.written.height === waiting.written.height);

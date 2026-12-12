@@ -278,3 +278,21 @@ pub fn started(stands: &Value) -> String {
     }
     lines.join("\n")
 }
+
+/// The tabs every channel's Tools panel comes with, as `part tools` prints them: whether the file is used, and the tabs.
+pub fn tooled(stands: &Value) -> String {
+    let path = text(stands, "path");
+    let head = match (stands["standing"].as_str(), stands["project"].as_str()) {
+        (Some("refused"), Some(project)) => format!(
+            "{path} of {project} is not used: {}",
+            stands["why"].as_str().unwrap_or("it cannot be read")
+        ),
+        (Some("own"), Some(project)) => format!("{path} of {project}: this factory's own, for every channel"),
+        (_, Some(project)) => format!("{path} of {project}: as it ships"),
+        _ => format!("this factory has no application project to hold {path}: the tabs are as they ship"),
+    };
+    let tabs: Vec<&str> = list(&stands["tabs"]).iter().filter_map(Value::as_str).collect();
+    let said =
+        if tabs.is_empty() { "none: every tab is each person's own".to_string() } else { tabs.join(", ") };
+    format!("{head}\n  every channel comes with: {said}")
+}

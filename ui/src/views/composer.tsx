@@ -16,8 +16,7 @@ import { phone, touched } from '../phone.ts';
 import { OVER } from '../quietwriting.ts';
 import { recall, sentHere } from '../recalled.ts';
 import type { Recalling } from '../recalled.ts';
-import { sayWriting, sentWriting, writing, writingAs, writingIn } from '../peopletyping.ts';
-import { Typing } from './typing.tsx';
+import { sayWriting, sentWriting, writingAs } from '../peopletyping.ts';
 import { agents, attempt, SAVED_WRITTEN, me, messages, speaker, onChannelRemoved, threads, working } from '../store.ts';
 import { Formatting, use, write } from './formatting.tsx';
 import { ComposerMore, useComposerFold } from './composerfold.tsx';
@@ -419,16 +418,16 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
             event.currentTarget.value = '';
           }}
         />
-        {/* Which people are writing in the channel just now: a small line at the top of the box, over its tools, its room
-            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, while any of the channel's
-            agents is at work, words saying how many are, which open to each (`agentspill.tsx`). An
-            agent is never said to be typing. Whoever writes in a thread is said in the thread's line, above. */}
-        {!thread && (
-          <div class="composer-status">
-            <Typing names={writingIn(writing.value, channel)} />
-            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || isBot(one.kind) || one.kind === 'council')} onAsk={name} />
-          </div>
-        )}
+        {/* The strip between what was said and the box (card 1176): what waits to go with the message, each a small square
+            with its name, and at its end, while any of the channel's agents is at work, words saying how many are, which
+            open to each (`agentspill.tsx`). It takes room of its own, so it lies over nothing that was said: the list above,
+            made shorter, keeps its newest message in sight where the reader was there, and the tools and the box under it
+            stay where they are. Under the channel its room is there whether or not anything is waiting or any agent at
+            work, so nothing moves as the words come and go. Who is typing is said in the list, under what was said last. */}
+        <div class={thread ? 'composer-strip' : 'composer-strip composer-strip-held'}>
+          <Attaching attached={attached} waiting={queue.waiting} arrived={queue.arrived} onRemove={(one) => takeOff([one])} onRemoveWaiting={queue.remove} onRemoveAll={() => (queue.empty(), takeOff(attached))} />
+          {!thread && <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || isBot(one.kind) || one.kind === 'council')} onAsk={name} />}
+        </div>
         <textarea
           ref={box}
           rows={1}
@@ -564,9 +563,6 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
             }
           }}
         />
-        {/* What waits to go with the message is in the box, under what is written (card 1128): it takes room of its own,
-            so it never lies over what was said. */}
-        <Attaching attached={attached} waiting={queue.waiting} arrived={queue.arrived} onRemove={(one) => takeOff([one])} onRemoveWaiting={queue.remove} onRemoveAll={() => (queue.empty(), takeOff(attached))} />
         <div ref={bar} class="composer-foot" data-dropped={folded.length}>
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
