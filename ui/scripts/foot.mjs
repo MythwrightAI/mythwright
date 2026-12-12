@@ -219,9 +219,10 @@ try {
     await menu.waitFor({ state: 'detached' });
     expect('the button to say that its menu is put away', (await button.getAttribute('aria-expanded')) === 'false');
   };
-  // The page read again, signed in as before, once it has read what there is to say of releases.
+  // The page read again, signed in as before, once it has read what there is to say of releases: the newest, which
+  // `/api/meta` says (card 1320: the notes themselves are read where they are shown).
   const again = async () => {
-    const read = page.waitForResponse((response) => response.url() === `${url}/api/releases`);
+    const read = page.waitForResponse((response) => response.url() === `${url}/api/meta`);
     await page.reload();
     await page.locator('.shell').waitFor();
     await (await read).finished();

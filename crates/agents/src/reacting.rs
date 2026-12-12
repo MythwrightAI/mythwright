@@ -29,7 +29,7 @@ use std::collections::BTreeMap;
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use kernel::{Error, Principal, Result};
-use runner::{ActionError, Apply, Engine, ProcessFilter, Registry};
+use runner::{ActionError, Apply, Engine, ProcessFilter, ProcessInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Agents;
@@ -111,10 +111,15 @@ impl Agents {
     /// `blueprint` and its `instance`). Read from what runs and nothing else,
     /// as whose an agent is is (`bringing`).
     pub async fn activating(&self, engine: &Engine) -> Result<BTreeMap<String, Value>> {
-        let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
-        let live = engine.processes(filter).await?;
+        Ok(Self::activating_of(&crate::removed::alive(engine).await?))
+    }
+
+    /// What each agent activates, as [`Agents::activating`] says, of the
+    /// instances `live` (`removed::alive`): for whoever reads them once
+    /// for several things (`GET /api/agents`, card 1319).
+    pub fn activating_of(live: &[ProcessInfo]) -> BTreeMap<String, Value> {
         let mut found = BTreeMap::new();
-        for one in &live {
+        for one in live {
             let held = one.holds.iter().filter_map(|hold| hold.strip_prefix("agent:"));
             for name in held.filter(|name| one.key == *name) {
                 let said = one.params.get("activates");
@@ -134,7 +139,7 @@ impl Agents {
                 );
             }
         }
-        Ok(found)
+        found
     }
 
     /// Gives the agent `slot`, brought up by the instance `under` (applied

@@ -15,23 +15,13 @@
 // `PROJECTS=<n>` (25), `WORKSPACES=<n>` (5), `LATENCY=<ms>` (50), `DOWN=<kbit/s>` (5000), `UP=<kbit/s>` (1000),
 // `PATHS=/about,/` the addresses opened, each a cold load (both). `MEASURE=1` only says what it measured; `LIST=1` also
 // says each request before the client was drawn, with its bytes. Each address is loaded `TIMES=<n>` times (3) and the
-// middle one of each figure held.
-import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
-import { homedir } from 'node:os';
+// middle one of each figure held. Its factory and its signed-in browser are `seeded.mjs`, which `reload.mjs` shares.
 import { join, resolve } from 'node:path';
-import { promisify } from 'node:util';
-import { chromium } from 'playwright-core';
-import { endsWithThis } from './ends.mjs';
 import { between, mark, renderers } from './machine.mjs';
-import { saysWhere } from './where.ts';
+import { holdTo, middle, seeded, signedIn } from './seeded.mjs';
 
-const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
 const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
-const repo = resolve('..');
-const data = join(out, 'firstload-data');
-const home = join(out, 'firstload-home');
 const PROJECTS = Number(process.env.PROJECTS ?? 25);
 const WORKSPACES = Number(process.env.WORKSPACES ?? 5);
 const LATENCY = Number(process.env.LATENCY ?? 50);
@@ -40,22 +30,7 @@ const UP = Number(process.env.UP ?? 1000);
 const TIMES = Number(process.env.TIMES ?? 3);
 const PATHS = (process.env.PATHS ?? '/about,/').split(',').filter(Boolean);
 
-/** The figures a first load is held to: `[firstload]` of `build-budget.toml`, each a name and a number. */
-async function budget() {
-  const text = await readFile(join(repo, 'build-budget.toml'), 'utf8');
-  const part = text.split(/^\[firstload\]\s*$/m)[1]?.split(/^\[/m)[0] ?? '';
-  return Object.fromEntries([...part.matchAll(/^(\w+)\s*=\s*(\d+)\s*$/gm)].map((one) => [one[1], Number(one[2])]));
-}
-const middle = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-
-await mkdir(out, { recursive: true });
-for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
-await mkdir(home, { recursive: true });
-const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
-endsWithThis(daemon);
-const url = await saysWhere(daemon);
-const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env, maxBuffer: 64 << 20 });
+const { daemon, url } = await seeded({ out, name: 'firstload', binary, projects: PROJECTS, workspaces: WORKSPACES });
 
 /**
  * One cold load of `path` at the emulated link: each request the page made, by when it was asked, its address and the
@@ -128,34 +103,8 @@ let failed = null;
 let figures = null;
 let quiet = null;
 try {
-  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const workspaces = [];
-  for (let nth = 2; nth <= WORKSPACES; nth += 1) {
-    await cli('workspace', 'create', `Area ${nth}`);
-    workspaces.push(`Area ${nth}`);
-  }
-  for (let nth = 1; nth <= PROJECTS; nth += 1) {
-    const where = nth % WORKSPACES === 0 || !workspaces.length ? [] : ['--workspace', workspaces[(nth % WORKSPACES) - 1]];
-    await cli('project', 'create', `Shop ${nth}`, ...where);
-  }
   console.log(`${PROJECTS} projects across ${WORKSPACES} workspaces; at ${LATENCY} ms to each answer, ${DOWN} kbit/s down and ${UP} up`);
-
-  const cache = `${homedir()}/.cache/ms-playwright`;
-  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
-  const browser = await chromium.launch({
-    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
-    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
-    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
-  });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
-  // Signed in once, at the full speed of the machine: what is measured is a page opened by somebody signed in.
-  const first = await context.newPage();
-  await first.goto(url);
-  await first.getByLabel('Email').fill('ada@example.com');
-  await first.getByLabel('Password').fill('correct horse');
-  await first.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await first.locator('.rail').waitFor();
-  await first.close();
+  const { browser, context } = await signedIn(url);
 
   const each = [];
   const from = await mark([daemon.pid, ...(await renderers())]);
@@ -185,20 +134,6 @@ if (failed) {
 }
 console.log(`figures: ${JSON.stringify(figures)}`);
 if (!process.env.MEASURE) {
-  const held = await budget();
-  const missing = Object.keys(figures).filter((name) => !(name in held));
-  if (missing.length) {
-    console.error(`build-budget.toml says nothing of ${missing.join(', ')} under [firstload]: say what each may be, and why`);
-    process.exit(1);
-  }
-  const overAll = Object.entries(figures).filter(([name, value]) => value > held[name]);
-  // The time over its line in a busy stretch is said, and holds nothing up; in a quiet one it fails.
-  const busyOver = overAll.filter(([name]) => name === 'firstload_ms' && !quiet?.quiet);
-  for (const [name, value] of busyOver) console.log(`${name} ${value}, over ${held[name]}, ${quiet?.said}: said and not held`);
-  const over = overAll.filter((one) => !busyOver.includes(one));
-  if (over.length) {
-    console.error(`over what the client's first load may take (build-budget.toml, [firstload]): ${over.map(([name, value]) => `${name} ${value}, at most ${held[name]}`).join('; ')}`);
-    process.exit(1);
-  }
+  await holdTo('firstload', figures, quiet, (name) => name === 'firstload_ms', "the client's first load");
   console.log('firstload: the client\'s first load within build-budget.toml');
 }

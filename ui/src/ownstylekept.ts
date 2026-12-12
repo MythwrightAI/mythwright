@@ -17,6 +17,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call, pageKey, shown } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { stream } from './events.ts';
 import { covers } from './holds.ts';
 import { leftOut, styledOf, wornVersion } from './ownstyle.ts';
@@ -25,7 +26,7 @@ import { sentOnce } from './sent.ts';
 import { me } from './store.ts';
 
 export const ownStyle = {
-  stands: () => call<Styled>('GET', '/parts/css'),
+  stands: () => gathered<Styled>('/parts/css', OWN),
   switch: (on: boolean) => call<Styled>('PUT', '/parts/css', { on }),
 };
 

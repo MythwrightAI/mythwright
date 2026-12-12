@@ -8,7 +8,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { guidesOf, type Told } from '../about.ts';
 import { readAbout, showAbout } from '../aboutshown.ts';
 import { supportLink } from '../help.ts';
-import { releases, sawReleases, showRelease } from '../releases.ts';
+import { needReleases, releases, sawReleases, showRelease } from '../releases.ts';
 import { meta, openTab } from '../store.ts';
 import { Technical } from './about.tsx';
 import type { Told as Meta } from './help.tsx';
@@ -29,6 +29,8 @@ export function VersionPanel() {
       stale = true;
     };
   }, []);
+  // Read as it is shown, not as the page starts (card 1320).
+  useEffect(needReleases, []);
   // Shown the list, what is newest is new no longer, as the ? had it.
   useEffect(() => sawReleases(), [releases.value[0]?.title]);
   const guides = guidesOf(told);

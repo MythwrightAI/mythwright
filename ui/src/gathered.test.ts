@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ApiError } from './sent.ts';
-import { LONGEST, MOST, answered, chunks } from './gathered.ts';
+import { LONGEST, MOST, OWN, answered, chunks, requests } from './gathered.ts';
 
 test('reads asked in a moment go in as few requests as hold each to the most paths and the longest address', () => {
   assert.deepEqual(chunks([]), []);
@@ -39,4 +39,19 @@ test('each answer comes to what its route alone would have handed back or thrown
   // An answer the daemon did not hand back is the daemon not answering it.
   const missing = answered(undefined);
   assert.ok('error' in missing && missing.error.status === 0 && missing.error.kind === 'unavailable');
+});
+
+test('reads of one kind go together apart from those of another, each once however often it was asked', () => {
+  const asked = [
+    { path: '/projects/shop/tree', kind: '' },
+    { path: '/appearance', kind: OWN },
+    { path: '/projects/shop/outline', kind: '' },
+    { path: '/keymap', kind: OWN },
+    { path: '/appearance', kind: OWN },
+  ];
+  assert.deepEqual(requests(asked), [
+    ['', ['/projects/shop/tree', '/projects/shop/outline']],
+    [OWN, ['/appearance', '/keymap']],
+  ]);
+  assert.deepEqual(requests([]), []);
 });

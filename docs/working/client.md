@@ -693,6 +693,18 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   second time. Channels read and their threads are read again by `readSaidAgain`
   (`ui/src/said.ts`); the inbox read again on every return as it did
   (`onStatus`). `streamback.mjs` holds it.
+- **The first connection reads nothing again** (card 1320). A page starting asks `/api/meta` first,
+  which says who is signed in (as `/api/me` does), where the journals were as it answered (`at`)
+  and the newest release; it follows the events from `at` (`stream.open(at)` in `enter`), so
+  everything said after that is handed on, wherever its first reads came. So what reads again as
+  the stream comes back reads again only on a return (`onStatus`'s `back`, where it came back
+  after it was lost): the workspaces and what runs where were read twice on every reload. What is
+  read once the stream is there, and again on each return, the reader's own settings
+  (appearance, keys, arrangement, clock, themes, emoji, the factory's stylesheet and start screen,
+  code, people), goes as one `GET /api/together` of its own kind (`gathered(path, OWN)`), apart
+  from the reads of the projects, which would hold it. The releases' notes (48 kB) are read where
+  they are shown, the Releases page and System › Version (`needReleases`); whether one is new is
+  said from meta's `latest_release` until then. `reload.mjs` holds the requests of a reload.
 - **A read made of every project goes with the rest** (card 1296). What the page reads of each
   project or workspace as it starts (its files, tables, outline, environments, a workspace's
   tree) is asked through `gathered` (`ui/src/gathered.ts`), not `call`: every read asked before
@@ -700,8 +712,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   alone. A browser sends six requests at a time, and over a link between two machines each
   waits the link's time there and back: a hundred were seconds. A read that is slow to answer
   (a long list) is not gathered, since the rest would wait for it. What the page draws first
-  waits for nothing it does not draw (`enter` in `ui/src/store.ts`); `firstload.mjs` holds the
-  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`.
+  waits for nothing it does not draw (`enter` in `ui/src/store.ts`), the agents among them (card
+  1319: their reading was most of a reload); what says there are none, the Setup Guide's step and
+  an empty list of agents, waits for `agentsRead`. `firstload.mjs` holds the
+  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`, and
+  `reload.mjs` a reload with everything cached, at the machine's speed and four times slower, to
+  `[reload]` (card 1318).
 
 ## What an agent is doing, and who is typing
 
@@ -1512,7 +1528,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   mark in the faint grey on the theme's ground, in `index.html` before anything of the client
   has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
   and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
-  could not start it goes at once, so that what is said of it is seen. The mark is still (card
+  could not start it goes at once, so that what is said of it is seen. It goes at once as the view
+  is drawn, its fade beginning with the first frame painted (card 1322: two frames were waited
+  first), in as much of 300 ms as it had come (`goesIn`), and takes no press as it goes
+  (`.booting-going`): a press made as it fades is the page's. The mark is still (card
   987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
   `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
   as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.

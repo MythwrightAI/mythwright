@@ -5,12 +5,17 @@
 // `GET /api/together`, which the daemon answers by asking each of its own routes as whoever asked them all, so each is
 // answered and refused as it would be alone. One asked alone goes alone.
 //
+// Reads asked of one `kind` go together, apart from those of another (card 1320): the few small reads of the reader's own
+// settings asked as the stream comes up would otherwise wait in one request for a hundred reads of the projects.
+//
 // Each comes back as `call` would have handed it: its body, or an `ApiError` with its status and the daemon's words.
 // A daemon from before `together` (it says it has no such route) is asked each alone.
 
 import { call, session } from './api.ts';
 import { ApiError } from './sent.ts';
 
+/** The kind of the reader's own settings, read as the stream comes up and again as it comes back: small, and asked together. */
+export const OWN = 'own';
 /** The most asked in one request: the daemon's own limit (`routes::together::MOST`). */
 export const MOST = 200;
 /** The most of an address the paths of one request come to, kept well within what anything between takes. */
@@ -54,6 +59,7 @@ export function answered(answer: Answer | undefined): { body: unknown } | { erro
 
 interface Waiting {
   path: string;
+  kind: string;
   done: (body: unknown) => void;
   failed: (err: unknown) => void;
 }
@@ -61,10 +67,10 @@ interface Waiting {
 let waiting: Waiting[] = [];
 let soon: ReturnType<typeof setTimeout> | null = null;
 
-/** `GET /api<path>`, sent with whatever else is asked before the page next turns. */
-export function gathered<T>(path: string): Promise<T> {
+/** `GET /api<path>`, sent with whatever else of its `kind` is asked before the page next turns. */
+export function gathered<T>(path: string, kind = ''): Promise<T> {
   return new Promise<T>((done, failed) => {
-    waiting.push({ path, done: done as (body: unknown) => void, failed });
+    waiting.push({ path, kind, done: done as (body: unknown) => void, failed });
     soon ??= setTimeout(sendAll, 0);
   });
 }
@@ -74,9 +80,21 @@ function sendAll(): void {
   waiting = [];
   soon = null;
   const by = new Map<string, Waiting[]>();
-  // The same read asked twice in the moment is asked once.
-  for (const one of asked) by.set(one.path, [...(by.get(one.path) ?? []), one]);
-  for (const some of chunks([...by.keys()])) void send(some, by);
+  for (const one of asked) by.set(`${one.kind} ${one.path}`, [...(by.get(`${one.kind} ${one.path}`) ?? []), one]);
+  for (const [kind, some] of requests(asked)) {
+    const of = new Map(some.map((path) => [path, by.get(`${kind} ${path}`)!]));
+    void send(some, of);
+  }
+}
+
+/** The requests that reads asked in a moment go in: those of each kind apart, each read once however often it was asked, each request held to `MOST` paths and `LONGEST` of an address. */
+export function requests(asked: readonly { path: string; kind: string }[]): [string, string[]][] {
+  const out: [string, string[]][] = [];
+  for (const kind of new Set(asked.map((one) => one.kind))) {
+    const paths = [...new Set(asked.filter((one) => one.kind === kind).map((one) => one.path))];
+    for (const some of chunks(paths)) out.push([kind, some]);
+  }
+  return out;
 }
 
 async function alone(path: string, waiters: Waiting[]): Promise<void> {
