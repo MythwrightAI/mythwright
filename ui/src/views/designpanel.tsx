@@ -33,9 +33,12 @@ import { chooseBlock } from '../chosenblock.ts';
 import { blockPressed, DESIGN_ASKED, DESIGN_KEYS, previewAt, PREVIEWS, webWidth } from '../pagedesign.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import type { TopicWhole } from '../topicpage.ts';
+import { tokenVariable } from '../layoutdrawn.ts';
+import { lookMarks } from '../pagelook.ts';
 import { classes } from '../util.ts';
 import { DesignBlocks } from './designblocks.tsx';
 import { DesignBranches } from './designbranches.tsx';
+import { libraryHeld, MakeLibrary } from './designmake.tsx';
 import { ChosenBlock } from './designchosen.tsx';
 import { PageRows } from './topicpagetab.tsx';
 
@@ -121,6 +124,7 @@ export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayCh
 
       <Part name="This page" whose note={mayChange ? "The page's own, saved as you change it, as its words are: everyone sees it here and on its site." : "The page's own: only someone who may write the page changes it."}>
         {!topic.project && <p class="faint design-note">It is of no project, so its template, width and colours are the site's that shows it.</p>}
+        {topic.project && libraryHeld(topic.project) === false && <MakeLibrary project={topic.project} mayChange={mayChange} />}
         <PageRows topic={topic} mayChange={mayChange} set={saving} place="design" />
       </Part>
 
@@ -164,15 +168,19 @@ export function usePageDesign({ topic, peek, open, pane, openAt, close, mayChang
   const toggle = () => (designing ? close() : openAt('design'));
   const web = topic?.page.web === true;
   const at = designing ? previewAt.value : 'desktop';
+  // Its own scheme, typeface and text size (`pagelook.ts`), worn wherever it is drawn, peeked at too.
+  const look = lookMarks(topic?.page ?? {}, tokenVariable);
+  const style = { ...(web && !peek ? { '--web-width': webWidth(topic?.page.width ?? null) } : {}), ...look.style };
   const marks: Record<string, unknown> = peek
-    ? {}
+    ? { 'data-look': look['data-look'], style }
     : {
         'data-designable': '',
         'data-designing': designing ? '' : undefined,
         'data-web': web ? '' : undefined,
         'data-preview': at === 'desktop' ? undefined : at,
+        'data-look': look['data-look'],
         [`on${DESIGN_ASKED}`]: toggle,
-        ...(web ? { style: { '--web-width': webWidth(topic?.page.width ?? null) } } : {}),
+        style,
       };
   const press = (event: MouseEvent) => {
     if (!designing || !topic) return;

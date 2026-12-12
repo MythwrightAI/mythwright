@@ -41,6 +41,20 @@
 .topic-page[data-web] .topic-article .laid-columns > .laid-column { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--page-radius-lg, calc(12px * var(--round))); background: var(--page-color-surface-raised, var(--bg1)); }
 .topic-page[data-web] .topic-article .laid-button-link { border-radius: var(--page-radius-md, calc(8px * var(--round))); }
 
+/* A page's own colour scheme, typeface and text size (`pagelook.ts`, card 1221's This page), for everyone who reads it,
+   as its site draws them (`crates/design/src/topical.css`). The scheme is the whole page's, its ground, its words and
+   what is drawn on them; whoever chose a text size or a typeface of their own under For you keeps theirs. */
+.topic-page[data-look~="scheme"] {
+  min-height: 100%; background: var(--look-scheme-bg); color: var(--look-scheme-text);
+  --text: var(--look-scheme-text); --dim: var(--look-scheme-text); --muted: var(--look-scheme-muted, var(--look-scheme-text)); --faint: var(--look-scheme-muted, var(--look-scheme-text));
+  --line: var(--look-scheme-border, currentColor); --line-strong: var(--look-scheme-border, currentColor); --accent: var(--look-scheme-accent, currentColor);
+  --ground: var(--look-scheme-bg); --bg0: var(--look-scheme-bg); --bg1: var(--look-scheme-raised, var(--look-scheme-bg)); --bg2: var(--look-scheme-raised, var(--look-scheme-bg));
+  --page-color-text: var(--look-scheme-text); --page-color-text-muted: var(--look-scheme-muted, var(--look-scheme-text)); --page-color-accent: var(--look-scheme-accent, currentColor);
+  --page-color-on-accent: var(--look-scheme-on-accent, var(--look-scheme-bg)); --page-color-border: var(--look-scheme-border, currentColor); --page-color-surface: var(--look-scheme-bg); --page-color-surface-raised: var(--look-scheme-raised, var(--look-scheme-bg));
+}
+:root:not([data-read-face]) .topic-page[data-look~="typeface"] :is(.topic-article, .writer) { font-family: var(--look-font); }
+:root:not([data-read-text]) .topic-page[data-look~="text"] :is(.topic-doc .writer.page, .topic-doc-read) { font-size: var(--look-text-size); line-height: var(--look-text-leading); font-weight: var(--look-text-weight); letter-spacing: var(--look-text-tracking); }
+
 /* The page previewed at a phone's or a tablet's width, in the middle of where it is read, its blocks laid out as they
    are at that width (the columns' container query). */
 .topic-page[data-preview] .topic-article { margin-inline: auto !important; border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); overflow: hidden; container-type: inline-size; }
@@ -111,3 +125,17 @@
   .page-beside { border-left: 0; border-top: 1px solid var(--line); }
   .design-branch button, .branch-strip button { min-height: 40px; }
 }
+
+/* The Design button of a page peeked at in the drawer (`peekdesign.tsx`, card 1218): a tool panel floating under it at
+   the right of the drawer's head, For you (its text there) and This page, and the way to the whole panel. */
+.peek-design { display: flex; flex-direction: column; gap: 4px; width: min(calc(340px * var(--size)), calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 10px 12px 12px; background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow); }
+.peek-design-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.peek-design-head h2 { margin: 0; font-size: calc(15px * var(--size)); }
+.peek-design .design-line .pills { flex-wrap: wrap; }
+.peek-design-whole { align-self: flex-start; margin-top: 6px; }
+
+/* This page where the project has no design library yet (`designmake.tsx`, card 1221's P6): what it says, Make one, or
+   the sentence that says who may. */
+.design-make { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 8px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.design-make-said, .design-make-not, .design-make-wrong { margin: 0; font-size: calc(12.5px * var(--size)); }
+.design-make-wrong { color: var(--danger, #dc2626); overflow-wrap: anywhere; }

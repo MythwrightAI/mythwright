@@ -421,8 +421,8 @@ part of itself; that one is not run alone.
   panel whose For you is Aa's whole menu, the page's (its Text read larger, then usual), the gear going back to the
   drawer's tabs and then putting the drawer away; at rest neither scroll bar drawing a thumb in the seam
   and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the same, the
-  », Open in new tab and its path (its title whole), its own Source, Aa, Copy link, Pin and gear at the right, the
-  library's row in the library, clear of the drawer; its Aa offering Text alone, which chosen larger reads larger in the drawer and not in the
+  », Open in new tab and its path (its title whole), its own Source, Design (card 1218, Aa's place), Copy link, Pin and gear at the right, the
+  library's row in the library, clear of the drawer; its Design's For you offering Text alone, which chosen larger reads larger in the drawer and not in the
   library, nothing put on the page's root; its gear opening it in a tab (`drawerseam-*.png`).
 - `pagebuttons.mjs` (card 1241): a page's buttons stay on the page while a drawer is open beside it: a wiki page's
   Details, Comments and History, a document peeked at beside its library and a link opened beside a day's note, at
@@ -1428,6 +1428,29 @@ part of itself; that one is not run alone.
   section's text, its keys first, as the page holds it, and Cancel changes nothing. At 1280 Ada and Grace type in one
   column at once, each in a window of her own: both pages show both words and the text holds both. It prints how long a
   page of 200 blocks, half of them layout blocks, takes to open in the editor (`typedinplace-*.png`).
+- `designmake.mjs`: Make one where a project has no design library (card 1221, P6; `docs/pages.md`, *Design*): at
+  1280 the Design panel's This page of a page of a bare project says so, offers Make one and no scheme; pressed, the
+  library is made (its tokens a file of the project), the sentence goes and the library's schemes are offered at once;
+  at 390 the same from the sheet for another project (`designmake-*.png`).
+- `peekdesign.mjs`: the Design button of a page peeked at in the drawer (card 1218; `docs/pages.md`, *Design*): at
+  1280 a library's document peeked at has Design in the drawer's head and no Aa; pressed, a tool panel inside the
+  window: For you offering Text alone, Largest making the drawer's text larger and nothing the client's; This page's
+  Scheme Dark drawing the peeked page dark at once, "Saved, live for everyone", still so peeked at again; Escape puts
+  it away; Design it whole opens the document in a tab with its whole Design panel. At 390, where nothing is peeked
+  at, the document opens whole and its Design is its own panel, a sheet, Scheme Dark drawing it dark
+  (`peekdesign-*.png`).
+- `pagelook.mjs`: a page's own scheme, typeface and text size (card 1221; `docs/pages.md`, *Design*): at 1280 the
+  Design panel's This page sets Scheme Dark, Typeface Serif and Text Large, offered by their names from the library:
+  the page drawn at once on the dark ground in serif letters at 20px, "Saved, live for everyone", kept as
+  `page_scheme`, `page_typeface` and `page_text`, still so read again, Details' Page group saying the same; the site
+  (Design page, Site, Preview the page) drawing the article so at 1280 and 390. At 390 the sheet's Scheme Dark draws
+  the page dark and The site's as it was, the field said no more (`pagelook-*.png`).
+- `laidmoved.mjs`: blocks moved into and out of sections and columns by their grip (card 1221; `docs/pages.md`,
+  *Moved by its grip*): at 1280 a paragraph carried into a section, the section outlined and the line inside it while
+  it is carried, kept in the text so; Ctrl and Z puts it back; a block of the section carried out to the page's foot;
+  a column's block carried into the next column; by the keyboard, Ctrl and / then Move down takes a paragraph into the
+  section and Move up out again. At 390 by touch, the grip beside the section's heading, its menu's Move up taking it
+  out of the section and Move down back in. Each read back with `mw page show` (`laidmoved-*.png`).
 - `blockids.mjs`: a layout block chosen by its id stays the block chosen (card 1221, `docs/pages.md`,
   *A block's id*): at 1280 and 390 wide, the section saying `id: hero` chosen by its id is outlined,
   and stays the one outlined (by its words, not its place) as a section is put in above it by `/`,

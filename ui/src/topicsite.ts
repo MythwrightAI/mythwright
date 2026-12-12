@@ -30,6 +30,8 @@ import type { StyleLibrary } from './blockstyles.ts';
 import type { Embed, TreeNode } from './layoutdrawn.ts';
 import { infoBoxDrawn, noteDrawn, proseDrawn, seriesDrawn, tableDrawn } from './prosedrawn.ts';
 import type { BoxLines, Maker, Own } from './prosedrawn.ts';
+import { lookMarks } from './pagelook.ts';
+import type { Look } from './pagelook.ts';
 
 /** What the daemon hands: the topic, and what its page on the site knows. */
 export interface Asked {
@@ -62,6 +64,8 @@ export interface Asked {
   hero?: 'band' | 'title' | 'none';
   /** Its project's design library, as its blocks' keys are held to it: each token's type by its path, and its widths, narrowest first. */
   library?: { tokens: Record<string, string>; breakpoints: string[] } | null;
+  /** Its colour scheme, typeface and text size, each a token the library has (`pagelook.ts`), as the factory draws them. */
+  look?: Look | null;
 }
 
 /** The library the page's blocks' keys are held to, where the daemon handed one. */
@@ -328,6 +332,8 @@ export function drawTopic(asked: Asked): Drawn {
   if (boxed.head) parts.push(HTML.el('section', { class: 'topic-head-note', 'aria-label': 'Note', 'data-part': 'note' }, [noteDrawn(boxed.head, true, HTML, lines)]));
   parts.push(HTML.el('div', { class: 'topic-article-main topic-parts' }, main));
   if (boxed.side.length > 0) parts.push(HTML.el('aside', { class: 'topic-article-boxes', 'data-part': 'boxes' }, boxed.side.map((box) => (box.is === 'infobox' ? infoBoxDrawn(box, HTML, lines) : seriesDrawn(box, asked.id, HTML, lines)))));
-  drawn.html = HTML.el('article', { class: 'topic-article', 'data-topic': asked.id }, parts);
+  // Its look worn as the factory wears it, its tokens the site's variables.
+  const look = lookMarks(asked.look ?? {}, (path) => `--${path.replace(/\./g, '-')}`);
+  drawn.html = HTML.el('article', { class: 'topic-article', 'data-topic': asked.id, ...look }, parts);
   return drawn;
 }

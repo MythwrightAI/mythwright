@@ -1847,7 +1847,7 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
 
 ## Block handles
 
-- A top-level block of a document written as blocks has a handle (`ui/src/write/handle.ts`;
+- Each top-level block of a document written as blocks has a handle (`ui/src/write/handle.ts`;
   decisions in `write/handled.ts`, with cases: which block the pointer is at, where a carried
   block lands, what Turn into keeps, which menu lines, how a block comment begins).
 - Hovered, a block shows a `+` and a grip in the margin to its left. They float in the editor's
@@ -1879,6 +1879,19 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
   there is no `+`.
 - A comment belongs to the document, not the block; naming the block in its words is the only
   tie. `handled.mjs` checks it.
+- A block of a section's, a column's or a card's words (a typed layout block, card 1221) has a handle
+  too, beside itself (between the columns, inside a section's padding): it is moved into and out of
+  sections and columns (`write/laidmoves.ts`, with cases: every place a block may go in the order they
+  are read, the step Move up and Move down take, the move as one change). Carried, the section or
+  column it would go into is outlined (`.block-drop-into`) with the line inside it; the margin left of
+  the page's words always points at a block of the page, unless the pointer is on its way from a block
+  of a section to that block's grip, so a whole section or columns is carried from the margin. Move up
+  and Move down step through the same places, into a section from beside it and out of it at either
+  end; the last block taken out of a part leaves an empty line there (`&nbsp;` in its text, as a
+  document keeps one). A page's article, in the flow of its page with no margin of its own, has its
+  handle in the page's margin (the grip alone where only it fits, touching the words); on a phone a
+  page that may be written keeps room at its left for the grip. Nothing is shown in what cannot be
+  written. `laidmoved.mjs` checks it.
 
 ## Comment counts
 

@@ -130,6 +130,38 @@ pub fn laid(
     laid
 }
 
+/// A page's colour scheme, typeface and text size as its renderer is asked to draw them (`ui/src/pagelook.ts`), each
+/// only where the library has it; and what names nothing of the library, said, and drawn as nothing said.
+pub fn look(address: &str, settings: &Settings, library: &Library) -> (Value, Vec<String>) {
+    let mut notes = Vec::new();
+    let mut asked = Map::new();
+    let Some(tokens) = library.tokens.as_ref() else {
+        // A site with no tokens draws a page so whatever it says: there is nothing for a token to name.
+        return (Value::Object(asked), notes);
+    };
+    let kind_of = |path: &str| tokens.kind_of(path).map(|kind| kind.word().to_string());
+    let held = kernel::topics::styled::Library { kind_of: &kind_of, breakpoints: &[] };
+    for (name, said, key) in [("scheme", &settings.scheme, "scheme"), ("text", &settings.text, "text")] {
+        let Some(said) = said else { continue };
+        match kernel::topics::styled::library_wrong(key, said, &held) {
+            Some(wrong) => notes.push(format!("The page `{address}` is drawn in its own {name}: {wrong}")),
+            None => {
+                asked.insert(name.into(), json!(said));
+            }
+        }
+    }
+    if let Some(said) = &settings.typeface {
+        if kind_of(said).as_deref() == Some("fontFamily") {
+            asked.insert("typeface".into(), json!(said));
+        } else {
+            notes.push(format!(
+                "The page `{address}` is drawn in its own typeface: {said} is no font family of the design library."
+            ));
+        }
+    }
+    (Value::Object(asked), notes)
+}
+
 /// A file the site writes beside a page for its cover: an attachment (its id, and where the site keeps it), or a
 /// project's file (its project, and its path).
 pub enum Beside {

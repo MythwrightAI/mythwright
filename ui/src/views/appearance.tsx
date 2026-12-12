@@ -19,7 +19,6 @@ import { typedLine, typesName } from './menukeys.ts';
 import { APPEARANCE, changed } from '../appearance.ts';
 import type { AppearanceSetting } from '../appearance.ts';
 import { appearance, keepAppearance, writesAppearance } from '../appearancekept.ts';
-import { chooseDrawerText, drawerText } from '../drawerread.ts';
 import { classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
 import { OwnStyleLine } from './ownstyle.tsx';
@@ -27,10 +26,10 @@ import { OwnStyleLine } from './ownstyle.tsx';
 const choose = (setting: AppearanceSetting, word: string) => void keepAppearance(changed(appearance.peek(), setting, word));
 
 /**
- * The button in a reading page's head, and the menu it opens. Peeked at in the drawer (`peeked`, card 1218), it offers
- * the Text of what is read there alone (`drawerread.ts`); the rest is the page's under it.
+ * The button in a reading page's head, and the menu it opens. A page peeked at in the drawer has Design in its place
+ * (`peekdesign.tsx`, card 1218), whose For you is the Text of what is read there alone.
  */
-export function Appearance({ peeked = false }: { peeked?: boolean }) {
+export function Appearance() {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -76,9 +75,8 @@ export function Appearance({ peeked = false }: { peeked?: boolean }) {
     lines[(to + lines.length) % lines.length]?.focus();
   };
   const worn = appearance.value;
-  const kept = drawerText.value;
-  const offered = APPEARANCE.filter((one) => (peeked ? one.setting === 'text' : !one.settingsOnly));
-  const chosen = (setting: AppearanceSetting, word: string) => (peeked && setting === 'text' ? (kept ?? worn.text) === word : worn[setting] === word);
+  const offered = APPEARANCE.filter((one) => !one.settingsOnly);
+  const chosen = (setting: AppearanceSetting, word: string) => worn[setting] === word;
   return (
     <>
       <button
@@ -86,7 +84,7 @@ export function Appearance({ peeked = false }: { peeked?: boolean }) {
         type="button"
         class={classes('ghost appearance-button', open && 'on')}
         aria-label="Appearance"
-        data-tip={peeked ? 'Appearance: the size of its text, here alone' : 'Appearance: text, width, page, colour and typeface'}
+        data-tip="Appearance: text, width, page, colour and typeface"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -113,14 +111,14 @@ export function Appearance({ peeked = false }: { peeked?: boolean }) {
                   {label}
                 </div>
                 {words.map((one) => (
-                  <button key={one.word} type="button" role="menuitemradio" aria-checked={chosen(setting, one.word)} data-appearance={`${setting}=${one.word}`} onClick={() => (peeked ? chooseDrawerText(one.word) : choose(setting, one.word))}>
+                  <button key={one.word} type="button" role="menuitemradio" aria-checked={chosen(setting, one.word)} data-appearance={`${setting}=${one.word}`} onClick={() => choose(setting, one.word)}>
                     <span class="appearance-tick" aria-hidden="true" />
                     {one.label}
                   </button>
                 ))}
               </div>
             ))}
-            {!peeked && !writesAppearance() && <p class="faint appearance-here">Kept in this browser only: keeping it with your account needs `themes:write`.</p>}
+            {!writesAppearance() && <p class="faint appearance-here">Kept in this browser only: keeping it with your account needs `themes:write`.</p>}
           </div>
         </Floating>
       )}
