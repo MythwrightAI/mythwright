@@ -30,7 +30,7 @@ export function plural(title: string): string {
 /** The type a view is held to, alone: a filter of one condition, its `kind` any of one type. */
 export function heldTo(view: Pick<View, 'filter'>): string | null {
   const [only, ...more] = view.filter ?? [];
-  if (!only || more.length > 0 || only.field !== 'kind' || only.is !== 'any' || !Array.isArray(only.value) || only.value.length !== 1) return null;
+  if (!only || more.length > 0 || !('field' in only) || only.field !== 'kind' || only.is !== 'any' || !Array.isArray(only.value) || only.value.length !== 1) return null;
   return typeof only.value[0] === 'string' ? only.value[0] : null;
 }
 
