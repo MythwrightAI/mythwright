@@ -5,7 +5,8 @@
 //! one given back from the Trash; looked at again as the card it waits on
 //! moves, as one of its own board is; and moved to Ready by the bot where
 //! its board says so, as whoever chose that may, and not where they may no
-//! longer or the board says it stays.
+//! longer or the board says it stays: as the board says at the move, before
+//! the move is answered (card 1361).
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -212,6 +213,33 @@ async fn a_card_freed_by_a_card_of_another_board_is_moved_to_ready_where_its_boa
             .contains("brings a card here from Draft once the last card it waits on is done"),
         "{ready}"
     );
+}
+
+#[tokio::test]
+async fn a_card_freed_by_a_move_to_done_is_where_its_board_said_at_the_move_once_the_move_is_answered() {
+    let rig = Rig::new().await;
+    crate::opening::given_a(&rig).await;
+    let contract = add(&rig, "b", "Sign the contract", &[]).await;
+    let release = add(&rig, "a", "Ship the release", &[contract.as_str()]).await;
+    let (status, set) = freed(&rig, &rig.token, "a", "ready").await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+
+    // Its board frees it to Ready as the move is made, and `stays` is chosen at once after: it is in Ready as the
+    // move is answered, and stays there (card 1361).
+    move_card(&rig, &contract, "done", None).await;
+    let (status, set) = freed(&rig, &rig.token, "a", "stays").await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    assert_eq!(card(&rig, &release).await["status"], "ready");
+    history(&rig, &release, "A conductor moved it from draft to ready, saying: what it waited on is done")
+        .await;
+
+    // Its board leaves it where it is as the move is made, and `ready` is chosen at once after: it is left in Draft.
+    let invoice = add(&rig, "b", "Send the invoice", &[]).await;
+    let paid = add(&rig, "a", "Book the payment", &[invoice.as_str()]).await;
+    move_card(&rig, &invoice, "done", None).await;
+    let (status, set) = freed(&rig, &rig.token, "a", "ready").await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    assert_eq!(card(&rig, &paid).await["status"], "draft");
 }
 
 #[tokio::test]
