@@ -60,9 +60,7 @@ impl Board {
         // move's are; one that fails is not the delete's failure, which is kept, and a daemon stopped before the
         // moves makes them as it starts (`crate::unsaid`).
         self.tell_elsewhere(&record.project, &waiting).await;
-        for (_, other) in &waiting {
-            let _ = self.free(other, None, FREED_TRASHED).await;
-        }
+        self.frees(&waiting, FREED_TRASHED).await;
         // Read once they were freed, so that each is said where it now is.
         let (mut waited, mut unseen) = (Vec::new(), 0);
         for (_, other) in &waiting {

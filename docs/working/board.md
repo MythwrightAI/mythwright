@@ -224,7 +224,12 @@ reviews, segments and its tables) is in `fleet.md`.
     told line's press, the application project's merge card and the
     `board.move` action), since none holds a turn there. Where they are
     nobody any more or may not move it, it stays and its history says why
-    (`board.item.stays`). Chosen with `PATCH …/fields/after` `{ "freed": … }`,
+    (`board.item.stays`). A move done and a card taken away free their
+    cards the same way (`Board::frees`): one whose move fails (a card it
+    also waits on could not be read, its board's store not answering) stays
+    and says why in its history (*it could not be moved: …*), and the cards
+    after it are freed all the same; a move once stopped at the first that
+    failed. Chosen with `PATCH …/fields/after` `{ "freed": … }`,
     `mw table column <project> board after --freed ready`, the board's file
     (`freed`) or the Dependencies part of its Tools panel; said in Ready's
     rules (`served::rules`). API suite `waitsacross.rs`; client
