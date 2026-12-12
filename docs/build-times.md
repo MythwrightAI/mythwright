@@ -268,6 +268,14 @@ Warm p50 of the short group: `a`
 3.7 ms (was 400), `se` 2.5, `sea` 3.3. Every group's warm p95 is under
 23 ms, where it was 109 to 415 ms.
 
+**Parts of words only as a fallback** (2026-12-12, card 1302). The parts
+index is now asked only where the words find too few to fill the pool, or
+where what is typed has no spaces (`fts::rank`). What is found is the same
+byte for byte on the set and 54 more askings. Warm p50: `search` 5.5 to
+2.3 ms, `arch` 3.2 to 1.0, documents 7.3 to 3.4. One and two letters were
+unchanged (about 4 and 3 ms). The rule is held by `parted.rs`; the full
+figures are in the [archive](archive/build-history.md#parts-of-words-as-a-fallback).
+
 ## What a card is held to
 
 What one card costs is held to a budget, as a build's time is: `[card]` of

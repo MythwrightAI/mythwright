@@ -3236,3 +3236,48 @@ What those runs found, beside what was wrong with the tests:
   another name there, and git checks files out with that system's line
   endings unless the repository says not: both were tests' to allow
   for, and are said in `docs/working/testing.md`.
+
+## Parts of words as a fallback
+
+**Parts of words as a fallback** (card 1302), 2026-12-12, the change in the
+working tree (`7f5742fb9+` in the history) against 7f5742fb9, run one after
+the other (a load of 18.37 and 14.62 on 32 processors): busy both, so the
+budget's figures, set again from the second run and ten to a hundred times
+lower than the first run's, are not yet held. Every word of three letters
+or more was asked of both indexes, the words and every run of three
+letters (`parts`), however many the words found. Now `parts` is asked only
+where the words found fewer than the pool is wanted to hold (the page and
+those beyond it the ranking may lift), or where what is typed is written
+with no spaces, which the words index does not split (`fts::rank`). What is
+found is the same, every hit and every passage: the set's twenty-two
+askings and 54 more (beginnings of three and four letters, parts of words
+alone, kinds, a phrase, a label, Japanese, one and two letters) were dumped
+whole before and after, and the two dumps are the same byte for byte. On
+this set, where the words fill the pool, a match found only among parts,
+weighed at half, never reached a page, so nothing was kept of the old way.
+What it loses is such a match on a page whose words already fill it: a
+word asked as a part of a word (`arch` within `research`) is found when
+the words find too few of `arch…` to fill the pool, and not otherwise.
+Warm p50 and cold p50, in ms:
+
+| Query | before, warm | after, warm | before, cold | after, cold |
+|---|---|---|---|---|
+| Q3 `sea` | 3.6 | 1.9 | 6.4 | 3.6 |
+| Q5 `search` | 5.5 | 2.3 | 9.1 | 4.0 |
+| Q6 `search index` | 4.7 | 1.2 | 7.8 | 2.8 |
+| Q8 `search -trigram` | 4.8 | 1.3 | 8.3 | 2.8 |
+| Q10 `arch` | 3.2 | 1.0 | 6.5 | 2.5 |
+| Q13 documents | 7.3 | 3.4 | 13.1 | 6.7 |
+| Q15 files | 8.7 | 5.5 | 17.9 | 9.4 |
+| Q16 cards | 5.6 | 2.4 | 12.7 | 5.4 |
+| Q20 `serach` | 5.1 | 2.0 | 8.3 | 3.7 |
+| Q5r `search`, read less | 5.6 | 2.4 | 8.7 | 3.9 |
+
+One and two letters (Q1 `a` 4.1 and 4.2 warm, Q2 `se` 2.8 and 2.9) never
+asked `parts` and are as they were; nor a phrase (Q7, 7.9) or Japanese
+(Q12, 8.1 and 7.8), which still ask it. The `words` group's warm p50 fell
+from 4.8 to 1.4 ms, `kinds` from 5.8 to 3.3, `parts` from 3.2 to 1.0. That
+the rule holds is the engine suite's `parted.rs`: where the words fill
+what is wanted, a part of a word is not looked for however much it is made
+to count, and where they find fewer, or the word has no spaces, it is.
+
