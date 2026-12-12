@@ -125,3 +125,11 @@
   .page-beside { border-left: 0; border-top: 1px solid var(--line); }
   .design-branch button, .branch-strip button { min-height: 40px; }
 }
+
+/* The Design button of a page peeked at in the drawer (`peekdesign.tsx`, card 1218): a tool panel floating under it at
+   the right of the drawer's head, For you (its text there) and This page, and the way to the whole panel. */
+.peek-design { display: flex; flex-direction: column; gap: 4px; width: min(calc(340px * var(--size)), calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 10px 12px 12px; background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow); }
+.peek-design-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.peek-design-head h2 { margin: 0; font-size: calc(15px * var(--size)); }
+.peek-design .design-line .pills { flex-wrap: wrap; }
+.peek-design-whole { align-self: flex-start; margin-top: 6px; }

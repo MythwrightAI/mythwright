@@ -398,8 +398,10 @@ the client's own letters, or Serif, a book's, for an article's text, its
 headings and its title (a thread, its replies and the rest of the client
 keep their letters), and where its column stands. Each is kept with your
 account and is the same on a library's documents; System has them under
-Appearance. A page peeked at in the drawer keeps its own Aa, the size of
-its text there.
+Appearance. A page peeked at in the drawer has Design in its head too,
+where its Aa stood: a panel floating under it whose For you is the size of
+its text there alone and whose This page is its own rows, with **Design it
+whole**, which opens it in a tab with its whole Design panel.
 
 **This page** is the page's own, for everyone who reads it, saved as each is
 changed, as its words are (no Save for everyone): first the **Web page**

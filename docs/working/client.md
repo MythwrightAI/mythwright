@@ -1592,8 +1592,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   its words' contrast held by `themes.test.ts`). Its head is its first row: the » and Open in new
   tab at its left, where what it holds is or its name after them, and at its right what it
   offers of what it shows (a link's Properties and Open in browser; a document peeked at, its own
-  row, its Aa the size of what is read in the drawer alone: `drawerband.ts`, `drawerread.ts`,
-  `appearance.css`). **The page beside it keeps its own row** (card 1241; the owner, 2026-12-09:
+  row, its Design a tool panel whose For you is the size of what is read in the drawer alone and
+  whose This page is its own look for everyone: `drawerband.ts`, `views/peekdesign.tsx`,
+  `drawerread.ts`, `appearance.css`). **The page beside it keeps its own row** (card 1241; the owner, 2026-12-09:
   "i think id like to see these right hand action buttons (Settings, pin, etc) just get resized
   with the page its on rather than duplicated onto the sideview like that"): whatever the drawer
   holds, its Details, Comments and History among it, the page's Source, Aa, Copy link, Pin and

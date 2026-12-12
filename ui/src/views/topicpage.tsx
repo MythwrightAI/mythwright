@@ -76,7 +76,7 @@ import { isTopicId, lineOf, partsOf, statusOf, topicOfEvent, wholeOf } from '../
 import { isShelved, tabOfPage } from '../shelf.ts';
 import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
-import { freshPages, sayTopicShowing, topicAsked } from '../topicshown.ts';
+import { askTopic, freshPages, sayTopicShowing, topicAsked } from '../topicshown.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
@@ -98,7 +98,7 @@ import { FieldIcon } from './pageicon.tsx';
 import { TopicHeadIcon } from './topicicon.tsx';
 import { AddCover, TopicCover } from './topiccover.tsx';
 import { coverOf } from '../pagecover.ts';
-import { Appearance } from './appearance.tsx';
+import { PeekDesign } from './peekdesign.tsx';
 import { CONTENTS_FROM } from '../contents.ts';
 import { Contents, headingMarks, useSections } from './topiccontents.tsx';
 import { FollowButton } from './followbutton.tsx';
@@ -513,8 +513,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
             />
           }
         >
-          {/* Peeked at in the drawer, its row is the drawer's head (card 1218): its Source, Aa, link and pin act on it there,
-              its Aa on what is read in the drawer alone, and its gear opens it whole at its Details. */}
+          {/* Peeked at in the drawer, its row is the drawer's head (card 1218): its Source, Design, link and pin act on it there,
+              Design's text size on what is read in the drawer alone, and its gear opens it whole at its Details. */}
           {beside ? (
             <>
               <button type="button" class="ghost" onClick={() => openTab({ kind: 'topic', id: topic.id, title: topic.title })}>
@@ -528,7 +528,16 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
             <>
               {/* Not Share, which its Public among its properties is, for its path to have the room. */}
               {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} shares={false} />}
-              <Appearance peeked />
+              {/* Design, where its Aa stood (card 1218, spec 1246): the size of its text here, its look, and the way to its whole panel. */}
+              <PeekDesign
+                topic={topic}
+                mayChange={mayChange}
+                set={set}
+                onWhole={() => {
+                  askTopic(topic.id, 'design');
+                  if (filed) openTab({ kind: 'file', ...filed.file });
+                }}
+              />
               {filed && <DocumentPlace file={filed.file} />}
               <DrawerGear open={false} label={`Open it in a tab at its ${parts.article ? 'details, comments and history' : 'details and history'}`} onPress={() => openAt(pane)} />
             </>
