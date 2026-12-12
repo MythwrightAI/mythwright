@@ -15,7 +15,7 @@ use crate::lanes::git;
 /// remote beside it, and a branch for each of `items`, each adding a file
 /// of its own (or, where two say the same file, changing it each its way).
 pub(crate) async fn shop(rig: &Rig, items: &[(&str, &str, &str)]) -> (PathBuf, PathBuf) {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     let remote = rig.dir.join("remote.git");
     git(&rig.dir, &["init", "--quiet", "--bare", remote.to_str().unwrap()]);

@@ -237,7 +237,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     let said = json!({ "body": "here is the plan", "attachments": [attached["id"]] });
     prod.send(&format!("/api/channels/{channel}/messages"), said).await;
     prod.send(&format!("/api/channels/{channel}/messages"), json!({ "body": "second thoughts" })).await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     let (status, _) = prod
         .call(
             Method::PUT,
@@ -677,7 +677,7 @@ async fn a_copy_is_refused_wherever_it_could_land_on_something_or_be_taken_for_t
 async fn a_snapshot_is_the_owners_to_ask_for_and_is_written_to_a_folder_of_its_own() {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Web" })).await;
+    prod.send("/api/projects", json!({ "name": "Web", "set_up": false })).await;
     let action = prod.read("/api/actions").await;
     let action =
         action["actions"].as_array().unwrap().iter().find(|a| a["name"] == "factory.snapshot").unwrap();
@@ -721,7 +721,7 @@ async fn a_snapshot_is_the_owners_to_ask_for_and_is_written_to_a_folder_of_its_o
     let site = shared.0.join("site");
     std::fs::create_dir_all(&site).unwrap();
     std::fs::write(site.join("README.md"), "# Site\n").unwrap();
-    prod.send("/api/projects", json!({ "name": "Site", "path": site })).await;
+    prod.send("/api/projects", json!({ "name": "Site", "path": site, "set_up": false })).await;
     let finished = snapshot(&prod, &site.join("copy")).await;
     assert!(finished["error"].as_str().unwrap().contains("is inside the project `site`"), "{finished}");
     // One that failed is measured as that.
@@ -749,7 +749,7 @@ async fn a_factory_started_from_a_snapshot_still_holds_a_table_to_whose_records_
     let prod = shared.factory("prod").await;
     // A fleet, whose stages steer its agents, and an agent of it that
     // holds more than a member does.
-    prod.send("/api/projects", json!({ "name": "Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     prod.board("shop").await;
     let fleet =
         json!({ "blueprint": "std/fleet", "project": "shop", "params": { "project": "shop" }, "wait": true });
@@ -799,8 +799,8 @@ async fn a_factory_started_from_a_snapshot_has_the_others_workspaces_and_one_tha
     let prod = shared.factory("prod").await;
     prod.send("/api/workspaces", json!({ "name": "Front" })).await;
     prod.send("/api/workspaces", json!({ "name": "Attic" })).await;
-    prod.send("/api/projects", json!({ "name": "Shop", "workspace": "front" })).await;
-    prod.send("/api/projects", json!({ "name": "Shed" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "workspace": "front", "set_up": false })).await;
+    prod.send("/api/projects", json!({ "name": "Shed", "set_up": false })).await;
     prod.send("/api/channels", json!({ "name": "plans", "workspace": "front" })).await;
     prod.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
     let chat = prod.send("/api/channels", json!({ "name": "chat" })).await;
@@ -862,7 +862,7 @@ async fn a_factory_started_from_a_snapshot_has_a_projects_environments_and_the_n
  {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let base = "/api/projects/shop/environments";
     prod.send(base, json!({ "name": "staging" })).await;
     let var = json!({ "value": "https://staging.example", "agents": true });

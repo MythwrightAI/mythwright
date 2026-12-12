@@ -431,7 +431,7 @@ async fn finished(rig: &Rig, mark: u64, flow: &'static str, by: impl Fn(&Value) 
 /// `shop`, a repository with a board and the fleet, whose cards are
 /// reviewed by [`WAITS`], each at holds called after it in `at`.
 async fn shop_reviewed_by_waits(rig: &Rig, at: &Path) {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = Path::new(project["path"].as_str().unwrap());
     git(dir, &["init", "--quiet", "."]);
     git(dir, &["config", "user.name", "Ada"]);

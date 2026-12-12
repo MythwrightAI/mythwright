@@ -26,7 +26,7 @@ const POKED: &str = "blueprint: poked\npermissions: [shell]\nsteps:\n  ready: { 
 
 /// The shop, with `poked` applied in it: its instance.
 pub(crate) async fn poked(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     poking(rig).await
 }
 
@@ -347,7 +347,7 @@ async fn a_comment_removed_after_its_runs_were_deleted_and_after_they_were_given
 async fn a_project_says_a_longer_span_and_a_shorter_one_counts_only_where_the_owner_said_it() {
     use typed::runs_kept::Deleted;
     let rig = Rig::owned(Rig::with("api-runsdeleted-spans", |_, _| {}).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let said = rig.read("/api/projects/shop/runs-deleted").await;
     assert_eq!(
         (said["deleted"]["days"].as_u64(), said["deleted"]["factory"].as_u64()),
@@ -407,7 +407,7 @@ const CALLS: &str = "blueprint: parent\npermissions: [blueprints]\nsteps:\n  rea
 #[tokio::test]
 async fn the_runs_of_a_process_a_comparison_under_way_counts_are_held_until_it_ends() {
     let rig = Rig::owned(Rig::with("api-runsdeleted-compared", |_, _| {}).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let saved = json!({ "path": "@blueprints/inner.bp", "content": INNER });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;

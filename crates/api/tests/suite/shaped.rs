@@ -130,7 +130,7 @@ async fn a_prompt_changed_in_the_application_project_is_what_an_agent_is_asked_i
         .cloned();
     assert_eq!(part.unwrap()["standing"], "own");
 
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     git(&dir, &["config", "user.name", "Ada"]);
@@ -409,9 +409,9 @@ async fn the_offer_says_what_it_would_make_and_takes_a_project_of_the_internal_k
     rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
     // Made by hand before there was a workspace, as the owner's was.
     let named = format!("{} internal", brand::DISPLAY);
-    let made = rig.send("/api/projects", json!({ "name": named })).await;
+    let made = rig.send("/api/projects", json!({ "name": named, "set_up": false })).await;
     let own = made["id"].as_str().unwrap().to_string();
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     rig.config.gives_workspace = true;
     rig.start().await;

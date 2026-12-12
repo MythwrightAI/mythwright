@@ -30,7 +30,7 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
     let mut there = Listening::at(&at.join("began"));
     crate::hold(&at.join(format!("hold-{WORKER}")));
     // The board is the owner's; the fleet is applied with a key of theirs.
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     for args in [
         &["init", "--quiet", "."][..],

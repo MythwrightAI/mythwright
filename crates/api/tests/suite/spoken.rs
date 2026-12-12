@@ -178,7 +178,7 @@ async fn what_the_bot_is_called_is_the_owners_to_say_and_what_was_said_keeps_the
 #[tokio::test]
 async fn a_new_agent_is_not_given_the_bots_name_and_one_that_had_it_before_goes_on_as_it_is() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // By the route, which is what the command line asks.
     let (status, refused) = rig.post("/api/agents", json!({ "name": "Conductor", "project": "shop" })).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");

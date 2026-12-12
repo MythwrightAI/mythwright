@@ -376,7 +376,7 @@ async fn the_keeper_keeps_the_rows_with_the_parts_and_a_rows_number_is_never_giv
 async fn a_project_in_the_trash_keeps_its_rows_and_one_deleted_for_good_takes_them_and_made_anew_has_its_own()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     page(&rig, "Notes").await;
     let kept = settled(&rig, "shop", |kept| kept.contains_key("root")).await;
     let trashed = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
@@ -396,7 +396,7 @@ async fn a_project_in_the_trash_keeps_its_rows_and_one_deleted_for_good_takes_th
     while rows(&rig).await.iter().any(|one| one["data"]["project"] == "shop") {
         tokio::time::timeout(PATIENCE, heard.next()).await.expect("its rows go").unwrap();
     }
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let anew = settled(&rig, "shop", |now| now.contains_key("root")).await;
     assert!(anew.values().all(|id| !kept.values().any(|old| old == id)), "rows of its own: {anew:?}");
 }
@@ -480,7 +480,7 @@ async fn a_column_called_home_before_is_called_something_else_with_its_cells_and
 async fn a_key_that_may_arrange_pages_moves_them_within_their_owner_and_changes_nothing_they_say() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["docs"] })).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     let made = |title: &str, project: &str| json!({ "title": title, "body": "Said.", "project": project });
     let id = |made: Value| made["id"].as_str().unwrap().to_string();
     let top = id(rig.send("/api/pages", made("Top", "shop")).await);

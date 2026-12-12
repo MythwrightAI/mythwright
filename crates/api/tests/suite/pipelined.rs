@@ -20,7 +20,7 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
  {
     let rig = Rig::new().await;
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     for environment in ["dev", "prod"] {
         rig.send("/api/projects/shop/environments", json!({ "name": environment })).await;
@@ -109,7 +109,7 @@ fn saying(lines: usize) -> String {
 #[tokio::test]
 async fn a_steps_output_is_read_from_its_end_and_what_came_before_it_by_where_that_begins() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "source": saying(30), "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

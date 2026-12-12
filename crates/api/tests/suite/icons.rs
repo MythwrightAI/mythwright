@@ -80,7 +80,7 @@ async fn field(rig: &Rig, table: &str, name: &str) -> Option<Value> {
 #[tokio::test]
 async fn a_columns_icon_is_declared_or_chosen_and_what_is_chosen_is_kept_when_the_table_is_declared_again() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(rig, &stock(FIRST)).await["finished"]["status"], "ok");
     let choose = |table: &'static str, field: &'static str, icon: Value| async move {
         choose(rig, &rig.token, table, field, Some(icon)).await
@@ -179,7 +179,7 @@ async fn a_columns_icon_is_declared_or_chosen_and_what_is_chosen_is_kept_when_th
 #[tokio::test]
 async fn an_icon_is_chosen_by_whoever_may_save_a_view_and_a_table_kept_private_is_not_told_of() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let tables = "blueprint: tables
 permissions: [projects, board]
 steps:
@@ -266,7 +266,7 @@ steps:
 #[tokio::test(flavor = "multi_thread")]
 async fn icons_chosen_side_by_side_with_a_view_being_saved_are_all_kept() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(rig, &stock(FIRST)).await["finished"]["status"], "ok");
     // Each is a part of the one row a table is kept as: written whole
     // from what was read a moment before, the last would take the others away.

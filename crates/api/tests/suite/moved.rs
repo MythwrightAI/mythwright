@@ -161,7 +161,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
         return;
     }
     let (mut rig, data) = rig("moved").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     from_before(&data);
     rig.start().await;
@@ -170,7 +170,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     // and something that is nobody's.
     let (shop, run) = counter(&rig, "shop").await;
     told(&rig, "shop", 1).await;
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     let (yard, _) = counter(&rig, "yard").await;
     let asked = json!({ "source": COUNTER.replace("counter", "nobodys"), "wait": true });
     let nobodys = rig.send("/api/apply", asked).await["instance"].as_str().unwrap().to_string();
@@ -285,7 +285,7 @@ async fn a_project_with_something_under_way_is_left_where_it_is_and_whoever_aske
     }
     let (mut rig, data) = rig("moved-under-way").await;
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.stop().await;
     from_before(&data);
@@ -368,7 +368,7 @@ async fn a_move_cut_off_leaves_the_project_as_it_was_or_moved_and_the_daemon_cle
         return;
     }
     let (mut rig, data) = rig("moved-cut").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     // As a program from before this one listed a journal: a file that
     // keeps nothing of what is run.
@@ -486,7 +486,7 @@ async fn what_was_said_of_a_project_is_moved_with_it_heard_once_by_whoever_follo
         return;
     }
     let (mut rig, data) = rig("moved-said").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     from_before(&data);
     rig.start().await;

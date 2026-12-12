@@ -31,7 +31,7 @@ async fn asked(rig: &Rig, at: &str, method: Method, path: &str) -> (StatusCode, 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_writes_until_it_has() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": WAITS, "project": "shop" })).await;
     let instance = applied["instance"].as_str().unwrap().to_string();
     rig.event("step.waiting", |event| event.source.instance.as_deref() == Some(instance.as_str())).await;
@@ -86,7 +86,7 @@ async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_w
 #[tokio::test(flavor = "multi_thread")]
 async fn a_start_says_where_its_time_went_phase_by_phase() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": WAITS, "project": "shop" })).await;
     let instance = applied["instance"].as_str().unwrap().to_string();
     rig.event("step.waiting", |event| event.source.instance.as_deref() == Some(instance.as_str())).await;

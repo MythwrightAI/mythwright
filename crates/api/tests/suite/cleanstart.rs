@@ -51,7 +51,7 @@ mod planted {
 
     /// `shop`, with an environment `prod` that has a variable and a secret.
     async fn shop(rig: &Rig) -> PathBuf {
-        let project = rig.send("/api/projects", json!({ "name": "shop" })).await;
+        let project = rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         let dir = PathBuf::from(project["path"].as_str().unwrap());
         rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
         let token = Some(rig.token.as_str());

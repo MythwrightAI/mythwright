@@ -37,7 +37,7 @@ async fn as_key(rig: &Rig, token: &str, path: &str) -> (StatusCode, Value) {
 #[tokio::test]
 async fn a_tables_row_and_its_part_are_found_both_ways_by_whoever_may_read_the_table_and_by_nobody_else() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     table(&rig, "shop", "customers", "").await;
     table(&rig, "shop", "secrets", ", reads: private:shop").await;
     let first = rig.send("/api/pages", json!({ "title": "Notes" })).await["id"].as_str().unwrap().to_string();

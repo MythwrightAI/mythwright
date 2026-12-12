@@ -131,7 +131,7 @@ async fn a_run_packed_after_the_days_its_project_keeps_it_whole_reads_back_whole
     let rig =
         Rig::owned(Rig::with("api-packed", move |config, _| config.clock = Some(Arc::new(ticking))).await)
             .await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", work("shop")).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let run = run_of(&rig, &applied).await;
@@ -177,7 +177,7 @@ async fn a_run_packed_after_the_days_its_project_keeps_it_whole_reads_back_whole
 /// its project's, and the card. Removals are done as they come.
 pub(crate) async fn talking(label: &str) -> (Rig, String) {
     let rig = Rig::owned(Rig::with(label, |config, _| config.removes = true).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let heard = rig.send("/api/apply", json!({ "source": HEARS, "project": "shop", "wait": true })).await;
@@ -405,7 +405,7 @@ fn named_files(rig: &Rig) -> Vec<String> {
 #[tokio::test]
 async fn a_stop_anywhere_in_naming_a_part_leaves_the_run_whole_in_the_journal_or_in_a_part_a_row_names() {
     let rig = Rig::owned(Rig::with("api-packed-stopped", |_, _| {}).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", work("shop")).await;
     let run = run_of(&rig, &applied).await;
     let before = rig.read(&format!("/api/runs/{run}")).await;
@@ -472,7 +472,7 @@ async fn a_stop_anywhere_in_naming_a_part_leaves_the_run_whole_in_the_journal_or
 async fn a_copy_of_the_factory_carries_the_parts_its_rows_name_and_reads_them_back() {
     let shared = crate::snapshots::Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let run = run_of(&prod, &prod.send("/api/apply", work("shop")).await).await;
     let before = prod.read(&format!("/api/runs/{run}")).await;
     assert!(pack_all(&prod, "shop").await.runs >= 1);
@@ -511,7 +511,7 @@ async fn a_project_moved_to_a_journal_of_its_own_reads_its_packed_runs_back_and_
         return;
     }
     let (mut rig, data) = crate::apart::rig("api-packed-moved").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     crate::moved::from_before(&data);
     rig.start().await;

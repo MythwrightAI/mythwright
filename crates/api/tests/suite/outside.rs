@@ -462,7 +462,7 @@ pub async fn insights(rig: &Rig, project: &str) {
 async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_pipelines_as_rows_nobody_writes_by_hand()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     rig.board("shop").await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Hang the sign" })).await;
     let card = card["id"].as_str().unwrap().to_string();

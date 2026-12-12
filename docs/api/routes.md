@@ -117,7 +117,7 @@ with the kind `elevate`.
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/projects` | `projects:read` | Lists the projects whoever asks opens (decision 0012). A route whose path names a project answers whoever does not open it as for a project that is not there. |
-| `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with, and `channel`: a channel there is for its fleet to report in, in the place of one of its own, which is then not made (`blueprints:run`, and read of the channel). |
+| `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with (`set_up`), and `channel`: a channel there is for its fleet to report in, in the place of one of its own, which is then not made (`blueprints:run`, and read of the channel). `set_up` unsaid is `true`, the default setup's rows that are on, as `mw project create` asks; `false` is the project alone, `[]` the same without its first documents. The answer's `set_up` says what was given, each by its name with its instance, and `left` with why; `{}` where nothing was. |
 | `GET /api/projects/{id}` | `projects:read` | One project. |
 | `PATCH /api/projects/{id}` | `projects:write`; `admin` with `id` | Renames a project (`name`); with `id` (and `move_folder`), gives it another id, carried as the factory next starts, which it does at once where something keeps it running (`id_change` says which), the old id answering as an alias (card 1326). Refused while anything works in it. |
 | `GET /api/project-aliases` | `projects:read` | The ids projects had, of the projects whoever asks opens, each with until when it answers (`answers`), and how many days an old id answers (`days`). |
@@ -689,6 +689,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages/{id}/articles/{key}` | `records:read` | An article the page `id` links to, as the factory keeps it, for whoever may read the page: what `POST /api/articles` says of it, with `words`, the article as plain words. `key` is its address (written as one part of the path), the 32 hex digits it is kept by, or the `part` a comment on its words is on (`article:` and them): what an agent asked on an article's words reads it again by (card 1289). Nothing is fetched: one whose link was never opened is not kept (404), and neither is one the page does not link to. |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
+| `GET /api/about/help` | signed in | The command line's help as `mw help --json` prints it: each command with its `forms`, `flags`, `topic` and `line`, the flags every command takes, and each topic with its `line`. |
+| `GET /api/about/help/{name}` | signed in | One topic of the help by any of its names: `name`, `also`, `line`, and its `text` as `mw help <name>` prints it. Not found where `mw help` has none. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |
 | `GET /api/devices` | `fleet:read` | The fleet's devices, this one's key, and its hub. |
 | `POST /api/devices` | `admin` | Invites a device: `name`, `expires`, `at`. |

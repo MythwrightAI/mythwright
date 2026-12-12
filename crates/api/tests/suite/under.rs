@@ -15,7 +15,7 @@ const PROD: &str = "sk_prod_value_22";
 /// `shop`, with the factory's secret `stripe`, and an environment `prod`
 /// with a variable, one marked for agents, and its own `stripe`.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let token = Some(rig.token.as_str());
     rig.call(Method::PUT, "/api/secrets/stripe", token, Some(json!({ "value": FACTORY }))).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;

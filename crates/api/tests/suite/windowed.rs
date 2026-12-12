@@ -149,7 +149,7 @@ async fn the_first_page_of_a_view_and_a_page_from_the_middle_cost_the_same_besid
     // journal) is not done while the reads are counted.
     let clock = Arc::new(kernel::ManualClock::new());
     let rig = Rig::owned(Rig::with("api-windowed", move |config, _| config.clock = Some(clock)).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // Planted before the tables are declared, as a factory from before
     // would hold them: how many rows a table has is counted as the daemon
     // first comes to it, and moved by its own writes from then on.
@@ -257,7 +257,7 @@ async fn the_first_page_of_a_view_and_a_page_from_the_middle_cost_the_same_besid
 #[tokio::test]
 async fn what_a_view_shows_is_counted_rows_are_answered_by_id_and_a_place_of_another_reading_is_refused() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     planted(&rig, "many", 1, 300).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -317,7 +317,7 @@ async fn what_a_view_shows_is_counted_rows_are_answered_by_id_and_a_place_of_ano
 #[tokio::test]
 async fn a_table_kept_from_somebody_is_not_there_for_them_by_any_window_or_count() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let notes = r#"
 blueprint: notes
 permissions: [projects]
@@ -359,7 +359,7 @@ steps:
 async fn a_row_two_thousand_deep_in_a_views_sort_and_search_is_found_where_it_stands_and_one_left_out_says_why()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     planted(&rig, "many", 1, 5000).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

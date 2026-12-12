@@ -22,7 +22,7 @@ async fn lifeos() -> Rig {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "lifeos" })).await;
+    rig.send("/api/projects", json!({ "name": "lifeos", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "floor", "project": "lifeos" })).await;
     let agent =
         json!({ "name": "lifeos-assistant", "adapter": "suggests", "project": "lifeos", "channel": "floor" });

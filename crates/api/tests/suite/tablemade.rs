@@ -30,7 +30,7 @@ async fn table(rig: &Rig, name: &str) -> Option<Value> {
 #[tokio::test]
 async fn a_table_made_from_the_side_panel_is_applied_as_whoever_asked_and_refused_without_blueprints_run() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 
     // A member, who may write projects and apply: the table is applied as her, and not as the factory's owner.
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
@@ -77,7 +77,7 @@ steps:
 #[tokio::test]
 async fn a_table_made_anew_is_the_same_done_twice_under_its_own_key_and_never_declared_over_another() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
 
     let first = rig.send("/api/apply", made("reading", "table")).await;
@@ -112,7 +112,7 @@ async fn a_table_made_anew_is_the_same_done_twice_under_its_own_key_and_never_de
 #[tokio::test]
 async fn a_table_made_anew_is_never_declared_over_a_fleets_table() {
     let rig = crate::lanes::rig().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     crate::lanes::fleet(&rig, json!({})).await;
     let was = table(&rig, "agents").await.expect("the fleet's agents");

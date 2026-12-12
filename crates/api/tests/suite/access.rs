@@ -342,7 +342,7 @@ async fn a_browser_signs_in_with_a_cookie_that_scripts_cannot_read_and_that_coun
     // what the page was given to say in its address, which is not the key.
     // The cookie reads nothing alone, the address nothing without the
     // cookie, and neither is a way to ask as the page asks.
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let shows = signed["shows"].as_str().unwrap().to_string();
     assert_ne!(shows, key);
     for path in ["/api/events", "/api/projects/shop/raw?path=docs/overview.md"] {
@@ -366,7 +366,7 @@ async fn a_browser_signs_in_with_a_cookie_that_scripts_cannot_read_and_that_coun
     // Said in the address of anything else, it is not heard: not of what
     // only begins or ends as one of the three does, a project that is
     // called `raw` and something attached shown as a page among them.
-    rig.send("/api/projects", json!({ "name": "Raw" })).await;
+    rig.send("/api/projects", json!({ "name": "Raw", "set_up": false })).await;
     let with_key = asked(Method::GET, "/api/projects/raw").header("x-page-key", &key).send().await.unwrap();
     assert_eq!(with_key.status(), StatusCode::OK, "there is a project called `raw`");
     for path in ["/api/projects/raw", "/api/attachments/att_any/view", "/api/events/recent"] {
@@ -424,7 +424,8 @@ async fn an_agents_credential_does_what_its_slot_may_and_nothing_else() {
         as_agent(Method::POST, "/api/channels/general/messages", Some(json!({ "body": "hello" }))).await;
     assert_eq!(status, StatusCode::OK);
     let (status, _) =
-        as_agent(Method::POST, "/api/projects", Some(json!({ "name": "Made By An Agent" }))).await;
+        as_agent(Method::POST, "/api/projects", Some(json!({ "name": "Made By An Agent", "set_up": false })))
+            .await;
     assert_eq!(status, StatusCode::OK, "an agent may create projects");
 
     for (method, path, body) in [
@@ -478,7 +479,7 @@ async fn working_with_others_is_gated_by_tier() {
 #[tokio::test]
 async fn files_are_read_and_written_through_the_api_and_cannot_escape_their_project() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let write = |path: &'static str| {
         rig.call(
             Method::PUT,
@@ -519,7 +520,7 @@ async fn files_are_read_and_written_through_the_api_and_cannot_escape_their_proj
 #[tokio::test]
 async fn a_file_that_is_not_text_is_handed_over_as_it_is_and_cannot_run() {
     let rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     // The start of a PNG, which is not text, and a drawing with a script in it.
     let picture: &[u8] = &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0xff, 0xfe];
@@ -580,7 +581,7 @@ async fn unknown_api_routes_are_json_and_everything_else_is_the_client() {
 #[tokio::test]
 async fn a_restart_keeps_sessions_data_and_the_event_sequence() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Add a cart" })).await;
     let before = rig.read("/api/events/recent?limit=1").await["last_seq"].as_u64().unwrap();

@@ -13,7 +13,7 @@ async fn a_member_given_the_secrets_of_environments_sets_one_at_once_and_loses_i
  {
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     let grace = person(&rig, "Grace").await;
     let id = grace.actor.trim_start_matches("user:").to_string();

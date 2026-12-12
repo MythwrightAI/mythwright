@@ -42,7 +42,7 @@ steps:
 async fn factory() -> (Rig, String, String) {
     let rig = Rig::new().await;
     let page = rig.send("/api/pages", json!({ "title": "Caching", "body": "What a cache keeps." })).await;
-    rig.send("/api/projects", json!({ "name": "learn" })).await;
+    rig.send("/api/projects", json!({ "name": "learn", "set_up": false })).await;
     let written = json!({ "path": "docs/eviction.md", "content": "# Eviction\n\nWhat goes first.\n" });
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/learn/file", Some(&rig.token), Some(written)).await;

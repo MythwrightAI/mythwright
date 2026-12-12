@@ -87,12 +87,15 @@ async fn project_create(
     if let Some(workspace) = app.studio.workspaces.of_project(&project.id).await? {
         answer["workspace"] = json!(workspace);
     }
-    // What it is to start with, where anything was asked for: each
-    // applied as whoever added the project. What it was not given is
-    // said, and is no reason for the project not to have been added.
-    if let Some(asked) = asked {
-        answer["set_up"] = crate::usual::give(&app.engine, &project, &who, &asked).await;
-    }
+    // What it started with: each row applied as whoever added the
+    // project, said by its name with its instance. What it was not given
+    // is said (`left`), and is no reason for the project not to have been
+    // added; asked for nothing (`false`), it is said to have been given
+    // nothing, so that what was set up is always in the answer.
+    answer["set_up"] = match asked {
+        Some(asked) => crate::usual::give(&app.engine, &project, &who, &asked).await,
+        None => json!({}),
+    };
     // Where its fleet reports, where it was made to report elsewhere.
     if text(&body, "channel").is_some() {
         answer["reports"] = json!(app.settings.channel_said(&project.id).await);

@@ -29,7 +29,7 @@ async fn shop(label: &str, agent: bool) -> Rig {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     write(&rig, CUSTOMERS);
     if agent {
         rig.send("/api/agents", json!({ "name": "scout", "adapter": "proposer", "project": "shop" })).await;
@@ -403,7 +403,7 @@ impl Scenario for Synced {
         })
         .await;
         let rig = Rig::owned(rig).await;
-        rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
         write(&rig, CUSTOMERS);
         rig.send("/api/agents", json!({ "name": "scout", "adapter": "proposer", "project": "shop" })).await;
         connected(&rig, true).await;

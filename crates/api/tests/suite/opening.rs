@@ -13,7 +13,7 @@ pub(crate) async fn given_a(rig: &Rig) -> String {
     let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     rig.send("/api/workspaces", json!({ "name": "Lab" })).await;
     for (name, workspace) in [("A", home.as_str()), ("B", home.as_str()), ("C", "lab")] {
-        rig.send("/api/projects", json!({ "name": name, "workspace": workspace })).await;
+        rig.send("/api/projects", json!({ "name": name, "workspace": workspace, "set_up": false })).await;
         let project = name.to_lowercase();
         rig.board(&project).await;
         rig.send("/api/agents", json!({ "name": format!("builder-{project}"), "project": project })).await;

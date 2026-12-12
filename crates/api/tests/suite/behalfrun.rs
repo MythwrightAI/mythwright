@@ -177,7 +177,7 @@ async fn a_setup_is_saved_and_taken_away_only_by_one_who_may_apply_each_blueprin
 #[tokio::test]
 async fn a_conductor_is_applied_again_by_one_who_may_apply_what_conducts_by_its_name() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let conductor =
         crate::conductors::conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
     let other = applying_only(&rig, &["run:std/board"]).await;
@@ -298,7 +298,7 @@ async fn what_a_fleets_row_activates_is_written_by_one_who_may_apply_each_bluepr
     for name in ["noted", "other"] {
         load(&rig, &activated_one(name)).await;
     }
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     for args in [
         &["init", "--quiet", "."][..],

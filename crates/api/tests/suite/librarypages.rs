@@ -43,7 +43,7 @@ fn files(dir: &Path) -> Vec<(String, Vec<u8>)> {
 /// A project `shop` whose `docs` library holds an overview linking to a guide and to the page `linked`, a guide in
 /// a folder of its own, and a how-to with a page under it in the folder called what it is.
 async fn shop(rig: &Rig, linked: &str) -> PathBuf {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let _ = std::fs::remove_dir_all(dir.join("docs"));
     write(
@@ -128,7 +128,7 @@ async fn a_library_is_called_by_its_project_wherever_it_is_named_so_that_no_two_
     let rig = Rig::new().await;
     let topic = rule(&rig).await;
     let dir = shop(&rig, &format!("topic:{topic}")).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     write(&rig.node().app.studio.projects.dir_of("till").unwrap(), "docs/welcome.md", "# Welcome\n");
     let asked_for = json!({ "blueprint": "std/docs", "project": "till", "wait": true });
     assert_eq!(rig.send("/api/apply", asked_for).await["finished"]["status"], "ok");
@@ -544,7 +544,7 @@ async fn a_project_removed_with_a_library_takes_its_pages_from_the_list_and_noth
     let rig = Rig::new().await;
     let topic = rule(&rig).await;
     let dir = shop(&rig, &format!("topic:{topic}")).await;
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     let asked = json!({ "blueprint": "std/docs", "project": "yard", "wait": true });
     assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
     let space = rig.read("/api/workspaces").await["workspaces"][0]["id"].as_str().unwrap().to_string();

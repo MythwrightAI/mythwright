@@ -38,7 +38,7 @@ function next(view) {{
 /// Shop, with its own `tally` (`one`) applied by its owner under two keys:
 /// the ids of those instances, and the version they run.
 async fn shop(rig: &Rig) -> (Vec<String>, String) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let loaded = rig
         .send("/api/blueprints", json!({ "source": tally("one"), "file": "tally.js", "project": "shop" }))
         .await;

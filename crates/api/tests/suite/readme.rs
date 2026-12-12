@@ -78,7 +78,7 @@ fn every_blueprint_the_readme_writes_out_loads_as_it_is_written() {
 #[tokio::test]
 async fn a_board_of_ones_own_has_the_columns_its_blueprint_gives_it_and_a_card_moves_through_them() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "blog" })).await;
+    rig.send("/api/projects", json!({ "name": "blog", "set_up": false })).await;
 
     applied(&rig, &text_of("writing"), "blog").await;
     let card = rig.send("/api/board/blog/items", json!({ "title": "A post about the launch" })).await;
@@ -102,7 +102,7 @@ async fn a_board_of_ones_own_has_the_columns_its_blueprint_gives_it_and_a_card_m
 #[tokio::test]
 async fn an_event_of_ones_own_said_with_a_key_for_that_topic_puts_a_card_on_the_board_and_says_so() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     rig.board("shop").await;
     // The fleet makes the project's channel; here it is made by hand.
     let floor = channel(&rig, "shop").await;

@@ -17,7 +17,7 @@ const BODY: &str = "# To decide\n\n1. Ship it on Friday?\n\n```decide\nYes | No\
 /// A rig with a project, the page of questions its owner made, and an agent from outside, `walls`, with its key.
 async fn rig(label: &str) -> (Rig, String, String) {
     let rig = Rig::owned(Rig::with(label, |_, _| {}).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let invited = rig
         .send("/api/agent/invite", json!({ "name": "walls", "project": "shop", "template": "helper" }))
         .await;

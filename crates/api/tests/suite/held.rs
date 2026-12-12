@@ -91,7 +91,7 @@ async fn a_row_of_a_fleets_tables_is_changed_by_whoever_may_change_agents_and_by
 #[tokio::test]
 async fn saying_an_event_from_a_step_takes_being_let_say_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let vote = |topic: &str| {
         format!(
             "blueprint: says\nsteps:\n  say: {{ do: emit, with: {{ topic: {topic}, decision: approve }} }}\n"
@@ -115,7 +115,7 @@ async fn saying_an_event_from_a_step_takes_being_let_say_it() {
 #[tokio::test]
 async fn a_blueprint_hears_what_whoever_applied_it_may_read() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let ears = |name: &str| {
         format!(
@@ -140,7 +140,7 @@ async fn a_blueprint_hears_what_whoever_applied_it_may_read() {
 #[tokio::test]
 async fn an_agent_is_made_and_given_work_by_whoever_holds_what_it_does() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     // May change agents and apply; may not run commands, nor speak in a channel.
     let maker = key(&rig, &["projects", "agents", "blueprints"]).await;
@@ -186,7 +186,7 @@ async fn an_agent_is_made_and_given_work_by_whoever_holds_what_it_does() {
 #[tokio::test]
 async fn what_is_shown_is_what_its_asker_may_read() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     rig.send("/api/agents", json!({ "name": "helper" })).await;
 
@@ -600,7 +600,7 @@ async fn whether_a_fleets_agents_may_use_the_web_unasked_is_a_cell_of_their_row_
 #[tokio::test]
 async fn what_one_value_of_a_cell_takes_is_asked_of_whoever_gives_it_that_value_and_is_not_declared_away() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let table = |cells: &str| {
         format!(
             "blueprint: doors\nsteps:\n  doors: {{ do: collection.ensure, with: {{ name: doors, fields: {{ title: {{ type: text }}, {cells} }} }} }}\n"
@@ -726,7 +726,7 @@ async fn asked_whether(rig: &Rig, token: &str, actor: &str, scope: &str) -> (Str
 async fn whether_an_actor_holds_a_scope_is_said_of_who_they_are_now_and_only_to_one_who_holds_it_themselves()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let owner = rig.read("/api/me").await["actor"].as_str().unwrap().to_string();
     let narrow = made(&rig, &["board"]).await;
     let key = format!("key:{}", narrow["id"].as_str().unwrap());

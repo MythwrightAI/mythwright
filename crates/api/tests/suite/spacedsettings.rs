@@ -21,8 +21,13 @@ async fn two() -> (Rig, String) {
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap();
     rig.send("/api/workspaces", json!({ "name": "Nephilim" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "workspace": usual })).await;
-    rig.send("/api/projects", json!({ "name": "Mill", "bare": true, "workspace": "nephilim" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "workspace": usual, "set_up": false }))
+        .await;
+    rig.send(
+        "/api/projects",
+        json!({ "name": "Mill", "bare": true, "workspace": "nephilim", "set_up": false }),
+    )
+    .await;
     (rig, usual)
 }
 
@@ -117,8 +122,13 @@ async fn secrets_are_listed_where_something_names_them_and_those_named_by_no_pro
 #[tokio::test]
 async fn the_trash_lists_what_was_of_the_workspace_and_a_project_forgotten_where_it_was() {
     let (rig, usual) = two().await;
-    rig.send("/api/projects", json!({ "name": "Shed", "bare": true, "workspace": usual })).await;
-    rig.send("/api/projects", json!({ "name": "Barn", "bare": true, "workspace": "nephilim" })).await;
+    rig.send("/api/projects", json!({ "name": "Shed", "bare": true, "workspace": usual, "set_up": false }))
+        .await;
+    rig.send(
+        "/api/projects",
+        json!({ "name": "Barn", "bare": true, "workspace": "nephilim", "set_up": false }),
+    )
+    .await;
     for project in ["shed", "barn"] {
         let (status, gone) =
             rig.call(Method::DELETE, &format!("/api/projects/{project}"), Some(&rig.token), None).await;

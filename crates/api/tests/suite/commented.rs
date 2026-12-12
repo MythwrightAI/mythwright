@@ -62,7 +62,7 @@ async fn how_many_things_were_said_on_each_record_of_a_table_is_answered_for_the
     // Two projects, the second called so that everything of it is known
     // by an id that begins as a card of the first's does.
     for name in ["Shop", "Shop 2"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let _ = std::fs::remove_dir_all(dir.join("docs"));
@@ -131,7 +131,7 @@ async fn how_many_things_were_said_on_each_record_of_a_table_is_answered_for_the
 #[tokio::test]
 async fn how_many_things_were_said_is_told_only_to_whoever_may_read_the_tables_records() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     applied(&rig, json!({ "source": PLAN, "project": "shop", "wait": true })).await;
     for table in ["sprints", "notes"] {
         let records = format!("/api/collections/shop/{table}/records");

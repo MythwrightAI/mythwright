@@ -156,7 +156,7 @@ async fn a_card_sent_back_once_and_passed_is_laid_out_as_two_rounds_each_with_it
 #[tokio::test]
 async fn what_a_card_cost_is_read_by_whoever_may_read_the_board_and_by_nobody_else() {
     let rig = Rig::owned(Rig::with("api-spent-read", |_, _| {}).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let id = add(&rig, "Add a cart", &[]).await;
     let path = format!("/api/board/items/{id}/cost");
@@ -183,7 +183,7 @@ async fn what_a_card_cost_is_read_by_whoever_may_read_the_board_and_by_nobody_el
 async fn a_card_left_for_a_person_says_each_part_of_why_only_where_its_event_says_it_in_its_history_and_in_what_it_cost()
  {
     let rig = Rig::owned(Rig::with("api-spent-left", |_, _| {}).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let id = add(&rig, "Add a cart", &[]).await;
     // Left as a round leaves a card (`left` of `std/working`): why, a word that says nothing, and

@@ -71,8 +71,8 @@ const SQUASHED: &str = r#"{"asset":{"version":"2.0"},"extensionsUsed":["KHR_drac
 
 /// Shop, and a page of Garden (another project) holding `body`, on Shop's site at `/`.
 async fn site(rig: &Rig, body: &str) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Garden" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Garden", "set_up": false })).await;
     let about = rig.send("/api/pages", json!({ "title": "About", "body": body, "project": "garden" })).await;
     let about = about["id"].as_str().unwrap().to_string();
     let init = rig

@@ -32,7 +32,7 @@ const THEIRS: &str =
 
 /// A project `shop` with a `notes` table, and a row of it: the row's id.
 async fn noted(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/apply", json!({ "source": NOTES, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     let row = rig

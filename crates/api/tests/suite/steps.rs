@@ -77,7 +77,7 @@ async fn made() -> (Lists, BTreeMap<String, Vec<String>>) {
     // of a factory made before, as the suite's other nodes are made
     // (`journal::template`).
     let mut rig = Rig::owned(Rig::with("api", |config, _| config.made = journal::Made::Migrated).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A store keeps its records in a database of its own, made when one
     // is served.
     let file = rig.dir.join("store").join("cards.db");

@@ -25,7 +25,7 @@ async fn labelled(rig: &Rig, id: &str, body: Value) -> (StatusCode, Value) {
 #[tokio::test]
 async fn a_process_has_the_labels_its_blueprint_gives_and_those_a_person_adds_and_none_they_take_away() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let conductor = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
     // What fills a table and keeps one in sync is labelled a pipeline by its blueprint; what runs a project's
     // pipelines of its triggers is a keeper (`processnamed.rs`).
@@ -95,7 +95,7 @@ async fn what_a_conductor_looks_after_is_listed_by_it_and_a_conductor_is_applied
 #[tokio::test]
 async fn a_key_that_only_reads_processes_labels_none_and_applies_no_conductor() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let conductor = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
     let reads = crate::held::key(&rig, &["blueprints:read"]).await;
     let body = Some(json!({ "add": ["mine"] }));

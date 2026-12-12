@@ -65,7 +65,7 @@ async fn searched(rig: &Rig, token: Option<&str>, query: &str) -> Value {
 #[tokio::test]
 async fn a_blueprint_puts_things_of_its_own_in_the_search_finds_them_and_takes_them_out() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Kitchen" })).await;
+    rig.send("/api/projects", json!({ "name": "Kitchen", "set_up": false })).await;
     rig.send("/api/blueprints", json!({ "source": RECIPES, "file": "recipes.js" })).await;
     let applied = rig
         .send(
@@ -105,7 +105,7 @@ async fn a_blueprint_puts_things_of_its_own_in_the_search_finds_them_and_takes_t
 #[tokio::test]
 async fn a_blueprint_is_refused_a_kind_the_factory_keeps_itself() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Kitchen" })).await;
+    rig.send("/api/projects", json!({ "name": "Kitchen", "set_up": false })).await;
     let source = RECIPES
         .replace("kind: \"recipe\", id: \"laksa\"", "kind: \"card\", id: \"laksa\"")
         .replace("name: \"recipes\"", "name: \"cards-of-mine\"");
@@ -123,8 +123,8 @@ async fn a_blueprint_is_refused_a_kind_the_factory_keeps_itself() {
 #[tokio::test]
 async fn the_query_holds_a_search_to_its_filters_and_a_word_typed_wrong_is_tried_as_the_nearest() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     let write = |project: &'static str, path: &'static str, content: &'static str| {
         let rig = &rig;
         async move {

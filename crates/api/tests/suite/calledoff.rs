@@ -27,7 +27,7 @@ async fn rig() -> (Rig, PathBuf) {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let asked = json!({ "name": "maker", "adapter": "waiter", "project": "shop", "channel": "shop" });
     let (status, made) = rig.call(Method::POST, "/api/agents", Some(&rig.token), Some(asked)).await;

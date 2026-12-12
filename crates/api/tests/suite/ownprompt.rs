@@ -38,7 +38,7 @@ async fn told(rig: &Rig, name: &str) -> String {
 #[tokio::test]
 async fn a_roles_agents_are_told_the_projects_own_words_its_prompt_names_first() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     write(&rig, "prompts/reviewer.md", "You review the shop's changes.\n").await;
 
     let applied = role(&rig, "reviewer.md").await;

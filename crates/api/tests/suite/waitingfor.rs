@@ -16,7 +16,7 @@ const HOLDS: &[&str] = &["inbox", "channels", "board"];
 
 /// A `shop` project with a board.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
 }
 

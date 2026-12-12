@@ -51,7 +51,7 @@ async fn ask(rig: &Rig, token: &str, at: &str, body: Value) -> (StatusCode, Valu
 #[tokio::test]
 async fn a_column_and_its_options_say_what_they_are_as_declared_and_chosen_and_what_is_chosen_stands() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = applied(rig, RUNS).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     // As declared: each option by its word as the field keeps it.
@@ -111,7 +111,7 @@ async fn a_column_and_its_options_say_what_they_are_as_declared_and_chosen_and_w
 #[tokio::test]
 async fn what_is_no_option_no_choice_or_too_long_is_refused_and_whoever_may_not_change_columns_is_refused() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(rig, RUNS).await["finished"]["status"], "ok");
     let owner = rig.token.clone();
     let long = "x".repeat(501);
@@ -199,7 +199,7 @@ async fn a_contract_says_what_its_fields_and_options_mean_and_its_table_is_decla
 #[tokio::test]
 async fn a_form_says_what_a_column_is_for_where_it_says_no_help_and_what_each_option_means() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(&rig, RUNS).await["finished"]["status"], "ok");
     let form = json!({ "title": "Runs", "questions": [ { "field": "lane" }, { "field": "title", "help": "What ran", "required": true } ] });
     rig.send("/api/collections/shop/runs/views", json!({ "name": "Ask", "kind": "form", "form": form }))

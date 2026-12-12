@@ -20,7 +20,7 @@ use crate::kept::{Told, key, person, signed_in};
 /// its token.
 async fn shop(rig: &Rig) -> String {
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Quay", "labels": ["ui"] })).await;
     rig.send("/api/board/shop/items", json!({ "title": "Jetty" })).await;

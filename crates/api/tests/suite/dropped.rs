@@ -55,7 +55,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 
 /// The project `shop` with both libraries, and a document in each.
 async fn shop(rig: &Rig) -> std::path::PathBuf {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "source": LIBRARIES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

@@ -127,7 +127,7 @@ async fn an_ask_in_a_channel_on_a_page_and_on_a_card_each_is_a_row_that_goes_wai
     let table = table.expect("the factory's Agent requests");
     assert_eq!((&table["reads"], &table["by_hand"]), (&json!("agents:read"), &json!(false)), "{table}");
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo", "template": "helper" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

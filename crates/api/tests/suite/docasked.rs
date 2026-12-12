@@ -19,7 +19,7 @@ const DOC: &str = "shop-docs:howto";
 
 /// A project `shop` whose `docs` library holds a how-to, its discussion on.
 pub(crate) async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let _ = std::fs::remove_dir_all(dir.join("docs"));
     std::fs::create_dir_all(dir.join("docs")).unwrap();
@@ -92,7 +92,7 @@ async fn an_agent_that_may_not_read_a_document_named_in_its_comments_is_not_aske
     .await;
     let rig = Rig::owned(rig).await;
     shop(&rig).await;
-    rig.send("/api/projects", json!({ "name": "Shed" })).await;
+    rig.send("/api/projects", json!({ "name": "Shed", "set_up": false })).await;
     // An agent of another project, narrowed to open that project alone.
     rig.send("/api/agents", json!({ "name": "shedder", "adapter": "echo", "project": "shed" })).await;
     rig.send("/api/agents/shedder/narrow", json!({})).await;

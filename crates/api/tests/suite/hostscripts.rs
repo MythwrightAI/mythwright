@@ -68,7 +68,7 @@ steps:
 #[tokio::test]
 async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_it_is_attached_to_starts() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let asked = json!({
         "source": LOGGED, "project": "shop", "params": { "program": crate::STANDIN }, "wait": true,
@@ -102,7 +102,7 @@ async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_i
 #[tokio::test]
 async fn a_log_feed_attached_after_its_instance_started_a_service_follows_that_service() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let bare = LOGGED.replace("uses:\n  logs: std/log-feed\n", "");
     assert_ne!(bare, LOGGED);

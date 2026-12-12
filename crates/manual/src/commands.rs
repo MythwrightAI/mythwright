@@ -192,7 +192,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["limits", "limit"],
     &["queue", "queues"],
     &["activates", "activate"],
-    &["channel", "channels", "speaker", "post", "read", "thread", "threads"],
+    &["channel", "channels", "speaker", "post", "read", "thread"],
     &["inbox", "to", "conversation", "conversations"],
     &["told", "notices", "notice"],
     &["automations", "automation"],
@@ -252,11 +252,14 @@ pub struct Command {
     pub flags: Vec<String>,
     /// The topic of `help` that is about it, where one is.
     pub topic: Option<String>,
+    /// What it is for in a sentence: its topic's line, or what the
+    /// overview says beside it where it has no topic (`crate::lined`).
+    pub line: String,
 }
 
 /// The command a word is, by its name: one of [`COMMANDS`] or one of
 /// their other words. `alias` says whether an other word counts.
-fn command_of(word: &str, alias: bool) -> Option<&'static str> {
+pub(crate) fn command_of(word: &str, alias: bool) -> Option<&'static str> {
     COMMANDS
         .iter()
         .find(|(name, also)| *name == word || (alias && also.contains(&word)))
@@ -272,7 +275,7 @@ pub fn topic_of(word: &str) -> Option<&'static str> {
 /// stretch of three spaces, which is where what it says of it begins,
 /// and without a topic of `help` it points to at its end
 /// (`... [--web] (help agent, wall)`), which is no part of the command.
-fn usage(line: &str) -> &str {
+pub(crate) fn usage(line: &str) -> &str {
     let written = line.find("   ").map_or(line, |at| &line[..at]).trim();
     match written.rfind(" (help ") {
         Some(at) if written.ends_with(')') => written[..at].trim_end(),
@@ -329,7 +332,7 @@ pub fn named(written: &str) -> Option<&'static str> {
 
 /// `usage` cut where it says ` | ` outside brackets: each way a command
 /// is written, `[--bare | --without board]` staying one.
-fn ways(usage: &str) -> Vec<&str> {
+pub(crate) fn ways(usage: &str) -> Vec<&str> {
     let (mut found, mut depth, mut from) = (Vec::new(), 0i32, 0);
     let bytes = usage.as_bytes();
     let mut at = 0;
@@ -443,7 +446,9 @@ fn read(text: &str, writes: &str) -> Vec<(&'static str, String)> {
 /// topic about it explains (`--first NAME   apply ...`).
 pub fn commands() -> Vec<Command> {
     let cli = format!("{} ", brand::CLI);
-    let mut forms: Vec<(&'static str, String)> = read(&crate::help::overview(), "");
+    let overview = crate::help::overview();
+    let beside = crate::lined::beside(&overview);
+    let mut forms: Vec<(&'static str, String)> = read(&overview, "");
     let mut explained: Vec<(&'static str, String)> = Vec::new();
     for names in TOPICS {
         let Some(text) = crate::help::topic(names[0]) else { continue };
@@ -480,22 +485,51 @@ pub fn commands() -> Vec<Command> {
             flags.sort();
             flags.dedup();
             let topic = std::iter::once(*name).chain(also.iter().copied()).find_map(topic_of);
+            let line = topic
+                .and_then(crate::help::topic)
+                .map(|text| crate::lined::line(&text))
+                .filter(|line| !line.is_empty())
+                .or_else(|| beside.iter().find(|(command, _)| command == name).map(|(_, said)| said.clone()))
+                .unwrap_or_default();
             Command {
                 name: name.to_string(),
                 also: also.iter().map(|word| word.to_string()).collect(),
                 forms: written,
                 flags,
                 topic: topic.map(str::to_string),
+                line,
             }
         })
         .collect()
 }
 
-/// What `help --json` prints: this program's version, every command with
-/// its forms and flags, the flags every command takes, and every topic.
+/// One topic of `help` as a value: the name it was asked by, its first
+/// name, its other names, its line and its text, exactly as `help <name>`
+/// prints it. `None` where `help` has no such topic. What `help <name>
+/// --json` prints and `GET /api/about/help/{name}` answers.
+pub fn topic_said(asked: &str) -> Option<Value> {
+    let text = crate::help::topic(asked)?;
+    let names = TOPICS.iter().find(|names| names.contains(&asked));
+    Some(json!({
+        "asked": asked,
+        "name": names.map_or(asked, |names| names[0]),
+        "also": names.map_or(&[][..], |names| &names[1..]),
+        "line": crate::lined::line(&text),
+        "text": text,
+    }))
+}
+
+/// What `help --json` prints, and `GET /api/about/help` answers: this
+/// program's version, every command with its forms, flags and line, the
+/// flags every command takes, and every topic with its line.
 pub fn described() -> Value {
-    let topics: Vec<Value> =
-        TOPICS.iter().map(|names| json!({ "name": names[0], "also": &names[1..] })).collect();
+    let topics: Vec<Value> = TOPICS
+        .iter()
+        .map(|names| {
+            let line = crate::help::topic(names[0]).map(|text| crate::lined::line(&text)).unwrap_or_default();
+            json!({ "name": names[0], "also": &names[1..], "line": line })
+        })
+        .collect();
     json!({
         "program": brand::CLI,
         "version": crate::VERSION,

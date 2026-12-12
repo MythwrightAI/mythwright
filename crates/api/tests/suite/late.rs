@@ -348,7 +348,7 @@ async fn a_move_nobody_was_told_of_is_said_however_long_the_daemon_was_away_and_
         config.clock = Some(std::sync::Arc::new(theirs));
     });
     let mut rig = Rig::owned(rig.await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     // A card made long before, moved with nobody told as the daemon goes.
     let id = add(&rig, "Add a cart", &[]).await;
@@ -579,7 +579,7 @@ async fn coming_up(name: &str, store: &str) {
         config.clock = Some(std::sync::Arc::new(theirs));
     });
     let mut rig = Rig::owned(rig.await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let params = json!({ "columns": ["draft", "ready", "doing", "review", "done"], "store": store });
     let board = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
     let applied = rig.send("/api/apply", board).await;

@@ -23,7 +23,7 @@ const ANSWER: &[&str] = &[
 ];
 
 async fn page(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     let made = rig
         .send("/api/pages", json!({ "title": "Linear maps", "body": "A matrix moves every point of the plane.", "project": "learn" }))
         .await;
@@ -256,7 +256,7 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
     .await;
     let rig = Rig::owned(rig).await;
     for name in ["Learn", "Quiet"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     // The factory's topics are set up by whoever manages it, with its first page.
     rig.send("/api/pages", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
@@ -362,7 +362,7 @@ async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_
     })
     .await;
     let rig = Rig::owned(rig).await;
-    let made = rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     let dir = std::path::PathBuf::from(made["path"].as_str().unwrap());
     rig.board("learn").await;
     rig.send("/api/pages", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
@@ -624,7 +624,7 @@ async fn a_blueprint_asks_for_a_simulation_of_a_section_by_its_heading_and_a_vis
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     let body = "# Caching\n\nKeep what is read often.\n\n## Write **back**\n\nA write lands in the cache first, and \
                 later in memory.\n\n```python\n# not a heading\n```\n\n## Write through\n\nA write lands in both.";
     let made = rig.send("/api/pages", json!({ "title": "Caching", "body": body, "project": "learn" })).await;

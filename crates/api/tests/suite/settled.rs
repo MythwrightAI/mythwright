@@ -106,7 +106,7 @@ async fn a_factory_has_a_workspace_called_after_its_owner_and_a_project_added_wi
     );
 
     // Added with nothing said, a project is in it, and is said to be.
-    let made = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(made["workspace"], "ada-s-workspace", "{made}");
     assert_eq!(workspaces(&rig).await[0]["projects"], json!(["shop"]));
     let placed = rig.event("project.placed", |event| event.data["project"] == "shop").await;
@@ -115,7 +115,8 @@ async fn a_factory_has_a_workspace_called_after_its_owner_and_a_project_added_wi
 
     // With one said, it is in that one and was never in another.
     rig.send("/api/workspaces", json!({ "name": "Back" })).await;
-    let made = rig.send("/api/projects", json!({ "name": "Depot", "workspace": "back" })).await;
+    let made =
+        rig.send("/api/projects", json!({ "name": "Depot", "workspace": "back", "set_up": false })).await;
     assert_eq!(made["workspace"], "back", "{made}");
     assert_eq!(told(&rig).await, [2, 2, 0]);
     let plans = rig.send("/api/channels", json!({ "name": "plans", "workspace": "Back" })).await;
@@ -124,7 +125,7 @@ async fn a_factory_has_a_workspace_called_after_its_owner_and_a_project_added_wi
     assert_eq!(back["channels"], json!([plans["id"]]));
     assert_eq!((&talk["project"], channels_placed(&rig).await.len()), (&json!("depot"), 2));
     // And the usual one is still the one made first, whatever each is called.
-    let made = rig.send("/api/projects", json!({ "name": "Annex" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Annex", "set_up": false })).await;
     assert_eq!(made["workspace"], "ada-s-workspace", "{made}");
     // Somebody who registers after the owner is given no workspace.
     assert_eq!(workspaces(&rig).await.len(), 2);
@@ -133,7 +134,7 @@ async fn a_factory_has_a_workspace_called_after_its_owner_and_a_project_added_wi
 #[tokio::test]
 async fn a_project_is_always_in_a_workspace_and_the_last_workspace_stays() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // Taken out of its workspace it would be in none: refused, saying where to put it.
     let (status, refused) = rig
         .call(
@@ -203,7 +204,7 @@ async fn a_project_is_always_in_a_workspace_and_the_last_workspace_stays() {
     let after = [rig.count_of("project.placed").await, rig.count_of("channel.placed").await];
     assert_eq!([after[0] - before[0], after[1] - before[1]], [1, 1]);
     // And the one that is left is where a project goes when nobody says.
-    let made = rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     assert_eq!(made["workspace"], "back", "{made}");
     // An empty one is taken away as it always was.
     rig.send("/api/workspaces", json!({ "name": "Attic" })).await;
@@ -216,7 +217,7 @@ async fn a_factory_from_before_is_started_with_every_project_and_channel_in_a_wo
  {
     let mut rig = Rig::new().await;
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
     rig.send("/api/channels", json!({ "name": "chat" })).await;
@@ -269,7 +270,7 @@ async fn said_since(rig: &Rig, mark: u64) -> Vec<String> {
 #[tokio::test]
 async fn a_start_that_puts_projects_in_a_workspace_says_nothing_else_of_them() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "a card from before" })).await;
     rig.send("/api/channels", json!({ "name": "chat" })).await;

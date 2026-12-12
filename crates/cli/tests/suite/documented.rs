@@ -136,6 +136,21 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+#[tokio::test]
+async fn help_json_and_a_topic_asked_as_json_are_the_values_the_api_serves() {
+    // The route (`GET /api/about/help`, and `/{name}`) answers these same values, held in the API suite's `helped.rs`.
+    let dir = scratch("documented-served");
+    assert_eq!(described(&dir).await, manual::commands::described());
+    for name in ["columns", "http", "views"] {
+        let said = run_in(&dir, NOWHERE, &[], &["help", name, "--json"]).await.ok();
+        let said: Value = serde_json::from_str(&said).expect("help <topic> --json prints JSON");
+        assert_eq!(Some(said), manual::commands::topic_said(name), "`help {name} --json`");
+    }
+    let refused = run_in(&dir, NOWHERE, &[], &["help", "nothing", "--json"]).await;
+    assert_ne!(refused.code, 0, "a topic there is not is refused as JSON too: {}", refused.out);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// What the head of a guide says of being public.
 fn public(text: &str) -> bool {
     text.starts_with("<!-- public -->\n")

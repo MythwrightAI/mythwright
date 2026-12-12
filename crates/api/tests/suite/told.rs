@@ -81,7 +81,7 @@ fn of<'a>(runs: &'a Value, run: &str) -> &'a Value {
 async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_may_be_told_what_set_it_off()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Life" })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": WATCH, "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let instance = applied["instance"].as_str().unwrap().to_string();
@@ -323,7 +323,7 @@ const OF_A_RUN: [&str; 4] = ["run.", "step.", "hook.", "log."];
 #[tokio::test]
 async fn what_a_run_says_of_itself_is_told_only_to_whoever_may_be_told_what_set_it_off() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Life" })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": HEARD, "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let instance = applied["instance"].as_str().unwrap().to_string();

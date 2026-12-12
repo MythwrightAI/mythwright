@@ -289,7 +289,7 @@ async fn next_size(stream: &mut reqwest::Response, heard: &mut String) -> u64 {
 #[tokio::test]
 async fn a_text_column_is_said_to_name_a_file_and_that_outlives_its_table_declared_again() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let tables = "blueprint: runs
 permissions: [projects, board]
 steps:

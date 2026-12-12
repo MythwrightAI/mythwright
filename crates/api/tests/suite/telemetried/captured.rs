@@ -222,7 +222,7 @@ async fn read_again_after_the_contract_changed_makes_its_rows_afresh_and_writes_
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_projects_night_deletes_its_captures_past_their_days() {
     let (rig, clock) = clocked("api-captured-night").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     crate::runskept::listening(&rig, &clock, "shop", "03:00 UTC").await;
     let token = on(&rig).await;
     capture(&rig, json!({ "on": true, "days": 1 })).await;

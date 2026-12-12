@@ -31,7 +31,7 @@ async fn shop(label: &str) -> (Rig, ManualClock, String) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let rig = Rig::owned(Rig::with(label, |config, _| config.clock = Some(Arc::new(moved))).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Hello" })).await;
@@ -136,7 +136,7 @@ async fn a_project_given_another_id_is_found_by_it_through_every_door_and_its_ol
     assert!(refused.to_string().contains("it is `argofab` now"), "{refused}");
     assert_eq!(rig.read("/api/board/items/shop-1").await["project"], "argofab");
     // And no other project is ever given it: its cards' ids begin with it.
-    let (status, taken) = rig.post("/api/projects", json!({ "name": "Shop" })).await;
+    let (status, taken) = rig.post("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(status, StatusCode::CONFLICT, "{taken}");
     assert!(taken.to_string().contains("was the id of `argofab`"), "{taken}");
 }
@@ -196,7 +196,7 @@ async fn a_change_of_id_stopped_anywhere_is_carried_as_the_daemon_starts_and_eve
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_change_of_id_is_refused_where_the_id_cannot_be_and_while_anything_works_in_the_project() {
     let (rig, _clock, _) = shop("reid-refused").await;
-    rig.send("/api/projects", json!({ "name": "Depot", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "bare": true, "set_up": false })).await;
     let rig = &rig;
     let ask = |id: &str| {
         let body = json!({ "id": id });

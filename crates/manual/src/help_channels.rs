@@ -5,7 +5,7 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
-        "channel" | "channels" | "speaker" | "post" | "read" | "thread" | "threads" => format!(
+        "channel" | "channels" | "speaker" | "post" | "read" | "thread" => format!(
             "{cli} channel list | channel create <name> [--project P | --workspace W] | channel remove <name> [--force]
 {cli} channel create <name> --kept [--alone] [--topic T] [--member WHO]...
 {cli} channel keep <channel> | channel open <channel> [--name NAME]

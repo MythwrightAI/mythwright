@@ -202,8 +202,8 @@ async fn begun(rig: &Rig, name: &str, tag: &str) -> String {
 /// A factory with a project `shop` and another, `till`.
 async fn shop_and_till() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     rig
 }
 
@@ -285,7 +285,7 @@ async fn fork_from(rig: &Rig, name: &str, now: Now) -> String {
 
 async fn every(now: Now) {
     let rig = shop_and_till().await;
-    rig.send("/api/projects", json!({ "name": "Forks" })).await;
+    rig.send("/api/projects", json!({ "name": "Forks", "set_up": false })).await;
     for (name, _) in SHIPPED.iter().filter(|(_, is)| *is == now) {
         // Begun from what is handed out, it loads as a project's own.
         let fork = fork_from(&rig, name, now).await;

@@ -51,7 +51,7 @@ async fn change(rig: &Rig, card: &str, change: Value) -> (StatusCode, Value) {
 async fn a_card_is_given_the_record_it_names_over_http_and_keeps_naming_it_when_that_record_is_gone() {
     for store in ["local", "files"] {
         let rig = Rig::new().await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         let made = applied(&rig, &plan(store)).await;
         assert_eq!(made["finished"]["status"], "ok", "{store}: {made}");
 
@@ -126,7 +126,7 @@ async fn a_card_is_given_the_record_it_names_over_http_and_keeps_naming_it_when_
 #[tokio::test]
 async fn a_field_that_names_a_collection_the_project_has_not_is_refused_when_the_blueprint_is_applied() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let source = plan("local").replace("of: sprints", "of: releases");
     let refused = applied(&rig, &source).await;
     assert_eq!(refused["finished"]["status"], "failed", "{refused}");

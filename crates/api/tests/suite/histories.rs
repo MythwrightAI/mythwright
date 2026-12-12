@@ -28,7 +28,7 @@ async fn factory(label: &str) -> (Rig, ManualClock) {
     let rig = Rig::owned(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     for name in ["Shop", "Mill"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         rig.board(&name.to_lowercase()).await;
     }
     (rig, clock)
@@ -229,7 +229,7 @@ async fn a_private_table_s_lines_and_a_kept_channel_s_words_are_left_out_for_who
     // too, which a journal kept for both would refuse, and a project's own keeps apart.
     let apart = journal::apart() != Some(false);
     if apart {
-        rig.send("/api/projects", json!({ "name": "Shop notes" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop notes", "set_up": false })).await;
         rig.board("shop-notes").await;
         on(&clock, MINUTE);
         rig.send("/api/board/shop-notes/items", json!({ "title": "Plum jam" })).await;

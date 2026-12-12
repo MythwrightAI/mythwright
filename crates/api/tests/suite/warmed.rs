@@ -31,7 +31,7 @@ fn run<'a>(rows: &'a [Value], run: &str) -> &'a Value {
 #[tokio::test]
 async fn a_measured_build_is_kept_warm_or_cold_and_a_row_from_before_the_column_says_neither() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/blueprints", json!({ "source": example("shaping.js"), "file": "shaping.js" })).await;
     // The contract as it was before builds said how they began.

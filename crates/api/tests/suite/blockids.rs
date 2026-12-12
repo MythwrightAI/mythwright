@@ -92,7 +92,7 @@ async fn a_pages_blocks_are_read_only_by_whoever_may_read_the_page() {
 #[tokio::test]
 async fn a_blocks_keys_are_listed_with_it_and_held_to_the_design_library_of_its_pages_project() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Ponds" })).await;
+    rig.send("/api/projects", json!({ "name": "Ponds", "set_up": false })).await;
     let init = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "ponds", "wait": true }))
         .await;

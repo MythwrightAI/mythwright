@@ -12,7 +12,7 @@ use crate::Rig;
 #[tokio::test]
 async fn a_look_for_what_runs_wrote_that_fell_behind_what_was_said_looks_at_every_project() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let app = &rig.node().app;
     let dir = app.studio.projects.dir_of("shop").unwrap();
     // Following from here, and not read until far more has been said than

@@ -42,7 +42,7 @@ async fn seeded(rig: &Rig, projects: usize, each: usize) -> Seeded {
     let mut last = Value::Null;
     for n in 0..projects {
         let project = format!("proj{n}");
-        rig.send("/api/projects", json!({ "name": format!("Proj{n}") })).await;
+        rig.send("/api/projects", json!({ "name": format!("Proj{n}"), "set_up": false })).await;
         let applies = (0..each).map(|k| {
             let body =
                 json!({ "blueprint": hello, "key": format!("k{k}"), "project": project, "wait": true });
@@ -394,7 +394,7 @@ async fn a_keystroke_asks_the_databases_no_more_beside_many_runs_than_beside_few
 #[tokio::test]
 async fn where_a_keystrokes_time_goes_is_measured_part_by_part() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     for asked in ["q=s", "q=sh", "q=shop", "q=shop&kind=project"] {
         searched(&rig, asked).await;
     }
