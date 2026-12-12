@@ -1400,6 +1400,12 @@ part of itself; that one is not run alone.
   section's text, its keys first, as the page holds it, and Cancel changes nothing. At 1280 Ada and Grace type in one
   column at once, each in a window of her own: both pages show both words and the text holds both. It prints how long a
   page of 200 blocks, half of them layout blocks, takes to open in the editor (`typedinplace-*.png`).
+- `laidmoved.mjs`: blocks moved into and out of sections and columns by their grip (card 1221; `docs/pages.md`,
+  *Moved by its grip*): at 1280 a paragraph carried into a section, the section outlined and the line inside it while
+  it is carried, kept in the text so; Ctrl and Z puts it back; a block of the section carried out to the page's foot;
+  a column's block carried into the next column; by the keyboard, Ctrl and / then Move down takes a paragraph into the
+  section and Move up out again. At 390 by touch, the grip beside the section's heading, its menu's Move up taking it
+  out of the section and Move down back in. Each read back with `mw page show` (`laidmoved-*.png`).
 - `blockids.mjs`: a layout block chosen by its id stays the block chosen (card 1221, `docs/pages.md`,
   *A block's id*): at 1280 and 390 wide, the section saying `id: hero` chosen by its id is outlined,
   and stays the one outlined (by its words, not its place) as a section is put in above it by `/`,
