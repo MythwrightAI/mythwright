@@ -13,15 +13,19 @@
 //     no row or table drawn again, no tip shown and no `title` taken or put
 //     back on the way (`tips.ts` asks nothing of the page while a button is
 //     down), and what each frame works out of style held to a figure;
-//   - a column the view says nothing of made narrower on that table: its
-//     width follows the pointer at every frame (its least width, kept so that
-//     it does not narrow as rows pass, gives way to the width held); where the
-//     table is scrolled to its end its edge does not, as the room scrolled
-//     shrinks with it, which is said;
+//   - a column the view says nothing of made narrower on that table scrolled
+//     to its end: its width and its edge follow the pointer at every frame
+//     (the table is held as wide as it was while the edge is held, the empty
+//     column at its end taking what the column gives up), and let go nothing
+//     moves;
 //   - frozen columns: their frames, and the one after the column held still
 //     against it once the drag is still;
-//   - a narrow table of five columns, as wide as the room it is in: the
-//     column's right edge under the pointer at every frame, out and back;
+//   - a narrow table of five columns, narrower than the room it is in (the
+//     empty column at its end taking the rest): the column's right edge
+//     under the pointer at every frame, out and back;
+//   - the wide table with every cell's words wrapped, its rows growing taller
+//     as its title is made narrower: held as the others are, so a line drawn
+//     over the table and the width put on once let go is not needed;
 //   - the same grab and drag with a board of three hundred cards, a topic of
 //     six hundred items and a channel of two hundred messages open in tabs
 //     kept drawn while away: under a tenth of the page's elements restyled
@@ -74,21 +78,25 @@ const BUDGET = {
    */
   grabStyled: 600,
   grabLaidOut: 80,
-  /** In its first move's frame, the rule over the column's cells put in (56 and 18). */
+  /** In its first move's frame, the column's width written and the table held as wide (16, card 1315; 56 and 18 by a rule over the column's cells). */
   firstStyled: 300,
-  /** A frame of a drag, on average (19 on the wide table, 6 on the narrow one, 34 with frozen columns). */
+  /**
+   * A frame of a drag, on average: 2 on every table but with frozen columns, where the cells that stay after the column
+   * are moved too (15), and with words wrapped (13); card 1315, from 19, 6 and 34 by a rule over the column's cells, with
+   * every row drawn again at each frame with frozen columns.
+   */
   dragStyled: 100,
   /** Pixels between where the pointer asks and where the column's head or edge is drawn, at any frame. */
   near: 2,
   /**
    * The frame it is taken hold in and the first move's, the middle and slowest frames of a drag, slowed eight times,
-   * in ms: 189, 195, 17 and 167 on the wide table at a load of 25 (483, 164, 17 and 167 before).
+   * in ms: 189, 195, 17 and 167 on the wide table at a load of 25 (483, 164, 17 and 167 before); 105, 98, 17 and 117
+   * at a load of 15 laid out by its columns' widths (card 1315), and 17 in the middle with words wrapped.
    */
   grabMs: 250,
   firstMs: 250,
   middleMs: 50,
   slowestMs: 300,
-  frozenMiddleMs: 100,
 };
 
 const TABLES = blueprint({
@@ -411,19 +419,17 @@ try {
 
   // Taken hold of and dragged wider: the frame it is taken in and every frame after.
   const light = await dragCase('the wide table, nothing else open, maker 240 wider', 'maker', 240, 48);
-  const held = (name, cost, { frozen = false } = {}) => {
+  const held = (name, cost) => {
     expect(`${name}: at most ${BUDGET.grabStyled} elements restyled in the frame it is taken hold in, got ${cost.grab?.styled}`, !cost.grab || cost.grab.styled <= BUDGET.grabStyled);
     expect(`${name}: at most ${BUDGET.grabLaidOut} objects laid out in the frame it is taken hold in, got ${cost.grab?.laidOut}`, !cost.grab || cost.grab.laidOut <= BUDGET.grabLaidOut);
     expect(`${name}: at most ${BUDGET.firstStyled} elements restyled in its first move's frame, got ${cost.first?.styled}`, !cost.first || cost.first.styled <= BUDGET.firstStyled);
     expect(`${name}: no tip shown and no title taken or put back while it is dragged, got ${cost.drag.tips} and ${cost.drag.churn}`, cost.drag.tips === 0 && cost.drag.churn === 0);
-    if (!frozen) {
-      expect(`${name}: at most ${BUDGET.dragStyled} elements restyled a frame, got ${cost.drag.perFrame}`, cost.drag.perFrame <= BUDGET.dragStyled);
-      expect(`${name}: no row or table drawn again while it is dragged, got ${JSON.stringify(cost.drag.drawn)}`, cost.drag.drawn.row === 0 && cost.drag.drawn.table === 0);
-    }
+    expect(`${name}: at most ${BUDGET.dragStyled} elements restyled a frame, got ${cost.drag.perFrame}`, cost.drag.perFrame <= BUDGET.dragStyled);
+    expect(`${name}: no row or table drawn again while it is dragged, got ${JSON.stringify(cost.drag.drawn)}`, cost.drag.drawn.row === 0 && cost.drag.drawn.table === 0);
     timely(`${name}: the frame it is taken hold in`, cost.grab?.ms, BUDGET.grabMs, cost.machine);
     timely(`${name}: its first move's frame`, cost.first?.ms, BUDGET.firstMs, cost.machine);
-    timely(`${name}: the middle frame of the drag`, cost.drag.middle, frozen ? BUDGET.frozenMiddleMs : BUDGET.middleMs, cost.machine);
-    if (!frozen) timely(`${name}: the slowest frame of the drag`, cost.drag.slowest, BUDGET.slowestMs, cost.machine);
+    timely(`${name}: the middle frame of the drag`, cost.drag.middle, BUDGET.middleMs, cost.machine);
+    timely(`${name}: the slowest frame of the drag`, cost.drag.slowest, BUDGET.slowestMs, cost.machine);
   };
   held('the wide table', light.cost);
   expect(`the head's width where the pointer asks at every frame of the drag, ${light.cost.drag.wideMost} px from it at the most`, light.cost.drag.wideMost <= BUDGET.near);
@@ -435,9 +441,24 @@ try {
   // A column the view says nothing of, made narrower: it follows at every frame, and is saved as narrow.
   const before = (await boxOf(head('note'))).width;
   expect(`the note column to be one the view says nothing of`, !(await head('note').evaluate((th) => th.classList.contains('sized'))));
-  const shrunk = await dragCase('the wide table, note 60 narrower', 'note', -60, 20, { grabbed: false });
+  // Scrolled to the table's end first, where the room scrolled would shrink under a column made narrower.
+  const scroller = () => page.locator('.view:not([data-away]) .grid-scroll');
+  const ended = await scroller().evaluate((box) => {
+    box.scrollLeft = box.scrollWidth;
+    return { left: box.scrollLeft, end: box.scrollWidth - box.clientWidth };
+  });
+  expect(`the wide table scrolled to its end, got ${JSON.stringify(ended)}`, ended.left > 0 && Math.abs(ended.left - ended.end) <= 1);
+  const shrunk = await dragCase('the wide table scrolled to its end, note 60 narrower', 'note', -60, 20, { grabbed: false, keep: true });
+  const leftHeld = await scroller().evaluate((box) => box.scrollLeft);
+  await page.mouse.up();
   expect(`a column the view says nothing of to follow the pointer narrower at every frame, ${shrunk.cost.drag.wideMost} px from it at the most`, shrunk.cost.drag.wideMost <= BUDGET.near);
+  // Scrolled to the table's end, its edge too: the table is held as wide as it was while the edge is held.
+  expect(`its edge under the pointer at every frame, the table scrolled to its end, ${shrunk.cost.drag.rightMost} px from it at the most`, shrunk.cost.drag.rightMost <= BUDGET.near);
   await saved('note');
+  await settle();
+  // Let go, nothing moves: the table stays as wide until there is room at the right to give up as it is scrolled back.
+  const leftLet = await scroller().evaluate((box) => box.scrollLeft);
+  expect(`the table where it was scrolled once let go, ${leftHeld} px, got ${leftLet}`, Math.abs(leftLet - leftHeld) <= 1);
   const after = (await boxOf(head('note'))).width;
   expect(`it saved as narrow as it was let go, ${Math.round(before - 60)}, got ${Math.round(after)}`, Math.abs(after - Math.max(60 * size, before - 60)) <= 1.5);
 
@@ -448,7 +469,7 @@ try {
   await menu.getByRole('menuitem', { name: 'Freeze up to here' }).or(menu.getByRole('menuitemcheckbox', { name: 'Freeze up to here' })).click();
   await page.waitForFunction(() => document.querySelectorAll('.view:not([data-away]) table.grid thead th[data-column].frozen').length === 2);
   const frozen = await dragCase('frozen columns, title 100 wider and 80 back', 'title', 100, 20, { more: [[-80, 16]], after: 'status', keep: true, grabbed: false });
-  held('frozen columns', frozen.cost, { frozen: true });
+  held('frozen columns', frozen.cost);
   const beside = await page.evaluate(() => {
     const box = (name) => document.querySelector(`.view:not([data-away]) table.grid thead th[data-column="${name}"]`).getBoundingClientRect();
     return Math.abs(box('title').right - box('status').left);
@@ -463,6 +484,18 @@ try {
   held('a narrow table', narrow.cost);
   expect(`the column's edge under the pointer at every frame on a narrow table, ${narrow.cost.drag.rightMost} px from it at the most`, narrow.cost.drag.rightMost <= BUDGET.near);
   await page.screenshot({ path: `${out}/widthslow-2-narrow.png` });
+
+  // ---- the wide table, every cell's words wrapped: its rows grow taller as a column is made narrower ------------------
+  // The table that costs most to lay out again at each frame, where a line drawn over it while held and the width put on
+  // once let go would be the way left (card 1315): held as the others are, it is not needed.
+  await page.evaluate(() => localStorage.setItem('client.table.wrap', 'yes'));
+  await table('stock');
+  expect(`the wide table's words wrapped`, (await page.locator('.view:not([data-away]) table.grid.wrapped').count()) === 1);
+  const wrapped = await dragCase('the wide table wrapped, title 200 narrower and 100 back', 'title', -200, 40, { more: [[100, 20]] });
+  held('the wide table wrapped', wrapped.cost);
+  expect(`the column's edge under the pointer at every frame with its words wrapped, ${wrapped.cost.drag.rightMost} px from it at the most`, wrapped.cost.drag.rightMost <= BUDGET.near);
+  await saved('title');
+  await page.evaluate(() => localStorage.removeItem('client.table.wrap'));
 
   // ---- the wide table with heavy tabs kept drawn beside it -------------------------------------------------------------
   for (const [address, drawnThere] of [
