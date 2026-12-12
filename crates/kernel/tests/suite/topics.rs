@@ -2,10 +2,10 @@
 //! comes to, and where a reply goes among the others.
 
 use kernel::topics::{
-    DEPTH, Latest, Line, Link, MOST_SITTING, PARENT, Place, SITTING_MS, Tree, between, chain, change_said,
-    discussion_of, discussion_said, folds, followed_then, icon_said, landing, link_of, linking_of, links_in,
-    links_to, made_status, placed_under, revised, sitting_said, status_of, status_said, tells_followers,
-    title_key, titled,
+    DEPTH, Latest, Line, Link, MOST_SITTING, PARENT, Place, SITTING_MS, Tree, address_of, between, chain,
+    change_said, discussion_of, discussion_said, folds, followed_then, icon_said, landing, link_of,
+    linking_of, links_in, links_to, made_status, placed_under, revised, sitting_said, status_of, status_said,
+    tells_followers, title_key, titled,
 };
 use serde_json::{Map, Value, json};
 
@@ -400,6 +400,30 @@ fn the_pages_a_text_links_to_are_read_case_for_case_as_the_client_reads_them() {
             .collect();
         assert_eq!(links_in(text), wanted, "{text}");
     }
+}
+
+#[test]
+fn a_link_to_any_id_is_written_so_that_it_reads_back_as_that_id_as_the_client_writes_it() {
+    let table = link_cases();
+    for pair in table["addresses"].as_array().unwrap() {
+        let (id, address) = (pair[0].as_str().unwrap(), pair[1].as_str().unwrap());
+        assert_eq!(address_of(id, None), address, "{id}");
+        assert_eq!(link_of(address), Some(Link { topic: id.into(), reply: None }), "{address}");
+        assert_eq!(
+            link_of(&format!("{address}#7")),
+            Some(Link { topic: id.into(), reply: Some(7) }),
+            "{address}"
+        );
+        assert_eq!(address_of(id, Some(7)), format!("{address}#7"));
+    }
+}
+
+#[test]
+fn a_link_names_a_librarys_document_by_its_id_the_parts_of_its_place_parted_by_colons() {
+    let doc = "shop-docs:guides:install";
+    assert_eq!(link_of(&format!("topic:{doc}")), Some(Link { topic: doc.into(), reply: None }));
+    assert!(links_to("See [Installing it](topic:shop-docs:guides:install).", doc));
+    assert!(!links_to("See [the guides](topic:shop-docs:guides).", doc), "an id is whole");
 }
 
 #[test]

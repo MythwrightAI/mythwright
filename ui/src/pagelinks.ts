@@ -8,6 +8,13 @@
 //
 //   [Chytrid fungus](topic:@-topics-49)          the page
 //   [what Ada said](topic:@-topics-49#817039)    one of its replies
+//   [Installing it](topic:shop-docs:guides:install)   a library's document
+//
+// An id is written as it is where each of its characters is an ASCII
+// letter or digit or one of `@_.:-` (`PLAIN`), which is every id the
+// factory makes; any other (a space or a bracket in a file named by hand)
+// as its UTF-8 bytes, `%XX` each, so that nothing an id holds ends the link
+// early, opens another or is read as its reply.
 //
 // so that it reads well as text, an agent can write it, it goes through
 // the block editor as any link does, and neither a new title nor a move
@@ -28,16 +35,36 @@ export interface PageLink {
   reply: number | null;
 }
 
-/** Where an address leads, where it is a link to a topic: `topic:`, an id of letters, digits and `@_.-`, and `#` and a number for a reply. */
-export function pageLinkOf(to: string): PageLink | null {
-  if (!to.startsWith(PAGE_LINK)) return null;
-  const found = /^([A-Za-z0-9@_.-]+)(?:#(\d+))?$/.exec(to.slice(PAGE_LINK.length));
-  if (!found) return null;
-  return { topic: found[1]!, reply: found[2] === undefined ? null : Number(found[2]) };
+/** The characters besides ASCII's letters and digits an id is written with as they are in a link (`kernel::topics::PLAIN`). */
+export const PLAIN = '@_.:-';
+
+const plain = (c: string): boolean => /^[A-Za-z0-9]$/.test(c) || PLAIN.includes(c);
+
+/** An id as a link writes it, its `%XX` escapes read: null where it holds another character, an escape is not one, or its bytes are not UTF-8. */
+function unescaped(written: string): string | null {
+  if (!/^(?:[A-Za-z0-9@_.:-]|%[0-9A-Fa-f]{2})+$/.test(written)) return null;
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    return null;
+  }
 }
 
-/** The address of a link to a page, or to one of its replies. */
-export const pageAddress = (topic: string, reply: number | null = null): string => `${PAGE_LINK}${topic}${reply === null ? '' : `#${reply}`}`;
+/** Where an address leads, where it is a link to a topic: `topic:`, an id written in `PLAIN` characters and `%XX` escapes, and `#` and a number for a reply. */
+export function pageLinkOf(to: string): PageLink | null {
+  if (!to.startsWith(PAGE_LINK)) return null;
+  const found = /^([^#]+)(?:#(\d+))?$/.exec(to.slice(PAGE_LINK.length));
+  const topic = found ? unescaped(found[1]!) : null;
+  if (!found || topic === null) return null;
+  return { topic, reply: found[2] === undefined ? null : Number(found[2]) };
+}
+
+/** The address of a link to a page, or to one of its replies: its id with each character that is not `PLAIN` written as its `%XX` bytes. */
+export function pageAddress(topic: string, reply: number | null = null): string {
+  let id = '';
+  for (const c of topic) id += plain(c) ? c : [...new TextEncoder().encode(c)].map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`).join('');
+  return `${PAGE_LINK}${id}${reply === null ? '' : `#${reply}`}`;
+}
 
 /**
  * A title as the words of a link: on one line, and with no brackets, which

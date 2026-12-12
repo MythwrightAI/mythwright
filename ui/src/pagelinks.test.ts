@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { completePage, linkWords, pageLinkOf, pagesOffered, pageTyping, writtenLink } from './pagelinks.ts';
+import { completePage, linkWords, pageAddress, pageLinkOf, pagesOffered, pageTyping, writtenLink } from './pagelinks.ts';
 import { isBoxLanguage } from './boxes.ts';
 import { read, spans } from './prose.ts';
 import { opened } from './tabsblock.ts';
@@ -9,7 +9,7 @@ import type { Span } from './prose.ts';
 import type { TopicLine } from './topicpage.ts';
 import { treeOfLines } from './wikipage.ts';
 
-const table = JSON.parse(readFileSync(new URL('./linkcases.json', import.meta.url), 'utf8')) as { cases: [string, [string, number | null][]][] };
+const table = JSON.parse(readFileSync(new URL('./linkcases.json', import.meta.url), 'utf8')) as { cases: [string, [string, number | null][]][]; addresses: [string, string][] };
 
 /** The links of some spans, in the order written. */
 function pagesIn(spans: Span[], found: [string, number | null][]): void {
@@ -42,6 +42,21 @@ test('a link is to a page by its id, and to a reply by its number', () => {
   assert.equal(pageLinkOf('https://example.org'), null);
   assert.equal(writtenLink('Chytrid fungus', '@-topics-49'), '[Chytrid fungus](topic:@-topics-49)');
   assert.equal(writtenLink('Ada', '@-topics-1', 12), '[Ada](topic:@-topics-1#12)');
+});
+
+test('a link to any id is written so that it reads back as that id, as the daemon writes it', () => {
+  for (const [id, address] of table.addresses) {
+    assert.equal(pageAddress(id), address, id);
+    assert.deepEqual(pageLinkOf(address), { topic: id, reply: null }, address);
+    assert.deepEqual(pageLinkOf(`${address}#7`), { topic: id, reply: 7 }, address);
+  }
+});
+
+test('a link names a librarys document by its id, the parts of its place parted by colons', () => {
+  assert.deepEqual(pageLinkOf('topic:shop-docs:guides:install'), { topic: 'shop-docs:guides:install', reply: null });
+  assert.equal(writtenLink('Installing it', 'shop-docs:guides:install'), '[Installing it](topic:shop-docs:guides:install)');
+  const [block] = read('see [how](topic:shop-docs:howto#3) now');
+  assert.deepEqual(block, { is: 'text', spans: [{ is: 'text', text: 'see ' }, { is: 'page', topic: 'shop-docs:howto', reply: 3, inside: [{ is: 'text', text: 'how' }] }, { is: 'text', text: ' now' }] });
 });
 
 test('a title is written as a link with no brackets to end its words early', () => {

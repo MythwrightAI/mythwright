@@ -94,7 +94,10 @@ quoted and their comments, and nothing else of the page.
 
 A page links another as `[words](topic:<id>)`, or one of its replies as
 `topic:<id>#<reply>`; a new title or a move leaves it leading there, and
-the page linked to says it is linked from this one. A source is a
+the page linked to says it is linked from this one. A library's document
+is linked by its id the same way (`topic:shop-docs:guides:install`); a
+character of an id that is not a letter, a digit or one of `@_.:-` is
+written as its bytes (`%20` for a space). A source is a
 footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 
