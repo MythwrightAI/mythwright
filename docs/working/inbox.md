@@ -429,11 +429,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   already (`said_back`). Made, it links to the page and says where on it
   ("The simulation of \"Load\" asked for here is ready in [Scaling
   out](topic:@-topics-1), beside that section and in the Visual tab of the
-  page's drawer."); not made, why (`came_out_line`). A comment on a library's
-  document asks no agent yet (`topical` hears the wikis' pages alone), and so
-  none of this. Checked by the API suite's `visualasked.rs`, the CLI suite's
-  `visualised.rs` (the real command run by the stand-in) and the topics
-  suite's `asked.rs`.
+  page's drawer."); not made, why (`came_out_line`). Checked by the API
+  suite's `visualasked.rs`, the CLI suite's `visualised.rs` (the real command
+  run by the stand-in) and the topics suite's `asked.rs`.
+- **A library's document is asked for a visual as a page is** (card 836).
+  A comment naming an agent on a document tells it the same words and command,
+  with the document's id. The visual is made by the project's tutor and kept
+  as a file of that project.
+- No `topic:` link names a document, since its id holds a `:`. So the line
+  under the comment names it by title instead ("is ready in this document,
+  \"Scaling out\", …"). Nor is the agent offered a link to the document itself
+  (`context::cite`). The API suite's `docvisual.rs` checks both, and that one
+  kept from the document cannot have an agent read it for them.
 
 ### Links and sources
 

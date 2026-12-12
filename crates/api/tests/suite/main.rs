@@ -154,6 +154,7 @@ mod docasked;
 mod docsed;
 mod documented;
 mod documentpages;
+mod docvisual;
 mod doing;
 mod doored;
 mod dropped;

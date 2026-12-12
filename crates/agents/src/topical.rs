@@ -6,16 +6,16 @@
 //! never a channel's history (a person's reply to what an agent said
 //! asks it as naming it would, card 1169), and what it answers is said as a reply
 //! under the one that asked it. Where it may, it is told it can ask for a
-//! visual of the page (`topics::asked`), which comes back to that reply.
+//! visual of the page (`topics::asked`), which comes back to that reply. A
+//! library's document is a page as a topic is, and asks the same (cards 1244, 836).
 //!
 //! A turn of a topic is a turn as any message's is (`kind: message`), with
 //! no channel: its conversation is the chain it is asked in
 //! (`topic:<topic>:<the chain's top>`, remembered as one conversation for
 //! each chain), and what it answers is the reply it was asked by
 //! (`<topic>#<the number it was said at>`), which is what tells one asking
-//! from the next however often the reply is heard. Topics are open to
-//! whoever reads records for now: who may view one, and so who of
-//! those named is asked, is still to be built.
+//! from the next however often the reply is heard. Only one that may read
+//! the page, and whom whoever names it may ask, is asked (`not_asked_on`).
 
 use behaviour::Labels;
 use kernel::topics::TOPICS;
