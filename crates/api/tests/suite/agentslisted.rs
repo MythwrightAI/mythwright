@@ -44,12 +44,16 @@ async fn the_list_of_agents_says_of_each_what_its_own_readings_say_asking_each_f
     .await;
     let rig = Rig::owned(rig).await;
     let agents = &rig.node().app.agents;
+    // Where every project is kept in the factory's one journal (PROJECT_JOURNALS=one) there is one file whatever the
+    // projects, so the projects are counted, not the files, and the loop is bounded either way.
+    let files = if crate::one_journal() { 1 } else { JOURNALS };
     let mut nth = 0;
-    while agents.every_turns().len() < JOURNALS {
+    while nth + 1 < JOURNALS || agents.every_turns().len() < files {
+        assert!(nth < 4 * JOURNALS, "{nth} projects made and still {} files", agents.every_turns().len());
         nth += 1;
         rig.send("/api/projects", json!({ "name": format!("Shop {nth}"), "set_up": [] })).await;
     }
-    assert_eq!(agents.every_turns().len(), JOURNALS, "a file of its own for each project");
+    assert_eq!(agents.every_turns().len(), files, "a file of its own for each project, or the one journal");
     rig.send("/api/channels", json!({ "name": "talk" })).await;
     // Two with turns in hand, one of a project and one of none, so of two files; the rest idle, which nothing is known
     // of, so that any file may hold a turn of theirs.
