@@ -330,7 +330,8 @@ part of itself; that one is not run alone.
   width, touched, the buttons shown in the row's own room.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
   across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
-  channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
+  channel and a person each found and opened; arrows and Enter; narrowing by kind; a channel drawn anew under the open
+  search leaving the keyboard in its box; phone width.
 - `searchquick.mjs` (card 1301): the search of everything as it is typed, every request to `/api/search` held by the
   check: a project and its channel the page holds shown before any answer, and the first line in the same box once the
   daemon's answer comes with a message under it; a question made stale by the next key stopped by the page (its request

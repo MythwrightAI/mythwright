@@ -13,6 +13,7 @@ import { newline, toolFor } from '../format.ts';
 import { command, commanding, complete, handleOfMember, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { phone, touched } from '../phone.ts';
+import { OVER } from '../quietwriting.ts';
 import { recall, sentHere } from '../recalled.ts';
 import type { Recalling } from '../recalled.ts';
 import { sayWriting, sentWriting, writing, writingAs, writingIn } from '../peopletyping.ts';
@@ -106,7 +107,9 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
   // The bar folds what does not fit into "…", anew as the box moves into the panel and back and as it is emptied (`composerfold.tsx`).
   const [bar, room] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const folded = useComposerFold(bar, room, !!onWide, `${!!wide} ${text.trim() === ''}`, useAsksToDiscuss(channel, text));
-  // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read.
+  // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read. Nor from what lies
+  // over the page: a channel that shows under a search opened since, as one opened from it may under load, took what was
+  // typed for the search (train 190).
   useEffect(() => {
     const area = box.current;
     if (!area) return;
@@ -115,7 +118,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
       if (!wide) fit(area);
       area.setSelectionRange(area.value.length, area.value.length);
     }
-    if (!touched) area.focus();
+    if (!touched && !document.activeElement?.closest(OVER)) area.focus();
   }, [channel, thread]);
   // What has been put here to go with the message, and how many more are on their way.
   const [attached, setAttached] = useState<Attachment[]>(() => written.get(kept)?.attached ?? []);
