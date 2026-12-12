@@ -259,7 +259,8 @@ async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_str
 }
 
 #[tokio::test]
-async fn the_events_followed_from_where_meta_said_they_were_hand_on_all_that_was_said_after_it_and_nothing_before() {
+async fn the_events_followed_from_where_meta_said_they_were_hand_on_all_that_was_said_after_it_and_nothing_before()
+ {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     rig.board("shop").await;

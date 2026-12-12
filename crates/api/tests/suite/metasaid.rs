@@ -9,14 +9,18 @@ use serde_json::Value;
 use crate::Rig;
 
 #[tokio::test]
-async fn meta_says_who_asks_as_me_does_where_the_journals_are_and_the_newest_release_and_none_of_it_to_nobody() {
+async fn meta_says_who_asks_as_me_does_where_the_journals_are_and_the_newest_release_and_none_of_it_to_nobody()
+ {
     let rig = Rig::new().await;
     let meta = rig.read("/api/meta").await;
     assert_eq!(meta["signed_in"], true, "{meta}");
     assert_eq!(meta["me"], rig.read("/api/me").await, "as /api/me says it");
     assert!(meta["at"].as_str().is_some_and(|at| !at.is_empty()), "{meta}");
     let releases = rig.read("/api/releases").await;
-    assert_eq!(meta["latest_release"], releases["releases"][0], "the newest, as /api/releases lists it first");
+    assert_eq!(
+        meta["latest_release"], releases["releases"][0],
+        "the newest, as /api/releases lists it first"
+    );
     assert!(meta["latest_release"]["title"].is_string(), "{meta}");
 
     let (status, anybody) = rig.call(reqwest::Method::GET, "/api/meta", None, None).await;
