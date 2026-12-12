@@ -96,8 +96,10 @@ fn still(data: &std::path::Path, waited: Duration) -> String {
 fn on_this_machine(url: &str) -> bool {
     let host = url.split("://").nth(1).unwrap_or(url);
     let host = host.split('/').next().unwrap_or_default();
-    let host = match host.rsplit_once(':') {
-        Some((name, port)) if port.chars().all(|c| c.is_ascii_digit()) => name,
+    // The port after the last colon, where there is one: an address of
+    // six words has colons of its own, in brackets.
+    let host = match host.rfind(':') {
+        Some(at) if host[at + 1..].chars().all(|c| c.is_ascii_digit()) => &host[..at],
         _ => host,
     };
     let host = host.trim_start_matches('[').trim_end_matches(']');
