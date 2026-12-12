@@ -32,12 +32,13 @@ async fn one(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
 /// Applies the conductor of a project again now (`@` for the factory's),
 /// with its settings file as it stands: as that conductor, looked after by
 /// the factory's, by the function the factory's own `conductor.ensure` is.
-/// Whoever asks adds no authority to it.
+/// Whoever asks adds no authority to it, and may apply that blueprint by its name (`run:std/conductor`) or any
+/// (`blueprints:run`): it is what they cause to be applied (decision 0033).
 async fn apply(
     State(app): State<App>,
     Auth(who): Auth,
     Path(project): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    who.require_apply(behaviours::conducts::NAME)?;
     Ok(Json(conducting::routes::apply(&app.engine, &app.conducting, &project).await?))
 }

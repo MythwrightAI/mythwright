@@ -23,7 +23,7 @@ use crate::tables;
 pub const NAME: &str = "std/fleet";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
-pub const VERSION: &str = "35";
+pub const VERSION: &str = "36";
 
 fn heard_by() -> Vec<Handler> {
     let project = || json!({ "project": "${params.project}" });
@@ -107,14 +107,22 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version before it, whose architect was first told
-/// to put cards in order by a feature that gathers them, which projects
-/// no longer have: a fleet applied under it goes on under what it is now,
-/// and its rows keep their words.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "34".into();
-    was
+/// The same under the versions before it: 34, whose architect was first
+/// told to put cards in order by a feature that gathers them, which
+/// projects no longer have; and 35, whose team's `activates` took
+/// applying any blueprint (`blueprints:run`) of whoever wrote it, where
+/// now each blueprint written takes its own (`run:<name>`). A fleet
+/// applied under either goes on under what it is now, and its rows keep
+/// their words; its team's table is declared anew as it is applied again.
+pub fn was() -> Vec<Stands> {
+    ["34", "35"]
+        .into_iter()
+        .map(|version| {
+            let mut was = behaviour();
+            was.meta.version = version.into();
+            was
+        })
+        .collect()
 }
 
 /// What is next for `view`.

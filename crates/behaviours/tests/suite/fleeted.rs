@@ -149,7 +149,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     for (name, version, stands) in [
         ("std/board", "24", false),
         ("std/cards", "9", true),
-        ("std/fleet", "35", false),
+        ("std/fleet", "36", false),
         ("std/arrangement", "22", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),

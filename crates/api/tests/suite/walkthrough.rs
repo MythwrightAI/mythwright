@@ -71,7 +71,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
     // It runs as the behaviour that ships, told the project and its channel.
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@35").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@36").await;
     let ran = rig.read("/api/projects/riverside-shop/blueprints").await;
     let fleet = ran["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
     let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
@@ -155,7 +155,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let lanes = rig.read("/api/processes?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"std/fleet@35"), "{blueprints:?}");
+    assert!(blueprints.contains(&"std/fleet@36"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -263,7 +263,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     );
     let live = rig.read("/api/processes?live=true&project=shop").await;
     let fleets =
-        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@35");
+        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@36");
     assert_eq!(fleets.count(), 0, "{live}");
 }
 
@@ -771,7 +771,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/fleet@35")
+        .find(|one| one["blueprint"] == "std/fleet@36")
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap_or_else(|| panic!("no fleet under the project's own: {all}, after {fleet:?}"));
     let fleet = fleet.as_str();

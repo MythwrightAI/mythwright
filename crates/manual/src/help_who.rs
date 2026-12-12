@@ -425,7 +425,11 @@ and whoever holds it holds each `run:<name>` already. A blueprint is named
 whole, without its version and with no pattern. What the blueprint's steps
 take is held on top, and so is what it says whoever applies it holds
 (`requires` in its meta); a blueprint that calls another needs that one's
-too.
+too, and so does whatever applies one for you: adding or setting up a
+project asks `std/project` and each thing it is given, a setup each it
+names, an agent added by hand `std/agent` and what it activates, an offer
+what it begins, a comparison what it starts. Loading, removing and
+stopping blueprints take `blueprints:run`.
 
 Whoever holds a key is told only of the events its scopes let it read.
 A service sends it as `Authorization: Bearer <token>`; `{cli} help api` is

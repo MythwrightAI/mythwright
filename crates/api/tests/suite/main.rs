@@ -84,6 +84,7 @@ mod awaynote;
 mod balloted;
 mod batched;
 mod became;
+mod behalfrun;
 mod behaved;
 mod beyond;
 mod blind;

@@ -26,15 +26,17 @@ pub fn not_yours(group: &str, name: &str) -> String {
 
 /// Refuses using `one` to whoever does not hold what it takes, before anything is written.
 fn may_use(one: &Type, group: &str, by: &Principal) -> Result<()> {
-    let runs = one.blueprint.is_none() || by.can("blueprints:run");
+    // What keeps it is applied as whoever uses it: by its name (`run:<name>`) or any (decision 0033).
+    let runs = one.blueprint.as_deref().is_none_or(|blueprint| by.may_apply(blueprint));
     if by.can("projects:write") && runs {
         return Ok(());
     }
     let name = &one.name;
     Err(Error::denied(match &one.blueprint {
-        Some(_) => format!(
+        Some(blueprint) => format!(
             "using the type `{name}` in `{group}` makes a table (which takes `projects:write`) and starts what keeps \
-             it (which takes `blueprints:run`); ask somebody who holds them"
+             it (which takes `{}`, or `blueprints:run`); ask somebody who holds them",
+            kernel::principal::run_scope(blueprint)
         ),
         None => format!(
             "using the type `{name}` in `{group}` makes a table, which takes `projects:write`; ask somebody who holds it"

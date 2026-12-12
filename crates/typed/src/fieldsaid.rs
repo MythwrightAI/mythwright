@@ -41,7 +41,12 @@ const CUT: &str = "…";
 
 /// Whether an event carries this field.
 fn carries(field: &Field) -> bool {
-    field.said && !field.quiet && field.takes.is_empty() && field.takes_of.is_empty() && !field.takes_each
+    field.said
+        && !field.quiet
+        && field.takes.is_empty()
+        && field.takes_of.is_empty()
+        && !field.takes_each
+        && field.takes_named.is_none()
 }
 
 /// What `holds` comes to as an event carries it, by each field the table

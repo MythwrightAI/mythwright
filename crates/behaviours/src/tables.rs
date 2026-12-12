@@ -23,6 +23,10 @@ fn history(commented: bool) -> Value {
     said
 }
 
+/// What writing `usual` or `none` into an agent's row's `activates` takes: applying what ships for every agent
+/// (`agents::reacting::BASE`), which one starts and the other stops.
+const USUAL_TAKES: &str = "run:std/agent-reactions";
+
 /// The fleet's choices, offered to whoever fills a cell.
 const ROLES: [&str; 3] = ["architect", "worker", "reviewer"];
 const PICKS: [&str; 4] = ["first", "turn", "least", "rank"];
@@ -89,8 +93,15 @@ pub fn agents(project: &Value) -> Value {
             "order": { "type": "choice", "of": ["oldest", "people_first", "cards_first"] },
             // The blueprints each of its agents activates beyond the hard rules (decision 0026): each by its name,
             // `usual` for those that ship for every agent and `none` alone for nothing; empty, the usual. One named is
-            // applied as whoever applied the fleet, so naming any takes applying blueprints of whoever writes it.
-            "activates": { "type": "list", "takes": "blueprints:run", "stands": true },
+            // applied as whoever applied the fleet, so writing each takes applying it, of whoever writes it: by its
+            // name (`run:<name>`) or any (`blueprints:run`, decision 0034); `usual`, `none` and leaving it empty
+            // take applying those that ship for every agent, which they start or stop (std/fleet 36).
+            "activates": {
+                "type": "list",
+                "takes": { "each": "run", "usual": USUAL_TAKES, "none": USUAL_TAKES },
+                "unsaid": ["usual"],
+                "stands": true,
+            },
             "listens": { "type": "flag" },
             "plans": { "type": "flag" },
             "told": { "type": "text" },

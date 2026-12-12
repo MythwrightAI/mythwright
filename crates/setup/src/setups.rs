@@ -12,10 +12,11 @@
 //! ([`crate::usual::shipped`]).
 //!
 //! The factory's default is for whoever manages it (`admin`), and a
-//! setup with a name for whoever may add projects and apply a behaviour
-//! (`projects:write` and `blueprints:run`): it is a list of blueprints
-//! that are applied as whoever adds a project with it, which saving one
-//! gives nobody any more than they hold.
+//! setup with a name for whoever may add projects and apply each blueprint
+//! it names (`projects:write`, and `run:<name>` of each or `blueprints:run`,
+//! decision 0033): it is a list of blueprints that are applied as whoever
+//! adds a project with it, which saving one gives nobody any more than they
+//! hold, and whoever may save it may take it away.
 
 use deciding::setups::{Row, rows};
 use journal::Journal;
@@ -87,7 +88,17 @@ fn may(who: &Principal, name: &str) -> Result<()> {
         return who.require("admin");
     }
     who.require("projects:write")?;
-    who.require("blueprints:run")
+    // Which blueprints is known once its rows are read: each is asked then (`applies_each`).
+    who.require_applying()
+}
+
+/// Refuses `who` saving or taking away the setup `name` whose rows are `rows` unless they may apply each blueprint
+/// it names; the default is its manager's, who is asked nothing more.
+fn applies_each(who: &Principal, name: &str, rows: &[Row]) -> Result<()> {
+    if name == DEFAULT {
+        return Ok(());
+    }
+    rows.iter().try_for_each(|row| who.require_apply(crate::given::given_as(row)))
 }
 
 /// Keeps `rows` as the setup called `name`, as `who`, in one write with
@@ -102,6 +113,7 @@ pub async fn save(journal: &Journal, name: &str, value: &Value, who: &Principal)
             "a setup has at least one row: a project set up with nothing is added alone",
         ));
     }
+    applies_each(who, name, &read)?;
     let by = who.actor();
     let written: Vec<Value> = read.iter().map(Row::value).collect();
     let (key, said_by) = (name.to_string(), by.clone());
@@ -124,9 +136,10 @@ pub async fn save(journal: &Journal, name: &str, value: &Value, who: &Principal)
 /// to what ships. One that is not kept is refused in a sentence.
 pub async fn remove(journal: &Journal, name: &str, who: &Principal) -> Result<()> {
     may(who, name)?;
-    if one(journal, name).await?.is_none() {
+    let Some(kept) = one(journal, name).await? else {
         return Err(Error::not_found(format!("there is no setup called `{name}`")));
-    }
+    };
+    applies_each(who, name, &kept.rows)?;
     let (key, by) = (name.to_string(), who.actor());
     journal
         .write(move |writing| {

@@ -219,6 +219,30 @@ impl Comparison {
     pub fn way(&self, name: &str) -> Option<&Way> {
         self.ways.iter().find(|way| way.name == name)
     }
+
+    /// Refuses `by` changing it (ending it, saying its shares or its rule, writing a thing down as one of a way's)
+    /// unless they may apply each blueprint it starts, as starting it asked ([`may_apply`]).
+    pub fn may_apply(&self, by: &kernel::Principal) -> kernel::Result<()> {
+        may_apply(&self.of, &self.ways, &self.also, by)
+    }
+}
+
+/// Refuses `by` comparing ways of `of` unless they may apply each blueprint that comes to start, by its name
+/// (`run:<name>`) or any (`blueprints:run`): it says how those are started from then, for every instance of them
+/// (decision 0033). Those are what it is of, what each way starts in its place, and what is started beside it for
+/// its things (`also`). A way whose text was sent starts a text of their own, which nothing the factory keeps is
+/// named by, so that takes applying any.
+pub fn may_apply(of: &str, ways: &[Way], also: &[String], by: &kernel::Principal) -> kernel::Result<()> {
+    by.require_apply(of)?;
+    for way in ways {
+        if way.sent || way.source.is_some() {
+            by.require(kernel::principal::APPLIES)?;
+        }
+        if let Some(behaviour) = way.behaviour.as_deref().filter(|named| !named.is_empty()) {
+            by.require_apply(behaviour)?;
+        }
+    }
+    also.iter().try_for_each(|one| by.require_apply(one))
 }
 
 /// What is asked for when a comparison is started.
