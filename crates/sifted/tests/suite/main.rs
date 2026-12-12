@@ -5,6 +5,7 @@
 
 mod corpus;
 mod near;
+mod parted;
 mod queried;
 mod ranked;
 mod read;

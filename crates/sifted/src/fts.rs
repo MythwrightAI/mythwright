@@ -5,8 +5,10 @@
 //! Unicode says, or brought to their stems, each with its first letters
 //! kept beside it, [`PREFIXES`]) and one of every run of three
 //! letters (`parts`, FTS5's `trigram`), kept only while the setting
-//! `analysis` asks for it. What it knows of its words is read through
-//! `fts5vocab` (`vocab`), for a word typed wrong.
+//! `analysis` asks for it, and asked only where the words find fewer than
+//! are wanted or what is asked is written with no spaces (card 1302). What
+//! it knows of its words is read through `fts5vocab` (`vocab`), for a word
+//! typed wrong.
 //!
 //! Each thing asked of it is a function of a connection to a database
 //! made with [`SCHEMA`]: the factory runs each on its search database's
@@ -395,7 +397,15 @@ pub fn rank(connection: &Connection, asking: &Asking) -> rusqlite::Result<Vec<Un
         None if asking.has_words() => Vec::new(),
         None => unread(connection, listing(connection, asking, &[], most)?, LATEST)?,
     };
-    let parts = asking.parts && kept(connection, PARTS)?;
+    // Parts of words are a fallback (card 1302): looked in where the words
+    // found fewer than are wanted, or where what was typed is written with
+    // no spaces, which the words index does not split. Where the words fill
+    // what is wanted, a match found only among parts, weighed at half, did
+    // not reach the page of any query of the measuring set, and asking for
+    // it was most of what a word of three letters or more took.
+    let wanted = found.len() < most
+        || asking.words.iter().map(|word| &word.text).chain(&asking.phrases).any(|text| unspaced(text));
+    let parts = wanted && asking.parts && kept(connection, PARTS)?;
     if parts && let Some((expression, short)) = among_parts(asking) {
         let more = match expression {
             Some(expression) => {
