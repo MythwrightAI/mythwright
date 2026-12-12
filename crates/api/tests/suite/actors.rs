@@ -402,10 +402,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/conversed.ts", 2, CLIENT_NO_BOT_COUNTED),
     (
         "ui/src/council.ts",
-        4,
+        5,
         "a council's seat as written (`person:`, `bot:`) by its kind and tail, the agents among a channel's \
-         members that sit on its council, and its captain as its `reporter` says it (`agent:<name>`); a conductor \
-         is no seat and no captain",
+         members that sit on its council, its captain as its `reporter` says it (`agent:<name>`), and whether a \
+         seat's agent is a member of the asking channel (card 1334); a conductor is no seat and no captain",
     ),
     ("ui/src/decided.ts", 1, NO_AGENT),
     ("ui/src/designsite.ts", 1, NOT_AN_ACTOR),
@@ -471,6 +471,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/peopletyping.ts", 1, NO_PERSON),
     ("ui/src/present.ts", 1, "people first: an agent, a bot and a conductor (`isBot`) after them"),
     ("ui/src/queried.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/seatchannels.ts",
+        1,
+        "the councils among a channel's members (`council:<name>`), whose seat channels are drawn under them; a \
+         conductor is no council",
+    ),
     (
         "ui/src/stamps.ts",
         2,
