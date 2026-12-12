@@ -2890,8 +2890,8 @@ already found who was asking; ten small reads of the reader's own
 settings asked one by one as the event stream came up, beside the inbox,
 the bots and 48 kB of every release's notes; and the workspaces and what
 runs where read again as the stream came up, having been read a moment
-before. Now meta says who is asking, where the journals were and the newest
-release; the stream follows from that place, so its first connection reads
+before. Now `/api/me` is asked beside meta, which says where the journals
+were and the newest release; the stream follows from that place, so its first connection reads
 nothing again, which only a return does; the ten go as one
 `GET /api/together` of their own (30 ms), not mixed with the reads of the
 projects (124 ms), which would hold them; and the notes are read where

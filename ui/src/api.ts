@@ -57,8 +57,6 @@ export interface Meta {
   name: string;
   /** Where the journals were as it was answered, for the events to be followed from (card 1320); nothing where nobody is signed in or the daemon is from before. */
   at?: string | null;
-  /** Who is signed in, as `/api/me` says it (card 1320); nothing where nobody is or the daemon is from before. */
-  me?: Me | null;
   /** The newest release whose notes came with the program (card 1320); nothing where nobody is signed in. */
   latest_release?: { title: string; at: string } | null;
   /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */

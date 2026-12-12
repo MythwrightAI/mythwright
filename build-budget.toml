@@ -800,8 +800,8 @@ firstload_ms = 4000
 # waits on again, or more of the client run before it asks anything, to
 # be found by `LIST=1`.
 #
-# Card 1320 read who is signed in, where the journals are and the newest
-# release with `/api/meta`, followed the events from that place so that
+# Card 1320 asked `/api/me` beside `/api/meta`, read where the journals are
+# and the newest release with meta, followed the events from that place so that
 # the first connection reads nothing again (`/api/workspaces` and
 # `/api/processes` were read twice), gathered the reader's own settings
 # (ten reads as the stream came up) into one `GET /api/together`, and
