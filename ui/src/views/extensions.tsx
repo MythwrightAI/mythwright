@@ -10,7 +10,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { ActionSpec, Extension, Model } from '../api.ts';
-import { DIFFERS, isBehind, mayUpdate, said } from '../came.ts';
+import { cameFrom, DIFFERS, isBehind, mayUpdate, said } from '../came.ts';
 import { stream } from '../events.ts';
 import { attempt, me, meta, openTab, toast } from '../store.ts';
 import { grab } from '../titlebar.tsx';
@@ -77,11 +77,18 @@ async function remove(extension: Extension): Promise<void> {
 function Row({ extension, isInstalled, admin }: { extension: Extension; isInstalled: boolean; admin: boolean }) {
   // Installed as a copy, it may not be the one that came with this version: said, and taken only by being asked for.
   const behind = isInstalled && isBehind(extension);
+  // Its version and where it came from (card 298): the program, a folder, a file or an archive.
+  const from = isInstalled ? cameFrom(extension, meta.value?.name ?? 'the program') : (extension.version ?? '');
   return (
     <div class="ext-row" data-extension={extension.name}>
       <button class="ext-open" onClick={() => openTab({ kind: 'extension', name: extension.name })}>
         <strong class="truncate">{titleOf(extension)}</strong>
         <span class="faint truncate">{extension.description}</span>
+        {from && (
+          <span class="ext-from faint truncate" title={from}>
+            {from}
+          </span>
+        )}
         {behind && (
           <span class="ext-behind truncate" title={`${DIFFERS} with this version`}>
             {DIFFERS}
@@ -208,6 +215,7 @@ export function ExtensionView({ name }: { name: string }) {
           </div>
         )}
         <p>{extension.description}</p>
+        <Whence extension={extension} installed={Boolean(here)} />
         {extension.program && (
           <p class="muted">
             It runs the program <code>{extension.program}</code>, which has to be installed and signed in on the daemon's device as
@@ -282,6 +290,43 @@ function shapeOf(action: ActionSpec): string {
   const takes = action.args.map((arg) => (arg.required ? arg.name : `[${arg.name}]`)).join(', ');
   const gives = action.outputs.map(([name]) => name).join(', ');
   return gives ? `${takes} \u2192 ${gives}`.trim() : takes;
+}
+
+/** Its version, what it needs and where it came from, with its SHA-256: what was kept as it was installed. */
+function Whence({ extension, installed }: { extension: Extension; installed: boolean }) {
+  const product = meta.value?.name ?? 'the program';
+  const origin = extension.origin;
+  const needs = [
+    extension.requires?.version ? `${product} ${extension.requires.version}` : '',
+    ...Object.entries(extension.requires?.packages ?? {}).map(([name, wanted]) => `${name} ${wanted}`),
+  ].filter(Boolean);
+  if (!extension.version && !origin && needs.length === 0) return null;
+  return (
+    <dl class="ext-whence muted">
+      {extension.version && (
+        <>
+          <dt>Version</dt>
+          <dd>{extension.version}</dd>
+        </>
+      )}
+      {needs.length > 0 && (
+        <>
+          <dt>Needs</dt>
+          <dd>{needs.join(', ')}</dd>
+        </>
+      )}
+      {installed && origin && (
+        <>
+          <dt>Source</dt>
+          <dd>{cameFrom({ ...extension, version: null }, product)}</dd>
+          <dt>SHA-256</dt>
+          <dd>
+            <code class="ext-sha">{origin.sha256}</code> {origin.hashed === 'archive' ? "(the archive's)" : '(its files hashed as one)'}
+          </dd>
+        </>
+      )}
+    </dl>
+  );
 }
 
 /** The models an extension's program offers, as the program itself lists them. */

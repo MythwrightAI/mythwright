@@ -97,7 +97,12 @@ impl Agents {
             // Said of a program, and there is none: the least of each.
             permission_mode: "read".to_string(),
             signins: Vec::new(),
-            role: String::new(),
+            // A word a seat of that role is given it by, and nothing else: no work is given by role to one.
+            role: asked
+                .role
+                .map(|role| role.trim().to_string())
+                .or_else(|| existing.as_ref().map(|slot| slot.role.clone()))
+                .unwrap_or_default(),
             rank: 0,
             wall: false,
             reads: Vec::new(),
@@ -111,6 +116,12 @@ impl Agents {
             commands: Vec::new(),
             // Invited again, it hears what it heard: the row's alone, and no invitation says it.
             hears: existing.as_ref().map(|slot| slot.hears.clone()).unwrap_or_default(),
+            // The program it works with, as whoever invites it says (card 1346); unsaid, as it was.
+            program: asked
+                .program
+                .map(|program| program.trim().to_string())
+                .or_else(|| existing.as_ref().map(|slot| slot.program.clone()))
+                .unwrap_or_default(),
             on_stop: "fail".into(),
             order: "oldest".into(),
             active: true,
@@ -135,7 +146,10 @@ impl Agents {
         self.write_slot(slot.clone()).await?;
         identity.rescope(CredentialKind::Agent, &name, &slot.scopes).await?;
         let topic = if existing.is_some() { "agent.slot.updated" } else { "agent.slot.created" };
-        let said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });
+        let mut said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });
+        if !slot.program.is_empty() {
+            said["program"] = json!(slot.program);
+        }
         let _ = self.inner.journal.emit(topic, Source::actor(by.actor()), said).await;
         let invited = self.of_slot(&name, json!({ "slot": name, "expires": expires })).await;
         let _ = self.inner.journal.emit("agent.slot.invited", Source::actor(by.actor()), invited).await;
@@ -154,14 +168,21 @@ impl Agents {
     /// so a stop between the two leaves an invitation that still works,
     /// and using it replaces a credential nobody was handed.
     pub async fn join(&self, invitation: &str) -> Result<Joined> {
+        self.join_saying(invitation, None).await
+    }
+
+    /// The same, the agent saying the program it works with (card 1346): kept on its slot where the invitation gave
+    /// none, and otherwise the word whoever invited it gave stands, since it is theirs to say what keeps a seat off a
+    /// program (`another_program`); what is kept is answered either way.
+    pub async fn join_saying(&self, invitation: &str, program: Option<&str>) -> Result<Joined> {
         let started = std::time::Instant::now();
-        let joined = self.let_in(invitation).await;
+        let joined = self.let_in(invitation, program.map(str::trim).filter(|said| !said.is_empty())).await;
         let took = started.elapsed().as_secs_f64() * 1000.0;
         self.inner.journal.measure("agent.join", &[], took, joined.is_ok());
         joined
     }
 
-    async fn let_in(&self, invitation: &str) -> Result<Joined> {
+    async fn let_in(&self, invitation: &str, program: Option<&str>) -> Result<Joined> {
         let refused = || {
             Error::denied(format!(
                 "that invitation lets no agent in: it is not one this factory made, it was used or withdrawn, \
@@ -180,10 +201,59 @@ impl Agents {
         let token =
             identity.issue(CredentialKind::Agent, &slot.name, &slot.name, Some(slot.scopes.clone())).await?;
         identity.enrolled(invitation).await?;
+        let slot = match program {
+            Some(program) if slot.program.is_empty() => self.works_with_said(slot, program, None).await?,
+            _ => slot,
+        };
         let said = self.of_slot(&slot.name, json!({ "slot": slot.name })).await;
         let _ =
             self.inner.journal.emit("agent.slot.joined", Source::actor(slot.principal().actor()), said).await;
-        Ok(Joined { agent: slot.name, token, scopes: slot.scopes, project: slot.project })
+        let program = Some(slot.program.clone()).filter(|program| !program.is_empty());
+        Ok(Joined { agent: slot.name, token, scopes: slot.scopes, project: slot.project, program })
+    }
+
+    /// Says the program the external agent `name` works with (card 1346), a word of the person's (a package's name,
+    /// or any other); empty for none known. By whoever may change agents and never the agent itself, which says it
+    /// only as it joins. What keeps a seat off the program that did the work reads it (`chosen::Apart`).
+    pub async fn works_with(&self, name: &str, program: &str, by: &Principal) -> Result<Slot> {
+        by.require("agents:write")?;
+        let name = kernel::text::slug(name);
+        crate::own::not_its_own(&name, by)?;
+        let _held = self.inner.choosing.lock().await;
+        let slot = self.slot(&name).await?;
+        if !slot.external() {
+            return Err(Error::conflict(format!(
+                "`{name}` is an agent this factory starts: its program is what runs it (`{}`), which its row of \
+                 `agents` or `{} agent set --adapter` says",
+                slot.adapter,
+                brand::CLI
+            )));
+        }
+        self.works_with_said(slot, program.trim(), Some(by)).await
+    }
+
+    /// Writes the program `slot` works with: the row and `agent.slot.updated` one write, said by `by`, or by the
+    /// agent itself as it joins.
+    async fn works_with_said(&self, slot: Slot, program: &str, by: Option<&Principal>) -> Result<Slot> {
+        let (name, program, updated) = (slot.name.clone(), program.to_string(), self.inner.journal.now_ms());
+        let mut said = json!({ "slot": name, "adapter": EXTERNAL, "program": program });
+        if let Some(project) = &slot.project {
+            said["project"] = json!(project);
+        }
+        let source = Source::actor(by.map_or_else(|| slot.principal().actor(), Principal::actor));
+        let word = program.clone();
+        self.inner
+            .journal
+            .write(move |writing| {
+                writing.transaction().execute(
+                    "UPDATE slots SET program = ?2, updated = ?3 WHERE name = ?1",
+                    rusqlite::params![name, word, updated],
+                )?;
+                writing.say("agent.slot.updated", source, said)?;
+                Ok(())
+            })
+            .await?;
+        Ok(Slot { program, updated, ..slot })
     }
 
     /// An external agent gives its own credential up: it is nobody's

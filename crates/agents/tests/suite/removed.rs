@@ -100,7 +100,10 @@ async fn an_agent_taken_away_is_gone_with_what_was_its_own_and_what_it_said_and_
     assert_eq!(removed, Removed { removed: true, ..would });
     let gone = soon("it to be said", gone.next()).await.unwrap();
     assert_eq!(gone.source.actor.as_deref(), Some("user:ada"));
-    assert_eq!(gone.data, json!({ "slot": "helper", "turns": 2, "channels": ["shop"], "project": "shop" }));
+    assert_eq!(
+        gone.data,
+        json!({ "slot": "helper", "turns": 2, "channels": ["shop"], "project": "shop", "adapter": "fake" })
+    );
     let left = soon("it to be said to have left", left.next()).await.unwrap();
     assert_eq!(
         (left.data["member"].as_str(), left.source.actor.as_deref()),

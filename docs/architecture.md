@@ -744,6 +744,7 @@ What still runs on a timer, in full:
 | A file kept in sync on a timer (`[sync] when = "every 1h"`: `std/later` under `std/synced`; a round once on return) | what the contract says, a minute at least | pipelines that say `every` |
 | A file kept in sync at a time of day (`[sync] when = "at 02:00 …"`: `std/pipeline-at` under `std/synced`) | once a day, or on the days it says | pipelines that say `at` |
 | A file kept in sync as it changes, waiting to be quiet (`[sync] when = "watch"`: `sources::timed`, `SETTLE`; the file itself is followed) | 2 s after a change, once | pipelines that say `watch`, while their file is written |
+| A seat of a review or a council given to an external agent, waiting for its answer (`agents::seated`, on the journal's clock, armed again for each waiting seat at start; at its end called off, choosing neither) | once each, at its end (a day unless `seat_waits`, `waits` or `agent.task`'s `waits` says) | seats waiting for an external agent |
 | A session's elevated access running out (`Identity::expire_elevations`, asleep until the first one ends) | once each, at its end (ten minutes unless said) | sessions elevated now |
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, what a program at work printed (`Changes::or_looking`), and a machine file a tab follows (`hosting::machine::Followed`) | 250 ms | steps, services and programs at work; machine files open in a tab |

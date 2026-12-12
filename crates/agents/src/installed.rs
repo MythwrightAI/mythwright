@@ -15,6 +15,7 @@ use serde_json::json;
 use crate::Agents;
 use crate::came::Differs;
 use crate::extension::{self, Extension, MANIFEST, REPLACED};
+use extensions::origin::{Given, Origin};
 
 use slotted::installed::differing;
 pub use slotted::installed::{Over, Taken};
@@ -100,7 +101,14 @@ impl Agents {
     pub async fn add_offered(&self, name: &str, by: &Principal) -> Result<Arc<Extension>> {
         by.require("admin")?;
         let extension = self.came(name)?;
-        self.add_package(&extension.source.clone(), &extension.files.clone(), by).await
+        self.add_package_from(&extension.source.clone(), &extension.files.clone(), &Given::program(), by)
+            .await
+    }
+
+    /// Where the installed package `name` came from, as it was kept when it was installed; none for one
+    /// installed before that was kept, or not installed.
+    pub fn origin(&self, name: &str) -> Option<Origin> {
+        Origin::read(&self.inner.config.extensions.join(name))
     }
 
     /// Takes the package that came with this installation in place of the
@@ -124,7 +132,8 @@ impl Agents {
         let Some(differs) = differing(&installed, &came) else {
             return Ok(Taken { extension: installed, differs: None });
         };
-        let extension = self.add_package(&came.source.clone(), &came.files.clone(), by).await?;
+        let extension =
+            self.add_package_from(&came.source.clone(), &came.files.clone(), &Given::program(), by).await?;
         Ok(Taken { extension, differs: Some(differs) })
     }
 
@@ -151,6 +160,21 @@ impl Agents {
         beside: &BTreeMap<String, String>,
         by: &Principal,
     ) -> Result<Arc<Extension>> {
+        self.add_package_from(source, beside, &Given::text(), by).await
+    }
+
+    /// The same, keeping beside it where it came from ([`Origin`]). One whose
+    /// `requires` the program or the packages installed do not meet is
+    /// refused, each need a sentence, and nothing is installed; and so is
+    /// one at a version another installed package's `requires` does not
+    /// take, whether it is new or put in place of the one of its name.
+    pub async fn add_package_from(
+        &self,
+        source: &str,
+        beside: &BTreeMap<String, String>,
+        given: &Given,
+        by: &Principal,
+    ) -> Result<Arc<Extension>> {
         // A package says what program this daemon runs: the owner's call.
         by.require("admin")?;
         let extension = Extension::load_package(source, beside).map_err(|problems| {
@@ -173,6 +197,23 @@ impl Agents {
                 extension.name, extension.name
             )));
         }
+        let unmet = {
+            let installed = self.inner.extensions.lock().expect("agents lock");
+            let at = |name: &str| installed.get(name).map(|one| one.versioned.version.clone());
+            let mut unmet = extension.versioned.unmet(&extension.name, brand::VERSION, &at);
+            // Put in place of one another installed package needs, it must still be what that one needs.
+            let version = extension.versioned.version.as_deref();
+            unmet.extend(
+                installed
+                    .values()
+                    .filter(|one| one.name != extension.name)
+                    .filter_map(|one| one.versioned.broken_by(&one.name, &extension.name, version)),
+            );
+            unmet
+        };
+        if !unmet.is_empty() {
+            return Err(Error::conflict(format!("{}. Nothing was installed.", unmet.join("; "))));
+        }
         let dir = self.inner.config.extensions.join(&extension.name);
         std::fs::create_dir_all(&dir)?;
         // The one it replaces is kept beside it: it may be one its owner
@@ -183,6 +224,8 @@ impl Agents {
             std::fs::write(dir.join(REPLACED), was)?;
         }
         std::fs::write(dir.join(MANIFEST), source)?;
+        let origin = given.origin(source, beside, extension.versioned.version.as_deref(), brand::VERSION);
+        origin.write(&dir)?;
         // What is beside it is what this package names, and nothing an
         // earlier one of its name left.
         let _ = std::fs::remove_dir_all(dir.join(extensions::brought::BLUEPRINTS));
@@ -208,7 +251,8 @@ impl Agents {
         let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
         let data = json!({
             "package": name, "program": extension.program, "actions": actions,
-            "blueprints": behaviours,
+            "blueprints": behaviours, "version": origin.version, "from": origin.from,
+            "sha256": origin.sha256,
         });
         let _ = self.inner.journal.emit("package.added", Source::actor(by.actor()), data).await;
         self.say_retired(&extension, Source::actor(by.actor())).await;
@@ -246,6 +290,22 @@ impl Agents {
     /// one keeps the version it was given and runs on.
     pub async fn remove_extension(&self, name: &str, by: &Principal) -> Result<()> {
         by.require("admin")?;
+        // One another installed package needs stays until that one goes.
+        let needing: Vec<String> = {
+            let installed = self.inner.extensions.lock().expect("agents lock");
+            installed
+                .values()
+                .filter(|one| one.versioned.packages.contains_key(name))
+                .map(|one| format!("`{}`", one.name))
+                .collect()
+        };
+        if !needing.is_empty() {
+            return Err(Error::conflict(format!(
+                "`{name}` is needed by {}, which say so in their `requires`: remove {} first",
+                needing.join(", "),
+                if needing.len() == 1 { "that" } else { "those" }
+            )));
+        }
         if self.inner.extensions.lock().expect("agents lock").remove(name).is_none() {
             return Err(Error::not_found(format!("there is no extension called `{name}`")));
         }

@@ -77,6 +77,120 @@ pub async fn hears(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `agent role <name> <role>`: the role a seat of a review or a council is given an external agent by (card 1336),
+/// `none` for none; with no role, what it sits in now. Set by whoever may change agents.
+pub async fn role(client: &Client, args: &Args) -> Result<(), String> {
+    let name = args.need(2, "the agent's name")?;
+    let said = |agent: &Value| match text(agent, "role") {
+        "" => format!("{name} sits in no role: a seat is given it only by its name"),
+        role => {
+            format!("{name} sits in the role {role}: a seat of a review or a council of it may be given it")
+        }
+    };
+    let Some(asked) = args.word(3) else {
+        let found = client.get("/api/agents").await?;
+        let agent = list(&found["agents"]).iter().find(|agent| text(agent, "name") == name).cloned();
+        let agent = agent.ok_or_else(|| format!("there is no agent called `{name}`"))?;
+        show(client, &json!({ "name": name, "role": agent["role"] }), || said(&agent));
+        return Ok(());
+    };
+    let role = if asked == "none" { "" } else { asked };
+    let path = format!("/api/agents/{name}");
+    let changed = client.call(reqwest::Method::PATCH, &path, Some(json!({ "role": role }))).await?;
+    show(client, &changed, || said(&changed));
+    Ok(())
+}
+
+/// `agent program <name> <program>`: the program an external agent works with (card 1346), a word of the person's,
+/// `none` for none known; with no program, what it works with now. Set by whoever may change agents.
+pub async fn program(client: &Client, args: &Args) -> Result<(), String> {
+    let name = args.need(2, "the agent's name")?;
+    let said = |agent: &Value| match text(agent, "program") {
+        "" => format!(
+            "{name} says no program: a review row's `another_program` keeps it off only its own work, and it \
+             may sit on any program's"
+        ),
+        program => format!(
+            "{name} works with {program}: a review row's `another_program` keeps it off what {program} worked, \
+             and anything on {program} off what it worked"
+        ),
+    };
+    let Some(asked) = args.word(3) else {
+        let found = client.get("/api/agents").await?;
+        let agent = list(&found["agents"]).iter().find(|agent| text(agent, "name") == name).cloned();
+        let agent = agent.ok_or_else(|| format!("there is no agent called `{name}`"))?;
+        show(client, &json!({ "name": name, "program": agent["program"] }), || said(&agent));
+        return Ok(());
+    };
+    let program = if asked == "none" { String::new() } else { args.rest(3) };
+    let path = format!("/api/agents/{name}");
+    let changed = client.call(reqwest::Method::PATCH, &path, Some(json!({ "program": program }))).await?;
+    show(client, &changed, || said(&changed));
+    Ok(())
+}
+
+/// `agent seats`, asked as an external agent: each seat waiting for it to answer, the oldest first, with what it
+/// is asked whole.
+pub async fn seats(client: &Client) -> Result<(), String> {
+    let found = client.get("/api/agent/seats").await?;
+    show(client, &found, || {
+        let seats = list(&found["seats"]);
+        if seats.is_empty() {
+            return "No seat waits for an answer".to_string();
+        }
+        let now = now_ms();
+        let each: Vec<String> = seats
+            .iter()
+            .map(|seat| {
+                let choose: Vec<&str> = list(&seat["options"]).iter().filter_map(Value::as_str).collect();
+                let choose = match choose.is_empty() {
+                    true => "answered in words".to_string(),
+                    false => format!("choose {}", choose.join(" or ")),
+                };
+                let until = match seat["until"].as_i64() {
+                    Some(until) if until > now => format!(", within the next {}", within(until, now)),
+                    Some(_) => ", its time is up".to_string(),
+                    None => String::new(),
+                };
+                let turn = text(seat, "turn");
+                format!(
+                    "{turn}: {choose}{until}\n{}\n  `{} agent answer {turn} <choice> <why>`",
+                    text(seat, "prompt"),
+                    brand::CLI
+                )
+            })
+            .collect();
+        each.join("\n\n")
+    });
+    Ok(())
+}
+
+/// `agent answer <turn> [<choice>] [<words>...]`, asked as an external agent: its answer to a seat. The choice is
+/// the first word where it is one the seat offers; the words are read from standard input where none are given.
+pub async fn answer(client: &Client, args: &Args) -> Result<(), String> {
+    let turn = args.need(2, "the seat's turn, as `agent seats` says it")?;
+    let found = client.get("/api/agent/seats").await?;
+    let seat =
+        list(&found["seats"]).iter().find(|seat| text(seat, "turn") == turn).cloned().unwrap_or_default();
+    let offered: Vec<&str> = list(&seat["options"]).iter().filter_map(Value::as_str).collect();
+    let first = args.word(3).unwrap_or_default();
+    let (choice, from) = match offered.iter().any(|one| one.eq_ignore_ascii_case(first)) {
+        true => (Some(first), 4),
+        false => (None, 3),
+    };
+    let mut words = args.rest(from);
+    if words.trim().is_empty() && !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        words = std::io::read_to_string(std::io::stdin()).map_err(|why| format!("standard input: {why}"))?;
+    }
+    let body = json!({ "words": words, "choice": choice });
+    let ended = client.post(&format!("/api/agent/seats/{turn}"), body).await?;
+    show(client, &ended, || match ended["decision"].as_str() {
+        Some(decision) => format!("{turn} is answered: {decision}"),
+        None => format!("{turn} is answered"),
+    });
+    Ok(())
+}
+
 /// Whether a joined external agent is connected, or when it last was: connected says an event stream is open under
 /// its credential, and no more (`help invite`).
 fn present(external: &Value, now: i64) -> String {
@@ -127,6 +241,10 @@ pub async fn invite(client: &Client, args: &Args) -> Result<(), String> {
         "expires": args.value("expires"),
         // Where it starts: a template's holds, and its own inbox (card 870).
         "template": args.value("template"),
+        // The role a seat of a review or a council may be given it by (card 1336).
+        "role": args.value("role"),
+        // The program it works with, a word of the person's (card 1346).
+        "program": args.value("program"),
     });
     let invited = client.post("/api/agent/invite", body).await?;
     show(client, &invited, || {
@@ -174,7 +292,9 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
     if invitation.is_empty() {
         return Err("an invitation is needed: give it after `agent join`, or on standard input".into());
     }
-    let joined = client.post("/api/agent/join", json!({ "invitation": invitation })).await?;
+    // The program it works with, said by the agent where its invitation said none (card 1346).
+    let asked = json!({ "invitation": invitation, "program": args.value("program") });
+    let joined = client.post("/api/agent/join", asked).await?;
     let (name, token) = (text(&joined, "agent"), text(&joined, "token"));
     if name.is_empty() || token.is_empty() {
         return Err(format!("what answers at {} did not answer as a factory lets an agent in", client.url));
@@ -188,6 +308,7 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
         "url": client.url,
         "scopes": joined["scopes"],
         "project": joined["project"],
+        "program": joined["program"],
         "kept": kept,
         "instructions": instructions,
     });

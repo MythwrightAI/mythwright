@@ -94,6 +94,8 @@ const TAKES_VALUE: &[&str] = &[
     "adapter",
     "view",
     "version",
+    // The SHA-256 a package's folder or archive is to have (`package add --sha256`).
+    "sha256",
     "path",
     "without",
     "project",
@@ -164,6 +166,8 @@ const TAKES_VALUE: &[&str] = &[
     "time-prefix",
     "within",
     "role",
+    // The program an external agent works with (`agent invite`, `agent join`; card 1346).
+    "program",
     "of",
     "way",
     "share",

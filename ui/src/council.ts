@@ -50,6 +50,10 @@ export interface CouncilForm {
   name: string;
   /** The agents who sit on it, by name. */
   agents: string[];
+  /** Seats drawn each session, as the settings say them (card 1334): `role:<word>`, any agent of a role; `among:<name> …`, one of a list. */
+  drawn?: string[];
+  /** How a drawn seat is chosen among those left (`std/council` 12): `random`, its usual, `first`, `turn`, `least` or `rank`. */
+  pick?: string;
   /** Each on their own, after talking it over, or asked first whether to talk it over (`discussion = asked`). */
   mode: 'independent' | 'discuss' | 'asked';
   outcome: 'verdict' | 'score' | 'summary';
@@ -125,23 +129,55 @@ export function appliedOf(form: CouncilForm, channel: { name: string; project?: 
     params: {
       channel: channel.name,
       name: form.name.trim(),
-      seats: form.agents.map((one) => `agent:${one}`),
+      seats: [...form.agents.map((one) => `agent:${one}`), ...(form.drawn ?? [])],
       mode: form.mode === 'asked' ? 'independent' : form.mode,
       outcome: form.outcome,
       ...(form.mode === 'asked' ? { discussion: 'asked' } : {}),
       ...(form.captain ? { reporter: `agent:${form.captain}` } : {}),
+      // How a drawn seat is chosen, where there is one: its usual is `random`.
+      ...((form.drawn ?? []).length > 0 && form.pick && form.pick !== 'random' ? { pick: form.pick } : {}),
       // Said only where somebody chose: its usual is the daemon's to work out, from the walls its seats have.
       ...(form.blind ? { blind: form.blind } : {}),
     },
   };
 }
 
+/** How a drawn seat may be chosen, each with what it means, as the daemon reads `pick`. */
+export const PICKS: [string, string][] = [
+  ['random', 'At random'],
+  ['first', 'The one brought up first'],
+  ['turn', 'Each in turn'],
+  ['least', 'The one given the least so far'],
+  ['rank', 'The one ranked highest'],
+];
+
+/** The roles the agents a council may seat are in, each once, in order: what a seat of a role may name. */
+export function rolesOf(slots: { name: string; role?: string }[], seatable: string[]): string[] {
+  const roles = slots.filter((slot) => seatable.includes(slot.name) && slot.role).map((slot) => slot.role as string);
+  return [...new Set(roles)].sort();
+}
+
+/** A seat of any agent of `role`, added to what is drawn; the same role twice is two seats, never the same agent twice. */
+export function withRole(form: CouncilForm, role: string): CouncilForm {
+  return role ? { ...form, drawn: [...(form.drawn ?? []), `role:${role}`] } : form;
+}
+
+/**
+ * The agents checked as seats made one seat drawn among them each session (`among:`): they no longer sit each in a
+ * seat of their own. Two at least, or nothing changes: one of one is that one.
+ */
+export function amongChecked(form: CouncilForm): CouncilForm {
+  if (form.agents.length < 2) return form;
+  return { ...form, agents: [], drawn: [...(form.drawn ?? []), `among:${form.agents.join(' ')}`] };
+}
+
 /** Why the form may not be sent yet, in a sentence; nothing where it may. */
 export function lacks(form: CouncilForm, handle: string, taken: boolean): string | null {
   if (!handle) return 'Give it a name.';
   if (taken) return `There is already an @${handle} in this channel.`;
-  if (form.agents.length === 0) return 'Choose who sits on it.';
-  if (form.mode !== 'independent' && form.agents.length < 2) return 'Talking it over takes two agents at least.';
+  const seats = form.agents.length + (form.drawn ?? []).length;
+  if (seats === 0) return 'Choose who sits on it.';
+  if (form.mode !== 'independent' && seats < 2) return 'Talking it over takes two agents at least.';
   return null;
 }
 
@@ -229,4 +265,53 @@ export function seatableOf(slots: { name: string; project: string | null; adapte
     .filter((slot) => slot.active && !isExternal(slot))
     .filter((slot) => (project && slot.project === project) || (!slot.project && slot.works !== 'own'))
     .map((slot) => slot.name);
+}
+
+/** An agent as what lets it see past its seat is worked out from: its slot as the daemon lists it. */
+export interface SeatSlot {
+  name: string;
+  role?: string;
+  scopes: string[];
+  wall?: boolean;
+  sees?: { walled: boolean };
+}
+
+/**
+ * Per seat, what lets the agent sitting in it see past its seat (card 1334, §2.3 of the design): it reads the
+ * asking channel, where the council's last report is said; it holds `private:councils`, which reads every ballot
+ * and session; it has no wall, which shows its program the whole device. Worked out from the slot as the daemon
+ * lists it (`sees`, `agents::allowed::seen`), for each agent that may sit there: the one named, each of a list, or
+ * each of the role. A person or a command sits as itself, and is not said.
+ */
+export function pastSeats(
+  seats: string[],
+  slots: SeatSlot[],
+  asking: { name: string; kept?: boolean; members: { actor: string }[] },
+): { seat: string; agents: { name: string; sees: string[] }[] }[] {
+  const of = (name: string) => slots.find((slot) => slot.name === name);
+  const past = (slot: SeatSlot): string[] => {
+    const said: string[] = [];
+    const member = asking.members.some((one) => one.actor === `agent:${slot.name}`);
+    const reads = slot.scopes.some((scope) => scope === '*' || scope === 'channels' || scope === 'channels:read');
+    if (member || (!asking.kept && reads)) said.push(`reads #${asking.name}, where the council’s last report is said`);
+    if (slot.scopes.includes('private:councils')) said.push('holds private:councils, which reads every ballot');
+    const walled = slot.sees ? slot.sees.walled : slot.wall !== false;
+    if (!walled) said.push('has no wall, so its program sees the whole device');
+    return said;
+  };
+  return seats.flatMap((seat) => {
+    const at = seat.indexOf(':');
+    const [kind, who] = at < 0 ? ['agent', seat] : [seat.slice(0, at), seat.slice(at + 1)];
+    const names =
+      kind === 'agent'
+        ? [who]
+        : kind === 'among'
+          ? who.split(/\s+/).filter(Boolean)
+          : kind === 'role'
+            ? slots.filter((slot) => slot.role === who).map((slot) => slot.name)
+            : null;
+    if (!names) return [];
+    const agents = names.map((name) => of(name)).filter((slot): slot is SeatSlot => !!slot).map((slot) => ({ name: slot.name, sees: past(slot) }));
+    return [{ seat: seatSaid(seat), agents }];
+  });
 }

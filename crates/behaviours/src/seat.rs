@@ -17,7 +17,7 @@ use crate::stepped::{Stands, Steps, ended, meta, takes};
 pub const NAME: &str = "std/seat";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "One seat of a council that reviews a card, asked in its agent's own queue.";
-pub const VERSION: &str = "1";
+pub const VERSION: &str = "2";
 
 pub fn behaviour() -> Stands {
     let text = |default: &str| Some(json!(default));
@@ -48,11 +48,26 @@ pub fn behaviour() -> Stands {
             Some(json!(3)),
             "How many times at most the daemon may be started again in its middle.",
         ),
+        (
+            "another_program",
+            "flag",
+            Some(json!(false)),
+            "Whether it is never given to an agent on the program that worked the card, nor to that agent.",
+        ),
+        ("seat_waits", "text", text(""), "How long an external agent sitting here is waited for, as `4h`."),
     ]);
     let does = ["board.get", "place.changed", "text.put", "agent.task"];
     let mut meta = meta(NAME, VERSION, DESCRIPTION, takes, &does, &["board", "agents", "projects"]);
     meta.keeps_nothing = false;
     Stands { meta, next }
+}
+
+/// The same under the version before an external agent might sit (1): a seat begun under it goes on under what it
+/// is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "1".into();
+    was
 }
 
 /// What is next for `view`.
@@ -91,6 +106,8 @@ fn sat(steps: &mut Steps) -> Option<()> {
     if let Some(agent) = steps.about("agent").as_str().filter(|agent| !agent.is_empty()) {
         looked["slot"] = json!(agent);
     }
+    let looked =
+        crate::review::seat_of(looked, &card, &steps.about("another_program"), &steps.about("seat_waits"));
     let looked = steps.step("looked", "agent.task", looked)?;
     // A seat nobody could take, or whose agent could not do it, marks
     // neither, in the words of why.

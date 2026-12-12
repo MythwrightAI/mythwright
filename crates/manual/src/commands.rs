@@ -224,7 +224,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["react", "unreact", "reactions"],
     &["emoji"],
     &["note", "notes"],
-    &["invite", "join", "leave", "external", "hears"],
+    &["invite", "join", "leave", "external", "hears", "seat"],
     &["mcp"],
     &["resource", "resources"],
     &["tree"],
@@ -287,8 +287,10 @@ fn flags_in(text: &str) -> Vec<String> {
     while let Some(at) = rest.find("--") {
         let after = &rest[at + 2..];
         let before = rest[..at].chars().last();
-        let name: String =
-            after.chars().take_while(|letter| letter.is_ascii_lowercase() || *letter == '-').collect();
+        let name: String = after
+            .chars()
+            .take_while(|letter| letter.is_ascii_lowercase() || letter.is_ascii_digit() || *letter == '-')
+            .collect();
         let begins = name.chars().next().is_some_and(|letter| letter.is_ascii_lowercase());
         if begins && !before.is_some_and(|letter| letter.is_alphanumeric() || letter == '-') {
             found.push(name.trim_end_matches('-').to_string());

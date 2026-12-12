@@ -18,7 +18,8 @@
 // mark goes on the page that asked, on a second page of Ada's and on
 // Nell's, none of them read again. Nothing of the line, the page's note
 // or the question lies over anything else of it at three widths and a
-// phone's. The environment variables are those of walkthrough.mjs.
+// phone's. Each line and page says where the package came from, with its
+// hash on the page. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -160,6 +161,7 @@ try {
   await line(panel, 'sample').locator('.ext-behind').waitFor();
   expect('the line of a package that differs to say so', (await line(panel, 'sample').locator('.ext-behind').innerText()).trim() === DIFFERS);
   expect('one button on that line, for whoever may install a package', (await line(panel, 'sample').getByRole('button', { name: 'Update', exact: true }).count()) === 1);
+  expect('the line to say where the package came from', (await line(panel, 'sample').locator('.ext-from').innerText()).includes('came with'));
   expect('nothing said of one that is the one that came, and no button', (await line(panel, 'steady').locator('.ext-behind').count()) === 0 && (await line(panel, 'steady').getByRole('button', { name: 'Update' }).count()) === 0);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 });
@@ -175,7 +177,10 @@ try {
   const note = page.locator('.ext-came');
   await note.waitFor();
   const said = (await note.locator('.ext-came-says').innerText()).replace(/\s+/g, ' ');
-  expect(`the page to say that the copy is not the one that came, and where they differ, got "${said}"`, said.includes('The installed copy is not the one that came with this version of') && said.includes('the one that came says agent.wall.signin besides') && said.includes('nothing says whether this copy is an earlier one or one somebody changed'));
+  expect(`the page to say that the copy is not the one that came, and where they differ, got "${said}"`, said.includes('The installed copy is not the one that came with this version of') && said.includes('the one that came says agent.wall.signin besides') && said.includes('The installed copy is as it came with') && said.includes('unchanged since'));
+  // Where it came from is on its page too, with its SHA-256 (card 298).
+  const whence = (await page.locator('.ext-whence').innerText()).replace(/\s+/g, ' ');
+  expect(`the page to say where the package came from and its hash, got "${whence}"`, whence.includes('Source came with') && /SHA-256 [0-9a-f]{64}/.test(whence));
   expect('nothing there to call either of them the newer', !/\b(newer|older|out of date)\b/i.test(said));
   expect('the page to offer the same button', (await note.getByRole('button', { name: 'Update', exact: true }).count()) === 1);
   for (const width of WIDTHS) {

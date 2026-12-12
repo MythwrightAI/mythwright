@@ -73,7 +73,8 @@ fn an_agent_is_told_the_command_of_the_section_or_to_name_one_in_the_words_that_
 }
 
 #[test]
-fn what_is_said_under_the_reply_names_what_was_made_of_what_and_links_to_its_page_or_says_why_not() {
+fn what_is_said_under_the_reply_names_what_was_made_of_what_and_links_to_its_page_or_names_its_document_or_says_why_not()
+ {
     let one = |kind: &str, heading: &str, passage: &str, status: &str, why: &str| Visual {
         kind: kind.into(),
         heading: heading.into(),
@@ -100,5 +101,11 @@ fn what_is_said_under_the_reply_names_what_was_made_of_what_and_links_to_its_pag
     assert_eq!(
         came_out_line(&one("simulation", "Load", "", "failed", "No tutor."), "@-topics-3", "Scaling out"),
         "The simulation of \"Load\" asked for here could not be made: No tutor."
+    );
+    // A library's document, which no link names, is named by its title as the document the line is said on.
+    assert_eq!(
+        came_out_line(&one("simulation", "Load", "", "made", ""), "shop-docs:guides:scaling", "Scaling out"),
+        "The simulation of \"Load\" asked for here is ready in this document, \"Scaling out\", beside that section \
+         and in the Visual tab of the page's drawer."
     );
 }

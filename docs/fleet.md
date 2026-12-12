@@ -218,6 +218,8 @@ cells fall into five groups, each a table below.
 | `role` | the role whose agents do it; the one its title names, if not said |
 | `pass` | the column a card goes to when it is planned, worked or passed |
 | `fail` | for a review, the column a card goes to when it is sent back: `doing` by default |
+| `another_program` | for a review, `true`: no seat to an agent on the program that worked the card, nor to its worker (*External agents in a seat*, below) |
+| `seat_waits` | for a review, how long a seat given to an external agent is waited for, as `4h`; a day unless said |
 | `merge` | whether a card's branch is merged into the project's when it passes here |
 | `by_hand` | what happens to a card's branch when a person passes the card on from here: `merge` or `leave` |
 
@@ -1203,7 +1205,10 @@ It takes:
   `asking`;
 - the words it may end with, each `word=what it comes to`: `ends`
   (`done=on ask=asks` if not said). What a word comes to is decided by
-  the program (`turn.came`), never in a text.
+  the program (`turn.came`), never in a text;
+- with `seats`, how long a seat given to an external agent is waited
+  for: `seat_waits` (the stage's row's, else a day). A turn of work is
+  never given to an external agent; a seat of a council may be.
 
 If the daemon stops in the middle of it, whatever called it calls it
 again, and its agent is given the turn it had: the agent is asked once.
@@ -1697,6 +1702,48 @@ mw board path shop-12 seats=3 needed=2   # as it would go, nothing changed
 The card's Stages tab in the client draws the same. It holds its
 policy's fields and where its worker's questions go, and redraws what is
 expected as one is changed, before it is saved.
+
+## External agents in a seat
+
+An agent you bring yourself, which the factory does not start (an external
+agent, `mw help invite`), may sit in a seat of a review as any agent may:
+by its role (`mw agent invite walls --role reviewer`, or later `mw agent
+role walls reviewer`; `--program` says what it works with, for
+`another_program`), or named by the card (`mw board set shop-12
+reviewers=walls`). Nothing is started for it. Its seat waits in its queue,
+and a line in its inbox says so; it reads what it is asked and answers,
+asked as itself:
+
+```sh
+mw --as walls agent seats
+mw --as walls agent answer turn-01J… approve The total is right
+mw --as walls agent answer turn-01J… send_back The empty cart shows 1.
+```
+
+Its answer counts as any agent's: said where the review is reported,
+weighed with the other seats, and its words go back to the worker where
+it sends the card back. A seat is waited for a day, or as long as the
+stage's `seat_waits` says. Not answered by then, it is called off and has
+chosen neither, which a review of one seat comes out undecided on: the
+card is left in review for a person. The card moved out of review, the
+review decided by the other seats, or the agent stopped, ends its seat as
+it ends anybody's.
+
+How many look at a card counts it: each external agent listed with the
+project (`invite --project`) that sits in the stage's role is one more of
+the role beside the fleet's own `agents`, for a stage that reviews and
+never for one that works, since it is given no work. So a review whose
+role has only an external agent opens for it, one seat, rather than
+waiting for a person; and a card that waited for a person because nobody
+was there is begun as soon as one is invited, given the role, or let in
+again (the fleet is arranged again as an external agent of the project
+comes, goes, is stopped or is given a role). An external agent of no
+project still sits where it is named or drawn, but is not counted.
+
+Councils seat external agents the same way (`docs/councils.md`), waited
+for as long as the council's `waits` says; so does a council a row of
+`segments` lays in (`std/turn` with `seats`), waited for as long as its
+`seat_waits` says, or the stage's row, or a day.
 
 ## Talking a card over with an agent
 

@@ -10,10 +10,14 @@ use crate::Extension;
 impl Extension {
     /// This package as it is listed (`/api/extensions`).
     pub fn listed(&self) -> Value {
+        let (version, requires) = self.versioned.listed();
         json!({
             "name": self.name,
             "title": self.title,
             "description": self.description,
+            // Its own version, and what it needs of the program's and of other packages' (card 298).
+            "version": version,
+            "requires": requires,
             "program": self.program,
             "available": self.available(),
             "models": self.models_kind(),

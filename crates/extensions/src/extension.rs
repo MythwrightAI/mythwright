@@ -143,6 +143,8 @@ pub struct Extension {
     /// What its program may take of the environment of whoever runs the
     /// daemon, run for its actions, beside what any is handed ([`crate::variables`]).
     pub variables: Vec<String>,
+    /// Its own version and what it needs of the program's and of other packages ([`crate::versioned`]).
+    pub versioned: crate::versioned::Versioned,
     /// The manifest as written.
     pub source: String,
     /// Whether it brings an agent. One that does not brings actions,
@@ -250,6 +252,8 @@ impl Extension {
             "program",
             "install",
             "variables",
+            "version",
+            "requires",
             "agent",
             "actions",
             "blueprints",
@@ -320,6 +324,7 @@ impl Extension {
         }
         let install = check.text("install", top.get("install"), false);
         let variables = crate::variables::read(&mut check, top.get("variables"));
+        let versioned = crate::versioned::read(&mut check, top.get("version"), top.get("requires"));
 
         if !check.problems.is_empty() {
             return Err(check.problems);
@@ -345,6 +350,7 @@ impl Extension {
             program: agent.program,
             install,
             variables,
+            versioned,
             source: source.to_string(),
             agent: brings_agent,
             actions,

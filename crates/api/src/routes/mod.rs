@@ -60,6 +60,7 @@ mod noted;
 mod offered;
 pub(crate) mod otlp;
 mod outside;
+mod packaged;
 mod parts;
 mod posted;
 mod profiles;

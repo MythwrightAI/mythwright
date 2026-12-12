@@ -23,6 +23,7 @@ use crate::actions::{add, text};
 pub use deciding::present::{Came, One, Present, present};
 
 pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
+    outside(registry, agents);
     add(
         registry,
         agents,
@@ -90,6 +91,38 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 "alone": present.alone,
                 "count": present.count,
             }))
+        },
+    );
+}
+
+/// The external agents listed with a project that a seat of a review may be given by their role (card 1345): what
+/// counts them beside the fleet's own agents of the role, so that a review whose role has only one of them opens for
+/// it rather than waiting for a person. Those stopped, of no role, or a kept channel's alone are given no seat by
+/// role (`Agents::could_sit`), and are not among them.
+fn outside(registry: &mut Registry, agents: &Agents) {
+    add(
+        registry,
+        agents,
+        ActionSpec::new(
+            "agent.outside",
+            "Say which external agents listed with a project sit in a role, so that a seat of the role may be \
+             given them: each by name, with its role.",
+        )
+        .arg("project", T::String, "whose agents (default: this instance's project)")
+        .capability("agents:read")
+        .output("agents", "each external agent of the project that sits in a role: its `name` and its `role`")
+        .idempotent(),
+        |agents, cx, args| async move {
+            let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
+            let slots = agents.slots().await?;
+            let seated: Vec<Value> = slots
+                .iter()
+                .filter(|slot| slot.external() && slot.active && !slot.leaving && !slot.role.is_empty())
+                .filter(|slot| project.is_some() && slot.project == project)
+                .filter(|slot| agents.alone_in(slot).is_none())
+                .map(|slot| json!({ "name": slot.name, "role": slot.role }))
+                .collect();
+            Ok(json!({ "agents": seated }))
         },
     );
 }

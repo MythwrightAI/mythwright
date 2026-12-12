@@ -187,7 +187,11 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 - `channel.ensure` takes `kept` (and `alone`) and is idempotent: an open
   channel is found by name, a kept one as the first kept channel of the same
   project with that title that has whoever applied the blueprint in it
-  (`Channels::ensure_as`). It changes nothing of an existing channel, and
+  (`Channels::ensure_as`), looked for and made under a turn of its own
+  (`Memory::ensuring`, taken before the membership turn) so that steps
+  asking at once for one kept channel are handed one (card 1334: a kept
+  channel's name is its id, so nothing unique in the table stops a second;
+  `door.rs` of the talk suite). It changes nothing of an existing channel, and
   asking for a kept one where an open one has the name is refused. A name
   that is a channel's id, or its letters as a name is written (`ch_1…`
   said `ch-1…`), is that channel or none (`by_id`): a kept one is found for
@@ -792,7 +796,9 @@ value said as `null` (`usual`) is said no more.
   `blind`, makes each agent seat's **seat channel** as its ballot is
   handed (`seat-channel-<n>`, `channel.ensure` with `kept`, named `@review
   in #shop · ann`, found again by that name among the project's kept
-  channels its applier is in), brings the agent in to answer there
+  channels its applier is in; two sessions at once make one, since a step
+  making sure of a kept channel holds `Memory::ensuring` from the look to
+  the making, card 1334), brings the agent in to answer there
   (`seat-in-<n>`, `channel.bring`), has the project's conductor say the
   ballot there (`ballot-<n>`; the conductor joins the channel as it says
   it) and asks the agent in that ballot's thread, so the turn, its answer,
@@ -825,7 +831,12 @@ value said as `null` (`usual`) is said no more.
   `seat-<n>-remembers` (`own`, words `council/before-own.md`) or `remembers`
   (`all`, `council/before-all.md`, the reasons in the order of their words),
   of the first question's ballots of the round before (`wordsBefore`), put
-  after what every seat is asked. A score's bar is `blocks::council::Bar`
+  after what every seat is asked. From `std/council-session` 12 (card 1334)
+  it is of each question's own ballots of the round before, read by question
+  (`beforeOf`; a whether-question's rows, kept with the format `verdict: talk
+  or alone`, apart), a question after the first under its own keys
+  (`q2-seat-<n>-remembers`, `q2-remembers`), and each ballot's `word_before`
+  is its own question's (`procedured.rs`, the session's cases). A score's bar is `blocks::council::Bar`
   (`counted_by`, `council.tally`'s `pass` and `least`). Checked by
   `procedured.rs` (a procedure loaded live runs the next session and one
   under way finishes as it began; a ballot keeps its format; the pass mark;
@@ -845,7 +856,13 @@ value said as `null` (`usual`) is said no more.
   question after the first, its turns asked by `<root>:q<n>-turn-<n>`).
   Open, each votes in that thread; blind, each votes in its own channel, its
   ballot carrying what each turn said there ("What the seats said in #… before
-  this vote"). The asking thread is told what they chose above each count.
+  this vote"). From `std/council-session` 12 (card 1334) that is the room's
+  thread as it stood once the talk ended, read whole by `channel.thread`
+  (`talk`, `talk-read`: each message after the one it hangs from, as
+  `<name>: <body>`), so what a person said in the talk is carried too; 11
+  carried the turns' replies alone, the session having no action that read a
+  channel. `channel.thread` (talk, `channels:read`, read as whoever applied
+  the council) reads any thread its reader may read. The asking thread is told what they chose above each count.
   Checked by `talkedover.rs` (asked: both choose to talk, a split is no
   talk; blind: the talk in the room, each vote's ballot in its own channel
   carrying it; a procedure's second question talked over under its own
@@ -869,7 +886,14 @@ value said as `null` (`usual`) is said no more.
   wrote nothing: …". `report = count` leaves each seat's reasons out of the
   asking thread. The session ends saying `captain: wrote` or `wrote
   nothing`, never what. Checked by `captained.rs`, the cases, and the
-  simulation's `balloted.rs` played with a captain.
+  simulation's `balloted.rs` played with a captain. From `std/council` 13
+  (card 1334) the Council sessions it declares have `captain` and
+  `captain_said` (group Captain) and its kept tables say `captains`, so its
+  sessions are handed `captain_kept` where it has a captain, and
+  `std/council-session` 12 writes the captain's words, or "wrote nothing: …",
+  on the session's row (`captain-row`, `record.update`) before the count is
+  said; a council of 12 not applied again since hands none, its table lacking
+  the fields (`captained.rs`).
 - **Seats that rotate** (card 1076, P7). `council.seated` reads `role:<word>`
   and `among:<name> …` beside named agents, counts them as agents for
   `discuss`, and refuses a named agent twice. `std/council` 12 takes `pick`

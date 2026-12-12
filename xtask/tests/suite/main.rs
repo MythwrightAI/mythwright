@@ -45,6 +45,7 @@ mod unsafety;
 mod walks;
 mod warmth;
 mod ways;
+mod written;
 mod zip;
 
 /// Makes `path` a program of the shell that does `text`, written by a shell

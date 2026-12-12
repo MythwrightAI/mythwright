@@ -361,7 +361,17 @@ async fn a_keystroke_asks_the_databases_no_more_beside_many_runs_than_beside_few
             "`{asked}`: {} pieces of work and {} steps beside few runs, {} and {} beside 300 more",
             was.done, was.steps, many.done, many.steps
         );
-        assert_eq!(many, was, "`{asked}` asks the databases more the more runs there are");
+        // The pieces of work are held exactly; the steps within a few, since a way that gathers commits (JOURNAL_GATHERS=all)
+        // moves a handful of SQLite steps between runs (8 of about 5,000 in train 191's ways), where reading the runs
+        // would add thousands.
+        assert_eq!(
+            many.done, was.done,
+            "`{asked}` asks the databases more the more runs there are: {many:?} against {was:?}"
+        );
+        assert!(
+            many.steps.abs_diff(was.steps) <= was.steps / 100,
+            "`{asked}` takes more steps the more runs there are: {many:?} against {was:?}"
+        );
         for (figure, value) in [("done", many.done), ("steps", many.steps)] {
             let key = format!("{name}_{figure}");
             let ceiling = *allowed

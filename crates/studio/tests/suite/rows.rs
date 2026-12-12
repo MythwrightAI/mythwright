@@ -118,6 +118,35 @@ fn a_row_is_given_cells_worked_out_from_it_once_it_is_marked_and_counted() {
 }
 
 #[test]
+fn a_row_counted_for_some_rows_alone_is_counted_only_for_those_that_say_what_it_says_in_that_cell() {
+    // Three agents the fleet starts as reviewers, and one from outside who sits only where a card is reviewed
+    // (card 1345): it is counted for the review of its role, and not for work given to the same role.
+    let agents = json!([
+        { "role": "reviewer", "count": 3 },
+        { "role": "reviewer", "count": 1, "does": "review" },
+        { "role": "outsider", "count": 1, "does": "review" },
+    ]);
+    let asked = json!({
+        "fill": { "does": "review", "role": { "like": "title" } },
+        "counting": { "agents": { "of": agents, "by": "role", "sum": "count", "for": "does" } },
+        "giving": { "seated": { "like": "seats", "else": { "like": "agents" } } },
+    });
+    let read = read(
+        &[
+            json!({ "title": "reviewer" }),
+            json!({ "title": "reviewer", "does": "work" }),
+            // A role only the one from outside has: it sits alone.
+            json!({ "title": "outsider" }),
+            json!({ "title": "outsider", "does": "work" }),
+        ],
+        asked,
+    );
+    assert_eq!(each(&read, "agents"), [json!(4), json!(3), json!(1), json!(0)]);
+    assert_eq!(each(&read, "agents_rows"), [json!(2), json!(1), json!(1), json!(0)]);
+    assert_eq!(each(&read, "seated"), [json!(4), json!(3), json!(1), json!(0)]);
+}
+
+#[test]
 fn a_row_given_the_least_of_several_forms_is_given_the_least_number_above_nothing_of_those_that_say_one() {
     // How many go at once: what the row says, where it says a number, and
     // never more than its role has agents for.

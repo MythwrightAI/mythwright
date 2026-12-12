@@ -231,3 +231,93 @@ async fn a_question_of_a_procedure_says_its_own_discussion_and_its_talk_is_its_o
     assert_eq!(talks.len(), 1, "{said:?}");
     assert!(talks[0].1.iter().any(|one| one.contains("Bo on the second.")), "{talks:?}");
 }
+
+#[tokio::test]
+async fn a_blind_seats_vote_carries_the_rooms_talk_as_it_stood_with_what_a_person_said_there() {
+    // Card 1334: the thread a blind ballot carried was the talk turns' replies alone, so what a person said in the
+    // room's talk never reached a seat voting in its own channel.
+    let mut at = None;
+    let rig = Rig::with("api-discussed-person", |config, dir| {
+        config.walls = Some(api::Walls::Held(holder(dir)));
+        let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let (began, hold) = (file("began-ann"), file("hold-ann"));
+        let ann = program(&[
+            "read",
+            "where",
+            "This is turn",
+            "(",
+            "tell",
+            &began,
+            "began",
+            "held",
+            &hold,
+            "ann",
+            "say",
+            "The quince ledger balances.",
+            "say",
+            "DECISION: agree",
+            ")",
+            "say",
+            "Approved, having heard them.",
+            "say",
+            "DECISION: approve",
+        ]);
+        let bo = seat("talk", "talk", "The cart counts twice.");
+        for (name, does) in [("ann", ann), ("bo", bo)] {
+            let does: Vec<&str> = does.iter().map(String::as_str).collect();
+            config.adapters.push((name.to_string(), crate::standin::argv(&does)));
+        }
+        at = Some(dir.to_path_buf());
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    let at = at.unwrap();
+    let hold = at.join("hold-ann");
+    crate::hold(&hold);
+    let mut began = crate::Listening::at(&at.join("began-ann"));
+    let (_, channel) = shop(&rig, &["ann", "bo"]).await;
+    let params = json!({ "seats": ["agent:ann", "agent:bo"], "blind": "yes", "discussion": "always" });
+    let applied = council(&rig, params).await;
+    assert!(applied["instance"].is_string(), "{applied}");
+    let after = rig.mark();
+    say(&rig, &channel, "@review look at shop-12").await;
+    // While ann takes her turn in the room's talk, a person says something there.
+    crate::soon("ann to be asked to talk", async { began.next_line().await.unwrap() }).await;
+    let room = room_of(&rig, "shop-review-room").await;
+    let (_, read) = rig.get(&format!("/api/channels/{room}/messages")).await;
+    let talk = read["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| one["body"].as_str().is_some_and(|body| body.contains("Talking over what")))
+        .and_then(|one| one["id"].as_str())
+        .unwrap_or_else(|| panic!("no talk in the room: {read}"))
+        .to_string();
+    let path = format!("/api/channels/{room}/messages");
+    rig.send(&path, json!({ "body": "Mind the refunds as well.", "thread": talk })).await;
+    crate::pass(&hold, 8);
+    let came = ended(&rig, after).await;
+    assert_eq!(came["outputs"]["came"], "passed", "{came}");
+    // Each vote's ballot, in the seat's own channel, carries the talk as it stood: the person's words and the seats'.
+    let (_, channels) = rig.get("/api/channels").await;
+    for seat in ["ann", "bo"] {
+        let title = format!("@review in #shop · {seat}");
+        let id = channels["channels"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|one| one["title"] == title.as_str())
+            .and_then(|one| one["id"].as_str())
+            .unwrap_or_else(|| panic!("{channels}"))
+            .to_string();
+        let top = rig.read(&format!("/api/channels/{id}/messages")).await;
+        let ballot = top["messages"].as_array().and_then(|all| all.first()).cloned().unwrap_or_default();
+        let body = ballot["body"].as_str().unwrap_or_default();
+        assert!(
+            body.contains("Mind the refunds as well.")
+                && body.contains("ann: The quince ledger balances.")
+                && body.contains("bo: The cart counts twice."),
+            "{seat}: {ballot}"
+        );
+    }
+}

@@ -4,10 +4,8 @@
 //! It is by what each says and not by how it is written: both are read as
 //! the language reads them, and what is compared is what was read. All it
 //! says is that they differ, and where. Which of the two is the earlier is
-//! not something a manifest says: a package has no version, and nothing is
-//! kept of what was installed but the copy itself, so a copy its owner
-//! changed and a copy of what an earlier program shipped read the same
-//! here.
+//! not said here: whether a copy was changed since it was installed is
+//! told by what is kept of where it came from (`extensions::origin`).
 
 use serde_json::{Value, json};
 

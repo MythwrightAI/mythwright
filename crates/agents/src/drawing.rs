@@ -1,6 +1,6 @@
 //! Who sits in each seat of a council's session, drawn once as it begins (`agent.draw`; card 1076, P7 of
 //! `docs/design/councils.md`): a seat of a role (`role:<word>`) or a list (`among:<name> …`) is drawn from the agents
-//! that could take work there (`Agents::could_take`), never an agent of another seat of the session nor one it is told
+//! that could take work there (`Agents::could_sit`, external agents among them where the session says so), never an agent of another seat of the session nor one it is told
 //! to pass over (its captain), and, for a blind council, never one that may be in no channel kept to its members (no
 //! wall, a sign-in that cannot be told apart, held to another kept channel). What is drawn is `deciding::drawn`'s.
 //! Drawn under the lock agents are chosen under, so two draws do not read the agents in the middle of each other; a
@@ -31,6 +31,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .arg("not", T::List, "agents never drawn, by name: the council's captain")
         .arg("blind", T::Bool, "whether each agent drawn answers in a channel kept to its members, so that one that may be in none is passed over")
         .arg("project", T::String, "the project the seats work in (default: this instance's)")
+        .arg("external", T::Bool, "whether an external agent may be drawn as any agent is: its ballot then waits in its box for it to answer (`agent.task`'s `external`)")
         .capability("agents:read")
         .output("seats", "each seat as it sits: `kind` and `who`, a drawn one as `agent` with `of` what it was drawn from; nobody as `none` with `why`")
         .output("drawn", "the agents drawn, by name, in the order of the seats")
@@ -56,6 +57,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 .collect();
             let not = listed(&args, "not").unwrap_or_default();
             let blind = args.get("blind").and_then(Value::as_bool).unwrap_or(false);
+            let outside = args.get("external").and_then(Value::as_bool).unwrap_or(false);
             let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
             let _held = agents.inner.choosing.lock().await;
             // Who could take work for each seat of a role or a list, in the order they would be chosen.
@@ -63,7 +65,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             for (kind, who) in &seats {
                 let role = (kind == "role").then_some(who.as_str());
                 let mut names = match kind.as_str() {
-                    "role" | "among" => agents.could_take(project.as_deref(), role, &[], order).await?,
+                    "role" | "among" => agents.could_sit(project.as_deref(), role, &[], order, outside).await?,
                     _ => Vec::new(),
                 };
                 if blind {

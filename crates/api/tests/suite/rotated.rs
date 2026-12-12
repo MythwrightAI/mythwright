@@ -2,7 +2,8 @@
 //! of that role) or `among:<name> <name> …` (one of a list), and who sits in each is drawn once a session, before any
 //! question, by `agent.draw` (`pick`: `random`, its usual, or `first`, `turn`, `least`, `rank`). Never the same agent
 //! twice in a session; too few agents leave a seat unanswered at once, never waiting; the captain is never drawn; a
-//! blind council never draws an agent that cannot sit blind; named seats that repeat an agent are refused.
+//! blind council never draws an agent that cannot sit blind; named seats that repeat an agent are refused. Two
+//! sessions at once hand an agent its ballots in one seat channel (card 1334).
 
 #![cfg(unix)]
 
@@ -149,4 +150,10 @@ async fn a_blind_council_never_draws_an_agent_that_cannot_sit_blind_and_two_sess
         seated.sort();
         assert_eq!(seated, ["r1", "r3"], "never r2, which has no wall: {seated:?}");
     }
+    // Both sessions handed r1 and r3 their ballots at once, and each agent has one seat channel (card 1334).
+    let (_, listed) = rig.get("/api/channels").await;
+    let titled = |title: &str| {
+        listed["channels"].as_array().into_iter().flatten().filter(|one| one["title"] == title).count()
+    };
+    assert_eq!((titled("@review in #shop · r1"), titled("@review in #shop · r3")), (1, 1), "{listed}");
 }

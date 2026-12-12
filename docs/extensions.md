@@ -179,6 +179,8 @@ From a terminal:
 mw package list                     # what is installed, and what came with the product and is not
 mw package add codex                # install one that came with the product, by name
 mw package add path/to/package      # or any package, from its folder or file (it is checked first)
+mw package add pkg.tar.gz --sha256 <hex>   # or from its archive, refused unless its SHA-256 is that one
+mw package check pkg.tar.gz         # read and check it here, and say its version and SHA-256
 mw package update codex             # take the one that came with this program in place of the installed copy
 mw package update --all             # the same for every installed package that is not the one that came
 mw package models codex             # the models it offers, as the program itself lists them
@@ -191,6 +193,11 @@ packages bring, each with what it takes and gives. It also says what each
 program reads from your environment
 ([`variables`](#variables-what-its-program-takes-of-your-environment)):
 `` `github` reads from your environment: GH_TOKEN, ... ``.
+
+`mw package list` also says each package's version and where it came from:
+`came with the program at 0.5.0`, `from the folder <path>`, `from the
+archive <path>` or `from a manifest's text`. It adds `changed since` where
+the copy differs from its manifest as it came.
 
 `mw package add` says the same of the one it installs, and so does its page
 in the client. `mw actions` lists package actions among all others, and
@@ -222,6 +229,66 @@ Cursor's installer gives its program two names, `cursor-agent` and
 `agent`. The package uses `cursor-agent`, since `agent` is also Grok
 Build's.
 
+### Installing from an archive, checked by its hash
+
+A package may be handed over as one file: a `.tar`, a `.tar.gz` (`.tgz`) or
+a `.zip`. It holds the package's folder, at its top or in one folder. It is
+installed only with its SHA-256, as whoever made it published it:
+
+```sh
+sha256sum reach.tar.gz                          # what the person who made it publishes
+mw package add reach.tar.gz --sha256 9f86d08...  # refused unless the archive's SHA-256 is that
+```
+
+- An archive given no hash, or another hash, is refused in a sentence, and
+  nothing is installed.
+- A folder may be given `--sha256` too. Its hash is of its files: the
+  SHA-256 of what `sha256sum` prints of them, run in the folder and sorted
+  by place. `mw package check <folder>` says it.
+- Only what a package holds is read from an archive: its manifest, its
+  blueprints and their words. Links, devices, places outside the package and
+  more than 16 MB unpacked are refused.
+- Nothing is fetched from anywhere: the archive is a file on this machine,
+  sent to the daemon by `mw`.
+- No signature is checked yet, and there are no sources to install from by
+  name. Both wait; the hash is what holds an archive to what was published.
+
+### `version` and `requires`: what a package needs
+
+A package may say its version, and what it needs of the program and of other
+packages:
+
+```yaml
+version: 1.2.0              # three numbers, and a word after a dash before release (1.2.0-rc1)
+requires:
+  version: ">= 0.5"         # the program's version, as `mw status` says it
+  packages:
+    tracker: ">= 1.0, < 2"  # another package, at a version
+    helper: "*"             # another package, at any version
+```
+
+- What is wanted is comparisons (`>=`, `>`, `<=`, `<`, `=`) with commas
+  between, each in quotes, or `*` for any version.
+- A package whose needs the program or the packages installed do not meet
+  is refused. Each need is said in a sentence, and nothing is installed.
+- A package another installed one needs is not removed until that one is,
+  and is not replaced (`mw package add` over it, or `mw package update`) by
+  a version that does not meet that need: the refusal names the package
+  whose need it would break and what it needs, and nothing is installed.
+
+### Where an installed package came from
+
+Each install keeps, beside the copy, where it came from (`origin.json` in
+the package's folder under the data folder's `extensions`):
+
+- the program, a folder, a file, an archive or a manifest's text, with the
+  path it was given;
+- its version, its SHA-256 and what was hashed (the archive, or its files);
+- the program's version that installed it, and its manifest as it came.
+
+The manifest as it came tells a copy changed since from one an earlier
+program left. A package installed before this was kept says nothing of it.
+
 ### Updating an installed package
 
 A package is installed as a copy of its one file. The copy keeps saying
@@ -245,10 +312,15 @@ are told is that the two differ, and where:
   refused a private channel. Where the one that came does say it, the
   error says `mw package update <name>`.
 
-That is all that is known. A manifest has no version, and nothing is kept
-of an install but the copy. A copy you changed and a copy from an earlier
-program look the same. Updating means taking the one that came, whichever
-is older.
+Where it came from is kept with the copy, so `mw package list` also says
+which kind of copy differs: one as an earlier program left it, one changed
+since it was installed, or one installed from a folder, a file or an
+archive. Updating means taking the one that came, whichever it is.
+
+The installed copy cannot be edited through the factory: it is in the data
+folder. A package that came with the program is a part of the application
+project, and is changed there. An upgrade merges that part three ways and
+offers the merge as a card; `mw package update` then takes it.
 
 `mw package update <name>`, or **Update** in the client, replaces the
 installed copy with the one that came, whatever was changed in the copy.
@@ -337,6 +409,8 @@ any other field is an error, reported with where it is.
 extension: example          # its name: lowercase letters, digits, dashes; not `builtin`, `std` or `external`
 title: Example Agent        # what people are shown
 description: One line about it.
+version: 1.2.0              # optional: its version (`version` and `requires`, above)
+requires: { ... }           # optional: what it needs of the program and of other packages
 
 install: Get it from example.com, and sign in with `example login`.   # optional: shown to someone who does not have the program
 

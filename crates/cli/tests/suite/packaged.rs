@@ -32,7 +32,12 @@ blueprints:
          and are passed over: reach/open\n"
     );
     let listed = rig.run(&["package", "list"]).await.ok();
-    assert_eq!(listed, "reach  Reach  ready\n", "it brings nothing to run");
+    let came = format!("from the folder {}", folder.display());
+    assert_eq!(
+        listed,
+        format!("reach  Reach  ready    {came}\n"),
+        "it brings nothing to run, and says where it came from"
+    );
     let gone = rig.run(&["apply", "reach/open"]).await;
     assert_eq!(gone.code, 1, "{}", gone.out);
     assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
@@ -130,9 +135,10 @@ function next(view) {
     assert_eq!(
         listed,
         format!(
-            "reach  Reach  ready  reach/open\nactions they bring, for a blueprint to decide (`{cli} actions \
+            "reach  Reach  ready  reach/open  from the folder {}\nactions they bring, for a blueprint to decide (`{cli} actions \
              <name>` says more):\n  reach.knock  door, [times] -> heard  Knock on a door.\n`reach` reads from your \
-             environment: REACH_TOKEN, REACH_HOST\n"
+             environment: REACH_TOKEN, REACH_HOST\n",
+            folder.display()
         ),
         "each with what it takes, what may be left out in brackets, and what it gives"
     );

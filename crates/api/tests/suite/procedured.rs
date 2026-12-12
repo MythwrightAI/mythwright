@@ -226,3 +226,40 @@ async fn a_seat_is_handed_its_own_word_and_reason_of_the_round_before_and_with_m
     let ann = prompts(&rig, "ann").await;
     assert!(!ann[3].contains("The cart adds up.") && !ann[3].contains("The total is wrong."), "{ann:?}");
 }
+
+#[tokio::test]
+async fn a_seat_is_handed_what_it_said_the_round_before_for_every_question_and_not_for_the_first_alone() {
+    // Card 1334: memory was handed for the first question alone.
+    let rig = rig("api-procedured-every", &[("ann", JUDGES)]).await;
+    let (_, channel) = shop(&rig, &["ann"]).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": TWO, "file": "two-questions.js" })).await;
+    assert_eq!(loaded["name"], "two-questions", "{loaded}");
+    council(&rig, json!({ "seats": ["agent:ann"], "procedure": "two-questions" })).await;
+    for asked in ["@review look at the branch shop-12", "@review look at the branch shop-12 again"] {
+        let after = rig.mark();
+        say(&rig, &channel, asked).await;
+        let came = ended(&rig, after).await;
+        assert_eq!(came["outputs"]["came"], "scored", "{came}");
+    }
+    // A verdict, then a score, each round: the second round's score is handed the score's reason, and its verdict
+    // the verdict's.
+    let ann = prompts(&rig, "ann").await;
+    assert_eq!(ann.len(), 4, "{ann:?}");
+    assert!(!ann[0].contains("Fine.") && !ann[1].contains("Good work."), "{ann:?}");
+    assert!(ann[2].contains("Fine.") && !ann[2].contains("Good work."), "{ann:?}");
+    assert!(ann[3].contains("Good work.") && !ann[3].contains("Fine."), "{ann:?}");
+    // And each ballot's word the round before is its own question's.
+    let ballots = rows_of(&rig, "council-ballots").await;
+    let mut before: Vec<(i64, String)> = ballots
+        .iter()
+        .filter(|one| one["round"] == 2)
+        .map(|one| {
+            (
+                one["question"].as_i64().unwrap_or_default(),
+                one["word_before"].as_str().unwrap_or_default().into(),
+            )
+        })
+        .collect();
+    before.sort();
+    assert_eq!(before, [(1, "approve".to_string()), (2, "8".to_string())], "{ballots:?}");
+}
