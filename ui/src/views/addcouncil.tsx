@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
 import type { Bots } from '../bots.ts';
-import { apartOf, appliedOf, lacks, roomOf, seatableOf, seatsIn, settingsSaid, tablesOf, tablesOffered } from '../council.ts';
+import { amongChecked, apartOf, appliedOf, lacks, PICKS, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOf, tablesOffered, withRole } from '../council.ts';
 import type { CouncilForm, CouncilRoom, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
@@ -46,6 +46,7 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
   const lacking = lacks(form, handle, taken);
   const set = (more: Partial<CouncilForm>) => setForm({ ...form, ...more });
   const choices = seatable(channel);
+  const roles = rolesOf(agents.value, choices);
   const submit = async (event: Event) => {
     event.preventDefault();
     if (busy || lacking) return;
@@ -97,6 +98,53 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
         <button type="button" class="ghost link council-new-agent" onClick={() => setMaking(true)}>
           New agent from a template…
         </button>
+      </fieldset>
+      <fieldset class="council-drawn">
+        <legend>Seats drawn each session</legend>
+        <p class="faint">A seat may be any agent of a role, or one of several agents, drawn as each session begins and never the same agent twice.</p>
+        {(form.drawn ?? []).map((seat, at) => (
+          <div key={`${seat}-${at}`} class="row council-drawn-seat">
+            <span class="grow">{seatSaid(seat)}</span>
+            <button type="button" class="ghost" aria-label={`Remove the seat ${seatSaid(seat)}`} onClick={() => set({ drawn: (form.drawn ?? []).filter((_, nth) => nth !== at) })}>
+              Remove
+            </button>
+          </div>
+        ))}
+        <div class="row council-drawn-add">
+          <label class="grow">
+            Any agent of a role
+            <select
+              value=""
+              disabled={roles.length === 0}
+              onChange={(event) => {
+                setForm(withRole(form, event.currentTarget.value));
+                event.currentTarget.value = '';
+              }}
+            >
+              <option value="">{roles.length === 0 ? 'No agent here has a role' : 'Add a seat of the role…'}</option>
+              {roles.map((role) => (
+                <option key={role} value={role}>
+                  Any {role}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" class="ghost council-among" disabled={form.agents.length < 2} title="The agents checked above become one seat, one of them drawn each session" onClick={() => setForm(amongChecked(form))}>
+            One of those checked
+          </button>
+        </div>
+        {(form.drawn ?? []).length > 0 && (
+          <label>
+            How a drawn seat is chosen
+            <select value={form.pick ?? 'random'} onChange={(event) => set({ pick: event.currentTarget.value })}>
+              {PICKS.map(([pick, said]) => (
+                <option key={pick} value={pick}>
+                  {said}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </fieldset>
       <label>
         How they answer

@@ -146,6 +146,10 @@ captain. Where too few agents are left, the seat has nobody and has not
 answered, said so ("no agent of `reviewer` apart from the other seats"):
 a session never waits for an agent. A blind council never draws an agent
 that cannot sit blind. Named seats that repeat an agent are refused.
+In the client, the add dialog's *Seats drawn each session* adds a seat of
+any agent of a role (the roles of the agents that can sit) or makes the
+agents checked one seat drawn among them (*One of those checked*), and asks
+how a drawn seat is chosen.
 
 An external agent, one you bring yourself that the factory does not start
 (`mw help seat`), sits as any agent does: drawn by its role or from a

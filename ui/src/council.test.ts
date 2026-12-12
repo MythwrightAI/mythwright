@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apartOf, appliedOf, foldOf, lacks, listedSaid, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered } from './council.ts';
+import { amongChecked, apartOf, appliedOf, foldOf, lacks, listedSaid, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered, withRole } from './council.ts';
 import { kindOf, listed } from './members.ts';
 
 test('a council says what it is set to in plain words, a line each', () => {
@@ -144,4 +144,32 @@ test("a council's card offers each of its tables the reader is listed, its ballo
     ['of version 3, listed', before, [{ name: 'review-councils' }, { name: 'review-council-seats' }], ['Sessions review-councils', 'Seats review-council-seats']],
   ];
   for (const [name, tables, listed, offered] of cases) assert.deepEqual(said(tablesOffered(tables, listed)), offered, name);
+});
+
+test('adding a council may seat any agent of a role, or one of the agents checked, drawn each session (card 1334)', () => {
+  const form = { name: 'review', agents: ['ann', 'bo'], mode: 'independent' as const, outcome: 'verdict' as const };
+  const slots = [
+    { name: 'ann', role: 'reviewer' },
+    { name: 'bo', role: 'reviewer' },
+    { name: 'cy', role: 'tester' },
+    { name: 'dan', role: 'worker' },
+    { name: 'eve' },
+  ];
+  assert.deepEqual(rolesOf(slots, ['ann', 'bo', 'cy', 'eve']), ['reviewer', 'tester']);
+  // One of those checked: they no longer sit each in a seat of their own; one checked is no list.
+  const among = amongChecked(form);
+  assert.deepEqual([among.agents, among.drawn], [[], ['among:ann bo']]);
+  assert.deepEqual(amongChecked({ ...form, agents: ['ann'] }).drawn, undefined);
+  // A role twice is two seats.
+  const roles = withRole(withRole({ ...form, agents: [] }, 'reviewer'), 'reviewer');
+  assert.deepEqual(roles.drawn, ['role:reviewer', 'role:reviewer']);
+  assert.equal(withRole(form, ''), form);
+  // Applied as the settings say them, named seats first; how one is drawn said only where it is not its usual.
+  const applied = appliedOf({ ...withRole(among, 'tester'), agents: ['cy'], pick: 'least' }, { name: 'shop', project: 'shop' }, 'review').params;
+  assert.deepEqual([applied.seats, applied.pick], [['agent:cy', 'among:ann bo', 'role:tester'], 'least']);
+  assert.equal('pick' in appliedOf({ ...roles, pick: 'random' }, { name: 'shop', project: 'shop' }, 'review').params, false);
+  assert.equal('pick' in appliedOf({ ...form, pick: 'least' }, { name: 'shop', project: 'shop' }, 'review').params, false);
+  // Drawn seats count as seats, and as agents for talking it over.
+  assert.equal(lacks(roles, 'review', false), null);
+  assert.equal(lacks({ ...form, agents: [], drawn: ['role:reviewer'], mode: 'discuss' }, 'review', false), 'Talking it over takes two agents at least.');
 });

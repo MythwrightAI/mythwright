@@ -27,3 +27,10 @@
 @media (pointer: coarse) {
   .council-seen .council-room-open { min-height: 44px; display: inline-flex; align-items: center; }
 }
+/* Seats drawn each session (card 1334): laid out as the seats named above them, the role and the list side by side. */
+.add-council .council-drawn { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.add-council .council-drawn legend { padding: 0; margin-bottom: 4px; }
+.add-council .council-drawn p { margin: 0; }
+.add-council .council-drawn-seat { gap: 8px; align-items: center; min-height: 28px; }
+.add-council .council-drawn-add { gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.add-council .council-drawn-add label { min-width: 12rem; }

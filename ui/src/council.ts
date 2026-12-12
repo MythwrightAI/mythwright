@@ -50,6 +50,10 @@ export interface CouncilForm {
   name: string;
   /** The agents who sit on it, by name. */
   agents: string[];
+  /** Seats drawn each session, as the settings say them (card 1334): `role:<word>`, any agent of a role; `among:<name> …`, one of a list. */
+  drawn?: string[];
+  /** How a drawn seat is chosen among those left (`std/council` 12): `random`, its usual, `first`, `turn`, `least` or `rank`. */
+  pick?: string;
   /** Each on their own, after talking it over, or asked first whether to talk it over (`discussion = asked`). */
   mode: 'independent' | 'discuss' | 'asked';
   outcome: 'verdict' | 'score' | 'summary';
@@ -125,23 +129,55 @@ export function appliedOf(form: CouncilForm, channel: { name: string; project?: 
     params: {
       channel: channel.name,
       name: form.name.trim(),
-      seats: form.agents.map((one) => `agent:${one}`),
+      seats: [...form.agents.map((one) => `agent:${one}`), ...(form.drawn ?? [])],
       mode: form.mode === 'asked' ? 'independent' : form.mode,
       outcome: form.outcome,
       ...(form.mode === 'asked' ? { discussion: 'asked' } : {}),
       ...(form.captain ? { reporter: `agent:${form.captain}` } : {}),
+      // How a drawn seat is chosen, where there is one: its usual is `random`.
+      ...((form.drawn ?? []).length > 0 && form.pick && form.pick !== 'random' ? { pick: form.pick } : {}),
       // Said only where somebody chose: its usual is the daemon's to work out, from the walls its seats have.
       ...(form.blind ? { blind: form.blind } : {}),
     },
   };
 }
 
+/** How a drawn seat may be chosen, each with what it means, as the daemon reads `pick`. */
+export const PICKS: [string, string][] = [
+  ['random', 'At random'],
+  ['first', 'The one brought up first'],
+  ['turn', 'Each in turn'],
+  ['least', 'The one given the least so far'],
+  ['rank', 'The one ranked highest'],
+];
+
+/** The roles the agents a council may seat are in, each once, in order: what a seat of a role may name. */
+export function rolesOf(slots: { name: string; role?: string }[], seatable: string[]): string[] {
+  const roles = slots.filter((slot) => seatable.includes(slot.name) && slot.role).map((slot) => slot.role as string);
+  return [...new Set(roles)].sort();
+}
+
+/** A seat of any agent of `role`, added to what is drawn; the same role twice is two seats, never the same agent twice. */
+export function withRole(form: CouncilForm, role: string): CouncilForm {
+  return role ? { ...form, drawn: [...(form.drawn ?? []), `role:${role}`] } : form;
+}
+
+/**
+ * The agents checked as seats made one seat drawn among them each session (`among:`): they no longer sit each in a
+ * seat of their own. Two at least, or nothing changes: one of one is that one.
+ */
+export function amongChecked(form: CouncilForm): CouncilForm {
+  if (form.agents.length < 2) return form;
+  return { ...form, agents: [], drawn: [...(form.drawn ?? []), `among:${form.agents.join(' ')}`] };
+}
+
 /** Why the form may not be sent yet, in a sentence; nothing where it may. */
 export function lacks(form: CouncilForm, handle: string, taken: boolean): string | null {
   if (!handle) return 'Give it a name.';
   if (taken) return `There is already an @${handle} in this channel.`;
-  if (form.agents.length === 0) return 'Choose who sits on it.';
-  if (form.mode !== 'independent' && form.agents.length < 2) return 'Talking it over takes two agents at least.';
+  const seats = form.agents.length + (form.drawn ?? []).length;
+  if (seats === 0) return 'Choose who sits on it.';
+  if (form.mode !== 'independent' && seats < 2) return 'Talking it over takes two agents at least.';
   return null;
 }
 
