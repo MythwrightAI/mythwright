@@ -371,6 +371,7 @@ mod rewritten;
 mod rising;
 mod roles;
 mod rolledout;
+mod rotated;
 mod rounds;
 mod routed;
 mod rowpages;
