@@ -6,7 +6,8 @@
 // The agents of the council talk it over in the thread, a turn at a time,
 // until they agree or have had as many turns as it allows. Where it was
 // talked over, and what each turn said there (version 8: what a blind seat's
-// ballot carries). A question after the first (version 8) talks it over under
+// ballot carries; version 12, blind: the thread as it stood, a person's words with
+// the turns'). A question after the first (version 8) talks it over under
 // keys of its own (`q2-talk`, `q2-turn-1`, …), in a thread of its own.
 function discussed(s, about, agents) {
   var pre = or(about._pre, "");
@@ -38,6 +39,15 @@ function discussed(s, about, agents) {
     var reply = turn.status === "ended" ? or((turn.output || {}).reply, "") : "";
     if (reply) said.push(at.slot + ": " + reply);
     at = s.need(pre + "next-" + at.nth, "discussion.next", { settings: settings, stretch: at.then, slot: at.slot, decision: word });
+  }
+  // Blind, what each seat's vote carries is the room's thread as it stood once the talk ended (version 12): read
+  // whole, so that what a person said there is carried too, not the turns' replies alone (11). Read once, a step.
+  if (about.room && blindly(about)) {
+    var read = s.decide(pre + "talk-read", "channel.thread", { channel: place.channel, message: place.thread });
+    if (!read) throw WAIT;
+    if (read.status === "ended") {
+      said = ((read.output || {}).said || []).slice(1).map(function (one) { return or(one.name, one.author) + ": " + or(one.body, ""); });
+    }
   }
   return { channel: place.channel, thread: place.thread, said: said };
 }

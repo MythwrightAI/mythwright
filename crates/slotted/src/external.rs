@@ -39,6 +39,12 @@ pub struct Invite {
     pub scopes: Option<Vec<String>>,
     /// How long the invitation works; unsaid, a day.
     pub lasts: Option<Duration>,
+    /// The role it sits in, as a seat of a review or a council of that role may be given it (card 1336); unsaid, as
+    /// it was, and none for a new one.
+    pub role: Option<String>,
+    /// The program it works with, a word the person gives: a package's name or any other (card 1346); unsaid, as it
+    /// was, and what the agent says as it joins for a new one.
+    pub program: Option<String>,
 }
 
 /// An invitation made: shown once, and kept nowhere here.
@@ -57,6 +63,9 @@ pub struct Joined {
     pub token: String,
     pub scopes: Vec<String>,
     pub project: Option<String>,
+    /// The program its slot says it works with, as the invitation gave it or it said as it joined; none where
+    /// neither did (card 1346).
+    pub program: Option<String>,
 }
 
 /// Where the factory keeps, for each external agent by its name, when it last connected and when it left: a name in

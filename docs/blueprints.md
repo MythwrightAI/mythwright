@@ -757,6 +757,7 @@ How to read the tables:
 | `rows.read` | `counting.*.by` | string | the cell in which those rows say what the row says: it is worked out over those that say the same there |
 | `rows.read` | `counting.*.sum` | string | the cell of those rows whose numbers are added up; how many of them there are, where it is not said |
 | `rows.read` | `counting.*.unless` | string | a cell of those rows: one in which it is so is left out |
+| `rows.read` | `counting.*.for` | string | a cell: one of those rows that says something in it is counted only for a row that says the same there |
 | `rows.read` | `giving.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
 | `rows.read` | `giving.*.like` | string | another cell of the row: what that one says |
 | `rows.read` | `giving.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |

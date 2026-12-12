@@ -382,6 +382,16 @@ checks in `client-checks.md`.
   shows how many unread wait under it; the archived branch shows how many it holds. Collapse all
   folds every branch and channel; Expand all unfolds every listed branch and channel with its
   members (`channelsUnfolded`, of `channelsDrawn`).
+- **A blind council's seat channels hang under the council** (card 1334; follows Notion, which
+  nests a page under its parent): under a channel's Councils, each council's line is followed by a
+  `.tree.seat-channels` of the channels kept to the reader that are its seat channels
+  (`seatChannelsOf` in `ui/src/seatchannels.ts`: kept, of the channel's project, called
+  `@<council> in #<channel> · <agent>`, as `std/council-session` names them), each a row by its
+  agent with its lock, opening the channel as a tab (`SeatChannels` in `app.tsx`). They are left
+  out of the channels in no group (`seatChannelIds` in `channelsListed`, `views/grouped.tsx`), so
+  they are not drawn twice; one the reader pinned or put in a group of their own stays where they
+  put it. They fold with the Councils fold; they are not found by the panel's box. Nothing is
+  read for them: they are channels the page has. `councilseats.mjs` checks it.
 - A group just made is unfolded so a channel dropped in is visible; a missing group's fold is
   dropped once groups are read (`groupFoldsGone`), since group ids are reused. Folds are per window,
   not per account.

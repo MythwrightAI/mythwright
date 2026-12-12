@@ -828,7 +828,8 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE slots DROP COLUMN commands;
              ALTER TABLE slots DROP COLUMN hears;
              ALTER TABLE turns DROP COLUMN helpers;
-             UPDATE schema_versions SET version = version - 12 WHERE namespace = 'agents';",
+             ALTER TABLE slots DROP COLUMN program;
+             UPDATE schema_versions SET version = version - 13 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);

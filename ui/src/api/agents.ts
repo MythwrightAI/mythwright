@@ -11,6 +11,8 @@ export interface Slot {
   model: string | null;
   project: string | null;
   role?: string; // the role it is in within its project's team (`tutor`, `worker`), where it has one
+  /** Of an external agent, the program it works with as a word somebody gave (card 1346); empty for none known, and for one this factory starts. */
+  program?: string;
   instructions: string;
   scopes: string[];
   permission_mode: string;

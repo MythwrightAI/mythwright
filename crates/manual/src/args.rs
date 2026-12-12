@@ -164,6 +164,8 @@ const TAKES_VALUE: &[&str] = &[
     "time-prefix",
     "within",
     "role",
+    // The program an external agent works with (`agent invite`, `agent join`; card 1346).
+    "program",
     "of",
     "way",
     "share",

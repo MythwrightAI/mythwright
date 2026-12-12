@@ -28,6 +28,55 @@ pub(crate) struct Picked {
     pub passed: Vec<Value>,
 }
 
+/// The agent whose work a seat looks at, and the program it runs on (`program_apart`, card 1337): no seat goes to
+/// an agent on that program, nor to that agent. An external agent's program is the word its slot keeps, given on its
+/// invitation or said as it joined (card 1346), and is matched as a name is written to what runs an agent the
+/// factory starts (`Slot::program_of`); where it said none, it is on no program kept out, and where it did the work,
+/// there is no program to skip and only it is skipped.
+pub(crate) struct Apart {
+    pub worker: String,
+    pub program: Option<String>,
+}
+
+impl Apart {
+    /// What a step says of whose work it looks at, where it says so: the agent by its name, or as a card names who
+    /// it is given to (`agent:<name>`). A person or nobody named is no agent, and nothing is kept apart.
+    pub(crate) async fn of(agents: &Agents, args: &Fields) -> Option<Apart> {
+        let said = text(args, "program_apart")?;
+        let worker = said.strip_prefix("agent:").unwrap_or(&said).trim().to_string();
+        if worker.is_empty() || (said.contains(':') && !said.starts_with("agent:")) {
+            return None;
+        }
+        let program = agents.find(&worker).await.ok().flatten().and_then(|slot| slot.program_of());
+        Some(Apart { worker, program })
+    }
+
+    /// Whether `slot` is kept out of the seat: the worker itself, or an agent on its program, where both are known.
+    pub(crate) fn keeps_out(&self, slot: &Slot) -> bool {
+        slot.name == self.worker || (self.program.is_some() && slot.program_of() == self.program)
+    }
+
+    /// Why nobody of `role` was left once those on the worker's program were kept out, naming them.
+    fn nobody(&self, role: Option<&str>, kept_out: &[String]) -> String {
+        let of = match role {
+            Some(role) => format!("of the role `{role}` "),
+            None => String::new(),
+        };
+        let on = match &self.program {
+            Some(program) => {
+                format!("runs on another program than `{program}`, the one `{}` worked this on", self.worker)
+            }
+            None => format!("is another than `{}`, who worked this", self.worker),
+        };
+        format!(
+            "no agent {of}{on}: {} {} kept out, as a seat here is never given to the program that did the work \
+             (`another_program`); one of another program, or a person, looks at it",
+            kept_out.join(", "),
+            if kept_out.len() == 1 { "is" } else { "are" }
+        )
+    }
+}
+
 impl Picked {
     /// Those passed over, as a step's output says them: nothing where
     /// nobody was.
@@ -43,6 +92,9 @@ impl Picked {
 /// none is, and the caller said that is acceptable.
 pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Picked, ActionError> {
     let optional = args.get("if_available").and_then(Value::as_bool).unwrap_or(false);
+    // A seat may be given to an agent this factory does not start, its turn waiting in its box (`crate::seated`).
+    let outside = args.get("external").and_then(Value::as_bool).unwrap_or(false);
+    let apart = Apart::of(agents, args).await;
     let role = text(args, "role");
     // Said of the step whoever it comes to: a word that names no way of
     // choosing is wrong the first time, and not only once there is a choice.
@@ -61,13 +113,14 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
         }
         Some(name) => {
             let slot = agents.slot(&name).await.ok();
-            // Nor does one this factory does not start, ever: what
-            // names it is its own to take up and nobody else's, so the
-            // work goes to nobody, said by name where that fails the step.
-            if let Some(outside) = slot.as_ref().filter(|slot| slot.external()) {
+            // Nor does one this factory does not start, but for a seat
+            // (`external`): what names it is its own to take up and nobody
+            // else's, so the work goes to nobody, said by name where that
+            // fails the step.
+            if let Some(unasked) = slot.as_ref().filter(|slot| slot.external() && !outside) {
                 return match optional {
                     true => Ok(Picked::default()),
-                    false => Err(ActionError::new(crate::external::not_given(&outside.name))),
+                    false => Err(ActionError::new(crate::external::not_given(&unasked.name))),
                 };
             }
             Some(slot.filter(|slot| slot.active && !slot.leaving))
@@ -82,12 +135,22 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
     // is nobody's here: the work then goes as if nobody was named.
     let ours = |slot: &Slot| cx.project().is_none() || slot.project.as_deref() == cx.project();
     let meant = named_by_the_step(args);
+    // Named on the program whose work it looks at, it is not given it, as one chosen is not.
+    if let (Some(Some(slot)), Some(apart)) = (&named, &apart)
+        && apart.keeps_out(slot)
+    {
+        return match optional {
+            true => Ok(Picked::default()),
+            false => Err(ActionError::new(apart.nobody(None, std::slice::from_ref(&slot.name)))),
+        };
+    }
     let named = match named {
         Some(Some(slot)) if role.is_some() && !ours(&slot) => None,
         Some(Some(slot)) if !meant && role.as_ref().is_some_and(|role| slot.role != *role) => None,
         other => other,
     };
     let mut passed = Vec::new();
+    let mut kept_out: Vec<String> = Vec::new();
     let found = match named {
         Some(found) => found,
         // No agent named. A conversation is carried on where it was held,
@@ -100,6 +163,7 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
                 None => None,
             };
             let holder = holder.filter(|slot| !not.contains(&slot.name));
+            let holder = holder.filter(|slot| !apart.as_ref().is_some_and(|apart| apart.keeps_out(slot)));
             match holder.filter(|slot| role.as_ref().is_none_or(|role| slot.role == *role)) {
                 Some(slot) => Some(slot),
                 None => {
@@ -111,15 +175,30 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
                     };
                     // Those held apart are passed over while there is anyone
                     // else; those that may not take it are never given it.
-                    let mut could = agents.could_take(cx.project(), role.as_deref(), &beside, order).await?;
+                    let mut could =
+                        agents.could_sit(cx.project(), role.as_deref(), &beside, order, outside).await?;
                     could.retain(|one| !not.contains(&one.slot.name));
+                    // Nor on the program whose work it looks at (card 1337).
+                    if let Some(apart) = &apart {
+                        could.retain(|one| match apart.keeps_out(&one.slot) {
+                            true => {
+                                kept_out.push(one.slot.name.clone());
+                                false
+                            }
+                            false => true,
+                        });
+                    }
                     // Work that hands a folder goes only to an agent that can
                     // work in it: one of no project works in its own (`workdir`)
                     // unless it works where it is asked (`crate::placed`).
                     if text(args, "cwd").is_some() {
                         let place = cx.project().unwrap_or_default();
-                        could
-                            .retain(|one| one.slot.project.is_some() || agents.can_work_in(&one.slot, place));
+                        // One this factory does not start reads what it is shown wherever its program is.
+                        could.retain(|one| {
+                            one.slot.project.is_some()
+                                || one.slot.external()
+                                || agents.can_work_in(&one.slot, place)
+                        });
                     }
                     // A run of no project is answered by agents of no project:
                     // a project's agent is asked for its own project's work.
@@ -147,6 +226,9 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
         // Each passed over, as a step on it alone always said it.
         None if !passed.is_empty() => Err(ActionError::new(
             passed.iter().map(|one| beyond(cx.principal(), one)).collect::<Vec<_>>().join("; "),
+        )),
+        None if !kept_out.is_empty() => Err(ActionError::new(
+            apart.as_ref().map(|apart| apart.nobody(role.as_deref(), &kept_out)).unwrap_or_default(),
         )),
         None => Err(ActionError::new(match (named_in(args), role) {
             (None, Some(role)) => format!(

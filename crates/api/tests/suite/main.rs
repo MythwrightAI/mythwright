@@ -396,6 +396,7 @@ mod savedpinned;
 mod scoped;
 mod scripted;
 mod searched;
+mod seatedout;
 mod secrets;
 mod segments;
 mod selfsynced;

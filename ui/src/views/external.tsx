@@ -322,6 +322,8 @@ export function ExternalSeen({ slot }: { slot: External }) {
         <dd>
           outside<span class="muted">: this factory starts no program for it and gives it no work</span>
         </dd>
+        <dt>Works with</dt>
+        <dd class="external-program">{slot.program ? slot.program : <span class="muted">a program nobody said: {cli} agent program {slot.name} &lt;program&gt;</span>}</dd>
         {!slot.external?.joined && slot.active && (
           <>
             <dt>Let in by</dt>

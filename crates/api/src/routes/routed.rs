@@ -259,6 +259,22 @@ async fn review(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
             .sum(),
         Err(_) => 0,
     };
+    // And each external agent listed with the project that sits in the role, as the fleet counts it for a stage that
+    // reviews (card 1345, `agent.outside`).
+    let outside = app
+        .agents
+        .slots()
+        .await?
+        .iter()
+        .filter(|slot| {
+            slot.external()
+                && slot.active
+                && !slot.leaving
+                && slot.role == role
+                && slot.project.as_deref() == Some(card.project.as_str())
+        })
+        .count() as i64;
+    let agents = agents + outside;
     let fields = card.card.data();
     let cells = deciding::policy::effective(&row, &fields, agents);
     let said = deciding::policy::says(&cells);

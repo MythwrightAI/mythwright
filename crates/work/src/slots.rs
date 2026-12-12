@@ -303,4 +303,12 @@ pub const SCHEMA: &[&str] = &[
     -- and no row is written.
     ALTER TABLE turns ADD COLUMN helpers TEXT;
 ",
+    "
+    -- The program an external agent works with, as a word the person gave
+    -- on its invitation or it said itself as it joined (card 1346): empty
+    -- for a slot from before, as for one that said none, whose program is
+    -- not known; and for one the factory starts, whose program is what its
+    -- slot says runs it.
+    ALTER TABLE slots ADD COLUMN program TEXT NOT NULL DEFAULT '';
+",
 ];

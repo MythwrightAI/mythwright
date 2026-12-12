@@ -82,6 +82,33 @@ are not part of it: they are a design of their own, which follows.
   blind seats, 8 and 6; each later piece one more of whichever it changes.
 - Councils that review cards, person seats in a blind council, a fresh home per ballot, calling seats off early,
   limits on sessions and cost, formats chosen by seats, and carrying version 3's rows are each a later design.
+- **As built** (folded in from the design's head notes, `docs/design/councils.md`, and card 1334; no choice above
+  changed in the building, so nothing here supersedes it):
+  - P2: a step's row keeps the names of where it acted whole (`acted_in`), read for a list of runs at once
+    (`Engine::places`), since a step that has ended keeps only a cut of what it was handed; that is what the run
+    rule reads. A ballot's program and model are outputs of `agent.task`, from the slot.
+  - P3: `channel.bring` takes `agents:write` in its door (`Agents::seat_in`), so an open council's applier needs
+    none; `channel.may_bring` reads `kept_out` before a blind council is applied. The seat channel is made and its
+    agent brought in by the session as it hands the ballot, so the council's state holds no kept channel. The
+    conductor joins a seat channel as it says a ballot there: its members are the applier, the agent and the
+    project's conductor. `blind`'s usual is an empty text, a flag having no third value.
+  - P4: the questions are the procedure's, handed to the session that ships as its `questions`; a question's steps
+    are the first's keys behind `q<n>-`. A pass mark of 0 is none. A procedure that cannot be started is said in
+    the asking thread.
+  - P5: `asked` is a question of `talk` or `alone`, counted as a verdict, its ballots kept with the format
+    `verdict: talk or alone`; a procedure's question says its own `discussion`.
+  - P6: the captain's words are said in the same post as the count, so a stop never leaves one without the other;
+    blind, it is asked in a seat channel named as a seat's; the session ends saying whether it wrote, never what.
+  - P7: `agent.draw` draws under the choosing lock from `could_take`, leaving which to `deciding::drawn`; `pick` is
+    the draw's, `random` by `kernel::id::random_below`; the draw is the session's first step, before its opening
+    line, so that line names who was drawn; a seat with nobody has no ballot row.
+  - Card 1334 (`std/council` 13, `std/council-session` 12): two sessions at once make one seat channel (a step
+    making sure of a kept channel holds `Memory::ensuring` from the look to the making, a kept channel's name being
+    its id); `memory` is handed for every question, each question's ballots of the round before read by question;
+    a blind vote carries the room's talk as it stood, read whole by `channel.thread`, a person's words with it (P5
+    had carried the turns' replies alone); the captain's words, or why there are none, are kept on the session's
+    row of Council sessions (`captain`, `captain_said`); the add dialog seats by `role:` and `among:`; the card
+    says per seat what lets it see past its seat; and seat channels hang under their council in the side panel.
 
 ## Where it lives
 
@@ -90,8 +117,12 @@ are not part of it: they are a design of their own, which follows.
 - `behaviours/std/council.js` (the member) and `behaviours/std/council-session.js` (the procedure that ships), their
   earlier versions in `behaviours::WAS` (`crates/behaviours/src/lib.rs`).
 - From the pieces that build them: `agent.draw` (`agents`), `channel.bring` over `Agents::reports_in`, a score's pass
-  rule in `blocks::council::counted`, who is handed a run in `api::handed`, and the client's council
-  (`ui/src/council.ts`, `ui/src/views/addcouncil.tsx`).
+  rule in `blocks::council::counted`, who is handed a run in `api::handed`, `channel.thread` and
+  `Memory::ensuring` (`talk`), and the client's council (`ui/src/council.ts`, `ui/src/views/addcouncil.tsx`,
+  `ui/src/seatchannels.ts`).
+- Checked by the API suite's `sat.rs`, `balloted.rs`, `blind.rs`, `procedured.rs`, `talkedover.rs`, `captained.rs`,
+  `rotated.rs` and `upgraded.rs`, the simulation's `balloted.rs` and `roomed.rs`, and the client's `council.mjs`
+  and `councilseats.mjs`.
 - Relates to [0001](0001-a-form-is-a-view-of-a-table.md) (a ballot is not a form),
   [0016](0016-an-agent-of-no-project-works-where-it-is-asked.md) (where seats work),
   [0024](0024-what-is-asked-through-the-conductor-is-the-askers-what-runs-unasked-is-the-conductors.md) (who is

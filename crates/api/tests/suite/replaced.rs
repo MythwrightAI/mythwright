@@ -281,9 +281,9 @@ async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_n
 
     let own = written_from(&rig, "std/review", REVIEW).await;
     let loaded = load_for(&rig, "shop", &own).await;
-    assert_eq!(loaded["replaces"], "13", "{loaded}");
+    assert_eq!(loaded["replaces"], "14", "{loaded}");
     let version = loaded["version"].as_str().unwrap().to_string();
-    assert_eq!(finds(&rig, "till", "std/review").await, ("13".into(), "program".into()));
+    assert_eq!(finds(&rig, "till", "std/review").await, ("14".into(), "program".into()));
     let second = add(&rig, "Add a till", &[]).await;
     move_card(&rig, &second, "ready", None).await;
     crate::fleets::let_go(&hold).await;
@@ -300,7 +300,7 @@ async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_n
         let at = format!("review-{card}-");
         all.iter().filter(|(key, _)| key.starts_with(&at)).map(|(_, what)| what.clone()).collect()
     };
-    assert_eq!(review_of(&first), ["std/review@13"]);
+    assert_eq!(review_of(&first), ["std/review@14"]);
     assert_eq!(review_of(&second), [format!("std/review@{version}")]);
 
     remove_for(&rig, "shop", "std/review").await;

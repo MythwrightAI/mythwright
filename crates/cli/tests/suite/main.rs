@@ -95,6 +95,7 @@ mod restarted;
 mod ruled;
 mod runnamed;
 mod savedpinned;
+mod seated;
 mod session_kept;
 mod shifted;
 mod signins;

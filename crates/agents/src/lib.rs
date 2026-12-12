@@ -82,6 +82,7 @@ pub mod real;
 pub mod removed;
 pub mod repository;
 pub mod rule;
+mod seated;
 mod seating;
 pub mod shown;
 pub mod signins;
@@ -221,6 +222,8 @@ struct Inner {
     tasks: Mutex<Vec<AbortHandle>>,
     /// Which external agents are connected, and when each last was (`connected`).
     presence: Arc<connected::Presence>,
+    /// The seats waiting for an external agent's answer whose time is being kept, by turn (`seated`).
+    timed: Mutex<std::collections::HashSet<String>>,
     /// Where the factory keeps the articles it read of links' pages, once handed in ([`Agents::reads_articles`]):
     /// what an agent asked on an article's words is given of it (card 1272).
     articles: OnceLock<PathBuf>,
@@ -333,6 +336,7 @@ impl Agents {
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
                 presence,
+                timed: Mutex::default(),
                 articles: OnceLock::new(),
             }),
         };

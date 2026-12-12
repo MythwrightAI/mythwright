@@ -114,6 +114,13 @@
 // session and never its captain; named seats that repeat an agent are
 // refused. Blind, its named agents are asked whether they may sit blind as
 // before, and a drawn seat passes over any agent that may not.
+//
+// Version 13 (card 1334): what its captain writes is kept with its session,
+// in the Council sessions it declares (`captain`, who; `captain_said`, its
+// words, or why it wrote none), read under `private:councils` as the rest of
+// that table is. Its tables say so (`captains`), and its sessions are handed
+// `captain_kept` where it has a captain. A council of 12 not applied again
+// since keeps a table without them, and its sessions write none, as 12 did.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
@@ -149,7 +156,7 @@ function or(value, otherwise) {
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 12,
+  version: 13,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -264,7 +271,11 @@ function keptSessionsTable(project) {
   table.name = KEPT_SESSIONS;
   table.title = "Council sessions";
   table.reads = PRIVATE;
-  table.description = "Each time a council of the project was asked: which, what, by whom, about what and which round of it, and what its seats came to. Kept to whoever holds private:councils.";
+  table.description = "Each time a council of the project was asked: which, what, by whom, about what and which round of it, what its seats came to, and what its captain wrote. Kept to whoever holds private:councils.";
+  // What its captain wrote (version 13): kept here, read as the rest of the session is.
+  table.fields.captain = { type: "text" };
+  table.fields.captain_said = { type: "text" };
+  table.groups = table.groups.concat([{ Captain: ["captain", "captain_said"] }]);
   return table;
 }
 
@@ -313,7 +324,7 @@ function privately(s, project, called) {
   s.need("sessions-table", "collection.ensure", keptSessionsTable(project), refused);
   s.need("ballots-table", "collection.ensure", ballotsTable(project), refused);
   s.need("carried", "council.carried", { project: project, council: called, sessions: KEPT_SESSIONS, seats: BALLOTS });
-  return { project: project, sessions: KEPT_SESSIONS, seats: BALLOTS, view: "@" + called };
+  return { project: project, sessions: KEPT_SESSIONS, seats: BALLOTS, view: "@" + called, captains: true };
 }
 
 // Declares the project's tables of councils, gives the council its views of them and carries into them what it kept
@@ -539,6 +550,8 @@ function next(view) {
     if (captainNamed(about.reporter)) session.with.reporter = about.reporter;
     if (captainNamed(about.reporter) && about.captain_sees === "numbered") session.with.captain_sees = "numbered";
     if (about.report === "count") session.with.report = "count";
+    // Its captain's words kept with the session, where its sessions table has the room for them (version 13).
+    if (captainNamed(about.reporter) && tables && tables.captains) session.with.captain_kept = true;
     // How its seats of a role or a list are drawn (version 12), where it has any.
     if ((kept.seats || []).some(function (seat) { return seat.kind === "role" || seat.kind === "among"; })) session.with.pick = or(about.pick, "random");
     if (kept.procedured) {

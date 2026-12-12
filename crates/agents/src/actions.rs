@@ -138,6 +138,18 @@ const AFTER_RESTART: &str = "what becomes of the work when the daemon is stopped
 const RESTARTS: &str = "how many such stops in the middle of this work it goes on after at most (default 3): past \
                         that it is left for a person whatever `after_restart` says";
 
+/// What the argument `external` is for.
+const EXTERNAL: &str = "a seat of a review or a council: an external agent may take it as any agent may, by role, by \
+                        name or among those named. Nothing is started for it: its turn waits in its box, told by a \
+                        line there, until it answers through the command line (`agent answer`), its time runs out \
+                        (`waits`) or it is called off";
+
+/// What the argument `program_apart` is for.
+const PROGRAM_APART: &str = "the agent whose work this looks at, by name or as a card names who it is given to \
+                             (`agent:<name>`): it is given to nobody on the program that agent runs on, nor to that \
+                             agent. An external agent's program is not known, so where it did the work only it is \
+                             kept out, and where it would look it is on no program kept out";
+
 /// What the argument `asking` is for.
 const ASKING: &str = "which asking this is, in a word of the step's own that it would say again for this asking and \
                       for no other (the event that set it off, say: `\"${ string(event.seq) }\"`). Where a restart takes away \
@@ -269,11 +281,15 @@ pub(crate) async fn ask(
 ) -> Result<Asked, ActionError> {
     let picked = pick(agents, cx, args).await?;
     let Some(slot) = picked.slot else { return Ok(Asked::Nobody(picked.passed)) };
-    // Said now, of the step, and not later as the agent's failure.
+    // Said now, of the step, and not later as the agent's failure; of one outside, whose program works wherever it
+    // is, nothing.
     let cwd = text(args, "cwd");
-    agents
-        .workdir(&agents.placed(slot.clone(), cx.project()), cwd.as_deref(), None)
-        .map_err(ActionError::new)?;
+    let outside = slot.external();
+    if !outside {
+        agents
+            .workdir(&agents.placed(slot.clone(), cx.project()), cwd.as_deref(), None)
+            .map_err(ActionError::new)?;
+    }
     let hidden = listed(args, "hidden").unwrap_or_default();
     if let Some(wrong) = hidden.iter().find(|folder| !within(folder)) {
         return Err(ActionError::new(format!(
@@ -298,9 +314,9 @@ pub(crate) async fn ask(
         Some(channel) => Some(agents.inner.studio.channels.writable(channel, cx.principal()).await?),
         None => None,
     };
-    let (name, slot_up) = (slot.name.clone(), slot.active && !slot.leaving && !slot.external());
+    let (name, slot_up) = (slot.name.clone(), slot.active && !slot.leaving);
     let request = TurnRequest {
-        slot: slot.name,
+        slot: slot.name.clone(),
         kind: "task".into(),
         thread,
         prompt: text(args, "prompt").unwrap_or_default(),
@@ -314,7 +330,8 @@ pub(crate) async fn ask(
         most,
         // Held to the time the step is given, or the turn (`within`), by
         // whoever finds it at work when no step is there to hold it.
-        until: [cx.limit().map(|limit| limit.as_millis() as i64), within_of(args)?]
+        // And one outside to the time it is waited for, since no program of its ends.
+        until: [cx.limit().map(|limit| limit.as_millis() as i64), within_of(args)?, waits_of(args, outside)?]
             .into_iter()
             .flatten()
             .min()
@@ -363,13 +380,22 @@ pub(crate) async fn ask(
     // Asked exactly this before, by something a restart took away, the
     // agent is not asked again: that turn is this step's now, as it is
     // by now.
+    let (options, until) = (request.options.clone(), request.until);
     let asked = match agents.claim(&request).await {
         Some(id) => {
             cx.log('s', "this was asked of the agent before a restart, and that asking is gone on with");
             id
         }
+        None if outside => agents.enqueue_seat(request).await?,
         None => agents.enqueue_chosen(request).await?,
     };
+    // One outside is told in its box, once whichever asking it is (`crate::seated`).
+    if outside {
+        let card = args.get("about").and_then(|about| about.get("card")).and_then(Value::as_str);
+        let place = card.map(str::to_string).or_else(|| text(args, "channel")).unwrap_or_default();
+        let told = crate::seated::Told { place, by: cx.principal(), options: &options, until };
+        agents.tell_seat(&slot, &asked, told).await;
+    }
     Ok(Asked::Turn(asked))
 }
 
@@ -412,6 +438,21 @@ async fn task(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
     // for what was already given.
     cx.checkpoint(json!({ "turn": id })).await?;
     held(&agents, &cx, &args, id).await
+}
+
+/// How long an external agent's seat is waited for (`waits`, [`crate::seated::WAITS`] unsaid): of one outside alone.
+fn waits_of(args: &Fields, outside: bool) -> Result<Option<i64>, ActionError> {
+    if !outside {
+        return Ok(None);
+    }
+    let said = text(args, "waits").filter(|said| !said.trim().is_empty());
+    let said = said.unwrap_or_else(|| crate::seated::WAITS.to_string());
+    let millis = kernel::duration::parse(said.trim()).map_err(|_| {
+        ActionError::new(format!(
+            "`waits` is how long an external agent's seat is waited for, as `4h`; `{said}` is no time"
+        ))
+    })?;
+    Ok(Some(millis as i64))
 }
 
 /// How long a turn may take (`within`), where it is said.
@@ -720,6 +761,9 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .arg("yes", T::String, "with `seats`: the choice counted for the work (default `approve`)")
             .arg("no", T::String, "with `seats`: the choice counted against it (default `send_back`)")
             .arg("decides", T::String, "with `seats`: `enough` (the usual), decided as soon as it can be; `all`, decided once every seat has chosen, none called off")
+            .arg("external", T::Bool, EXTERNAL)
+            .arg("waits", T::String, "with `external`: how long an external agent is waited for to answer, as `4h` (default `1d`); then its seat is called off, having chosen neither")
+            .arg("program_apart", T::String, PROGRAM_APART)
             // The same done twice where it says which asking it is, and
             // refused by itself where it does not (`task`).
             .idempotent()

@@ -33,7 +33,7 @@ mw apply std/council --key council-shop-review \
 | `scale` | of a score, the highest there is | `10` |
 | `turns` | in `discuss`, how many turns its agents take at most (1 to 20) | `6` |
 | `within` | how long an agent's seat may take, as `30m` | none |
-| `waits` | how long a person's seat is waited for, as `4h` | `1d` |
+| `waits` | how long a person's seat, or an external agent's, is waited for, as `4h` | `1d` |
 | `blind` | `yes`: each agent seat answers in a channel of its own and reads no other's answer; `no`: every seat answers in the room; empty: blind where every seat can be kept apart | empty |
 | `procedure` | the blueprint each session runs: the one that ships, or one of your own | `std/council-session` |
 | `memory` | what a seat is handed of the round before about the same thing: `own` (its own word and reason), `fresh` (nothing), `all` (every seat's reasons, named by nobody) | `own` |
@@ -91,13 +91,21 @@ added by somebody who may not bring agents into channels (`agents:write`).
 Left to its usual, a council is blind where every seat can be kept apart,
 and open otherwise; its card in the Tools panel says which, and why it is
 open where it could have been blind. On a factory started with no walls
-(`--walls off`, Windows, macOS) every council is open.
+(`--walls off`, Windows, macOS) every council is open. In the side panel's
+Channels, the seat channels you are in are drawn under the council, in its
+channel's Councils, each by its agent, and not among the project's
+channels (unless you pinned one or put it in a group of your own). Under its settings
+the card says, for each seat and each agent that may sit in it, what lets
+it see past its seat: it reads the asking channel, where the council's last
+report is said; it holds `private:councils`, which reads every ballot; or it
+has no wall.
 
 A blind council may talk it over first (`discussion = always`, or `asked`
 and more than half say `talk`): the talk is in its room, which anybody
 who reads channels reads, and each seat's vote after it is a ballot in its
-own channel carrying what each said in the room, since that channel's
-thread remembers nothing of the room.
+own channel carrying the room's talk as it stood when it ended, what each
+seat said and anything a person said there, since that channel's thread
+remembers nothing of the room.
 
 ```sh
 mw apply std/council --key council-shop-review --param channel=shop \
@@ -145,6 +153,18 @@ captain. Where too few agents are left, the seat has nobody and has not
 answered, said so ("no agent of `reviewer` apart from the other seats"):
 a session never waits for an agent. A blind council never draws an agent
 that cannot sit blind. Named seats that repeat an agent are refused.
+In the client, the add dialog's *Seats drawn each session* adds a seat of
+any agent of a role (the roles of the agents that can sit) or makes the
+agents checked one seat drawn among them (*One of those checked*), and asks
+how a drawn seat is chosen.
+
+An external agent, one you bring yourself that the factory does not start
+(`mw help seat`), sits as any agent does: drawn by its role or from a
+list, or named (`agent:walls`). Its ballot is handed as any agent's, and
+waits in its queue with a line in its inbox; it answers with `mw --as
+walls agent answer <turn> <word> <why>`, within `waits` (a day unless
+said), or the seat has not answered. It sits blind as a person in the
+channel would: it reads its seat channel with its own credential.
 
 ## A captain
 
@@ -158,7 +178,10 @@ it came to and why, and where it thinks the seats are wrong. What it
 writes is said in your thread under the count, marked as its own; it
 cannot change the count, holds no seat unless one names it, and runs
 nothing. A captain that fails or runs out of time leaves the count, with
-one line saying why. A blind council's captain is kept apart as a seat is:
+one line saying why. What it wrote, or why it wrote nothing, is kept on the
+session's row of Council sessions (`captain`, `captain_said`), read as the
+rest of that table is (from `std/council` 13: a council applied before keeps
+it from when it is next applied). A blind council's captain is kept apart as a seat is:
 it needs a wall.
 
 ## Talking it over
@@ -173,8 +196,9 @@ told what they chose ("Talk it over first: …") above the count. A question
 of a procedure of your own may say its own `discussion`.
 
 Each seat is handed what its council's `memory` says of the round before
-about the same thing: its own word and reason (`own`, the usual), nothing
-(`fresh`), or every seat's reasons named by nobody (`all`). Whoever asked is
+about the same thing, for each question it is asked: its own word and reason
+to that question (`own`, the usual), nothing (`fresh`), or every seat's
+reasons to it named by nobody (`all`). Whoever asked is
 always told every reason, named.
 
 A council added before it had a room (before `std/council` 6) asks its

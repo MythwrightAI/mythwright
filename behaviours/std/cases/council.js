@@ -213,7 +213,7 @@ function cases() {
         { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
         { key: "blind", do: "channel.may_bring", with: { agents: ["ann"] } },
         { key: "remember", do: "set", with: { procedured: true, channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }],
-          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" }, room: { id: "c2", name: "shop-review-room" }, ballots: true, blind: true } },
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review", captains: true }, room: { id: "c2", name: "shop-review-room" }, ballots: true, blind: true } },
       ] },
     },
     {
@@ -241,7 +241,7 @@ function cases() {
         { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "council-sessions", seats: "council-ballots" } },
         { key: "blind", do: "channel.may_bring", with: { agents: ["ann"] } },
         { key: "remember", do: "set", with: { procedured: true, channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }],
-          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review" }, room: { id: "c2", name: "shop-review-room" }, ballots: true,
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review", captains: true }, room: { id: "c2", name: "shop-review-room" }, ballots: true,
           open_because: "`ann` works with no wall, and an agent with no wall is in no channel kept to its members" } },
       ] },
     },
@@ -429,6 +429,24 @@ function cases() {
         needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
         project: "shop", sessions: "council-sessions", seats_table: "council-ballots", room: "c2", room_name: "shop-review-room", ballots: true,
         memory: "all", pass: 7,
+      } } }] },
+    },
+    {
+      name: "with a captain and a sessions table that keeps what it writes, a session is handed so",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+          reporter: "agent:cleo" },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], room: { id: "c2", name: "shop-review-room" }, ballots: true,
+          tables: { project: "shop", sessions: "council-sessions", seats: "council-ballots", view: "@review", captains: true } },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
+        done: [],
+      },
+      answer: { do: [{ key: "session", do: "start", with: { blueprint: "std/council-session", as: "council-review-m1", with: {
+        channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada",
+        council: "review", seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict",
+        needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+        project: "shop", sessions: "council-sessions", seats_table: "council-ballots", room: "c2", room_name: "shop-review-room", ballots: true,
+        reporter: "agent:cleo", captain_kept: true,
       } } }] },
     },
     {

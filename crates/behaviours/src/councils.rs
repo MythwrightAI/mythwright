@@ -123,7 +123,7 @@ fn waiting(council: &Value, marked: i64) -> String {
 
 fn start(steps: &mut Steps, id: &str, council: &Value, seat: i64) -> Option<()> {
     let key = shown(&council["live"][seat.to_string()]);
-    let with = json!({
+    let mut with = json!({
         "project": steps.text("project"),
         "item": id,
         "stage": row_text(steps, "column"),
@@ -136,6 +136,13 @@ fn start(steps: &mut Steps, id: &str, council: &Value, seat: i64) -> Option<()> 
         "after_restart": steps.about("row").get("after_restart").cloned().unwrap_or(json!("again")),
         "restarts": steps.about("row").get("restarts").cloned().unwrap_or(json!(3)),
     });
+    // Which programs it keeps out, and how long an external agent is waited for, where the row says (cards 1336,
+    // 1337): said only where said, so that a seat of a stage whose row says neither is begun as it always was.
+    for cell in deciding::segments::SEATED {
+        if let Some(said) = steps.about("row").get(*cell).filter(|said| !said.is_null()) {
+            with[*cell] = said.clone();
+        }
+    }
     steps.must(
         &format!("seat-{seat}"),
         "start",

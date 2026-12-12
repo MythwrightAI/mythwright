@@ -162,7 +162,8 @@ impl Agents {
         self.inner.studio.identity.revoke_subject(CredentialKind::Agent, &slot.name).await?;
         self.inner.studio.identity.uninvite(CredentialKind::Agent, &slot.name).await?;
         let _ = std::fs::remove_file(self.token_path(&slot.name));
-        let mut data = json!({ "slot": slot.name, "turns": turns });
+        // What ran it: an external agent's going is heard by its project's fleet (card 1345).
+        let mut data = json!({ "slot": slot.name, "turns": turns, "adapter": slot.adapter });
         if let Some(project) = &slot.project {
             data["project"] = json!(project);
         }

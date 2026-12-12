@@ -31,6 +31,7 @@ mod real;
 mod reinstalled;
 mod removed;
 mod repositories;
+mod seats;
 mod seen;
 mod signins;
 mod slots;

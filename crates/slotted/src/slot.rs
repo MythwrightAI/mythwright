@@ -131,6 +131,10 @@ pub struct Slot {
     /// Of an external agent, which kinds of line of its inbox it is delivered ([`crate::hears`]): none is every
     /// kind. Set on its row alone, by whoever may change agents; its box keeps every line whatever it hears.
     pub hears: Vec<String>,
+    /// Of an external agent, the program it works with, as a word the person gave on its invitation or it said as it
+    /// joined (card 1346), empty where neither said; of one the factory starts, empty, its program being `adapter`
+    /// ([`Slot::program_of`]). Read where a seat is kept off the program that did the work (`another_program`).
+    pub program: String,
     /// What stopping it does to what waits for it (`fail`, `keep`,
     /// `hand_on`; [`kernel::queues::OnStop`]), and the order it takes
     /// what waits in (`oldest`, `people_first`, `cards_first`;
@@ -280,17 +284,26 @@ pub fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         works: row.get(26)?,
         commands: serde_json::from_str(&row.get::<_, String>(27)?).unwrap_or_default(),
         hears: serde_json::from_str(&row.get::<_, String>(28)?).unwrap_or_default(),
+        program: row.get(29)?,
         placed: false,
     })
 }
 
 pub const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works, commands, hears";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works, commands, hears, program";
 
 impl Slot {
     /// Whether this is an agent the factory does not start.
     pub fn external(&self) -> bool {
         self.adapter == EXTERNAL
+    }
+
+    /// The program it works with, where that is known: what runs it, of one the factory starts; of an external agent,
+    /// the word its slot keeps, and nothing where none was said. Written as a name is (`Pen And Ink` and
+    /// `pen-and-ink` are one), so that a word the person gave meets a package's name.
+    pub fn program_of(&self) -> Option<String> {
+        let said = if self.external() { self.program.as_str() } else { self.adapter.as_str() };
+        Some(kernel::text::slug(said)).filter(|program| !program.is_empty())
     }
 
     /// Whether a line of `kind` in its box is delivered to it: what its slot hears ([`crate::hears::heard`]).

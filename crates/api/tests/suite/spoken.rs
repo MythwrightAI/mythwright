@@ -32,7 +32,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     // In the project's channel, the project's conductor.
     assert_eq!(up["author"], "conductor:shop", "{up}");
     assert_eq!(up["author_name"], "Shop conductor", "{up}");
-    assert_eq!(up["said_by"]["blueprint"], "std/fleet@35", "{up}");
+    assert_eq!(up["said_by"]["blueprint"], "std/fleet@36", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");
@@ -117,7 +117,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
         })
         .await;
     assert_eq!(now.data["author"], "conductor:shop", "{}", now.data);
-    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@22", "{}", now.data);
+    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@23", "{}", now.data);
     let said = messages(&rig).await;
     let old = said.iter().find(|message| message["body"] == "The fleet is as it was.").unwrap();
     assert_eq!((old["author"].as_str(), old["author_name"].as_str()), (Some("system"), Some("std/fleet")));

@@ -15,19 +15,24 @@ pub fn events() -> Vec<EventSpec> {
             .field("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it was brought up in")
-            .maybe("wall", Bool, "whether its program works behind a wall"),
+            .maybe("wall", Bool, "whether its program works behind a wall")
+            .maybe("program", String, "of an external agent, the program its invitation says it works with"),
         slot("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
             .maybe("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("model", String, "the model its program says it runs on")
-            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind"),
-        slot("agent.slot.stopped", "An agent was stopped taking work.").maybe("project", String, "the project its agent is in, where it is in one"),
+            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind")
+            .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known"),
+        slot("agent.slot.stopped", "An agent was stopped taking work.")
+            .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("adapter", String, "what ran it"),
         slot("agent.slot.removed", "An agent was taken away for good, by a person: its slot, its credential and its place in every channel. What it said and did stays.")
             .field("turns", Int, "how many pieces of work it was asked, which stay as they are")
             .field("channels", List, "the channels it was in, by name")
-            .maybe("project", String, "the project it worked in, where it worked in one"),
+            .maybe("project", String, "the project it worked in, where it worked in one")
+            .maybe("adapter", String, "what ran it"),
         slot(
             "agent.slot.invited",
             "An invitation was made for an agent this factory does not start to join by. The invitation is in no event.",
@@ -111,7 +116,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.
             .maybe("again", Int, "how many times a daemon has now been started and found it in hand")
-            .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again"),
+            .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again")
+            .maybe("external", Bool, "of a seat an external agent answered through the command line: nothing was started for it"),
         turn("agent.turn.finished", "An agent's turn ended.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")

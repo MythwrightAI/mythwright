@@ -192,6 +192,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "9"),
     ("std/council", "10"),
     ("std/council", "11"),
+    ("std/council", "12"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/council-session", "3"),
@@ -201,6 +202,8 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council-session", "7"),
     ("std/council-session", "8"),
     ("std/council-session", "9"),
+    ("std/council-session", "10"),
+    ("std/council-session", "11"),
     ("std/fill", "1"),
     ("std/fill", "2"),
     ("std/fill", "3"),
@@ -221,13 +224,17 @@ pub const WAS: &[(&str, &str)] = &[
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
-    into.add(Arc::new(review::Review::was()));
+    for was in review::Review::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(round::behaviour()));
     into.add(Arc::new(round::was()));
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
-    into.add(Arc::new(turn::was()));
+    for was in turn::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
@@ -240,6 +247,7 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(seat::behaviour()));
+    into.add(Arc::new(seat::was()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));
@@ -258,8 +266,11 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
+    into.add(Arc::new(arrangement::was()));
     into.add(Arc::new(fleet::behaviour()));
-    into.add(Arc::new(fleet::was()));
+    for was in fleet::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(board::behaviour()));
     for was in board::was() {
         into.add(Arc::new(was));

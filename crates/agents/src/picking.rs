@@ -74,6 +74,19 @@ impl Agents {
         apart: &[String],
         order: Order,
     ) -> Result<Vec<Candidate>> {
+        self.could_sit(project, role, apart, order, false).await
+    }
+
+    /// The same, and with `outside`, the external agents of the role beside them: those a seat of a review or a
+    /// council may be given (`crate::seated`), whose turn waits in their box for them to answer it.
+    pub async fn could_sit(
+        &self,
+        project: Option<&str>,
+        role: Option<&str>,
+        apart: &[String],
+        order: Order,
+        outside: bool,
+    ) -> Result<Vec<Candidate>> {
         let slots = self.slots().await?;
         // Every turn there was: what the orders that go by it read, and
         // what a rule of somebody's own may go by.
@@ -84,8 +97,8 @@ impl Agents {
         let mut active: Vec<&Slot> = slots
             .iter()
             .filter(|slot| slot.active && !slot.leaving)
-            // One this factory does not start is given nothing.
-            .filter(|slot| !slot.external())
+            // One this factory does not start is given nothing, but a seat where the asker says it may be.
+            .filter(|slot| outside || !slot.external())
             .filter(in_role)
             .filter(|slot| !theirs(slot))
             // One that is a kept channel's alone is asked nowhere else:
@@ -312,7 +325,8 @@ impl Agents {
         for channel in channels.asked_into(&slot.name).await.unwrap_or_default() {
             let _ = channels.leave(&own, &channel, &slot.principal().actor()).await;
         }
-        let mut data = json!({ "slot": slot.name });
+        // What ran it: an external agent stopped is heard by its project's fleet (card 1345).
+        let mut data = json!({ "slot": slot.name, "adapter": slot.adapter });
         if let Some(project) = &slot.project {
             data["project"] = json!(project);
         }

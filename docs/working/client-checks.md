@@ -820,6 +820,7 @@ itself.
 | `botdone.mjs` | What the factory's bot did lately, and what it may ask. |
 | `bots.mjs` | The Members page's Bots tab; the factory's bot first, renamed there. |
 | `council.mjs` | A council added to a channel from Add or invite channel member, then a member of its own kind. |
+| `councilseats.mjs` | A council's drawn seats in the add dialog, what lets each seat see past it on its card, and seat channels under it in the Channels panel (card 1334). |
 | `inbox.mjs` | The inbox place on the rail, under Channels, Pages and Resources, its grey dot while anything waits (no number, never the accent), never orange. |
 | `bell.mjs` | The inbox as the one place anybody is told anything (card 1307). |
 | `notices.mjs` | Notices are lines of the inbox (card 1307). |
