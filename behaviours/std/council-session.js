@@ -109,7 +109,10 @@
 // Version 12 (card 1334): a seat is handed what its `memory` says of the round
 // before for every question, each of that question's ballots of the round
 // before (11 handed the first question's alone), and each ballot's word the
-// round before is of its own question.
+// round before is of its own question. Blind and talked over first, each
+// seat's vote carries the room's thread as it stood once the talk ended, read
+// whole (`channel.thread`), so that what a person said there is carried with
+// what the seats said; 11 carried the talk turns' replies alone.
 
 var meta = {
   name: "std/council-session",
@@ -160,7 +163,8 @@ var meta = {
     },
   ],
   does: ["channel.post", "discussion.next", "text.put", "agent.task", "shell", "council.tally", "inbox.tell",
-    "council.about", "record.add", "record.update", "record.get", "rows.read", "channel.ensure", "channel.bring", "agent.draw"],
+    "council.about", "record.add", "record.update", "record.get", "rows.read", "channel.ensure", "channel.bring", "agent.draw",
+    "channel.thread"],
   ends: ["done"],
   // Its cases are in `cases/council-session.js`, put before this text as it ships (`behaviours::SCRIPTS`).
   cases: cases(),

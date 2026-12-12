@@ -96,8 +96,9 @@ open where it could have been blind. On a factory started with no walls
 A blind council may talk it over first (`discussion = always`, or `asked`
 and more than half say `talk`): the talk is in its room, which anybody
 who reads channels reads, and each seat's vote after it is a ballot in its
-own channel carrying what each said in the room, since that channel's
-thread remembers nothing of the room.
+own channel carrying the room's talk as it stood when it ended, what each
+seat said and anything a person said there, since that channel's thread
+remembers nothing of the room.
 
 ```sh
 mw apply std/council --key council-shop-review --param channel=shop \

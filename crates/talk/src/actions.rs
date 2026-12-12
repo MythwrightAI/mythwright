@@ -193,6 +193,35 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
     add(
         registry,
         channels,
+        ActionSpec::new("channel.thread", "Read a thread of a channel, as it stands: the message it hangs from and what was said under it.")
+            .deciding()
+            .required("channel", T::String, "the channel's name or id")
+            .required("message", T::String, "the id of a message of the thread: the one it hangs from, or one under it")
+            .capability("channels:read")
+            .output(
+                "said",
+                "each message of the thread, oldest first, the one it hangs from first: who said it (`author`, an actor, \
+                 and `name`), what (`body`) and when (`at`)",
+            )
+            .idempotent(),
+        |channels, cx, args| async move {
+            let (channel, message) =
+                (text(&args, "channel").unwrap_or_default(), text(&args, "message").unwrap_or_default());
+            // Read as whoever the instance runs as: a channel kept from them is none.
+            let reader = channels.may_read(&channel, cx.principal()).await?;
+            let said: Vec<Value> = channels
+                .thread(&reader, &message)
+                .await?
+                .into_iter()
+                .map(|one| json!({ "author": one.author, "name": one.author_name, "body": one.body, "at": one.created }))
+                .collect();
+            Ok(json!({ "said": said }))
+        },
+    );
+
+    add(
+        registry,
+        channels,
         ActionSpec::new("channel.join", "Take part in a channel as a bot, under a name of its own.")
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")

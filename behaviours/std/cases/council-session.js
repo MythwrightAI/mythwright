@@ -379,7 +379,7 @@ function cases() {
       ] },
     },
     {
-      name: "blind and talked over, each seat's ballot in its own channel carries what the room said",
+      name: "blind and talked over, each seat's ballot in its own channel carries the room's thread as it stood, what a person said there with it",
       view: {
         about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
           seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
@@ -391,6 +391,10 @@ function cases() {
           { key: "talk-1", do: "text.put", status: "ended", output: { text: "Talk." } },
           { key: "turn-1", do: "agent.task", status: "ended", output: { slot: "ann", decision: "agree", reply: "It balances." } },
           { key: "next-1", do: "discussion.next", status: "ended", output: { came: "done" } },
+          { key: "talk-read", do: "channel.thread", status: "ended", output: { said: [
+            { author: "bot:speaker", name: "conductor", body: "Talking over what review in #shop was asked by Ada, before each answers." },
+            { author: "user:u1", name: "Ada", body: "Mind the refunds." },
+            { author: "agent:ann", name: "ann", body: "It balances." }] } },
           { key: "asks", do: "text.put", status: "ended", output: { text: "Vote." } },
           { key: "seat-channel-1", do: "channel.ensure", status: "ended", output: { id: "k1" } },
           { key: "seat-in-1", do: "channel.bring", status: "ended", output: { brought: true } },
@@ -403,10 +407,11 @@ function cases() {
         { do: "text.put", key: "talk-1", with: { parts: [{ from: "council/discuss.md", with: { asked: "@review look", asker: "Ada", channel: "shop", council: "review", nth: 1, others: "bo", turns: 6 } }] } },
         { do: "agent.task", key: "turn-1", with: { asking: "m1:turn-1", channel: "c2", options: ["reply", "agree"], prompt: "Talk.", slot: "ann", thread: "thread:t1", within: "" } },
         { do: "discussion.next", key: "next-1", with: { decision: "agree", settings: { agents: ["ann", "bo"], agreeing: "all", turns: 6 }, slot: "ann", stretch: { agents: ["ann", "bo"], first: "ann", spoken: ["ann"] } } },
+        { do: "channel.thread", key: "talk-read", with: { channel: "c2", message: "t1" } },
         { do: "text.put", key: "asks", with: { parts: [{ from: "council.md", with: { asked: "@review look", asker: "Ada", channel: "shop", council: "review", how: [{ from: "council/verdict.md", with: { no: "reject", scale: 10, yes: "approve" } }], mode: [{ from: "council/blind.md" }], seats: 2 } }] } },
         { do: "channel.ensure", key: "seat-channel-1", with: { kept: true, name: "@review in #shop · ann", project: "shop", topic: "Where ann answers the ballots of @review in #shop, kept to it and whoever applied the council." } },
         { do: "channel.bring", key: "seat-in-1", with: { agent: "ann", channel: "k1" } },
-        { do: "channel.post", key: "ballot-1", with: { body: "Ballot 1 of 2, for ann: what review in #shop was asked by Ada, a verdict (approve or reject).\n\n> @​review look\n\nWhat the seats said in #shop-review-room before this vote:\n> ann: It balances.", channel: "k1" } },
+        { do: "channel.post", key: "ballot-1", with: { body: "Ballot 1 of 2, for ann: what review in #shop was asked by Ada, a verdict (approve or reject).\n\n> @​review look\n\nWhat the seats said in #shop-review-room before this vote:\n> Ada: Mind the refunds.\n> ann: It balances.", channel: "k1" } },
         { do: "channel.ensure", key: "seat-channel-2", with: { kept: true, name: "@review in #shop · bo", project: "shop", topic: "Where bo answers the ballots of @review in #shop, kept to it and whoever applied the council." } },
       ] },
     },

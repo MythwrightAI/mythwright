@@ -856,7 +856,13 @@ value said as `null` (`usual`) is said no more.
   question after the first, its turns asked by `<root>:q<n>-turn-<n>`).
   Open, each votes in that thread; blind, each votes in its own channel, its
   ballot carrying what each turn said there ("What the seats said in #… before
-  this vote"). The asking thread is told what they chose above each count.
+  this vote"). From `std/council-session` 12 (card 1334) that is the room's
+  thread as it stood once the talk ended, read whole by `channel.thread`
+  (`talk`, `talk-read`: each message after the one it hangs from, as
+  `<name>: <body>`), so what a person said in the talk is carried too; 11
+  carried the turns' replies alone, the session having no action that read a
+  channel. `channel.thread` (talk, `channels:read`, read as whoever applied
+  the council) reads any thread its reader may read. The asking thread is told what they chose above each count.
   Checked by `talkedover.rs` (asked: both choose to talk, a split is no
   talk; blind: the talk in the room, each vote's ballot in its own channel
   carrying it; a procedure's second question talked over under its own
