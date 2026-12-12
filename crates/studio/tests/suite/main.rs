@@ -39,6 +39,7 @@ mod queried;
 mod records;
 mod redeclared;
 mod references;
+mod retaining;
 mod reworded;
 mod rows;
 mod search;

@@ -224,9 +224,10 @@ try {
   const part = partOf(page);
   if ((await part.count()) === 0) await openPart(page, 'Automations');
   await part.locator('[data-automations="0"]').waitFor();
-  // One list, no headings and nothing said of none: the line of what fills it, then New automation (card 970).
+  // One list, no headings and nothing said of none: the line of what fills it, the offer to keep its last days (card
+  // 887), then New automation (card 970).
   const listed = (await part.innerText()).trim();
-  expect(`an empty panel to be the line of what fills it and New automation, got "${listed}"`, listed.replace(/\s+/g, ' ') === 'Build times New automation');
+  expect(`an empty panel to be the line of what fills it and New automation, got "${listed}"`, listed.replace(/\s+/g, ' ') === 'Build times Keep its last days… New automation');
   await page.screenshot({ path: `${out}/automations-1-empty.png` });
 
   // ── How its rows get here ──
@@ -234,7 +235,9 @@ try {
   await source.locator('[data-fed]').waitFor();
   // The process that fills it, by its name and nothing else (card 904): what it hears and how it last ran are on its page.
   expect(`the pipeline that fills it, by its name alone, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).trim() === 'Build times');
-  expect(`nothing of what it hears or how it last ran, got "${await source.innerText()}"`, !/Hears|added|last /.test(await source.innerText()));
+  // Its offer to keep the table to its last days (card 887) aside, which says `last` of days and not of a run.
+  const said = (await source.innerText()).replace('Keep its last days…', '');
+  expect(`nothing of what it hears or how it last ran, got "${await source.innerText()}"`, !/Hears|added|last /.test(said));
   expect('and not that people write its rows', !(await source.innerText()).includes('People write'));
 
   // ── Made by hand ──

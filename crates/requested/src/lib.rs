@@ -391,7 +391,14 @@ impl Requested {
                 writing.say("agent.requests.expired", Source::actor(Principal::system().actor()), data)?;
                 Ok(())
             });
-            let expiring = studio::expired::Expiring { cut, most: (1000, 8 << 20), trash_days: 1, also };
+            let expiring = studio::expired::Expiring {
+                past: studio::expired::Past::Written(cut),
+                most: (1000, 8 << 20),
+                trash_days: Some(1),
+                also,
+                forever: false,
+                credit: None,
+            };
             match self.studio.collections.expire(&table, expiring, &Principal::system()).await {
                 Ok(expired) if expired.rows > 0 => continue,
                 _ => break,

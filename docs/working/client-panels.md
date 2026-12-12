@@ -938,7 +938,7 @@ checks in `client-checks.md`.
   the gear opens the panel beside the page (`TableWith`, `ViewsTools` handed `list`), whose list is no table's Details
   (`PipelinesDetails` in `views/pipelinetools.tsx`): the view's name and View settings as a table's (without
   Dependencies and Copy link to view, which are a daemon's table's), then Pipelines (New pipeline that fills a table,
-  Smart connect…), Project settings (Telemetry, On or Off, opening the project's Telemetry in the list's place: a part
+  Keep a table to its last days…, Smart connect…), Project settings (Telemetry, On or Off, opening the project's Telemetry in the list's place: a part
   of the page's own, `parts` of `TableTools`, card 1191; the project's page's gear has a line that opens it there), Pin,
   and Activity. What those open is in the drawer, which the panel gives way to (card 881).
   `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear

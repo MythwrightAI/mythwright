@@ -456,6 +456,7 @@ itself.
 | `bell.mjs` | The inbox as the one place anybody is told anything (card 1307). |
 | `notices.mjs` | Notices are lines of the inbox (card 1307). |
 | `synced.mjs` | A file kept in sync; Smart connect… with Keep in sync approved (card 821). |
+| `retention.mjs` | A table kept to its last days, made through its Form, its round removing the old row to the Trash (card 887). |
 | `connect.mjs` | Smart connect, a CSV from this computer made a table once from the contract the stand-in agent (`cli-standin`, `STANDIN`) proposes (card 808). |
 | `fedby.mjs` | A project's pipelines that fill a table (card 805). |
 | `trainsdated.mjs` | The insights example's Merge trains filled by three trains said with their times as dates (card 1093). |

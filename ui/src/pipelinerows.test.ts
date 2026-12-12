@@ -162,3 +162,14 @@ test('a file kept in sync says when it syncs and, where it syncs by itself on a 
   assert.deepEqual([drawn(builds()).syncs, drawn(builds()).next], [null, null]);
   assert.ok(PIPELINE_FIELDS.some((one) => one.name === 'syncs') && PIPELINE_FIELDS.some((one) => one.name === 'next' && one.kind === 'time'));
 });
+
+test('a table kept to its last days is a row set off by its timer, keeping its table, with when it keeps it and next', () => {
+  const retain = { table: 'build-times', days: 30, when: 'every 6h', deletes: 'trash' };
+  const samples = builds({ name: 'Samples', origin: 'retain', next: 5000, contract: { name: 'Samples', fills: 'build-times', source: { kind: '' }, sync: { when: 'each' }, fields: [], retain } });
+  const { rows, named } = pipelineRows([samples], [], {}, called);
+  const row = rows[0]!.data;
+  assert.equal(row.does, 'Every 6 hours → Build times');
+  assert.deepEqual([row.source, row.fills, row.syncs, row.next], [['timer:every 6h'], 'build-times', 'Every 6 hours', 5000]);
+  assert.equal(named[SOURCES]!.rows[0]!.data.title, 'Every 6 hours');
+  assert.deepEqual(fillSource(samples), { id: 'timer:every 6h', title: 'Every 6 hours' });
+});

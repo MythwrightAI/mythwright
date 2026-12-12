@@ -796,7 +796,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Duplicate property, What filling it takes, Delete property, by `shapes` for the same people; and
   Add a property opens `AddColumn` under it. Automations (`AutomationsPart`, card 158) is first how
   its rows get here (`views/rowsource.tsx`: "People write its rows" where they do, and each process
-  that feeds it by its name alone, opening its page in the table's place; what Source of Details opened; the blueprint, its last run and the Activity lines'
+  that feeds it by its name alone, opening its page in the table's place; each pipeline that keeps it to its last days by what it keeps,
+  and Keep its last days… to whoever may set pipelines, card 887; what Source of Details opened; the blueprint, its last run and the Activity lines'
   Analytics, Activity and Measurements are shown in the table's place under a path back, card 799,
   *Tabs* in client.md; and a table a pipeline fills names the process that fills it, by its name alone, card 904, which
   opens that process's page in the table's place too, a run of it likewise), then what acts on its rows: its automations

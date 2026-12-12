@@ -67,7 +67,14 @@ pub async fn expire(studio: &Studio, cx: &ActionCx, args: &kernel::Fields) -> Ac
                 said["trash"] = json!(trash);
                 writing.say(EXPIRED, source, said).map(|_| ())
             });
-            let expiring = Expiring { cut, most: WINDOW, trash_days: keep.trash_days, also };
+            let expiring = Expiring {
+                past: studio::expired::Past::Written(cut),
+                most: WINDOW,
+                trash_days: Some(keep.trash_days),
+                also,
+                forever: false,
+                credit: None,
+            };
             let window = studio.collections.expire(&table, expiring, &by).await?;
             if window.rows == 0 {
                 break;
