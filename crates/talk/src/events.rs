@@ -1,6 +1,6 @@
 //! The events said of channels: one made or taken away, kept to its
 //! members or opened again, archived or given back, called something
-//! else, what it says it is for, who manages it and how its invitations go, who was invited and what came of it, what documents it keeps to hand, something attached there made a
+//! else, what it says it is for, who manages it and how its invitations go, who was invited and what came of it, an invitation to register that names one, what documents it keeps to hand, something attached there made a
 //! file of a project, who joined and left, and what was said; and of somebody's inbox:
 //! a line told, read and put away, what somebody follows, and a message they saved.
 //!
@@ -238,6 +238,19 @@ pub fn events() -> Vec<EventSpec> {
         .field("status", String, "what it came to: `accepted`, `declined` or `withdrawn`")
         .field("by", String, "who decided it, as an actor")
         .field("by_name", String, "who decided it, by name")
+        .maybe("project", String, "the project the channel belongs to, where it belongs to one"),
+        EventSpec::new(
+            "channel.registering",
+            "An invitation to register that names a channel was made, had the channel taken from it, or was withdrawn \
+             where that left it naming nothing (card 1349). Heard by whoever may hear of the channel; its email and \
+             code are said to nobody.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("invitation", String, "the invitation's id, which is not its code")
+        .field("status", String, "what became of it: `made`, `taken` or `withdrawn`")
+        .field("by", String, "who made it or took the channel from it, as an actor")
+        .field("by_name", String, "who did, by name")
         .maybe("project", String, "the project the channel belongs to, where it belongs to one"),
         EventSpec::new("channel.left", "A member left a channel.")
             .field("channel", String, "the channel's id")

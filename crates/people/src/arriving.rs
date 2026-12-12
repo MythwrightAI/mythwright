@@ -34,6 +34,9 @@ pub trait Arriving: Send + Sync {
     ) -> rusqlite::Result<Vec<String>>;
     /// After that write: what it changed, for what is remembered of it.
     fn arrived(&self, member: &str, changed: &[String]);
+    /// In the write that makes an invitation that brings `brings`, known by
+    /// `id` ([`crate::bringing::id_of`]): what is said of it (card 1349).
+    fn invited(&self, writing: &mut Writing<'_>, brings: &str, id: &str) -> rusqlite::Result<()>;
 }
 
 /// The reading installed, where any is.

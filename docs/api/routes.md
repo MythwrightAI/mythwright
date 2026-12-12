@@ -534,11 +534,12 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/emoji` | `emoji:write` | Adds one called `name` (said in the address, `?name=`) (2 to 32 lower-case letters, digits, `-` and `_`, never a built-in's), the picture the body, 256 KB at most and told by its bytes. Said as `emoji.added`. |
 | `DELETE /api/emoji/{name}` | `emoji:write`, and having added it or `admin` | Removes one into the Trash (`trash`, `kept`), where its name is held until it is given back. Said as `emoji.removed`. Written by name it then reads as its name. |
 | `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. A person is told in their inbox; where the channel asks first they are invited instead, and the channel is answered with the `invitation` beside it. An agent is brought in straight away. |
-| `GET /api/channels/{id}/invitations` | `channels:read`, whoever reads it | How its invitations go (`asks_first`) and the `invitations` that wait. |
-| `GET /api/invitations/{id}` | `channels:read`; its invitee, its maker or whoever reads its channel | One invitation to a channel: its `status` (`waiting`, `accepted`, `declined`, `withdrawn`, `expired`). |
+| `GET /api/channels/{id}/invitations` | `channels:read`, whoever reads it | How its invitations go (`asks_first`), the `invitations` that wait, and the invitations to register that name it (`registering`, card 1349): each by an id that is not its code, its `email` only to `admin`. |
+| `DELETE /api/channels/{id}/registering/{invitation}` | `channels:write`; whoever made it while they may write there, or a manager of the channel | Takes the channel from an invitation to register (card 1349), withdrawn whole where it names nothing else: answers it and `withdrawn`. |
+| `GET /api/invitations/{id}` | `channels:read`; its invitee or whoever reads its channel | One invitation to a channel: its `status` (`waiting`, `accepted`, `declined`, `withdrawn`, `expired`). |
 | `POST /api/invitations/{id}/accept` | `channels:write`, its invitee | Accepts it: they are in the channel from that write. Answers the `invitation` and the `channel`. |
-| `POST /api/invitations/{id}/decline` | `channels:write`, its invitee | Declines it. |
-| `DELETE /api/invitations/{id}` | `channels:write`; whoever made it, or a manager of its channel | Withdraws it while it waits. |
+| `POST /api/invitations/{id}/decline` | `channels:write`, its invitee | Declines it; whoever made it is told in their inbox (card 1349). |
+| `DELETE /api/invitations/{id}` | `channels:write`; a manager of its channel, or whoever made it while they may write there | Withdraws it while it waits; whoever made it is told in their inbox where somebody else did (card 1349). |
 | `POST /api/channels/{id}/managers` | `channels:write`, a manager of it or `admin` | Makes a member a manager of it, or not: `member`, `manages`. |
 | `POST /api/channels/{id}/leave` | `channels:write`, members; `agents:write` with `agent` | Takes whoever asks, or the `agent` named, out of the channel. |
 | `POST /api/channels/{id}/agents` | `agents:write`, `channels:write`, as adding an agent | Adds an agent, or says it again, and brings it into the channel. |

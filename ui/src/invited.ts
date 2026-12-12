@@ -4,7 +4,10 @@
  * as every channel is unless said, or asked first); the invitations that
  * wait; and one accepted or declined by whoever it invites, from the line
  * of their inbox that asks, or withdrawn (Remove) by whoever made it or
- * manages the channel. What is said of each is here, as plain functions.
+ * manages the channel; and the invitations to register that name the
+ * channel (card 1349), from which Remove takes it. Whoever made an
+ * invitation is told in their inbox once it is declined, or withdrawn by
+ * somebody else. What is said of each is here, as plain functions.
  */
 
 import { call } from './api.ts';
@@ -26,6 +29,41 @@ export interface Invitation {
   status: 'waiting' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
   decided?: number;
   decided_by?: string;
+}
+
+/**
+ * An invitation to register that names a channel (card 1349), as the channel lists it beside its
+ * invitations: known by an id that is not its code, its email shown only to whoever reads people's emails.
+ */
+export interface Registering {
+  id: string;
+  email?: string;
+  /** Whether it is for one email, said where the email is not shown. */
+  for_email: boolean;
+  by: string;
+  by_name: string;
+  made: number;
+  expires: number;
+  /** Whether it names this channel and nothing else: removed, it is withdrawn whole. */
+  alone: boolean;
+}
+
+/** Who an invitation to register is listed as: its email, or what is said where none is shown. */
+export function registeringCalled(one: Registering): string {
+  if (one.email) return one.email;
+  return one.for_email ? 'Somebody invited by email' : 'Whoever registers with its code';
+}
+
+/** What Remove does to an invitation to register, said on the button's title. */
+export function unbringSaid(one: Registering, channel: string): string {
+  const who = registeringCalled(one);
+  return one.alone ? `Withdraw the invitation to register of ${who}, which names ${channel} alone` : `Take ${channel} from the invitation to register of ${who}`;
+}
+
+/** What is said once Remove is pressed. */
+export function unbroughtSaid(one: Registering, channel: string, withdrawn: boolean): string {
+  const who = registeringCalled(one);
+  return withdrawn ? `The invitation to register of ${who} is withdrawn` : `Registering no longer brings ${who} into ${channel}`;
 }
 
 /** The two ways a channel's invitations go, as its Details offer them. */
@@ -82,13 +120,18 @@ export function mayWithdraw(invitation: Invitation, by: { actor: string; scopes:
   return invitation.status === 'waiting' && covers(by.scopes, 'channels:write') && (invitation.by === by.actor || manages);
 }
 
+/** Whether `by` is offered Remove of an invitation to register: whoever made it, or manages the channel. */
+export function mayUnbring(one: Registering, by: { actor: string; scopes: string[] }, manages: boolean): boolean {
+  return covers(by.scopes, 'channels:write') && (one.by === by.actor || manages);
+}
+
 /** Has a channel ask first, or add straight away: the channel as it is then. */
 export function askFirst<C>(channel: string, asks: boolean): Promise<C> {
   return call('PATCH', `/channels/${encodeURIComponent(channel)}`, { asks_first: asks });
 }
 
 /** The invitations of a channel that wait. */
-export function waiting(channel: string): Promise<{ asks_first: boolean; invitations: Invitation[] }> {
+export function waiting(channel: string): Promise<{ asks_first: boolean; invitations: Invitation[]; registering?: Registering[] }> {
   return call('GET', `/channels/${encodeURIComponent(channel)}/invitations`);
 }
 
@@ -100,6 +143,11 @@ export function invitation(id: string): Promise<Invitation> {
 /** Accepts or declines one's own invitation. */
 export function answer(id: string, accepting: boolean): Promise<{ invitation: Invitation }> {
   return call('POST', `/invitations/${encodeURIComponent(id)}/${accepting ? 'accept' : 'decline'}`, {});
+}
+
+/** Takes a channel from an invitation to register, which is withdrawn whole where it named nothing else. */
+export function unbring(channel: string, id: string): Promise<{ registering: Registering; withdrawn: boolean }> {
+  return call('DELETE', `/channels/${encodeURIComponent(channel)}/registering/${encodeURIComponent(id)}`);
 }
 
 /** Withdraws an invitation. */

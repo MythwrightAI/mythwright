@@ -59,3 +59,22 @@ async fn a_channels_invitations_are_made_listed_answered_and_withdrawn_from_a_te
     let wrong = rig.run(&["channel", "invitations", "attic", "maybe"]).await;
     assert_ne!(wrong.code, 0);
 }
+
+#[tokio::test]
+async fn an_invitation_to_register_is_listed_with_its_channel_and_has_the_channel_taken_from_it_from_a_terminal()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["tier", "premium"]).await.ok();
+    rig.run(&["channel", "create", "orchard"]).await.ok();
+    rig.run(&["channel", "invite", "orchard", "--email", "nell@example.com"]).await.ok();
+    let waiting = rig.run(&["channel", "invitations", "orchard"]).await.ok();
+    let line = waiting.lines().find(|line| line.contains("nell@example.com, to register")).expect("listed");
+    let id = line.split_whitespace().next().unwrap().to_string();
+    assert!(id.starts_with("rinv_") && !waiting.contains("inv_ "), "{waiting}");
+    let refused = rig.run(&["channel", "uninvite", &id]).await;
+    assert_ne!(refused.code, 0);
+    let gone = rig.run(&["channel", "uninvite", &id, "orchard"]).await.ok();
+    assert_eq!(gone.trim(), format!("the invitation to register {id} named nothing else, and is withdrawn"));
+    let waiting = rig.run(&["channel", "invitations", "orchard"]).await.ok();
+    assert!(waiting.contains("no invitation waits"), "{waiting}");
+}

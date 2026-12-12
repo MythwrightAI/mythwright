@@ -442,7 +442,7 @@ what they held.",
 {cli} channel pins <channel> | channel pin <channel> <tab> [--everyone] | channel unpin <channel> <tab> [--everyone]
 {cli} channel end <channel> <message>
 {cli} channel add <channel> <who> | channel leave <channel> [--agent NAME] | channel alone <channel> on|off
-{cli} channel invite <channel> [<who> | --email E] [--expires D] | channel uninvite <invitation>
+{cli} channel invite <channel> [<who> | --email E] [--expires D] | channel uninvite <invitation> [<channel>]
 {cli} channel invitations <channel> [asked|added]
 {cli} channel from <conversation> [--name NAME] [--project P | --workspace W]
 {cli} channel belongs <name> --project P | --workspace W
@@ -568,10 +568,16 @@ with an account, as `channel add` does; with no one named it makes an
 invitation to register (`--email`, `--expires` as `{cli} invite` takes
 them) that brings whoever registers with it into the channel, or asks
 them to join, as the channel says then. An invitation waits a week, and
-is withdrawn by whoever made it or manages the channel
-(`{cli} channel uninvite <invitation>`); somebody waiting on one already is
-answered that one. An agent is brought in straight away whatever the
-channel says: it has no inbox to accept from.
+is withdrawn by whoever manages the channel, or by whoever made it while
+they may still write there (`{cli} channel uninvite <invitation>`): it is
+the channel's once made, so one whose maker has left a channel kept to its
+members stands. Whoever made one is told in their inbox once it is
+declined, or withdrawn by somebody else. Somebody waiting on one already
+is answered that one. The invitations to register that name a channel
+are listed with it, by email to whoever manages the factory;
+`{cli} channel uninvite <invitation> <channel>` takes the channel from one,
+and withdraws it where it names nothing else. An agent is brought in
+straight away whatever the channel says: it has no inbox to accept from.
 
 `{cli} channel describe <channel> [words...]` says what a channel is for,
 on one line shown under its head; with no words it says nothing. It and

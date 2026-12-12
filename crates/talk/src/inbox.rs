@@ -169,7 +169,9 @@ pub enum Kind {
     /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own.
     Decided,
     /// Its owner was added to a channel (`why` `added`, about the channel) or invited to one that asks first (`why`
-    /// `invited`, about the invitation, which they accept or decline): opening the channel ([`crate::invited`]).
+    /// `invited`, about the invitation, which they accept or decline), or an invitation they made was declined or
+    /// withdrawn by somebody else (`why` `declined`, `withdrawn`, about it, card 1349): opening the channel
+    /// ([`crate::invited`]).
     Invited,
 }
 
@@ -439,10 +441,11 @@ pub(crate) fn passed_over(
          LEFT JOIN channels c ON c.id = m.channel
          WHERE i.id = ?1 AND i.kind IN ('named', 'message')
          UNION ALL
-         -- That they were added to a channel (card 278): a line of it, as one of something said there is.
+         -- That they were added to a channel (card 278), or that an invitation they made there was declined or
+         -- withdrawn (card 1349): a line of it, as one of something said there is.
          SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
          FROM inbox i LEFT JOIN channels c ON c.id = i.place
-         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why = 'added'",
+         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why IN ('added', 'declined', 'withdrawn')",
     )?;
     for id in lines {
         let found: Option<(Option<bool>, bool)> =

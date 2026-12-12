@@ -93,16 +93,20 @@ impl Identity {
         let grants = grant.map(|grant| serde_json::to_string(&grant).unwrap_or_default());
         let groups = crate::joined::kept(&groups, by);
         let row = (code.clone(), email, by.id.clone(), now, grants);
-        self.journal
-            .db()
-            .call(move |connection| {
-                connection.execute(
-                    "INSERT INTO invites (code, email, created_by, created, expires, grants, groups, brings) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                    params![row.0, row.1, row.2, row.3, expires, row.4, groups, brings],
-                )
-            })
-            .await?;
+        let arriving = self.arriving.get().cloned();
+        // What it brings is said by what reads it, in the write that makes it (card 1349).
+        let wrote = self.journal.write(move |writing| {
+            writing.transaction().execute(
+                "INSERT INTO invites (code, email, created_by, created, expires, grants, groups, brings) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![row.0, row.1, row.2, row.3, expires, row.4, groups, brings],
+            )?;
+            if let (Some(arriving), Some(brings)) = (arriving, &brings) {
+                arriving.invited(writing, brings, &crate::bringing::id_of(&row.0))?;
+            }
+            Ok(())
+        });
+        wrote.await?;
         Ok((code, expires))
     }
 

@@ -2,8 +2,9 @@
 //! which adds a person or invites them as the channel says, or makes an
 //! invitation to register that brings whoever registers with it into the
 //! channel; `channel invitations`, which lists those that wait and says
-//! (or changes) how its invitations go; `channel uninvite`, which
-//! withdraws one; and `inbox accept` and `inbox decline`, from the line of
+//! (or changes) how its invitations go, with the invitations to register
+//! that name it; `channel uninvite`, which withdraws one, or takes the
+//! channel from an invitation to register (card 1349); and `inbox accept` and `inbox decline`, from the line of
 //! one's own box that asks.
 
 use serde_json::{Value, json};
@@ -106,6 +107,22 @@ pub async fn invited(client: &Client, args: &Args) -> Result<(), String> {
                         )
                     })
                     .collect();
+                // The invitations to register that name it (card 1349): by email, which only whoever reads people's
+                // emails is shown.
+                let registering = list(&read["registering"]).iter().map(|one| {
+                    let who = match (one["email"].as_str(), one["for_email"] == true) {
+                        (Some(email), _) => email.to_string(),
+                        (None, true) => "somebody invited by email".to_string(),
+                        (None, false) => "whoever registers with its code".to_string(),
+                    };
+                    format!(
+                        "{}  {who}, to register, invited by {} until {}",
+                        text(one, "id"),
+                        text(one, "by_name"),
+                        kernel::clock::rfc3339(one["expires"].as_i64().unwrap_or(0))
+                    )
+                });
+                let waiting: Vec<String> = waiting.into_iter().chain(registering).collect();
                 match waiting.is_empty() {
                     true => format!("{how}; no invitation waits"),
                     false => format!("{how}; waiting:\n{}", waiting.join("\n")),
@@ -114,6 +131,18 @@ pub async fn invited(client: &Client, args: &Args) -> Result<(), String> {
         }
         _ => {
             let id = args.need(2, "the invitation, by its id as `channel invitations` lists it")?;
+            // An invitation to register has the channel taken from it (card 1349), which is said with it.
+            if id.starts_with("rinv_") {
+                let named = args.need(3, "the channel to take from the invitation to register")?;
+                let channel = which(client, named).await?;
+                let at = format!("/api/channels/{}/registering/{}", encode(&channel), encode(id));
+                let gone = client.call(reqwest::Method::DELETE, &at, None).await?;
+                show(client, &gone, || match gone["withdrawn"] == true {
+                    true => format!("the invitation to register {id} named nothing else, and is withdrawn"),
+                    false => format!("the invitation to register {id} no longer brings anybody into {named}"),
+                });
+                return Ok(());
+            }
             let gone = client
                 .call(reqwest::Method::DELETE, &format!("/api/invitations/{}", encode(id)), None)
                 .await?;

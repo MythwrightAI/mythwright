@@ -333,3 +333,9 @@ test("a told line's page is headed by its first sentence whole, to its first ful
   assert.equal(sentenceOf({ ...told, says: '```\ncargo test\n```\nIt passed. All of it.' }), 'It passed.');
   assert.equal(sentenceOf({ ...told, says: '' }), 'Inbox message');
 });
+
+test('a line of a channel invitation is headed by why it was told, and one declined or withdrawn opens its page', () => {
+  const line = (why: string) => ({ ...told, kind: 'invited' as const, why, about: 'cinv_1', place: 'ch_general' });
+  assert.deepEqual(['added', 'invited', 'declined', 'withdrawn'].map((why) => fromOf(line(why))), ['Added', 'Invitation', 'Declined', 'Withdrawn']);
+  assert.deepEqual(['added', 'invited', 'declined', 'withdrawn'].map((why) => opensItsPage(line(why))), [false, true, true, true]);
+});

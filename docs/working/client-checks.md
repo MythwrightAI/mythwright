@@ -1666,6 +1666,10 @@ part of itself; that one is not run alone.
 - `invited.mjs`: a channel's invitations (card 278): Added straight away or Asked first chosen by its manager under
   Details, Invite in Add or invite channel member keeping an invitation listed with Remove, an invitation to register
   that asks whoever registers into the channel, and Accept on the inbox line's page bringing the invitee in.
+- `uninvited.mjs`: what follows a channel's invitations (card 1349): Decline on the inbox line's page told to whoever
+  invited, in a line headed Declined whose page says what came of it; Remove of an invitation; and invitations to register
+  listed by email under Invited to register, inside the Tools panel at 1280, 1000 and 800 wide, Remove taking the channel
+  from one that names another and withdrawing one that names it alone.
 - `reported.mjs`: whoever says something in a channel is a member; an agent outside is refused.
 - `botdone.mjs`: what the factory's bot did lately, and what it may ask; in a project's channel
   it is "Shop conductor", marked a conductor, read about as the project's conductor.

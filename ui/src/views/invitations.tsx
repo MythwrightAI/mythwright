@@ -2,14 +2,16 @@
 // its Details in the Channel tab: a choice for whoever manages it (Added
 // straight away or Asked first), words for anybody else; and each
 // invitation that waits, with Remove for whoever made it or manages the
-// channel. Read once, and again on what is said of the channel's
+// channel, and each invitation to register that names it (card 1349), whose
+// Remove takes the channel from it, or withdraws it where it names nothing else. Read once, and again on what is said of the channel's
 // invitations; the setting itself is read with the channel, which the
 // store reads again on `channel.invitations`.
 
 import { useEffect, useState } from 'preact/hooks';
 import type { Channel } from '../api.ts';
-import { WAYS, answer, askFirst, channelOf, invitation, mayAnswer, mayWithdraw, statusSaid, waiting, waySaid, withdraw } from '../invited.ts';
-import type { Invitation } from '../invited.ts';
+import { WAYS, answer, askFirst, channelOf, invitation, mayAnswer, mayUnbring, mayWithdraw, registeringCalled, statusSaid, unbring, unbringSaid, unbroughtSaid, waiting, waySaid, withdraw } from '../invited.ts';
+import type { Invitation, Registering } from '../invited.ts';
+import { hashed } from '../kept.ts';
 import { manages } from '../managed.ts';
 import { me, openTab, toast } from '../store.ts';
 import { useEvents } from '../ui.tsx';
@@ -19,15 +21,23 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 
 export function ChannelInvitations({ channel, may }: { channel: Channel; may: boolean }) {
   const [listed, setListed] = useState<Invitation[]>([]);
+  const [registering, setRegistering] = useState<Registering[]>([]);
   const [wrong, setWrong] = useState('');
   const read = () => {
     waiting(channel.id).then(
-      (answer) => setListed(answer.invitations),
-      () => setListed([]),
+      (answer) => {
+        setListed(answer.invitations);
+        setRegistering(answer.registering ?? []);
+      },
+      () => {
+        setListed([]);
+        setRegistering([]);
+      },
     );
   };
   useEffect(read, [channel.id]);
-  useEvents(['channel.invited', 'channel.invitation'], (event) => event.data?.channel === channel.id && read(), [channel.id], read);
+  // Somebody registering with an invitation that names it is added (`channel.joined`) or asked (`channel.invited`).
+  useEvents(['channel.invited', 'channel.invitation', 'channel.registering', 'channel.joined'], (event) => event.data?.channel === channel.id && read(), [channel.id], read);
   const who = me.value;
   const by = who ? { actor: who.actor, scopes: who.principal.scopes } : { actor: '', scopes: [] };
   const managing = manages(channel, by);
@@ -45,6 +55,17 @@ export function ChannelInvitations({ channel, may }: { channel: Channel; may: bo
     try {
       await withdraw(one.id);
       setListed((now) => now.filter((other) => other.id !== one.id));
+    } catch (refused) {
+      setWrong(said(refused));
+    }
+  };
+  const called = hashed(channel);
+  const unbrought = async (one: Registering) => {
+    setWrong('');
+    try {
+      const gone = await unbring(channel.id, one.id);
+      setRegistering((now) => now.filter((other) => other.id !== one.id));
+      toast(unbroughtSaid(one, called, gone.withdrawn));
     } catch (refused) {
       setWrong(said(refused));
     }
@@ -75,6 +96,22 @@ export function ChannelInvitations({ channel, may }: { channel: Channel; may: bo
               </span>
               {mayWithdraw(one, by, managing) && (
                 <button type="button" class="ghost" title={`Remove the invitation of ${one.name}`} onClick={() => void remove(one)}>
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {registering.length > 0 && (
+        <ul class="channel-invited channel-registering" aria-label="Invited to register">
+          {registering.map((one) => (
+            <li key={one.id} class="row channel-invited-line channel-registering-line" data-registering={one.id}>
+              <span class="truncate" title={registeringCalled(one)}>
+                {registeringCalled(one)} <span class="faint">to register, invited by {one.by_name}</span>
+              </span>
+              {mayUnbring(one, by, managing) && (
+                <button type="button" class="ghost" title={unbringSaid(one, called)} onClick={() => void unbrought(one)}>
                   Remove
                 </button>
               )}

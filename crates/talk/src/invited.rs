@@ -272,6 +272,35 @@ fn told(
     }
 }
 
+/// In the write that decides `invitation`: whoever made it told in their box where it was declined, or withdrawn by
+/// somebody else (card 1349). Only that is said, to them alone: it asks nothing of them and is said nowhere in the
+/// channel. Told once; read while they read the channel, and passed over while they do not (`inbox::passed_over`), as
+/// the invitation is the channel's once made.
+fn tell_maker(
+    writing: &mut Writing<'_>,
+    inbox: &crate::Inbox,
+    invitation: &Invitation,
+    channel: &Channel,
+    by: &Principal,
+    now: i64,
+) -> rusqlite::Result<()> {
+    let (maker, decider) = (invitation.by.as_str(), by.actor());
+    if maker == decider || !crate::inbox::owns(maker) {
+        return Ok(());
+    }
+    let says = match invitation.status.as_str() {
+        "declined" => format!("{} declined your invitation to {}", invitation.name, called(channel)),
+        "withdrawn" => {
+            format!("{} withdrew your invitation of {} to {}", by.name, invitation.name, called(channel))
+        }
+        _ => return Ok(()),
+    };
+    let why = invitation.status.as_str();
+    let once = Some(format!("{why} {}", invitation.id));
+    inbox.tell_in(writing, &told(maker, &invitation.id, &channel.id, &decider, why, says, once), now)?;
+    Ok(())
+}
+
 /// The invitee's line of `invitation`, read in the write that decides it: it waits on nothing any more.
 fn line_read(
     writing: &mut Writing<'_>,
@@ -396,22 +425,27 @@ impl Channels {
             .await
     }
 
-    /// The invitation `id`, for its invitee, whoever made it, and whoever
-    /// reads its channel; to anybody else, not there.
+    /// The invitation `id`, for its invitee and whoever reads its channel;
+    /// to anybody else, not there. Whoever made it reads it as one of those:
+    /// it is the channel's once made (card 1349).
     pub async fn invitation(&self, id: &str, by: &Principal) -> Result<Invitation> {
         by.require(READ)?;
         let (now, lookup) = (self.journal.now_ms(), id.to_string());
         let invitation =
             self.journal.db().call(move |connection| invitation_of(connection, &lookup, now)).await?;
         let Some(invitation) = invitation else { return Err(missing(id)) };
-        let actor = by.actor();
-        if invitation.invitee == actor
-            || invitation.by == actor
-            || self.may_read(&invitation.channel, by).await.is_ok()
-        {
+        if invitation.invitee == by.actor() || self.may_read(&invitation.channel, by).await.is_ok() {
             return Ok(invitation);
         }
         Err(missing(id))
+    }
+
+    /// Whether `by` may withdraw an invitation `maker` made to `channel`: whoever manages the channel, or its maker
+    /// while they may still write there, as they could when they made it (card 1349). It is the channel's once made:
+    /// one whose maker has left a channel kept to its members stands, and is its managers' to withdraw.
+    pub async fn may_withdraw(&self, channel: &Channel, maker: &str, by: &Principal) -> bool {
+        crate::managed::manages(channel, by)
+            || (maker == by.actor() && self.may_write(&channel.id, by).await.is_ok())
     }
 
     /// `by` accepts their invitation `id`, and is in its channel from that write.
@@ -424,7 +458,7 @@ impl Channels {
         self.decide(id, by, "declined").await
     }
 
-    /// `by`, who made the invitation `id` or manages its channel, withdraws it.
+    /// `by`, who manages the channel of the invitation `id`, or made it and may still write there, withdraws it.
     pub async fn withdraw_invitation(&self, id: &str, by: &Principal) -> Result<Invitation> {
         self.decide(id, by, "withdrawn").await
     }
@@ -436,11 +470,12 @@ impl Channels {
         let actor = by.actor();
         let channel = self.row(&invitation.channel).await?;
         match to {
-            "withdrawn" if invitation.by != actor && !crate::managed::manages(&channel, by) => {
+            "withdrawn" if !self.may_withdraw(&channel, &invitation.by, by).await => {
                 return Err(Error::denied(format!(
-                    "an invitation is withdrawn by whoever made it, {}, or whoever manages {}",
-                    invitation.by_name,
-                    called(&channel)
+                    "an invitation is withdrawn by whoever manages {}, or by whoever made it, {}, while they may \
+                     still write there",
+                    called(&channel),
+                    invitation.by_name
                 )));
             }
             "accepted" | "declined" if invitation.invitee != actor => {
@@ -478,6 +513,7 @@ impl Channels {
                 said(&now_is, &row, json!({ "status": to, "by": by_now.actor(), "by_name": by_now.name }));
             writing.say_here("channel.invitation", source, data)?;
             line_read(writing, &inbox, &now_is, now)?;
+            tell_maker(writing, &inbox, &now_is, &row, &by_now, now)?;
             Ok(Some(now_is))
         });
         let Some(now_is) = wrote.await?.0 else { return Err(missing(id)) };
@@ -538,6 +574,12 @@ impl Arrivals {
             }
         }
         Ok(kept)
+    }
+
+    /// In the write that makes an invitation to register, known by `id`, that brings `brings`: each channel it names
+    /// told so (`crate::registering`, card 1349).
+    pub fn invited_in(&self, writing: &mut Writing<'_>, brings: &str, id: &str) -> rusqlite::Result<()> {
+        crate::registering::made_in(writing, brings, id)
     }
 
     /// After that write: whoever arrived is remembered in the kept channels they were added to.

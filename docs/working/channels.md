@@ -1287,12 +1287,32 @@ value said as `null` (`usual`) is said no more.
   alone, `channels:write`): the row `accepted`, the member's row,
   `channel.joined`, `channel.invitation` and the line read are one write, the
   memory told after it. Declined (`…/decline`) likewise without joining;
-  withdrawn (`DELETE /api/invitations/{id}`) by whoever made it or manages the
-  channel. Each is decided once (a conflict that says what it came to); one
+  withdrawn (`DELETE /api/invitations/{id}`) by whoever manages the channel,
+  or whoever made it while they may still write there (`Channels::may_withdraw`).
+  Each is decided once (a conflict that says what it came to); one
   run out (read from the clock as it is answered, nothing looks for it) is
   `expired` and accepted by nobody.
-- **Who reads one**: `GET /api/invitations/{id}` its invitee, its maker and
-  whoever reads the channel; anybody else is answered as nothing there.
+- **Whoever made it is told** (card 1349) where it is declined, or withdrawn by
+  somebody else (not where they withdraw it themselves): a line of their box
+  (kind `invited`, why `declined` or `withdrawn`, about the invitation, place
+  the channel, from whoever decided it, told once by `said_by`), in the write
+  that decides it (`invited::tell_maker`). It is quiet: told to them alone,
+  nothing said in the channel, asking nothing, headed Declined or Withdrawn
+  and opening its page, where what came of it is said; it waits unread as any
+  line does. An agent that made one has it in its box; a bot has none.
+- **An invitation is the channel's once made** (card 1349). Whoever made it
+  has no standing over it beyond what the channel gives them: they read it
+  while they read the channel, withdraw it while they may still write there
+  (as they could when they made it), and their line of it declined or
+  withdrawn is passed over while they cannot read the channel. So one whose
+  maker left a channel kept to its members stands, waits, may be accepted,
+  and is its managers' to withdraw; in an open channel its maker still writes
+  and still withdraws it. Philosophy 0001 (the channel's managers change what
+  is the channel's) and the channel's door as the one question
+  (`crate::kept`) decide it; no decision of its own. Checked by
+  `uninvited.rs` (API suite).
+- **Who reads one**: `GET /api/invitations/{id}` its invitee and whoever
+  reads the channel; anybody else is answered as nothing there.
   `GET /api/channels/{id}/invitations` (through the channel's door) lists
   those that wait. Events of one take `member:<channel>;<invitee>`, so an
   invitee hears of an invitation to a kept channel they are not in. A line
@@ -1312,16 +1332,42 @@ value said as `null` (`usual`) is said no more.
   over. `POST /api/invites` takes `channels` (each one the maker may write
   in) and answers what each is called; `mw invite --channel C`, `mw channel
   invite <channel> [--email E]`.
+- **Invitations to register that name a channel** (card 1349,
+  `talk::registering`, `people::bringing`, joined in `studio::arrivals`) are
+  listed with its waiting ones (`registering` of `GET
+  /api/channels/{id}/invitations`): each that nobody has used and that has not
+  run out, known by an id made from a digest of its code (`rinv_…`,
+  `bringing::id_of`), never the code; the email it is for shown only to
+  whoever holds `admin`, who reads people's emails (`for_email` says there is
+  one), to anybody else who reads the channel. Remove (`DELETE
+  /api/channels/{id}/registering/{invitation}`, `mw channel uninvite <id>
+  <channel>`), by whoever may withdraw the channel's invitations
+  (`Channels::may_unbring`), takes the channel from what it brings and nothing
+  else: one naming other channels, a workspace, projects or groups still lets
+  its holder register and brings the rest. One that named this channel alone
+  (`alone`) was made for it, and is withdrawn whole: its `expires` is that
+  write's time, so it stops working as one run out does (no table step).
+  `channel.registering` says it (`made` in the write that makes the
+  invitation, through `people::Arriving::invited`; `taken`; `withdrawn`), heard
+  as anything of the channel is, with neither email nor code; the invitation
+  and its event are one write (`Identity::rebring`, which hands the write to
+  `registering::unbring_in`). Making an invitation to register is now a
+  journal write (`Identity::invite_bringing`), so that it can say so.
 - **Kept with the channel**: `channel_invites` is a line of `HELD` (into the
   Trash and back), deleted where the channel goes for good, and in a copy
   (`studio_copy::TABLES`, `windowed::apart`).
 - **Client**: Invitations under a channel's Details in the Channel tab
   (`views/invitations.tsx`: a choice for its managers, words for anybody
   else, each waiting invitation with Remove for its maker and the managers),
-  re-read on `channel.invited` and `channel.invitation`; the channels on
-  `channel.invitations`. In the inbox a line that asks is headed Invitation
+  re-read on `channel.invited`, `channel.invitation`, `channel.registering` and
+  `channel.joined`; the channels on `channel.invitations`. Under them, Invited
+  to register (`.channel-registering`): each by its email, or "Somebody invited
+  by email" where none is shown, or "Whoever registers with its code", with
+  Remove for its maker and the managers (`mayUnbring`), whose title says
+  whether it takes the channel or withdraws the invitation. In the inbox a line that asks is headed Invitation
   and opens its own page, Accept and Decline under its words
   (`InvitationActs`); one of being added is headed Added and opens the
   channel. What each says is `ui/src/invited.ts`. Checked by
-  `invitations.rs` (API suite), `invitations.rs` (CLI suite) and
-  `ui/scripts/invited.mjs`.
+  `invitations.rs` and `uninvited.rs` (API suite), `invitations.rs` (CLI
+  suite), `ui/scripts/invited.mjs` and `ui/scripts/uninvited.mjs` (Decline
+  told to the maker, Remove of both kinds, the section at a narrow width).

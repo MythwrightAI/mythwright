@@ -55,6 +55,7 @@ mod posted;
 mod raised;
 pub mod reacted;
 mod reading;
+pub mod registering;
 pub mod renamed;
 pub mod said;
 pub mod saved;

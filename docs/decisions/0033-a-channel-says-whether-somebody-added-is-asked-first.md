@@ -30,7 +30,9 @@ managers, added straight away unless said. Added straight away, the
 person is in the channel in the write that tells their inbox. Asked first,
 the daemon keeps an invitation (`channel_invites`) told in their inbox,
 and they join only on accepting it, in the write that says so; it waits a
-week, and is withdrawn by whoever made it or manages the channel. An agent
+week, and is withdrawn by whoever manages the channel, or by whoever made it
+while they may still write there: once made it is the channel's, so one
+whose maker has left the channel stands (card 1349). An agent
 is brought in straight away whatever the channel says. An invitation to
 register keeps the channels it names, read as the account is made, and
 adds or asks as each channel says then.

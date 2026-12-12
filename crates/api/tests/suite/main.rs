@@ -489,6 +489,7 @@ mod typescoped;
 mod unasked;
 mod unattached;
 mod under;
+mod uninvited;
 mod updated;
 mod upgraded;
 mod usual;

@@ -78,7 +78,7 @@ async fn a_person_added_to_a_channel_that_adds_straight_away_is_in_it_and_told_i
     assert_eq!(rig.number(told.seq), rig.number(joined.seq) + 1, "one write says both, one after the other");
     // Nothing waits as an invitation.
     let waiting = rig.read("/api/channels/orchard/invitations").await;
-    assert_eq!(waiting, json!({ "asks_first": false, "invitations": [] }));
+    assert_eq!(waiting, json!({ "asks_first": false, "invitations": [], "registering": [] }));
 }
 
 #[tokio::test]
