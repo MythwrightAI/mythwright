@@ -831,7 +831,12 @@ value said as `null` (`usual`) is said no more.
   `seat-<n>-remembers` (`own`, words `council/before-own.md`) or `remembers`
   (`all`, `council/before-all.md`, the reasons in the order of their words),
   of the first question's ballots of the round before (`wordsBefore`), put
-  after what every seat is asked. A score's bar is `blocks::council::Bar`
+  after what every seat is asked. From `std/council-session` 12 (card 1334)
+  it is of each question's own ballots of the round before, read by question
+  (`beforeOf`; a whether-question's rows, kept with the format `verdict: talk
+  or alone`, apart), a question after the first under its own keys
+  (`q2-seat-<n>-remembers`, `q2-remembers`), and each ballot's `word_before`
+  is its own question's (`procedured.rs`, the session's cases). A score's bar is `blocks::council::Bar`
   (`counted_by`, `council.tally`'s `pass` and `least`). Checked by
   `procedured.rs` (a procedure loaded live runs the next session and one
   under way finishes as it began; a ballot keeps its format; the pass mark;

@@ -181,8 +181,9 @@ told what they chose ("Talk it over first: …") above the count. A question
 of a procedure of your own may say its own `discussion`.
 
 Each seat is handed what its council's `memory` says of the round before
-about the same thing: its own word and reason (`own`, the usual), nothing
-(`fresh`), or every seat's reasons named by nobody (`all`). Whoever asked is
+about the same thing, for each question it is asked: its own word and reason
+to that question (`own`, the usual), nothing (`fresh`), or every seat's
+reasons to it named by nobody (`all`). Whoever asked is
 always told every reason, named.
 
 A council added before it had a room (before `std/council` 6) asks its

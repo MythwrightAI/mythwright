@@ -105,10 +105,15 @@
 // no kept channel. A seat with nobody left to draw has not answered, at once,
 // saying why. Every question, the talk and the captain's view are of the
 // agents drawn. A session of named seats alone draws nothing, as 9.
+//
+// Version 12 (card 1334): a seat is handed what its `memory` says of the round
+// before for every question, each of that question's ballots of the round
+// before (11 handed the first question's alone), and each ballot's word the
+// round before is of its own question.
 
 var meta = {
   name: "std/council-session",
-  version: 11,
+  version: 12,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -348,7 +353,7 @@ function seated(s, about, prompt, opened, talked, kept, before) {
       said.push({ by: "nobody", decision: "", words: "could not answer: " + or(seat.why, "nobody was drawn"), answered: false });
       return;
     }
-    if (about.ballots && kept && about.seats_table && !balloted(s, about, kept, before, seat, at + 1)) {
+    if (about.ballots && kept && about.seats_table && !balloted(s, about, kept, beforeOf(before, about), seat, at + 1)) {
       all = false;
       return;
     }
@@ -542,40 +547,56 @@ function begun(s, about) {
   return kept;
 }
 
+// The format a whether-question's ballots are kept with (version 8): its rows are of the question they come before.
+var WHETHER = "verdict: talk or alone";
+
 // What each seat of the round before said, by who sat, read as this one's seats are asked or answer; and where
-// `reasons` is handed, why, each by who sat. Of its first question alone, where its ballots say which (version 7).
+// `reasons` is handed, why, each by who sat. Each by its question (version 12; 11 read the first alone): its number,
+// or `whether-` and the number of the question a whether-question came before.
 function wordsBefore(s, about, kept, reasons) {
   var before = {};
   if (!kept || !kept.before || !about.seats_table) return before;
   var then = s.decide("before", "rows.read", { project: about.project, collection: about.seats_table, saying: { session: kept.before.id } });
   if (!then) throw WAIT;
   ((then.output || {}).chosen || []).forEach(function (one) {
-    if (one.question && one.question !== 1) return;
-    before[one.title] = or(one.word, "");
-    if (reasons && one.status !== "unanswered") reasons[one.title] = or(one.reason, "");
+    var key = (one.format === WHETHER ? "whether-" : "") + or(one.question, 1);
+    before[key] = before[key] || {};
+    before[key][one.title] = or(one.word, "");
+    if (reasons && one.status !== "unanswered") {
+      reasons[key] = reasons[key] || {};
+      reasons[key][one.title] = or(one.reason, "");
+    }
   });
   return before;
 }
 
-// What a seat's `memory` hands it of the round before about the same thing (version 7), of its first question: its
-// own word and reason (`own`), every seat's reasons named by nobody (`all`), or nothing; nothing while it is put
-// together, and "" where there is nothing to hand.
+// Of what `wordsBefore` read, the question `about` asks: each seat's word or reason the round before, by who sat.
+function beforeOf(read, about) {
+  return (read || {})[(about._whether ? "whether-" : "") + or(about._nth, 1)] || {};
+}
+
+// What a seat's `memory` hands it of the round before about the same thing, of the question it is asked (version 12;
+// the first alone in 11): its own word and reason (`own`), every seat's reasons named by nobody (`all`), or nothing;
+// nothing while it is put together, and "" where there is nothing to hand. Never of a whether-question.
 function remembered(s, about, seat, n) {
   var was = about._was;
-  if (!was || about._whether || or(about._nth, 1) !== 1 || (about.memory !== "own" && about.memory !== "all")) return "";
+  if (!was || about._whether || (about.memory !== "own" && about.memory !== "all")) return "";
+  var pre = or(about._pre, "");
+  var words = beforeOf(was.words, about);
+  var reasons = beforeOf(was.reasons, about);
   var put = null;
   if (about.memory === "own") {
-    if (was.reasons[seat.who] === undefined) return "";
-    put = s.decide("seat-" + n + "-remembers", "text.put", { parts: [{ from: "council/before-own.md", with: {
-      word: or(was.words[seat.who], "") || "nothing", reason: was.reasons[seat.who] || "(no reason given)", came: was.came || "nothing yet",
+    if (reasons[seat.who] === undefined) return "";
+    put = s.decide(pre + "seat-" + n + "-remembers", "text.put", { parts: [{ from: "council/before-own.md", with: {
+      word: or(words[seat.who], "") || "nothing", reason: reasons[seat.who] || "(no reason given)", came: was.came || "nothing yet",
     } }] });
   } else {
-    var reasons = Object.keys(was.reasons).map(function (who) { return was.reasons[who]; }).filter(function (one) { return one; });
-    if (!reasons.length) return "";
+    var all = Object.keys(reasons).map(function (who) { return reasons[who]; }).filter(function (one) { return one; });
+    if (!all.length) return "";
     // In the order of their words, so that where each stands says nothing of who said it.
-    reasons.sort();
-    put = s.decide("remembers", "text.put", { parts: [{ from: "council/before-all.md", with: {
-      reasons: reasons.map(function (one) { return "- " + one.split("\n").join("\n  "); }).join("\n"), came: was.came || "nothing yet",
+    all.sort();
+    put = s.decide(pre + "remembers", "text.put", { parts: [{ from: "council/before-all.md", with: {
+      reasons: all.map(function (one) { return "- " + one.split("\n").join("\n  "); }).join("\n"), came: was.came || "nothing yet",
     } }] });
   }
   if (!put) return null;
@@ -590,7 +611,7 @@ function ended(s, about, kept, said, tally, before, last) {
   var words = (tally.decisions || []);
   var was = null;
   var pre = or(about._pre, "");
-  if (!about.ballots) before = wordsBefore(s, about, kept);
+  before = beforeOf(about.ballots ? before : wordsBefore(s, about, kept), about);
   if (kept.before) {
     // Read as it is now: the round before may have been asking still as this one began.
     var row = s.decide("before-row", "record.get", { id: kept.before.id });
