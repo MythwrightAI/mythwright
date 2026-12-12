@@ -280,6 +280,8 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .tabs-ruled { box-shadow: none; }
 .view-add { left: 0; right: auto; }
 .view-add.view-add-leftward { left: auto; right: 0; }
+/* A board of one card type, under the ways a view is laid out (`kindviews.ts`). */
+.view-add-heading { padding: 8px 10px 3px; border-top: 1px solid var(--line); margin-top: 4px; color: var(--dim); font-size: calc(11.5px * var(--size)); font-weight: 600; }
 .layout-name { width: 100%; margin-bottom: 8px; font-weight: 600; }
 /* The columns a view shows, under what else is said of a table: a switch each, and no taller than leaves the rest in reach, in a short window too. */
 .layout-columns { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }

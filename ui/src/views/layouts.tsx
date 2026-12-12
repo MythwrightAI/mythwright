@@ -30,6 +30,7 @@ export function ViewTabs({
   ways,
   onSelect,
   onAdd,
+  more,
   onMenu,
   renaming,
   onRenamed,
@@ -39,6 +40,8 @@ export function ViewTabs({
   ways: Layout[];
   onSelect: (name: string) => void;
   onAdd: (kind: Layout['kind']) => void;
+  /** More that Add a view offers under the ways a view is laid out, under a heading of its own: a board of one card type. */
+  more?: { heading: string; items: { key: string; name: string; says: string; pick: () => void }[] };
   /** Opens a view's menu at a place on the page, by its name, from the tab that asked (`viewmenu.ts`). */
   onMenu?: (name: string, at: { x: number; y: number }, from: HTMLElement) => void;
   /** The view whose name is being written in its tab, where one is. */
@@ -237,6 +240,27 @@ export function ViewTabs({
                 <span class="muted">{way.says}</span>
               </button>
             ))}
+            {more && more.items.length > 0 && (
+              <>
+                <div class="menu-heading view-add-heading" role="presentation">
+                  {more.heading}
+                </div>
+                {more.items.map((item) => (
+                  <button
+                    key={item.key}
+                    role="menuitem"
+                    data-more={item.key}
+                    onClick={() => {
+                      setAdding(false);
+                      item.pick();
+                    }}
+                  >
+                    <strong>{item.name}</strong>
+                    <span class="muted">{item.says}</span>
+                  </button>
+                ))}
+              </>
+            )}
           </div>
         )}
       </div>

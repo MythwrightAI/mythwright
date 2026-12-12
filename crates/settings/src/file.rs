@@ -5,7 +5,8 @@
 //! of the project it mirrors, each row written `[[agents]]` with a cell to a line. A row is
 //! known by its title (its `name` where its table has no title), so a
 //! file names no record's number and carries from one project to
-//! another. A cell that says nothing is left out, and so is what the
+//! another; a cell naming rows of its own table (a kind's `parents`) names
+//! them by their titles too. A cell that says nothing is left out, and so is what the
 //! factory keeps on a row for itself (a cell that is `quiet`, `hidden`,
 //! or records who wrote another).
 //!
@@ -178,6 +179,25 @@ pub fn key_of(collection: &Collection) -> Option<&'static str> {
     ["title", "name"].into_iter().find(|name| collection.field(name).is_some())
 }
 
+/// Whether `field` names rows of its own table (`record`, `records`), which
+/// a file says by their titles, as it knows each row (a kind's `parents`).
+fn named_here(collection: &Collection, field: &Field) -> bool {
+    field.points_at() == Some(collection.name.as_str())
+}
+
+/// A value naming rows, each said as `to` says it; one it does not know
+/// as it was.
+fn renamed(value: &Value, to: impl Fn(&str) -> Option<String>) -> Value {
+    let one = |said: &str| Value::String(to(said.trim()).unwrap_or_else(|| said.to_string()));
+    match value {
+        Value::String(said) => one(said),
+        Value::Array(all) => Value::Array(
+            all.iter().map(|item| item.as_str().map(one).unwrap_or_else(|| item.clone())).collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
 /// Whether a file says this field of a row: not what the factory keeps
 /// on a row for itself.
 pub fn said_here(field: &Field) -> bool {
@@ -275,6 +295,13 @@ pub fn table_of(collection: &Collection, records: &[studio::Record]) -> Table {
             *seen.entry(name).or_default() += 1;
         }
     }
+    // A row another of the table names is said by its title too, where only it is called so.
+    let titles: BTreeMap<String, String> = records
+        .iter()
+        .filter_map(|record| {
+            named(record).filter(|name| seen[name] == 1).map(|name| (record.id.clone(), name))
+        })
+        .collect();
     let mut table = Table { name: collection.name.clone(), order: order_of(collection), ..Table::default() };
     for record in records {
         match named(record) {
@@ -287,6 +314,10 @@ pub fn table_of(collection: &Collection, records: &[studio::Record]) -> Table {
         let mut cells = Map::new();
         for field in collection.fields.iter().filter(|field| said_here(field)) {
             if let Some(value) = record.data.get(&field.name).and_then(plain) {
+                let value = match named_here(collection, field) {
+                    true => renamed(&value, |id| titles.get(id).cloned()),
+                    false => value,
+                };
                 cells.insert(field.name.clone(), value);
             }
         }
@@ -849,6 +880,12 @@ pub fn changes(said: &Table, collection: &Collection, records: &[studio::Record]
             by_title.entry(title).or_default().push(record);
         }
     }
+    // A row the file names in a cell of another, by its title, is named by its id; one called so by
+    // no row of the table, or by several, is left as it was said, and the write says it names nothing.
+    let ids = |title: &str| match by_title.get(title).map(Vec::as_slice) {
+        Some([record]) => Some(record.id.clone()),
+        _ => None,
+    };
     let mut changes = Vec::new();
     let mut named = std::collections::BTreeSet::new();
     for row in &said.rows {
@@ -859,7 +896,11 @@ pub fn changes(said: &Table, collection: &Collection, records: &[studio::Record]
                 let mut cells = Map::new();
                 for field in collection.fields.iter().filter(|field| said_here(field)) {
                     let now = record.data.get(&field.name).and_then(plain);
-                    let wanted = row.cells.get(&field.name).cloned();
+                    let wanted =
+                        row.cells.get(&field.name).map(|value| match named_here(collection, field) {
+                            true => renamed(value, ids),
+                            false => value.clone(),
+                        });
                     if now != wanted {
                         cells.insert(field.name.clone(), wanted.unwrap_or(Value::Null));
                     }
@@ -872,11 +913,15 @@ pub fn changes(said: &Table, collection: &Collection, records: &[studio::Record]
             // Several rows of the table are called so: none of them is
             // this one more than the others, and none is changed.
             Some(_) => {}
-            None => changes.push(Change::Add {
-                table: collection.name.clone(),
-                line: row.line,
-                cells: row.cells.clone(),
-            }),
+            None => {
+                let mut cells = row.cells.clone();
+                for field in collection.fields.iter().filter(|field| named_here(collection, field)) {
+                    if let Some(value) = cells.get_mut(&field.name) {
+                        *value = renamed(value, ids);
+                    }
+                }
+                changes.push(Change::Add { table: collection.name.clone(), line: row.line, cells });
+            }
         }
     }
     for (name, records) in &by_title {

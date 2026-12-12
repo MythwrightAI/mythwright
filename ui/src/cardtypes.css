@@ -35,3 +35,12 @@
 .type-colour[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg1), 0 0 0 4px var(--text); }
 .type-form-acts { gap: 8px; }
 .type-offer { gap: 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); flex-wrap: wrap; }
+/* The board's hierarchy of card types (`cardtree.tsx`): what each type may be part of, and the one offered. */
+.type-part-of { font-size: calc(12px * var(--size)); }
+.type-parents { display: flex; flex-wrap: wrap; gap: 6px; }
+.type-parent { cursor: pointer; border: 1px solid transparent; }
+.type-parent-off { background: transparent; border: 1px dashed var(--line-strong); color: var(--dim); opacity: .75; }
+.type-parent-on { margin-right: 4px; font-weight: 700; }
+.card-tree { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); }
+.card-tree-says { margin: 0; font-size: calc(12.5px * var(--size)); }
+.card-tree-acts { gap: 8px; flex-wrap: wrap; }

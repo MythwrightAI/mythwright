@@ -543,6 +543,7 @@ pub fn kinds() -> String {
     format!(
         "{cli} board kinds <project> | kinds add <project> <name> [--description D] [--colour C] [--icon I] | kinds take|decline <project> <name>...
 {cli} board parts <card>
+{cli} board hierarchy <project> [<kind>=<kind>,<kind>...]... [--preset tasks|none]
 
 What kind a card is, and what it is part of. A board keeps its own kinds
 of card, rows of the table beside it called `kinds` (each a name, a line
@@ -550,7 +551,7 @@ saying what it is for, and a colour and an icon to draw it with), changed
 as any rows are and said in the board's settings file; the client calls
 them card types, listed in the board's Settings. A board made now starts
 with Feature (\"A new capability or request\"), Task, Bug and Issue. A card's `kind` is one of them, or none, and nothing is done
-differently for any kind: it is what the board's people make of it.
+differently for any kind but what its hierarchy says, below.
 
 A kind that ships is given to a board once. One taken away or called
 something else is never given again, and one a later version ships is not
@@ -566,7 +567,26 @@ adds one that is part of a card and waits on another, and
 `{cli} board set <card> kind=Bug part_of=<card>` sets what it is and what it
 is part of (a kind by its name or its id). `board parts` says what a card
 is part of and its parts, with how many of them are in the board's last
-column (\"1 of 2 done\")."
+column (\"1 of 2 done\").
+
+No card is part of itself, nor of a card that is part of it through
+others: such a change is refused with nothing written, the circle named
+(shop-1 → shop-2 → shop-1). `board parts` says a circle a version before
+this left, so that one card can be taken out of what it is part of.
+
+A board's hierarchy of card types says which kinds a card of each kind
+may be part of: a kind's `parents`, said in the board's settings file
+(`parents = [\"Feature\", \"Bug\"]`) and in its Settings in the client.
+A kind that says none may be part of anything, which is how every board
+starts. `board hierarchy shop` says each kind's rule;
+`board hierarchy shop Task=Feature,Bug,Issue Feature=Epic` sets them,
+`Task=` takes one away, and `--preset tasks` sets the hierarchy offered
+(tasks part of only features, bugs and issues) in one go, `--preset none`
+every kind back to no rule. A change of what a card is part of, or of its
+kind, that goes against it is refused with nothing written, the rule
+named. Cards made before a rule are left as they are, and are held to it
+once what they are part of or their kind changes. In the client, Add a
+view offers a board of one type, which shows only cards of that type."
     )
 }
 
