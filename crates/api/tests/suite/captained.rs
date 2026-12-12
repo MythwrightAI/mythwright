@@ -155,9 +155,22 @@ async fn a_blind_councils_captain_is_asked_in_a_channel_kept_to_it() {
 }
 
 #[tokio::test]
-async fn what_a_captain_writes_or_why_it_wrote_nothing_is_kept_on_its_sessions_row_read_as_the_rest_of_it_is() {
+async fn what_a_captain_writes_or_why_it_wrote_nothing_is_kept_on_its_sessions_row_read_as_the_rest_of_it_is()
+{
     // Card 1334: the captain's words were said in the asking thread and kept in no table.
-    let fails = program(&["read", "where", "second look", "(", "err", "it fell over", "exit", "3", ")", "say", PUSHES_BACK[2]]);
+    let fails = program(&[
+        "read",
+        "where",
+        "second look",
+        "(",
+        "err",
+        "it fell over",
+        "exit",
+        "3",
+        ")",
+        "say",
+        PUSHES_BACK[2],
+    ]);
     let programs = vec![("ann", program(APPROVES)), ("bo", program(REJECTS)), ("cleo", fails)];
     let rig = node("api-captained-kept", false, programs).await;
     let (_, channel) = shop(&rig, &["ann", "bo", "cleo"]).await;

@@ -254,7 +254,10 @@ async fn a_seat_is_handed_what_it_said_the_round_before_for_every_question_and_n
         .iter()
         .filter(|one| one["round"] == 2)
         .map(|one| {
-            (one["question"].as_i64().unwrap_or_default(), one["word_before"].as_str().unwrap_or_default().into())
+            (
+                one["question"].as_i64().unwrap_or_default(),
+                one["word_before"].as_str().unwrap_or_default().into(),
+            )
         })
         .collect();
     before.sort();

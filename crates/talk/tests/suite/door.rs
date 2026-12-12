@@ -409,7 +409,8 @@ async fn steps_that_make_sure_of_one_kept_channel_at_once_are_handed_the_one_cha
     let rig = Rig::new().await;
     let channels = &rig.channels;
     let mira = who("mira", &["channels"]);
-    let asked = || Asked { name: "@review in #shop · ann", project: Some("shop"), kept: true, ..Asked::default() };
+    let asked =
+        || Asked { name: "@review in #shop · ann", project: Some("shop"), kept: true, ..Asked::default() };
     let (one, two, three, four) = tokio::join!(
         channels.ensure_as(asked(), &mira),
         channels.ensure_as(asked(), &mira),
