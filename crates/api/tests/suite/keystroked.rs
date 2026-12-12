@@ -17,6 +17,7 @@ use std::time::Instant;
 
 use futures_util::future::join_all;
 use kernel::Principal;
+use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 use studio::search::Named;
 
@@ -202,9 +203,18 @@ async fn what_a_keystroke_finds_by_name_is_what_reading_every_process_and_run_wh
     let rig = Rig::new().await;
     let seed = seeded(&rig, 6, 30).await;
     more_runs(&rig, 40).await;
+    // Somebody whose name is two words, found by both as they are typed.
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let invited = rig.send("/api/invites", json!({ "email": "nell@example.com" })).await;
+    let body = json!({ "email": "nell@example.com", "name": "Nell Quarry", "password": "correct horse",
+                       "invite": invited["code"] });
+    let (status, made) = rig.call(Method::POST, "/api/auth/register", None, Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
     let begun = &seed.run[..8];
     let typed = [
         "a",
+        "nell qu",
+        "nell quarry",
         "se",
         "search",
         "hello",
@@ -243,6 +253,13 @@ async fn what_a_keystroke_finds_by_name_is_what_reading_every_process_and_run_wh
         let hits = answer["hits"].as_array().unwrap();
         assert!(hits.len() >= expected.len(), "{text}: {answer}");
         assert_eq!(&hits[..expected.len()], &expected[..], "what `{text}` finds by name");
+        if text.starts_with("nell") {
+            assert_eq!(
+                (&hits[0]["kind"], &hits[0]["title"]),
+                (&json!("person"), &json!("Nell Quarry")),
+                "`{text}` finds somebody by two words of their name: {answer}"
+            );
+        }
         if text == seed.run {
             assert_eq!(hits[0]["link"]["run"], json!(seed.run), "a run named whole is found: {answer}");
         }
