@@ -801,6 +801,7 @@ itself.
 | `docscode.mjs` | A file of code read in the Docs tab of the Tools panel (card 1066). |
 | `docsed.mjs` | The documents a channel keeps to hand, in the Docs tab. |
 | `pinned.mjs` | Tabs pinned to a channel's Tools panel. |
+| `toolstabs.mjs` | The tabs a channel comes with have no ×; an added one does; the factory's `channels/tools.toml` taken up at once (card 1178). |
 | `pinpicker.mjs` | Pin to another channel's picker (card 1107). |
 | `savedpinned.mjs` | A message saved and pinned (card 707). |
 | `reactions.mjs` | Emoji and reactions (card 1168); Nell's 👍 put on Ada's message from a terminal is counted under it and named where pointed at. |

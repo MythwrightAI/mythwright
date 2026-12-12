@@ -720,6 +720,7 @@ pub fn part() -> String {
 {cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
 {cli} part start
+{cli} part tools
 {cli} part booting
 
 A new factory is given the {product} workspace: an application project whose
@@ -730,6 +731,7 @@ the packages that came with this installation (`packages/`), the client's
 themes (`themes/`), what the blueprints that ship written in Rust are
 applied with unless told (`settings/`), the start screen
 (`start/screen.toml`), what the loading screen says (`start/booting.txt`),
+the tabs every channel's Tools panel comes with (`channels/tools.toml`),
 and the agent templates (`agents/`, `{cli} help
 templates`). A file you change there is what the
 factory runs from then on, with no restart: a blueprint is loaded as the
@@ -805,6 +807,13 @@ screen as it ships, which then says why. The Start page opens again from
 the command palette (Open the Start page).
 
   {cli} part start            whether the file is used, and its sections
+
+The tabs every channel's Tools panel comes with are `channels/tools.toml`:
+those it names are always there, with no x, and a tab somebody adds with the
++ is theirs to close. Change the list for every channel at once; one that
+cannot be read is passed over for the tabs as they ship.
+
+  {cli} part tools            whether the file is used, and the tabs
 
 The application project may also hold a loading screen of the factory's own:
 `start/booting.svg`, shown in place of the product's mark while the client

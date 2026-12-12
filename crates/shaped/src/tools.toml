@@ -1,0 +1,15 @@
+# The tabs every channel's Tools panel comes with, in their order, the same for everybody using this factory.
+# Save this file and every open window takes it up at once. A file that cannot be read is passed over for the
+# tabs as they ship, and `part tools` of the command line says why.
+#
+# These tabs are always there: they have no x, and nobody closes them. A tab somebody adds with the + has one.
+# Take a tab out of this list and it is no longer always there: anybody may add it with the + and close it.
+# Make the list empty and every tab is each person's own to add and close.
+#
+# A tab is one of:
+#   "docs"     the documents the channel keeps to hand, and what was attached in it
+#   "channel"  everybody in the channel, and everything set of it
+#   "board"    the cards on the board, by where they stand
+# A tab the app does not know is passed over.
+
+tabs = ["docs", "channel", "board"]

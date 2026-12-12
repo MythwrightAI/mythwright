@@ -12,6 +12,9 @@
 //! tab is open: read as a theme is, as the file says it where it reads, and
 //! as it ships otherwise, with why.
 //!
+//! And the tabs every channel's Tools panel comes with (`shaped::tooled`),
+//! read as a theme is, as the file says them where it reads.
+//!
 //! And the loading screen (`shaped::booted`), which the daemon writes into
 //! the client's page itself: how it stands, read as a theme is.
 
@@ -39,6 +42,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/parts/style/file", get(style_file))
         .route("/parts/css", get(styled).put(switch))
         .route("/parts/start", get(start))
+        .route("/parts/tools", get(tools))
         .route("/parts/booting", get(booting))
 }
 
@@ -165,6 +169,13 @@ async fn switch(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 async fn start(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require(READ)?;
     Ok(Json(app.shaped.start_screen()))
+}
+
+/// The tabs every channel's Tools panel comes with (`shaped::tooled`): as the
+/// file says them where it reads, and as they ship otherwise, with why.
+async fn tools(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require(READ)?;
+    Ok(Json(app.shaped.channel_tools()))
 }
 
 /// How the factory's own loading screen stands: its files, whether each is

@@ -280,9 +280,16 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 
 ## Tabs pinned to the Tools panel
 
-- The Tools panel's tabs are, in order: its own (Docs, Channel, Board, as the reader keeps
-  them), the tabs the channel pinned for everybody in it, then those the reader pinned there for
-  themselves (`panelTabs` in `ui/src/pinned.ts`). A tab shows any page of the factory a workbench tab
+- The Tools panel's tabs are, in order: its own, the tabs the channel pinned for everybody in it,
+  then those the reader pinned there for themselves (`panelTabs` in `ui/src/pinned.ts`).
+- **Its own tabs begin with those every channel comes with** (card 1178): the list in
+  `channels/tools.toml` of the application project (`shaped::tooled`, `GET /api/parts/tools`,
+  `part.tools`, `mw part tools`), Docs, Channel and Board as it ships. These have no × and no key
+  closes them. A person who wants other tabs on every channel changes that file, for everybody,
+  and every open window takes it up at once (`toolstabskept.ts`). One that cannot be read is
+  passed over for the tabs as they ship, and says why. After them come the panel's own tabs the
+  reader added with the +, which close by their × or Delete (`ownTabs` in `ui/src/context.ts`);
+  a tab taken out of the file is such a tab. Checked by `toolstabs.mjs` and the API suite's `toolstabs.rs`. A tab shows any page of the factory a workbench tab
   shows that makes sense beside a channel (`kernel::pinned::KINDS`: Activity, Measurements, the API,
   a project's page, board, tables and their views, libraries, Analytics, files and pages, pipelines,
   environments, blueprints, a wiki's page, a run), known by one line, its key (`board:shop`,
@@ -306,7 +313,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   managers, For everyone in #x. A pin's tab (`views/toolspinned.tsx`) draws its page as the
   workbench's tab does (`views/drawtab.ts`), a board in the Board tab's compact form; a design and a
   repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
-  everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
+  everyone in #x by Ada"; their × (or Delete on the tab) hides them for the reader alone, brought back from the +; a
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
   table's, a library's or a board's Settings offer Pin to #channel (`views/pinto.tsx`), the channel the reader was last
   in by name, and Pin to another channel…, a picker over the page (`views/pinpicker.tsx`, over `pinpick.ts`; card 1107,
@@ -1196,11 +1203,10 @@ value said as `null` (`usual`) is said no more.
 - Nothing restricts entries to the channel's workspace; the client offers its
   projects (`ui/src/channeldocs.ts`, `views/channeldocs.tsx`). New entry kinds
   are cases of `Doc` and `Agents::look_at`.
-- The Docs tab is a default Tools tab (`DEFAULT_TABS`), the first since it took in
-  what was the Media tab (card 850): a tab list kept with `media` has Docs there,
-  once (`tabNow`), and a tab last shown as Media is shown as Docs (`shown`). A newly
-  default tab is given once to readers with saved tab lists (`GIVEN_ONCE`, `keptOf`,
-  `tabsOf`). Checked by `docsed.mjs`, `channel.mjs`.
+- The Docs tab is the first of the tabs every channel comes with (`DEFAULT_TABS`, and the
+  factory's `channels/tools.toml`). It took in what was the Media tab (card 850): a kept
+  tab named `media` is Docs (`tabNow`), and a tab last shown as Media is shown as Docs
+  (`shown`). Checked by `docsed.mjs`, `channel.mjs`.
 - Docs is in groups (`DOC_GROUPS` in `ui/src/context.ts`), each a head pressed to fold
   or open it, kept by the browser for every channel (`client.docs-folds`, `foldsOf`):
   Documents, those kept to hand with Add a document at its head, always there; then what

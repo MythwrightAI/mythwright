@@ -690,7 +690,8 @@ ceilings, one test binary per crate) are at the end.
   `agents/<name>.toml` read and held to what one may give (`templates`),
   and who vouched for what each says, offered at the doors that add an
   agent (`templated`). Its start screen (`started`, `start/screen.toml`),
-  its loading screen (`booted`, `start/booting.svg`), the factory's own
+  its loading screen (`booted`, `start/booting.svg`), the tabs every
+  channel's Tools panel comes with (`tooled`, `channels/tools.toml`), the factory's own
   stylesheet (`styled`, `sheet`, `cleaned`), and the contracts of its
   telemetry tables and insights (`telemetry`, `insights`). Below
   `resources`, since it uses `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
