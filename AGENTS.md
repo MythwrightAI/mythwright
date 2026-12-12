@@ -458,18 +458,32 @@ When a gate fails it says why it exists.
   `crates/api/tests/suite/costed.rs`). A figure is raised only for
   something worth having, with the reason. See
   [docs/build-times.md](docs/build-times.md).
-- **The contract is written down**: the schema (`WRITE_SCHEMA=1 cargo
-  test -p api the_schema_kept`), the pages the program writes of
-  itself (`contract/docs.txt`, `WRITE_DOCS=1`), and what each version of
-  a package's blueprint comes to (its folder's `texts.txt`, `WRITE_TEXTS=1
-  cargo test -p api the_texts`): a factory keeps each version it was
-  brought as one text, so a changed text is given its next version.
+- **The contract is written down** under `contract/`, each file by a
+  test that fails when it is not what the program makes, and written
+  again by the command beside it:
+  - `docs.txt`: every page `docs export` writes, by its path, and the head
+    each says. A page added: `WRITE_DOCS=1 cargo test -p api the_docs`.
+    One taken away, which somebody may link to, only with a reason:
+    `BREAK_DOCS="why" cargo test -p api the_docs`, kept in `docs-broken.txt`.
+  - `texts.txt`, and `texts.txt` in a package's folder: what each version
+    of a blueprint that ships under a version comes to. A factory keeps
+    each version as one text, so a changed text gets its next version:
+    `WRITE_TEXTS=1 cargo test -p api the_texts`.
+  - `steps.txt` and `steps-changed.txt`: *Migration steps only grow at
+    the end*, below.
+  - Kept beside the tests the same way: the words agents are told
+    (`tests/suite/told/`, `WRITE_TOLD=1 cargo test -p agents`, and
+    `-p deciding`, `-p work`, `-p api`), and the plays each scenario makes
+    (`WRITE_PLAYED=1 cargo test -p runner`). xtask's `written.rs` holds
+    every such command here and in `docs/working/` to the suites.
 - **Every event is described where it is emitted**, in its crate's
   `events.rs`, with who may hear it. A test reads the source for every emit.
 - **Migration steps only grow at the end.** Each list of table steps
   (`Db::migrate`, `Journal::makes`) gets new steps after the last, never
   in between, and an existing step never changes. `contract/steps.txt`
-  holds them (`WRITE_STEPS=1 cargo test -p api the_steps`).
+  holds them (`WRITE_STEPS=1 cargo test -p api the_steps`). One changed
+  where it stands only with a reason, kept in `contract/steps-changed.txt`
+  and built into the program: `BREAK_STEPS="why" cargo test -p api the_steps`.
 - **Running factories keep working across an upgrade.** An instance of
   a text a program from before ran is carried, as the daemon starts, to
   the behaviour of its name, from what its rows hold

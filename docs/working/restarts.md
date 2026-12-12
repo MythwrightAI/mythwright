@@ -149,7 +149,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 - How many plays each scenario makes is recorded in
   `crates/runner/tests/fixtures/played.txt` and checked by `counted.rs`
   (`Found::held`). If the plays or the runner changed,
-  `WRITE_PLAYED=1 cargo test -p conductor` writes the new counts, committed
+  `WRITE_PLAYED=1 cargo test -p runner` writes the new counts, committed
   with the change; if nothing changed, a count that moves means an order now
   depends on something unwritten, which is a fault to find first. Plays
   outside `anywhere` (`alone.rs`) are not counted.
