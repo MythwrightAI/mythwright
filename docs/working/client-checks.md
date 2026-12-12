@@ -866,8 +866,9 @@ part of itself; that one is not run alone.
   factory as `firstload.mjs` with `AGENTS=` 20 idle agents more (70 with the fleets'), opened at
   `PATH_AT=` `/` once, then reloaded `TIMES=` 5 times at each speed of `RATES=` 1,4 (Chromium's
   slowing of the page's processor; 4x is near the desktop window's engine): the ms until the
-  rail was drawn, until the loading screen was gone from the page, the requests made until then
-  and the ms until the API was first asked, the middle of each held to `[reload]` of
+  rail was drawn, until the loading screen was gone from the page, the requests that reached the
+  daemon until then and until the network was quiet (those the browser's cache answered said
+  apart, card 1321) and the ms until the API was first asked, the middle of each held to `[reload]` of
   `build-budget.toml`; the times only where the machine was quiet. `LIST=1` says each request
   before the screen was gone with how long it took, `MEASURE=1` only says what it measured. Its
   factory and its signed-in browser are `seeded.mjs`, which `firstload.mjs` shares. Walked alone.

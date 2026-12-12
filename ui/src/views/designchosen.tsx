@@ -18,7 +18,7 @@ import { TOKENS } from '../designlib.ts';
 import { laidBlocks } from '../laidblocks.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { classes } from '../util.ts';
-import { askBlockKey, blockTextNow, editorChanged } from '../write/blockkeyed.ts';
+import { askBlockKey, blockTextNow, editorChanged } from '../write/blockasked.ts';
 import { useDesign } from './layoutblocks.tsx';
 
 /** What each kind of layout block is called. */

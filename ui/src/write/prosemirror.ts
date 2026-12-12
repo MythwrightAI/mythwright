@@ -19,6 +19,9 @@ import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { DECIDE, STARTER as DECIDE_STARTER } from '../decide.ts';
+// What the editor's drawings read a page with, fetched with it and handed to them from here (`writer.tsx`, card 1321).
+export { drawnText, tabsDrawnText } from '../decideplaced.ts';
+export { pageNotesOf, tableNotesSign } from './noted.ts';
 import { STARTER as TABS_STARTER, TABS } from '../tabsblock.ts';
 import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
 import type { Offered } from '../layoutoffered.ts';

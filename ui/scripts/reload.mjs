@@ -6,9 +6,10 @@
 // with the projects), opens the client at `PATH_AT` once so that its files are cached, and reloads it `TIMES` times at
 // each speed of `RATES`, Chromium's own slowing of the page's processor (1 as the machine is; 4 near what the desktop
 // window's engine gives). Of each reload, by the page's own clock from its navigation: when the side panel's rail was
-// drawn, when the loading screen was gone from the page (taken away, faded or never seen), the requests made until it
-// was and until the network was quiet (card 1320: a read made twice came after), and when the first request of the API
-// was asked, which is how long the client's script took to be read and run.
+// drawn, when the loading screen was gone from the page (taken away, faded or never seen), the requests that reached
+// the daemon until it was and until the network was quiet (card 1320: a read made twice came after; card 1321: what the
+// browser answers from its own cache, the client's parts, reaches nothing and is said apart), and when the first request
+// of the API was asked, which is how long the client's script took to be read and run.
 // Each, the middle of its reloads, is held to its line of `[reload]` in `build-budget.toml`, which says why it is what
 // it is. The requests are held always: they are the client's and the daemon's whatever runs beside them. The times only
 // where the stretch was quiet (`machine.mjs`), and said otherwise.
@@ -69,6 +70,16 @@ try {
   await cdp.send('Network.enable');
   let asked = new Map();
   cdp.on('Network.requestWillBeSent', (one) => asked.set(one.requestId, { url: one.request.url, at: one.timestamp, done: null, document: one.type === 'Document' }));
+  // Answered from the browser's own cache, which reaches nothing (card 1321: the client's parts are many small files,
+  // each a request the browser answers itself on a reload).
+  cdp.on('Network.requestServedFromCache', (one) => {
+    const said = asked.get(one.requestId);
+    if (said) said.cached = true;
+  });
+  cdp.on('Network.responseReceived', (one) => {
+    const said = asked.get(one.requestId);
+    if (said && (one.response.fromDiskCache || one.response.fromPrefetchCache)) said.cached = true;
+  });
   cdp.on('Network.loadingFinished', (one) => {
     const said = asked.get(one.requestId);
     if (said) said.done = one.timestamp;
@@ -93,7 +104,8 @@ try {
     const origin = (all.find((one) => one.document) ?? all[0]).at;
     const before = all.filter((one) => one.at <= origin + gone / 1000);
     const api = all.find((one) => new URL(one.url).pathname.startsWith('/api/'));
-    return { rail: Math.round(rail), gone: Math.round(gone), requests: before.length, all_requests: all.length, first_api: api ? Math.round((api.at - origin) * 1000) : null, before, all, origin };
+    const reached = (some) => some.filter((one) => !one.cached).length;
+    return { rail: Math.round(rail), gone: Math.round(gone), requests: reached(before), all_requests: reached(all), cached: all.length - reached(all), first_api: api ? Math.round((api.at - origin) * 1000) : null, before, all, origin };
   };
 
   figures = {};
@@ -106,9 +118,9 @@ try {
     for (let nth = 0; nth < TIMES; nth += 1) {
       const one = await reload();
       each.push(one);
-      console.log(`${rate}x #${nth + 1}: the rail drawn at ${one.rail} ms, the loading screen gone at ${one.gone} ms after ${one.requests} requests (${one.all_requests} all told), the API first asked at ${one.first_api} ms`);
+      console.log(`${rate}x #${nth + 1}: the rail drawn at ${one.rail} ms, the loading screen gone at ${one.gone} ms after ${one.requests} requests that reached the daemon (${one.all_requests} all told, ${one.cached} more the browser answered from its cache), the API first asked at ${one.first_api} ms`);
       if (process.env.LIST && nth === 0)
-        for (const one_asked of process.env.LIST === 'all' ? one.all : one.before) console.log(`  ${Math.round((one_asked.at - one.origin) * 1000)} ms  ${one_asked.done === null ? 'not done' : `${Math.round((one_asked.done - one_asked.at) * 1000)} ms there and back`}  ${one_asked.url.slice(url.length, url.length + 120)}`);
+        for (const one_asked of process.env.LIST === 'all' ? one.all : one.before) console.log(`  ${Math.round((one_asked.at - one.origin) * 1000)} ms  ${one_asked.cached ? 'cached' : one_asked.done === null ? 'not done' : `${Math.round((one_asked.done - one_asked.at) * 1000)} ms there and back`}  ${one_asked.url.slice(url.length, url.length + 120)}`);
     }
     const of = (what) => middle(each.map((one) => one[what]));
     Object.assign(figures, {

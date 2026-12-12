@@ -7,7 +7,7 @@
 
 import { chosenBlock } from '../chosenblock.ts';
 import type { TopicWhole } from '../topicpage.ts';
-import { askBlockPut } from '../write/blockkeyed.ts';
+import { askBlockPut } from '../write/blockasked.ts';
 import { offeredFor, useDesign } from './layoutblocks.tsx';
 
 /** One thing the panel puts on the page: what it is called, what it says, and its text. */
