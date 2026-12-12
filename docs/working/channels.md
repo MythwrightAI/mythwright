@@ -187,7 +187,11 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 - `channel.ensure` takes `kept` (and `alone`) and is idempotent: an open
   channel is found by name, a kept one as the first kept channel of the same
   project with that title that has whoever applied the blueprint in it
-  (`Channels::ensure_as`). It changes nothing of an existing channel, and
+  (`Channels::ensure_as`), looked for and made under a turn of its own
+  (`Memory::ensuring`, taken before the membership turn) so that steps
+  asking at once for one kept channel are handed one (card 1334: a kept
+  channel's name is its id, so nothing unique in the table stops a second;
+  `door.rs` of the talk suite). It changes nothing of an existing channel, and
   asking for a kept one where an open one has the name is refused. A name
   that is a channel's id, or its letters as a name is written (`ch_1…`
   said `ch-1…`), is that channel or none (`by_id`): a kept one is found for
@@ -792,7 +796,9 @@ value said as `null` (`usual`) is said no more.
   `blind`, makes each agent seat's **seat channel** as its ballot is
   handed (`seat-channel-<n>`, `channel.ensure` with `kept`, named `@review
   in #shop · ann`, found again by that name among the project's kept
-  channels its applier is in), brings the agent in to answer there
+  channels its applier is in; two sessions at once make one, since a step
+  making sure of a kept channel holds `Memory::ensuring` from the look to
+  the making, card 1334), brings the agent in to answer there
   (`seat-in-<n>`, `channel.bring`), has the project's conductor say the
   ballot there (`ballot-<n>`; the conductor joins the channel as it says
   it) and asks the agent in that ballot's thread, so the turn, its answer,

@@ -303,6 +303,12 @@ pub struct Memory {
     /// Held while who is in a channel is changed, the memory and the
     /// write together.
     changing: Arc<tokio::sync::Mutex<()>>,
+    /// Held while a step makes sure of a kept channel, from the look for
+    /// the one it made before to the making of it ([`Channels::ensure_as`]):
+    /// a kept channel's name is its own id, so nothing unique in the table
+    /// stops two such steps at once each making one (two sessions of a
+    /// council asking the same agent, card 1334).
+    ensuring: Arc<tokio::sync::Mutex<()>>,
 }
 
 /// The turn at changing who is in anything.
@@ -359,6 +365,13 @@ impl Memory {
     /// or the tables are touched, and kept until both are done.
     pub(crate) async fn changing(&self) -> Changing {
         self.changing.clone().lock_owned().await
+    }
+
+    /// The turn at making sure of a kept channel: taken before the look
+    /// for one of that title, and kept until it is found or made. Taken
+    /// before [`Memory::changing`], never inside it.
+    pub(crate) async fn ensuring(&self) -> Changing {
+        self.ensuring.clone().lock_owned().await
     }
 
     /// A kept channel was made, or is back: these are in it, and it

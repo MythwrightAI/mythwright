@@ -401,3 +401,27 @@ async fn two_steps_that_make_sure_of_one_open_channel_at_once_both_find_the_one_
     let kept = Asked { kept: true, ..asked() };
     assert_eq!(channels.ensure_as(kept, &mira).await.unwrap_err().kind, kernel::ErrorKind::Conflict);
 }
+
+#[tokio::test]
+async fn steps_that_make_sure_of_one_kept_channel_at_once_are_handed_the_one_channel_and_one_is_made() {
+    // Card 1334: two sessions of a council asking the same agent at once each made its seat channel, since a kept
+    // channel's name is its own id and nothing unique stops a second of the same title.
+    let rig = Rig::new().await;
+    let channels = &rig.channels;
+    let mira = who("mira", &["channels"]);
+    let asked = || Asked { name: "@review in #shop · ann", project: Some("shop"), kept: true, ..Asked::default() };
+    let (one, two, three, four) = tokio::join!(
+        channels.ensure_as(asked(), &mira),
+        channels.ensure_as(asked(), &mira),
+        channels.ensure_as(asked(), &mira),
+        channels.ensure_as(asked(), &mira),
+    );
+    let ids: std::collections::BTreeSet<String> =
+        [one, two, three, four].into_iter().map(|made| made.unwrap().id).collect();
+    assert_eq!(ids.len(), 1, "{ids:?}");
+    assert_eq!(rig.topics("channel.created").await.len(), 1);
+    // Whoever is not in it is still made one of their own, as one at a time is.
+    let nell = who("nell", &["channels"]);
+    let hers = channels.ensure_as(asked(), &nell).await.unwrap();
+    assert!(!ids.contains(&hers.id));
+}
