@@ -10,6 +10,13 @@
 //! Blind (`std/council` 8, `std/council-session` 6; P3), its agents behind walls: each seat's ballot is handed in a
 //! channel of its own, made and its agent brought in as it is handed. Stopped anywhere, no seat channel is made twice,
 //! nobody is brought in twice, and each seat's channel holds its ballot, its answers and nothing of the other's.
+//!
+//! Of two questions (P4: a procedure of one's own, the example `two-questions`, loaded as the play is staged), the
+//! verdict approved and then a score each seat misses twice: stopped anywhere, no question's ballot is written or
+//! handed twice and none of its seats asked twice.
+//!
+//! Talked over first (P5, `discussion = always`, two turns): stopped anywhere, the room's thread is opened once, no
+//! turn of the talk is asked twice, and the votes come after it in that thread.
 
 use serde_json::{Value, json};
 
@@ -44,7 +51,10 @@ async fn ballots(play: &Play) -> Value {
         .flatten()
         .map(|row| {
             let data = &row["data"];
-            format!("{} {} {} {}", data["title"], data["status"], data["word"], data["asked_again"])
+            format!(
+                "{} {} {} {} {}",
+                data["question"], data["title"], data["status"], data["word"], data["asked_again"]
+            )
         })
         .collect();
     said.sort();
@@ -55,7 +65,14 @@ async fn ballots(play: &Play) -> Value {
 #[derive(Clone)]
 pub(crate) struct Balloted {
     blind: bool,
+    /// Its procedure the example of two questions, loaded live.
+    questions: bool,
+    /// Its agents talk it over first, two turns.
+    talks: bool,
 }
+
+/// The procedure of two questions that ships as an example.
+const TWO: &str = include_str!("../../../../../examples/councils/two-questions.js");
 
 /// A channel's id by its name, where it is there.
 async fn channel(play: &Play, name: &str) -> Option<String> {
@@ -125,7 +142,15 @@ impl Scenario for Balloted {
         }
         let seats: Vec<String> = SEATS.iter().map(|name| format!("agent:{name}")).collect();
         let blind = if self.blind { "yes" } else { "no" };
-        let params = json!({ "channel": "shop", "name": "review", "seats": seats, "blind": blind });
+        let mut params = json!({ "channel": "shop", "name": "review", "seats": seats, "blind": blind });
+        if self.talks {
+            params["discussion"] = json!("always");
+            params["turns"] = json!(2);
+        }
+        if self.questions {
+            rig.send("/api/blueprints", json!({ "source": TWO, "file": "two-questions.js" })).await;
+            params["procedure"] = json!("two-questions");
+        }
         let applied = json!({ "blueprint": "std/council", "key": "council-shop-review", "params": params, "wait": true });
         let (_, answer) = rig.post("/api/apply", applied).await;
         assert!(answer["instance"].is_string(), "{answer}");
@@ -195,6 +220,19 @@ fn of_the_session(place: &Place) -> bool {
         "seat-1-again",
         "ballot-answered-1",
         "ballot-answered-2",
+        "q2-ballot-row-1",
+        "q2-ballot-row-2",
+        "q2-ballot-1",
+        "q2-ballot-2",
+        "q2-seat-1",
+        "q2-seat-2",
+        "q2-seat-1-again",
+        "q2-seat-2-again",
+        "q2-ballot-answered-1",
+        "q2-ballot-answered-2",
+        "talk",
+        "turn-1",
+        "turn-2",
         "row-ended",
         "said",
         "told",
@@ -209,9 +247,13 @@ fn of_the_session(place: &Place) -> bool {
 async fn a_council_that_keeps_ballots_writes_and_hands_each_once_and_asks_a_miss_again_once_wherever_it_is_stopped()
  {
     let grain = Grain::asked_or(Grain::Where(of_the_session));
-    simulate("a council asked once, its ballots kept, one asked again", Balloted { blind: false }, grain)
-        .await
-        .holds();
+    simulate(
+        "a council asked once, its ballots kept, one asked again",
+        Balloted { blind: false, questions: false, talks: false },
+        grain,
+    )
+    .await
+    .holds();
 }
 
 #[cfg(unix)]
@@ -219,6 +261,20 @@ async fn a_council_that_keeps_ballots_writes_and_hands_each_once_and_asks_a_miss
 async fn a_blind_council_makes_each_seat_channel_and_brings_each_agent_in_once_and_hands_and_asks_there_wherever_it_is_stopped()
  {
     let grain = Grain::asked_or(Grain::Where(of_the_session));
-    let blind = Balloted { blind: true };
+    let blind = Balloted { blind: true, questions: false, talks: false };
     simulate("a blind council asked once, a channel each seat, one asked again", blind, grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_council_of_two_questions_hands_and_asks_each_questions_ballots_once_wherever_it_is_stopped() {
+    let grain = Grain::asked_or(Grain::Where(of_the_session));
+    let two = Balloted { blind: false, questions: true, talks: false };
+    simulate("a council asked two questions, its procedure loaded live", two, grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_council_that_talks_it_over_first_opens_its_talk_and_asks_each_turn_once_wherever_it_is_stopped() {
+    let grain = Grain::asked_or(Grain::Where(of_the_session));
+    let talks = Balloted { blind: false, questions: false, talks: true };
+    simulate("a council that talks it over first, two turns, then votes", talks, grain).await.holds();
 }

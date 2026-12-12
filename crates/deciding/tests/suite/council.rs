@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use deciding::council::{OUTCOMES, Seat, asking, counted, read, seated};
+use deciding::council::{Bar, OUTCOMES, Seat, asking, counted, counted_by, read, seated};
 use serde_json::json;
 
 fn seat(by: &str, decision: &str, words: &str) -> Seat {
@@ -87,6 +87,64 @@ fn what_a_councils_seats_come_to_is_counted_by_what_it_is_for_and_never_ranks_th
     }
     let every = ["passed", "failed", "undecided", "scored", "unscored", "answered", "unanswered"];
     assert_eq!(reached, every.into_iter().collect(), "every word the count can answer has a case");
+}
+
+#[test]
+fn a_score_with_a_pass_mark_passes_or_fails_by_its_mean_and_too_few_scores_are_no_score() {
+    let (six, eight, none) = (seat("ann", "6", ""), seat("bo", "8", ""), seat("cy", "", ""));
+    let bar = |pass: f64, least: i64| Bar { pass: Some(pass), least };
+    let cases: Vec<(&str, Vec<Seat>, Bar, &str, &str)> = vec![
+        (
+            "a mean at the mark passes",
+            vec![six.clone(), eight.clone()],
+            bar(7.0, 0),
+            "passed",
+            "Passed: scored 7 of 10 on average by 2 of 2 (from 6 to 8; 7 to pass).",
+        ),
+        (
+            "a mean under it does not",
+            vec![six.clone(), six.clone(), none.clone()],
+            bar(7.0, 0),
+            "failed",
+            "Not passed: scored 6 of 10 on average by 2 of 3 (from 6 to 6; 7 to pass).",
+        ),
+        (
+            "with a mark, more than half have to score",
+            vec![eight.clone(), none.clone(), none.clone()],
+            bar(7.0, 0),
+            "unscored",
+            "No score: 1 of 3 scored, 2 needed.",
+        ),
+        (
+            "as many as it says it takes",
+            vec![six.clone(), eight.clone(), none.clone()],
+            bar(5.0, 3),
+            "unscored",
+            "No score: 2 of 3 scored, 3 needed.",
+        ),
+        (
+            "with no mark, `least` alone holds a score to enough scores",
+            vec![eight.clone(), none.clone()],
+            Bar { pass: None, least: 2 },
+            "unscored",
+            "No score: 1 of 2 scored, 2 needed.",
+        ),
+        (
+            "a mark of nought is none",
+            vec![six.clone()],
+            Bar { pass: Some(0.0), least: 0 },
+            "scored",
+            "Scored 6 of 10 on average by 1 of 1 (from 6 to 6).",
+        ),
+    ];
+    for (case, seats, bar, came, says) in cases {
+        let got =
+            counted_by("score", &seats, 0, WORDS, 10, bar).unwrap_or_else(|why| panic!("{case}: {why}"));
+        assert_eq!((got.came, got.says.as_str()), (came, says), "{case}");
+    }
+    let one = [six.clone()];
+    assert!(counted_by("score", &one, 0, WORDS, 10, bar(11.0, 0)).is_err(), "a mark past the scale");
+    assert!(counted_by("score", &one, 0, WORDS, 10, bar(5.0, 2)).is_err(), "more scores than seats");
 }
 
 #[test]

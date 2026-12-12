@@ -102,8 +102,24 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/design", include_str!("../../../behaviours/std/design.js")),
     ("std/discussion", include_str!("../../../behaviours/std/discussion.js")),
     ("std/bot", include_str!("../../../behaviours/std/bot.js")),
-    ("std/council", include_str!("../../../behaviours/std/council.js")),
-    ("std/council-session", include_str!("../../../behaviours/std/council-session.js")),
+    // Its cases and its text, each a file of its own and one text as it ships: the cases first, read by its meta.
+    (
+        "std/council",
+        concat!(
+            include_str!("../../../behaviours/std/cases/council.js"),
+            "\n",
+            include_str!("../../../behaviours/std/council.js")
+        ),
+    ),
+    // Its cases and its text, each a file of its own and one text as it ships: the cases first, read by its meta.
+    (
+        "std/council-session",
+        concat!(
+            include_str!("../../../behaviours/std/cases/council-session.js"),
+            "\n",
+            include_str!("../../../behaviours/std/council-session.js")
+        ),
+    ),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
     ("std/timed", include_str!("../../../behaviours/std/timed.js")),
     ("std/timed-cards", include_str!("../../../behaviours/std/timed-cards.js")),
@@ -166,11 +182,15 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "5"),
     ("std/council", "6"),
     ("std/council", "7"),
+    ("std/council", "8"),
+    ("std/council", "9"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/council-session", "3"),
     ("std/council-session", "4"),
     ("std/council-session", "5"),
+    ("std/council-session", "6"),
+    ("std/council-session", "7"),
     ("std/fill", "1"),
     ("std/fill", "2"),
     ("std/fill", "3"),

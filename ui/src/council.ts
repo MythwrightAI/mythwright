@@ -25,14 +25,27 @@ export interface CouncilSettings {
   turns?: number;
   /** `yes`: each agent seat in a channel of its own; `no`: the room; empty: blind where every seat can be kept apart. */
   blind?: string;
+  /** The blueprint each session runs (`std/council` 9): the one that ships, or one of the factory's own. */
+  procedure?: string;
+  /** What a seat is handed of the round before: `own` (its usual), `fresh`, `all`. */
+  memory?: string;
+  /** Of a score: the least mean that passes it, none where 0; how many scores it takes. */
+  pass?: number;
+  least?: number;
+  /** How it talks it over (`std/council` 10): `none`, `asked`, `always`; empty, as `mode` says. */
+  discussion?: string;
 }
+
+/** The procedure a council's sessions run unless it says another. */
+export const SHIPPED_PROCEDURE = 'std/council-session';
 
 /** What is asked of whoever adds one. */
 export interface CouncilForm {
   name: string;
   /** The agents who sit on it, by name. */
   agents: string[];
-  mode: 'independent' | 'discuss';
+  /** Each on their own, after talking it over, or asked first whether to talk it over (`discussion = asked`). */
+  mode: 'independent' | 'discuss' | 'asked';
   outcome: 'verdict' | 'score' | 'summary';
   /** Where each seat answers: its usual (empty), a channel of its own (`yes`), or the council's room (`no`). */
   blind?: '' | 'yes' | 'no';
@@ -57,14 +70,25 @@ export function seatSaid(seat: string): string {
 export function settingsSaid(settings: CouncilSettings): string[] {
   const seats = settings.seats ?? [];
   const lines = [`${seats.length === 1 ? 'One seat' : `${seats.length} seats`}: ${listedSaid(seats.map(seatSaid))}.`];
-  lines.push(settings.mode === 'discuss' ? `They talk it over first, ${settings.turns ?? 6} turns at most, then each answers.` : 'Each answers for itself.');
+  const talks = settings.discussion || (settings.mode === 'discuss' ? 'always' : 'none');
+  lines.push(
+    talks === 'always'
+      ? `They talk it over first, ${settings.turns ?? 6} turns at most, then each answers.`
+      : talks === 'asked'
+        ? `Each is asked first whether to talk it over; where more than half say so, they do, ${settings.turns ?? 6} turns at most, then each answers.`
+        : 'Each answers for itself.',
+  );
   if (settings.blind === 'yes') lines.push('Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
   if (settings.blind === 'no') lines.push('Open: every seat answers in the council’s room, which anybody who reads channels reads.');
+  if (settings.procedure && settings.procedure !== SHIPPED_PROCEDURE) lines.push(`Its sessions run the procedure ${settings.procedure}.`);
+  if (settings.memory === 'fresh') lines.push('Each seat is handed nothing of the round before.');
+  if (settings.memory === 'all') lines.push('Each seat is handed every seat’s reasons of the round before, named by nobody.');
   const needed = settings.needed && settings.needed > 0 ? `${settings.needed} of ${seats.length}` : 'more than half';
   if ((settings.outcome ?? 'verdict') === 'verdict') {
     lines.push(`A verdict: approved when ${needed} choose ${settings.yes ?? 'approve'}, not when one says ${settings.no ?? 'reject'}.`);
   } else if (settings.outcome === 'score') {
-    lines.push(`A score from 0 to ${settings.scale ?? 10}: the mean, the middle and the spread of what they gave.`);
+    const pass = settings.pass && settings.pass > 0 ? ` It passes at a mean of ${settings.pass}${settings.least ? `, ${settings.least} scores at least` : ''}.` : '';
+    lines.push(`A score from 0 to ${settings.scale ?? 10}: the mean, the middle and the spread of what they gave.${pass}`);
   } else {
     lines.push('A summary of what each said.');
   }
@@ -81,8 +105,9 @@ export function appliedOf(form: CouncilForm, channel: { name: string; project?: 
       channel: channel.name,
       name: form.name.trim(),
       seats: form.agents.map((one) => `agent:${one}`),
-      mode: form.mode,
+      mode: form.mode === 'asked' ? 'independent' : form.mode,
       outcome: form.outcome,
+      ...(form.mode === 'asked' ? { discussion: 'asked' } : {}),
       // Said only where somebody chose: its usual is the daemon's to work out, from the walls its seats have.
       ...(form.blind ? { blind: form.blind } : {}),
     },
@@ -94,8 +119,7 @@ export function lacks(form: CouncilForm, handle: string, taken: boolean): string
   if (!handle) return 'Give it a name.';
   if (taken) return `There is already an @${handle} in this channel.`;
   if (form.agents.length === 0) return 'Choose who sits on it.';
-  if (form.mode === 'discuss' && form.agents.length < 2) return 'Talking it over takes two agents at least.';
-  if (form.mode === 'discuss' && form.blind === 'yes') return 'Blind seats answer each on their own.';
+  if (form.mode !== 'independent' && form.agents.length < 2) return 'Talking it over takes two agents at least.';
   return null;
 }
 

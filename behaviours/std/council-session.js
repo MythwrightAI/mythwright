@@ -64,10 +64,34 @@
 // channel's, read by its members alone: no seat reads another's. The asking
 // thread says each answers in a channel of its own; the room holds nothing.
 // Handed none, it does as 5 did.
+//
+// Version 7 (card 1076, P4): its **questions** (`questions`; one, in its
+// council's format, where none is said), each a format of its own (the
+// council's, where it says none) and what each of its outcomes leads to
+// (`leads`: the number of the question asked next; any other ends the
+// session with it). Each question hands every seat a ballot, written with
+// the format it was handed and which question it is, and is counted; the
+// asking thread is told each question's count, and the session ends with the
+// last's. A score may say a pass mark (`pass`) and how many scores it takes
+// (`least`). And a seat is handed what its `memory` says of the round before
+// about the same thing: nothing (`fresh`, or none said, as 6), its own word
+// and reason (`own`), or every seat's reasons, named by nobody (`all`).
+// A procedure of one's own (`std/council` 9's `procedure`) may call this
+// with questions of its own: `examples/councils/two-questions.js`.
+//
+// Version 8 (card 1076, P5): its **discussion** (`discussion`, and a
+// question's own): `none`, each seat answers alone; `always`, its agents talk
+// it over in a thread of the room first, a turn at a time, as `discuss` did;
+// `asked`, a first question, a verdict of `talk` or `alone` with its ballots,
+// asks each seat whether to, and more than half saying `talk`, they do. A
+// question after the first talks it over under keys of its own (`q2-talk`,
+// `q2-turn-1`). Blind, the talk is in the room too, read by whoever reads
+// channels, and each seat's vote after it is a ballot in its own channel
+// carrying what each turn said there. Handed none, it reads `mode` as 7 did.
 
 var meta = {
   name: "std/council-session",
-  version: 6,
+  version: 8,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -100,257 +124,20 @@ var meta = {
       name: "blind", kind: "flag", default: false,
       says: "Whether each agent seat answers in a channel of its own, kept to it and whoever applied the council, where no other seat reads it.",
     },
+    { name: "pass", kind: "number", default: 0, says: "Of a score: the least mean that passes it. None, if 0." },
+    { name: "least", kind: "number", default: 0, says: "Of a score: how many scores it takes; more than half of the seats where `pass` is said, if 0." },
+    { name: "memory", kind: "text", default: "", says: "What a seat is handed of the round before about the same thing: `fresh` (or empty), nothing; `own`, its own word and reason; `all`, every seat's reasons, named by nobody." },
+    { name: "discussion", kind: "text", default: "", says: "`none`, each seat answers alone; `asked`, each is asked first whether to talk it over, and more than half saying so, they do; `always`, its agents talk it over first. As `mode` says, if empty." },
+    {
+      name: "questions", kind: "list", default: [],
+      says: "Its questions, in order, each `words`, its `discussion`, a format (`outcome`, `yes`, `no`, `needed`, `scale`, `pass`, `least`; the session's where it says none) and `leads`, what each of its outcomes leads to (`{ \"passed\": 2 }`: question 2 next; any other ends it). One in the session's format, if empty.",
+    },
   ],
   does: ["channel.post", "discussion.next", "text.put", "agent.task", "shell", "council.tally", "inbox.tell",
     "council.about", "record.add", "record.update", "record.get", "rows.read", "channel.ensure", "channel.bring"],
   ends: ["done"],
-  cases: [
-    {
-      name: "says in the thread who is asked",
-      view: { about: { channel: "c1", root: "m1", council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict" }, done: [] },
-      answer: { do: [{ key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 2 seats: ann and bo, each for itself, for a verdict." } }] },
-    },
-    {
-      name: "counts the seats once each has answered",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "" },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "seat-1", do: "agent.task", status: "ended", output: { slot: "ann", decision: "approve", reply: "Fine.", cost_usd: 0.5, duration_ms: 2000 } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/independent.md" }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "seat-1", do: "agent.task", with: { slot: "ann", channel: "c1", thread: "thread:m1", prompt: "Look.", options: ["approve", "reject"], asking: "m1:seat-1", within: "" } },
-        { key: "tally", do: "council.tally", with: { outcome: "verdict", seats: [{ by: "ann", decision: "approve", words: "Fine.", cost_usd: 0.5, took_ms: 2000 }], needed: 0, yes: "approve", no: "reject", scale: 10 } },
-      ] },
-    },
-    {
-      name: "keeps the session as a row of its council's sessions as it begins, the second round of the branch it is about",
-      view: {
-        about: { channel: "c1", root: "m1", asked: "@review look again: the branch shop-12", asker: "user:u1", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", project: "shop", sessions: "shop-review-sessions", seats_table: "shop-review-seats" },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "about", do: "council.about", status: "ended", output: { about: "branch shop-12", kind: "branch", named: "shop-12" } },
-          { key: "row", do: "record.add", status: "ended", output: { id: "s-3" } },
-          { key: "rounds", do: "rows.read", status: "ended", output: { chosen: [{ id: "s-1", outcome: "failed" }, { id: "s-3", outcome: "asking" }] } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
-        { key: "about", do: "council.about", with: { asked: "@review look again: the branch shop-12", project: "shop" } },
-        { key: "row", do: "record.add", with: { project: "shop", collection: "shop-review-sessions", fields: {
-          title: "@review look again: the branch shop-12", asked_by: "user:u1", about: "branch shop-12", outcome: "asking",
-          counted_as: "verdict", talked_over: false, seats: 1, channel: "c1", thread: "m1" } } },
-        { key: "rounds", do: "rows.read", with: { project: "shop", collection: "shop-review-sessions", saying: { about: "branch shop-12" } } },
-        { key: "round", do: "record.update", with: { id: "s-3", fields: { round: 2 } } },
-      ] },
-    },
-    {
-      name: "in its project's tables of councils, its row says its council and its rounds are its council's alone",
-      view: {
-        about: { channel: "c1", root: "m1", asked: "@review look again: the branch shop-12", asker: "user:u1", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", project: "shop", sessions: "review-councils", seats_table: "review-council-seats" },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "about", do: "council.about", status: "ended", output: { about: "branch shop-12", kind: "branch", named: "shop-12" } },
-          { key: "row", do: "record.add", status: "ended", output: { id: "s-3" } },
-          { key: "rounds", do: "rows.read", status: "ended", output: { chosen: [{ id: "s-3", outcome: "asking" }] } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
-        { key: "about", do: "council.about", with: { asked: "@review look again: the branch shop-12", project: "shop" } },
-        { key: "row", do: "record.add", with: { project: "shop", collection: "review-councils", fields: {
-          title: "@review look again: the branch shop-12", asked_by: "user:u1", about: "branch shop-12", outcome: "asking",
-          counted_as: "verdict", talked_over: false, seats: 1, channel: "c1", thread: "m1", council: "review" } } },
-        { key: "rounds", do: "rows.read", with: { project: "shop", collection: "review-councils", saying: { about: "branch shop-12", council: "review" } } },
-        { key: "round", do: "record.update", with: { id: "s-3", fields: { round: 1 } } },
-      ] },
-    },
-    {
-      name: "with a room, says in the asking thread who is asked and where they answer",
-      view: { about: { channel: "c1", root: "m1", council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict",
-        room: "c2", room_name: "shop-review-room" }, done: [] },
-      answer: { do: [{ key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council",
-        body: "Asking 2 seats: ann and bo, each for itself, for a verdict. Each answers in #shop-review-room." } }] },
-    },
-    {
-      name: "with a room, hands each agent seat a ballot there and asks it in that ballot's thread",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
-          room: "c2", room_name: "shop-review-room" },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "ballot-1", do: "channel.post", status: "ended", output: { id: "b1" } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict. Each answers in #shop-review-room." } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/ballot.md", with: { room: "shop-review-room" } }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "ballot-1", do: "channel.post", with: { channel: "c2",
-          body: "Ballot 1 of 1, for ann: what review in #shop was asked by Ada, a verdict (approve or reject).\n\n> @\u200breview look" } },
-        { key: "seat-1", do: "agent.task", with: { slot: "ann", channel: "c2", thread: "thread:b1", prompt: "Look.", options: ["approve", "reject"], asking: "m1:seat-1", within: "" } },
-      ] },
-    },
-    {
-      name: "with ballots, writes a seat's ballot as a row of its council's ballots before it is asked",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "30m",
-          project: "shop", sessions: "council-sessions", seats_table: "council-ballots", ballots: true },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "about", do: "council.about", status: "ended", output: { about: "" } },
-          { key: "row", do: "record.add", status: "ended", output: { id: "s-3" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
-        { key: "about", do: "council.about", with: { asked: "@review look", project: "shop" } },
-        { key: "row", do: "record.add", with: { project: "shop", collection: "council-sessions", fields: {
-          title: "@review look", asked_by: "user:u1", about: "", outcome: "asking", counted_as: "verdict", talked_over: false, seats: 1,
-          channel: "c1", thread: "m1", council: "review" } } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/independent.md" }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "ballot-row-1", do: "record.add", with: { project: "shop", collection: "council-ballots", fields: {
-          title: "ann", council: "review", session: "s-3", seat: 1, question: 1, kind: "agent", round: 1, about: "",
-          format: "verdict: approve or reject", handed: "@review look", within: "30m", word_before: "", status: "handed" } } },
-      ] },
-    },
-    {
-      name: "with ballots, an agent's answer that does not end with a word it counts is asked once more in the same thread",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
-          ballots: true },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "seat-1", do: "agent.task", status: "ended", output: { slot: "ann", decision: null, reply: "It looks fine to me." } },
-          { key: "seat-1-again-asks", do: "text.put", status: "ended", output: { text: "Again." } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/independent.md" }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "seat-1", do: "agent.task", with: { slot: "ann", channel: "c1", thread: "thread:m1", prompt: "Look.", options: ["approve", "reject"], asking: "m1:seat-1", within: "" } },
-        { key: "seat-1-again-asks", do: "text.put", with: { parts: [{ from: "council/again.md", with: { fits: "`approve` or `reject`" } }] } },
-        { key: "seat-1-again", do: "agent.task", with: { slot: "ann", channel: "c1", thread: "thread:m1", prompt: "Again.", options: ["approve", "reject"], asking: "m1:seat-1:again", within: "" } },
-      ] },
-    },
-    {
-      name: "with ballots, a second miss is no answer",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
-          ballots: true },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "seat-1", do: "agent.task", status: "ended", output: { slot: "ann", decision: null, reply: "It looks fine to me." } },
-          { key: "seat-1-again-asks", do: "text.put", status: "ended", output: { text: "Again." } },
-          { key: "seat-1-again", do: "agent.task", status: "ended", output: { slot: "ann", decision: null, reply: "Still fine." } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/independent.md" }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "seat-1", do: "agent.task", with: { slot: "ann", channel: "c1", thread: "thread:m1", prompt: "Look.", options: ["approve", "reject"], asking: "m1:seat-1", within: "" } },
-        { key: "seat-1-again-asks", do: "text.put", with: { parts: [{ from: "council/again.md", with: { fits: "`approve` or `reject`" } }] } },
-        { key: "seat-1-again", do: "agent.task", with: { slot: "ann", channel: "c1", thread: "thread:m1", prompt: "Again.", options: ["approve", "reject"], asking: "m1:seat-1:again", within: "" } },
-        { key: "tally", do: "council.tally", with: { outcome: "verdict", seats: [{ by: "ann", decision: "", words: "could not answer: twice it did not end with `approve` or `reject`", answered: false, again: true }],
-          needed: 0, yes: "approve", no: "reject", scale: 10 } },
-      ] },
-    },
-    {
-      name: "with ballots, it ends saying what they came to and nothing of their words",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
-          ballots: true },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "seat-1", do: "agent.task", status: "ended", output: { slot: "ann", decision: "approve", reply: "Fine.", cost_usd: 0.5, duration_ms: 2000 } },
-          { key: "tally", do: "council.tally", status: "ended", output: { came: "passed", says: "Approved: 1 of 1.", figures: { approved: 1 }, decisions: ["approve"] } },
-          { key: "said", do: "channel.post", status: "ended", output: { id: "m3" } },
-          { key: "told", do: "inbox.tell", status: "ended", output: {} },
-        ],
-      },
-      answer: { end: "done", said: { came: "passed", says: "Approved: 1 of 1.", figures: { approved: 1 } } },
-    },
-    {
-      name: "blind, says in the asking thread that each answers in a channel of its own",
-      view: { about: { channel: "c1", root: "m1", council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict",
-        room: "c2", room_name: "shop-review-room", blind: true }, done: [] },
-      answer: { do: [{ key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council",
-        body: "Asking 2 seats: ann and bo, each for itself, for a verdict. Each answers in a channel of its own." } }] },
-    },
-    {
-      name: "blind, makes a seat's channel kept to it, brings its agent in to answer, hands its ballot there and asks it in that ballot's thread",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
-          project: "shop", room: "c2", room_name: "shop-review-room", blind: true },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "seat-channel-1", do: "channel.ensure", status: "ended", output: { id: "k1" } },
-          { key: "seat-in-1", do: "channel.bring", status: "ended", output: { brought: true } },
-          { key: "ballot-1", do: "channel.post", status: "ended", output: { id: "b1" } },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council",
-          body: "Asking 1 seat: ann, each for itself, for a verdict. Each answers in a channel of its own." } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/blind.md" }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "seat-channel-1", do: "channel.ensure", with: { name: "@review in #shop · ann", project: "shop", kept: true,
-          topic: "Where ann answers the ballots of @review in #shop, kept to it and whoever applied the council." } },
-        { key: "seat-in-1", do: "channel.bring", with: { channel: "k1", agent: "ann" } },
-        { key: "ballot-1", do: "channel.post", with: { channel: "k1",
-          body: "Ballot 1 of 1, for ann: what review in #shop was asked by Ada, a verdict (approve or reject).\n\n> @\u200breview look" } },
-        { key: "seat-1", do: "agent.task", with: { slot: "ann", channel: "k1", thread: "thread:b1", prompt: "Look.", options: ["approve", "reject"], asking: "m1:seat-1", within: "" } },
-      ] },
-    },
-    {
-      name: "blind, a seat whose agent could not be brought into its channel has not answered, saying why",
-      view: {
-        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
-          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
-          project: "shop", blind: true },
-        done: [
-          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
-          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
-          { key: "seat-channel-1", do: "channel.ensure", status: "ended", output: { id: "k1" } },
-          { key: "seat-in-1", do: "channel.bring", status: "failed", why: "`ann` works with no wall" },
-        ],
-      },
-      answer: { do: [
-        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council",
-          body: "Asking 1 seat: ann, each for itself, for a verdict. Each answers in a channel of its own." } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "council.md", with: { council: "review", channel: "shop", seats: 1, asker: "Ada", asked: "@review look",
-          mode: [{ from: "council/blind.md" }], how: [{ from: "council/verdict.md", with: { yes: "approve", no: "reject", scale: 10 } }] } }] } },
-        { key: "seat-channel-1", do: "channel.ensure", with: { name: "@review in #shop · ann", project: "shop", kept: true,
-          topic: "Where ann answers the ballots of @review in #shop, kept to it and whoever applied the council." } },
-        { key: "seat-in-1", do: "channel.bring", with: { channel: "k1", agent: "ann" } },
-        { key: "tally", do: "council.tally", with: { outcome: "verdict", seats: [{ by: "ann", decision: "", words: "could not answer: it could not be brought into its channel: `ann` works with no wall", answered: false }],
-          needed: 0, yes: "approve", no: "reject", scale: 10 } },
-      ] },
-    },
-  ],
+  // Its cases are in `cases/council-session.js`, put before this text as it ships (`behaviours::SCRIPTS`).
+  cases: cases(),
 };
 
 var WAIT = {};
@@ -363,7 +150,10 @@ function Steps(view) {
 }
 // Decides `key`, and gives what it came to once it has settled (ended or failed).
 Steps.prototype.decide = function (key, does, given) {
-  this.decided.push({ key: key, do: does, with: given || {} });
+  // Decided once an answer: what two questions ask of one step (a seat's channel) is one step.
+  this.pushed = this.pushed || {};
+  if (!this.pushed[key]) this.decided.push({ key: key, do: does, with: given || {} });
+  this.pushed[key] = true;
   var one = this.done[key];
   return one && one.status !== "in hand" ? one : null;
 };
@@ -402,33 +192,80 @@ function options(about) {
 }
 
 // The agents of the council talk it over in the thread, a turn at a time,
-// until they agree or have had as many turns as it allows.
+// until they agree or have had as many turns as it allows. Where it was
+// talked over, and what each turn said there (version 8: what a blind seat's
+// ballot carries). A question after the first (version 8) talks it over under
+// keys of its own (`q2-talk`, `q2-turn-1`, …), in a thread of its own.
 function discussed(s, about, agents) {
+  var pre = or(about._pre, "");
   var place = { channel: about.channel, thread: about.root };
   // With a room (version 4), in a thread of it the channel's bot opens, never in the asking thread.
   if (about.room) {
-    var talk = s.need("talk", "channel.post", { channel: about.room, body: "Talking over what " + about.council + " in #" + about.channel_name +
-      " was asked by " + about.asker_name + ", before each answers.\n\n" + quoted(about.asked) });
+    var which = about._of > 1 ? " (question " + about._nth + " of " + about._of + ")" : "";
+    var words = about._words ? "\n\n" + quoted(about._words) : "";
+    var talk = s.need(pre + "talk", "channel.post", { channel: about.room, body: "Talking over what " + about.council + " in #" + about.channel_name +
+      " was asked by " + about.asker_name + which + ", before each answers.\n\n" + quoted(about.asked) + words });
     place = { channel: about.room, thread: talk.id };
   }
   var settings = { agents: agents, turns: or(about.turns, 6), agreeing: "all" };
-  var at = s.need("first", "discussion.next", { settings: settings, stretch: { agents: agents, spoken: [], first: "" } });
+  var at = s.need(pre + "first", "discussion.next", { settings: settings, stretch: { agents: agents, spoken: [], first: "" } });
+  var said = [];
   while (at.came === "turn") {
     var others = agents.filter(function (one) { return one !== at.slot; });
-    var asks = s.need("talk-" + at.nth, "text.put", { parts: [{ from: "council/discuss.md", with: {
+    var asks = s.need(pre + "talk-" + at.nth, "text.put", { parts: [{ from: "council/discuss.md", with: {
       council: about.council, channel: about.channel_name, others: listed(others), asker: about.asker_name,
-      asked: about.asked, nth: at.nth, turns: or(about.turns, 6),
+      asked: about._words ? about.asked + "\n\n" + about._words : about.asked, nth: at.nth, turns: or(about.turns, 6),
     } }] });
-    var turn = s.decide("turn-" + at.nth, "agent.task", {
+    var turn = s.decide(pre + "turn-" + at.nth, "agent.task", {
       slot: at.slot, channel: place.channel, thread: "thread:" + place.thread, prompt: asks.text,
-      options: ["reply", "agree"], asking: about.root + ":turn-" + at.nth, within: or(about.within, ""),
+      options: ["reply", "agree"], asking: about.root + ":" + pre + "turn-" + at.nth, within: or(about.within, ""),
     });
     if (!turn) throw WAIT;
     // A turn that could not be taken says nothing, and the talk goes on.
     var word = turn.status === "ended" ? or((turn.output || {}).decision, "reply") : "reply";
-    at = s.need("next-" + at.nth, "discussion.next", { settings: settings, stretch: at.then, slot: at.slot, decision: word });
+    var reply = turn.status === "ended" ? or((turn.output || {}).reply, "") : "";
+    if (reply) said.push(at.slot + ": " + reply);
+    at = s.need(pre + "next-" + at.nth, "discussion.next", { settings: settings, stretch: at.then, slot: at.slot, decision: word });
   }
-  return place;
+  return { channel: place.channel, thread: place.thread, said: said };
+}
+
+// A question's discussion (version 8): what it says, else the session's, else what `mode` says (`discuss` is
+// `always`), as a council of 9 or before hands it.
+function discussionOf(about, question) {
+  var said = (question || {}).discussion || about.discussion;
+  if (said === "none" || said === "asked" || said === "always") return said;
+  return about.mode === "discuss" ? "always" : "none";
+}
+
+// Whether to talk a question over (version 8, `asked`): a question like any, a verdict of `talk` or `alone` with
+// its ballots, asked before it under keys of its own (`whether-…`, `q2-whether-…`); more than half `talk`, they do.
+function whether(s, question, opened, kept, before) {
+  var asked = {};
+  for (var name in question) asked[name] = question[name];
+  asked.outcome = "verdict";
+  asked.yes = "talk";
+  asked.no = "alone";
+  asked.needed = 0;
+  asked._pre = question._pre + "whether-";
+  asked._whether = true;
+  var mode = blindly(asked) ? { from: "council/blind.md" } : asked.room ? { from: "council/ballot.md", with: { room: asked.room_name } }
+    : { from: "council/independent.md" };
+  var asks = s.need(asked._pre + "asks", "text.put", { parts: [{ from: "council.md", with: {
+    council: asked.council, channel: asked.channel_name, seats: (asked.seats || []).length, asker: asked.asker_name,
+    asked: asked._words ? asked.asked + "\n\n" + asked._words : asked.asked,
+    mode: [mode], how: [{ from: "council/whether.md", with: { room: or(asked.room_name, "") } }],
+  } }] });
+  var said = seated(s, asked, asks.text, opened, null, kept, before);
+  var tally = s.need(asked._pre + "tally", "council.tally", { outcome: "verdict", seats: said, needed: 0, yes: "talk", no: "alone" });
+  return { question: asked, said: said, tally: tally };
+}
+
+// What a question's count says in the asking thread: whether they chose to talk it over, where they were asked, then
+// its count.
+function counted(one) {
+  var chose = one.chose ? "Talk it over first: " + counts(one.chose.said, one.chose.tally) + "\n\n" : "";
+  return chose + counts(one.said, one.tally);
 }
 
 // What was asked, quoted in the room, with no `@` in it read as naming anybody there: a ballot is the bot's, and what
@@ -439,8 +276,9 @@ function quoted(asked) {
 
 // What a seat is asked to come to, as its ballot says it.
 function asking(about) {
+  if (about._whether) return "whether to talk it over first (talk or alone)";
   if (about.outcome === "verdict") return "a verdict (" + about.yes + " or " + about.no + ")";
-  if (about.outcome === "score") return "a score from 0 to " + or(about.scale, 10);
+  if (about.outcome === "score") return "a score from 0 to " + or(about.scale, 10) + (about.pass > 0 ? " (" + about.pass + " to pass)" : "");
   return "what they make of it";
 }
 
@@ -448,15 +286,21 @@ function asking(about) {
 // conductor (version 6, `into`): the `n`th of the session's, and its thread is where the seat answers.
 function ballot(s, about, seat, n, into) {
   var of = (about.seats || []).length;
-  return s.decide("ballot-" + n, "channel.post", { channel: into,
-    body: "Ballot " + n + " of " + of + ", for " + seat.who + ": what " + about.council + " in #" + about.channel_name + " was asked by " +
-      about.asker_name + ", " + asking(about) + ".\n\n" + quoted(about.asked) });
+  // Of a session of more than one question (version 7), which it is, and its words.
+  var which = about._of > 1 ? " (question " + about._nth + " of " + about._of + ")" : "";
+  var words = about._words ? "\n\n" + quoted(about._words) : "";
+  // Blind, after the room talked it over (version 8): what was said there, as it stood, since this thread remembers
+  // nothing of the room.
+  var talk = about._talk && about._talk.length ? "\n\nWhat the seats said in #" + about.room_name + " before this vote:\n" + quoted(about._talk.join("\n")) : "";
+  return s.decide(or(about._pre, "") + "ballot-" + n, "channel.post", { channel: into,
+    body: "Ballot " + n + " of " + of + which + ", for " + seat.who + ": what " + about.council + " in #" + about.channel_name + " was asked by " +
+      about.asker_name + ", " + asking(about) + ".\n\n" + quoted(about.asked) + words + talk });
 }
 
-// Whether the session is blind (version 6): each agent seat in a channel of its own. Not where its seats talk it over
-// first, which is in the room, and which a blind council is refused with as it is applied.
+// Whether the session is blind (version 6): each agent seat in a channel of its own. Talked over first (version 8),
+// the talk is in the room, and each seat's vote after it a ballot in its own channel that carries what was said.
 function blindly(about) {
-  return !!about.blind && about.mode !== "discuss";
+  return !!about.blind;
 }
 
 // An agent seat's channel (version 6): kept to whoever applied the council and the agent, one per council and agent,
@@ -526,7 +370,7 @@ function seated(s, about, prompt, opened, talked, kept, before) {
   var all = true;
   var said = [];
   (about.seats || []).forEach(function (seat, at) {
-    var key = "seat-" + (at + 1);
+    var key = or(about._pre, "") + "seat-" + (at + 1);
     var one = null;
     if (about.ballots && kept && about.seats_table && !balloted(s, about, kept, before, seat, at + 1)) {
       all = false;
@@ -562,8 +406,14 @@ function seated(s, about, prompt, opened, talked, kept, before) {
       place = { channel: into, thread: id, message: id };
     }
     if (seat.kind === "agent") {
+      // What its memory hands it of the round before, beside what every seat is asked (version 7).
+      var note = remembered(s, about, seat, at + 1);
+      if (note === null) {
+        all = false;
+        return;
+      }
       one = s.decide(key, "agent.task", {
-        slot: seat.who, channel: place.channel, thread: "thread:" + place.thread, prompt: prompt,
+        slot: seat.who, channel: place.channel, thread: "thread:" + place.thread, prompt: note ? prompt + "\n\n" + note : prompt,
         options: options(about), asking: about.root + ":" + key, within: or(about.within, ""),
       });
       if (one && about.ballots) one = again(s, about, one, key, place, seat);
@@ -601,7 +451,10 @@ function seated(s, about, prompt, opened, talked, kept, before) {
 // What a seat's ballot hands it, as its row says: the format it is asked to answer in.
 function format(about) {
   if (about.outcome === "verdict") return "verdict: " + about.yes + " or " + about.no;
-  if (about.outcome === "score") return "score: 0 to " + or(about.scale, 10);
+  if (about.outcome === "score") {
+    return "score: 0 to " + or(about.scale, 10) + (about.pass > 0 ? ", passing at " + about.pass : "") +
+      (about.least > 0 ? ", " + about.least + " scores needed" : "");
+  }
   return "summary";
 }
 
@@ -609,9 +462,9 @@ function format(about) {
 // nothing while it is written. A row that could not be written is gone without, and the seat is asked all the same.
 function balloted(s, about, kept, before, seat, n) {
   var by = seat.kind === "person" ? "@" + seat.who : seat.who;
-  return s.decide("ballot-row-" + n, "record.add", { project: about.project, collection: about.seats_table, fields: {
-    title: by, council: about.council, session: kept.id, seat: n, question: 1, kind: KINDS[seat.kind] || seat.kind || "",
-    round: kept.round, about: kept.about, format: format(about), handed: about.asked,
+  return s.decide(or(about._pre, "") + "ballot-row-" + n, "record.add", { project: about.project, collection: about.seats_table, fields: {
+    title: by, council: about.council, session: kept.id, seat: n, question: or(about._nth, 1), kind: KINDS[seat.kind] || seat.kind || "",
+    round: kept.round, about: kept.about, format: format(about), handed: about._words ? about.asked + "\n\n" + about._words : about.asked,
     within: seat.kind === "person" ? or(about.waits, "1d") : seat.kind === "agent" ? or(about.within, "") : "",
     word_before: kept.before ? or(before[by], "") : "", status: "handed",
   } });
@@ -710,23 +563,54 @@ function begun(s, about) {
   return kept;
 }
 
-// What each seat of the round before said, by who sat, read as this one's seats are asked or answer.
-function wordsBefore(s, about, kept) {
+// What each seat of the round before said, by who sat, read as this one's seats are asked or answer; and where
+// `reasons` is handed, why, each by who sat. Of its first question alone, where its ballots say which (version 7).
+function wordsBefore(s, about, kept, reasons) {
   var before = {};
   if (!kept || !kept.before || !about.seats_table) return before;
   var then = s.decide("before", "rows.read", { project: about.project, collection: about.seats_table, saying: { session: kept.before.id } });
   if (!then) throw WAIT;
-  ((then.output || {}).chosen || []).forEach(function (one) { before[one.title] = or(one.word, ""); });
+  ((then.output || {}).chosen || []).forEach(function (one) {
+    if (one.question && one.question !== 1) return;
+    before[one.title] = or(one.word, "");
+    if (reasons && one.status !== "unanswered") reasons[one.title] = or(one.reason, "");
+  });
   return before;
+}
+
+// What a seat's `memory` hands it of the round before about the same thing (version 7), of its first question: its
+// own word and reason (`own`), every seat's reasons named by nobody (`all`), or nothing; nothing while it is put
+// together, and "" where there is nothing to hand.
+function remembered(s, about, seat, n) {
+  var was = about._was;
+  if (!was || about._whether || or(about._nth, 1) !== 1 || (about.memory !== "own" && about.memory !== "all")) return "";
+  var put = null;
+  if (about.memory === "own") {
+    if (was.reasons[seat.who] === undefined) return "";
+    put = s.decide("seat-" + n + "-remembers", "text.put", { parts: [{ from: "council/before-own.md", with: {
+      word: or(was.words[seat.who], "") || "nothing", reason: was.reasons[seat.who] || "(no reason given)", came: was.came || "nothing yet",
+    } }] });
+  } else {
+    var reasons = Object.keys(was.reasons).map(function (who) { return was.reasons[who]; }).filter(function (one) { return one; });
+    if (!reasons.length) return "";
+    // In the order of their words, so that where each stands says nothing of who said it.
+    reasons.sort();
+    put = s.decide("remembers", "text.put", { parts: [{ from: "council/before-all.md", with: {
+      reasons: reasons.map(function (one) { return "- " + one.split("\n").join("\n  "); }).join("\n"), came: was.came || "nothing yet",
+    } }] });
+  }
+  if (!put) return null;
+  return put.status === "ended" ? or((put.output || {}).text, "") : "";
 }
 
 // Each seat's answer a row of the seats, and the session's row written
 // what it came to and what changed since the round before. Waits until
 // each is written, or could not be. With ballots (version 5), each seat's
 // row was written as it was handed, and is written what it came to.
-function ended(s, about, kept, said, tally, before) {
+function ended(s, about, kept, said, tally, before, last) {
   var words = (tally.decisions || []);
   var was = null;
+  var pre = or(about._pre, "");
   if (!about.ballots) before = wordsBefore(s, about, kept);
   if (kept.before) {
     // Read as it is now: the round before may have been asking still as this one began.
@@ -744,16 +628,18 @@ function ended(s, about, kept, said, tally, before) {
     if (typeof one.cost_usd === "number") cost += one.cost_usd;
     var seconds = typeof one.took_ms === "number" ? Math.round(one.took_ms / 1000) : null;
     if (about.ballots) {
-      var handed = s.done["ballot-row-" + (at + 1)];
+      var handed = s.done[pre + "ballot-row-" + (at + 1)];
       var id = handed && handed.status === "ended" ? (handed.output || {}).id : "";
       if (!id) return;
-      var answered = s.decide("ballot-answered-" + (at + 1), "record.update", { id: id, fields: {
+      var answered = s.decide(pre + "ballot-answered-" + (at + 1), "record.update", { id: id, fields: {
         word: word, reason: one.words, status: one.answered === false ? "unanswered" : "answered", asked_again: !!one.again,
         program: or(one.program, ""), model: or(one.model, ""), cost: or(one.cost_usd, null), seconds: seconds,
       } });
       if (!answered) all = false;
       return;
     }
+    // Rows of seats of before ballots are of the first question alone.
+    if (pre) return;
     var added = s.decide("seat-row-" + (at + 1), "record.add", { project: about.project, collection: about.seats_table, fields: ofCouncil({
       title: one.by, session: kept.id, kind: KINDS[seat.kind] || seat.kind || "", round: kept.round, about: kept.about,
       word: word, word_before: kept.before ? or(before[one.by], "") : "", reason: one.words, answered: one.answered !== false,
@@ -761,13 +647,58 @@ function ended(s, about, kept, said, tally, before) {
     }, about) });
     if (!added) all = false;
   });
+  // Of a session of more than one question (version 7), its row is written once, as its last is counted, with
+  // what every question cost (`last.cost`, the questions' before it).
+  if (!last) {
+    if (!all) throw WAIT;
+    return cost;
+  }
+  cost += or(last.cost, 0);
   var outcome = or(tally.came, "");
   if (kept.before && was && was !== outcome) changed.unshift(was + " → " + outcome);
   var since = !kept.before ? "" : changed.length > 0 ? changed.join("; ") : "Nothing changed";
   var done = s.decide("row-ended", "record.update", { id: kept.id, fields: {
-    outcome: outcome, came_to: tally.says, since_last_round: since, cost: cost > 0 ? Math.round(cost * 10000) / 10000 : null,
+    outcome: outcome, came_to: last.says || tally.says, since_last_round: since, cost: cost > 0 ? Math.round(cost * 10000) / 10000 : null,
   } });
   if (!done || !all) throw WAIT;
+  return cost;
+}
+
+// The session's questions (version 7): each its words, its format (the session's where it says none) and what each of
+// its outcomes leads to; one in the session's format where none is said.
+function questionsOf(about) {
+  var said = Array.isArray(about.questions) ? about.questions.filter(function (one) { return one && typeof one === "object"; }) : [];
+  if (!said.length) return [{ words: "", leads: {} }];
+  return said.map(function (one) {
+    return { words: or(one.words, ""), outcome: one.outcome, yes: one.yes, no: one.no, needed: one.needed, scale: one.scale,
+      pass: one.pass, least: one.least, leads: one.leads || {}, discussion: one.discussion };
+  });
+}
+
+// What the session is about as its `nth` question asks (version 7): its format over the session's, which step keys
+// begin with (none for the first, so that a session of one question decides as 6 did), and its words.
+function asQuestion(about, questions, nth) {
+  var question = questions[nth - 1];
+  var asked = {};
+  for (var name in about) asked[name] = about[name];
+  ["outcome", "yes", "no", "needed", "scale", "pass", "least"].forEach(function (name) {
+    if (question[name] !== undefined && question[name] !== null) asked[name] = question[name];
+  });
+  asked._nth = nth;
+  asked._of = questions.length;
+  asked._pre = nth === 1 ? "" : "q" + nth + "-";
+  asked._words = question.words;
+  asked._leads = question.leads || {};
+  return asked;
+}
+
+// What a question's count says in the asking thread: its sentence, then each seat's word and the first line of why.
+function counts(said, tally) {
+  var lines = said.map(function (one, at) {
+    var word = or((tally.decisions || [])[at], one.decision);
+    return "- " + one.by + (word !== "" ? " (" + word + ")" : "") + ": " + one.words.split("\n")[0];
+  });
+  return tally.says + "\n\n" + lines.join("\n");
 }
 
 function next(view) {
@@ -775,7 +706,8 @@ function next(view) {
   var about = view.about || {};
   var seats = about.seats || [];
   try {
-    var how = about.mode === "discuss" ? "after talking it over" : "each for itself";
+    var talking = discussionOf(about, {});
+    var how = talking === "always" ? "after talking it over" : talking === "asked" ? "after choosing whether to talk it over" : "each for itself";
     var opened = s.need("opened", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",
       body: "Asking " + seats.length + (seats.length === 1 ? " seat: " : " seats: ") + listed(seats.map(named)) + ", " + how +
@@ -783,32 +715,68 @@ function next(view) {
         (blindly(about) ? " Each answers in a channel of its own." : about.room ? " Each answers in #" + about.room_name + "." : ""),
     });
     var kept = begun(s, about);
-    var talked = null;
-    if (about.mode === "discuss") {
-      talked = discussed(s, about, seats.filter(function (one) { return one.kind === "agent"; }).map(function (one) { return one.who; }));
+    var agents = seats.filter(function (one) { return one.kind === "agent"; }).map(function (one) { return one.who; });
+    // With ballots (version 5), each seat's word the round before is read before its ballot is written; and its
+    // reason, where its memory hands it (version 7).
+    var reasons = about.memory === "own" || about.memory === "all" ? {} : null;
+    var before = about.ballots ? wordsBefore(s, about, kept, reasons) : {};
+    if (reasons && kept && kept.before) about._was = { words: before, reasons: reasons, came: or(kept.before.outcome, "") };
+    var questions = questionsOf(about);
+    var asked = [];
+    var nth = 1;
+    var cost = 0;
+    var tally = null;
+    for (;;) {
+      var question = asQuestion(about, questions, nth);
+      var pre = question._pre;
+      // Its discussion (version 8): asked first where it is `asked`, then talked over in the room where it is
+      // `always` or more than half chose to.
+      var discussion = discussionOf(about, questions[nth - 1]);
+      var chose = null;
+      if (discussion === "asked") {
+        chose = whether(s, question, opened, kept, before);
+        if (kept && about.seats_table) cost += ended(s, chose.question, kept, chose.said, chose.tally, before, null);
+      }
+      var talked = null;
+      if (discussion === "always" || (chose && chose.tally.came === "passed")) {
+        talked = discussed(s, question, agents);
+        // Blind, each seat votes in its own channel, its ballot carrying the room's thread as it stood.
+        if (blindly(about)) question._talk = talked.said;
+      }
+      // Asked alone in a ballot's thread of the room, a seat is told so; talked over, or with no room, as before.
+      var mode = talked && !blindly(about) ? { from: "council/discussed.md" } : blindly(about) ? { from: "council/blind.md" }
+        : about.room ? { from: "council/ballot.md", with: { room: about.room_name } } : { from: "council/independent.md" };
+      // A question's words, where it says any, before the format it is answered in.
+      var how = question._words ? [{ from: "council/question.md", with: { nth: nth, of: questions.length, words: question._words } }] : [];
+      how.push({ from: "council/" + question.outcome + ".md", with: { yes: question.yes, no: question.no, scale: question.scale } });
+      var asks = s.need(pre + "asks", "text.put", { parts: [{ from: "council.md", with: {
+        council: about.council, channel: about.channel_name, seats: seats.length, asker: about.asker_name, asked: about.asked,
+        mode: [mode], how: how,
+      } }] });
+      // Talked over in the room, open, each votes in that thread, which it is shown.
+      var said = seated(s, question, asks.text, opened, talked && about.room && !blindly(about) ? talked : null, kept, before);
+      var counting = { outcome: question.outcome, seats: said, needed: question.needed, yes: question.yes, no: question.no, scale: question.scale };
+      // A score's bar (version 7), said only where it is set.
+      if (question.pass > 0) counting.pass = question.pass;
+      if (question.least > 0) counting.least = question.least;
+      tally = s.need(pre + "tally", "council.tally", counting);
+      asked.push({ said: said, tally: tally, chose: chose });
+      var then = question._leads[tally.came];
+      var last = !(typeof then === "number" && then > nth && then <= questions.length);
+      if (kept && about.seats_table) {
+        var says = asked.length > 1 ? asked.map(function (one) { return one.tally.says; }).join(" ") : tally.says;
+        cost = ended(s, question, kept, said, tally, before, last ? { cost: cost, says: says } : null) + (last ? 0 : cost);
+      }
+      if (last) break;
+      nth = then;
     }
-    // Asked alone in a ballot's thread of the room, a seat is told so; talked over, or with no room, as before.
-    var mode = about.mode === "discuss" ? { from: "council/discussed.md" } : blindly(about) ? { from: "council/blind.md" }
-      : about.room ? { from: "council/ballot.md", with: { room: about.room_name } } : { from: "council/independent.md" };
-    var asks = s.need("asks", "text.put", { parts: [{ from: "council.md", with: {
-      council: about.council, channel: about.channel_name, seats: seats.length, asker: about.asker_name, asked: about.asked,
-      mode: [mode],
-      how: [{ from: "council/" + about.outcome + ".md", with: { yes: about.yes, no: about.no, scale: about.scale } }],
-    } }] });
-    // With ballots (version 5), each seat's word the round before is read before its ballot is written.
-    var before = about.ballots ? wordsBefore(s, about, kept) : {};
-    var said = seated(s, about, asks.text, opened, about.mode === "discuss" && about.room ? talked : null, kept, before);
-    var tally = s.need("tally", "council.tally", {
-      outcome: about.outcome, seats: said, needed: about.needed, yes: about.yes, no: about.no, scale: about.scale,
-    });
-    if (kept && about.seats_table) ended(s, about, kept, said, tally, before);
-    var lines = said.map(function (one, at) {
-      var word = or((tally.decisions || [])[at], one.decision);
-      return "- " + one.by + (word !== "" ? " (" + word + ")" : "") + ": " + one.words.split("\n")[0];
-    });
+    var body = asked.length === 1 ? counted(asked[0]) : asked.map(function (one, at) {
+      return "Question " + (at + 1) + ": " + counted(one);
+    }).join("\n\n");
+    var said = asked[asked.length - 1].said;
     var final = s.need("said", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",
-      body: tally.says + "\n\n" + lines.join("\n"),
+      body: body,
     });
     s.need("told", "inbox.tell", {
       to: about.asker,
@@ -818,9 +786,13 @@ function next(view) {
       place: about.channel,
       parts: [{ kind: "message", channel: about.channel, message: final.id }],
     });
-    // With ballots (version 5), what they came to and nothing of their words, which the thread and the ballots hold.
-    if (about.ballots) return { end: "done", said: { came: tally.came, says: tally.says, figures: tally.figures } };
-    return { end: "done", said: { came: tally.came, says: tally.says, figures: tally.figures, seats: said } };
+    // With ballots (version 5), what they came to and nothing of their words, which the thread and the ballots hold;
+    // of more than one question (version 7), what each came to, the last's the session's.
+    var came = { came: tally.came, says: tally.says, figures: tally.figures };
+    if (asked.length > 1) came.questions = asked.map(function (one) { return { came: one.tally.came, says: one.tally.says, figures: one.tally.figures }; });
+    if (about.ballots) return { end: "done", said: came };
+    came.seats = said;
+    return { end: "done", said: came };
   } catch (e) {
     if (e === WAIT) return { do: s.decided };
     throw e;
