@@ -147,8 +147,11 @@ impl Engine {
     }
 
     pub(crate) async fn whose_heard(&self, heard_in: &str, event: &Event) -> Option<String> {
-        match journal::project_of(heard_in) {
-            Some(project) => Some(project.to_string()),
+        // Whose a project's journal is, is what the factory lists it as, and not what its name says: that is
+        // the id the project had when the journal was made, and a project's id can change (card 1356).
+        let listed = self.inner.factory.project_named(heard_in);
+        match listed.or_else(|| journal::project_of(heard_in).map(str::to_string)) {
+            Some(project) => Some(project),
             None => self.whose(event).await,
         }
     }

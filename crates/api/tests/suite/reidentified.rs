@@ -3,7 +3,8 @@
 //! board, its cards, its tables, its pipelines, its channel and the keys
 //! that name it are found under the new id through every door, and the
 //! old id answers for it as an alias for as many days as the factory
-//! keeps one, after which it is refused, saying the new one. A daemon
+//! keeps one, after which it is refused, saying the new one. Its fleet
+//! takes a new team and works its cards under it. A daemon
 //! stopped anywhere in the middle carries the rest as it starts. Refused
 //! where the id cannot be, and while anything works in the project.
 
@@ -220,4 +221,92 @@ async fn a_change_of_id_is_refused_where_the_id_cannot_be_and_while_anything_wor
     let (status, again) = ask("argo").await;
     assert_eq!(status, StatusCode::CONFLICT, "one change of it waits for the next start: {again}");
     assert_eq!(rig.read("/api/projects/shop").await["id"], "shop", "nothing refused changed anything");
+}
+
+/// Each agent that takes work, by name.
+async fn working(rig: &Rig) -> Vec<String> {
+    let all = rig.read("/api/agents").await;
+    let mut names: Vec<String> = all["agents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|agent| agent["active"] == true)
+        .map(|agent| agent["name"].as_str().unwrap().to_string())
+        .collect();
+    names.sort();
+    names
+}
+
+/// Waits until the agents that take work are `wanted`, after each arrangement or agent's change: `what` names it.
+async fn staffed_with(rig: &Rig, what: &str, wanted: &[&str]) {
+    let mut changes = rig.follow_after(rig.mark(), "fleet.arranged,agent.slot.*,instance.*");
+    crate::soon(what, async {
+        while working(rig).await != wanted {
+            changes.next().await.expect("the node to say what changed");
+        }
+    })
+    .await;
+}
+
+/// A shop with its fleet (a worker and a reviewer) given the id `argofab`, carried as a start carries it, as far
+/// as `stop` says before the start that carries the rest.
+async fn fleet_renamed(rig: &mut Rig, stop: Option<api::renamed::Stop>) {
+    crate::fleets::shop(rig, json!({})).await;
+    assert_eq!(working(rig).await, ["shop-reviewer-1", "shop-worker-1"]);
+    change(rig).await;
+    rig.stop().await;
+    if let Some(stop) = stop {
+        let data = rig.config.data_dir.clone();
+        assert!(api::renamed::carry(&data, Some(stop)).is_err(), "{stop:?}");
+    }
+    rig.start().await;
+    rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+}
+
+/// The team's settings file of `argofab` with its worker's row called `builder`, applied as `mw settings apply
+/// argofab team` applies it, and waited for: the fleet brings the builder up and lets the worker go.
+async fn builder_for_worker(rig: &Rig) {
+    let exported = rig.send("/api/projects/argofab/settings/team/export", json!({})).await;
+    let text = exported["text"].as_str().unwrap().to_string();
+    assert!(text.contains("title = \"worker\""), "{text}");
+    let before = rig.mark();
+    let body = json!({ "text": text.replacen("title = \"worker\"", "title = \"builder\"", 1) });
+    let (status, applied) = rig
+        .call(Method::POST, "/api/projects/argofab/settings/team/apply", Some(&rig.token), Some(body))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    let arranged = rig
+        .event("fleet.arranged", move |event| event.seq > before && event.data["project"] == "argofab")
+        .await;
+    assert_eq!(arranged.data["agents"], 2, "{}", arranged.data);
+    staffed_with(
+        rig,
+        "the builder to be up and the worker gone",
+        &["argofab-builder-1", "argofab-reviewer-1"],
+    )
+    .await;
+}
+
+/// A card moved to ready on the renamed project is worked by its builder and reviewed by its reviewer.
+async fn a_card_goes_round(rig: &Rig) {
+    let card = rig.send("/api/board/argofab/items", json!({ "title": "Add a cart" })).await;
+    let id = card["id"].as_str().unwrap().to_string();
+    crate::lanes::move_card(rig, &id, "ready", None).await;
+    crate::lanes::moved(rig, &id, "done", 0).await;
+    let turns = rig.read("/api/agents/argofab-builder-1/turns").await;
+    assert_eq!(turns["turns"].as_array().map_or(0, Vec::len), 1, "{turns}");
+}
+
+/// Card 1356: the fleet of a project given another id heard nothing said in the project's own journal, which is
+/// called for the id the project had when it was made, so a team applied after brought nobody up and the agents
+/// from before stayed. Carried whole, and stopped after its journal or after every file but the factory's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_project_given_another_id_even_stopped_anywhere_has_its_fleet_take_a_new_team_and_work_its_cards() {
+    use api::renamed::Stop;
+    for stop in [None, Some(Stop::Journal), Some(Stop::Files)] {
+        let (mut rig, _at) = crate::fleets::rig().await;
+        fleet_renamed(&mut rig, stop).await;
+        builder_for_worker(&rig).await;
+        a_card_goes_round(&rig).await;
+    }
 }

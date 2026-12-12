@@ -363,8 +363,11 @@ pub fn of_project(id: &str) -> String {
     format!("project:{id}")
 }
 
-/// The project whose events the journal called `name` keeps
-/// ([`of_project`]); none, for the factory's own.
+/// The project whose events the journal called `name` was made to keep
+/// ([`of_project`]); none, for the factory's own. That is the id the
+/// project had then: whose a factory's journal is now is
+/// [`Journal::project_named`], since a project's id can change and its
+/// journal keeps its name.
 pub fn project_of(name: &str) -> Option<&str> {
     name.strip_prefix("project:")
 }
