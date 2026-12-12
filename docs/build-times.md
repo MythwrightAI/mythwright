@@ -416,7 +416,8 @@ it (a search waits behind the index's writes there), the HTTP route
 (asking what is called so, the readers of the factory's sources, the
 status's count), the client's wait before it asks, and the network: what
 the owner feels is all of it, and an API-level figure is a measure of its
-own, later. Nor how long indexing takes (`seeding_ms` is said, not held).
+own (*What a keystroke of the search costs*, below). Nor how long
+indexing takes (`seeding_ms` is said, not held).
 
 **Held** in `[search]` of `build-budget.toml`: each group's p50 and p95,
 cold and warm, by the `budget` gate from the last run of
@@ -581,6 +582,87 @@ from 4.8 to 1.4 ms, `kinds` from 5.8 to 3.3, `parts` from 3.2 to 1.0. That
 the rule holds is the engine suite's `parted.rs`: where the words fill
 what is wanted, a part of a word is not looked for however much it is made
 to count, and where they find fewer, or the word has no spaces, it is.
+
+## What a keystroke of the search costs
+
+After card 1302 the engine answers the measuring set in 1 to 10 ms, and
+was no longer where a keystroke of Ctrl+K went (card 1344). Every keystroke
+still asked the route's lookup by name (`served::named`): every project,
+channel, person and agent, and of the runner the 500 newest processes and
+the 200 newest runs, each row read whole (its text, its params and its
+state; a run's event and outputs), of each project's conductor one after
+the other, whatever was typed; then the engine with its readers, then the
+index's status. Each part is now measured where it is answered, as
+`search.answered` by `step` (`named`, `written`, `status`, `whole`), so
+what a keystroke costs in a factory in use is read from `/api/metrics`.
+
+```sh
+KEYSTROKE_COSTS=1 cargo test -p api --test suite keystroked::the_time -- --nocapture
+```
+
+seeds a factory of forty projects of sixty processes each (2,512 with
+those every factory has), 120 channels with 360 messages, twenty agents
+and some 2,600 runs, and says each keystroke's time over HTTP and by part.
+It was run on 2026-12-12 in the debug build at a load of 15 to 31 on 32
+processors (busy, before and after alike). The parts before were timed
+by hand in a first measure of the same size (thirty agents and no
+messages), each asked alone beside the route; in ms, the keystroke `a`:
+
+| Part | Before | After |
+|---|---:|---:|
+| projects | 1.4 | 1.0 |
+| channels | 0.8 | 0.4 |
+| people | 0.2 | 0.1 |
+| agents | 0.4 | 0.2 |
+| processes | 31.8 | 1.8 |
+| runs | 10.9 | not read |
+| by name, all of it | 49.1 | 3.4 alone, 6.1 in the route |
+| written in things (the engine and its readers) | 1.7 | 2.6 |
+| the index's status | 1.0 after the rest | 4.0 beside the rest (0.1 alone) |
+| the route, whole | 57.9 | 8.8 |
+
+And over HTTP, the p50 of seven asks each, before and after:
+`a` 42.9 and 12.6, `se` 50.0 and 13.5, `search` 41.0 and 15.8, `proj1` 47.7
+and 12.0, `hello` 48.4 and 10.1, `run` 51.9 and 15.0, the beginning of a
+run's id 53.4 and 12.2. Before, the time grew with the projects: twenty
+projects of forty processes each came to 25 ms over HTTP, and forty of
+sixty to 55.
+
+**What was changed.** Of the runner only what each process and run is
+called is read (`runs::called`: id, behaviour, key, project and when it
+was made; a run's id, instance and when it began), the same rows in the
+same order. Every conductor is handed its read at once, each on its own
+database's thread (`Engine::called`, `Engine::runs_called`). Runs are
+read only where what was typed may begin a run's id (each word a beginning
+of `run_`, or `run_` and more): a run is called by its id alone, one
+word, so nothing else typed can find one. Each kind of thing found by name
+is read at once beside the others, and the index's status beside the
+whole answer. What is found is the same: the API suite's
+`keystroked.rs` reads every process and run whole, as before, for twenty
+askings (one and two letters, words, a project's name, an agent's, a run's
+id whole and begun, an instance's id, `project:` and `kind:`) and holds
+the route's answer to it, hit for hit. Nothing is kept from events: the
+names are read as they are now at each keystroke, so nothing can fall
+behind what happened.
+
+**Held** in `[keystroke]` of `build-budget.toml`, by figures counted and
+not timed (the machine's), in every gate: what `a`, `se`, `search` and a
+project's name ask of the journals' databases on a factory of eight
+projects, the pieces of work and SQLite's own steps, and that both are the
+same beside 300 runs more. Before, `a` came to 25 pieces of work and
+18,927 steps, 21,292 beside the runs; after, 16 and 5,017, the same beside
+them. A list read whole again, a row read with everything it holds, or a
+conductor asked twice is a figure over.
+
+**What is left.** The engine on a large index (1 to 10 ms, *What a search
+costs*) and HTTP. `Projects::list` looks at each project's folder for its
+repository, a millisecond at forty projects, beside the processes and so
+not what is waited for. The client waits 40 ms after the last key before
+it asks (`TYPING`, card 1301), drops the answer of an ask overtaken by a
+key, and shows what it holds of projects, channels and pages at once; the
+daemon still answers an ask the client dropped. With the route at some
+10 ms the wait is most of what is felt between keys and an answer; it was
+not changed, as nothing here measured the client.
 
 ## The rules
 

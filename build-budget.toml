@@ -858,6 +858,33 @@ reload_4x_rail_ms = 600
 reload_4x_gone_ms = 600
 # (168 measured.)
 reload_4x_first_api_ms = 300
+# What a keystroke of the search asks of the journals' databases (card
+# 1344), held by the API suite's `keystroked.rs` in every gate (but where
+# one journal keeps every project's rows): `GET /api/search` as the owner
+# types `a`, `se`, `search` and a project's name (`proj3`), on a factory of
+# eight projects of 25 processes each, 24 channels with their messages and
+# four agents, and again beside 300 runs more, which it is to cost the same.
+# Each is the least of five asks, by two figures counted and not timed: the
+# pieces of work the databases did (`Db::done`) and SQLite's own steps
+# (`progress_handler`). The search's own database is no journal's and is
+# not counted: the engine is held by `[search]` below. Before card 1344 a
+# keystroke read the 500 newest processes and the 200 newest runs whole,
+# each conductor one after the other, whatever was typed: `a` came to 25
+# pieces of work and 18,927 steps, and 21,292 beside 300 runs more. After,
+# only what each is called is read, every conductor at once, and runs only
+# where what was typed may begin a run's id: 16 and 5,017 (`proj3` 15 and
+# 3,968), the same beside 300 runs more. Each ceiling is five in a hundred
+# over what was measured, rounded up.
+[keystroke]
+a_done = 17
+a_steps = 5268
+se_done = 17
+se_steps = 5268
+search_done = 17
+search_steps = 5268
+name_done = 16
+name_steps = 4167
+
 # What a search takes (card 1299), held by the `budget` gate from the last
 # run of docs/search-history.csv (`cargo xtask search-costs`): the measuring
 # set of twenty queries in six groups, and two again by a reader who may

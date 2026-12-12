@@ -1,6 +1,8 @@
 //! The fleet (this device, its services and routers), search, measurements
 //! and the administration of accounts.
 
+use std::time::Instant;
+
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -248,42 +250,70 @@ async fn search(
     Query(asked): Query<SearchQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("search")?;
+    let began = Instant::now();
+    let journal = &app.journal;
+    // Where a keystroke's time goes, part by part (card 1344): what is
+    // called so, what is written in things, the index's status, and the
+    // whole answer, measured as `search.answered` by `step` (a name the
+    // system's measurements say of themselves, which no label may take).
+    let took = |part: &str, since: Instant| {
+        journal.measure("search.answered", &[("step", part)], since.elapsed().as_secs_f64() * 1000.0, true);
+    };
     let limit = asked.limit.unwrap_or(30).clamp(1, 200);
     let query = studio::search::query::read(&asked.q);
     let mut kinds = query.kinds.clone();
     kinds.extend(asked.kind.as_deref().map(studio::search::query::kind));
     let mut projects = query.projects.clone();
     projects.extend(asked.project.clone());
-    // What is found by what it is called first, listed as its asker may
-    // read it, and no more of it than leaves room for what is written:
-    // none where the search is held to what a name says nothing of.
-    let names = query.words.join(" ");
-    let reading = served::named::Reading { studio: &app.studio, engine: &app.engine, agents: &app.agents };
-    let named = match query.narrowed() || names.is_empty() {
-        true => Vec::new(),
-        false => served::named::named(reading, &who, &kinds, &projects, &names).await?,
+    // How far the index has come is asked beside the rest, which it
+    // needs nothing of.
+    let status = async {
+        let began = Instant::now();
+        let index = app.studio.search.status_to(&who).await;
+        took("status", began);
+        index
     };
-    let mut found =
-        studio::search::found(&names, named, if kinds.is_empty() { limit.div_ceil(3) } else { limit });
-    // Then what is written in things, as its asker may read it.
-    let only_named = !kinds.is_empty() && kinds.iter().all(|kind| NAMED.contains(&kind.as_str()));
-    let mut instead = None;
-    if !only_named && found.len() < limit {
-        let seeking = studio::search::Seeking {
-            text: asked.q.clone(),
-            kinds: asked.kind.into_iter().collect(),
-            projects: asked.project.into_iter().collect(),
-            here: asked.here,
-            limit: limit - found.len(),
-            correct: found.is_empty(),
+    let answer = async {
+        // What is found by what it is called first, listed as its asker may
+        // read it, and no more of it than leaves room for what is written:
+        // none where the search is held to what a name says nothing of.
+        let names = query.words.join(" ");
+        let reading =
+            served::named::Reading { studio: &app.studio, engine: &app.engine, agents: &app.agents };
+        let began = Instant::now();
+        let named = match query.narrowed() || names.is_empty() {
+            true => Vec::new(),
+            false => served::named::named(reading, &who, &kinds, &projects, &names).await?,
         };
-        let finding = app.studio.search.find(seeking, Some(&who)).await?;
-        found.extend(finding.hits);
-        instead = finding.instead;
-    }
+        let mut found =
+            studio::search::found(&names, named, if kinds.is_empty() { limit.div_ceil(3) } else { limit });
+        took("named", began);
+        // Then what is written in things, as its asker may read it.
+        let only_named = !kinds.is_empty() && kinds.iter().all(|kind| NAMED.contains(&kind.as_str()));
+        let mut instead = None;
+        if !only_named && found.len() < limit {
+            let seeking = studio::search::Seeking {
+                text: asked.q.clone(),
+                kinds: asked.kind.clone().into_iter().collect(),
+                projects: asked.project.clone().into_iter().collect(),
+                here: asked.here.clone(),
+                limit: limit - found.len(),
+                correct: found.is_empty(),
+            };
+            let began = Instant::now();
+            let finding = app.studio.search.find(seeking, Some(&who)).await?;
+            took("written", began);
+            found.extend(finding.hits);
+            instead = finding.instead;
+        }
+        kernel::Result::Ok((found, instead))
+    };
+    let (answered, index) = tokio::join!(answer, status);
+    let (found, instead) = answered?;
+    took("whole", began);
     Ok(Json(json!({
         "hits": found,
-        "index": app.studio.search.status_to(&who).await,
+        "index": index,
         "instead": instead,
         "unread": query.unread,
     })))

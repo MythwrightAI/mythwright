@@ -8,6 +8,7 @@
 //! all of them, put together as one conductor's rows would give it.
 
 use kernel::Result;
+use runs::called::{Called, RunCalled};
 use runs::{ProcessFilter, ProcessInfo, RunInfo};
 
 use crate::engine::Engine;
@@ -125,6 +126,48 @@ impl Engine {
         for one in self.every_up().await {
             all.extend(one.inner.store.unfinished_runs().await?);
         }
+        Ok(all)
+    }
+
+    /// The `limit` newest instances with no parent, a project's where one
+    /// is named, with only what they are called: those
+    /// [`Engine::processes`] lists asked for roots alone, in its order,
+    /// for what finds them by name at every keystroke (card 1344).
+    pub async fn called(&self, project: Option<String>, limit: usize) -> Result<Vec<Called>> {
+        if self.inner.set.alone() {
+            return self.inner.store.called(project, limit).await;
+        }
+        // Asked of every conductor at once, each on its own database's
+        // thread (each is handed its work as it is asked, before any
+        // answer is waited for), and put together in the order asked.
+        let conductors = of(self, project.as_deref()).await?;
+        let asked: Vec<_> =
+            conductors.iter().map(|one| one.inner.store.called(project.clone(), limit)).collect();
+        let mut all = Vec::new();
+        for one in asked {
+            all.extend(one.await?);
+        }
+        all.sort_by_key(|one| std::cmp::Reverse(one.created));
+        all.truncate(limit);
+        Ok(all)
+    }
+
+    /// The `limit` most recent runs, of a project's where one is named,
+    /// with only what they are called: those [`Engine::recent_runs`]
+    /// lists, in its order.
+    pub async fn runs_called(&self, project: Option<String>, limit: usize) -> Result<Vec<RunCalled>> {
+        if self.inner.set.alone() {
+            return self.inner.store.runs_called(project, limit).await;
+        }
+        let conductors = of(self, project.as_deref()).await?;
+        let asked: Vec<_> =
+            conductors.iter().map(|one| one.inner.store.runs_called(project.clone(), limit)).collect();
+        let mut all = Vec::new();
+        for one in asked {
+            all.extend(one.await?);
+        }
+        all.sort_by_key(|one| std::cmp::Reverse(one.started));
+        all.truncate(limit);
         Ok(all)
     }
 }

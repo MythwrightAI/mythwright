@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use agents::Agents;
 use kernel::{Principal, Result};
 use runner::Engine;
+use runs::called::RunCalled;
 use serde_json::json;
 use studio::Studio;
 use studio::search::Named;
@@ -39,8 +40,14 @@ pub async fn named(
     let within =
         |of: Option<&str>| projects.is_empty() || of.is_some_and(|of| projects.iter().any(|one| one == of));
     let project = projects.first().map(String::as_str);
-    let mut named = Vec::new();
-    if asks("project") && who.can("projects:read") {
+    // Each kind is read at once beside the others (a keystroke waits for
+    // the slowest, not for them all one after the other: card 1344), and
+    // they are put together in this order.
+    let projects = async {
+        let mut named = Vec::new();
+        if !(asks("project") && who.can("projects:read")) {
+            return Ok(named);
+        }
         for one in app.studio.projects.list().await? {
             if within(Some(&one.id)) {
                 let link = json!({ "id": one.id });
@@ -55,8 +62,13 @@ pub async fn named(
                 });
             }
         }
-    }
-    if asks("channel") && who.can("channels:read") {
+        Result::<Vec<Named>>::Ok(named)
+    };
+    let channels = async {
+        let mut named = Vec::new();
+        if !(asks("channel") && who.can("channels:read")) {
+            return Ok(named);
+        }
         for one in app.studio.channels.readable(who).await? {
             if one.conversation || !within(one.project.as_deref()) {
                 continue;
@@ -74,8 +86,13 @@ pub async fn named(
                 link,
             });
         }
-    }
-    if asks("person") && who.can("channels:read") && project.is_none() {
+        Result::<Vec<Named>>::Ok(named)
+    };
+    let people = async {
+        let mut named = Vec::new();
+        if !(asks("person") && who.can("channels:read") && project.is_none()) {
+            return Ok(named);
+        }
         for one in app.studio.identity.accounts().await? {
             let actor = one.principal().actor();
             let link = json!({ "actor": actor, "name": one.name });
@@ -89,8 +106,13 @@ pub async fn named(
                 link,
             });
         }
-    }
-    if asks("agent") && who.can("agents:read") && project.is_none() {
+        Result::<Vec<Named>>::Ok(named)
+    };
+    let agents = async {
+        let mut named = Vec::new();
+        if !(asks("agent") && who.can("agents:read") && project.is_none()) {
+            return Ok(named);
+        }
         for slot in app.agents.slots().await? {
             let actor = format!("agent:{}", slot.name);
             let link = json!({ "actor": actor, "name": slot.name });
@@ -104,11 +126,17 @@ pub async fn named(
                 link,
             });
         }
-    }
-    if asks("run") && who.can("blueprints:read") {
-        named.extend(runs(app, project, text).await?);
-    }
-    Ok(named)
+        Result::<Vec<Named>>::Ok(named)
+    };
+    let runs = async {
+        match asks("run") && who.can("blueprints:read") {
+            true => runs(app, project, text).await,
+            false => Ok(Vec::new()),
+        }
+    };
+    let (projects, channels, people, agents, runs) =
+        tokio::try_join!(projects, channels, people, agents, runs)?;
+    Ok([projects, channels, people, agents, runs].concat())
 }
 
 /// What somebody is mentioned as: their name in small letters, joined by dashes.
@@ -120,17 +148,11 @@ fn handle(name: &str) -> String {
 
 /// Behaviours applied (each by its behaviour and the name it was applied
 /// under), and runs: by their id, among the most recent and the one it
-/// whole names.
+/// whole names. Only what each is called is read of them (card 1344).
 async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
     let mut named = Vec::new();
     let mut called: HashMap<String, String> = HashMap::new();
-    let filter = runner::ProcessFilter {
-        roots_only: true,
-        project: project.map(str::to_string),
-        limit: 500,
-        ..Default::default()
-    };
-    for one in app.engine.processes(filter).await? {
+    for one in app.engine.called(project.map(str::to_string), 500).await? {
         // A behaviour's instance is named with its version, which says
         // nothing to whoever searches: it is found by its name.
         let name = kernel::text::unversioned(&one.behaviour);
@@ -150,14 +172,21 @@ async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec
             link,
         });
     }
-    let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;
+    // A run is called by its id alone, which is one word that begins
+    // `run_`: where a word typed begins no such word, no run answers, and
+    // none is read.
+    if !kernel::sought::words(text).iter().all(|word| begins_a_run(word)) {
+        return Ok(named);
+    }
+    let mut runs = app.engine.runs_called(project.map(str::to_string), 200).await?;
     // One named whole, by its id, which may be older than those.
     let whole = text.trim();
     let an_id = whole
         .strip_prefix("run_")
         .is_some_and(|rest| rest.len() == 16 && rest.chars().all(char::is_alphanumeric));
     if an_id && !runs.iter().any(|run| run.id == whole) {
-        runs.extend(app.engine.run(whole).await.ok());
+        let older = app.engine.run(whole).await.ok();
+        runs.extend(older.map(|run| RunCalled { id: run.id, instance: run.instance, started: run.started }));
     }
     for run in runs {
         let link = json!({ "run": run.id });
@@ -174,4 +203,11 @@ async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec
         });
     }
     Ok(named)
+}
+
+/// Whether `word`, as typed and read in small letters, may begin a run's
+/// id (`run_` and what follows it), as finding by name asks
+/// (`kernel::sought::answers`).
+fn begins_a_run(word: &str) -> bool {
+    "run_".starts_with(word) || word.starts_with("run_")
 }
