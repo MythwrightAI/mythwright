@@ -97,10 +97,18 @@
 // its own, and a captain that fails leaves the count with one line of why.
 // `report = count` leaves the seats' reasons out of what the asking thread is
 // told. Handed none of these, it reports as 8 did.
+//
+// Version 10 (card 1076, P7): a seat of a role (`role:<word>`) or a list
+// (`among:<name> …`) is drawn as the session begins, before any question
+// (`agent.draw`, a step, so a stop after it draws nothing again; `pick`), never
+// an agent of another seat nor its captain, and blind, never one that may be in
+// no kept channel. A seat with nobody left to draw has not answered, at once,
+// saying why. Every question, the talk and the captain's view are of the
+// agents drawn. A session of named seats alone draws nothing, as 9.
 
 var meta = {
   name: "std/council-session",
-  version: 9,
+  version: 10,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -110,7 +118,8 @@ var meta = {
     { name: "asker", kind: "text", says: "Who asked it, as an actor." },
     { name: "asker_name", kind: "text", default: "", says: "Who asked it, by name." },
     { name: "council", kind: "text", says: "What the council is called." },
-    { name: "seats", kind: "list", says: "Its seats, each its `kind` and `who`, as `council.seated` read them." },
+    { name: "seats", kind: "list", says: "Its seats, each its `kind` and `who`, as `council.seated` read them: an agent, a role or a list to draw from, a person or a bot." },
+    { name: "pick", kind: "text", default: "random", says: "How a seat of a role or a list is drawn among those left: `random`, `first`, `turn`, `least` or `rank`." },
     { name: "mode", kind: "text", default: "independent", says: "`independent` or `discuss`." },
     { name: "outcome", kind: "text", default: "verdict", says: "`verdict`, `score` or `summary`." },
     { name: "needed", kind: "number", default: 0, says: "Of a verdict: how many have to approve." },
@@ -146,7 +155,7 @@ var meta = {
     },
   ],
   does: ["channel.post", "discussion.next", "text.put", "agent.task", "shell", "council.tally", "inbox.tell",
-    "council.about", "record.add", "record.update", "record.get", "rows.read", "channel.ensure", "channel.bring"],
+    "council.about", "record.add", "record.update", "record.get", "rows.read", "channel.ensure", "channel.bring", "agent.draw"],
   ends: ["done"],
   // Its cases are in `cases/council-session.js`, put before this text as it ships (`behaviours::SCRIPTS`).
   cases: cases(),
@@ -185,7 +194,22 @@ function or(value, otherwise) {
 }
 
 function named(seat) {
+  if (seat.kind === "none") return "nobody (" + seat.why + ")";
   return seat.kind === "agent" ? seat.who : seat.kind === "person" ? "@" + seat.who : "`" + seat.who + "`";
+}
+
+// Who sits in each seat (version 10): where any is of a role or a list, drawn once as the session begins, never its
+// captain; the session as it was handed otherwise. A step of its own, so a stop after it draws nothing again.
+function drawnFor(s, about) {
+  var seats = about.seats || [];
+  if (!seats.some(function (seat) { return seat.kind === "role" || seat.kind === "among"; })) return about;
+  var captain = captainOf(about);
+  var drew = s.need("draw", "agent.draw", { seats: seats, pick: or(about.pick, "random"), not: captain ? [captain] : [],
+    blind: blindly(about), project: or(about.project, "") });
+  var sat = {};
+  for (var name in about) sat[name] = about[name];
+  sat.seats = drew.seats || seats;
+  return sat;
 }
 
 function listed(names) {
@@ -318,6 +342,11 @@ function seated(s, about, prompt, opened, talked, kept, before) {
   (about.seats || []).forEach(function (seat, at) {
     var key = or(about._pre, "") + "seat-" + (at + 1);
     var one = null;
+    // Nobody was left to draw for it (version 10): it has not answered, at once, and nothing is handed.
+    if (seat.kind === "none") {
+      said.push({ by: "nobody", decision: "", words: "could not answer: " + or(seat.why, "nobody was drawn"), answered: false });
+      return;
+    }
     if (about.ballots && kept && about.seats_table && !balloted(s, about, kept, before, seat, at + 1)) {
       all = false;
       return;
@@ -653,6 +682,9 @@ function next(view) {
   var about = view.about || {};
   var seats = about.seats || [];
   try {
+    // Who sits, drawn before anything is said (version 10).
+    about = drawnFor(s, about);
+    seats = about.seats || [];
     var talking = discussionOf(about, {});
     var how = talking === "always" ? "after talking it over" : talking === "asked" ? "after choosing whether to talk it over" : "each for itself";
     var opened = s.need("opened", "channel.post", {

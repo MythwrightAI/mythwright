@@ -48,6 +48,7 @@ pub mod docs;
 pub mod doing;
 mod door;
 pub mod drained;
+mod drawing;
 mod ensured;
 pub mod events;
 pub mod external;
@@ -659,6 +660,7 @@ impl Agents {
         lead::register(registry, self);
         reacting::register(registry, self);
         seating::register(registry, self);
+        drawing::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);

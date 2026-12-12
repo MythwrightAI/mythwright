@@ -3856,6 +3856,14 @@ is answered by 11 and 8 by 9 (`behaviours::WAS`): handed none of these, a
 session reports as 8 did, step for step. The simulation's `balloted.rs` plays a
 council with a captain at every place.
 
+### Seats that rotate (card 1076, P7)
+
+`std/council` 12 hands `pick` where a seat is of a role or a list;
+`std/council-session` 10 draws such seats as it begins (`agent.draw`;
+`channels.md`, *Seats that rotate*). 11 is answered by 12 and 9 by 10
+(`behaviours::WAS`): a session of named seats alone draws nothing and decides
+as 9 did. The simulation's `balloted.rs` plays drawn seats at every place.
+
 How the session talks it over and its captain are files of their own too
 (`behaviours/std/parts/council-session-talk.js`, `-captain.js`), joined after
 its text, as its cases are before it.

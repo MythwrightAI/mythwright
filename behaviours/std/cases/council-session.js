@@ -420,5 +420,36 @@ function cases() {
         { do: "channel.post", key: "said", with: { as: "review", body: "Approved: 1 of 1.\n\n- ann (approve)\n\nThe captain, cleo, wrote nothing: its time ran out.", channel: "c1", kind: "council", thread: "m1" } },
       ] },
     },
+    {
+      name: "a seat of a role is drawn as the session begins, before anything is said, never its captain",
+      view: {
+        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
+          seats: [{ kind: "role", who: "reviewer" }, { kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "",
+          project: "shop", reporter: "agent:cleo", pick: "first" },
+        done: [],
+      },
+      answer: { do: [{ key: "draw", do: "agent.draw", with: { seats: [{ kind: "role", who: "reviewer" }, { kind: "agent", who: "ann" }], pick: "first", not: ["cleo"], blind: false, project: "shop" } }] },
+    },
+    {
+      name: "a seat with nobody left to draw has not answered, at once",
+      view: {
+        about: { channel: "c1", channel_name: "shop", root: "m1", asked: "@review look", asker: "user:u1", asker_name: "Ada", council: "review",
+          seats: [{ kind: "role", who: "reviewer" }, { kind: "role", who: "reviewer" }], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, within: "" },
+        done: [
+          { key: "draw", do: "agent.draw", status: "ended", output: { seats: [{ kind: "agent", who: "bo", of: "role:reviewer" },
+            { kind: "none", who: "role:reviewer", why: "no agent of `reviewer` apart from the other seats" }], drawn: ["bo"] } },
+          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Look." } },
+          { key: "seat-1", do: "agent.task", status: "ended", output: { slot: "bo", decision: "approve", reply: "Fine." } },
+        ],
+      },
+      answer: { do: [
+        { do: "agent.draw", key: "draw", with: { blind: false, not: [], pick: "random", project: "", seats: [{ kind: "role", who: "reviewer" }, { kind: "role", who: "reviewer" }] } },
+        { do: "channel.post", key: "opened", with: { as: "review", body: "Asking 2 seats: bo and nobody (no agent of `reviewer` apart from the other seats), each for itself, for a verdict.", channel: "c1", kind: "council", thread: "m1" } },
+        { do: "text.put", key: "asks", with: { parts: [{ from: "council.md", with: { asked: "@review look", asker: "Ada", channel: "shop", council: "review", how: [{ from: "council/verdict.md", with: { no: "reject", scale: 10, yes: "approve" } }], mode: [{ from: "council/independent.md" }], seats: 2 } }] } },
+        { do: "agent.task", key: "seat-1", with: { asking: "m1:seat-1", channel: "c1", options: ["approve", "reject"], prompt: "Look.", slot: "bo", thread: "thread:m1", within: "" } },
+        { do: "council.tally", key: "tally", with: { needed: 0, no: "reject", outcome: "verdict", scale: 10, seats: [{ by: "bo", cost_usd: null, decision: "approve", took_ms: null, words: "Fine." }, { answered: false, by: "nobody", decision: "", words: "could not answer: no agent of `reviewer` apart from the other seats" }], yes: "approve" } },
+      ] },
+    },
   ];
 }

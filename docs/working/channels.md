@@ -870,6 +870,26 @@ value said as `null` (`usual`) is said no more.
   asking thread. The session ends saying `captain: wrote` or `wrote
   nothing`, never what. Checked by `captained.rs`, the cases, and the
   simulation's `balloted.rs` played with a captain.
+- **Seats that rotate** (card 1076, P7). `council.seated` reads `role:<word>`
+  and `among:<name> …` beside named agents, counts them as agents for
+  `discuss`, and refuses a named agent twice. `std/council` 12 takes `pick`
+  (`random`, `first`, `turn`, `least`, `rank`), handed to its sessions where a
+  seat is of a role or a list; blind, it asks `channel.may_bring` of its named
+  agents only. `std/council-session` 10 draws as it begins, before it says
+  anything (`draw`, `agent.draw`, a step, so a stop after it draws nothing
+  again, and one inside it draws again, changing nothing), with its captain as
+  `not` and `blind`; every question, the talk and the captain's view are of
+  the agents drawn. `agent.draw` (`agents`, `drawing.rs`) reads who could take
+  work for each seat (`could_take`, in the order `pick` names; `random` by
+  `kernel::id::random_below`), passes over, blind, any `kept_out`, under the
+  choosing lock, and leaves `deciding::drawn` to draw (never an agent of
+  another seat nor one passed over; nobody, and why, where nobody is left); it
+  queues nothing. A seat with nobody has not answered, at once, and is handed
+  no ballot. Checked by `rotated.rs` (never twice in a session, never the
+  captain, too few never waits, named twice refused, blind passing over an
+  agent with no wall, two sessions at once both ending), `deciding`'s
+  `drawn.rs`, the cases, and the simulation's `balloted.rs` played with drawn
+  seats.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a

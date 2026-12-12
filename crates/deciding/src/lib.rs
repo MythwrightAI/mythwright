@@ -42,6 +42,7 @@ pub mod counted;
 pub mod decided;
 pub mod discussed;
 pub mod dispatch;
+pub mod drawn;
 pub mod finished;
 pub mod flagsdue;
 pub mod gathered;

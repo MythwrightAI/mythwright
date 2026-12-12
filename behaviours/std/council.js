@@ -107,6 +107,13 @@
 // captain is kept apart as a seat is, so it is asked whether it may be.
 // `report = count` tells the asking thread each seat's word without its
 // reasons. Said otherwise than their usual, each is handed to its sessions.
+//
+// Version 12 (card 1076, P7): a seat may be of a role (`role:<word>`) or a
+// list (`among:<name> <name> …`), drawn once a session (`pick`: `random`,
+// its usual, or `first`, `turn`, `least`, `rank`), never twice in one
+// session and never its captain; named seats that repeat an agent are
+// refused. Blind, its named agents are asked whether they may sit blind as
+// before, and a drawn seat passes over any agent that may not.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
@@ -124,6 +131,8 @@ var MEMORIES = ["own", "fresh", "all"];
 var DISCUSSIONS = ["", "none", "asked", "always"];
 // How a captain is handed the ballots, and what the asking thread is told (version 11).
 var SEES = ["named", "numbered"];
+// How a seat of a role or a list is drawn (version 12).
+var PICKS = ["random", "first", "turn", "least", "rank"];
 var REPORTS = ["reasons", "count"];
 
 // The agent a council's `reporter` names as its captain; nothing where it is the bot, and `null` where it is neither.
@@ -140,14 +149,14 @@ function or(value, otherwise) {
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 11,
+  version: 12,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
     { name: "name", kind: "text", default: "council", says: "What it is called. People ask it as @name." },
     {
       name: "seats", kind: "list",
-      says: "Who sits on it, each `agent:<name>` (a turn of that agent), `person:<handle>` (asked in their inbox) or `bot:<command>` (what the command prints).",
+      says: "Who sits on it, each `agent:<name>` (a turn of that agent), `role:<word>` (any agent of that role, drawn each session), `among:<name> <name>` (one of them, drawn each session), `person:<handle>` (asked in their inbox) or `bot:<command>` (what the command prints).",
     },
     {
       name: "askers", kind: "list", default: [],
@@ -170,6 +179,7 @@ var meta = {
     { name: "memory", kind: "text", default: "own", says: "What a seat is handed of the round before about the same thing: `own`, its own word and reason; `fresh`, nothing; `all`, every seat's reasons, named by nobody." },
     { name: "pass", kind: "number", default: 0, says: "Of a score: the least mean that passes it. None, if 0." },
     { name: "least", kind: "number", default: 0, says: "Of a score: how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0." },
+    { name: "pick", kind: "text", default: "random", says: "How a seat of a role or a list is drawn each session among those left: `random`, `first` (the one brought up first), `turn` (each in turn), `least` (the one given the least so far) or `rank`." },
     { name: "reporter", kind: "text", default: "bot", says: "Who words its report: `bot`, its count alone; or `agent:<name>`, a captain, which does not vote, is handed every ballot once the last question has closed, and whose words are said under the count, marked as its own." },
     { name: "captain_sees", kind: "text", default: "named", says: "How its captain is handed the ballots: `named`, each by its seat's name; `numbered`, by its number." },
     { name: "report", kind: "text", default: "reasons", says: "What the asking thread is told: `reasons`, each seat's word and why; `count`, each seat's word alone, its reasons left in the ballots." },
@@ -353,8 +363,10 @@ function apart(s, about, seated, project, channel) {
     return { why: "a person cannot sit blind yet (" + people.map(function (seat) { return "@" + seat.who; }).join(", ") + "): take their seat away, or " + OPEN };
   }
   if (!project) return { why: "#" + channel + " is no project's, whose seat channels would be of none: " + OPEN };
+  // Its named agents are asked of now; a seat drawn each session passes over any that may not sit blind (version 12).
   var agents = seated.filter(function (seat) { return seat.kind === "agent"; }).map(function (seat) { return seat.who; });
-  if (!agents.length) return { why: "it has no agent's seat to keep apart: " + OPEN };
+  var drawn = seated.some(function (seat) { return seat.kind === "role" || seat.kind === "among"; });
+  if (!agents.length && !drawn) return { why: "it has no agent's seat to keep apart: " + OPEN };
   // Its captain is kept apart as a seat is (version 11).
   var captain = captainNamed(about.reporter);
   if (captain && agents.indexOf(captain) < 0) agents.push(captain);
@@ -417,6 +429,7 @@ function next(view) {
         throw WAIT;
       };
       if (captainNamed(about.reporter) === null) refuse("`reporter` is `bot`, or `agent:<name>` for a captain; `" + about.reporter + "` is neither");
+      if (PICKS.indexOf(or(about.pick, "random")) < 0) refuse("`pick` is `random`, `first`, `turn`, `least` or `rank`; `" + about.pick + "` is none of them");
       if (SEES.indexOf(or(about.captain_sees, "named")) < 0) refuse("`captain_sees` is `named` or `numbered`; `" + about.captain_sees + "` is neither");
       if (REPORTS.indexOf(or(about.report, "reasons")) < 0) refuse("`report` is `reasons` or `count`; `" + about.report + "` is neither");
       if (DISCUSSIONS.indexOf(or(about.discussion, "")) < 0) {
@@ -526,6 +539,8 @@ function next(view) {
     if (captainNamed(about.reporter)) session.with.reporter = about.reporter;
     if (captainNamed(about.reporter) && about.captain_sees === "numbered") session.with.captain_sees = "numbered";
     if (about.report === "count") session.with.report = "count";
+    // How its seats of a role or a list are drawn (version 12), where it has any.
+    if ((kept.seats || []).some(function (seat) { return seat.kind === "role" || seat.kind === "among"; })) session.with.pick = or(about.pick, "random");
     if (kept.procedured) {
       session.with.memory = or(about.memory, "own");
       if (about.pass > 0) session.with.pass = about.pass;

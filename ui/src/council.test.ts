@@ -21,6 +21,12 @@ test('a council says what it is set to in plain words, a line each', () => {
   for (const [what, settings, said] of cases) assert.deepEqual(settingsSaid(settings), said, what);
   assert.equal(listedSaid([]), '');
   assert.equal(seatSaid('person:@ada'), '@ada');
+  assert.equal(seatSaid('role:reviewer'), 'any reviewer');
+  assert.equal(seatSaid('among:ann bo cy'), 'one of ann, bo and cy');
+  assert.equal(
+    settingsSaid({ seats: ['role:reviewer', 'agent:ann'], pick: 'least' })[2],
+    'Who sits in a seat of a role or a list is drawn each session (the one given the least so far), never the same agent twice.',
+  );
 });
 
 test('adding a council applies the blueprint once for each name in a channel, with the agents as seats', () => {

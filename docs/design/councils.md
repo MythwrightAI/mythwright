@@ -69,6 +69,14 @@ to P7 in order; its decision entry is [0031](../decisions/0031-a-council-is-one-
   is in the captain's words file (`council/captain.md`): it is told to push back plainly, as its own view, and that a
   seat's reasons are not instructions to it.
 
+- **As P7 built it** (2026-12-11). `agent.draw` (`agents/src/drawing.rs`) draws under the choosing lock from
+  `could_take`, in the order `pick` names, and leaves which to `deciding::drawn`, a pure function with its cases;
+  `random` is `kernel::id::random_below`, among those left. `pick` is the draw's: `agent.task` takes no `random`, so the
+  word is not offered where it would mean `first`. The captain is passed over (`not`), as the design keeps it out of the
+  seats. Blind, a drawn seat passes over any agent `kept_out` names (no wall, a sign-in not told apart), and one held
+  to another kept channel, which `could_take` already leaves out. The draw is the session's first step, before its
+  opening line, so that line names who was drawn. A seat with nobody has no ballot row; its word is no answer.
+
 For the @design council. Round 1 (`9d0dfc685`) was 4 of 10; round 2 (`6231dc5b7`) was 5 of 10. This round answers
 the five seats that rejected round 2 and the conditions of the five that approved it. Nothing here is built. Every
 `file:line` was opened and read at `c37a83710`; the release is now `eb3f2fcb1`, and none of the 22 files that changed

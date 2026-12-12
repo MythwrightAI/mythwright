@@ -23,7 +23,8 @@ mw apply std/council --key council-shop-review \
 |---|---|---|
 | `channel` | the channel it is a member of | |
 | `name` | what it is asked as, after `@` | `council` |
-| `seats` | who sits on it: `agent:<name>` (a turn of that agent), `person:<handle>` (asked in their inbox, answering in the thread) or `bot:<command>` (what the command prints) | |
+| `seats` | who sits on it: `agent:<name>` (a turn of that agent), `role:<word>` (any agent of that role, drawn each session), `among:<name> <name> …` (one of them, drawn each session), `person:<handle>` (asked in their inbox, answering in the thread) or `bot:<command>` (what the command prints) | |
+| `pick` | how a seat of a role or a list is drawn among those left: `random`, `first`, `turn`, `least` or `rank` | `random` |
 | `askers` | which agents may ask it beside people, each `agent:<name>`; an agent that sits on it may not | none: only a person |
 | `mode` | `independent`: each answers for itself; `discuss`: its agents talk it over first, in a thread of its room, and answer there | `independent` |
 | `outcome` | `verdict` (approved or not), `score`, or `summary` | `verdict` |
@@ -131,6 +132,19 @@ session with that question's). Each seat answers a ballot a question, each
 ballot keeping the format it was handed with however the council is set
 meanwhile, and the council says each question's count in your thread. A
 procedure that cannot be started is said there too, with what to do.
+
+## Seats that rotate
+
+A seat may be any agent of a role (`role:reviewer`) or one of a list
+(`among:shop-architect shop-critic shop-helper`). Who sits in each is
+drawn once a session, as it begins, before any question, so every
+question, the talk and the captain see the same agents; over many sessions
+the Ballots table says how each agent judged. Never the same agent twice
+in one session, never an agent named in another seat, and never the
+captain. Where too few agents are left, the seat has nobody and has not
+answered, said so ("no agent of `reviewer` apart from the other seats"):
+a session never waits for an agent. A blind council never draws an agent
+that cannot sit blind. Named seats that repeat an agent are refused.
 
 ## A captain
 
