@@ -1865,6 +1865,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - Client: `wordsOf` says `did` for a change that is no reply; `opensRecord`
   opens the page at the reply, or at its head (`at` null). Checked by
   `ui/scripts/tagged.mjs`.
+- From a terminal, `follow page:<title>`, `unfollow` and `page follow
+  [--not]` are checked by the CLI suite's `topics.rs`: a reply of
+  another tells, one's own does not, and nothing after unfollowing.
 
 ## Following anything, and how often
 
