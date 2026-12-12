@@ -221,7 +221,7 @@ fn giving(rule: &Ruled, lines: &[GivesTo]) -> String {
     match gives_word(&rule.gives).unwrap_or("role") {
         "least" => format!("the {} given least so far", rule.role),
         "members" => format!("one of its members, else to {role}"),
-        "labels" if !lines.is_empty() => {
+        "labels" | "role" if !lines.is_empty() => {
             let each: Vec<String> = lines
                 .iter()
                 .map(|line| {
@@ -236,7 +236,9 @@ fn giving(rule: &Ruled, lines: &[GivesTo]) -> String {
                     format!("{fits} to {to}")
                 })
                 .collect();
-            format!("whom its labels say ({}), else to {role}", each.join(", "))
+            let kinds = lines.iter().any(|line| matches!(line.fits, super::Fits::Kind(_)));
+            let by = if kinds { "its labels and kind" } else { "its labels" };
+            format!("whom {by} say ({}), else to {role}", each.join(", "))
         }
         _ => role,
     }

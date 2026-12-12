@@ -100,6 +100,7 @@ mod brought;
 mod builders;
 mod buttons;
 mod byhand;
+mod bykind;
 mod calledoff;
 mod captained;
 mod carded;

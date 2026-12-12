@@ -626,14 +626,18 @@ a time ({cli} record list <project> stages, then {cli} record set <row>
   paused     `true`: the bot takes no card from the column until it is
              `false` again; what is in hand goes on
   gives      who a card the bot takes is given to: `role` (the usual), the
-             first free agent of the row's role, as its `picks` orders them;
-             `labels`, as `gives_to` says by the card's labels or kind, else
-             as `role`; `members`, an agent on the card's Members of no other
+             first free agent of the row's role, as its `picks` orders them,
+             but where a line of `gives_to` fits the card; `labels`, the same;
+             `members`, an agent on the card's Members of no other
              role there, else as `role`; `least`, the one of the role given
              least so far; `person`, nobody: a card waits until a person
              gives it to an agent
-  gives_to   with `gives = labels`, a list of lines, each what a card fits and
-             whom: `ui=shop-worker-2`, `kind:bug=role:fixer`
+  gives_to   a list of lines, each what a card fits and whom, read where
+             `gives` is `role` or `labels`: `ui=shop-worker-2`,
+             `kind:bug=role:fixer`, `kind:Design=agent:shop-architect-1`; a
+             kind by the word it ships as or what the board calls it
+
+  {cli} record set shop-stages-1 gives_to=kind:bug=shop-worker-2
 
 The bot sets the card's assignee to the agent it gives it to, and its history
 says so as the bot's (`assigned it to shop-worker-1 · by the rule for Ready`);

@@ -293,7 +293,7 @@ cells fall into five groups, each a table below.
 | `driven` | where cards are worked, who moves the column's cards on: `bot` (default), `person`, or an agent by name |
 | `paused` | where cards are worked, `true`: the bot takes no card from the column; what is in hand goes on |
 | `gives` | where cards are worked, who a card the bot takes is given to: `role` (default), `labels`, `members`, `least` or `person` |
-| `gives_to` | with `gives: labels`, lines of what a card fits and whom |
+| `gives_to` | lines of what a card fits and whom, read where `gives` says `role` or `labels` |
 
 - **`picks`** chooses among agents with equally little in hand. `first`
   is the one brought up first, `turn` each in turn, `least` the one given
@@ -327,9 +327,9 @@ cells fall into five groups, each a table below.
   moved. An agent named in `driven` (`shop-lead-1`) moves cards the same
   way. A card moved by hand is taken only while the rule is not `paused`.
 - **`paused`.** Each waiting card says why.
-- **`gives`.** `role`: the first free agent of the row's role, in the
-  order `picks` says. `labels`: whom the first fitting line of `gives_to`
-  names, else as `role`. `members`: an agent on the card's Members of no
+- **`gives`.** `role`: whom the first fitting line of `gives_to` names,
+  else the first free agent of the row's role, in the order `picks` says.
+  `labels`: the same. `members`: an agent on the card's Members of no
   other role there, else as `role`.
 - **More of `gives`.** `least`: the agent of the role given least so far.
   `person`: nobody; a card is taken only once a person has given it to an
@@ -337,6 +337,8 @@ cells fall into five groups, each a table below.
 - **`gives_to`** lines fit a card by its labels or its kind:
   `ui=shop-worker-2` (a label and an agent), `kind:bug=role:fixer` (a kind
   and a role), `label:docs=agent:shop-writer-1`.
+- **A kind in a line** is named by the word it ships as (`bug`) or what
+  the board calls it now (`Defect`, `Design`), in any letters.
 
 #### After a restart
 
@@ -541,6 +543,11 @@ turn, the one given least so far, or the one ranked highest.
 `rank` is a number on the `agents` row: the better model, the cheaper
 one, whatever you make it mean. A review that seats fewer than there are
 chooses who sits the same way.
+
+Who works a card by what it is can be said three ways. A line of the
+stage's `gives_to` (`kind:bug=shop-worker-2`); the card's assignee, given
+by hand; or a table automation that gives it (*when kind is Bug, set
+assignee to agent:shop-worker-2*), which the stage then honours.
 
 A card that names an agent as its assignee is worked by that agent,
 whatever the stage says. Name it on the board, or with `mw board give
