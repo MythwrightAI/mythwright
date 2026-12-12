@@ -824,8 +824,11 @@ the stand-in program (`crates/hosting/standin`).
   the API suite's `provenance.rs`, the CLI suite's `provenance.rs` and the
   extensions suite's `archived.rs`.
 - `version` and `requires` (`extensions::versioned`, `kernel::versions`) are
-  checked in `add_package_from`, which refuses unmet needs with a conflict;
-  `remove_extension` refuses a package another installed one needs.
+  checked in `add_package_from`, which refuses unmet needs with a conflict,
+  and one (new or in place of its name, `take_what_came` included) at a
+  version another installed package's `requires` does not take
+  (`Versioned::broken_by`); `remove_extension` refuses a package another
+  installed one needs.
 - Taking the one that came is explicit (`Agents::take_what_came`,
   `POST /api/extensions/<name>/update`, `mw package update <name>|--all`,
   Update in the client): installed through `add_extension` (`admin`, the old

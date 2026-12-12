@@ -38,7 +38,8 @@ which models it offers.
 A package may say its version (`version: 1.2.0`) and what it needs: a version
 of the program, and other packages at their versions (`requires`). One whose
 needs are not met is refused, each need in a sentence, and a package another
-installed one needs is not removed until that one is.
+installed one needs is not removed until that one is, nor replaced by a version
+that does not meet that need.
 
 A package is installed as a copy, kept with where it came from: the program,
 a folder, a file or an archive, with its version, its SHA-256 and its manifest

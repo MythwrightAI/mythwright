@@ -271,9 +271,10 @@ requires:
   between, each in quotes, or `*` for any version.
 - A package whose needs the program or the packages installed do not meet
   is refused. Each need is said in a sentence, and nothing is installed.
-- A package another installed one needs is not removed until that one is.
-- Replacing a needed package with a version that no longer meets the need
-  is not checked yet.
+- A package another installed one needs is not removed until that one is,
+  and is not replaced (`mw package add` over it, or `mw package update`) by
+  a version that does not meet that need: the refusal names the package
+  whose need it would break and what it needs, and nothing is installed.
 
 ### Where an installed package came from
 

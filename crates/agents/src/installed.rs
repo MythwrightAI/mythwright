@@ -165,7 +165,9 @@ impl Agents {
 
     /// The same, keeping beside it where it came from ([`Origin`]). One whose
     /// `requires` the program or the packages installed do not meet is
-    /// refused, each need a sentence, and nothing is installed.
+    /// refused, each need a sentence, and nothing is installed; and so is
+    /// one at a version another installed package's `requires` does not
+    /// take, whether it is new or put in place of the one of its name.
     pub async fn add_package_from(
         &self,
         source: &str,
@@ -198,7 +200,16 @@ impl Agents {
         let unmet = {
             let installed = self.inner.extensions.lock().expect("agents lock");
             let at = |name: &str| installed.get(name).map(|one| one.versioned.version.clone());
-            extension.versioned.unmet(&extension.name, brand::VERSION, &at)
+            let mut unmet = extension.versioned.unmet(&extension.name, brand::VERSION, &at);
+            // Put in place of one another installed package needs, it must still be what that one needs.
+            let version = extension.versioned.version.as_deref();
+            unmet.extend(
+                installed
+                    .values()
+                    .filter(|one| one.name != extension.name)
+                    .filter_map(|one| one.versioned.broken_by(&one.name, &extension.name, version)),
+            );
+            unmet
         };
         if !unmet.is_empty() {
             return Err(Error::conflict(format!("{}. Nothing was installed.", unmet.join("; "))));

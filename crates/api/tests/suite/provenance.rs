@@ -2,7 +2,8 @@
 //! an archive checked by its SHA-256, or from its folder's text, each
 //! keeping where it came from; one whose hash does not match, or whose
 //! `requires` the program or the packages installed do not meet, refused
-//! in a sentence with nothing installed; and one another needs kept.
+//! in a sentence with nothing installed; and one another needs kept, and
+//! not replaced by a version that one does not take.
 
 use axum::http::{Method, StatusCode};
 use base64::Engine;
@@ -41,6 +42,13 @@ fn tar(files: &[(&str, &str)]) -> Vec<u8> {
 
 fn hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The version the installed package `name` is listed at.
+async fn version_of(rig: &Rig, name: &str) -> Value {
+    let listed = rig.read("/api/packages").await;
+    let found = listed["packages"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned();
+    found.unwrap_or_else(|| panic!("{listed}"))["version"].clone()
 }
 
 fn refused(said: &(StatusCode, Value), status: StatusCode) -> String {
@@ -168,6 +176,48 @@ async fn a_package_whose_needs_are_not_met_is_refused_and_one_another_needs_is_n
         let path = format!("/api/packages/{name}");
         assert_eq!(rig.call(Method::DELETE, &path, Some(&rig.token), None).await.0, StatusCode::OK);
     }
+}
+
+#[tokio::test]
+async fn a_package_put_in_place_of_one_another_needs_at_a_version_it_does_not_take_is_refused() {
+    let rig = Rig::with("api-replaced", |config, dir| {
+        let offered = dir.join("offered");
+        std::fs::create_dir_all(offered.join("tracker")).unwrap();
+        std::fs::write(offered.join("tracker/extension.yaml"), manifest("tracker", "version: 1.1.0\n"))
+            .unwrap();
+        config.packages_dir = Some(offered);
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    rig.send("/api/packages", json!({ "name": "tracker" })).await;
+    let needs = manifest("reach", "requires:\n  packages:\n    tracker: \">= 1.0, < 2\"\n");
+    rig.send("/api/packages", json!({ "source": needs })).await;
+
+    // Installed over the one that is there, at a version `reach` does not take, nothing is replaced.
+    let newer = json!({ "source": manifest("tracker", "version: 2.0.0\n") });
+    let said = refused(&rig.post("/api/packages", newer).await, StatusCode::CONFLICT);
+    assert_eq!(
+        said,
+        "`tracker` 2.0.0 would not meet what `reach` needs of it, `tracker` at >= 1.0, < 2, which `reach` says \
+         in its `requires`: install a version of `tracker` that does, or update or remove `reach` first. Nothing \
+         was installed."
+    );
+    let unsaid = json!({ "source": manifest("tracker", "") });
+    let said = refused(&rig.post("/api/packages", unsaid).await, StatusCode::CONFLICT);
+    assert!(said.starts_with("a `tracker` that says no version would not meet what `reach` needs"), "{said}");
+
+    // Nor is it taken from what came with the program when that one is such a version.
+    let came = rig.dir.join("offered/tracker/extension.yaml");
+    std::fs::write(&came, manifest("tracker", "version: 2.0.0\n")).unwrap();
+    let taken = rig.post("/api/packages/tracker/update", json!({})).await;
+    assert!(refused(&taken, StatusCode::CONFLICT).starts_with("`tracker` 2.0.0 would not meet"));
+    assert_eq!(version_of(&rig, "tracker").await, "1.1.0");
+
+    // One that meets it is taken, by either door.
+    std::fs::write(&came, manifest("tracker", "version: 1.2.0\n")).unwrap();
+    assert_eq!(rig.send("/api/packages/tracker/update", json!({})).await["version"], "1.2.0");
+    let met = rig.send("/api/packages", json!({ "source": manifest("tracker", "version: 1.9.0\n") })).await;
+    assert_eq!(met["version"], "1.9.0");
 }
 
 #[tokio::test]

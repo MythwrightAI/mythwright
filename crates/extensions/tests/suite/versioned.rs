@@ -76,3 +76,28 @@ fn each_need_the_program_or_the_packages_installed_do_not_meet_is_said_in_a_sent
             .unwrap();
     assert!(all.versioned.unmet("reach", "0.5.0", &met).is_empty());
 }
+
+#[test]
+fn a_version_put_in_place_of_a_package_another_needs_is_said_to_break_that_need_unless_it_meets_it() {
+    let read = Extension::load(&manifest(
+        "requires:\n  packages:\n    tracker: \">= 1.0, < 2\"\n    helper: \"*\"\n",
+    ))
+    .unwrap();
+    let versioned = &read.versioned;
+    let said = versioned.broken_by("reach", "tracker", Some("2.0.0")).unwrap();
+    assert_eq!(
+        said,
+        "`tracker` 2.0.0 would not meet what `reach` needs of it, `tracker` at >= 1.0, < 2, which `reach` says \
+         in its `requires`: install a version of `tracker` that does, or update or remove `reach` first"
+    );
+    assert!(
+        versioned
+            .broken_by("reach", "tracker", None)
+            .unwrap()
+            .starts_with("a `tracker` that says no version")
+    );
+    // One that meets it, one it needs at any version, and one it needs nothing of break nothing.
+    assert_eq!(versioned.broken_by("reach", "tracker", Some("1.4.0")), None);
+    assert_eq!(versioned.broken_by("reach", "helper", None), None);
+    assert_eq!(versioned.broken_by("reach", "other", Some("0.1.0")), None);
+}

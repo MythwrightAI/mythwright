@@ -12,7 +12,9 @@
 //! ```
 //!
 //! What is checked is said as it is installed: one whose needs are not met
-//! is refused, and nothing is installed (`agents::Agents::add_package_from`).
+//! is refused, and so is one put in place of a package another installed
+//! one needs at a version it is not, and nothing is installed
+//! (`agents::Agents::add_package_from`).
 
 use std::collections::BTreeMap;
 
@@ -137,5 +139,29 @@ impl Versioned {
             }
         }
         unmet
+    }
+
+    /// Whether `version` of the package `needed` (none where it says none),
+    /// put in place of the one installed, would still meet what this package,
+    /// `name`, needs of it: a sentence where it would not, as a removal of
+    /// one it needs is refused; none where it would, or where this needs
+    /// nothing of `needed`.
+    pub fn broken_by(&self, name: &str, needed: &str, version: Option<&str>) -> Option<String> {
+        let wanted = self.packages.get(needed)?;
+        let rule = versions::wanted(wanted).ok()?;
+        if rule.all.is_empty() {
+            return None;
+        }
+        let given = match version {
+            None => format!("a `{needed}` that says no version"),
+            Some(have) if versions::version(have).is_ok_and(|have: Version| rule.meets(&have)) => {
+                return None;
+            }
+            Some(have) => format!("`{needed}` {have}"),
+        };
+        Some(format!(
+            "{given} would not meet what `{name}` needs of it, `{needed}` at {wanted}, which `{name}` says in its \
+             `requires`: install a version of `{needed}` that does, or update or remove `{name}` first"
+        ))
     }
 }
