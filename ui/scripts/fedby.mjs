@@ -218,6 +218,8 @@ try {
 
   // ── Edit: refused in a sentence, then its next version ──
   await about.getByRole('button', { name: 'Edit', exact: true }).click();
+  // The contract opens on its Form (card 1292); its TOML is under Text.
+  await drawn.getByRole('tab', { name: 'Text', exact: true }).click();
   const text = drawn.getByLabel('Contract', { exact: true });
   await text.waitFor();
   const contract = await text.inputValue();
