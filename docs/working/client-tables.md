@@ -5,7 +5,7 @@ sit beside another, tables not written by hand, column groups, scope-list cells,
 views, windowed reading of large tables and live updates, column icons, column heads and their
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
-Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `rowschoose.tsx`, `chosenbar.tsx`,
+Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `windowing.tsx`, `colwidths.ts`, `rowschoose.tsx`, `chosenbar.tsx`,
 `headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`, `colourpart.tsx`,
 `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
@@ -1130,7 +1130,8 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
 
 - A table laid out as a table, on its page and in the drawer, is read a window at a time
   (`ui/src/window.ts`, plain functions with cases; `rowsread.ts` reads; `rowsapi.ts` the two
-  routes; `views/windowed.tsx` draws it and holds `TableLayout`).
+  routes; `views/windowed.tsx` draws it and holds `TableLayout`; the window of rows, its room and its
+  scrolling are `useWindowed` in `views/windowing.tsx`).
 - **A row is drawn again only where it changed** (`Kept` in `windowed.tsx`): every row is drawn from
   its own row and from what the table is drawn with (`shape`), and anything new among the latter
   draws every row again. So whoever draws a table keeps both steady: a board keeps each card's row
@@ -1243,7 +1244,7 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
 ## The scrollbar beside the rows
 
 - A table's vertical scrollbar runs beside its rows alone, never up over its head (card 977): its track is held in
-  by the head's height, measured as it changes (`--grid-head`, `views/windowed.tsx`), through
+  by the head's height, measured as it changes (`--grid-head`, `views/windowing.tsx`), through
   `::-webkit-scrollbar-track`. That draws the table's scrollbars by those rules, so `.grid-scroll` says
   `scrollbar-width: auto` over the client's thin one, and draws them as thin. The head stays as the rows scroll, and
   comes sideways with them. `scrollbar.mjs` holds it.
@@ -1546,10 +1547,14 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
   text and empty lists count as nothing; the mean of no numbers is no figure). `goes` in
   `ui/src/table.ts` carries order to table, list and gallery, and freezing, figures and widths
   to tables only.
-- **Frozen columns** use `position: sticky`, offset by the widths before them as the browser
-  reports them (`useStaying` in `views/frozen.ts`, a `ResizeObserver`, never a timer), measured
-  from the scroller's edge (`--side`, `--foot` on `.grid-scroll`). Only as many stay as leave
-  `ROOM_LEFT` for the rest (none at phone width). Where the frozen edge falls inside a group,
+- **Frozen columns** use `position: sticky`, offset by the widths before them as the stylesheet
+  adds them up (`left: calc(<sum>px * var(--size) - var(--side))`, `useColumns` in
+  `views/colwidths.ts`): every column's width is known (see *Column widths*), so nothing is
+  measured to place them, measured from the scroller's edge (`--side`, `--foot` on
+  `.grid-scroll`). Only as many stay as leave `ROOM_LEFT` for the rest (`staying`, against the
+  room's width, the one thing watched, by a `ResizeObserver`); none at phone width, where the
+  table is laid out by its content. Each cell that stays is marked `stay-<n>` by the column it
+  begins at. Where the frozen edge falls inside a group,
   its heading splits into two cells (`headings`). Freezing is by column name, so carrying a
   column across the edge joins or leaves the frozen set.
 - **Carrying a column** moves nothing until let go: the head is drawn fainter, a line shows
@@ -1568,8 +1573,19 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
 
 - **A width belongs to the view, for everybody, and is stored at the usual text size**: whole
   pixels the page draws times `--size` (`--cw` on the column's cells, `.sized` in
-  `ui/src/widths.css`). A column the view says nothing of fits its content; a group heading
-  spans its columns.
+  `ui/src/widths.css`). A group heading spans its columns.
+- **At a desk a table is laid out by its columns' widths** (`table-layout: fixed`, `.grid.fixed`
+  in `widths.css`, card 1315), as Notion's are: a `<colgroup>` has a `<col>` a column, each saying
+  its width (`--cw`), and an empty column after the table's own (`.grid-fill`, a cell in every row,
+  before the `+` and the buttons, which stay at the right edge; `wide` counts it) takes what is
+  left of the room: a narrow table's columns are never stretched to fill it. A column the view
+  says nothing of is as wide as it was first drawn by its content: laid out once as wide as what
+  is in it (`.grid.measuring`, `width: max-content`: as wide as the room allows, the room was
+  shared out among the columns) when rows are drawn or there are none to draw, measured at the
+  usual size and kept by the tab (`rows.natural`, `useColumns` in `views/colwidths.ts`), so it does
+  not narrow or widen as rows pass or are read in. A column the view says a width of and then
+  forgets (double press) is measured again. On a phone's layout none of this holds: the table is
+  laid out by its content, as before.
 - It is dragged by an edge at the right of the head (`WidthEdge` in `views/widths.tsx`,
   functions in `ui/src/widths.ts` with cases), shown only to whoever may save a view and only
   where there is a pointer (`hover: none` draws none). The edge is not part of the head's
@@ -1586,24 +1602,31 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
   nothing beside its table, so none of `holding`'s work for the panels' edges is done: no
   `edge-held` on the document (whose `.edge-held *` restyled the whole page, tabs kept drawn while
   away with it, in the frame the edge was taken), no lists kept in place, nothing left out of
-  being laid out. The width goes onto the table once a frame by one rule over the column's own
-  cells (`heldRule`), put into one sheet kept on the page as the column is first moved, with a mark
-  Preact does not own (so a redraw in between loses nothing), and its widths changed in place at
-  each frame after (`CSSStyleRule.style`): no sheet made or read again a frame. A property of the
-  table the rule read, handed down through the rows, was tried and had every cell of every drawn row
-  restyled at each frame, some fifty times as many elements. Released, it is
-  saved once as a `Change` and the rule stays until the save is answered; a capture the system
+  being laid out. The width goes onto the column's `<col>` once a frame (one element restyled,
+  the table laid out by its columns again: card 1315); Preact sets the `<col>`'s `--cw` as a
+  property of its own, so a redraw in between leaves the width written. The cells that stay after
+  a column that stays are moved by one rule each (`stayingRules`: `left` said outright, over what
+  the cell says), put into one sheet kept on the page as the column is first moved, with a mark
+  Preact does not own, and changed in place at each frame after (`CSSStyleRule.style`): no sheet
+  made or read again a frame, and no row drawn again. A property the cells read instead (handed
+  down through the rows; or registered as not handed down, said by a rule or on each cell) had
+  every cell drawn, or all in the cells that stay, worked out again at each frame. While held the
+  table is held at least as wide as it was taken hold at (`min-width`), the empty column taking
+  what a column gives up, so a column made narrower with the table scrolled to its end stays
+  under the pointer (the room scrolled shrank under it, and every column moved with it, 58 px);
+  let go, the table is let be as wide as its columns where that moves nothing, and otherwise held
+  so until the reader scrolls back far enough for it to (`loosen`). Released, it is
+  saved once as a `Change` and what was written stays until the save is answered; a capture the system
   takes lets it go where it was (`onLostPointerCapture`). Releasing where it started, or Escape,
   saves nothing; a double press clears the width; arrow keys on the edge change it by `STEP`,
   each step saved.
-- Read a window at a time, a column the view says nothing of is kept as wide as the widest it
-  was drawn (`least`, `views/windowed.tsx`) so it does not narrow as rows pass. It is a property
-  its class reads (`--least`, `.least` in `widths.css`), which the held rule beats, and is not
-  measured while an edge is held (`columnHeld`): said inline as a `min-width` it beat the held
-  rule, and such a column made narrower stayed where it was until let go.
-- Frozen columns are still told where they begin by an observer of the heads (`views/frozen.ts`),
-  so every row is drawn again at each frame of a drag on one: card 1315 makes that arithmetic.
-  `widthslow.mjs` holds the frames, slowed eight times.
+- A column read a window at a time keeps its width as rows pass because every column's width is
+  known (above): the least width it was once kept at, and the pause of it while an edge was held, are gone.
+- `widthslow.mjs` holds the frames, slowed eight times: no row or table drawn again on any table,
+  frozen columns among them, a handful of elements restyled a frame, and the edge under the
+  pointer on a narrow table, on one scrolled to its end, and on one whose words wrap (the dearest
+  to lay out again; a line drawn over the table while held, the width put on once let go, is not
+  needed while it holds).
 - In the phone layout widths are not applied. `Heads.change` resolves when the save is answered
   (`laid.tsx`, `board.tsx`). `widths.mjs` (run by `headed.mjs`) checks it.
 

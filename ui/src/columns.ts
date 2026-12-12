@@ -112,17 +112,6 @@ export function staying(widths: number[], count: number, room: number): number {
   return Math.min(count, widths.length);
 }
 
-/** Where each of the first `count` columns begins across the table, when those before it stay: the widths before it, added up. */
-export function lefts(widths: number[], count: number): number[] {
-  const out: number[] = [];
-  let at = 0;
-  for (let nth = 0; nth < count; nth++) {
-    out.push(at);
-    at += widths[nth] ?? 0;
-  }
-  return out;
-}
-
 /**
  * What a view is sorted by once a line of a column's menu is pressed: by that
  * column alone, up or down, as Notion's column menu sorts; and as the rows were

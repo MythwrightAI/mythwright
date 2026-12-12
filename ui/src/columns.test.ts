@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { carried, carries, frozen, landing, lefts, lines, listed, sortedBy, staying, stepped, steps, unheading } from './columns.ts';
+import { carried, carries, frozen, landing, lines, listed, sortedBy, staying, stepped, steps, unheading } from './columns.ts';
 import { banded, headings } from './groups.ts';
 import { changed, columns } from './table.ts';
 import type { Field, Group, View } from './table.ts';
@@ -121,7 +121,7 @@ test('a view is frozen up to a column: that one and those before it, and none wh
   assert.equal(frozen(drawn, 'labels'), 0);
 });
 
-test('only as many columns stay as leave room for the rest to be scrolled in, and each is told where it begins', () => {
+test('only as many columns stay as leave room for the rest to be scrolled in', () => {
   const widths = [260, 130, 130, 130];
   assert.equal(staying(widths, 3, 1200), 3);
   assert.equal(staying(widths, 3, 760), 3);
@@ -131,8 +131,6 @@ test('only as many columns stay as leave room for the rest to be scrolled in, an
   // At a phone's width what a record is known by leaves less than that of the screen: nothing stays.
   assert.equal(staying([210, 112, 112], 2, 366), 0);
   assert.equal(staying(widths, 0, 1200), 0);
-  assert.deepEqual(lefts(widths, 3), [0, 260, 390]);
-  assert.deepEqual(lefts(widths, 0), []);
 });
 
 test('the band of headings is two cells where the frozen edge falls inside a band, each over its own columns', () => {
