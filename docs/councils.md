@@ -38,6 +38,9 @@ mw apply std/council --key council-shop-review \
 | `memory` | what a seat is handed of the round before about the same thing: `own` (its own word and reason), `fresh` (nothing), `all` (every seat's reasons, named by nobody) | `own` |
 | `pass` | of a score, the least mean that passes it; none where 0 | `0` |
 | `least` | of a score, how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0 | `0` |
+| `reporter` | who words its report: `bot`, its count alone; or `agent:<name>`, a captain (below) | `bot` |
+| `captain_sees` | how its captain is handed the ballots: `named`, each by its seat's name; `numbered`, by its number | `named` |
+| `report` | what your thread is told: `reasons`, each seat's word and why; `count`, each seat's word alone | `reasons` |
 | `discussion` | `none`: each seat answers alone; `asked`: each is first asked whether to talk it over, and where more than half say `talk`, its agents do; `always`: its agents talk it over first; empty: as `mode` says | empty |
 
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
@@ -128,6 +131,21 @@ session with that question's). Each seat answers a ballot a question, each
 ballot keeping the format it was handed with however the council is set
 meanwhile, and the council says each question's count in your thread. A
 procedure that cannot be started is said there too, with what to do.
+
+## A captain
+
+A council may have a **captain**, an agent that coordinates it and does
+not vote (`reporter = agent:<name>`, or Who reports in the add dialog).
+Once its last question has closed, the captain is handed every ballot of
+the session, by each seat's name (or by its number, `captain_sees =
+numbered`), in a thread of the room, or in a channel kept to it where the
+council is blind, and asked to write the report for whoever asked: what
+it came to and why, and where it thinks the seats are wrong. What it
+writes is said in your thread under the count, marked as its own; it
+cannot change the count, holds no seat unless one names it, and runs
+nothing. A captain that fails or runs out of time leaves the count, with
+one line saying why. A blind council's captain is kept apart as a seat is:
+it needs a wall.
 
 ## Talking it over
 

@@ -91,7 +91,7 @@ async fn a_captain_is_handed_every_ballot_and_its_words_are_said_under_the_count
     assert_eq!(came["outputs"]["came"], "failed", "{came}");
     let handed = prompts(&rig, "cleo").await;
     assert!(handed[1].contains("Seat 2 (reject): The total is wrong."), "{handed:?}");
-    assert!(!handed[1].contains("ann") && !handed[1].contains("bo ("), "{handed:?}");
+    assert!(!handed[1].contains("- ann (") && !handed[1].contains("- bo ("), "{handed:?}");
 }
 
 #[tokio::test]

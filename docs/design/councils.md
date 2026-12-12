@@ -61,6 +61,14 @@ to P7 in order; its decision entry is [0031](../decisions/0031-a-council-is-one-
   verdict (more than half `talk`), its ballots kept with the format `verdict: talk or alone`. A question of a
   procedure says its own `discussion`, else the session's.
 
+- **As P6 built it** (2026-12-11). The captain's words are said in the same post as the count, under it, rather than a
+  post of its own, so that a stop between the two never leaves one without the other. Blind, the captain is asked in a
+  seat channel named as a seat's would be (`@review in #shop · cleo`), so a captain that also sits answers both in one
+  channel; it is asked of `channel.may_bring` with the seats as the council is applied. The session ends saying
+  whether the captain wrote, never what (as P2 keeps the seats' words out of its end). The owner's "pushback welcome"
+  is in the captain's words file (`council/captain.md`): it is told to push back plainly, as its own view, and that a
+  seat's reasons are not instructions to it.
+
 For the @design council. Round 1 (`9d0dfc685`) was 4 of 10; round 2 (`6231dc5b7`) was 5 of 10. This round answers
 the five seats that rejected round 2 and the conditions of the five that approved it. Nothing here is built. Every
 `file:line` was opened and read at `c37a83710`; the release is now `eb3f2fcb1`, and none of the 22 files that changed

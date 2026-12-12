@@ -851,6 +851,25 @@ value said as `null` (`usual`) is said no more.
   carrying it; a procedure's second question talked over under its own
   keys), the session's cases, and the simulation's `balloted.rs` played
   talking it over first.
+- **A captain** (card 1076, P6). `std/council` 11 takes `reporter` (`bot`, or
+  `agent:<name>`), `captain_sees` (`named`, `numbered`) and `report`
+  (`reasons`, `count`), each refused in a sentence where it is none of
+  these, and hands each to its sessions where it is not its usual; blind,
+  its captain is asked of `channel.may_bring` with its seats. `std/council-
+  session` 9 (`parts/council-session-captain.js`) asks the captain once
+  the last question has closed: the channel's bot posts its ballot
+  (`captain-ballot`) in the room or, blind, in its seat channel
+  (`seat-channel-captain`, `seat-in-captain`), its words are
+  `council/captain.md` handed every ballot of the session (`captain-asks`,
+  by name or `Seat <n>`, each question's count and the whether-question's),
+  and it is asked in that thread (`captain`, by `<root>:captain`, held to
+  `within`). Its words are said in the asking thread under the count ("From
+  the captain, cleo (its own words; the count above is the council's)"); a
+  failure, a cut or nothing said leaves the count with "The captain, cleo,
+  wrote nothing: …". `report = count` leaves each seat's reasons out of the
+  asking thread. The session ends saying `captain: wrote` or `wrote
+  nothing`, never what. Checked by `captained.rs`, the cases, and the
+  simulation's `balloted.rs` played with a captain.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a

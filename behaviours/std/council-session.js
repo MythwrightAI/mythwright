@@ -88,10 +88,19 @@
 // `q2-turn-1`). Blind, the talk is in the room too, read by whoever reads
 // channels, and each seat's vote after it is a ballot in its own channel
 // carrying what each turn said there. Handed none, it reads `mode` as 7 did.
+//
+// Version 9 (card 1076, P6): handed a **captain** (`reporter`, `agent:<name>`;
+// `parts/council-session-captain.js`), it asks that agent once its last
+// question has closed, handing it every ballot of the session by seat name
+// (or by number, `captain_sees = numbered`), in a thread of the room or, blind,
+// in a channel kept to it; what it writes is said under the count, marked as
+// its own, and a captain that fails leaves the count with one line of why.
+// `report = count` leaves the seats' reasons out of what the asking thread is
+// told. Handed none of these, it reports as 8 did.
 
 var meta = {
   name: "std/council-session",
-  version: 8,
+  version: 9,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -128,6 +137,9 @@ var meta = {
     { name: "least", kind: "number", default: 0, says: "Of a score: how many scores it takes; more than half of the seats where `pass` is said, if 0." },
     { name: "memory", kind: "text", default: "", says: "What a seat is handed of the round before about the same thing: `fresh` (or empty), nothing; `own`, its own word and reason; `all`, every seat's reasons, named by nobody." },
     { name: "discussion", kind: "text", default: "", says: "`none`, each seat answers alone; `asked`, each is asked first whether to talk it over, and more than half saying so, they do; `always`, its agents talk it over first. As `mode` says, if empty." },
+    { name: "reporter", kind: "text", default: "bot", says: "Who words its report: `bot`, the council's count alone; or `agent:<name>`, a captain, asked once the last question has closed and handed every ballot, whose words are said under the count." },
+    { name: "captain_sees", kind: "text", default: "named", says: "How its captain is handed the ballots: `named`, each by its seat's name; `numbered`, by its number." },
+    { name: "report", kind: "text", default: "reasons", says: "What the asking thread is told: `reasons`, each seat's word and why; `count`, each seat's word alone." },
     {
       name: "questions", kind: "list", default: [],
       says: "Its questions, in order, each `words`, its `discussion`, a format (`outcome`, `yes`, `no`, `needed`, `scale`, `pass`, `least`; the session's where it says none) and `leads`, what each of its outcomes leads to (`{ \"passed\": 2 }`: question 2 next; any other ends it). One in the session's format, if empty.",
@@ -191,14 +203,15 @@ function options(about) {
   return all;
 }
 
-// How it talks it over (`discussed`, `discussionOf`, `whether`) is in `parts/council-session-talk.js`, put after this
-// text as it ships (`behaviours::SCRIPTS`).
+// How it talks it over (`discussed`, `discussionOf`, `whether`) is in `parts/council-session-talk.js`, and its
+// captain (`captained`) in `parts/council-session-captain.js`, each put after this text as it ships
+// (`behaviours::SCRIPTS`).
 
 // What a question's count says in the asking thread: whether they chose to talk it over, where they were asked, then
-// its count.
-function counted(one) {
-  var chose = one.chose ? "Talk it over first: " + counts(one.chose.said, one.chose.tally) + "\n\n" : "";
-  return chose + counts(one.said, one.tally);
+// its count; the seats' words alone where its report is the count (`bare`).
+function counted(one, bare) {
+  var chose = one.chose ? "Talk it over first: " + counts(one.chose.said, one.chose.tally, bare) + "\n\n" : "";
+  return chose + counts(one.said, one.tally, bare);
 }
 
 // What was asked, quoted in the room, with no `@` in it read as naming anybody there: a ballot is the bot's, and what
@@ -625,11 +638,12 @@ function asQuestion(about, questions, nth) {
   return asked;
 }
 
-// What a question's count says in the asking thread: its sentence, then each seat's word and the first line of why.
-function counts(said, tally) {
+// What a question's count says in the asking thread: its sentence, then each seat's word and the first line of why;
+// its word alone where its report is the count (`bare`, version 9).
+function counts(said, tally, bare) {
   var lines = said.map(function (one, at) {
     var word = or((tally.decisions || [])[at], one.decision);
-    return "- " + one.by + (word !== "" ? " (" + word + ")" : "") + ": " + one.words.split("\n")[0];
+    return "- " + one.by + (word !== "" ? " (" + word + ")" : "") + (bare ? "" : ": " + one.words.split("\n")[0]);
   });
   return tally.says + "\n\n" + lines.join("\n");
 }
@@ -703,9 +717,13 @@ function next(view) {
       if (last) break;
       nth = then;
     }
-    var body = asked.length === 1 ? counted(asked[0]) : asked.map(function (one, at) {
-      return "Question " + (at + 1) + ": " + counted(one);
-    }).join("\n\n");
+    // Its captain, where it has one (version 9), asked once the last question has closed: its words under the count.
+    var captain = captained(s, about, asked, tally);
+    if (captain === null) throw WAIT;
+    var bare = about.report === "count";
+    var body = (asked.length === 1 ? counted(asked[0], bare) : asked.map(function (one, at) {
+      return "Question " + (at + 1) + ": " + counted(one, bare);
+    }).join("\n\n")) + captainSaid(captain);
     var said = asked[asked.length - 1].said;
     var final = s.need("said", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",
@@ -723,6 +741,8 @@ function next(view) {
     // of more than one question (version 7), what each came to, the last's the session's.
     var came = { came: tally.came, says: tally.says, figures: tally.figures };
     if (asked.length > 1) came.questions = asked.map(function (one) { return { came: one.tally.came, says: one.tally.says, figures: one.tally.figures }; });
+    // Whether its captain wrote, and never what (version 9): its words are in the thread and its channel.
+    if (captain.by) came.captain = captain.words ? "wrote" : "wrote nothing";
     if (about.ballots) return { end: "done", said: came };
     came.seats = said;
     return { end: "done", said: came };

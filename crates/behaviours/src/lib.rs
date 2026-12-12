@@ -120,7 +120,9 @@ pub const SCRIPTS: &[(&str, &str)] = &[
             "\n",
             include_str!("../../../behaviours/std/council-session.js"),
             "\n",
-            include_str!("../../../behaviours/std/parts/council-session-talk.js")
+            include_str!("../../../behaviours/std/parts/council-session-talk.js"),
+            "\n",
+            include_str!("../../../behaviours/std/parts/council-session-captain.js")
         ),
     ),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
@@ -187,6 +189,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "7"),
     ("std/council", "8"),
     ("std/council", "9"),
+    ("std/council", "10"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/council-session", "3"),
@@ -194,6 +197,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council-session", "5"),
     ("std/council-session", "6"),
     ("std/council-session", "7"),
+    ("std/council-session", "8"),
     ("std/fill", "1"),
     ("std/fill", "2"),
     ("std/fill", "3"),
