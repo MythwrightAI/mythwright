@@ -434,6 +434,9 @@ page events/channel.discussion.resumed.md
 page events/channel.discussion.turned.md
 page events/channel.discussion.withdrawn.md
 page events/channel.docs.md
+page events/channel.invitation.md
+page events/channel.invitations.md
+page events/channel.invited.md
 page events/channel.joined.md
 page events/channel.kept.md
 page events/channel.left.md
@@ -443,6 +446,7 @@ page events/channel.message.md
 page events/channel.pins.md
 page events/channel.placed.md
 page events/channel.reaction.md
+page events/channel.registering.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md

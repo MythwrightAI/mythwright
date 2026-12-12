@@ -11,8 +11,8 @@
 // external, narrowed by what is typed, the arrows, Enter and Escape, and
 // by its boxes at three widths and a phone's); a person chosen, what they
 // hold, given more from the dialog and held so by the daemon, an
-// invitation to register shown once with Copy and said not to bring them
-// in, and added; a bot, with nothing to set; an agent made with what it
+// invitation to register shown once with Copy and said to bring them in
+// as they register (card 278), and added; a bot, with nothing to set; an agent made with what it
 // may ask changed in the dialog and held so by the daemon; and somebody
 // who holds less offered less, with a model's usual one and its name one
 // line, chosen and saving that model's id (`choices` in `models.ts`); and somebody who may change agents and
@@ -195,14 +195,14 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   const account = async () => (await asked(page, '/api/accounts')).accounts.find((one) => one.email === 'grace@example.com');
   await until(`Grace to have been given ${scope}`, async () => (await account()).given?.includes(scope) || JSON.stringify((await account()).given));
   expect('the dialog to stay as she is given it', (await dialog.count()) === 1 && (await grace.isChecked()));
-  // Somebody with no account yet: an invitation, shown this once with Copy, said not to bring them in.
+  // Somebody with no account yet: an invitation, shown this once with Copy, said to bring them in as they register (card 278).
   await dialog.getByRole('button', { name: 'Make an invitation', exact: true }).click();
   const shown = dialog.locator('.add-person-invite .invite-code');
   await shown.waitFor();
   expect(`an invitation to be shown, got "${await shown.innerText()}"`, /^inv_[A-Za-z0-9]+$/.test((await shown.innerText()).trim()));
   expect('it to be copied from beside it', (await dialog.locator('.add-person-invite').getByRole('button', { name: 'Copy', exact: true }).count()) === 1);
   const invitedWords = await dialog.locator('.invited-person').innerText();
-  expect(`it to be said that registering does not bring them in, got "${invitedWords}"`, invitedWords.endsWith('Registering does not bring them into porch: once they have registered, add them here.'));
+  expect(`it to be said that registering brings them in, got "${invitedWords}"`, invitedWords.endsWith('Once they have registered, they are in porch, and told so in their inbox.'));
   await atWidths(page, 'the dialog adding a person', '12-person');
   const graceId = (await account()).id;
   await dialog.getByRole('button', { name: 'Add Grace', exact: true }).click();

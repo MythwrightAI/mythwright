@@ -455,6 +455,8 @@ what they held.",
 {cli} channel pins <channel> | channel pin <channel> <tab> [--everyone] | channel unpin <channel> <tab> [--everyone]
 {cli} channel end <channel> <message>
 {cli} channel add <channel> <who> | channel leave <channel> [--agent NAME] | channel alone <channel> on|off
+{cli} channel invite <channel> [<who> | --email E] [--expires D] | channel uninvite <invitation> [<channel>]
+{cli} channel invitations <channel> [asked|added]
 {cli} channel from <conversation> [--name NAME] [--project P | --workspace W]
 {cli} channel belongs <name> --project P | --workspace W
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
@@ -522,6 +524,8 @@ somebody in it from the first, once for each: a person by name or as
                    asked something there: the sentence says which.
   `channel add`    adds a person or an agent, by somebody who is in it;
                    nobody adds themselves. They read what was said so far.
+                   A person is told in their inbox; where the channel
+                   asks first, they are invited instead (below).
   `channel leave`  takes you out; `--agent NAME` takes an agent out, with
                    what it kept of the channel. The last person in a kept
                    channel does not leave it: add somebody, or have the
@@ -564,6 +568,29 @@ refused for an archived channel (give it back first), while something
 that is running finds it by what it is called (a fleet in its project's
 channel: stop that first, or it would make another of the old name), and
 while an agent is being asked something in an open one.
+
+A channel says how its invitations go, set by its managers: a person
+added is added straight away, told in their inbox with a line that opens
+the channel (`added`, as every channel is unless said), or asked first
+(`asked`): an invitation is kept, and the line of their inbox asks them,
+`{cli} inbox accept <line>` or `decline`; they are in the channel only once
+they accept. `{cli} channel invitations <channel>` says which and lists the
+invitations that wait; `{cli} channel invitations <channel> asked|added`
+changes it. `{cli} channel invite <channel> <who>` adds or invites somebody
+with an account, as `channel add` does; with no one named it makes an
+invitation to register (`--email`, `--expires` as `{cli} invite` takes
+them) that brings whoever registers with it into the channel, or asks
+them to join, as the channel says then. An invitation waits a week, and
+is withdrawn by whoever manages the channel, or by whoever made it while
+they may still write there (`{cli} channel uninvite <invitation>`): it is
+the channel's once made, so one whose maker has left a channel kept to its
+members stands. Whoever made one is told in their inbox once it is
+declined, or withdrawn by somebody else. Somebody waiting on one already
+is answered that one. The invitations to register that name a channel
+are listed with it, by email to whoever manages the factory;
+`{cli} channel uninvite <invitation> <channel>` takes the channel from one,
+and withdraws it where it names nothing else. An agent is brought in
+straight away whatever the channel says: it has no inbox to accept from.
 
 `{cli} channel describe <channel> [words...]` says what a channel is for,
 on one line shown under its head; with no words it says nothing. It and
@@ -644,6 +671,7 @@ whose it is. In a channel that is no project's it is the factory's."
 {cli} inbox pass <line> <card> [--reason TEXT] [--part N]
 {cli} inbox fail <line> <card> --reason TEXT [--part N]
 {cli} inbox away <line>
+{cli} inbox accept <line> | inbox decline <line>
 {cli} inbox kinds [--project P]
 {cli} inbox on|off|usual <kind> [--project P] [--everybody]
 {cli} to <who>[,<who>...] [--subject S] <words...>
@@ -689,6 +717,12 @@ its project's `tells` (`{cli} record list <project> tells`).
 rest, and `inbox away <line>` puts one away: it is listed no longer and waits
 unread no longer, and is back if the same thing is told you again. A line
 goes with the channel it was said in when that is taken away.
+
+Being added to a channel puts a line in your inbox that opens it. A channel
+that asks first invites you instead: its line asks, and `{cli} inbox accept
+<line>` brings you into the channel, `inbox decline <line>` does not (each
+takes the invitation's id too). An invitation waits a week (`{cli} help
+channel`).
 
 What a blueprint told may show more beside its words, as its parts:
 addresses, and a board's cards in one column or with one label.

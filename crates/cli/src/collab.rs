@@ -795,10 +795,19 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                 asked["reach"] = json!(reach);
             }
             asked["groups"] = json!(args.values("group"));
+            // The channels whoever registers with it is added to, or asked to join, as each says then (card 278).
+            asked["channels"] = json!(args.values("channel"));
             let made = client.post("/api/invites", asked).await?;
             show(client, &made, || {
+                let into: Vec<&str> = list(&made["channels"]).iter().filter_map(Value::as_str).collect();
+                let channels = match into.is_empty() {
+                    true => String::new(),
+                    false => {
+                        format!(" Registering brings them into {}, or asks them to join.", into.join(", "))
+                    }
+                };
                 format!(
-                    "invitation code: {}\nThey register with `{} register --invite <code>`. It works until {}.",
+                    "invitation code: {}\nThey register with `{} register --invite <code>`.{channels} It works until {}.",
                     text(&made, "code"),
                     brand::CLI,
                     kernel::clock::rfc3339(made["expires"].as_i64().unwrap_or(0))

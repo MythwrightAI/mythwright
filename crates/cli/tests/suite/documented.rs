@@ -420,6 +420,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("grant", "give"),
     ("board", "history"),
     ("channel", "docs"),
+    // A channel's invitations (`channel invite`, card 278), beside an invitation to register (`invite`).
+    ("channel", "invite"),
     ("channel", "open"),
     // A page's blocks of code run (`code page`), older than `page` the command.
     ("code", "page"),
@@ -433,6 +435,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     // A form read (`form read shop form_…`), as `read` is a channel's.
     ("form", "read"),
     ("inbox", "read"),
+    // An invitation to a channel declined from the inbox (card 278), as an ask is declined (`decline`).
+    ("inbox", "decline"),
     ("notices", "read"),
     ("part", "decline"),
     ("project", "git"),

@@ -105,6 +105,8 @@ pub const TABLES: &[(&str, Told)] = &[
     // What a channel keeps to hand: the channel's, whatever project it names.
     ("channel_docs", Told::Factory),
     ("channel_pins", Told::Factory),
+    // Who was invited to a channel, and what came of it: the channel's (card 278).
+    ("channel_invites", Told::Factory),
     // What somebody saved of what was said: theirs, kept with the channel.
     ("saved_messages", Told::Factory),
     // Reactions on what was said: the message's, kept with the channel (card 1168).

@@ -302,7 +302,7 @@ pub struct Memory {
     pub(crate) journal: std::sync::OnceLock<journal::Downgraded>,
     /// Held while who is in a channel is changed, the memory and the
     /// write together.
-    changing: Arc<tokio::sync::Mutex<()>>,
+    pub(crate) changing: Arc<tokio::sync::Mutex<()>>,
     /// Held while a step makes sure of a kept channel, from the look for
     /// the one it made before to the making of it ([`Channels::ensure_as`]):
     /// a kept channel's name is its own id, so nothing unique in the table

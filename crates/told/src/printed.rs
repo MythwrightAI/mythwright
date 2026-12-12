@@ -117,6 +117,16 @@ pub fn line(line: &Value) -> String {
     } else if line["kind"] == "given" || line["kind"] == "decided" {
         // A card given to an external agent, a page's question answered: its words say who did what.
         text(line, "says").to_string()
+    } else if line["kind"] == "invited" {
+        // Added to a channel, or asked to join one (card 278): its words say who did it and where.
+        match line["why"] == "invited" {
+            true => format!(
+                "{}  (`inbox accept {id}`, or `inbox decline {id}`)",
+                text(line, "says"),
+                id = text(line, "id")
+            ),
+            false => text(line, "says").to_string(),
+        }
     } else if line["kind"] == "following" {
         // Something followed that changed, at once or as a digest: its own words say what and how much.
         let digest = if line["why"] == "digest" { "digest: " } else { "" };

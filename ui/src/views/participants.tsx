@@ -36,6 +36,7 @@ import { FillHead, Kept, PickLines } from './picklines.tsx';
 import type { InvitedHere } from './addagent.tsx';
 import { Invitation, copy } from './external.tsx';
 import { MemberSettings } from './membersettings.tsx';
+import { addCalled, addedSaid } from '../invited.ts';
 import { signs } from './signs.tsx';
 import { runsOn } from './who.tsx';
 
@@ -363,8 +364,8 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
     setBusy(true);
     setWrong('');
     try {
-      await api.addPerson(channel.id, chosen.actor);
-      toast(`${chosen.name} is now in ${hashed(channel)}`);
+      const added = await api.addPerson(channel.id, chosen.actor);
+      toast(addedSaid(chosen.name, hashed(channel), !!added.invitation));
       onClose();
     } catch (err) {
       setWrong(err instanceof Error ? err.message : String(err));
@@ -374,7 +375,8 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
   const makeInvitation = async () => {
     setWrong('');
     try {
-      setCode((await api.invite()).code);
+      // Whoever registers with it is added to this channel, or asked to join it, as it says then (card 278).
+      setCode((await api.invite(undefined, [channel.id])).code);
     } catch (err) {
       setWrong(err instanceof Error ? err.message : String(err));
     }
@@ -383,7 +385,7 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
     <form class="stack add-person" onSubmit={(event) => void add(event)}>
       {adds && (
         <>
-          <p class="muted">Anyone with an account on this installation can be added to {hashed(channel)}.</p>
+          <p class="muted">Anyone with an account on this installation can be {channel.asks_first ? 'invited' : 'added'} to {hashed(channel)}.</p>
           {people === null ? (
             <p class="faint">Looking up who has an account here</p>
           ) : nobody ? (
@@ -414,7 +416,7 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
                     Copy
                   </button>
                 </div>
-                <p class="muted invited-person">{invitedSaid(hashed(channel), adds)}</p>
+                <p class="muted invited-person">{invitedSaid(hashed(channel), channel.asks_first)}</p>
               </>
             ) : (
               <>
@@ -455,7 +457,7 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
         </button>
         {chosen && adds && (
           <button class="primary" type="submit" disabled={busy}>
-            Add {chosen.name}
+            {addCalled(chosen.name, channel.asks_first)}
           </button>
         )}
       </div>
