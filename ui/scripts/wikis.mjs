@@ -337,6 +337,8 @@ try {
   await cli('record', 'set', closedPage, 'discussion=true', 'status=closed');
   await cli('record', 'set', closedWiki, 'discussion=true', 'status=closed');
   await lineOf(panel, 'First steps').locator('.nav-hint', { hasText: 'closed' }).waitFor();
+  // The Closed group is drawn once the wiki's status has come back by its event: Expand all unfolds what is there, so wait for it first.
+  await panel.locator('.nav-item[aria-expanded]', { hasText: 'Closed' }).first().waitFor();
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   const closed = '▾Handbook | -·Getting started | -·First steps(closed)~ | ▾Payment provider options | -▾Deploying | --·Rolling back | --·To staging | ▾Closed[1] | -·Checking it took~';
   await until(page, closed, 'a closed page faint where it is, and a closed wiki under Closed, unfolded by Expand all');
