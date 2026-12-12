@@ -11,14 +11,15 @@
 // opened into them, and again when one is added, changed or taken away.
 //
 // Each of them is opened in place (card 1185): its properties under it, as
-// its drawer draws them and changed there, and under them what names it in
-// turn, so the tree goes on (`linkedopen.tsx`). Its name opens it in its
-// drawer.
+// its drawer draws them, read only and changed in its drawer (card 1186),
+// and under them what names it in turn, so the tree goes on
+// (`linkedopen.tsx`). Its name opens it in its drawer. Closed, a line says its row's title after its name (card 1186);
+// Escape among what is open closes it, the caret back on its arrow.
 
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
-import { openKey } from '../linkedopen.ts';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { hintOf, openKey } from '../linkedopen.ts';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { coalesce } from '../events.ts';
@@ -109,6 +110,8 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
   useEvents(RENAMING, (event) => renames(event, project, [table.name]) && held.read(), [project, table.name, held]);
   // What a new one is to be called, while one is being written; `null` otherwise.
   const [writing, setWriting] = useState<string | null>(null);
+  // Each line's arrow, by what it is kept open as: where the caret goes back to as Escape closes what it opened.
+  const turns = useRef(new Map<string, HTMLButtonElement>());
   const rows = held.rows.value;
   if (rows === null) return <div class="within-none faint">Reading {table.name}</div>;
   const mine = naming(rows, field, id);
@@ -136,16 +139,40 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
           <div key={row.id} class="within-row" data-row={row.id}>
             <div class="within-line">
               {/* Every one opens in place, its properties and what names it in turn (card 1185). */}
-              <button class="within-turn" aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} what is in ${words}`} title={isOpen ? 'Close it here' : `Open it here: its properties${deeper ? ', and what names it' : ''}`} onClick={() => toggleHere(key)}>
+              <button
+                ref={(button) => {
+                  if (button) turns.current.set(key, button);
+                  else turns.current.delete(key);
+                }}
+                class="within-turn"
+                aria-expanded={isOpen}
+                aria-label={`${isOpen ? 'Close' : 'Open'} what is in ${words}`}
+                title={isOpen ? 'Close it here (Esc)' : `Open it here: its properties${deeper ? ', and what names it' : ''}`}
+                onClick={() => toggleHere(key)}
+              >
                 <Twist open={isOpen} />
               </button>
-              <button class="within-name truncate" title={`Open this one of ${table.name}`} onClick={() => opens(project, table, row, mine)}>
+              <button class="within-name truncate" title={`Open this ${one(table.name)}`} onClick={() => opens(project, table, row, mine)}>
                 {words}
               </button>
               {day && said(row.data[day.name]) && !words.includes(said(row.data[day.name])) && <span class="faint">{said(row.data[day.name])}</span>}
+              {/* Closed, its title after its name, faint (card 1186): which listing Etsy is, without opening it. */}
+              {!isOpen && hintOf(row, table.fields, words) && <span class="within-hint faint truncate">{hintOf(row, table.fields, words)}</span>}
               <span class="within-of faint">{table.name}</span>
             </div>
-            {isOpen && <OpenedHere project={project} table={table} row={row} by={field} />}
+            {isOpen && (
+              <OpenedHere
+                project={project}
+                table={table}
+                row={row}
+                by={field}
+                onClose={() => {
+                  // The caret is put on the arrow before what it was in goes, so that it is never left on nothing.
+                  turns.current.get(key)?.focus();
+                  toggleHere(key);
+                }}
+              />
+            )}
             {isOpen && deeper && <Within project={project} name={table.name} id={row.id} />}
           </div>
         );
