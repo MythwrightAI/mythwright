@@ -312,3 +312,42 @@ async fn what_a_fleets_row_starts_is_applied_as_whoever_applied_the_fleet_and_he
     assert!(body.contains("it requires `http:send` of whoever applies it"), "{body}");
     assert!(!activated(&rig, "shop-worker-1").await.contains(&"watched".to_string()));
 }
+
+#[tokio::test]
+async fn the_meta_says_one_blueprints_area_is_a_part_of_applying_any_and_whoever_holds_that_gives_it_to_an_agent()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/agents", json!({ "name": "builder", "project": "shop" })).await;
+    // What a client offers is what the daemon says: the area of one blueprint is a part of applying any.
+    let (_, meta) = rig.call(Method::GET, "/api/meta", Some(&rig.token), None).await;
+    let areas = meta["scopes"].as_array().unwrap();
+    let run = areas.iter().find(|area| area["area"] == "run").unwrap();
+    assert_eq!(run["part_of"], "blueprints:run", "{run}");
+    assert!(
+        areas.iter().filter(|area| area["area"] != "run").all(|area| area.get("part_of").is_none()),
+        "{meta}"
+    );
+
+    // The owner holds it with what it is a part of, though no scope of theirs names it, and gives it.
+    let owner = rig.read("/api/me").await;
+    let theirs: Vec<&str> =
+        owner["principal"]["scopes"].as_array().unwrap().iter().filter_map(|scope| scope.as_str()).collect();
+    assert!(!theirs.iter().any(|scope| *scope == "run" || scope.starts_with("run:")), "{owner}");
+    let give = |scopes: Value| json!({ "scopes": scopes });
+    let (status, given) =
+        rig.call(Method::PATCH, "/api/agents/builder", Some(&rig.token), Some(give(json!(["run"])))).await;
+    assert_eq!(status, StatusCode::OK, "{given}");
+    assert_eq!(given["scopes"], json!(["run"]), "{given}");
+
+    // So does a key that holds applying any and changing agents, and one that only reads blueprints is refused it.
+    let applies = key(&rig, &["agents", "blueprints:run"]).await;
+    let (status, given) = rig
+        .call(Method::PATCH, "/api/agents/builder", Some(&applies), Some(give(json!(["run:std/agent"]))))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{given}");
+    let reads = key(&rig, &["agents", "blueprints:read"]).await;
+    let (status, refused) =
+        rig.call(Method::PATCH, "/api/agents/builder", Some(&reads), Some(give(json!(["run"])))).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+}

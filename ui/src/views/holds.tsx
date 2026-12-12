@@ -49,12 +49,13 @@ export function HoldsTable({ scopes, onChange, giver, person }: TableProps) {
       <tbody>
         {rows.map((row) => {
           const about: Area = areas.find((one) => one.area === row.area) ?? { area: row.area, verbs: [] };
-          const said = reads(about, row.verbs, row.only);
+          const said = reads(about, row.verbs, row.through ? [] : row.only);
           const known = areas.some((one) => one.area === row.area);
           const offered = known ? choices(about, row.verbs) : [];
           // What is held under a word of its own is not one of the choices: it is shown, and changed in the row's table.
           const chosen = offered.findIndex((one) => one.verbs.length === row.verbs.length && one.verbs.every((verb) => row.verbs.includes(verb)));
-          const plain = !onChange || !known || row.only.length > 0;
+          // What is held with another scope is not taken away here: it goes with that scope.
+          const plain = !onChange || !known || row.only.length > 0 || row.through !== undefined;
           return (
             <tr key={row.area} class={classes(said === 'nothing' && 'holds-none')}>
               <th scope="row" title={row.says}>
@@ -62,7 +63,9 @@ export function HoldsTable({ scopes, onChange, giver, person }: TableProps) {
               </th>
               <td>
                 {plain ? (
-                  <span class="holds-may">{said}</span>
+                  <span class="holds-may" title={row.through ? `Held with ${row.through}, which holds every one of it.` : undefined}>
+                    {said}
+                  </span>
                 ) : (
                   <select
                     aria-label={`What it may do with ${row.area}`}

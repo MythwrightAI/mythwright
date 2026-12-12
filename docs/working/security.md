@@ -243,8 +243,10 @@ with more authority than whoever asked for it.
   pattern. It is the one scope that is a part of another beside its area
   (`PART_OF`): `covers` holds it for whoever holds `blueprints:run`, so
   that whoever may apply every blueprint gives, and makes keys of, each
-  one's, and giving it them is giving what they hold already. It is asked
-  in one place, as every apply is, `Engine::apply_once`
+  one's, and giving it them is giving what they hold already. `/api/meta`
+  says it of the area (`part_of`), so the client's tables of holds offer
+  it to whoever holds that and show it held with it (`ui/src/holds.ts`).
+  It is asked in one place, as every apply is, `Engine::apply_once`
   (`Principal::require_apply`), so the route, `mw apply`, applying a
   process again (`current.rs`, asked by name once the process is read,
   `require_applying` before), a `call` or `start` step

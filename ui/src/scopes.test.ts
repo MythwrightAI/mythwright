@@ -82,3 +82,13 @@ test('a whole list is the usual where it is what one usually holds, and is other
   assert.equal(brieflyHeld(['board'], [], AREAS), '1 area: board');
   assert.equal(brieflyHeld(['board', 'shell'], usual, []), 'board, shell');
 });
+
+test('an area held with what it is a part of is said by that one, and whoever holds that is not told they lack it', () => {
+  const areas: Area[] = [...AREAS, { area: 'run', does: 'apply one blueprint by its name', verbs: [], part_of: 'blueprints:run' }];
+  const field: Field = { name: 'holds', kind: 'list', of: [], required: false, takes_each: true };
+  assert.equal(briefly(field, ['board', 'blueprints'], areas), '2 areas: board, blueprints');
+  assert.equal(briefly(field, ['board', 'run'], areas), '2 areas: board, run');
+  assert.deepEqual(lacking(['blueprints'], ['run', 'run:std/agent'], areas), []);
+  assert.deepEqual(lacking(['blueprints:read'], ['run'], areas), ['run']);
+  assert.deepEqual(lacking(['blueprints'], ['run']), ['run'], 'with no areas said, only the scope, its area or everything holds it');
+});

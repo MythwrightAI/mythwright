@@ -61,7 +61,7 @@ export function mayManage(mine: string[]): boolean {
  * table of areas writes one whose every part is chosen as the area.
  */
 export function holdsAll(mine: string[], scope: string, areas: Area[]): boolean {
-  if (covers(mine, scope)) return true;
+  if (covers(mine, scope, areas)) return true;
   const area = areas.find((one) => one.area === scope);
   return !!area && area.verbs.length > 0 && area.verbs.every((verb) => covers(mine, `${scope}:${verb.verb}`));
 }

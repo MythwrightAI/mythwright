@@ -87,6 +87,16 @@ test('nobody is offered to give what they do not hold', () => {
   assert.equal(mayGive(['board'], AREAS[5]!, []), true, 'taking away takes holding nothing');
 });
 
+const RUN: Area = { area: 'run', does: 'apply one blueprint by its name', verbs: [], part_of: 'blueprints:run' };
+
+test('whoever holds what an area is a part of may give the area, as the daemon holds them to it', () => {
+  const run = RUN;
+  assert.equal(mayGive(['blueprints'], run, ['all']), true);
+  assert.equal(mayGive(['blueprints:run'], run, ['all']), true);
+  assert.equal(mayGive(['blueprints:read'], run, ['all']), false);
+  assert.equal(mayGive(['board'], run, ['all']), false);
+});
+
 test('an agent is one of the row its fleet called it after', () => {
   const rows = [{ data: { title: 'worker', holds: [] } }, { data: { title: 'night-worker', holds: ['board:read'] } }, { data: { title: 'architect' } }];
   assert.equal(rowOf('shop-worker-2', 'shop', rows), rows[0]);
@@ -118,4 +128,23 @@ test('the command that says what an agent holds says the whole of it', () => {
   const theirs = saidApart(false, 'mw', 'helper', ['board']);
   assert.ok(theirs.includes('Whoever may change agents') && theirs.endsWith('mw agent add helper --scope board'), theirs);
   assert.ok(!theirs.includes('--scope …'), 'no flag is pointed at without saying what goes after it');
+});
+
+test('an area held with what it is a part of reads as held, and is never written out nor taken with another change', () => {
+  const areas = [...AREAS, RUN];
+  const of = (scopes: string[]) => tableOf(scopes, areas).find((one) => one.area === 'run')!;
+  assert.equal(reads(RUN, of(['blueprints']).verbs), 'yes');
+  assert.equal(of(['blueprints:run']).through, 'blueprints:run');
+  assert.equal(reads(RUN, of(['blueprints:read']).verbs), 'nothing');
+  assert.equal(of(['run']).through, undefined, 'held itself, it is its own');
+  assert.equal(of(['*']).through, undefined);
+  // Another area changed leaves it to what it is held with, and taking that takes it.
+  assert.deepEqual(scopesAfter(['board', 'blueprints'], areas, 'board', ['read']), ['board:read', 'blueprints']);
+  assert.deepEqual(scopesAfter(['board', 'blueprints'], areas, 'blueprints', ['read']), ['board', 'blueprints:read']);
+  // What it names of its own outlasts what it is held with.
+  assert.deepEqual(scopesAfter(['blueprints', 'run:std/agent'], areas, 'blueprints', ['read']), ['blueprints:read', 'run:std/agent']);
+  assert.deepEqual(scopesAfter(['blueprints', 'run:std/agent'], areas, 'board', ['read']), ['board:read', 'blueprints', 'run:std/agent']);
+  // Held itself, it is written as any area is.
+  assert.deepEqual(scopesAfter(['board', 'run'], areas, 'run', []), ['board']);
+  assert.deepEqual(scopesAfter(['board:read'], areas, 'run', ['all']), ['board:read', 'run']);
 });
