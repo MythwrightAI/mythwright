@@ -640,9 +640,18 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   there are many; `me` first for somebody), or how far back (a time every row has), and Remove.
 - **Each condition in force is a chip** under the row (`Due: is on or before Today`, `Label: ui,
   ops`); pressed, it opens its editor under it; its × removes it; `Add filter` at the end adds
-  another. All of them hold at once (Notion's "and"). No "or" groups: a group of conditions any of
-  which holds would make the daemon's plan of a window (which reads by an index a column held to
-  some things) a different thing, for a case the chips do not yet need.
+  another. All of them hold at once (Notion's "and").
+- **Rules joined by "or" are a filter group** (card 1227), as Notion's advanced filter is: Filter's
+  list of columns ends with **Add a filter group**, which adds a group "any of" with one rule and
+  opens its builder (`GroupEditor` in `views/filtergroup.tsx`). A line a rule: the first says
+  Where, the second chooses And or Or for the whole group, each after it says that word. A rule is
+  `FilterEditor` with its column chosen in it (`onField`, `ViewRule` in `viewtune.tsx`) and no
+  Remove of its own; the line's × removes it. **Add a filter rule** adds a rule, **Add a filter
+  group** a group inside joined the other way, three deep at most (`MOST_DEPTH`). The group is one
+  chip, `Any of 2 rules` (`groupSaid`), its whole said where it is pointed at (`partSaid`); pressed,
+  it opens the builder. The Tools panel's Filter has the same lines and builder (`viewparts.tsx`).
+  A rule given nothing yet is left out of its group, so one empty rule never shows every row.
+  `viewgroups.mjs` checks it.
 - **Sort** drops down what the view is sorted by, one column after another (`SortEditor` in
   `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
   adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
@@ -678,7 +687,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   waits for the rows, not the chip. The words of the search are no part of a view and stay in the browser
   (`ui/src/viewtools.ts`), kept by the page's tab and the view (`<project>.<table>.<view>`).
 - **The filter is kept as conditions**, the view's `filter`: `[{ field, is, value }]`
-  (`typed::views::View`, `windowed::window::filter::Condition`). What each kind of column offers,
+  (`typed::views::View`, `windowed::window::filter::Condition`), every one to hold; a part may be
+  a group, `{ any: [...] }` or `{ all: [...] }` (`windowed::window::grouped::Clause`,
+  `ui/src/filtergroups.ts`), so a filter saved before groups were reads unchanged. The daemon
+  evaluates groups in the window's own statement (`Held::Group`, an `OR` in SQL); a group of one,
+  or joined as the parts around it, is spread among them, so an index may still gather by one.
+  The cases of groups are `ui/src/groupcases.json`, read by the windowed suite's `grouped.rs` (in
+  memory and as SQL) and by `filtergroups.test.ts`. `mw record filter` writes one as JSON. What each kind of column offers,
   in its order (the first is what a new filter starts with), and the words a day may be said by
   are one table, `ui/src/filtering.json`, which the daemon reads too: changing what is offered is
   a change of that table. What each condition means is code twice, `windowed::window::filter` and

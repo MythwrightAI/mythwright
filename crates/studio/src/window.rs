@@ -74,7 +74,7 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
                 .ok_or_else(|| Error::not_found(format!("`{}` has no view called `{name}`", table.name)))?,
         ),
     };
-    let conditions = view.map(|view| view.conditions(&table.fields)).unwrap_or_default();
+    let conditions = view.map(|view| view.filtered_by(&table.fields)).unwrap_or_default();
     let by = view.and_then(|view| view.group.clone());
     let band = match (&asked.band, &by) {
         (None, _) => None,
@@ -510,7 +510,7 @@ impl Collections {
         if whole {
             return Ok((counting, true));
         }
-        let mut wanted: Vec<Column> = viewed.held.iter().map(|held| held.column.clone()).collect();
+        let mut wanted: Vec<Column> = viewed.held.iter().flat_map(Held::columns).cloned().collect();
         wanted.extend(group.cloned());
         wanted.extend(figured.iter().cloned());
         wanted.extend(viewed.find.iter().flat_map(|find| find.columns.iter().cloned()));

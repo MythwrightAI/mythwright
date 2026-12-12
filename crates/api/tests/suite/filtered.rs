@@ -143,3 +143,59 @@ async fn rows_alike_in_one_sort_are_sorted_by_the_next_each_its_own_way_and_a_vi
         answer["views"].as_array().unwrap().iter().find(|one| one["name"] == "sorted").unwrap().clone();
     assert_eq!(view["sorts"], sorts);
 }
+
+#[tokio::test]
+async fn a_view_filtered_by_conditions_joined_by_or_in_groups_shows_the_rows_that_meet_one_and_its_groups_are_checked()
+ {
+    let (rig, _) = built().await;
+    // Where any of: failed, or more than six points.
+    let any = json!([{ "any": [
+        { "field": "state", "is": "any", "value": ["failed"] },
+        { "field": "points", "is": "gt", "value": 6 },
+    ] }]);
+    let (status, answer) = saved(&rig, json!({ "name": "either", "kind": "table", "filter": any })).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let view =
+        answer["views"].as_array().unwrap().iter().find(|one| one["name"] == "either").unwrap().clone();
+    assert_eq!(view["filter"], any, "kept as it was sent");
+    assert_eq!(titles(&rig, "view=either&sort=title").await, ["Old year", "Second"]);
+    // A condition beside a group: both hold; a group all of in a group any of.
+    let nested = json!([
+        { "field": "title", "is": "lacks", "value": "old" },
+        { "any": [
+            { "field": "state", "is": "any", "value": ["queued"] },
+            { "all": [{ "field": "state", "is": "any", "value": ["passed"] }, { "field": "points", "is": "ge", "value": 5 }] },
+        ] },
+    ]);
+    let (status, answer) = saved(&rig, json!({ "name": "nested", "kind": "table", "filter": nested })).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(titles(&rig, "view=nested&sort=title").await, ["New year", "Undated"]);
+    // Counted by the daemon, as a window is read.
+    let counted = rig.read("/api/collections/shop/builds/rows/counted?view=nested").await;
+    assert_eq!(counted["count"], json!(2), "{counted}");
+    // An empty rule in a group any of is left out, and does not show every row.
+    let empty = json!([{ "any": [{ "field": "state", "is": "any", "value": ["failed"] }, { "field": "title", "is": "contains" }] }]);
+    saved(&rig, json!({ "name": "empty rule", "kind": "table", "filter": empty })).await;
+    assert_eq!(titles(&rig, "view=empty%20rule").await, ["Second"]);
+    // The reader's own change, read before it is saved, holds the same.
+    let draft = json!({ "name": "all", "kind": "table", "filter": any });
+    let (status, answer) = rig
+        .call(Method::PUT, "/api/collections/shop/builds/views/all/draft", Some(&rig.token), Some(draft))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(titles(&rig, "view=all&sort=title").await, ["Old year", "Second"]);
+
+    // A condition in a group is checked as one beside it is, and groups go three deep at most.
+    let wrong = json!([{ "any": [{ "all": [{ "field": "built", "is": "contains", "value": "x" }] }] }]);
+    let (status, answer) = saved(&rig, json!({ "name": "wrong", "kind": "table", "filter": wrong })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    assert!(answer.to_string().contains("on_or_before"), "{answer}");
+    let deep = json!([{ "any": [{ "all": [{ "any": [{ "all": [{ "field": "points", "is": "gt", "value": 1 }] }] }] }] }]);
+    let (status, answer) = saved(&rig, json!({ "name": "deep", "kind": "table", "filter": deep })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    assert!(answer.to_string().contains("at most 3 deep"), "{answer}");
+    let or = json!([{ "or": [{ "field": "points", "is": "gt", "value": 1 }] }]);
+    let (status, answer) = saved(&rig, json!({ "name": "or", "kind": "table", "filter": or })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    assert!(answer.to_string().contains("{ any: [...] }"), "{answer}");
+}

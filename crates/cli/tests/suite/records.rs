@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, share or remove"
+            "try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, filter, share or remove"
         ),
         "{}",
         unknown.err
@@ -646,6 +646,45 @@ async fn a_tables_views_are_listed_with_who_sees_each_and_ones_own_is_shared_fro
     );
     let missing = rig.run(&["record", "share", "shop", "sprints", "Later"]).await;
     assert!(missing.err.contains("has no view called `Later`"), "{}", missing.err);
+}
+
+#[tokio::test]
+async fn a_views_filter_is_written_from_the_terminal_with_conditions_joined_by_or_and_said_back() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    for (title, size) in [("Small", "1"), ("Large", "8"), ("Middle", "4")] {
+        rig.run(&["record", "add", "shop", "sprints", &format!("title={title}"), &format!("size={size}")])
+            .await
+            .ok();
+    }
+    let body = r#"{"name": "Ends", "kind": "table"}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/views", "--body", body]).await.ok();
+    let said = rig.run(&["record", "filter", "shop", "sprints", "Ends"]).await.ok();
+    assert_eq!(said.trim(), "`Ends` of `sprints` is filtered by nothing");
+    // Where any of: at most two, or at least six.
+    let any = r#"[{"any": [{"field": "size", "is": "le", "value": 2}, {"field": "size", "is": "ge", "value": 6}]}]"#;
+    let said = rig.run(&["record", "filter", "shop", "sprints", "Ends", any]).await.ok();
+    assert_eq!(said.trim(), "`Ends` of `sprints` is filtered as you said");
+    let rows = rig.run(&["api", "GET", "/api/collections/shop/sprints/rows?view=Ends"]).await.ok();
+    let rows: serde_json::Value = serde_json::from_str(&rows).unwrap();
+    let mut titles: Vec<&str> =
+        rows["rows"].as_array().unwrap().iter().filter_map(|row| row["data"]["title"].as_str()).collect();
+    titles.sort();
+    assert_eq!(titles, ["Large", "Small"], "{rows}");
+    let said = rig.run(&["record", "filter", "shop", "sprints", "Ends", "--json"]).await.ok();
+    let filter: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert_eq!(filter, serde_json::from_str::<serde_json::Value>(any).unwrap());
+    // What cannot be is refused, a sentence that says what it takes; `--none` takes it away.
+    let wrong = rig.run(&["record", "filter", "shop", "sprints", "Ends", r#"{"any": []}"#]).await;
+    assert!(wrong.code != 0 && wrong.err.contains("a list of conditions and groups"), "{}", wrong.err);
+    let deep = r#"[{"any": [{"all": [{"any": [{"all": [{"field": "size", "is": "ge", "value": 1}]}]}]}]}]"#;
+    let wrong = rig.run(&["record", "filter", "shop", "sprints", "Ends", deep]).await;
+    assert!(wrong.code != 0 && wrong.err.contains("at most 3 deep"), "{}", wrong.err);
+    let said = rig.run(&["record", "filter", "shop", "sprints", "Ends", "--none"]).await.ok();
+    assert_eq!(said.trim(), "`Ends` of `sprints` is filtered by nothing now");
 }
 
 /// A table of notes people write, and one of runs its blueprint declares written by what keeps it.

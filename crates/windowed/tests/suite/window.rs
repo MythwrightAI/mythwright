@@ -345,7 +345,7 @@ fn a_search_is_part_of_the_mark_of_a_reading_and_a_view_searched_for_nothing_is_
 fn what_every_row_has_is_read_from_the_rows_own_column_and_held_to_from_the_reader_and_the_hour() {
     use kernel::stamped;
     use windowed::window::filter::Test;
-    use windowed::window::{Column, held, key_sql, shows, shows_sql, stamped as at};
+    use windowed::window::{Column, Held, held, key_sql, shows, shows_sql, stamped as at};
     let edited = Column::stamp(stamped::of("edited").unwrap());
     let by = Column::stamp(stamped::of("edited_by").unwrap());
     assert_eq!(key_sql(&edited), "nullif(edited, '')");
@@ -359,9 +359,13 @@ fn what_every_row_has_is_read_from_the_rows_own_column_and_held_to_from_the_read
             .into();
     let now = 10 * 86_400_000;
     let held = at(held(&[edited, by], &only, None), now, "user:ada");
-    assert_eq!(held[0].test, Test::Moments(Some(now - 86_400_000), None));
+    let test = |one: &Held| match one {
+        Held::One { test, .. } => test.clone(),
+        Held::Group { .. } => panic!("a condition of one column is no group"),
+    };
+    assert_eq!(test(&held[0]), Test::Moments(Some(now - 86_400_000), None));
     assert_eq!(
-        held[1].test,
+        test(&held[1]),
         Test::Any { any: vec!["user:ada".into()], nothing: false },
         "`me` is whoever reads"
     );

@@ -9,7 +9,8 @@
 
 import { isMoment } from './days.ts';
 import { fromOnly, sortsOf } from './viewfilter.ts';
-import type { Condition } from './viewfilter.ts';
+import { retained } from './filtergroups.ts';
+import type { FilterPart } from './viewfilter.ts';
 import type { Colouring } from './tinting.ts';
 import type { Button } from './buttons.ts';
 import type { FormSaid } from './formsapi.ts';
@@ -574,8 +575,8 @@ export interface View {
   done?: string | null;
   /** What it was held to before it could be filtered by more (`viewfilter.ts`): for each field named, the things a record is to hold one of there. */
   only?: Record<string, string[]> | null;
-  /** What it is filtered by: conditions a record is to meet, all of them (`filtering.ts`). */
-  filter?: Condition[] | null;
+  /** What it is filtered by: conditions a record is to meet, all of them, or groups of them joined by and or by or (`filtering.ts`, `filtergroups.ts`). */
+  filter?: FilterPart[] | null;
   /** What its records are sorted by, one column after another (`viewfilter.ts`); nothing said is as they were added, or a board's `sort`. */
   sorts?: Sort[] | null;
   /** The order its columns stand in, by name: one it does not name stands after those it names, as columns always stood (`groups.ts`). */
@@ -725,7 +726,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What it was held to before it could be filtered by more is carried as the conditions it comes to (`viewfilter.ts`).
   const there = (name: string) => fields.some((field) => field.name === name) || STAMPED.includes(name);
   const kindOf = (name: string) => fields.find((field) => field.name === name)?.kind ?? (stampHeld(name) ? (name === 'created' || name === 'edited' ? 'time' : 'actor') : undefined);
-  const conditions = [...(view.filter ?? []), ...fromOnly(view.only, kindOf)].filter((one) => there(one.field));
+  const conditions = retained([...(view.filter ?? []), ...fromOnly(view.only, kindOf)], (one) => there(one.field));
   const filter = conditions.length > 0 ? conditions : null;
   const sorting = sortsOf(view).filter((one) => there(one.field));
   // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery;
@@ -762,7 +763,7 @@ export interface Carried {
   group: string | null;
   done: string | null;
   only: Record<string, string[]> | null;
-  filter?: Condition[] | null;
+  filter?: FilterPart[] | null;
   columns: string[] | null;
   freezes: string | null;
   figures: Record<string, string> | null;
@@ -787,7 +788,7 @@ export interface Saved {
   hides?: string[];
   group?: string | null;
   only?: Record<string, string[]> | null;
-  filter?: Condition[] | null;
+  filter?: FilterPart[] | null;
   sorts?: Sort[] | null;
   columns?: string[] | null;
   freezes?: string | null;

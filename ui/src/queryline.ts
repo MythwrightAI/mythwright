@@ -7,7 +7,7 @@
 
 import { createContext } from 'preact';
 import { call } from './api.ts';
-import type { Condition } from './filtering.ts';
+import type { Condition, FilterPart } from './filtering.ts';
 
 /** Whether a line says a qualifier (`label:bug`, `-label:ops`, `is:open`), and so is read as a filter, not words. */
 export function qualified(line: string): boolean {
@@ -39,8 +39,8 @@ export async function readLine(at: string, line: string): Promise<Queried> {
 }
 
 /** A view's filter with what a line read added after it, each condition once. */
-export function withRead(filter: Condition[], read: Condition[]): Condition[] {
-  const same = (one: Condition, other: Condition) => JSON.stringify(one) === JSON.stringify(other);
+export function withRead(filter: FilterPart[], read: Condition[]): FilterPart[] {
+  const same = (one: FilterPart, other: Condition) => JSON.stringify(one) === JSON.stringify(other);
   return [...filter, ...read.filter((one) => !filter.some((had) => same(had, one)))];
 }
 

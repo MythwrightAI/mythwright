@@ -18,8 +18,7 @@ import { readTelemetry } from '../telemetrycalls.ts';
 import {
   ATTRIBUTES,
   columnOf,
-  conditionOf,
-  filtersOf,
+  keptOf,
   keepRefused,
   LOG_LEVELS,
   maskingOf,
@@ -28,20 +27,19 @@ import {
   signalOf,
   TELEMETRY_SIGNALS,
   levelOfTable,
-  valueHint,
+  unfinished,
   withColumn,
-  withCondition,
   withKeep,
   withLevel,
   withMasking,
   withoutColumn,
-  withoutCondition,
+  withKept,
   withServices,
-  WORDS,
 } from '../telemetrytables.ts';
 import type { Masking, TelemetryContract } from '../telemetrytables.ts';
 import { Field, useEvents } from '../ui.tsx';
 import { openTelemetrySettings } from './telemetry.tsx';
+import { TelemetryFilter } from './telemetryfilter.tsx';
 
 /** What makes a table's telemetry read again: a pipeline set, switched or taken away, or the project's setting changed. */
 const HEARD = ['record.created', 'record.updated', 'record.removed', 'otlp.set'];
@@ -121,6 +119,8 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
   if (!fill || !kept) return <p class="faint table-telemetry">Reading what {table.pipeline} keeps</p>;
   const now = draft ?? kept;
   const changed = draft !== null && JSON.stringify(draft) !== JSON.stringify(kept);
+  // A rule not yet one holds the save back, saying so.
+  const half = unfinished(keptOf(now).parts);
   const may = mayChange();
   const change = (next: TelemetryContract) => {
     setDraft(next);
@@ -172,7 +172,7 @@ export function TableTelemetry({ project, table }: { project: string; table: Tel
       )}
       {may && (
         <div class="row table-telemetry-acts">
-          <button type="button" class="primary table-telemetry-save" disabled={!changed || busy} onClick={() => void save()}>
+          <button type="button" class="primary table-telemetry-save" disabled={!changed || busy || half} title={half ? 'Finish each filter rule, or remove it' : undefined} onClick={() => void save()}>
             {busy ? 'Saving…' : 'Save'}
           </button>
           {changed && (
@@ -220,65 +220,13 @@ function ServicesLine({ contract, may, onChange }: LineProps) {
   );
 }
 
-/** Which other items it keeps: each condition, taken away by its ×; a new one made of three boxes. */
+/** Which other items it keeps: rules joined by and or by or, in groups, drawn with the client's filter builder. */
 function FiltersLine({ contract, may, onChange }: LineProps) {
-  const filters = filtersOf(contract);
-  const [adding, setAdding] = useState(false);
-  const [field, setField] = useState('');
-  const [word, setWord] = useState('is');
-  const [value, setValue] = useState('');
-  const [wrong, setWrong] = useState<string | null>(null);
-  const add = () => {
-    const made = conditionOf(field, word, value, signalOf(contract));
-    if ('wrong' in made) return setWrong(made.wrong);
-    onChange(withCondition(contract, made));
-    setAdding(false);
-    setField('');
-    setValue('');
-    setWrong(null);
-  };
+  const kept = keptOf(contract);
   return (
     <Field label="Keeps only">
-      <ul class="table-telemetry-filters">
-        {filters.length === 0 && <li class="faint">Every item that comes</li>}
-        {filters.map((one) => (
-          <li key={one.at}>
-            <span>{one.said}</span>
-            {may && (
-              <button type="button" class="ghost icon table-telemetry-unfilter" aria-label={`Take away ${one.said}`} title="Take it away" onClick={() => onChange(withoutCondition(contract, one.at))}>
-                ×
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {may && !adding && (
-        <button type="button" class="ghost table-telemetry-filter" onClick={() => setAdding(true)}>
-          + Filter
-        </button>
-      )}
-      {adding && (
-        <div class="table-telemetry-adding stack">
-          <input name="filter-field" aria-label="Field" placeholder="status, route, attributes.customer.tier" value={field} onInput={(event) => setField(event.currentTarget.value)} />
-          <select name="filter-word" aria-label="How" value={word} onChange={(event) => setWord(event.currentTarget.value)}>
-            {WORDS.map((one) => (
-              <option key={one.word} value={one.word}>
-                {one.says}
-              </option>
-            ))}
-          </select>
-          <input name="filter-value" aria-label="Value" placeholder={valueHint(word)} value={value} onInput={(event) => setValue(event.currentTarget.value)} />
-          {wrong && <p class="error">{wrong}</p>}
-          <div class="row">
-            <button type="button" class="table-telemetry-filter-add" onClick={add}>
-              Add filter
-            </button>
-            <button type="button" class="ghost" onClick={() => setAdding(false)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
+      <TelemetryFilter join={kept.join} parts={kept.parts} signal={signalOf(contract)} disabled={!may} onChange={(join, parts) => onChange(withKept(contract, join, parts))} />
+      <span class="faint">With no rule it keeps every item that comes. A rule names a field of an item, an attribute as attributes.customer.tier.</span>
     </Field>
   );
 }

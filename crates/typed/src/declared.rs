@@ -81,7 +81,7 @@ impl Collection {
                     any: opened.iter().cloned().collect(),
                     nothing: true,
                 };
-                Ok(windowed::window::Held { column, test })
+                Ok(windowed::window::Held::one(column, test))
             })
             .collect()
     }

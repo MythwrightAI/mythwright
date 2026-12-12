@@ -146,7 +146,7 @@ fn as_in_memory(
         })
         .collect();
     let view = asked.view.as_ref().and_then(|name| table.views.iter().find(|view| &view.name == name));
-    let conditions = view.map(|view| view.conditions(&table.fields)).unwrap_or_default();
+    let conditions = view.map(|view| view.filtered_by(&table.fields)).unwrap_or_default();
     let band = asked.band.as_deref().map(|band| (view.unwrap().group.as_deref().unwrap(), band));
     let held = held_to(&columns, &conditions, band, &Reader::new(0, None, "user:ada"));
     let order = Order::of(&columns, asked.sort.as_ref()).unwrap().then(&columns, &asked.then).unwrap();

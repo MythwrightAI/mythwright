@@ -127,6 +127,18 @@ fatal; a field read into a number column takes a number). An item
 that does not pass is counted (`filtered`) and no row is made of it, so two
 tables may hear one signal and each keep what it wants of it.
 
+Conditions may be joined by or: a group `{{ any = [...] }}` holds where any
+one of its conditions does, `{{ all = [...] }}` where every one does, and a
+group may hold groups, three deep at most, twenty conditions in all:
+
+  where = [
+    {{ field = \"service\", is = \"storefront\" }},
+    {{ any = [{{ field = \"status\", is = \"error\" }}, {{ field = \"ms\", at_least = 2000 }}] }},
+  ]
+
+keeps the storefront's spans that failed or took two seconds or more. A
+`where` of conditions alone reads as it always did, every one to hold.
+
 A text field may be kept masked in its table (`change = \"mask\"`, every value
 `‹masked›`) or, in a contract of items, hashed with the project's telemetry key
 (`change = \"hash\"`), as the project's redaction hashes: the same value the

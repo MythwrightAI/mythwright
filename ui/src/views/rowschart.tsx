@@ -15,7 +15,7 @@ import { many } from '../util.ts';
 import { useMemo, useState } from 'preact/hooks';
 import { keepChart, keptChart } from '../charts.ts';
 import { filtered, readerNow } from '../filtering.ts';
-import type { Condition } from '../filtering.ts';
+import type { FilterPart } from '../filtering.ts';
 import { rowColumns } from '../rowcharts.ts';
 import type { Say } from '../rowcharts.ts';
 import { WHOLE } from '../rowsread.ts';
@@ -35,7 +35,7 @@ export interface Charted {
   /** The columns the view shows, and every field a filter and sort may name. */
   fields: Field[];
   every: Field[];
-  filter: Condition[];
+  filter: FilterPart[];
   sorts: Sort[];
   /** What the chart is kept by in the reader's browser. */
   keyed: string;

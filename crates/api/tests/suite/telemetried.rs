@@ -12,6 +12,7 @@ use crate::Rig;
 use crate::kept::key;
 
 mod captured;
+mod grouped;
 mod kept;
 mod services;
 pub(crate) mod tabled;

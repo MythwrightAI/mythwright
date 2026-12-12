@@ -3,10 +3,9 @@
 
 import { viewLink } from '../address.ts';
 import type { Looked } from '../chatabout.ts';
-import { conditionSaid } from '../filtering.ts';
+import { partSaid } from '../filtering.ts';
 import { tableCalled } from '../called.ts';
 import { projects } from '../store.ts';
-import { heading } from '../table.ts';
 import type { View } from '../table.ts';
 import type { Tuned } from './viewtune.tsx';
 
@@ -15,9 +14,6 @@ export function lookedAt(table: { project: string; name: string; title?: string 
   const project = projects.value.find((one) => one.id === table.project)?.name ?? table.project;
   const link = viewLink(table.project, table.name, view.name);
   const path = link.startsWith(location.origin) ? link.slice(location.origin.length) : link;
-  const filter = tuned.filter.map((condition) => {
-    const field = tuned.fields.find((one) => one.name === condition.field);
-    return `${heading(field ?? { name: condition.field })} ${conditionSaid(field?.kind ?? 'text', condition, (thing) => tuned.say(condition.field, thing))}`;
-  });
+  const filter = tuned.filter.map((part) => partSaid(tuned.fields, part, tuned.say));
   return { project: table.project, name: table.name, title: `${project} ${tableCalled(table)}`, path, view: view.name, filter };
 }
