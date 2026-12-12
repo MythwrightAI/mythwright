@@ -543,7 +543,7 @@ impl Scenario for BroughtUp {
             // As somebody does who is not sure their asking took: only if
             // no fleet is there. One that is there and still coming up is
             // left to come up.
-            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@36").is_none() => {
+            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@37").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
                     json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
@@ -565,7 +565,7 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet@36"
+                    && event.data["blueprint"] == "std/fleet@37"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }

@@ -100,6 +100,10 @@ pub struct Field {
     /// whoever writes the row.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub takes_each: bool,
+    /// For a list whose words each take a scope of their own (`takes: { each: run }`): an agent's row's
+    /// `activates`, each a blueprint applied as whoever applied the fleet ([`crate::named`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takes_named: Option<crate::named::Named>,
     /// What giving it its value took is asked again of whoever adds the
     /// record or changes any cell of it, for as long as it says that value
     /// (`stands`, beside `takes`): for a cell that lets something with
@@ -301,6 +305,7 @@ impl Field {
             takes: Takes::default(),
             takes_of: std::collections::BTreeMap::new(),
             takes_each: false,
+            takes_named: None,
             stands: false,
             unsaid: Vec::new(),
             hidden: false,
@@ -412,9 +417,11 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                  holding it), and it is a `{kind}`: say the scope giving it a value takes, as in `takes: shell`"
             )));
         }
+        // Of a list whose words each take a scope (`takes: { each: run }`), the words it stands for left empty.
+        let takes_named = crate::named::read(&name, &kind, about.get("takes"))?;
         let unsaid = match about.get("unsaid") {
             None | Some(Value::Null) => Vec::new(),
-            Some(said @ Value::Array(_)) if takes_each => scopes(said),
+            Some(said @ Value::Array(_)) if takes_each || takes_named.is_some() => scopes(said),
             // Of a choice, the one word nothing chosen stands for: where its
             // words are ranked, and what a number from before is counted
             // from (`kernel::ranked`).
@@ -460,11 +467,15 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             }
         };
         let (takes, takes_of) = match about.get("takes") {
-            Some(Value::Object(each)) => (Takes::default(), by_value(&name, &kind, &of, &suggests, each)?),
+            _ if takes_named.is_some() => (Takes::default(), std::collections::BTreeMap::new()),
+            Some(Value::Object(each)) => {
+                (Takes::default(), crate::takes::by_value(&name, &kind, &of, &suggests, each)?)
+            }
             _ if takes_each => (Takes::default(), std::collections::BTreeMap::new()),
             said => (Takes::read(&name, None, said)?, std::collections::BTreeMap::new()),
         };
-        let stands = crate::stood::read(&name, flag("stands"), takes_each, &takes, &takes_of)?;
+        let stands =
+            crate::stood::read(&name, flag("stands"), takes_each, &takes, (&takes_of, &takes_named))?;
         let writer_of = about.get("writer_of").map(kernel::text::display).map(|of| of.trim().to_string());
         if writer_of.is_some() && kind != "text" {
             return Err(Error::invalid(format!(
@@ -552,6 +563,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             takes,
             takes_of,
             takes_each,
+            takes_named,
             stands,
             unsaid,
         });
@@ -652,53 +664,6 @@ pub fn check(collection: &Collection, mut data: Map<String, Value>) -> Result<Ma
     Ok(checked)
 }
 
-/// What giving a field one of its values takes, as a declaration writes
-/// it (`takes: { on: shell }`, or `{ on: [shell, secrets:use] }`): each
-/// value with its scopes.
-///
-/// Only of a field whose values are a few words that can be written one
-/// way, a choice or a flag. Of anything freer the same thing written
-/// another way would take nothing, and the guard would be no guard.
-fn by_value(
-    name: &str,
-    kind: &str,
-    of: &[String],
-    suggests: &[String],
-    each: &Map<String, Value>,
-) -> Result<std::collections::BTreeMap<String, Takes>> {
-    let values: Vec<String> = match kind {
-        "choice" => of.to_vec(),
-        "flag" => vec!["true".into(), "false".into()],
-        // Of a text that suggests words: one of them, or any other word it is given (`*`), which is what a word
-        // nobody foresaw takes (an agent's approval mode, in its own program's words: card 918).
-        "text" if !suggests.is_empty() => suggests.iter().cloned().chain([OTHER.to_string()]).collect(),
-        _ => {
-            return Err(Error::invalid(format!(
-                "the field `{name}` says what giving it one value takes, which a choice or a flag can say and a \
-                 `{kind}` cannot: say what giving it any value takes, as in `takes: shell`"
-            )));
-        }
-    };
-    let mut takes = std::collections::BTreeMap::new();
-    for (value, scope) in each {
-        if !values.contains(value) {
-            return Err(Error::invalid(format!(
-                "the field `{name}` says what giving it `{value}` takes, and `{value}` is not one of: {}",
-                values.join(", ")
-            )));
-        }
-        let said = Takes::read(name, Some(value), Some(scope))?;
-        if said.is_empty() {
-            return Err(Error::invalid(format!(
-                "the field `{name}` says what giving it `{value}` takes, and that is a scope or a list of them, \
-                 as in `takes: {{ {value}: shell }}`"
-            )));
-        }
-        takes.insert(value.clone(), said);
-    }
-    Ok(takes)
-}
-
 /// Refuses a collection's fields being declared again as `now` by one who
 /// does not hold what a cell of `was` took and would take no longer.
 ///
@@ -710,6 +675,7 @@ pub fn still_guarded(name: &str, was: &[Field], now: &[Field], by: &kernel::Prin
     for field in was {
         let now = now.iter().find(|now| now.name == field.name);
         crate::stood::still_standing(name, field, now, by)?;
+        crate::stood::still_named(name, field, now, by)?;
         // What every value took is still held to where every value takes
         // it, and what one value took, where that value or every value
         // does; each scope of several by itself, so that one taken off a
@@ -811,6 +777,9 @@ pub fn may_set<'a>(
         let written = kernel::text::display(value);
         let giving = format!("giving `{name}` of `{}` the value `{written}`", collection.name);
         if let Some(refused) = field.takes_for(&written).and_then(|takes| takes.refusal(by, &giving)) {
+            return Err(refused);
+        }
+        if let Some(refused) = crate::named::refusal(field, &collection.name, value, by) {
             return Err(refused);
         }
         if field.takes_each {

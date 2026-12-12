@@ -129,8 +129,9 @@ async fn run(
     Route((id, name)): Route<(String, String)>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    // What applying takes, before anything is read: the apply asks the rest.
-    who.require("blueprints:run")?;
+    // What applying takes, before anything is read: of the builder, by its name once it is read (decision 0033);
+    // the apply asks the rest.
+    who.require_applying()?;
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
     let environment = crate::environs::seen(&app, &who, &id, &name).await?;
@@ -142,6 +143,7 @@ async fn run(
         ))
         .into());
     };
+    who.require_apply(&behaviour)?;
     let branch = required(&body, "branch")?.to_string();
     let dir = repository(&app, &id)?;
     let branches = places::fetched::listed(&dir).await?;

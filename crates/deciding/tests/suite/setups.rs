@@ -217,9 +217,9 @@ fn how_a_row_is_given_by_hand_and_what_somebody_who_may_not_apply_is_told() {
         "`mw apply std/features --project shop --param project=shop`"
     );
     assert_eq!(
-        refused(&rows[..2], "Ada", "shop", "mw"),
-        "`shop` was not given a board and a fleet: each is made by applying a blueprint, which takes \
-         `blueprints:run`, and Ada does not hold it. Someone who does can give it them: `mw apply std/board \
-         --project shop`, then `mw fleet init shop`, then `mw apply fleet --project shop`"
+        refused(&rows[..2], "Ada is not allowed to do this (needs `blueprints:run`)", "shop", "mw"),
+        "`shop` was not given a board and a fleet: each is made by applying a blueprint, and Ada is not allowed to \
+         do this (needs `blueprints:run`). Someone who may can give it them: `mw apply std/board --project shop`, \
+         then `mw fleet init shop`, then `mw apply fleet --project shop`"
     );
 }

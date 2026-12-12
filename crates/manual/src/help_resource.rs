@@ -96,8 +96,8 @@ hand, and starts its blueprint there under the key `type.<name>`, as you.
 `update` brings the table to the type's version: a field it no longer has
 is kept, hidden and not needed, and what people added and saved is kept.
 Each shows what it comes to and asks yes first (`--yes` goes on without).
-Using a type takes `projects:write`, and `blueprints:run` where it has a
-blueprint. Nothing but its type declares a typed table again, and its rows
+Using a type takes `projects:write`, and `run:<name>` of its blueprint (or
+`blueprints:run`) where it has one. Nothing but its type declares a typed table again, and its rows
 are always written by hand. `remove` takes a type away and leaves its
 tables, owned by it: saved again, `update` takes them up. `--json` has
 each as the API hands it (`/api/types`)."

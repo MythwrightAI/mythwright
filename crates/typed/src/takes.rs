@@ -14,7 +14,7 @@
 
 use kernel::{Error, Principal, Result};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 /// The scopes giving something takes, each once and in the order written.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -128,6 +128,55 @@ impl Takes {
             false => Error::denied(format!("{doing} {why}")),
         })
     }
+}
+
+/// What giving a field one of its values takes, as a declaration writes
+/// it (`takes: { on: shell }`, or `{ on: [shell, secrets:use] }`): each
+/// value with its scopes.
+///
+/// Only of a field whose values are a few words that can be written one
+/// way, a choice or a flag. Of anything freer the same thing written
+/// another way would take nothing, and the guard would be no guard.
+pub(crate) fn by_value(
+    name: &str,
+    kind: &str,
+    of: &[String],
+    suggests: &[String],
+    each: &Map<String, Value>,
+) -> Result<std::collections::BTreeMap<String, Takes>> {
+    let values: Vec<String> = match kind {
+        "choice" => of.to_vec(),
+        "flag" => vec!["true".into(), "false".into()],
+        // Of a text that suggests words: one of them, or any other word it is given (`*`), which is what a word
+        // nobody foresaw takes (an agent's approval mode, in its own program's words: card 918).
+        "text" if !suggests.is_empty() => {
+            suggests.iter().cloned().chain([crate::fields::OTHER.to_string()]).collect()
+        }
+        _ => {
+            return Err(Error::invalid(format!(
+                "the field `{name}` says what giving it one value takes, which a choice or a flag can say and a \
+                 `{kind}` cannot: say what giving it any value takes, as in `takes: shell`"
+            )));
+        }
+    };
+    let mut takes = std::collections::BTreeMap::new();
+    for (value, scope) in each {
+        if !values.contains(value) {
+            return Err(Error::invalid(format!(
+                "the field `{name}` says what giving it `{value}` takes, and `{value}` is not one of: {}",
+                values.join(", ")
+            )));
+        }
+        let said = Takes::read(name, Some(value), Some(scope))?;
+        if said.is_empty() {
+            return Err(Error::invalid(format!(
+                "the field `{name}` says what giving it `{value}` takes, and that is a scope or a list of them, \
+                 as in `takes: {{ {value}: shell }}`"
+            )));
+        }
+        takes.insert(value.clone(), said);
+    }
+    Ok(takes)
 }
 
 /// Scopes as a sentence says them: "`a`", "`a` and `b`", "`a`, `b` and `c`".

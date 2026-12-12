@@ -127,5 +127,11 @@ async fn a_fleets_row_says_what_its_agents_activate_and_naming_any_takes_applyin
     let (status, refused) =
         rig.call(Method::PATCH, &format!("/api/records/{worker_row}"), Some(&narrow), Some(body)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
-    assert!(said(&refused).contains("`activates` of `agents` takes `blueprints:run`"), "{refused}");
+    assert!(
+        said(&refused).contains(
+            "writing `usual` into `activates` of `agents`: narrow is not allowed to do this (needs \
+             `blueprints:run`)"
+        ),
+        "{refused}"
+    );
 }

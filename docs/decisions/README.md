@@ -100,3 +100,4 @@ index lists every entry with its status and date.
 | [0031](0031-a-council-is-one-member-whose-seats-answer-ballots-apart.md) | A council is one member whose seats answer ballots apart, each in a channel kept to it | accepted | 2026-12-11 |
 | [0032](0032-the-inbox-is-the-one-place-anybody-is-told-anything.md) | The inbox is the one place anybody is told anything | accepted | 2026-12-11 |
 | [0033](0033-a-blueprint-may-be-applied-by-its-own-permission.md) | A blueprint may be applied by its own permission, and may require more of whoever applies it | accepted | 2026-12-12 |
+| [0034](0034-applying-on-someones-behalf-asks-each-blueprints-own-permission.md) | Applying on someone's behalf asks each blueprint's own permission | accepted | 2026-12-12 |

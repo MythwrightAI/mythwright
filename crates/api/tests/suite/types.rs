@@ -90,7 +90,7 @@ async fn using_a_type_takes_making_a_table_and_running_its_blueprint_and_whoever
     assert_eq!(
         said(&refused),
         "using the type `experiment` in `research` makes a table (which takes `projects:write`) and starts what keeps \
-         it (which takes `blueprints:run`); ask somebody who holds them"
+         it (which takes `run:keeper`, or `blueprints:run`); ask somebody who holds them"
     );
     let tables = rig.read("/api/collections?project=research").await;
     assert!(!tables.to_string().contains("\"experiment\""), "nothing was written: {tables}");
