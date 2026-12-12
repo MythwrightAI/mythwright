@@ -254,15 +254,34 @@ with more authority than whoever asked for it.
   `run:<name>`; one who may apply no blueprint is told `blueprints:run`,
   as before. Applying over a running instance as somebody else asks
   `blueprints:run` of its `permissions` by the blueprint's name
-  (`may_apply_over`). What an action that applies on a blueprint's behalf
-  takes (`project.set_up`, the gateway's, comparisons') is still
-  `blueprints:run`, as are the routes that set a project up, save setups,
-  start conductors and the rest that apply what they choose: not lowered.
+  (`may_apply_over`). Applying on somebody's behalf asks each blueprint
+  by name too (card 1348, decision 0034): an action that applies for a
+  blueprint says so (`ActionSpec::applying`: `project.set_up`,
+  `instance.start`, `compare.*`), the runner asking whoever runs it only
+  that it may apply some (`runs::ran::permit_action`, `may_use`) and the
+  action each it applies, before any; adding a project and setting one up
+  ask `std/project` and each row that is on before anything is given
+  (`setup::usual::may_set_up`, `given::may_give`), a setup each row it
+  names as it is saved or taken away, an agent added by hand `std/agent`
+  and what it activates (`byhand::may_apply`), a conductor applied again
+  `std/conductor`, an offer what it begins, an environment's Run its
+  builder, a comparison (and its shares, rule and end, and a flag's) what
+  it is of, each way's blueprint and `also` (a sent text takes
+  `blueprints:run`: `comparisons::shaped::may_apply`), a type what keeps
+  it. An agent's row's `activates` says `takes: { each: run, ... }`
+  (std/fleet 37, `typed::named`): writing `beta` takes `run:beta`, `usual`
+  and `none` take `run:std/agent-reactions`, it stands while the row says
+  it, and declaring the table again without it takes the whole area
+  (`stood::still_named`). Loading, making current, removing one's own,
+  stopping (`instance.stop`, the route) and starting a fleet keep
+  `blueprints:run`: `run:<name>` applies that one and changes nothing of
+  what it is.
   What a blueprint's meta `requires` is asked of whoever applies it after
   its definition is read and before anything is started or changed
   (`runner::asked::required`), and checked as it is loaded and wherever it
   is read (`behaviour::requires_well`: a scope `named`, never one held
-  only while elevated). Tests: the API suite's `runnamed.rs`, the CLI
+  only while elevated). Tests: the API suite's `runnamed.rs` and
+  `behalfrun.rs` (with `greeted.rs`, `flags.rs`, `deploys.rs`), the CLI
   suite's `runnamed.rs`, the kernel suite's `scopes.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
@@ -414,8 +433,8 @@ Deliberately not on the list:
   again (`studio::typedrule`), so no blueprint or key that wrote another
   table takes it over; it is always written by hand (`by_hand: false` is
   refused), its blueprint writing rows with its applier's
-  `records:write`. Using a type takes `projects:write`, and
-  `blueprints:run` where it names a blueprint, asked before anything is
+  `records:write`. Using a type takes `projects:write`, and applying the
+  blueprint it names (`run:<name>` or `blueprints:run`), asked before anything is
   written; keeping one takes `admin` or `projects:write`, reading one
   `projects:read`.
 - *Tables kept private* (`private`, `private:<word>`): the owner reads them

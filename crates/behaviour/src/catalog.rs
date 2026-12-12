@@ -18,6 +18,12 @@ pub struct ActionSpec {
     pub open: bool,
     /// The capability a behaviour must hold to use this action.
     pub capability: Option<String>,
+    /// Its capability is applying blueprints (`blueprints:run`), asked by the name of each one it applies, as it
+    /// applies it (`run:<name>`, decision 0033): what runs it is first asked only that it may apply some
+    /// blueprint (`kernel::Principal::require_applying`), and each it applies is asked of it by name there. No
+    /// part of what an action is described as: what it takes is `blueprints:run`, which holds every name.
+    #[serde(skip)]
+    pub by_name: bool,
     /// What the action returns, as `(field, meaning)` pairs.
     pub outputs: Vec<(String, String)>,
     /// Safe to run again after an interruption: done again from its
@@ -129,6 +135,7 @@ impl ActionSpec {
             args: Vec::new(),
             open: false,
             capability: None,
+            by_name: false,
             outputs: Vec::new(),
             idempotent: false,
             decides: false,
@@ -178,6 +185,14 @@ impl ActionSpec {
 
     pub fn capability(mut self, capability: &str) -> Self {
         self.capability = Some(capability.to_string());
+        self
+    }
+
+    /// Says that it applies blueprints on a behaviour's behalf, each asked of whoever runs it by its name as it is
+    /// applied ([`ActionSpec::by_name`]): its capability is applying.
+    pub fn applying(mut self) -> Self {
+        self.capability = Some(kernel::principal::APPLIES.to_string());
+        self.by_name = true;
         self
     }
 

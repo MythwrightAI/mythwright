@@ -74,7 +74,8 @@ const CARDS: &[Card] = &[
 ];
 
 /// Starting one says how a behaviour is started from now on, for every
-/// instance whoever asks could have applied: it takes what applying does.
+/// instance whoever asks could have applied: it takes what applying does,
+/// of each blueprint it starts by its name (`Comparisons::compare`).
 /// Nothing is counted of what comes of its things unless it is asked:
 /// each count said, or `cards` for the usual ones of a board's cards.
 async fn compare(
@@ -82,7 +83,7 @@ async fn compare(
     Auth(who): Auth,
     Json(mut asked): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    who.require_applying()?;
     match asked.get("counts").and_then(Value::as_str) {
         Some("cards") => {
             let project = asked.get("project").and_then(Value::as_str).map(str::to_string);
@@ -162,7 +163,9 @@ async fn end(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    who.require_applying()?;
+    // Ending one says how what it starts is started from then: asked of each by its name, as starting it was.
+    app.comparisons.comparison(&name).await?.may_apply(&who)?;
     let goes = body.get("goes").and_then(Value::as_str).map(str::to_string);
     Ok(Json(json!(app.comparisons.end_comparison(&name, goes).await?)))
 }
@@ -174,7 +177,8 @@ async fn share(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    // Asked of each blueprint it starts by its name, as starting it was (`Comparison::may_apply`).
+    who.require_applying()?;
     let shares = serde_json::from_value(body.get("shares").cloned().unwrap_or_default())
         .map_err(|_| Error::invalid("`shares` is each way's share by its name, a whole number each"))?;
     let why = body.get("why").and_then(Value::as_str).map(str::to_string);
@@ -188,7 +192,8 @@ async fn rule(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    // Asked of each blueprint it starts by its name, as starting it was (`Comparison::may_apply`).
+    who.require_applying()?;
     let rule = match body.get("rule").filter(|rule| !rule.is_null()) {
         None => None,
         Some(rule) => Some(serde_json::from_value(rule.clone()).map_err(|wrong| {

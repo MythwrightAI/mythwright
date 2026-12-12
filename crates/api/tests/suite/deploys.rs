@@ -276,6 +276,22 @@ async fn running_an_environment_takes_what_applying_takes_and_fetching_takes_wri
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("blueprints:run"), "{refused}");
     assert!(rig.read(&format!("{base}/dev")).await["ran"].is_null(), "nothing was run");
+    // Of its builder by name (card 1348): a key that may apply another is told the one it takes, and nothing runs.
+    let other = key(&rig, &["projects:read", "run:other"]).await;
+    let (status, refused) = rig
+        .call(Method::POST, &format!("{base}/dev/run"), Some(&other), Some(json!({ "branch": "main" })))
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert_eq!(
+        said(&refused),
+        "narrow is not allowed to apply `deploy` (needs `run:deploy`, or `blueprints:run`, which is every blueprint's)"
+    );
+    assert!(rig.read(&format!("{base}/dev")).await["ran"].is_null(), "nothing was run");
+    let builder = key(&rig, &["projects:read", "run:deploy", "emit"]).await;
+    let (status, ran) = rig
+        .call(Method::POST, &format!("{base}/dev/run"), Some(&builder), Some(json!({ "branch": "main" })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "may apply the builder by its name: {ran}");
 
     // Saying how it is loaded takes what changing an environment takes.
     let writer = key(&rig, &["projects"]).await;

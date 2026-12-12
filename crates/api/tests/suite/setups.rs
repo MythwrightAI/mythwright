@@ -169,7 +169,8 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
     let left = made["set_up"]["left"][0].as_str().unwrap_or_default();
     assert!(
         left.starts_with(
-            "`lab` was not given notes: each is made by applying a blueprint, which takes `blueprints:run`"
+            "`lab` was not given notes: each is made by applying a blueprint, and narrow is not allowed to do this \
+             (needs `blueprints:run`)"
         ) && left.ends_with(&format!("`{} apply std/docs --project lab`", brand::CLI)),
         "{made}"
     );
@@ -207,7 +208,7 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
         "std/project@4",
         "std/board@24",
         "std/cards@9",
-        "std/fleet@36",
+        "std/fleet@37",
         "std/arrangement@23",
         "std/pool@10",
         "std/role@7",

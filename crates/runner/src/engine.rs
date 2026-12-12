@@ -443,11 +443,8 @@ impl Engine {
                 None => format!("there is no action called `{}` on device `{device}`", call.action),
             }));
         };
-        if let Some(capability) = &handler.spec().capability
-            && !call.principal.can(capability)
-        {
-            return Err(ActionError::new(format!("{} may not use `{capability}`", call.principal.name)));
-        }
+        // As a step here asks it: one that applies by name asks each as it applies it.
+        runs::ran::may_use(&call.principal, handler.spec()).map_err(ActionError::new)?;
         check_args(handler.spec(), &call.args)?;
 
         let step = call.origin.step.clone().unwrap_or_default();

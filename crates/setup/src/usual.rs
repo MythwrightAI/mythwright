@@ -261,8 +261,18 @@ pub async fn give(engine: &Engine, project: &Project, who: &Principal, asked: &[
 pub async fn give_later(engine: &Engine, project: &Project, who: &Principal, asked: &[Row]) -> Result<Value> {
     // Asked as itself, this is applying: refused whole, in the words
     // every route says it in, where adding a project went on without.
-    who.require("blueprints:run")?;
+    let on: Vec<Row> = asked.iter().filter(|row| row.on).cloned().collect();
+    may_set_up(who, &on)?;
     Ok(set_up(engine, project, who, asked, true).await)
+}
+
+/// Refuses `who` setting a project up with `on`, the rows that are on, unless they may apply what does it
+/// (`std/project`) and what each of them applies, each by its name (`run:<name>`) or any (`blueprints:run`):
+/// adding or setting up a project is no way to have something applied that they could not apply themselves
+/// (decision 0033). One that may apply no blueprint is told so first.
+pub fn may_set_up(who: &Principal, on: &[Row]) -> Result<()> {
+    who.require_apply(PROJECT)?;
+    crate::given::may_give(who, on)
 }
 
 /// Applies `std/project` for `project` as `who` with `rows`, and says
@@ -277,8 +287,8 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     }
     // Applying is asked of whoever added it: adding a project is not a
     // way to have something applied that they could not apply themselves.
-    if !who.can("blueprints:run") {
-        return json!({ "left": [setups::refused(&on, &who.name, id, brand::CLI)] });
+    if let Err(refused) = may_set_up(who, &on) {
+        return json!({ "left": [setups::refused(&on, &refused.message, id, brand::CLI)] });
     }
     // Every row, those not asked for off: what one that is asked for needs is said by its row.
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();

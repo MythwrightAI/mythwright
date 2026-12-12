@@ -99,7 +99,8 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
         .arg("params", T::Object, "its parameters")
         .arg("key", T::String, "which instance this is; applying again with the same key updates it")
         .arg("wait", T::Bool, "wait for its steps to finish (default: true)")
-        .capability("blueprints:run")
+        // Asked of whoever runs the step by the blueprint's name as it is applied (`Engine::apply_once`).
+        .applying()
         .output("instance", "the instance's id")
         .output("status", "how its run ended, when waited for")
         .output("outputs", "what its run produced")
@@ -163,6 +164,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
         )
         .arg("instance", T::String, "its id")
         .arg("key", T::String, "or the key it was applied with")
+        // Stopping is no part of applying one by its name (`run:<name>`), so it takes stopping any, as the route does.
         .capability("blueprints:run")
         .output("stopped", "whether there was anything to stop")
         .idempotent(),

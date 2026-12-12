@@ -792,9 +792,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             (false, None) => format!("there is no action called `{action}` on this device"),
         }));
     };
-    if let Some(capability) = &handler.spec().capability {
-        permit(&cx.shape, &cx.principal, capability)?;
-    }
+    runs::ran::permit_action(&cx.shape, &cx.principal, handler.spec()).map_err(ActionError::new)?;
     check_args(handler.spec(), &args)?;
 
     let mut env = std::collections::BTreeMap::new();

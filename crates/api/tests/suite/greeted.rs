@@ -211,4 +211,27 @@ async fn an_offer_is_a_conductors_alone_and_taken_only_by_one_who_may_apply_it()
     assert_eq!(rig.count_of(conducting::events::OFFER_TAKEN).await, 0);
     let projects = rig.read("/api/projects").await;
     assert!(!projects.to_string().contains("my-first-project"), "{projects}");
+
+    // One who may apply the tour by its name and nothing else (card 1348): refused the template, saying the scope it
+    // takes, before anything is begun; given the tour.
+    let tour = crate::behalfrun::applying_only(&rig, &["run:std/tutorial"]).await;
+    let (status, answer) = rig
+        .call(
+            Method::POST,
+            &format!("/api/messages/{greeting}/offers/template"),
+            Some(&tour),
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    assert_eq!(
+        crate::held::said(&answer),
+        "narrow is not allowed to apply `std/starter` (needs `run:std/starter`, or `blueprints:run`, which is every \
+         blueprint's)"
+    );
+    assert_eq!(rig.count_of(conducting::events::OFFER_TAKEN).await, 0);
+    let (status, answer) =
+        rig.call(Method::POST, "/api/messages/@/offers/tutorial", Some(&tour), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(answer["found"], false, "{answer}");
 }

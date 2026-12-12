@@ -325,13 +325,14 @@ pub fn failed(row: &Row, project: &str, why: &str, cli: &str) -> String {
 }
 
 /// What is said where none of `rows` was given, since whoever set the
-/// project up (`who`) may not apply a behaviour.
-pub fn refused(rows: &[Row], who: &str, project: &str, cli: &str) -> String {
+/// project up may not apply a blueprint they take, `why` (the sentence
+/// that refused them: `Ada is not allowed to apply ...`).
+pub fn refused(rows: &[Row], why: &str, project: &str, cli: &str) -> String {
     let said: Vec<String> = rows.iter().map(|row| row.said.clone()).collect();
     let hands: Vec<String> = rows.iter().map(|row| by_hand(row, project, cli)).collect();
     format!(
-        "`{project}` was not given {}: each is made by applying a blueprint, which takes `blueprints:run`, and {who} \
-         does not hold it. Someone who does can give it them: {}",
+        "`{project}` was not given {}: each is made by applying a blueprint, and {why}. Someone who may can give it \
+         them: {}",
         said_together(&said),
         hands.join(", then "),
     )

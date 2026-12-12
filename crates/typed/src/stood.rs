@@ -28,9 +28,9 @@ pub fn read(
     said: bool,
     takes_each: bool,
     takes: &Takes,
-    takes_of: &BTreeMap<String, Takes>,
+    (takes_of, named): (&BTreeMap<String, Takes>, &Option<crate::named::Named>),
 ) -> Result<bool> {
-    if said && !takes_each && takes.is_empty() && takes_of.is_empty() {
+    if said && !takes_each && takes.is_empty() && takes_of.is_empty() && named.is_none() {
         return Err(Error::invalid(format!(
             "the field `{name}` says `stands`, which is for a field that says what giving it a value takes, so \
              that what it took is asked of whoever changes the record while it says so: say that too, as in \
@@ -49,13 +49,17 @@ fn nothing(value: &Value) -> bool {
 impl Field {
     /// The scopes what this cell says takes while it says it, where it
     /// stands: those of any value where it says anything, and those of
-    /// the value it says. None where it does not stand or says nothing.
-    pub fn standing(&self, value: Option<&Value>) -> Vec<&str> {
+    /// the value it says, and of a list whose words each take a scope, those
+    /// its words take. None where it does not stand or says nothing.
+    pub fn standing(&self, value: Option<&Value>) -> Vec<String> {
         let Some(value) = value.filter(|value| self.stands && !nothing(value)) else { return Vec::new() };
         let written = kernel::text::display(value);
-        let mut scopes: Vec<&str> = self.takes.scopes().iter().map(String::as_str).collect();
-        for scope in self.takes_for(&written).map(Takes::scopes).unwrap_or_default() {
-            if !scopes.contains(&scope.as_str()) {
+        let named = self.takes_named.iter().flat_map(|named| named.scopes(value, &self.unsaid));
+        let mut scopes: Vec<String> = Vec::new();
+        let all =
+            self.takes.scopes().iter().chain(self.takes_for(&written).map(Takes::scopes).unwrap_or_default());
+        for scope in all.cloned().chain(named) {
+            if !scopes.contains(&scope) {
                 scopes.push(scope);
             }
         }
@@ -68,7 +72,8 @@ impl Field {
 pub fn held(collection: &Collection, record: &Map<String, Value>, by: &Principal) -> Result<()> {
     for field in collection.fields.iter().filter(|field| field.stands) {
         let value = record.get(&field.name);
-        let lacking: Vec<&str> = field.standing(value).into_iter().filter(|scope| !by.can(scope)).collect();
+        let standing = field.standing(value);
+        let lacking: Vec<&str> = standing.iter().map(String::as_str).filter(|scope| !by.can(scope)).collect();
         if lacking.is_empty() {
             continue;
         }
@@ -98,8 +103,9 @@ pub fn still_standing(table: &str, was: &Field, now: Option<&Field>, by: &Princi
     if !was.stands || now.is_some_and(|now| now.stands) {
         return Ok(());
     }
+    let every = was.takes_named.as_ref().map(crate::named::Named::every).unwrap_or_default();
     let mut took: Vec<&str> = was.takes.scopes().iter().map(String::as_str).collect();
-    for scope in was.takes_of.values().flat_map(Takes::scopes) {
+    for scope in was.takes_of.values().flat_map(Takes::scopes).chain(&every) {
         if !took.contains(&scope.as_str()) {
             took.push(scope);
         }
@@ -111,6 +117,29 @@ pub fn still_standing(table: &str, was: &Field, now: Option<&Field>, by: &Princi
     Err(Error::denied(format!(
         "what `{}` of `{table}` takes stands while a record says it, and declaring `{table}` again so that it \
          does not takes holding {}, which {} does not hold",
+        was.name,
+        listed(lacking),
+        by.name
+    )))
+}
+
+/// Refuses a list whose words each took a scope (`takes: { each: run }`) being declared again so that they take
+/// less, or another, by one who does not hold every scope they could take: its whole area (`run`, which applying
+/// any blueprint holds) and what each word that stands for others took. Whoever holds that could write any of
+/// them anyway; whoever does not would have what writing one lets act for them.
+pub fn still_named(table: &str, was: &Field, now: Option<&Field>, by: &Principal) -> Result<()> {
+    let Some(named) = &was.takes_named else { return Ok(()) };
+    if now.is_some_and(|now| now.takes_named.as_ref() == Some(named) && now.unsaid == was.unsaid) {
+        return Ok(());
+    }
+    let every = named.every();
+    let lacking: Vec<&str> = every.iter().map(String::as_str).filter(|scope| !by.can(scope)).collect();
+    if lacking.is_empty() {
+        return Ok(());
+    }
+    Err(Error::denied(format!(
+        "each word written into `{}` of `{table}` takes a scope of its own, and declaring `{table}` again so that \
+         it does not, or takes others, takes holding {}, which {} does not hold",
         was.name,
         listed(lacking),
         by.name
