@@ -694,8 +694,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`ui/src/said.ts`); the inbox read again on every return as it did
   (`onStatus`). `streamback.mjs` holds it.
 - **The first connection reads nothing again** (card 1320). A page starting asks `/api/meta` first,
-  which says who is signed in (as `/api/me` does), where the journals were as it answered (`at`)
-  and the newest release; it follows the events from `at` (`stream.open(at)` in `enter`), so
+  which says where the journals were as it answered (`at`) and the newest release, and `/api/me`
+  beside it where this browser was signed in when it was last here (it keeps the page's key), not
+  after it: the checks stand in for who is signed in by `/api/me`'s answer, so it stays apart. It
+  follows the events from `at` (`stream.open(at)` in `enter`), so
   everything said after that is handed on, wherever its first reads came. So what reads again as
   the stream comes back reads again only on a return (`onStatus`'s `back`, where it came back
   after it was lost): the workspaces and what runs where were read twice on every reload. What is

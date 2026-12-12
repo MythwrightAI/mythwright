@@ -5,7 +5,7 @@
 
 import { batch, computed, effect, signal } from '@preact/signals';
 import { reading } from './stamps.ts';
-import { api, ApiError, session } from './api.ts';
+import { api, ApiError, pageKey, session } from './api.ts';
 import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, readSaidAgain, threads } from './said.ts';
 import { NOTHING, type Choice } from './compare.ts';
@@ -806,6 +806,10 @@ async function enter(): Promise<void> {
 export async function boot(): Promise<void> {
   // Opened at a link that signs somebody in once (`mw open`): traded for this page's session before anything is asked.
   await spendOnce();
+  // Who is asking, asked beside meta rather than after it where this browser was signed in when it was here last (it
+  // keeps the page's key): one round trip, not two (card 1320). A page that was not is asked after, as before, so that
+  // nobody signed out is refused anything.
+  const whoAsks = 'x-page-key' in pageKey() ? api.me().then((one) => one, (err: unknown) => err) : null;
   meta.value = await api.meta();
   document.title = titleOf(meta.value.name, meta.value.profile);
   session.onExpired = () => {
@@ -817,8 +821,9 @@ export async function boot(): Promise<void> {
   clientIs(meta.value.client_build, false);
   if (meta.value.signed_in) {
     try {
-      // Said with the rest of meta (card 1320); asked of a daemon from before.
-      me.value = meta.value.me ?? (await api.me());
+      const said = whoAsks ? await whoAsks : await api.me();
+      if (said instanceof Error) throw said;
+      me.value = said as Me;
       await enter();
     } catch (err) {
       if (!(err instanceof ApiError && err.status === 401)) throw err;
@@ -828,8 +833,7 @@ export async function boot(): Promise<void> {
 }
 
 export async function signedIn(): Promise<void> {
-  meta.value = await api.meta();
-  me.value = meta.value.me ?? (await api.me());
+  [meta.value, me.value] = await Promise.all([api.meta(), api.me()]);
   await enter();
 }
 

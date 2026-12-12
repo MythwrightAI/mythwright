@@ -328,17 +328,11 @@ pub(crate) use kernel::body::{required, text};
 async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {
     // Whether this caller is signed in, so a client can show the sign-in
     // form straight away instead of asking who it is and being refused.
-    let who = crate::state::who(&parts, &app).await.ok();
-    let signed_in = who.is_some();
+    let signed_in = crate::state::who(&parts, &app).await.is_ok();
     // Where the journals are as this is answered, read before anything else of it: a page that follows the events from
     // here (`/api/events?since=`) misses nothing said after what it reads next, so its first connection need not read
     // again what it has just read (card 1320).
     let at = if signed_in { json!(journal::cursor::at(&app.journal.now())) } else { Value::Null };
-    // Who is asking, as `/api/me` says it, so that a page starting asks one thing before it asks the rest (card 1320).
-    let me = match &who {
-        Some(who) => whoever(&app, &parts, who).await?,
-        None => Value::Null,
-    };
     // The newest release whose notes came with the program, so that a page says there is something new without reading
     // every release's notes (`/api/releases`) until they are opened (card 1320).
     let latest_release = match pages::releases::releases(pages::releases::NOTES).into_iter().next() {
@@ -348,7 +342,6 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
     Ok(Json(json!({
         "signed_in": signed_in,
         "at": at,
-        "me": me,
         "latest_release": latest_release,
         "name": brand::DISPLAY,
         "id": brand::ID,
@@ -531,11 +524,6 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
 
 async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {
     let who = crate::state::who(&parts, &app).await?;
-    Ok(Json(whoever(&app, &parts, &who).await?))
-}
-
-/// Who `who` is, as `/api/me` says it and `/api/meta` says it beside the rest.
-async fn whoever(app: &App, parts: &axum::http::request::Parts, who: &kernel::Principal) -> ApiResult<Value> {
     let account = match who.kind {
         kernel::PrincipalKind::User => app.studio.identity.account(&who.id).await.ok(),
         _ => None,
@@ -549,11 +537,11 @@ async fn whoever(app: &App, parts: &axum::http::request::Parts, who: &kernel::Pr
     };
     // Until when this session is elevated, and how it was proved: nothing
     // where it is not (`people::elevated`).
-    let elevation = match crate::state::token_of(parts, &app.place.cookie) {
+    let elevation = match crate::state::token_of(&parts, &app.place.cookie) {
         Some(token) if who.key.is_none() => app.studio.identity.elevation(&token).await?,
         _ => None,
     };
-    Ok(json!({
+    Ok(Json(json!({
         "principal": who,
         "actor": who.actor(),
         "account": account,
@@ -561,7 +549,7 @@ async fn whoever(app: &App, parts: &axum::http::request::Parts, who: &kernel::Pr
         "elevation": elevation,
         "tier": tier,
         "can_invite": tier.allows_team() && who.can("admin"),
-    }))
+    })))
 }
 
 #[derive(Deserialize)]
