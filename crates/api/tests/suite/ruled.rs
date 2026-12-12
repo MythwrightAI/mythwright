@@ -338,6 +338,10 @@ async fn a_plans_tickets_carry_their_labels_kind_and_priority_and_a_rule_gives_i
         .event("board.item.created", move |event| event.seq > from && event.data["title"] == "Count the till")
         .await;
     let counted = added.data["id"].as_str().unwrap().to_string();
+    // What a card waits on is linked once every card of the plan is there, in a write after the one that adds it.
+    let linking = counted.clone();
+    rig.event("board.item.updated", move |event| event.seq > from && event.data["id"] == linking.as_str())
+        .await;
     let board = rig.read("/api/board/shop").await;
     let screen =
         board["items"].as_array().unwrap().iter().find(|one| one["title"] == "Fix the till's screen");
