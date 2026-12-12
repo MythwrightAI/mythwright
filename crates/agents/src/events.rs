@@ -126,7 +126,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("input_tokens", Int, "what it read")
             .maybe("output_tokens", Int, "what it wrote")
             .maybe("decision", String, "what it chose, where it was given a choice")
-            .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells"),
+            .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells")
+            .maybe("helpers", List, "the helpers its program said it started, each with what it was given to do (`words`) and what it took (`tokens`, `cost_usd`) where its program said, where its package says how it tells"),
         turn(
             "agent.turn.again",
             "An agent's program ended at once having met a file of its own as something else wrote it, as its \

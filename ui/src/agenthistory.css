@@ -55,6 +55,8 @@ button.turn-sent[aria-expanded="true"] .turn-sent-mark::before { content: "▾";
 button.turn-sent:hover, button.turn-sent:focus-visible { color: var(--text); }
 .turn-whole .turn-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .turn-whole .turn-figures { font-size: calc(11.5px * var(--size)); }
+.turn-whole .turn-helpers ul { margin: 2px 0 0; padding-left: 18px; }
+.turn-whole .turn-helpers p { margin: 0; }
 /* What the factory's bot did lately (`views/botdone.tsx`), in the days an agent's history has: a line is its time
    and its words, which wrap whole rather than run past the panel. */
 .bot-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(10px * var(--density)); min-width: 0; }

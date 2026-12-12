@@ -44,6 +44,8 @@ fn turn(agent: &str, does: Does, nth: i64, begun: Option<u64>, tokens: (u64, u64
         took_ms: Some(10),
         kept_from: false,
         way: None,
+        helpers: 0,
+        helper_tokens: 0,
     }
 }
 

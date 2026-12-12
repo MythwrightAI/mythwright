@@ -176,6 +176,7 @@ impl Adapter for FakeAdapter {
                 input_tokens: 100,
                 output_tokens: 20,
                 refused: Vec::new(),
+                helpers: Vec::new(),
             })
         })
     }

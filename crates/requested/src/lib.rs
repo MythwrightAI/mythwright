@@ -50,7 +50,7 @@ const KEEP: &str = "keep";
 
 /// Which declaration of the table this program makes: one more each time what it declares changes, so that a factory
 /// declared by an earlier program is declared again as it starts.
-const DECLARED: u64 = 2;
+const DECLARED: u64 = 3;
 
 /// The cell a removal finds the rows of a comment by.
 pub use rows::SAID_AT;
@@ -97,6 +97,8 @@ fn declared() -> Map<String, Value> {
         "worked": { "type": "number", "description": "How long the agent worked on it, in seconds" },
         "answer": { "type": "text", "description": "Where it was answered, to open" },
         "why": { "type": "text", "description": "Why it was not asked, failed or was handed on" },
+        "helpers": { "type": "number", "description": "How many helpers its agent's program said it started" },
+        "helped": { "type": "text", "quiet": true, "description": "What each helper was given to do" },
         "turn": hidden, "said_at": hidden, "project": hidden, "workspace": hidden, "agent_project": hidden,
         "asked_ms": number, "picked_ms": number,
     });
@@ -115,6 +117,8 @@ fn declared() -> Map<String, Value> {
         "worked",
         "answer",
         "why",
+        "helpers",
+        "helped",
     ]);
     let views = json!({
         "all": { "kind": "table", "sort": [{ "field": "asked_at", "desc": true }] },

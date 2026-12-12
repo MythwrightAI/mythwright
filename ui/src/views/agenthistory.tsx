@@ -22,7 +22,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { KEPT, LATEST, byDay, endedAs, exactly, lengths, short, totals, whereAsked } from '../agenthistory.ts';
+import { KEPT, LATEST, byDay, endedAs, exactly, helped, helpersOf, lengths, short, totals, whereAsked } from '../agenthistory.ts';
 import type { Bar, Turn } from '../agenthistory.ts';
 import { agents, channels, drawer } from '../store.ts';
 import { isExternal } from '../external.ts';
@@ -79,6 +79,8 @@ function History({ slot }: { slot: string }) {
     ['written', 'Written by it', all.written > 0 ? short(all.written) : '–'],
     // What those that said cost; where none said, that it was not reported, and never nought.
     ...(all.cost > 0 || all.costUnsaid > 0 ? [['cost', 'Cost', all.cost > 0 ? amount(all.cost, 'usd') : 'not reported'] as [string, string, string]] : []),
+    // The helpers their programs started, where any said it started some.
+    ...(helpersOf(turns) > 0 ? [['helpers', 'Helpers', String(helpersOf(turns))] as [string, string, string]] : []),
   ];
   return (
     <div class="turns">
@@ -273,6 +275,16 @@ function Whole({ turn, how, id }: { turn: Turn; how: string; id: string }) {
         <p class="faint">No answer yet.</p>
       )}
       {turn.decision && <p class="muted">Chose: {turn.decision}</p>}
+      {turn.helpers?.length ? (
+        <div class="turn-helpers" data-helpers={turn.helpers.length}>
+          <p class="muted">{turn.helpers.length === 1 ? 'Started 1 helper:' : `Started ${turn.helpers.length} helpers:`}</p>
+          <ul>
+            {helped(turn).map((line, at) => (
+              <li key={at}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {apart && (
         <>
           <button type="button" class="ghost turn-sent" aria-expanded={sent} aria-controls={sent ? `${id}-sent` : undefined} onClick={() => setSent(!sent)}>
