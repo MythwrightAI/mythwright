@@ -107,6 +107,10 @@ async fn restore(
     if entry.kind == kernel::trash::Kind::Channel {
         app.agents.channel_back(&at, entry.at).await?;
     }
+    // A card given back is waited on again by every card that names it, which is told to look again (card 1342).
+    if entry.kind == kernel::trash::Kind::Record && entry.table.as_deref() == Some(studio::board::BOARD) {
+        app.studio.board.given_back(&at).await?;
+    }
     let mut answer = json!({ "restored": entry, "at": at });
     if let Some(said) = said {
         answer["said"] = json!(said);

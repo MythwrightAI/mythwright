@@ -459,6 +459,28 @@ pub async fn rows(journal: &Journal, id: Option<String>) -> Result<Vec<Trashed>>
         .await
 }
 
+/// The rows of `project`'s table `table` put in the Trash of `journal` at `since` or after, by their ids, each
+/// with when: what a start looks at again of what was deleted as the daemon stopped (a card's waiters, card 1342).
+pub async fn records_since(
+    journal: &Journal,
+    project: &str,
+    table: &str,
+    since: i64,
+) -> Result<Vec<(String, i64)>> {
+    let (project, table) = (project.to_string(), table.to_string());
+    let asked =
+        "SELECT thing, at FROM trash WHERE kind = 'record' AND project = ?1 AND of_table = ?2 AND at >= ?3";
+    journal
+        .db()
+        .call(move |connection| {
+            let mut statement = connection.prepare(asked)?;
+            let rows =
+                statement.query_map(params![project, table, since], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            rows.collect()
+        })
+        .await
+}
+
 /// Refuses a table made anew in `project` under the name of one of its tables in the Trash: that one's rows
 /// are kept under their ids while it is there, which the new one's would be. Said to whoever may not read the
 /// one in the Trash in words that say nothing of it, as a table they may not read is.
