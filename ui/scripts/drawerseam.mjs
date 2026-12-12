@@ -191,7 +191,7 @@ try {
   await row.locator('.topic-drawer-open').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
 
-  // ---- a document peeked at beside its library: risen, its own buttons in its head, its Aa its own -----------------
+  // ---- a document peeked at beside its library: risen, its own buttons in its head, its Design its own --------------
   await page.goto(`${url}/days/docs`);
   await page.locator('.library-line', { hasText: 'Price list' }).locator('.rows-line').click();
   await drawer.locator('.drawer-head .topic-path-title', { hasText: 'Price list' }).waitFor();
@@ -212,10 +212,12 @@ try {
   const library = await page.evaluate(() => document.querySelectorAll('.view:not([data-away]) .view-head .head-acts button').length);
   expect(`the library keeping its own row in sight (${library} buttons)`, library > 0);
   const [peeked, beside] = [await sizeIn('.drawer .doc-peek .ProseMirror p'), await sizeIn('.view:not([data-away]) .library-line')];
-  await head.getByRole('button', { name: 'Appearance' }).click();
-  const aaMenu = page.getByRole('menu', { name: 'Appearance' });
-  expect("the drawer's Aa offering its Text alone", (await aaMenu.getByRole('group').count()) === 1 && (await aaMenu.getByRole('group', { name: 'Text' }).count()) === 1);
-  await aaMenu.locator('[data-appearance^="text="]').last().click();
+  // Design, where the peek's Aa stood (card 1218, spec 1246): its For you is the Text of what is read in the drawer alone.
+  await head.getByRole('button', { name: 'Design', exact: true }).click();
+  const tools = page.getByRole('dialog', { name: 'Design' }).locator('.design-part[data-part="For you"]');
+  await tools.waitFor();
+  expect("the drawer's Design offering its Text alone for you", (await tools.getByRole('radiogroup').count()) === 1 && (await tools.getByRole('radiogroup', { name: 'Text' }).count()) === 1);
+  await tools.locator('[data-appearance^="text="]').last().click();
   await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.drawer .doc-peek .ProseMirror p')).fontSize) > was, peeked);
   const after = { peeked: await sizeIn('.drawer .doc-peek .ProseMirror p'), beside: await sizeIn('.view:not([data-away]) .library-line'), root: await page.evaluate(() => document.documentElement.dataset.readText ?? null) };
@@ -225,7 +227,7 @@ try {
   await head.locator('.topic-drawer-open').click();
   await page.locator('.view:not([data-away]) .topic-page:not([data-peek]) .topic-path-title', { hasText: 'Price list' }).waitFor();
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log("drawerseam: a page's Details and a document peeked at each rise to the workbench's top on a ground of their own, the » first, the page's Source, Aa, link, pin and gear kept in its own row at its right edge and acting on it, the peeked page's own row in the drawer's head and its Aa its own, and no scroll bar in the seam at rest, at 1280");
+  console.log("drawerseam: a page's Details and a document peeked at each rise to the workbench's top on a ground of their own, the » first, the page's Source, Aa, link, pin and gear kept in its own row at its right edge and acting on it, the peeked page's own row in the drawer's head and its Design's text size its own, and no scroll bar in the seam at rest, at 1280");
 } catch (err) {
   failed = err;
 } finally {
