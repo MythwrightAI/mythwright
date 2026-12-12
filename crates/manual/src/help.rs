@@ -19,7 +19,7 @@ running it
   serve | open | desktop | install    the daemon itself, in the foreground | open the client in a browser, signed in | the window (help desktop) | on Windows, the package put in place and on your Path (help install)
   down [--drain [--within T]]        stop the daemon, at once or once what is in hand is done (help down)
   repack [--look] | apart [<project>] [--look]     a stopped factory's database written out as one is made now | its projects from before moved to journals of their own (help repack, help apart)
-  status | names [add|remove <name>]  what is running here | the names this daemon answers to besides its address
+  status | names [add|remove <name>]   what is running here | the names this daemon answers to besides its address
   profiles | folders [add <folder> [--reader R] | remove <folder>]     the factories here that have a profile, as prod and dev1 (help profile) | the folders of this machine whose files a table opens in a tab, and who reads each (help folders)
 
 signing in
@@ -43,7 +43,7 @@ working together
   bots | conductor [<project>|@] | conductor apply [<project>|@] | offer [show] <message>|@ | offer take <message>|@ <key> | tour | begin a project     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor) | what a conductor's message offers to begin, and one taken as you | the tour, and a project begun, that the factory's conductor offers (help conductor)
   read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...> | inbox kinds | inbox on|off|usual <kind> [--project P] [--everybody] | inbox kind <kind> ... | saved [--after <id>] | save <message>|<line> | unsave <message>|<line> | react <message> <emoji> | react <record> <number> <emoji> | unreact ... | reactions <message> | reactions <record> <number> | reactions --mine <emoji> | emoji list | emoji add <name> <file> | emoji remove <name> | note <who> [words...] | note <who> --clear     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | which news of what happened your inbox is told (help told) | messages and inbox lines you saved to come back to (help saved) | an emoji put on a message or a comment, taken back, and who reacted (help react) | the factory's own emoji, a name and a picture each, beside the built-in ones (help emoji) | a private note on a person or an agent, which only you see (help note) | page list|make|show|discussion|reply|answer|move|follow|icon|cover ...: pages beside the channels, each a wiki's, each with a discussion or without (help page) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a project changes, and how often (help follow)
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--grant <id>] | attachment <id> [--out FILE] | attachment remove <message> <id>     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it | taken off a message (help channel)
-  board <project> [--query LINE] | board columns <project> [<column>...] [--colour <column>=<colour>]... | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
+  board <project> [--query LINE] | board columns <project> [<column>...] [--colour <column>=<colour>]... | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...   a project's cards by column | its columns, and the colour each is drawn in (help columns) | a card added to it
   board kinds <project> | board kinds add <project> <name> [--description D] [--colour C] [--icon I] | board kinds take|decline <project> <name>... | board parts <card>     the kinds its cards may be, and those that ship offered to it; what a card is part of and its parts, with how many are done (help kinds); the releases its cards go out in (help releases)
   board move <card> <column> [--note TEXT] [--give N] [--closed-as completed|not-planned|duplicate] [--duplicate-of <card>]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows; to the last column, why it is closed (help record)
   board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board remove <card> | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... [--log] | board review <card> | board approve <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts] [--times]     who works a card; what it holds; it into the Trash, refused while an agent has it in hand (help trash); what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under, what its worker handed back and what its work changed; passed by you where it waits on a person (merged where its stage says so); where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
@@ -166,6 +166,15 @@ A pipeline runs a folder of them with the step `requests.run`.
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
+A project keeps the tables its blueprints declare with `collection.ensure`:
+its board, and whatever else, such as its sprints. These are the records of
+anything but the board; a board's cards are read here and written with
+`{cli} board`, because moving a card is an event of its own. What a card
+holds is set with `{cli} board set <card> <field=value>...`, in the words
+`set` takes here; where it is and whose it is are `board move` and
+`board give`, which takes an agent by its name, a person by their handle
+or email, or `nobody`.
+
 Several rows of one table are put in the Trash together, given back by one
 restore, or given the same values together, by `POST
 /api/collections/<project>/<table>/records/batch` with `ids` and
@@ -179,15 +188,6 @@ it and `-` where it no longer does, until the table is taken away (the live
 table, `/api/live/<project>/<table>`). A view held to a day said by a word
 (`today`) or to a time back from now, and a table whose rows are files, are
 not followed.
-
-A project keeps the tables its blueprints declare with `collection.ensure`:
-its board, and whatever else, such as its sprints. These are the records of
-anything but the board; a board's cards are read here and written with
-`{cli} board`, because moving a card is an event of its own. What a card
-holds is set with `{cli} board set <card> <field=value>...`, in the words
-`set` takes here; where it is and whose it is are `board move` and
-`board give`, which takes an agent by its name, a person by their handle
-or email, or `nobody`.
 
 What a field of words (a card's body, a record's text, a document field)
 said before a change is kept with the change, as a wiki page's revisions

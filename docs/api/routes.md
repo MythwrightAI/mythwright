@@ -685,6 +685,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages/{id}/articles/{key}` | `records:read` | An article the page `id` links to, as the factory keeps it, for whoever may read the page: what `POST /api/articles` says of it, with `words`, the article as plain words. `key` is its address (written as one part of the path), the 32 hex digits it is kept by, or the `part` a comment on its words is on (`article:` and them): what an agent asked on an article's words reads it again by (card 1289). Nothing is fetched: one whose link was never opened is not kept (404), and neither is one the page does not link to. |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
+| `GET /api/about/help` | signed in | The command line's help as `mw help --json` prints it: each command with its `forms`, `flags`, `topic` and `line`, the flags every command takes, and each topic with its `line`. |
+| `GET /api/about/help/{name}` | signed in | One topic of the help by any of its names: `name`, `also`, `line`, and its `text` as `mw help <name>` prints it. Not found where `mw help` has none. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |
 | `GET /api/devices` | `fleet:read` | The fleet's devices, this one's key, and its hub. |
 | `POST /api/devices` | `admin` | Invites a device: `name`, `expires`, `at`. |
