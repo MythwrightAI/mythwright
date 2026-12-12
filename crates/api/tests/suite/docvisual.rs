@@ -135,7 +135,7 @@ async fn an_agent_asked_on_a_documents_comment_to_show_something_has_a_simulatio
     assert_eq!((&made["visual"]["reply"], &made["project"]), (&json!(reply), &json!("shop")), "{made}");
     crate::let_go("the helper to be waiting", &rig.dir.join("hold")).await;
 
-    // Made, the factory says so under the comment, naming the document; the helper's answer is there too.
+    // Made, the factory says so under the comment, linking the document (card 1352: a topic: link names one); the helper's answer is there too.
     let ready = rig
         .event("record.commented", |event| {
             event.data["by"] == "system"
@@ -144,7 +144,7 @@ async fn an_agent_asked_on_a_documents_comment_to_show_something_has_a_simulatio
         .await;
     assert_eq!(
         ready.data["body"],
-        "The simulation of \"Load\" asked for here is ready in this document, \"Scaling out\", beside that \
+        "The simulation of \"Load\" asked for here is ready in [Scaling out](topic:shop-docs:scaling), beside that \
          section and in the Visual tab of the page's drawer."
     );
     rig.event("agent.turn.finished", |event| event.data["slot"] == "helper").await;
