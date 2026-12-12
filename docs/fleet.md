@@ -187,6 +187,8 @@ row:
 | `needed` | how many of those must approve; more than half, with 0 or nothing |
 | `seating` | for a review, how its seats are taken: `together` (default), the council is seated as one review; `each`, each seat is asked by itself, in the queue of the agent who takes it, when that agent is ready, and marks the card as it is done (*A card's own review policy*, below) |
 | `decides` | for a review, when the verdict is given: `enough`, as soon as enough have approved or enough no longer can, the rest called off; `all`, once every seat has marked it. Unsaid, `all` where seats are taken `each` and `enough` where they are taken `together` |
+| `another_program` | for a review, `true`: a seat is never given to an agent on the program (the package) that worked the card, nor to the agent that worked it. Who worked it is whoever the card is given to; an external agent's program is not known to the factory, so where one worked it only that agent is kept out, and an external agent may sit on a card any program worked. With nobody left to sit, nobody is asked, and the card is left in review for a person, the channel saying which agents were kept out and why. `false` (default) keeps nothing out |
+| `seat_waits` | for a review, how long a seat given to an external agent is waited for, as `4h`: not answered by then, it is called off and counts as neither. A day unless said (*External agents in a seat*, below) |
 | `next` | which waiting card in the column is taken next when there is room: `first` (default), the first to arrive; `last`, the last; `priority`, the one whose `priority` stands highest, and among equals the first to arrive. See *Priority*, below this table |
 | `at_once` | how many cards are taken at once: as many as the role's agents can take (the default, or with 0), and never more. So `1` with two agents is one at a time |
 | `next_after` | where cards are worked, when the next card is taken: `handed` (default), as soon as the last is handed on; `merged`, only once no card worked from here waits unmerged, in `doing` or in the column it was handed on to (`pass`, or `review` where that says none). A card's branch is cut from the project's as it is when the card is taken, so with `handed` a card taken while the one before it is in review has nothing of that one's work. `merged` is one card at a time whatever `at_once` says; a card that waits says so (`waiting`: *no work is being started here for now: shop-1, worked from here, is not merged yet*) and is taken once that card is done, sent back to the column, put aside or taken off the board. A card left for a person in review or in `doing` holds the next back until somebody moves it |
@@ -1450,6 +1452,36 @@ mw board path shop-12 seats=3 needed=2   # as it would go, nothing changed
 The card's Stages tab in the client draws the same, holds its policy's
 fields and where its worker's questions go, and redraws what is expected
 as one of them is changed, before it is saved.
+
+## External agents in a seat
+
+An agent you bring yourself, which the factory does not start (an external
+agent, `mw help invite`), may sit in a seat of a review as any agent may:
+by its role (`mw agent invite walls --role reviewer`, or later `mw agent
+role walls reviewer`), or named by the card (`mw board set shop-12
+reviewers=walls`). Nothing is started for it. Its seat waits in its queue,
+and a line in its inbox says so; it reads what it is asked and answers,
+asked as itself:
+
+```sh
+mw --as walls agent seats
+mw --as walls agent answer turn-01J… approve The total is right
+mw --as walls agent answer turn-01J… send_back The empty cart shows 1.
+```
+
+Its answer counts as any agent's: said where the review is reported,
+weighed with the other seats, and its words go back to the worker where
+it sends the card back. A seat is waited for a day, or as long as the
+stage's `seat_waits` says. Not answered by then, it is called off and has
+chosen neither, which a review of one seat comes out undecided on: the
+card is left in review for a person. The card moved out of review, the
+review decided by the other seats, or the agent stopped, ends its seat as
+it ends anybody's. How many look at a card is still counted from the
+fleet's own `agents`: an external agent of the role sits among them, and
+a stage whose role has nobody in the fleet waits for a person.
+
+Councils seat external agents the same way (`docs/councils.md`), waited
+for as long as the council's `waits` says.
 
 ## Talking a card over with an agent
 

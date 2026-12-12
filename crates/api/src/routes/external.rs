@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::Router;
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use kernel::Error;
 use serde::Deserialize;
@@ -23,6 +23,8 @@ pub fn routes() -> Router<App> {
         .route("/agent/join", post(join))
         .route("/agent/leave", post(leave))
         .route("/agent/waiting", get(waiting))
+        .route("/agent/seats", get(seats))
+        .route("/agent/seats/{turn}", post(answer))
 }
 
 /// Makes an external agent, or invites one that is there again, and
@@ -53,6 +55,7 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         project: text(&body, "project").map(str::to_string),
         scopes: strings(&body, "scopes").or(template),
         lasts,
+        role: text(&body, "role").map(str::to_string),
     };
     // In the groups said and its template's (card 1065), asked before it is made.
     let groups =
@@ -96,4 +99,35 @@ async fn waiting(
     Query(asked): Query<Waiting>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(channelled::waiting::waiting(&app.studio, &app.agents, &who, asked.line.as_deref()).await?))
+}
+
+/// The seats of reviews and councils waiting for the external agent that asks to answer them, the oldest first
+/// (`agents::seated`, card 1336): each its turn, what it is asked, what it may choose and by when.
+async fn seats(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    let waiting = app.agents.asked_of(&who).await?;
+    let seats: Vec<Value> = waiting
+        .iter()
+        .map(|turn| {
+            json!({
+                "turn": turn.id, "prompt": turn.prompt, "options": turn.options, "channel": turn.channel,
+                "thread": turn.thread, "asked": turn.created, "until": turn.until,
+            })
+        })
+        .collect();
+    Ok(Json(json!({ "seats": seats })))
+}
+
+/// The external agent that asks answers its seat: `words`, and `choice` where the seat offers one. Answered as a
+/// program's reply would be, and gone on with from there; the turn as it ended.
+async fn answer(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(turn): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let words = text(&body, "words").unwrap_or_default();
+    let ended = app.agents.answer_seat(&who, &turn, words, text(&body, "choice")).await?;
+    Ok(Json(json!({
+        "turn": ended.id, "status": ended.status, "decision": ended.decision, "reply": ended.reply,
+    })))
 }

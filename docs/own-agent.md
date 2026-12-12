@@ -206,7 +206,11 @@ adapter=answerer` (`mw record list shop agents` lists the rows).
 The factory can also leave your program alone: you run it however and
 wherever you like, here or on another machine, and it acts on the
 factory with the `mw` command as an agent of its own. Nothing is started
-for it and no work is handed to it: it takes work up itself.
+for it and no work is handed to it: it takes work up itself. The one
+thing it is asked is a seat of a review or a council, where it sits in one
+(`mw agent invite walls --role reviewer`): the seat waits in its inbox,
+and it answers with `mw --as walls agent answer <turn> approve <why>`
+(`mw help seat`).
 
 Invite it, on the factory's side, as somebody who may add agents:
 

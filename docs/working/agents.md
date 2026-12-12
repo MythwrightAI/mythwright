@@ -229,7 +229,7 @@ the stand-in program (`crates/hosting/standin`).
 - Every turn is queued through `enqueue_chosen`; something new that gives an
   agent work goes through it, and something new that chooses among agents
   leaves out those a channel holds alone (`alone_in`, below) and external
-  agents (`Slot::external`).
+  agents (`Slot::external`), but where it gives a seat (`seated.rs`).
 
 ### Answers and posts
 
@@ -896,7 +896,48 @@ external agent is in a kept channel as a person is.
   `work.worked`), `enqueue_chosen`, `dispatch` (a message naming it starts
   nothing and goes to its inbox where it may read the channel),
   `agent.ensure`, `agent.present`, `try_program_in`. A card given to it is
-  left in hand for it.
+  left in hand for it. The one exception is a seat (below).
+- **A seat of a review or a council may be an external agent's**
+  (`crates/agents/src/seated.rs`, card 1336). Whoever asks for a seat says
+  so (`external` of `agent.task` and `agent.draw`; `std/review` 14,
+  `std/seat` 2 and `std/council-session` 11 do), and then it is chosen as
+  any agent is: by role (`Agents::could_sit`, its slot's `role`, given at
+  `invite` or by `PATCH /api/agents/<name>` with `role`, `Agents::sits_as`,
+  `mw agent role`, by whoever holds `agents:write` and never itself), from
+  a list, or by name. Its turn is queued with `Agents::enqueue_seat` and
+  has no worker (`wake` hands an external slot to `waits_outside`): it
+  stays `queued`, told by a `told` line in its box (`why: seat`, about the
+  turn, opening the card or the channel, said once by the turn,
+  `tell_seat`). It answers with `POST /api/agent/seats/<turn>` (`words`,
+  `choice`; `mw agent answer`), its own credential alone
+  (`answer_seat`): the turn is begun where it is still `queued` (one write
+  with `agent.turn.started`, `external: true`) and concluded as a
+  program's reply is, `DECISION: <choice>` written in and taken out as
+  `run` does. `GET /api/agent/seats` (`mw agent seats`) lists its seats
+  waiting. **Its time**: `until` is set for it whatever the step says,
+  the least of the step's limit, `within`, and `waits` (`seated::WAITS`, a
+  day, where unsaid; a review row's `seat_waits`, a council's `waits`). A
+  task on the journal's clock (`timed`, once per turn, in `Inner::timed`)
+  calls a seat still waiting off at its end (`call_off_unbegun`, "walls
+  did not answer within 2h, ..."), which a council counts as neither.
+  Started again, the daemon wakes each slot with turns waiting, an
+  external one re-arming its seats' times (a time that passed meanwhile
+  ends the seat at once), ending one found `answered` and putting one
+  found `running` (stopped as its answer was written) back to `queued`.
+  Everything else that ends a seat ends this one: the step let go of
+  (`StopOnDrop`), a card moved away, a council decided, the agent stopped
+  (`on_stop: fail`). Tests: the agents suite's `seats.rs`, the API suite's
+  `seatedout.rs`.
+- **A seat may be kept off the program that did the work**
+  (`program_apart` of `agent.task`, `chosen::Apart`, card 1337): the
+  worker by name (or `agent:<name>`, as a card's assignee says it), its
+  program its slot's `adapter`. Kept out: the worker, and any agent the
+  factory starts on that adapter, by role, by name, or as a conversation's
+  holder. An external agent's program is unknown (it enrols with none):
+  as a seat it is on no program kept out; as the worker only it is kept
+  out. Nobody left fails the seat with a sentence naming those kept out.
+  `std/review` and `std/seat` pass the card's assignee where the row says
+  `another_program` (handed down by `segments::SEATED`).
 - Its credential is stored only as a hash. It joins with an invitation
   (`crates/people/src/enrolled.rs`, in `kv` by the secret's hash, not copied):
   `Agents::invite` by whoever may add agents and holds its scopes

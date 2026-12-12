@@ -200,6 +200,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council-session", "7"),
     ("std/council-session", "8"),
     ("std/council-session", "9"),
+    ("std/council-session", "10"),
     ("std/fill", "1"),
     ("std/fill", "2"),
     ("std/fill", "3"),
@@ -219,7 +220,9 @@ pub const WAS: &[(&str, &str)] = &[
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
-    into.add(Arc::new(review::Review::was()));
+    for was in review::Review::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(round::behaviour()));
     into.add(Arc::new(round::was()));
     into.add(Arc::new(work::behaviour()));
@@ -238,6 +241,7 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(seat::behaviour()));
+    into.add(Arc::new(seat::was()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));

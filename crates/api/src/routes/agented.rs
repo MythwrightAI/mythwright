@@ -306,14 +306,27 @@ async fn agent_give(
             .into());
         }
     };
-    let beside = body
-        .as_object()
-        .is_some_and(|said| said.keys().any(|key| !["scopes", "project", "hears"].contains(&key.as_str())));
-    if (scopes.is_none() && project.is_none() && hears.is_none()) || beside {
+    // The role an external agent sits in (card 1336).
+    let role = match body.get("role") {
+        None => None,
+        Some(Value::String(role)) => Some(role.clone()),
+        Some(_) => return Err(Error::invalid("`role` is the word a seat of that role is given it by").into()),
+    };
+    // `role` is said of an external agent alone; of one the factory starts, its row of `agents` says it.
+    let outside = before.as_ref().is_some_and(|slot| slot.external());
+    let beside = body.as_object().is_some_and(|said| {
+        said.keys().any(|key| match key.as_str() {
+            "scopes" | "project" | "hears" => false,
+            "role" => !outside,
+            _ => true,
+        })
+    });
+    if (scopes.is_none() && project.is_none() && hears.is_none() && role.is_none()) || beside {
         return Err(Error::invalid(
             "an agent is changed here by `scopes`, what it is to hold, all of it, as a list; by `project`, the \
              project it is to work in, or `null` for none; or by both; and an external agent by `hears` too, the \
-             kinds of line of its inbox it is delivered; nothing else of it is changed",
+             kinds of line of its inbox it is delivered, and by `role`, the role a seat of a review or a council \
+             is given it by; nothing else of it is changed",
         )
         .into());
     }
@@ -350,7 +363,13 @@ async fn agent_give(
     if let Some(hears) = hears {
         slot = Some(app.agents.hear(&name, &hears, &who).await?);
     }
-    let slot = slot.expect("one of the three was said");
+    if let Some(role) = role {
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        slot = Some(app.agents.sits_as(&name, &role, &who).await?);
+    }
+    let slot = slot.expect("one of the four was said");
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
 

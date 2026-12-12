@@ -121,6 +121,10 @@ pub fn stages(project: &Value) -> Value {
             "needed": { "type": "number" },
             "seating": { "type": "choice", "of": ["together", "each"] },
             "decides": { "type": "choice", "of": ["enough", "all"] },
+            // For a review: whether a seat is never given to the program that worked the card (card 1337), and how
+            // long an external agent's seat is waited for (card 1336).
+            "another_program": { "type": "flag" },
+            "seat_waits": { "type": "text", "suggests": ["1d", "4h"] },
             "next": { "type": "choice", "of": ["first", "last", "priority"] },
             "at_once": { "type": "number" },
             "next_after": { "type": "choice", "of": ["handed", "merged"] },

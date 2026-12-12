@@ -111,7 +111,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.
             .maybe("again", Int, "how many times a daemon has now been started and found it in hand")
-            .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again"),
+            .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again")
+            .maybe("external", Bool, "of a seat an external agent answered through the command line: nothing was started for it"),
         turn("agent.turn.finished", "An agent's turn ended.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")

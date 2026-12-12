@@ -705,6 +705,16 @@ channel says what its agents are held to (`docs/working/channels.md`,
   what was decided, so the kept review waits for the same seats after a
   stop. A council anywhere else is that step (the agents' suite's
   `council.rs`, the simulation's `seated.rs`).
+- **A seat may be an external agent's, and may keep out the worker's
+  program** (cards 1336, 1337; `agents.md`, *External agents*): `std/review`
+  14 and `std/seat` 2 ask `agent.task` with `external`, and with
+  `program_apart` (the card's assignee) where the row says
+  `another_program`, and `waits` where it says `seat_waits`. The two cells
+  reach a review through `segments::council` (`SEATED`, only to the review
+  that ships and only where said) and a seat through `councils::begin`, so
+  a stage whose row says neither begins what it always did. With nobody
+  eligible, each seat says why and the review comes out undecided: the
+  card is left for a person with those words. 13 and 1 are kept registered.
 - A council that is a member of a channel (`std/council`, asked by
   `@<name>`) is not that step: its seats are steps of its session's own
   run, one `agent.task` each, so that a seat may be of any kind and what

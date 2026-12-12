@@ -102,6 +102,12 @@ const READERS: &[(&str, usize, &str)] = &[
          asks the agent whose comment it answers, a conductor's comment answered asks nobody",
     ),
     (
+        "crates/agents/src/chosen.rs",
+        2,
+        "whose work a seat looks at is an agent named, or a card's assignee where it names one (`agent:`); a \
+         conductor, a person or anybody else named there worked nothing a program did, so no program is kept out",
+    ),
+    (
         "crates/agents/src/discussing.rs",
         3,
         "`may_start` counts a conductor's messages with the bots', never the agents' turns an hour; \

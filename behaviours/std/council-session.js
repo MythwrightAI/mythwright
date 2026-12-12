@@ -108,7 +108,7 @@
 
 var meta = {
   name: "std/council-session",
-  version: 10,
+  version: 11,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -128,7 +128,7 @@ var meta = {
     { name: "scale", kind: "number", default: 10, says: "Of a score: the highest there is." },
     { name: "turns", kind: "number", default: 6, says: "In `discuss`: how many turns at most." },
     { name: "within", kind: "text", default: "", says: "How long an agent's seat may take." },
-    { name: "waits", kind: "text", default: "1d", says: "How long a person's seat is waited for." },
+    { name: "waits", kind: "text", default: "1d", says: "How long a person's seat, or an external agent's, is waited for." },
     { name: "project", kind: "text", default: "", says: "The project its council's tables are in." },
     { name: "sessions", kind: "text", default: "", says: "Its council's table of sessions, where it keeps one: this session is a row of it." },
     { name: "seats_table", kind: "text", default: "", says: "Its council's table of its seats' answers: each seat's answer is a row of it." },
@@ -204,8 +204,9 @@ function drawnFor(s, about) {
   var seats = about.seats || [];
   if (!seats.some(function (seat) { return seat.kind === "role" || seat.kind === "among"; })) return about;
   var captain = captainOf(about);
+  // An external agent is drawn as any is (version 11): its ballot waits in its box for it to answer.
   var drew = s.need("draw", "agent.draw", { seats: seats, pick: or(about.pick, "random"), not: captain ? [captain] : [],
-    blind: blindly(about), project: or(about.project, "") });
+    blind: blindly(about), project: or(about.project, ""), external: true });
   var sat = {};
   for (var name in about) sat[name] = about[name];
   sat.seats = drew.seats || seats;
@@ -390,6 +391,8 @@ function seated(s, about, prompt, opened, talked, kept, before) {
       one = s.decide(key, "agent.task", {
         slot: seat.who, channel: place.channel, thread: "thread:" + place.thread, prompt: note ? prompt + "\n\n" + note : prompt,
         options: options(about), asking: about.root + ":" + key, within: or(about.within, ""),
+        // An external agent may sit (version 11), waited for as a person is.
+        external: true, waits: or(about.waits, "1d"),
       });
       if (one && about.ballots) one = again(s, about, one, key, place, seat);
     } else {
@@ -465,6 +468,7 @@ function again(s, about, one, key, place, seat) {
   var second = s.decide(key + "-again", "agent.task", {
     slot: or(out.slot, seat.who), channel: place.channel, thread: "thread:" + place.thread, prompt: (asks.output || {}).text,
     options: offered, asking: about.root + ":" + key + ":again", within: or(about.within, ""),
+    external: true, waits: or(about.waits, "1d"),
   });
   if (!second) return null;
   var then = second.output || {};

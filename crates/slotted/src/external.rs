@@ -39,6 +39,9 @@ pub struct Invite {
     pub scopes: Option<Vec<String>>,
     /// How long the invitation works; unsaid, a day.
     pub lasts: Option<Duration>,
+    /// The role it sits in, as a seat of a review or a council of that role may be given it (card 1336); unsaid, as
+    /// it was, and none for a new one.
+    pub role: Option<String>,
 }
 
 /// An invitation made: shown once, and kept nowhere here.

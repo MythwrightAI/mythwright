@@ -33,7 +33,7 @@ mw apply std/council --key council-shop-review \
 | `scale` | of a score, the highest there is | `10` |
 | `turns` | in `discuss`, how many turns its agents take at most (1 to 20) | `6` |
 | `within` | how long an agent's seat may take, as `30m` | none |
-| `waits` | how long a person's seat is waited for, as `4h` | `1d` |
+| `waits` | how long a person's seat, or an external agent's, is waited for, as `4h` | `1d` |
 | `blind` | `yes`: each agent seat answers in a channel of its own and reads no other's answer; `no`: every seat answers in the room; empty: blind where every seat can be kept apart | empty |
 | `procedure` | the blueprint each session runs: the one that ships, or one of your own | `std/council-session` |
 | `memory` | what a seat is handed of the round before about the same thing: `own` (its own word and reason), `fresh` (nothing), `all` (every seat's reasons, named by nobody) | `own` |
@@ -145,6 +145,14 @@ captain. Where too few agents are left, the seat has nobody and has not
 answered, said so ("no agent of `reviewer` apart from the other seats"):
 a session never waits for an agent. A blind council never draws an agent
 that cannot sit blind. Named seats that repeat an agent are refused.
+
+An external agent, one you bring yourself that the factory does not start
+(`mw help seat`), sits as any agent does: drawn by its role or from a
+list, or named (`agent:walls`). Its ballot is handed as any agent's, and
+waits in its queue with a line in its inbox; it answers with `mw --as
+walls agent answer <turn> <word> <why>`, within `waits` (a day unless
+said), or the seat has not answered. It sits blind as a person in the
+channel would: it reads its seat channel with its own credential.
 
 ## A captain
 

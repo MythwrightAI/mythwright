@@ -24,7 +24,7 @@ pub const NAME: &str = "std/review";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "One review of one card: so many agents look at what was done, and what they come to is said.";
-pub const VERSION: &str = "13";
+pub const VERSION: &str = "14";
 
 pub struct Review {
     meta: Meta,
@@ -37,12 +37,15 @@ impl Default for Review {
 }
 
 impl Review {
-    /// The same under the version before it took a card's own policy
-    /// (12): a review begun under it goes on under what it is now.
-    pub fn was() -> Review {
-        let mut meta = meta();
-        meta.version = "12".into();
-        Review { meta }
+    /// The same under the versions before it took a card's own policy
+    /// (12), and before an external agent might sit in a seat (13): a
+    /// review begun under either goes on under what it is now.
+    pub fn was() -> [Review; 2] {
+        ["12", "13"].map(|version| {
+            let mut meta = meta();
+            meta.version = version.into();
+            Review { meta }
+        })
     }
 }
 
@@ -126,6 +129,17 @@ fn meta() -> Meta {
                 "decides",
                 "enough",
                 "`enough`: decided as soon as enough approve, or enough no longer can; `all`: once every seat has chosen.",
+            ),
+            setting(
+                "another_program",
+                "flag",
+                Some(json!(false)),
+                "Whether a seat is never given to an agent on the program that worked the card, nor to that agent.",
+            ),
+            text(
+                "seat_waits",
+                "",
+                "How long an external agent's seat is waited for, as `4h`; a day where nothing is said.",
             ),
         ],
         hears: vec![
@@ -293,6 +307,7 @@ impl<'a> Said<'a> {
             "cwd": dir.unwrap_or(json!("")),
             "prompt": asked.get("text").cloned().unwrap_or(Value::Null),
         });
+        let looked = seat_of(looked, &card, self.about("another_program"), self.about("seat_waits"));
         let looked = self.needed("looked", "agent.task", looked)?.clone();
         // Said of the card for each who was looking where the daemon was stopped.
         let went_on = looked.get("went_on").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -386,6 +401,20 @@ impl<'a> Said<'a> {
         self.needed(key, "stop", json!({}))?;
         Some("on")
     }
+}
+
+/// What a seat is asked with beside what the review says of it (version 14): an external agent may sit (card 1336);
+/// with `another_program`, nobody on the program of whoever the card is given to, the one that worked it (card 1337);
+/// and how long an external agent's seat is waited for, where the row says.
+pub(crate) fn seat_of(mut looked: Value, card: &Value, another: &Value, waits: &Value) -> Value {
+    looked["external"] = json!(true);
+    if truthy(Some(another)) && another.as_str() != Some("false") {
+        looked["program_apart"] = card.get("assignee").cloned().unwrap_or(json!(""));
+    }
+    if truthy(Some(waits)) {
+        looked["waits"] = waits.clone();
+    }
+    looked
 }
 
 /// Whether a value is something, as the language takes one in `!`: not

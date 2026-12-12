@@ -97,7 +97,12 @@ impl Agents {
             // Said of a program, and there is none: the least of each.
             permission_mode: "read".to_string(),
             signins: Vec::new(),
-            role: String::new(),
+            // A word a seat of that role is given it by, and nothing else: no work is given by role to one.
+            role: asked
+                .role
+                .map(|role| role.trim().to_string())
+                .or_else(|| existing.as_ref().map(|slot| slot.role.clone()))
+                .unwrap_or_default(),
             rank: 0,
             wall: false,
             reads: Vec::new(),
