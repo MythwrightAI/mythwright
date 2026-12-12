@@ -42,6 +42,7 @@ pub mod followers;
 pub mod following;
 pub mod inbox;
 pub mod inboxed;
+pub mod invited;
 mod joined;
 pub mod kept;
 pub mod limited;

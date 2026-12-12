@@ -232,6 +232,7 @@ mod icons;
 mod inbox;
 mod inside;
 mod insights;
+mod invitations;
 mod journals;
 mod kept;
 mod kept_agents;

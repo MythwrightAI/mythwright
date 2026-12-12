@@ -60,6 +60,20 @@ impl Identity {
         grant: Option<crate::membered::Grant>,
         groups: &[String],
     ) -> Result<(String, i64)> {
+        self.invite_bringing(by, email, lasts, (grant, groups), None).await
+    }
+
+    /// The same, bringing whoever it lets in what `brings` says, kept as it is said for whatever reads it as their
+    /// account is made (card 278, [`crate::arriving`]): the channels it names. Asked of what is there by whoever
+    /// offers it (`api`).
+    pub async fn invite_bringing(
+        &self,
+        by: &Principal,
+        email: Option<&str>,
+        lasts: Option<std::time::Duration>,
+        (grant, groups): (Option<crate::membered::Grant>, &[String]),
+        brings: Option<String>,
+    ) -> Result<(String, i64)> {
         by.require("admin")?;
         let groups = self.may_invite_into(groups, by)?;
         if !self.tier().await?.allows_team() {
@@ -83,9 +97,9 @@ impl Identity {
             .db()
             .call(move |connection| {
                 connection.execute(
-                    "INSERT INTO invites (code, email, created_by, created, expires, grants, groups) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                    params![row.0, row.1, row.2, row.3, expires, row.4, groups],
+                    "INSERT INTO invites (code, email, created_by, created, expires, grants, groups, brings) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                    params![row.0, row.1, row.2, row.3, expires, row.4, groups, brings],
                 )
             })
             .await?;

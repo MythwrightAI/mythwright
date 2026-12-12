@@ -430,6 +430,9 @@ page events/channel.discussion.resumed.md
 page events/channel.discussion.turned.md
 page events/channel.discussion.withdrawn.md
 page events/channel.docs.md
+page events/channel.invitation.md
+page events/channel.invitations.md
+page events/channel.invited.md
 page events/channel.joined.md
 page events/channel.kept.md
 page events/channel.left.md

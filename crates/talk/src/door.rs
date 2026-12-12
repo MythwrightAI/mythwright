@@ -178,6 +178,7 @@ impl Channels {
             alone: asked.alone,
             conversation: false,
             archived: None,
+            asks_first: false,
         };
         self.make(channel, asked.members.to_vec(), by).await.map_err(|refused| taken(refused, &slug))
     }

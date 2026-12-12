@@ -670,7 +670,7 @@ stream.onStatus((up, back) => {
 });
 
 // Renamed, said what it is for or given managers, it is read again: its row, its tab and its page say it from the channels as they are read.
-stream.on(['channel.created', 'channel.joined', 'channel.left', 'channel.kept', 'channel.unarchived', 'channel.renamed', 'channel.described', 'channel.managers'], channelsChanged);
+stream.on(['channel.created', 'channel.joined', 'channel.left', 'channel.kept', 'channel.unarchived', 'channel.renamed', 'channel.described', 'channel.managers', 'channel.invitations'], channelsChanged);
 // Archived, a channel waits for nobody: nothing of it is counted as unread from here, given back or not. It is read again
 // as any channel is, and nothing kept of it is let go (`onChannelRemoved` is for a channel taken away).
 stream.on('channel.archived', (event) => {

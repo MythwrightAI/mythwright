@@ -501,7 +501,9 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
         .unwrap();
     database
         .execute_batch(&format!(
-            "ALTER TABLE messages DROP COLUMN vouched;
+            "DROP TABLE channel_invites;
+             ALTER TABLE channels DROP COLUMN asks_first;
+             ALTER TABLE messages DROP COLUMN vouched;
              DROP TABLE message_reactions;
              ALTER TABLE messages DROP COLUMN offers;
              DROP TABLE saved_messages;
@@ -518,7 +520,7 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 16
+            steps - 17
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

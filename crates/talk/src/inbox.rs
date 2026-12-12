@@ -168,6 +168,9 @@ pub enum Kind {
     Given,
     /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own.
     Decided,
+    /// Its owner was added to a channel (`why` `added`, about the channel) or invited to one that asks first (`why`
+    /// `invited`, about the invitation, which they accept or decline): opening the channel ([`crate::invited`]).
+    Invited,
 }
 
 impl Kind {
@@ -182,6 +185,7 @@ impl Kind {
             Kind::Notice => "notice",
             Kind::Given => "given",
             Kind::Decided => "decided",
+            Kind::Invited => "invited",
         }
     }
 
@@ -195,6 +199,7 @@ impl Kind {
             "notice" => Kind::Notice,
             "given" => Kind::Given,
             "decided" => Kind::Decided,
+            "invited" => Kind::Invited,
             _ => Kind::Named,
         }
     }

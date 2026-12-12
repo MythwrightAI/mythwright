@@ -1663,6 +1663,9 @@ part of itself; that one is not run alone.
 - `runsin.mjs`: what runs in a channel, its settings form and Stop….
 - `renamed.mjs`: a channel renamed, seen on another page.
 - `details.mjs`: a channel's Details, Members and Settings, and its managers.
+- `invited.mjs`: a channel's invitations (card 278): Added straight away or Asked first chosen by its manager under
+  Details, Invite in Add or invite channel member keeping an invitation listed with Remove, an invitation to register
+  that asks whoever registers into the channel, and Accept on the inbox line's page bringing the invitee in.
 - `reported.mjs`: whoever says something in a channel is a member; an agent outside is refused.
 - `botdone.mjs`: what the factory's bot did lately, and what it may ask; in a project's channel
   it is "Shop conductor", marked a conductor, read about as the project's conductor.

@@ -32,6 +32,7 @@
 
 pub mod appearance;
 pub mod arranged;
+pub mod arriving;
 pub mod callers;
 pub mod clocked;
 pub mod drafted;
@@ -58,6 +59,7 @@ pub mod themes;
 
 pub use appearance::Appearance;
 pub use arranged::Arranged;
+pub use arriving::Arriving;
 pub use clocked::Clocked;
 pub use drafted::Drafted;
 pub use granted::{Grant, Grants, Voucher};

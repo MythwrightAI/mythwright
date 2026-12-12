@@ -83,7 +83,8 @@ export interface Line {
   /** `following`: something else followed changed, said in words of its own, or a digest of what did (`why` `digest`). */
   /** `notice`: news said from an event, in words of its own (`says`), opening what it is about (`opensNotice`). */
   /** `given`: a card given to an external agent, in words of its own (`says`); only an agent's box has one. */
-  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided';
+  /** `invited`: added to a channel (`why` `added`, opening it), or invited to one that asks first (`why` `invited`, about the invitation, accepted or declined on its page). */
+  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided' | 'invited';
   /** What it is about: for somebody named, the message. */
   about: string;
   /** What opens it: a channel's id, or for what a blueprint told the id it said. */
@@ -159,6 +160,7 @@ export function whereOf(line: Line): string {
 export function fromOf(line: Line): string {
   if (line.kind === 'following') return line.why === 'digest' ? 'Digest' : 'Following';
   if (line.kind === 'notice') return 'Notice';
+  if (line.kind === 'invited') return line.why === 'invited' ? 'Invitation' : 'Added';
   return line.said?.author_name ?? line.on_record?.who ?? line.from.slice(line.from.indexOf(':') + 1);
 }
 
@@ -249,7 +251,8 @@ export function opensRecord(line: Line): { project: string; table: string; recor
 export function opensItsPage(line: Line): boolean {
   // A line of something followed opens a page of its own too: what it is of, and the list of the changes it told of.
   // A card given to an agent is said in words of its own, as what a blueprint told is.
-  return line.kind === 'told' || line.kind === 'following' || line.kind === 'given';
+  // An invitation to a channel is answered on its page, where Accept and Decline are (card 278).
+  return line.kind === 'told' || line.kind === 'following' || line.kind === 'given' || (line.kind === 'invited' && line.why === 'invited');
 }
 
 /** How many words a line's page is called by, and how many letters at most. */

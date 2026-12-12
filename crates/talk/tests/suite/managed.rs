@@ -60,6 +60,7 @@ fn channel_of(shape: &Shape) -> Channel {
         alone: false,
         conversation: shape.conversation,
         archived: None,
+        asks_first: false,
     }
 }
 

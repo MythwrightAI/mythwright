@@ -48,6 +48,8 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &created, || format!("created {}", called(&created)));
         }
         Some("keep" | "open" | "add" | "leave" | "alone" | "from") => return door(client, args).await,
+        // A channel's invitations (card 278).
+        Some("invite" | "invitations" | "uninvite") => return crate::invited::invited(client, args).await,
         Some(doing @ ("archive" | "unarchive")) => {
             let channel = which(client, args.need(2, "the channel")?).await?;
             let now = client.post(&format!("/api/channels/{}/{doing}", encode(&channel)), json!({})).await?;
@@ -175,7 +177,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
 
 /// What a channel is called, for a line: an open one its name, and one
 /// kept to its members its title, with the id it is named by.
-fn called(channel: &Value) -> String {
+pub(crate) fn called(channel: &Value) -> String {
     match channel["kept"] == true {
         true => {
             let alone = if channel["alone"] == true { ", its agents asked nowhere else" } else { "" };
@@ -193,7 +195,7 @@ fn archived(channel: &Value) -> &'static str {
 /// The channel `word` names: its id or its name, as it is written, or
 /// the id of the one channel whoever asks reads that is called so, which
 /// is how one kept to its members is named without its id.
-async fn which(client: &Client, word: &str) -> Result<String, String> {
+pub(crate) async fn which(client: &Client, word: &str) -> Result<String, String> {
     let word = word.trim_start_matches('#');
     let read = client.get("/api/channels").await?;
     let channels = list(&read["channels"]);
@@ -219,7 +221,7 @@ async fn which(client: &Client, word: &str) -> Result<String, String> {
 /// Who `word` names, as an actor: one as it is written (`user:<id>`,
 /// `agent:<name>`), the person with an account here who is called so,
 /// or else the agent of that name.
-async fn actor(client: &Client, word: &str) -> Result<String, String> {
+pub(crate) async fn actor(client: &Client, word: &str) -> Result<String, String> {
     if word.contains(':') {
         return Ok(word.to_string());
     }
@@ -276,7 +278,7 @@ async fn door(client: &Client, args: &Args) -> Result<(), String> {
         "add" => {
             let who = actor(client, args.need(3, "who to add: a person's name, or an agent's")?).await?;
             let with = client.post(&at("members"), json!({ "actor": who })).await?;
-            show(client, &with, || format!("{who} is in {}", called(&with)));
+            show(client, &with, || crate::invited::added(&who, &with));
         }
         "from" => {
             let path = format!("/api/inbox/conversations/{}/channel", encode(&channel));
