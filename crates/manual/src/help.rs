@@ -622,31 +622,6 @@ says in your inbox from which day, fourteen days on, and how many; none goes
 before. A project says a longer span in its runs settings (`deleted_days`,
 or `never_deleted = true`); a shorter one counts where you said it."
         ),
-        "down" | "drain" => format!(
-            "{cli} down                          stop the daemon now
-{cli} down --drain [--within 10m]     stop it once what is in hand is done
-{cli} down --at STEP [--of BLUEPRINT] stop it as a decision of that name begins (`help play`)
-
-Plain `down` stops the daemon at once. What it runs is left running, and
-`{cli} up` takes it up again: a step where it was, an agent's turn begun
-again, or taken up where its program goes on without the daemon (`help
-outlives`).
-
-`--drain` stops it once what it has in hand is done. From the moment it is
-asked the daemon begins nothing new: nothing is applied (an apply is refused,
-saying so), no handler's run is begun (what it hears waits for the next start),
-and no agent is given a turn that no run asked for (what is said to one in a
-channel waits for the next start). It then waits for the turns in hand and
-the runs under way to end, and stops. What waits for a person (a review, a
-question, a held card) has nothing in hand and holds nothing up.
-
-It waits ten minutes at most, or as long as `--within` says (`90s`, `1h`), and
-then stops anyway, saying what was still in hand and what becomes of each:
-a turn whose agent's program goes on without the daemon is taken up where it
-is, and any other is begun again, or left for a person where whoever asked for
-it said so. `{cli} status` says that it drains and what it waits for, and so
-does the client. `down` asked meanwhile stops it at once."
-        ),
         "play" | "handed" => format!(
             "{cli} up --profile NAME --handed          a factory to one side whose steps say what they were handed
 {cli} --profile NAME apply <name>         play a blueprint in it
@@ -994,7 +969,8 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_queue::topic(name))
                 .or_else(|| crate::help_templates::topic(name))
                 .or_else(|| crate::help_notices::topic(name))
-                .or_else(|| crate::help_measured::topic(name));
+                .or_else(|| crate::help_measured::topic(name))
+                .or_else(|| crate::help_stopping::topic(name));
         }
     })
 }

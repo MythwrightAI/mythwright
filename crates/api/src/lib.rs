@@ -732,16 +732,24 @@ impl Node {
     /// Like [`Node::stop`], waiting only so long for the databases' files
     /// to be free: for whoever has to be told at once what holds one.
     pub async fn stop_within(self, patience: Duration) -> Vec<String> {
-        self.stop_telling(patience, |_| {}).await
+        self.stop_telling(patience, |_| {}, &served::started::Phases::begin()).await
     }
 
     /// Like [`Node::stop`], telling `told` what the stop waits for that
-    /// is not its own: a daemon says it where it is run.
-    pub async fn stop_saying(self, told: impl Fn(&str)) -> Vec<String> {
-        self.stop_telling(PUT_AWAY, told).await
+    /// is not its own: a daemon says it where it is run. It gives besides
+    /// where the stop's time went, in a sentence (`served::started::stopped`).
+    pub async fn stop_saying(self, told: impl Fn(&str)) -> (Vec<String>, String) {
+        let phases = served::started::Phases::begin();
+        let left = self.stop_telling(PUT_AWAY, told, &phases).await;
+        (left, served::started::stopped(&phases))
     }
 
-    async fn stop_telling(mut self, patience: Duration, told: impl Fn(&str)) -> Vec<String> {
+    async fn stop_telling(
+        mut self,
+        patience: Duration,
+        told: impl Fn(&str),
+        phases: &served::started::Phases,
+    ) -> Vec<String> {
         for task in &self.tasks {
             task.abort();
         }
@@ -754,18 +762,22 @@ impl Node {
             serving.abort();
             let _ = serving.await;
         }
+        phases.mark("serving ended");
         // Every external agent still connected is said away, once, before
         // anything else of the stop: what serving dropped as it stopped is
         // written first, and a stream that ends after writes nothing.
         self.app.agents.away_as_it_stops().await;
+        phases.mark("agents said away");
         // What git is in the middle of is let come to its end first, and
         // nothing more is asked of it: stopped half way it leaves a
         // worktree half made or a lock that the next daemon meets.
         self.app.agents.settle(GIT_PATIENCE).await;
+        phases.mark("git settled");
         self.app.engine.halt();
         self.app.gateway.halt();
         self.app.agents.halt();
         self.app.hosting.halt();
+        phases.mark("halted");
         // A journal that shut at a place it was told keeps one thing more,
         // that the daemon stopped, and nothing else: not what was measured
         // since, which a daemon that went at that place would not have
@@ -775,6 +787,7 @@ impl Node {
         // it shut, and then asked, waited for ever.
         let _ = self.app.journal.unless_shut(self.app.journal.flush_metrics()).await;
         let _ = self.app.journal.emit_last("system.stopped", Source::actor("system"), json!({})).await;
+        phases.mark("last written");
         // Nothing of this node asks its databases anything again. Their
         // threads and files are given back now, and not when the last thing
         // that still holds the node lets go of it, which may be never.
@@ -798,10 +811,12 @@ impl Node {
             Ok(()) => Vec::new(),
             Err(_) => opened.iter().filter(|db| !db.is_closed()).map(Db::standing).collect(),
         };
+        phases.mark("databases put away");
         // And stopped is when its address is free, with the folder still
         // its own meanwhile (`had` goes with this): whoever comes to it
         // then waits, as a starting node waits for the lock.
         let_go_of(self.addr, &told).await;
+        phases.mark("address let go of");
         left
     }
 
