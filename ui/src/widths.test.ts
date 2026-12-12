@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { changed, type Field, type View } from './table.ts';
-import { dragged, drawnWhileHeld, fitted, heldRule, NARROWEST, sizedStyle, STEP, stepWidth, WIDEST, widens, widthOf, widthsWith } from './widths.ts';
+import { dragged, drawnWhileHeld, fitted, heldRule, heldWidth, NARROWEST, sizedStyle, STEP, stepWidth, WIDEST, widens, widthOf, widthsWith } from './widths.ts';
 
 const field = (name: string, kind = 'text'): Field => ({ name, kind, of: [], required: false });
 const fields = [field('title'), field('points', 'number'), field('due', 'date')];
@@ -93,4 +93,6 @@ test('a cell says its width by the size of its reader\'s text, and a column held
   assert.ok(rule.startsWith('.grid[data-width-held="7"] thead tr:last-child > :nth-child(3), '), rule);
   assert.ok(rule.includes('tbody tr[data-row] > :nth-child(3)') && rule.includes('tfoot tr.grid-figures > :nth-child(3)'), rule);
   assert.ok(rule.endsWith('{ width: 251.33px; min-width: 251.33px; max-width: 251.33px; }'), rule);
+  assert.equal(heldWidth(251.333), '251.33px');
+  assert.equal(heldWidth(60), '60px');
 });

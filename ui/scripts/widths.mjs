@@ -211,7 +211,16 @@ try {
   expect('each head to be one button still, the edge no button', (await page.locator('table.grid thead th[data-column] button').count()) === heads);
   const points = await boxOf(head(page, 'points'));
   const pointsEdge = await boxOf(edge(page, 'points'));
-  expect(`the edge to be at the head's right, inside it, at ${JSON.stringify(pointsEdge)} of ${JSON.stringify(points)}`, near(pointsEdge.x + pointsEdge.width, points.x + points.width, 0.6) && pointsEdge.width <= 8 && near(pointsEdge.height, points.height, 1));
+  // Across the line between the head and the next (the next head's left border), over each, its middle inside the head (card 1314).
+  expect(`the edge to lie across the line at the head's right, at ${JSON.stringify(pointsEdge)} of ${JSON.stringify(points)}`, pointsEdge.x < points.x + points.width - 2 && pointsEdge.x + pointsEdge.width > points.x + points.width + 2 && pointsEdge.x + pointsEdge.width / 2 <= points.x + points.width - 1 && pointsEdge.width <= 12 && near(pointsEdge.height, points.height, 1));
+  // Caught on either side of the line: the half over the next head is the edge's, the next head lifted under it.
+  const caught = async (x) => {
+    await page.mouse.move(x, pointsEdge.y + pointsEdge.height / 2);
+    return page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('aria-label'), [x, pointsEdge.y + pointsEdge.height / 2]);
+  };
+  const line = points.x + points.width;
+  expect(`the edge caught a few pixels left of the line, got ${await caught(line - 3)}`, (await caught(line - 3)) === 'Resize Points');
+  expect(`the edge caught a few pixels right of the line, over the next head, got ${await caught(line + 3)}`, (await caught(line + 3)) === 'Resize Points');
   expect('the edge to say what it is', (await edge(page, 'points').getAttribute('role')) === 'separator' && (await edge(page, 'points').getAttribute('aria-label')) === 'Resize Points');
   await page.locator('.grid-scroll').evaluate((box) => box.scrollTo(0, 0));
 

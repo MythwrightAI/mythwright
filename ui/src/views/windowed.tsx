@@ -21,6 +21,7 @@ import { Component, Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { frozen } from '../columns.ts';
+import { columnHeld } from '../held.ts';
 import { countDrawn } from '../drawn.ts';
 import { called as figureCalled, figure, fits, meaning, written } from '../figures.ts';
 import { banded, headed, headings } from '../groups.ts';
@@ -219,10 +220,9 @@ export function TableLayout(props: TableProps) {
   // A column's own cells: where it begins if it stays, and how wide it is; a heading over several is as wide as they are.
   const cell = (nth: number, more?: string | false) => classes(stays(nth, more), widths[nth] !== null && 'sized');
   const put = (nth: number) => [from(nth), sizedStyle(widths[nth] ?? null)].filter(Boolean).join(';') || undefined;
-  const headPut = (nth: number) => {
-    const most = widths[nth] === null ? least[fields[nth]!.name] : undefined;
-    return [put(nth), most ? `min-width:${most}px` : null].filter(Boolean).join(';') || undefined;
-  };
+  // Said as a property its class reads (`.least`, `widths.css`), which a width held beats.
+  const leastOf = (nth: number) => (widths[nth] === null ? least[fields[nth]!.name] : undefined);
+  const headPut = (nth: number) => [put(nth), leastOf(nth) ? `--least:${leastOf(nth)}px` : null].filter(Boolean).join(';') || undefined;
   // Whoever may save a view drags a column's edge to make it wider or narrower.
   const resizes = choosing !== null && heads !== undefined;
   // The rows under a line for each thing the field they are gathered by says, where the view says one.
@@ -445,7 +445,7 @@ export function TableLayout(props: TableProps) {
           )}
           <tr>
             {fields.map((field, nth) => (
-              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
+              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', begins.has(field.name) && 'band-first', !!leastOf(nth) && 'least'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
                 {picks && nth === 0 && picks.head()}
                 <ColumnHead
                   field={field}
@@ -733,7 +733,8 @@ function useWindowed(
     // column drawn a fraction wider than that (as the agents' table in the drawer was, while its rows were being read) was
     // rounded up into a least a pixel wider, drawn a fraction wider again, and so on, a layout of the page each time, in
     // one task: two thousand times over, the page answered nothing for twenty seconds on a busy machine.
-    if (lines.length < count) {
+    // Not while a column's edge is held, which is no width it has been drawn at: let go, it is said or put back.
+    if (lines.length < count && !columnHeld()) {
       const most: Record<string, number> = {};
       box.querySelectorAll<HTMLElement>('thead tr:last-child th[data-column]').forEach((th) => {
         const name = th.dataset.column!;

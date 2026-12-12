@@ -122,7 +122,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   layout as a CSS property set once a frame; whatever keeps the width is told at the end. The
   edge holds the pointer (`setPointerCapture`) until it is let go, and a capture taken from it
   lets it go where it was. While held (`holding`, the class `edge-held`) the pointer keeps the
-  edge's shape over everything, nothing is selected, and no `iframe` takes the pointer.
+  edge's shape over everything, nothing is selected, no `iframe` takes the pointer, and no tip is
+  said (`hushTips`; nor is the page asked what is under a pointer with a button down, `tips.ts`).
+  A table column's edge holds lightly instead (`holdingColumn`): the same by one element laid
+  over the page, since a toggled `.edge-held *` restyles the whole page (card 1314,
+  `client-tables.md`).
 - **The side panel's edge lays out only the panel while it is held** (`views/sideedge.tsx`). At
   each frame the panel is given the width the pointer asks for (an inline `width`, and its own
   `--side-width` for its tree's steps), and the page beside it (`.main`) keeps the width it had
