@@ -48,7 +48,7 @@ async fn titles(rig: &Rig, path: &str) -> Vec<String> {
 #[tokio::test]
 async fn where_the_events_have_got_to_is_text_handed_out_and_taken_back_as_it_was() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Before" })).await;
 
@@ -154,7 +154,7 @@ async fn frames(
 #[tokio::test]
 async fn a_stream_gone_on_from_a_place_before_what_was_passed_on_says_first_that_it_is_behind() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let cursor = rig.read("/api/events/recent?limit=1").await["cursor"].as_str().unwrap().to_string();
     // A run nothing hears: what the runner says of it is passed on as it
@@ -262,7 +262,7 @@ async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_str
 async fn the_events_followed_from_where_meta_said_they_were_hand_on_all_that_was_said_after_it_and_nothing_before()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Before" })).await;
     // A page reads meta first, then everything else, then its stream connects (card 1320): what was said between is

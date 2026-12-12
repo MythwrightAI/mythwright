@@ -53,7 +53,7 @@ async fn a_card_a_working_stage_took_before_it_looked_for_what_was_left_in_hand_
         config.adapters.push(("writer".into(), crate::standin::argv(&writes)));
     })
     .await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     git(&dir, &["config", "user.name", "Ada"]);

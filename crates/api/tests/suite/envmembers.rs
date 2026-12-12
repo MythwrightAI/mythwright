@@ -16,7 +16,7 @@ const BASE: &str = "/api/projects/shop/environments";
 
 /// `shop`, with `dev`, and `prod` with a variable marked for agents.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send(BASE, json!({ "name": "dev" })).await;
     rig.send(BASE, json!({ "name": "prod" })).await;

@@ -23,7 +23,7 @@ steps:
 #[tokio::test]
 async fn a_run_read_alone_says_which_of_its_steps_wrote_to_their_logs_and_the_row_a_step_wrote() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": WRITES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let run = applied["finished"]["id"].as_str().unwrap().to_string();

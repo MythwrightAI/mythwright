@@ -50,7 +50,10 @@ async fn rung(rig: &Rig, owner: &str, _why: &str, after: u64) -> Value {
 
 /// A project, with a channel of it that `member` is in, who works there: the project and the channel.
 async fn project_with(rig: &Rig, name: &str, member: &Person) -> (String, String) {
-    let id = rig.send("/api/projects", json!({ "name": name })).await["id"].as_str().unwrap().to_string();
+    let id = rig.send("/api/projects", json!({ "name": name, "set_up": false })).await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     rig.board(&id).await;
     let asked = json!({ "name": format!("{id}-talk"), "project": id });
     let made = does(rig, &member.token, Method::POST, "/api/channels", asked).await;

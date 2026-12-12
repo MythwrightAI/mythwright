@@ -61,7 +61,7 @@ steps:
 /// A shop with a board, its own pipeline `pipelines-gates`, and what runs
 /// its pipelines applied for it.
 pub(crate) async fn shop(rig: &Rig, path: Option<&PathBuf>) {
-    let mut asked = json!({ "name": "Shop" });
+    let mut asked = json!({ "name": "Shop", "set_up": false });
     if let Some(path) = path {
         asked["path"] = json!(path);
     }

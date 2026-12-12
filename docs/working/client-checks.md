@@ -683,6 +683,7 @@ itself.
 | `arranged.mjs` | A fleet's agents and stages tables opened as tabs and edited. |
 | `ordered.mjs` | A board's cards by what comes first, bands by feature and label, labels' colours. |
 | `nested.mjs` | Notes by period, each table naming the one above. |
+| `rowfields.mjs` | A product's Etsy listing opened in place with the keys, its own fields read there and changed in its details, at 1280 and 390 (card 1186). |
 | `notestree.mjs` | The same notes as one Notes tree in the side panel, opened down to a day, its boxes. |
 | `slid.mjs` | A card moved from a terminal slides to its column. |
 | `flight.mjs` | On a board whose columns scroll, a card's flight read every frame stays within what is in sight of the board. |
@@ -695,6 +696,7 @@ itself.
 | `cardnow.mjs` | What is being done with a card now, on the stage it is in at the top of its Stages tab. |
 | `ruled.mjs` | A board's rules and the one button at the head of every column. |
 | `viewfilter.mjs` | A view's Filter and Sort as Notion has them, on a table of builds. |
+| `viewgroups.mjs` | Filters joined by and or by or in the client's filter builder: a view's filter group, New table from telemetry and a table's Telemetry, on a table of builds and Shop's telemetry (card 1227). |
 | `boardsearch.mjs` | A board's own search and its Filter and Sort for the whole view. |
 | `selectlook.mjs` | Every select looks as the text field beside it (card 854). |
 | `viewtools.mjs` | A view's search, Filter and Sort in a row of their own under its tabs, by element boxes. |
@@ -796,12 +798,14 @@ itself.
 | `recalled.mjs` | Up in a channel's box brings back what the reader sent, like a terminal's history. |
 | `modelled.mjs` | Which model wrote an agent's messages, by the provider's name for it. |
 | `carried.mjs` | Who is writing (a second person, never an agent) and the words counting agents at work, nothing while none is. |
+| `composerstrip.mjs` | What waits to go just over the box and who is typing under the last message, at 1280, 390 and in a thread (card 1176). |
 | `planbar.mjs` | What an agent at work is doing, as a bar, from a stand-in whose program says a plan of four tasks and advances it. |
 | `tools.mjs` | The Tools panel beside a channel, its edge dragged fast, the frames it moves in held, and dragged slowed eight times (`SLOWED=<n>`). |
 | `toolsback.mjs` | The back line of the Tools panel and of the drawer. |
 | `docscode.mjs` | A file of code read in the Docs tab of the Tools panel (card 1066). |
 | `docsed.mjs` | The documents a channel keeps to hand, in the Docs tab. |
 | `pinned.mjs` | Tabs pinned to a channel's Tools panel. |
+| `toolstabs.mjs` | The tabs a channel comes with have no ×; an added one does; the factory's `channels/tools.toml` taken up at once (card 1178). |
 | `pinpicker.mjs` | Pin to another channel's picker (card 1107). |
 | `savedpinned.mjs` | A message saved and pinned (card 707). |
 | `reactions.mjs` | Emoji and reactions (card 1168); Nell's 👍 put on Ada's message from a terminal is counted under it and named where pointed at. |

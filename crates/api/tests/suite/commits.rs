@@ -35,7 +35,7 @@ async fn shop(rig: &Rig) -> (std::path::PathBuf, Vec<String>) {
     git(&dir, &["remote", "add", "origin", "https://ada:secret@example.org/acme/shop.git"]);
     git(&dir, &["update-ref", "refs/remotes/origin/main", &commits[1]]);
     git(&dir, &["branch", "cafe123", &commits[0]]);
-    rig.send("/api/projects", json!({ "name": "Shop", "path": dir })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "path": dir, "set_up": false })).await;
     (dir, commits)
 }
 
@@ -70,7 +70,7 @@ async fn the_words_that_are_commits_of_a_projects_repository_are_known_in_one_ba
     // Words of no project's repository are no commit, and nothing fails.
     let plain = rig.dir.join("plain");
     std::fs::create_dir_all(&plain).unwrap();
-    rig.send("/api/projects", json!({ "name": "Plain", "path": plain })).await;
+    rig.send("/api/projects", json!({ "name": "Plain", "path": plain, "set_up": false })).await;
     let none =
         rig.send("/api/projects/plain/git/commits/known", json!({ "words": [&commits[0][..7]] })).await;
     assert_eq!(none["known"], json!({}));

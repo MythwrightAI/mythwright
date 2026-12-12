@@ -30,7 +30,7 @@ steps:
 "#;
 
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
@@ -131,7 +131,7 @@ async fn a_project_in_the_trash_keeps_its_outline_and_is_given_it_back_and_one_d
     assert_eq!(status, StatusCode::OK, "{gone}");
     let kept = rig.node().app.journal.kv_get(kernel::outline::NAMESPACE, "shop").await.unwrap();
     assert_eq!(kept, None, "deleted for good, its outline goes with it");
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(rig.read(OUTLINE).await["outline"], Value::Null, "made anew, nobody has arranged it");
 }
 
@@ -272,7 +272,7 @@ async fn top(rig: &Rig) -> Vec<String> {
 async fn insights_chosen_in_a_projects_setup_put_its_line_in_the_outline_once_and_fill_nothing() {
     let rig = Rig::new().await;
     // Not chosen, nothing of it: a project is made with no Insights line and no table of it.
-    rig.send("/api/projects", json!({ "name": "Mill" })).await;
+    rig.send("/api/projects", json!({ "name": "Mill", "set_up": false })).await;
     let mill = rig.read("/api/projects/mill/outline").await;
     assert!(!mill.to_string().contains("insights"), "{mill}");
     // Chosen, its line is in the outline, and no table is made: the guide makes each.

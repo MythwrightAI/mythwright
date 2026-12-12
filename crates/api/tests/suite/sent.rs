@@ -154,7 +154,7 @@ async fn a_request_that_says_it_is_longer_than_is_read_through_is_refused_with_t
 #[tokio::test]
 async fn a_file_larger_than_is_written_as_it_is_is_refused_as_too_large_with_nothing_written() {
     let rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     let path = "/api/projects/shop/raw?path=art/huge.png";
     // One byte more than the route reads, and a little still to come. It

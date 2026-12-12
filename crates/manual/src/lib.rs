@@ -39,6 +39,7 @@ mod help_table;
 mod help_templates;
 mod help_trash;
 mod help_who;
+mod lined;
 
 pub mod args;
 pub mod commands;

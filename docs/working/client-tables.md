@@ -322,25 +322,34 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
 - **A linked row opens in place** (card 1185; the owner, of a shop's products, whose listings were each a
-  name alone, wanting Product › Etsy › its title, description and tags without leaving the table). Every row listed
-  under the row it names has its own expand (`within-turn`, Enter on it as on any button); its name opens it in its
-  drawer over its table, as a relation's link does (`openNamed`), a document as its file. Opened, it shows its
+  name alone, wanting Product › Etsy › its title, description and tags without leaving the table; card 1186 the keys,
+  the hint, which fields, and "edit only in the details panel"). Every row listed under the row it names has its own expand (`within-turn`, Enter on it
+  as on any button); its name opens it in its drawer over its table, as a relation's link does (`openNamed`, *Open this
+  listing*), a document as its file. Closed, a line says its row's title after its name, faint and cut at the line's
+  end, where the line does not say it already (`hintOf` in `ui/src/linkedopen.ts`). Opened, it shows its
   properties as its drawer does, by the same component (`OpenedHere` in `views/linkedopen.tsx` over `DocProps` and
-  `PropLines`, under the table's groups), each changed there under the same rules (who may, `closedWhy`; a table only
-  what keeps it writes is read, `byhand.ts`; a refused change put back), and under them what names it in turn, so the
-  tree goes on. A long text shows its first three lines, cut where a line ends and never inside a word, with **Show
-  more** where there is more (`Words` of `docprops.tsx`, `fold`, measured as drawn and as its room changes). Which
+  `PropLines`, under the table's groups), read only there (`opens` of `RowOf`), and under them what names it in turn,
+  so the tree goes on. A value is never changed in place: pressing it, or Enter on it, opens the row's details over
+  what is open (`openRow`) at that field, its editor open (`askField`), where it is changed as any row's; **Edit**
+  under the fields opens them too. What is changed there is drawn again in place. A long text shows its first four lines, cut where a line ends and never inside a word, with **Show
+  all** where there is more (`Words` of `docprops.tsx`, `fold`, measured as drawn and as its room changes). Fields that
+  say nothing fold behind **Show N empty**, shown in their places once it is pressed (`empties`); a required one stays.
+  Keys: Tab goes across the fields, Enter on one opens the details at it with the caret in its editor (a long text's
+  box too), and Escape among the fields closes the row, the caret back on its arrow (`onClose` of `OpenedHere`), but
+  while details are open, whose Escape it is. In any row's details, Enter or Escape in an editor puts the caret back
+  on the value, and Tab out of a long text keeps it. Which
   fields show, and in what order, is what a view of its table shows (`ui/src/linkedopen.ts`, with cases): the table's
   first view as the reader has it, their own changes to it among it, or the view the section's menu was set to
   (`SectionView`, the section's name over its rows while one is open, *Fields of listings shown*); the field by which
-  it names the row it is under is left out, a document's text and place too. No other list of fields is kept: a person
+  it names the row it is under is left out, as are what its line says it by (`knownFields` in `table.ts`), buttons,
+  words written as a page, what every row has, and a document's text and place. No other list of fields is kept: a person
   says which by changing that view. What is open (`client.within.opened`, by the row it is under, the section and
   itself, the newest 400) and the view each section shows (`client.within.view.<project>.<table>.<field>`) are the
   reader's, kept in the browser. The same is open in a table, a table on a page (`pagetable.tsx`), the library's
   list, and among a row's properties where its table shows the relation on it (`NamedLines`, an expand beside each
   link, what is open drawn under the property with its name); under a table's line it is as wide as the table shows,
   not as it is (`--room`, the width of `.grid-scroll`), held at its left as the table is scrolled sideways. **+ New**
-  under a row is offered only to whoever may add a row to that table. `nested.mjs` checks it.
+  under a row is offered only to whoever may add a row to that table. `nested.mjs` and `rowfields.mjs` check it.
 - **A linked series as a small chart** (card 886; the owner, 2026-12-03, wanting a build's resource usage as a graph in its
   Build times row). A relation shown on the rows it names may be shown there as a chart rather than chips: its column's
   menu has **Shown as** once Show on is on, a list of lines as the menu's others are (`ShownAs` in
@@ -640,9 +649,18 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   there are many; `me` first for somebody), or how far back (a time every row has), and Remove.
 - **Each condition in force is a chip** under the row (`Due: is on or before Today`, `Label: ui,
   ops`); pressed, it opens its editor under it; its × removes it; `Add filter` at the end adds
-  another. All of them hold at once (Notion's "and"). No "or" groups: a group of conditions any of
-  which holds would make the daemon's plan of a window (which reads by an index a column held to
-  some things) a different thing, for a case the chips do not yet need.
+  another. All of them hold at once (Notion's "and").
+- **Rules joined by "or" are a filter group** (card 1227), as Notion's advanced filter is: Filter's
+  list of columns ends with **Add a filter group**, which adds a group "any of" with one rule and
+  opens its builder (`GroupEditor` in `views/filtergroup.tsx`). A line a rule: the first says
+  Where, the second chooses And or Or for the whole group, each after it says that word. A rule is
+  `FilterEditor` with its column chosen in it (`onField`, `ViewRule` in `viewtune.tsx`) and no
+  Remove of its own; the line's × removes it. **Add a filter rule** adds a rule, **Add a filter
+  group** a group inside joined the other way, three deep at most (`MOST_DEPTH`). The group is one
+  chip, `Any of 2 rules` (`groupSaid`), its whole said where it is pointed at (`partSaid`); pressed,
+  it opens the builder. The Tools panel's Filter has the same lines and builder (`viewparts.tsx`).
+  A rule given nothing yet is left out of its group, so one empty rule never shows every row.
+  `viewgroups.mjs` checks it.
 - **Sort** drops down what the view is sorted by, one column after another (`SortEditor` in
   `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
   adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
@@ -678,7 +696,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   waits for the rows, not the chip. The words of the search are no part of a view and stay in the browser
   (`ui/src/viewtools.ts`), kept by the page's tab and the view (`<project>.<table>.<view>`).
 - **The filter is kept as conditions**, the view's `filter`: `[{ field, is, value }]`
-  (`typed::views::View`, `windowed::window::filter::Condition`). What each kind of column offers,
+  (`typed::views::View`, `windowed::window::filter::Condition`), every one to hold; a part may be
+  a group, `{ any: [...] }` or `{ all: [...] }` (`windowed::window::grouped::Clause`,
+  `ui/src/filtergroups.ts`), so a filter saved before groups were reads unchanged. The daemon
+  evaluates groups in the window's own statement (`Held::Group`, an `OR` in SQL); a group of one,
+  or joined as the parts around it, is spread among them, so an index may still gather by one.
+  The cases of groups are `ui/src/groupcases.json`, read by the windowed suite's `grouped.rs` (in
+  memory and as SQL) and by `filtergroups.test.ts`. `mw record filter` writes one as JSON. What each kind of column offers,
   in its order (the first is what a new filter starts with), and the words a day may be said by
   are one table, `ui/src/filtering.json`, which the daemon reads too: changing what is offered is
   a change of that table. What each condition means is code twice, `windowed::window::filter` and

@@ -46,7 +46,7 @@ async fn shop(label: &str, does: &[&str], (name, holds): (&str, &[&str])) -> (Ri
     let adapters = vec![("standin".to_string(), crate::standin::argv(does))];
     let rig = Rig::with(label, move |config, _| config.adapters.extend(adapters)).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

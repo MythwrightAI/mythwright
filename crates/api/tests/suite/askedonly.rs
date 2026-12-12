@@ -28,7 +28,7 @@ pub(crate) async fn topics_until(response: &mut reqwest::Response, last: &str) -
 #[tokio::test]
 async fn the_devices_sample_is_handed_only_to_a_stream_that_names_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let open = |topics: &str| {
         let address = format!("{}/api/events{topics}", rig.url);

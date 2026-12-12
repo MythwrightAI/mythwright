@@ -373,14 +373,22 @@ environment holds.
 
 ## Asking for a setup
 
-- A project is given anything only where whoever adds it asks (`set_up`).
+- A project starts with what whoever adds it asks (`set_up`), and with the
+  default setup's rows that are on where the request says nothing (card 1358).
   `set_up` is `true` (every row that is on), a list of the default's rows by
   name, each optionally with what it is handed
   (`{ "name": "board", "with": { "columns": [...] } }`), rows of the
   request's own (a row that says its `blueprint`), or
   `{ "setup": "<name>", "rows": [...] }`. `mw project create --setup <name>`.
-- A request that says nothing adds the project alone. That is not the same as
-  an empty list: an empty list also gives no documents.
+- A request that says nothing is set up as `true`: the API, the command line
+  and the client give the same project for the same ask, and what that is is
+  the factory's default setup, which its owner changes (philosophy 0001).
+- `false` adds the project alone, with its first two documents. An empty list
+  also adds it alone, and gives no documents.
+- The answer always says what was set up (`set_up`): each row given, by its
+  name, with its instance; `left` and `there` where any; `{}` for nothing.
+- A test of the API suite that only needs a project to be there says
+  `"set_up": false`, so that no fleet is started for it.
 - The command line and the client's dialog ask for the usual rows unless told
   not to (`--bare`, a switch). A test, a check or a package's example that adds
   a project through the command line says `--bare` unless what the project
@@ -660,6 +668,12 @@ environment holds.
   field the contract reads into a number column is refused anything but a
   number, in a sentence), every one to hold
   (`typed::contract::picked`, its cases the studio suite's `picked.rs`).
+  Conditions join in groups as a view's filter does (card 1227,
+  `windowed::window::grouped::Clause` of a contract's `Condition`):
+  `{ any = [...] }` or `{ all = [...] }`, three deep and twenty conditions
+  at most, a group written whole on its line; a flat list reads as before.
+  A log level a group says is no floor for the project's logs
+  (`level_of` reads only conditions every item is held to).
   `fill.items` passes over an item that does not pass before shaping it,
   counting it in `filtered`, which is worked out again from the event
   wherever the step is asked and so said by no event; an event none of
@@ -772,7 +786,7 @@ environment holds.
   not filled from telemetry (§9 of the design: rows an application sends beside rows people
   write want a design of their own). `GET /api/projects/<id>/telemetry` lists every table that
   fills from it (`tables`: the three it is switched on with, set or not, `shipped`, then any
-  other), each with `keeps` (each condition of its `where` in words) and `days`, and
+  other), each with `keeps` (each part of its `where` in words, a group whole) and `days`, and
   `tables_per_signal`. `PUT /api/fills/<project>` takes the contract as its pipeline is shown
   (an object) as well as its TOML, and writes it as TOML (`typed::contract::render`), which
   is what a table's gear sends. The API suite's `telemetried/tabled.rs`.
@@ -812,8 +826,9 @@ environment holds.
   a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
   (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
   (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
-  signal), Services, Keeps only (each condition with its ×, + Filter of a field, a word and a
-  value; the words is, is not, starts with, is one of, is at least and is at most, the last two
+  signal), Services, Keeps only (the client's filter builder, `views/telemetryfilter.tsx`, card
+  1227: rules joined by And or Or, in groups, each a field, a word and a value; a rule not yet
+  one holds Save back; the words is, is not, starts with, is one of, is at least and is at most, the last two
   given a number, or a log level, a number field of the signal such as `ms` only a number and
   `severity` only a level, refused in a sentence otherwise, card 1219), Log levels for a logs table, Columns (each with what it is read from, kept As it
   comes, Masked or Hashed, a column no longer written by its ×, + Attribute adding
@@ -821,13 +836,14 @@ environment holds.
   `events_per_minute` × 1,440 a day, and its rounds, rows added and changed today, read from its
   pipeline). Save sends the contract whole, which holds from the next batch. The project's
   Telemetry lists Tables that fill from it, each opening its table at that part, and New table
-  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, one filter, the log
+  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, rules as in its gear, the log
   level of a logs table, its columns and days, made by setting its pipeline, then opened at its
   Telemetry; at the most a signal may have it says so and makes none. New table in the side
   panel offers it too where the project's telemetry is on. The project's section is who may
   send (T7): its head says so, its setting part says the floor logs come in at and Tables a
   signal beside the rates, and the project's own level only where it says one, with Let each
-  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs`.
+  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs` and
+  `viewgroups.mjs`.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived

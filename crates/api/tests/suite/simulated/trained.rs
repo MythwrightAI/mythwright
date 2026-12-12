@@ -164,7 +164,7 @@ impl Scenario for Chained {
 /// stages are the chain's.
 pub(super) async fn chained_shop(stages: Value) -> Play {
     let (rig, at) = crate::observed::node_with_stand_ins("api-simulated").await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     git(&dir, &["config", "user.name", "Ada"]);

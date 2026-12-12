@@ -18,7 +18,7 @@ async fn clocked(label: &str) -> (Rig, ManualClock) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let rig = Rig::owned(Rig::with(label, |config, _| config.clock = Some(Arc::new(moved))).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     (rig, clock)
 }
 
@@ -273,7 +273,7 @@ async fn a_copy_of_a_factory_has_nobody_connected() {
     use crate::snapshots::{Shared, taken};
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let (walls, gate) = (joined(&prod, "walls").await, joined(&prod, "gate").await);
     let mark = prod.mark();
     // One connected as the copy is taken, and one that was connected and is away.

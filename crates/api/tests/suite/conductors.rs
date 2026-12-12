@@ -336,7 +336,7 @@ async fn a_project_put_in_the_trash_has_its_conductor_stopped_and_nothing_else_a
 #[tokio::test]
 async fn a_project_with_environments_given_back_from_the_trash_has_its_conductor_again() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let first = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     let mark = rig.mark();
@@ -378,7 +378,7 @@ async fn a_project_deleted_for_good_takes_its_conductor_down_with_everything_tha
 async fn a_project_made_with_the_daemon_stopped_before_it_was_said_is_given_its_conductor_at_the_next_start()
 {
     let (mut rig, data) = crate::apart::rig("conductors-unsaid").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     conducted(&rig, "shop").await;
     rig.stop().await;
     // As a stop between a project's row and what is said of it leaves it: a project nothing was told of.

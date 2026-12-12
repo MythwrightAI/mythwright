@@ -21,7 +21,7 @@ async fn maths() -> Rig {
     let clock = ManualClock::new();
     let rig = Rig::with("api-spaced", move |config, _| config.clock = Some(Arc::new(clock))).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Maths" })).await;
+    rig.send("/api/projects", json!({ "name": "Maths", "set_up": false })).await;
     let table = json!({ "name": "flashcards", "layout": "table" });
     let made = json!({ "blueprint": "std/table", "project": "maths", "key": "table-flashcards", "params": table, "wait": true });
     assert_eq!(rig.send("/api/apply", made).await["finished"]["status"], "ok");

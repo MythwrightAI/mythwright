@@ -45,7 +45,7 @@ steps:
 ";
 
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     let saved = json!({ "path": "@blueprints/deploy.bp", "content": DEPLOY });

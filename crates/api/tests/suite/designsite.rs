@@ -44,7 +44,7 @@ fn screen(name: &str, root: Value) -> Value {
 /// post, and a contact form kept in another table.
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     let body = json!({ "path": "design/tokens.json", "content": TOKENS });

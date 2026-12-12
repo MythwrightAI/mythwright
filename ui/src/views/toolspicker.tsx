@@ -22,7 +22,8 @@ import { hashed } from '../kept.ts';
 import type { Offer, Pinned, PublicPin } from '../pinned.ts';
 import { drawnInPanel, everyoneId, foundPages, mineId, narrowed, pinKey } from '../pinned.ts';
 import { workspaces } from '../spaces.ts';
-import { collections, hasBoard, projectName, projects, setContextTabs } from '../store.ts';
+import { collections, hasBoard, projectName, projects } from '../store.ts';
+import { giveOwnTab } from '../toolspanel.ts';
 import { asOpened } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { hideForMe, managesPins, pinForEveryone, pinForMe } from '../toolspins.ts';
@@ -153,7 +154,7 @@ function Picker({ channel, own, hidden, shown, onShow, onClose, plus }: Props & 
   const pick = async (offer: Offer) => {
     onClose(true);
     if (offer.panel) {
-      setContextTabs([...own, offer.panel]);
+      giveOwnTab(offer.panel);
       return onShow(offer.panel);
     }
     const tab = offer.tab!;

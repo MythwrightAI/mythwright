@@ -92,7 +92,7 @@ fn port(rig: &Rig) -> u16 {
 }
 
 async fn adopt(rig: &Rig, name: &str, dir: &Path) -> (StatusCode, Value) {
-    rig.post("/api/projects", json!({ "name": name, "path": dir })).await
+    rig.post("/api/projects", json!({ "name": name, "path": dir, "set_up": false })).await
 }
 
 #[tokio::test]
@@ -142,7 +142,7 @@ async fn a_data_folder_keeps_the_name_it_was_first_given_and_refuses_another() {
 #[tokio::test]
 async fn a_folder_from_before_profiles_is_stamped_by_the_first_name_it_is_started_with() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Riverside Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Riverside Shop", "set_up": false })).await;
     rig.stop().await;
 
     rig.config.profile = Some("prod".into());
@@ -257,7 +257,7 @@ async fn two_factories_on_one_device_share_nothing_and_each_lists_the_other() {
     assert_ne!(prod.node().addr, dev.node().addr);
 
     // What is made in one is not in the other.
-    prod.send("/api/projects", json!({ "name": "Riverside Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Riverside Shop", "set_up": false })).await;
     prod.board("riverside-shop").await;
     prod.send("/api/board/riverside-shop/items", json!({ "title": "Ship it" })).await;
     prod.send("/api/channels", json!({ "name": "general" })).await;
@@ -542,7 +542,7 @@ async fn what_a_factory_held_before_it_stopped_is_still_held_and_one_with_no_pro
 async fn a_factory_with_no_profile_that_adopted_nothing_writes_nothing_and_its_data_is_still_its_own() {
     let shared = Shared::new();
     let unnamed = factory(None, &shared.registry()).await;
-    unnamed.send("/api/projects", json!({ "name": "Riverside Shop" })).await;
+    unnamed.send("/api/projects", json!({ "name": "Riverside Shop", "set_up": false })).await;
     // As it always was: nothing of it is written anywhere but in its own data.
     assert!(!shared.registry().exists());
 

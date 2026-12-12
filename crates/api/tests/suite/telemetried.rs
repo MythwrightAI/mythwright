@@ -12,6 +12,7 @@ use crate::Rig;
 use crate::kept::key;
 
 mod captured;
+mod grouped;
 mod kept;
 mod services;
 pub(crate) mod tabled;
@@ -20,7 +21,7 @@ const JSON: &str = "application/json";
 
 /// A rig with the project `shop`, and a key that says each of its signals and nothing else.
 pub(crate) async fn shop(rig: Rig) -> (Rig, String) {
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     let scopes = ["emit:otel.spans.shop", "emit:otel.metrics.shop", "emit:otel.logs.shop"];
     let token = key(&rig, &rig.token, &scopes).await;
     (rig, token)

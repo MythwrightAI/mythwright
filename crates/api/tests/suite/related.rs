@@ -23,7 +23,7 @@ fn repo() -> PathBuf {
 /// down to a day, written by its owner as the client writes one under
 /// another: each naming the one it is in.
 async fn life(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Life", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "bare": true, "set_up": false })).await;
     let source = std::fs::read_to_string(repo().join("examples/period-notes/period-notes.js")).unwrap();
     rig.send("/api/blueprints", json!({ "source": source, "file": "period-notes.js" })).await;
     let applied =

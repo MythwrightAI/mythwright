@@ -283,7 +283,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
 #[tokio::test]
 async fn where_the_board_keeps_nothing_of_whose_a_card_is_no_card_is_begun_and_the_fleet_says_what_to_do() {
     let (rig, _at) = rig().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A board of the project's own, written before a stage kept anything on a card.
     let board = "blueprint: cards
 permissions: [projects, board]

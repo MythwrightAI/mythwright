@@ -44,7 +44,7 @@ struct Ponds {
 /// a wiki of two pages; and a site of a home screen, the page and the wiki.
 async fn ponds() -> Ponds {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Ponds" })).await;
+    rig.send("/api/projects", json!({ "name": "Ponds", "set_up": false })).await;
     let init = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "ponds", "wait": true }))
         .await;

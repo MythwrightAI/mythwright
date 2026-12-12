@@ -16,7 +16,7 @@ use crate::lanes::move_card;
 
 /// A `shop` project with a board.
 async fn board(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
 }

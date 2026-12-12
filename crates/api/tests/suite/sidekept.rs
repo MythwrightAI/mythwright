@@ -118,7 +118,7 @@ async fn how_somebody_arranged_the_side_panel_is_theirs_wherever_they_sign_in_an
 #[tokio::test]
 async fn no_group_or_workspace_is_named_so_that_two_read_the_same_from_any_door() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Orchard" })).await;
+    rig.send("/api/projects", json!({ "name": "Orchard", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "orchard", "project": "orchard" })).await;
     // A group called after a project, whose channels the panel heads with that name, is refused in a sentence.
     let named = |name: &str| json!({ "groups": [{ "id": "g1", "name": name, "channels": ["ch_a"] }] });
@@ -168,7 +168,7 @@ async fn a_name_only_what_is_kept_from_somebody_has_is_free_to_them_and_nothing_
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, noor, ola) = (person(rig, "Mira").await, person(rig, "Noor").await, person(rig, "Ola").await);
     for name in ["Quince", "Medlar"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     let named = |name: &str| json!({ "groups": [{ "id": "g1", "name": name, "channels": [] }] });
     let reads =

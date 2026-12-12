@@ -24,7 +24,7 @@ import { DraftBar, sendChange } from './drafted.tsx';
 import { tabMenu, useRenaming } from './tabmenu.tsx';
 import { groupable } from '../ordered.ts';
 import { filtered, readerNow } from '../filtering.ts';
-import type { Condition } from '../filtering.ts';
+import type { FilterPart } from '../filtering.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
 import { depthsOf } from '../rowtree.ts';
@@ -98,10 +98,10 @@ export interface Views {
   group: string | null;
   done: string | null;
   /** What it is filtered by (`filtering.ts`) and sorted by, one column after another; the table's fields; and what changes either. */
-  filter: Condition[];
+  filter: FilterPart[];
   sorts: Sort[];
   fields: Field[];
-  setFilter: (next: Condition[]) => void;
+  setFilter: (next: FilterPart[]) => void;
   setSorts: (next: Sort[]) => void;
   /** What colours its rows and cells, in order (`tinting.ts`), and what changes it. */
   colours: Colouring[];

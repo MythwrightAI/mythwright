@@ -22,7 +22,7 @@ async fn a_project_made_as_the_daemon_stopped_in_the_write_of_its_row_is_said_to
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "project.placed" && event.data["project"] == "shop");
     tokio::select! {
-        _ = rig.send("/api/projects", json!({ "name": "Shop" })) => {}
+        _ = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })) => {}
         _ = journal.shut() => {}
     }
     rig.shut("as the project is placed").await;
@@ -37,7 +37,7 @@ async fn a_project_made_as_the_daemon_stopped_in_the_write_of_its_row_is_said_to
 #[tokio::test]
 async fn a_project_removed_as_the_daemon_stopped_after_the_write_of_its_row_is_said_to_be_removed() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // Stopped as it is put in the Trash, which is said once the write that takes its row away is kept: before,
     // it was said to be removed only after more than that, and a daemon stopped there left it gone unsaid.
     let journal = rig.node().app.journal.clone();

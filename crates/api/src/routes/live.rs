@@ -106,10 +106,11 @@ async fn followable(
         .iter()
         .find(|one| one.name == view && one.seen_by(&who.actor()))
         .ok_or_else(|| Error::not_found(format!("`{name}` has no view called `{view}`")))?;
-    for condition in saved.conditions(&table.fields) {
+    let filter = saved.filtered_by(&table.fields);
+    for condition in windowed::window::grouped::leaves(&filter) {
         let kind =
             table.fields.iter().find(|field| field.name == condition.field).map(|field| field.kind.as_str());
-        if windowed::window::filter::moves_with_time(&condition, kind.unwrap_or_default()) {
+        if windowed::window::filter::moves_with_time(condition, kind.unwrap_or_default()) {
             return Err(Error::invalid(format!(
                 "the view `{view}` is held to `{}` by a day or a time worked out as it is read, so rows leave it \
                  with nothing said of them, and it cannot be followed live: follow a view held to dates written \

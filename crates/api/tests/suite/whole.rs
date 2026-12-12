@@ -153,7 +153,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     let (mut rig, data) = rig().await;
     let mut dir = PathBuf::new();
     for name in ["Shop", "Yard", "One", "Two", "Three"] {
-        let made = rig.send("/api/projects", json!({ "name": name })).await;
+        let made = rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         if name == "Shop" {
             dir = PathBuf::from(made["path"].as_str().unwrap());
         }
@@ -194,7 +194,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     rig.board("one").await;
     let (status, gone) = rig.call(reqwest::Method::DELETE, "/api/projects/one", Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{gone}");
-    rig.send("/api/projects", json!({ "name": "One" })).await;
+    rig.send("/api/projects", json!({ "name": "One", "set_up": false })).await;
     let journal = rig.node().app.journal.clone();
     let levels = |journal: &journal::Journal| PROJECTS.map(|project| journal.keeps_of(project));
     assert_eq!(levels(&journal), [keeps::RUNS, keeps::NOTHING, keeps::TURNS, keeps::RECORDS, keeps::NOTHING]);

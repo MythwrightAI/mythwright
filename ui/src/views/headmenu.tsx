@@ -29,6 +29,7 @@
 // every change of a view is: from the view as it is when the change is
 // made, in its turn (`Change`, `inturn.ts`).
 
+import { leavesOf } from '../filtergroups.ts';
 import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { kindCalled, placing, shapes, whose } from '../added.ts';
@@ -286,7 +287,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
     button: field.kind === 'button',
   });
   const mine = sort.find((one) => one.field === field.name) ?? null;
-  const held = heads && view ? filterOf(view, heads.fields).filter((one) => one.field === field.name) : [];
+  const held = heads && view ? leavesOf(filterOf(view, heads.fields)).filter((one) => one.field === field.name) : [];
   const figure = view?.figures?.[field.name] ?? null;
   const typed = typeOf(heads?.owner);
   const owner = heads?.owner && !typed ? whatIs(heads.owner) : undefined;

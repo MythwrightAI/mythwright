@@ -36,9 +36,9 @@ const USUAL: &str = "ada-s-workspace";
 async fn laid_out(rig: &Rig) {
     rig.send("/api/workspaces", json!({ "name": "Front" })).await;
     rig.send("/api/workspaces", json!({ "name": "Back" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "workspace": "front" })).await;
-    rig.send("/api/projects", json!({ "name": "Depot", "workspace": "back" })).await;
-    rig.send("/api/projects", json!({ "name": "Shed" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "workspace": "front", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "workspace": "back", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Shed", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
     rig.send("/api/channels", json!({ "name": "plans", "workspace": "front" })).await;
     rig.send("/api/channels", json!({ "name": "chat" })).await;
@@ -47,7 +47,7 @@ async fn laid_out(rig: &Rig) {
 #[tokio::test]
 async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_channels_as_it_always_did() {
     let rig = Rig::new().await;
-    let made = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let talk = rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
     let all = workspaces(&rig).await;
     assert_eq!(all.len(), 1, "{all:?}");
@@ -59,11 +59,22 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
     // Nothing new is said of a project or a channel where they are
     // listed: what a project says is its own (whose its folder is, and
     // whether it is a repository, among it), and a project that is added
-    // says where it was put.
+    // says where it was put, and what it was set up with (card 1358).
     let fields = |one: &Value| one.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
     assert_eq!(
         fields(&made),
-        ["brownfield", "created", "folder", "id", "name", "path", "repository", "trusted", "workspace"]
+        [
+            "brownfield",
+            "created",
+            "folder",
+            "id",
+            "name",
+            "path",
+            "repository",
+            "set_up",
+            "trusted",
+            "workspace"
+        ]
     );
     let listed = rig.read("/api/projects").await;
     assert_eq!(
@@ -191,7 +202,7 @@ async fn workspaces_are_made_filled_called_something_else_and_taken_away_and_eac
 async fn nothing_is_made_for_a_workspace_there_is_not() {
     let rig = Rig::new().await;
     let (status, refused) =
-        rig.post("/api/projects", json!({ "name": "Shop", "workspace": "nowhere" })).await;
+        rig.post("/api/projects", json!({ "name": "Shop", "workspace": "nowhere", "set_up": false })).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
     assert!(said(&refused).contains("there is no workspace `nowhere`"), "{refused}");
     assert_eq!(rig.read("/api/projects").await["projects"], json!([]));
@@ -204,7 +215,7 @@ async fn nothing_is_made_for_a_workspace_there_is_not() {
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
     assert!(said(&refused).contains("there is no project `nowhere`"), "{refused}");
     rig.send("/api/workspaces", json!({ "name": "Front" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let both = json!({ "name": "plans", "project": "shop", "workspace": "front" });
     let (status, refused) = rig.post("/api/channels", both).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
@@ -224,7 +235,7 @@ async fn a_key_that_holds_less_makes_and_fills_no_workspace_and_says_what_no_cha
         (Method::DELETE, "/api/workspaces/front", json!({ "to": "back" })),
         (Method::PUT, "/api/projects/shed/workspace", json!({ "workspace": "front" })),
         (Method::PUT, "/api/projects/shed/workspace", json!({ "workspace": null })),
-        (Method::POST, "/api/projects", json!({ "name": "Other", "workspace": "front" })),
+        (Method::POST, "/api/projects", json!({ "name": "Other", "workspace": "front", "set_up": false })),
         (Method::PUT, "/api/channels/chat/belongs", json!({ "workspace": "front" })),
     ];
     for (method, path, body) in asks {
@@ -362,7 +373,7 @@ async fn a_project_forgotten_leaves_its_channels_to_its_workspace_and_what_is_ma
     // One made again under the name is not where the one before it was:
     // the project is in the usual workspace, as any that nothing is said
     // of, and the channel is the usual workspace's own.
-    let made = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(made["workspace"], USUAL);
     let plans = rig.send("/api/channels", json!({ "name": "plans" })).await;
     let front = workspace(&rig, "front").await;

@@ -39,7 +39,7 @@ async fn a_board_that_needs_more_of_a_card_is_given_it_as_the_card_is_added_and_
  {
     for store in ["local", "files"] {
         let rig = Rig::new().await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         let needed = board(store, "        size: { type: number, required: true }\n");
         assert_eq!(applied(&rig, &needed).await["finished"]["status"], "ok", "{store}");
 
@@ -108,7 +108,7 @@ steps:
 async fn a_choice_made_free_text_keeps_what_its_records_chose_and_an_option_taken_from_a_choice_still_in_use_is_refused()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(
         applied(&rig, &shelves("{ type: choice, of: [tins, jars] }")).await["finished"]["status"],
         "ok"
@@ -149,7 +149,7 @@ async fn a_choice_made_free_text_keeps_what_its_records_chose_and_an_option_take
 async fn a_board_from_before_is_given_its_order_when_what_ships_is_applied_again_and_keeps_what_people_saved()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A board as a text from before this declared it: its cards, what
     // each waits on and what it is part of, and one view, the board.
     let before = "blueprint: std-board-before

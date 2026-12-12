@@ -147,7 +147,7 @@ async fn whoever_may_read_a_card_reacts_to_its_comments_and_a_pages_replies_and_
     let mut rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Mugs", "body": "" })).await;
     let card = card["id"].as_str().unwrap().to_string();

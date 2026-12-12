@@ -4,6 +4,7 @@
 //! studio's and the API suite's (`window.rs`, `bigtable`).
 
 mod filtered;
+mod grouped;
 mod lane;
 mod read;
 mod window;

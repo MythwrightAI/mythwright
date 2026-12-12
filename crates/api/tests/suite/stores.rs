@@ -96,7 +96,7 @@ fn titles(board: &Value) -> Vec<(&str, &str)> {
 async fn a_board_kept_by_a_store_service_has_its_cards_in_the_stores_database_and_not_the_installations() {
     let rig = Rig::new().await;
     let store = store(&rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = board_at(&rig, "shop", &store.url(), COLUMNS).await;
     assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
     assert_eq!(applied["finished"]["outputs"]["store"], "service");
@@ -133,7 +133,7 @@ async fn a_board_kept_by_a_store_service_has_its_cards_in_the_stores_database_an
     assert_eq!(in_the_installation(&rig).await, 0);
 
     // Another project's board is kept as it always was, beside it.
-    rig.send("/api/projects", json!({ "name": "Blog" })).await;
+    rig.send("/api/projects", json!({ "name": "Blog", "set_up": false })).await;
     rig.board("blog").await;
     rig.send("/api/board/blog/items", json!({ "title": "Write the first post" })).await;
     assert_eq!(in_the_installation(&rig).await, 1);
@@ -145,7 +145,7 @@ async fn a_board_kept_by_a_store_service_has_its_cards_in_the_stores_database_an
 async fn applying_the_boards_blueprint_again_keeps_the_cards_and_does_not_move_a_board_between_stores() {
     let rig = Rig::new().await;
     let store = store(&rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     board_at(&rig, "shop", &store.url(), COLUMNS).await;
     rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
     rig.send("/api/board/shop/items", json!({ "title": "Pack boxes", "status": "doing" })).await;
@@ -170,7 +170,7 @@ async fn applying_the_boards_blueprint_again_keeps_the_cards_and_does_not_move_a
 
     // A board that is in the installation's database is not moved to a
     // store by saying so: where it is kept was settled when it was made.
-    rig.send("/api/projects", json!({ "name": "Blog" })).await;
+    rig.send("/api/projects", json!({ "name": "Blog", "set_up": false })).await;
     rig.board("blog").await;
     rig.send("/api/board/blog/items", json!({ "title": "Write the first post" })).await;
     let refused = board_at(&rig, "blog", &store.url(), &["draft", "ready", "doing", "review", "done"]).await;
@@ -206,7 +206,7 @@ async fn when_the_store_service_is_not_answering_the_board_says_so_and_works_aga
     let own = crate::ports::free();
     let store = store_at(&rig, &own).await;
     let (address, url) = (store.addr, store.url());
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     board_at(&rig, "shop", &url, COLUMNS).await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
     let id = card["id"].as_str().unwrap();
@@ -241,7 +241,7 @@ async fn when_the_store_service_is_not_answering_the_board_says_so_and_works_aga
     // What the table is, is still known: only its records are elsewhere.
     assert_eq!(rig.read("/api/collections?project=shop").await["collections"][0]["store"], "service");
     // A board cannot be declared against a store that is not there, either.
-    rig.send("/api/projects", json!({ "name": "Blog" })).await;
+    rig.send("/api/projects", json!({ "name": "Blog", "set_up": false })).await;
     let unmade = board_at(&rig, "blog", &url, COLUMNS).await;
     assert_eq!(unmade["finished"]["status"], "failed", "{}", unmade["finished"]);
     assert!(
@@ -278,7 +278,7 @@ async fn a_store_that_is_started_somewhere_else_is_found_by_saying_its_address_a
     let rig = Rig::new().await;
     let store = store(&rig).await;
     let before = store.url();
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     board_at(&rig, "shop", &before, COLUMNS).await;
     rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
 
@@ -303,7 +303,7 @@ async fn a_store_that_is_started_somewhere_else_is_found_by_saying_its_address_a
         "{}",
         refused["finished"]
     );
-    rig.send("/api/projects", json!({ "name": "Blog" })).await;
+    rig.send("/api/projects", json!({ "name": "Blog", "set_up": false })).await;
     let params = json!({ "database": store.url() });
     let body = json!({ "blueprint": "std/board", "project": "blog", "params": params, "wait": true });
     let refused = rig.send("/api/apply", body).await;
@@ -319,7 +319,7 @@ async fn a_store_that_is_started_somewhere_else_is_found_by_saying_its_address_a
 async fn a_cards_history_is_kept_by_the_installation_for_a_board_in_a_store_service() {
     let rig = Rig::new().await;
     let store = store(&rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     board_at(&rig, "shop", &store.url(), COLUMNS).await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
     let id = card["id"].as_str().unwrap().to_string();

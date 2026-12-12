@@ -1,6 +1,7 @@
 //! A view's filter: the conditions a row is to meet to be shown, each a
 //! column, what it is to be (`is`) and what it is given (`value`), all of
-//! them met (Notion's "and").
+//! them met (Notion's "and"), or joined in groups by "and" or by "or"
+//! ([`Clause`], `grouped`).
 //!
 //! What each kind of column offers, and the days a date may be said by
 //! (today, the past week, next week), are one table that the client reads
@@ -29,6 +30,7 @@ use jiff::{Span, Timestamp};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+pub use super::grouped::{Clause, Group};
 use super::{Column, said};
 
 /// The table of what is offered, as it ships.

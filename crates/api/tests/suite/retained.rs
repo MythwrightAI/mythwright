@@ -65,7 +65,7 @@ async fn shop(label: &str) -> (Rig, ManualClock) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let rig = Rig::owned(Rig::with(label, move |config, _| config.clock = Some(Arc::new(moved))).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     (rig, clock)
 }
 

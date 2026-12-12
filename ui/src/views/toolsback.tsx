@@ -16,7 +16,8 @@ import { COMMENTS } from '../cardasked.ts';
 import { shown } from '../context.ts';
 import { scrollsIn } from './returned.tsx';
 import type { Scrolled } from '../returned.ts';
-import { active, channels, contextAt, contextCard, contextFront, contextMember, contextTab, contextTabs, setContextTabs, showContextTab } from '../store.ts';
+import { active, channels, contextAt, contextCard, contextFront, contextMember, contextTab, showContextTab } from '../store.ts';
+import { giveOwnTab, ownTabsNow } from '../toolspanel.ts';
 import { atAgain, backFrom, isThing, lineOf, PANEL_PLACES, pushed, toolsKeeper } from '../toolsback.ts';
 import type { Place, Step } from '../toolsback.ts';
 import { BackLine, drawnAnew, notTabs, pressedIn, tabShowing, useBackKey } from './backline.tsx';
@@ -38,7 +39,7 @@ effect(() => {
 });
 
 function placeNow(front: Place['front'] = inFront): Place {
-  return { tab: shown(contextTabs.value, contextTab.value), front, card: contextCard.value, at: contextAt.value, member: contextMember.value };
+  return { tab: shown(ownTabsNow.value.map((one) => one.id), contextTab.value), front, card: contextCard.value, at: contextAt.value, member: contextMember.value };
 }
 
 /** What a place is called on the back line: a card by its id, somebody by their name in the channel showing. */
@@ -95,7 +96,7 @@ export function goBack(): boolean {
     contextAt.value = was.at;
     contextMember.value = was.member;
     if (was.tab !== null) {
-      if (!contextTabs.peek().includes(was.tab)) setContextTabs([...contextTabs.peek(), was.tab]);
+      giveOwnTab(was.tab);
       showContextTab(was.tab);
     }
     trail.value = step.trail;

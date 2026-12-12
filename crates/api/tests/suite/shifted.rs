@@ -215,7 +215,7 @@ steps:
 #[tokio::test]
 async fn a_folder_is_moved_only_to_a_place_of_its_own_outside_itself_and_the_factorys_data() {
     let rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     let full = rig.dir.join("full");
     std::fs::create_dir_all(&full).unwrap();
@@ -249,7 +249,7 @@ async fn a_folder_is_moved_only_to_a_place_of_its_own_outside_itself_and_the_fac
 #[tokio::test]
 async fn the_projects_are_listed_with_the_folder_they_are_made_in_and_one_moved_into_it_is_under_it() {
     let rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     let listed = rig.read("/api/projects").await;
     let made_in = PathBuf::from(listed["projects_folder"].as_str().unwrap());

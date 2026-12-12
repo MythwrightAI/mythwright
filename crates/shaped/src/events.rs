@@ -84,6 +84,16 @@ pub fn events() -> Vec<EventSpec> {
         .field("standing", String, "`shipped`, `own`, or `refused` where it cannot be read and is shown as it ships")
         .maybe("why", String, "why it is not shown, a sentence, where it is not")
         .field("version", String, "what its file is known by, a hash of its text"),
+        EventSpec::new(
+            "part.tools",
+            "The tabs every channel's Tools panel comes with (`channels/tools.toml` of the application project) were \
+             saved, made or taken away: heard by whoever reads the client's themes, whose windows take them up at once.",
+        )
+        .field("path", String, "where it is in the application project")
+        .maybe("project", String, "the application project, where there is one")
+        .field("standing", String, "`shipped`, `own`, or `refused` where it cannot be read and the tabs are as they ship")
+        .maybe("why", String, "why it is not used, a sentence, where it is not")
+        .field("version", String, "what its file is known by, a hash of its text"),
     ];
     behaviour::events::heard(
         all,
@@ -98,6 +108,7 @@ pub fn events() -> Vec<EventSpec> {
             ("part.vouched", "agents:read"),
             ("part.style", people::themes::READ),
             ("part.start", people::themes::READ),
+            ("part.tools", people::themes::READ),
         ],
     )
 }

@@ -21,6 +21,7 @@ import './envsheld.ts';
 // What reads and follows the factory's own stylesheet, worn after every style of the client's.
 import './ownstylekept.ts';
 import './startscreenkept.ts';
+import './toolstabskept.ts';
 import './ownemoji.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';

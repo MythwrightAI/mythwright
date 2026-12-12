@@ -144,7 +144,7 @@ impl Scenario for Balloted {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_whose_writer_walled("api-simulated", MISSES, self.blind).await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         rig.post("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
         for (name, adapter) in SEATS.iter().zip(["writer", "critic"]) {
             let agent = json!({ "name": name, "adapter": adapter, "project": "shop", "channel": "shop", "role": "reviewer" });

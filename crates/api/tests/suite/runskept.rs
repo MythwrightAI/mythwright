@@ -135,8 +135,8 @@ pub(crate) async fn said_in_its_file(rig: &Rig, project: &str, cells: &str) -> V
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_conductors_nightly_run_packs_what_is_past_its_days_in_its_zone_and_nothing_else() {
     let (rig, clock) = clocked("api-runskept-zone").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     // Shop keeps its runs whole for a day of New York's, and packs at three there; the yard as the factory says.
     let at = "03:00 America/New_York";
     said_in_its_file(&rig, "shop", &format!("whole_days = 1\nat = \"{at}\"")).await;
@@ -190,7 +190,7 @@ async fn a_conductors_nightly_run_packs_what_is_past_its_days_in_its_zone_and_no
 #[tokio::test]
 async fn runs_pack_is_refused_to_a_person_an_agent_and_another_blueprint() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     keeper(&rig, "shop").await;
     let packs = "blueprint: packs\nsteps:\n  packed: { do: runs.pack, with: { at: \"03:00 UTC\" } }\n";
     let refused = "only the process that keeps the runs of `shop`";
@@ -227,7 +227,7 @@ async fn runs_pack_is_refused_to_a_person_an_agent_and_another_blueprint() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_pack_of_a_factory_is_told_once_in_its_owners_inbox() {
     let (rig, clock) = clocked("api-runskept-told").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let said = rig.send("/api/projects/shop/runs-whole", json!({ "days": 1 })).await;
     assert_eq!((said["own"].as_u64(), said["days"].as_u64()), (Some(1), Some(1)), "{said}");
     listening(&rig, &clock, "shop", "03:00 UTC").await;
@@ -256,8 +256,8 @@ async fn the_first_pack_of_a_factory_is_told_once_in_its_owners_inbox() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_projects_own_span_in_its_settings_file_is_applied_and_honoured() {
     let (rig, clock) = clocked("api-runskept-span").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     keeper(&rig, "yard").await;
     let applied = said_in_its_file(&rig, "shop", "whole_days = 2").await;
     assert!(applied.get("error").is_none(), "{applied}");
@@ -317,7 +317,7 @@ async fn deleted(rig: &Rig, keeper: &str, mark: u64) -> Value {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_night_with_runs_due_tells_the_owner_and_deletes_none_for_fourteen_days() {
     let (rig, clock) = clocked("api-runskept-deleted").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         said_in_its_file(&rig, "shop", "whole_days = 1\ndeleted_days = 2\nat = \"03:00 UTC\"").await;
     assert!(applied.get("error").is_none(), "{applied}");
@@ -395,7 +395,7 @@ async fn the_first_night_with_runs_due_tells_the_owner_and_deletes_none_for_four
 #[tokio::test]
 async fn what_keeps_a_projects_runs_applied_for_a_conductor_stopped_as_it_asked_is_stopped_again() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let kept = keeper(&rig, "shop").await;
     let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
     // Its conductor at rest, which keeps its runs once more as it listens.

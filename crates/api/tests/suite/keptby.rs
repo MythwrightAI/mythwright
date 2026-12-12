@@ -21,7 +21,7 @@ fn declared(name: &str, more: &str) -> String {
 /// Shop, with a board and a table made from the side panel, `reading`.
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let params = json!({ "name": "reading", "layout": "table" });

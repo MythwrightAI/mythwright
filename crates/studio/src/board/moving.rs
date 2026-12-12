@@ -104,13 +104,13 @@ impl Board {
         asked: (Option<&str>, Option<&Approval<'_>>),
     ) -> Result<Item> {
         let (moved, from) = self.moved_here(id, status, moving, by, through, asked).await?;
-        // What waits on it is looked at once the move is kept and its turn let go of (`freed`), by itself: a
-        // card it frees takes its own turn, and whoever moved it is answered whatever that comes to. A daemon
-        // stopped before it is done looks again as it starts (`Board::settle`).
-        let (board, card) = (self.clone(), moved.clone());
-        tokio::spawn(async move {
-            let _ = board.came_to(&card, &from).await;
-        });
+        // What waits on it is freed before the move is answered, once the move is kept and its turn let go of
+        // (`freed`), so the board is read as it was at the move (card 1361): left to a task after the answer, a
+        // `freed` chosen meanwhile decided it. Each card freed takes its own turn and is its own write with its
+        // event; whoever moved it is answered whatever that comes to. Every caller waits, as none holds a turn
+        // here; a journal shut at the move's own event holds this as it holds every request in flight there, and
+        // a daemon stopped before it is done looks again as it starts (`Board::settle`).
+        let _ = self.came_to(&moved, &from).await;
         Ok(moved)
     }
 

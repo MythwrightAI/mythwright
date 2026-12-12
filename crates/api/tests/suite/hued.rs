@@ -46,7 +46,7 @@ async fn field(rig: &Rig, table: &str, name: &str) -> Value {
 async fn a_choices_options_are_drawn_in_the_colours_declared_and_chosen_and_what_is_chosen_stands_and_is_kept()
  {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(rig, TABLES).await["finished"]["status"], "ok");
     // As declared: each option's word as the field has it, each colour as it is kept, `gray` the same as `grey`.
     let stage = field(rig, "stock", "stage").await;
@@ -145,7 +145,7 @@ async fn a_choices_options_are_drawn_in_the_colours_declared_and_chosen_and_what
 
 /// A `shop` project with the board that ships.
 async fn boarded(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
 }

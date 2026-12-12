@@ -141,7 +141,7 @@ async fn an_agent_that_may_not_read_the_page_is_not_asked_on_its_articles_words_
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shed" })).await;
+    rig.send("/api/projects", json!({ "name": "Shed", "set_up": false })).await;
     // An agent of another project, narrowed to open that project alone.
     rig.send("/api/agents", json!({ "name": "shedder", "adapter": "echo", "project": "shed" })).await;
     rig.send("/api/agents/shedder/narrow", json!({})).await;

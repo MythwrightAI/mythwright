@@ -87,7 +87,7 @@ async fn no_project_is_called_what_the_factorys_own_addresses_begin_with() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(rig.read("/api/projects").await["projects"], json!([]));
     // A word that only begins as one is a project's like any.
-    rig.send("/api/projects", json!({ "name": "Run book" })).await;
+    rig.send("/api/projects", json!({ "name": "Run book", "set_up": false })).await;
     assert_eq!(rig.read("/api/projects/run-book").await["name"], "Run book");
 
     // Nor is one called so afterwards, and nothing is written.

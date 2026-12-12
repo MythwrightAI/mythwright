@@ -228,7 +228,8 @@ pub fn held_with(table: &crate::Collection, was: &Read, asked: &mut windowed::As
             kind: "table".to_string(),
             ..Default::default()
         });
-    view.filter = Some([view.filter.take().unwrap_or_default(), was.filter.clone()].concat());
+    let read = was.filter.iter().cloned().map(crate::views::Clause::from);
+    view.filter = Some(view.filter.take().unwrap_or_default().into_iter().chain(read).collect());
     asked.view = Some(view.name.clone());
     asked.drafted = serde_json::to_value(&view).ok();
 }

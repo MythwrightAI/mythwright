@@ -153,8 +153,11 @@ try {
   const activity = tabsOf(page).filter({ hasText: 'Activity' });
   expect('Activity to be showing', (await activity.getAttribute('aria-selected')) === 'true');
   expect('her own to have no mark of the channel', (await activity.locator('.context-everyone').count()) === 0);
-  await panel(page).locator('.context-pinned-page').waitFor();
-  expect('Activity drawn in the panel', (await panel(page).locator('.context-pinned-page').innerText()).length > 0);
+  // Its page is a part of the client fetched as it is first drawn (card 1321), which draws nothing until it is in:
+  // what is waited for is the page itself, its title and its tabs, inside the panel.
+  const drawnThere = panel(page).locator('.context-pinned-page .activity-page');
+  await drawnThere.getByRole('heading', { name: 'Activity', exact: true }).waitFor();
+  expect('Activity drawn in the panel, its tabs with it', (await drawnThere.getByRole('tablist', { name: 'Activity' }).getByRole('tab').count()) > 0);
   await page.screenshot({ path: `${out}/pinned-2-activity.png` });
 
   // Kept with her account: a page of hers in another browser has it.

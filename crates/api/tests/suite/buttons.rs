@@ -15,7 +15,7 @@ const FIELDS: &str = "/api/collections/shop/builds/fields";
 
 /// Shop, with a table of builds that has a log and a state.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let params = json!({ "name": "builds", "layout": "table" });
     let made = json!({ "blueprint": "std/table", "project": "shop", "key": "table-builds", "params": params, "wait": true });
@@ -227,7 +227,7 @@ async fn a_button_that_does_something_does_it_as_whoever_presses_it() {
 #[tokio::test]
 async fn a_blueprint_declares_a_button_and_one_that_says_what_none_may_is_refused() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let tables = "blueprint: runs
 permissions: [projects, board]
 steps:

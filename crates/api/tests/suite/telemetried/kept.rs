@@ -54,7 +54,7 @@ async fn rounds(rig: &Rig, token: &str, all: &[(u8, &str)], events: usize) {
 #[tokio::test]
 async fn the_switch_sets_the_three_pipelines_and_answers_its_key_once_and_off_pauses_them_and_withdraws_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     let token = on(&rig).await;
     let said = rig.read("/api/projects/shop/telemetry").await;
     assert_eq!(said["on"], true, "{said}");
@@ -81,7 +81,7 @@ async fn the_switch_sets_the_three_pipelines_and_answers_its_key_once_and_off_pa
 #[tokio::test]
 async fn only_a_person_who_holds_what_the_key_holds_switches_telemetry() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     // An agent makes no key.
     let asked = json!({ "name": "helper", "project": "shop", "scopes": ["blueprints", "records", "emit"] });
     let (status, invited) = rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(asked)).await;
@@ -138,7 +138,7 @@ async fn trashed(rig: &Rig) -> Vec<Value> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn rows_not_written_for_their_days_go_to_the_trash_on_the_projects_night_a_window_at_a_time() {
     let (rig, clock) = clocked("api-telemetry-kept").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     crate::runskept::listening(&rig, &clock, "shop", "03:00 UTC").await;
     let token = on(&rig).await;
     // 1,200 spans in one request, a round for each event they are split into; then one of them, mended by hand.
@@ -246,7 +246,7 @@ fn many(names: &[String]) -> Value {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_table_people_write_by_hand_is_passed_over_and_said() {
     let (rig, clock) = clocked("api-telemetry-byhand").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     crate::runskept::listening(&rig, &clock, "shop", "03:00 UTC").await;
     // A table of the person's own first, made from the side panel, which a pipeline then fills.
     let params = json!({ "name": "notes", "layout": "table" });

@@ -26,7 +26,7 @@ fn said(answer: &Value) -> &str {
 #[tokio::test]
 async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_its_model_are_emptied_there() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let first = json!({ "name": "helper", "project": "shop", "instructions": "Be brief.", "model": "small" });
     let added = rig.send("/api/agents", first).await;
     assert_eq!((&added["model"], &added["said"]), (&json!("small"), &Value::Null), "a new one: {added}");
@@ -67,7 +67,7 @@ async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_it
     assert_eq!(said(&again), "Nothing of `helper` changed.");
 
     // Moved by the same form, it works in the other project, under none of its environments.
-    rig.send("/api/projects", json!({ "name": "Cafe" })).await;
+    rig.send("/api/projects", json!({ "name": "Cafe", "set_up": false })).await;
     let moved =
         rig.send("/api/agents", json!({ "name": "helper", "project": "cafe", "params": params })).await;
     assert_eq!((&moved["project"], &moved["environment"]), (&json!("cafe"), &json!("")), "{moved}");
@@ -77,8 +77,8 @@ async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_it
 #[tokio::test]
 async fn an_agent_this_factory_does_not_start_is_given_what_it_holds_and_its_project_in_one_request() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Cafe" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Cafe", "set_up": false })).await;
     let invited = json!({ "name": "walls", "project": "shop", "scopes": ["board:read"] });
     let (status, answer) = rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(invited)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");

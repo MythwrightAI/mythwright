@@ -94,7 +94,7 @@ async fn shop(rig: &Rig) -> std::path::PathBuf {
     let dir = rig.dir.join("shop");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("README.md"), "# Shop\n").unwrap();
-    rig.send("/api/projects", json!({ "name": "Shop", "path": dir })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "path": dir, "set_up": false })).await;
     dir
 }
 

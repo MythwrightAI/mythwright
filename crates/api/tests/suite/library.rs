@@ -17,7 +17,7 @@ fn write(dir: &Path, path: &str, text: &str) {
 /// A project `shop` whose `docs` folder holds only what the test puts in
 /// it, and where that folder is.
 async fn shop(rig: &Rig) -> PathBuf {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     // A new project has a page or two of its own to begin with.
     let _ = std::fs::remove_dir_all(dir.join("docs"));

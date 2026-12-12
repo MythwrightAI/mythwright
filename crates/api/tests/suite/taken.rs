@@ -163,7 +163,7 @@ async fn a_write_whose_hearer_is_still_at_it_is_answered_all_the_same_after_a_wh
     let theirs = clock.clone();
     let rig = Rig::with("api-taken", move |config, _| config.clock = Some(std::sync::Arc::new(theirs))).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": STEERED, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 

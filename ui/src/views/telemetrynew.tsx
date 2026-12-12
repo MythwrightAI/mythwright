@@ -1,5 +1,6 @@
 // New table from telemetry (card 1206, T3; `docs/design/telemetry-tables.md` §2.6): a table of the project's filled by a
-// pipeline of its own from one signal of its telemetry, keeping what it is told: which services, a filter, the log level
+// pipeline of its own from one signal of its telemetry, keeping what it is told: which services, rules joined by and or
+// by or (the client's filter builder, `telemetryfilter.tsx`), the log level
 // of a logs table, which fields are its columns and for how many days. Offered in the project's Telemetry, under the
 // tables that fill from it, and by New table where the project's telemetry is on (`tablemade.tsx`). Made by setting its
 // pipeline's contract (`PUT /api/fills/<project>`), which makes the table; then opened, with its gear at Telemetry,
@@ -14,8 +15,10 @@ import type { Tab } from '../tab.ts';
 import { askTools } from '../tabletools.ts';
 import { tableNamed } from '../tablemade.ts';
 import type { Telemetry } from '../telemetry.ts';
-import { conditionOf, ITEM_FIELDS, keepRefused, LOG_LEVELS, madeContract, roomFor, TELEMETRY_SIGNALS, valueHint, WORDS } from '../telemetrytables.ts';
-import type { Condition, Signal } from '../telemetrytables.ts';
+import { ITEM_FIELDS, keepRefused, LOG_LEVELS, madeContract, roomFor, TELEMETRY_SIGNALS, unfinished } from '../telemetrytables.ts';
+import type { Part, Signal } from '../telemetrytables.ts';
+import type { Join } from '../filtergroups.ts';
+import { TelemetryFilter } from './telemetryfilter.tsx';
 import { Modal, useFocus } from '../ui.tsx';
 
 /** What the daemon said, without the marks a terminal reads commands by. */
@@ -42,9 +45,7 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
   const [typed, setTyped] = useState('');
   const [signal, setSignal] = useState<Signal>(given ?? 'spans');
   const [services, setServices] = useState('');
-  const [field, setField] = useState('');
-  const [word, setWord] = useState('is');
-  const [value, setValue] = useState('');
+  const [kept, setKept] = useState<{ join: Join; parts: Part[] }>({ join: 'all', parts: [] });
   const [level, setLevel] = useState('');
   const [days, setDays] = useState('7');
   const [columns, setColumns] = useState<string[]>([]);
@@ -56,8 +57,8 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
   const full = fullSaid(telemetry, signal);
   const offered = ITEM_FIELDS[signal];
   const chosen = columns.length ? columns : offered.map((one) => one.from);
-  const filter: Condition | { wrong: string } | null = field.trim() === '' && value.trim() === '' ? null : conditionOf(field, word, value, signal);
-  const why = typed.trim() === '' ? null : 'wrong' in named ? named.wrong : full ?? keepRefused(days) ?? (filter && 'wrong' in filter ? filter.wrong : null);
+  const half = unfinished(kept.parts) ? 'Finish each filter rule, or remove it.' : null;
+  const why = typed.trim() === '' ? null : 'wrong' in named ? named.wrong : full ?? keepRefused(days) ?? half;
   const closed = typed.trim() === '' || why !== null || busy;
   const make = async (event: Event) => {
     event.preventDefault();
@@ -70,7 +71,7 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
         signal,
         project,
         services: services.split(','),
-        conditions: filter && !('wrong' in filter) ? [filter] : [],
+        kept,
         columns: chosen,
         days: Number(days.trim()),
         level: signal === 'logs' ? level || null : null,
@@ -115,15 +116,7 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
         </label>
         <fieldset class="telemetry-new-filter">
           <legend>Keeps only</legend>
-          <input name="filter-field" aria-label="Field" placeholder="status" value={field} onInput={(event) => setField(event.currentTarget.value)} />
-          <select name="filter-word" aria-label="How" value={word} onChange={(event) => setWord(event.currentTarget.value)}>
-            {WORDS.map((one) => (
-              <option key={one.word} value={one.word}>
-                {one.says}
-              </option>
-            ))}
-          </select>
-          <input name="filter-value" aria-label="Value" placeholder={valueHint(word)} value={value} onInput={(event) => setValue(event.currentTarget.value)} />
+          <TelemetryFilter join={kept.join} parts={kept.parts} signal={signal} onChange={(join, parts) => setKept({ join, parts })} />
         </fieldset>
         {signal === 'logs' && (
           <label>
@@ -152,7 +145,7 @@ export function NewTelemetryTable({ project, called, said: telemetry, signal: gi
           <input name="keep" inputMode="numeric" value={days} onInput={(event) => setDays(event.currentTarget.value)} />
         </label>
         <p class="faint" style="margin:0;font-size:calc(12px * var(--size))">
-          {why ?? 'Its own pipeline: a round of every batch the signal sends. Attributes, masking and more filters are added in its gear, at Telemetry.'}
+          {why ?? 'Its own pipeline: a round of every batch the signal sends. With no filter rule it keeps every item. Attributes and masking are added in its gear, at Telemetry.'}
         </p>
         {wrong && (
           <p role="alert" class="kept-wrong telemetry-new-wrong">

@@ -46,7 +46,7 @@ of = ["passed", "failed"]
 
 pub(crate) async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     rig
 }
 

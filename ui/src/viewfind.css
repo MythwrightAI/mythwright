@@ -97,3 +97,25 @@
 /* The view's Layout gear, last in the row, across from Filter, Sort and search (card 1052); after New, beside it. */
 .view-tools > .view-layout { flex: none; margin-left: auto; }
 .view-tools > .view-new ~ .view-layout { margin-left: 0; }
+/* The filter builder for rules joined by and or by or (`views/filtergroup.tsx`, card 1227), as Notion's: a line a rule,
+   Where / And or Or in a narrow column at its left, a group a box of the same lines. */
+.filter-group { display: grid; gap: 6px; min-width: 0; }
+.filter-group[data-depth="2"], .filter-group[data-depth="3"] { padding: 8px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: var(--bg2); }
+.filter-group-line { display: grid; grid-template-columns: calc(64px * var(--size)) minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.filter-group-join { display: flex; align-items: center; min-height: calc(28px * var(--tall)); font-size: calc(12.5px * var(--size)); color: var(--dim); }
+.filter-group-joined { width: 100%; height: calc(26px * var(--tall)); padding: 0 4px; font-size: calc(12.5px * var(--size)); }
+.filter-group-part { min-width: 0; }
+.filter-group-part .tune-editor { gap: 6px; }
+.filter-group-out { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; justify-content: center; color: var(--dim); }
+.filter-group-adds { display: flex; flex-wrap: wrap; gap: 4px; }
+.filter-group-add, .filter-group-add-group { gap: 4px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
+.filter-group-none { margin: 0; font-size: calc(12.5px * var(--size)); }
+.tune-field { flex: 1 1 auto; min-width: 0; max-width: 50%; height: calc(26px * var(--tall)); padding: 0 6px; font-size: calc(12.5px * var(--size)); }
+.tune-pick-group { width: 100%; justify-content: flex-start; gap: 6px; margin-top: 4px; padding: 0 8px; min-height: calc(30px * var(--tall)); color: var(--dim); border-top: 1px solid var(--line); border-radius: 0; }
+/* A rule's column and condition wrap onto lines of their own where a group's line is narrow, a phone's or one deep inside. */
+.filter-group-part .tune-editor-head { flex-wrap: wrap; }
+.filter-group-part .tune-editor-head :is(.tune-field, .tune-is) { flex: 1 1 110px; max-width: none; }
+@media (max-width: 600px) {
+  .filter-group-line { grid-template-columns: calc(56px * var(--size)) minmax(0, 1fr) auto; gap: 4px; }
+  .filter-group[data-depth="2"], .filter-group[data-depth="3"] { padding: 6px; }
+}

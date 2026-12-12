@@ -576,6 +576,7 @@ page events/part.refused.md
 page events/part.settled.md
 page events/part.start.md
 page events/part.style.md
+page events/part.tools.md
 page events/part.updated.md
 page events/part.vouched.md
 page events/part.waiting.md

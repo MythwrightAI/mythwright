@@ -33,7 +33,7 @@ async fn a_card_is_given_to_an_agent_of_its_own_workspace_or_of_no_project_and_t
     // an agent, and an agent that is no project's.
     rig.send("/api/workspaces", json!({ "name": "Press" })).await;
     for (name, workspace) in [("Shop", None), ("Site", None), ("Print", Some("press"))] {
-        rig.send("/api/projects", json!({ "name": name, "workspace": workspace })).await;
+        rig.send("/api/projects", json!({ "name": name, "workspace": workspace, "set_up": false })).await;
     }
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");

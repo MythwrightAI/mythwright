@@ -1,11 +1,13 @@
 // What a table filled from telemetry keeps, as its gear's Telemetry part and New table from telemetry say and change it
 // (card 1206, `docs/design/telemetry-tables.md` §2.2): which signal its pipeline's contract hears, which services and
-// which other items its `[source] where` keeps, the lowest log level it keeps, its columns (each a field of an item, an
+// which other items its `[source] where` keeps (conditions joined by and or by or, in groups: `filtergroups.ts`), the lowest log level it keeps, its columns (each a field of an item, an
 // attribute among them) and which of them it keeps masked or hashed, and how many days it keeps a row. Plain values: a
 // contract (as `/api/fills/<project>/<name>` says it) changed into the next one, which the gear sends whole; their cases
 // are in `telemetrytables.test.ts`.
 
 import type { Contract } from './fills.ts';
+import { isGroup, leavesOf, listOf, topOf } from './filtergroups.ts';
+import type { Clause, Join } from './filtergroups.ts';
 
 /** One condition of a contract's `[source] where`: a field and one word. */
 export interface Condition {
@@ -18,9 +20,12 @@ export interface Condition {
   at_most?: string | number;
 }
 
+/** One part of a `[source] where`: a condition, or a group of them (`{ any: [...] }`, `{ all: [...] }`). */
+export type Part = Clause<Condition>;
+
 /** A contract as the gear reads and writes it: a pipeline's, with what telemetry adds to it. */
 export interface TelemetryContract extends Contract {
-  source: Contract['source'] & { items?: string; where?: Condition[] };
+  source: Contract['source'] & { items?: string; where?: Part[] };
   keep?: { days: number; trash_days?: number };
 }
 
@@ -115,8 +120,9 @@ export function conditionSaid(condition: Condition): string {
   return condition.field;
 }
 
-const isServices = (one: Condition) => one.field === 'service' && one.in !== undefined;
-const isLevel = (one: Condition) => one.field === 'severity' && one.at_least !== undefined;
+// Which services and which level are conditions every item is held to, never ones inside a group.
+const isServices = (one: Part): one is Condition => !isGroup(one) && one.field === 'service' && one.in !== undefined;
+const isLevel = (one: Part): one is Condition => !isGroup(one) && one.field === 'severity' && one.at_least !== undefined;
 
 /** The services a contract keeps, or none where it keeps every one. */
 export function servicesOf(contract: TelemetryContract): string[] {
@@ -129,12 +135,38 @@ export function levelOfTable(contract: TelemetryContract): string | null {
   return one ? String(one.at_least).toLowerCase() : null;
 }
 
-/** The conditions other than which services and which level: what its Keeps only line says, each by its place in `where`. */
-export function filtersOf(contract: TelemetryContract): { at: number; said: string }[] {
-  return (contract.source.where ?? []).flatMap((one, at) => (isServices(one) || isLevel(one) ? [] : [{ at, said: conditionSaid(one) }]));
+/** What its Keeps only builder shows: the parts other than which services and which level, and how they are joined (a
+ * list of one group any of is that group's parts, any of them; else every part). */
+export function keptOf(contract: TelemetryContract): { join: Join; parts: Part[] } {
+  return topOf((contract.source.where ?? []).filter((one) => !isServices(one) && !isLevel(one)));
 }
 
-function withWhere(contract: TelemetryContract, where: Condition[]): TelemetryContract {
+/** The contract keeping, beside its services and its level, what the builder's lines say, joined as `join`. */
+export function withKept(contract: TelemetryContract, join: Join, parts: Part[]): TelemetryContract {
+  const where = contract.source.where ?? [];
+  return withWhere(contract, [...where.filter(isServices), ...listOf(join, parts), ...where.filter(isLevel)]);
+}
+
+/** A part as a person reads it: a condition as `conditionSaid` says it, a group as `any of (status is error; ms is at least 2000)`. */
+export function partSaid(part: Part): string {
+  if (!isGroup(part)) return conditionSaid(part);
+  const parts = 'any' in part ? part.any : part.all;
+  return `${'any' in part ? 'any' : 'all'} of (${parts.map(partSaid).join('; ')})`;
+}
+
+/** A rule the builder holds that is not yet one: a field and no word (`conditionOf` refused what was typed). */
+export function unfinished(parts: Part[]): boolean {
+  return leavesOf(parts).some((one) => WORDS.every(({ word }) => one[word] === undefined));
+}
+
+/** A condition as the filter's three boxes show it again: its field, its word, and what it is given as typed. */
+export function boxesOf(condition: Condition): { field: string; word: string; value: string } {
+  const word = WORDS.find((one) => condition[one.word] !== undefined)?.word ?? 'is';
+  const value = condition[word];
+  return { field: condition.field, word, value: value === undefined ? '' : words(value) };
+}
+
+function withWhere(contract: TelemetryContract, where: Part[]): TelemetryContract {
   const { where: _, ...rest } = contract.source;
   return { ...contract, source: where.length ? { ...rest, where } : rest };
 }
@@ -186,15 +218,6 @@ export function conditionOf(field: string, word: string, value: string, signal: 
   return { field: named, is: value.trim() };
 }
 
-/** The contract with `condition` kept too. */
-export function withCondition(contract: TelemetryContract, condition: Condition): TelemetryContract {
-  return withWhere(contract, [...(contract.source.where ?? []), condition]);
-}
-
-/** The contract without the condition at `at` of its `where`. */
-export function withoutCondition(contract: TelemetryContract, at: number): TelemetryContract {
-  return withWhere(contract, (contract.source.where ?? []).filter((_, one) => one !== at));
-}
 
 /** The contract keeping a row `days` days (and a day in the Trash after, as the three that ship). */
 export function withKeep(contract: TelemetryContract, days: number): TelemetryContract {
@@ -254,7 +277,8 @@ export interface Asked {
   signal: Signal;
   project: string;
   services: string[];
-  conditions: Condition[];
+  /** Which other items it keeps: the builder's lines, and how they are joined. */
+  kept: { join: Join; parts: Part[] };
   /** The item's fields kept as columns, by `from`; every one where none is said. */
   columns: string[];
   days: number;
@@ -274,7 +298,7 @@ export function madeContract(asked: Asked, fills: string): TelemetryContract {
     keep: { days: asked.days, trash_days: 1 },
   };
   contract = withServices(contract, asked.services);
-  for (const condition of asked.conditions) contract = withCondition(contract, condition);
+  contract = withKept(contract, asked.kept.join, asked.kept.parts);
   if (asked.signal === 'logs' && asked.level) contract = withLevel(contract, asked.level);
   return contract;
 }

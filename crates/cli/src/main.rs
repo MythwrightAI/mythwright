@@ -219,6 +219,17 @@ async fn act(args: &Args) -> ExitCode {
                     println!("{}", manual::overview());
                     ExitCode::SUCCESS
                 }
+                // One topic as a value, as the API answers it (`GET /api/about/help/{name}`).
+                Some(topic) if args.has("json") => match manual::commands::topic_said(topic) {
+                    Some(said) => {
+                        println!("{said:#}");
+                        ExitCode::SUCCESS
+                    }
+                    None => usage(&format!(
+                        "there is no help on `{topic}`; `{} help` lists every command",
+                        brand::CLI
+                    )),
+                },
                 Some(topic) => match manual::topic(topic) {
                     Some(text) => {
                         println!("{text}");

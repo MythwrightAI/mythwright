@@ -14,7 +14,7 @@ const BASE: &str = "/api/projects/shop/requests";
 /// Shop, with a board, its first card, and the environment `dev` whose
 /// `card` is that card.
 async fn shop(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Pack an order" })).await;
     let card = card["id"].as_str().unwrap().to_string();

@@ -279,7 +279,7 @@ async fn a_page_in_the_trash_with_pages_under_it_is_kept_by_a_project_moved_apar
         return;
     }
     let (mut rig, data) = crate::apart::rig("wikitrash-apart").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     crate::moved::from_before(&data);
     rig.start().await;

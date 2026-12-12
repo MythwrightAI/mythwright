@@ -42,7 +42,7 @@ fn example(file: &str) -> String {
 #[tokio::test]
 async fn a_train_lands_as_a_date_with_its_time_and_its_table_sorts_by_when_and_not_by_the_words() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     rig.board("shop").await;
     insights(&rig, "shop").await;
     let token = key(&rig, &["emit:train.landed"]).await;
@@ -73,7 +73,7 @@ async fn a_train_lands_as_a_date_with_its_time_and_its_table_sorts_by_when_and_n
 #[tokio::test]
 async fn a_table_kept_while_its_times_were_words_keeps_them_until_they_are_said_again_as_dates() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     rig.board("shop").await;
     let shaping = example("shaping.js");
     rig.send("/api/blueprints", json!({ "source": shaping, "file": "shaping.js" })).await;

@@ -57,7 +57,7 @@ impl Scenario for Roomed {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-simulated").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         rig.post("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
         for name in SEATS {
             let agent = json!({ "name": name, "adapter": "critic", "project": "shop", "channel": "shop" });
