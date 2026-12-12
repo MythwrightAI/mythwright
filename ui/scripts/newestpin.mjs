@@ -8,6 +8,13 @@
 //   DAEMON=../target/debug/factory node scripts/newestpin.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1017) a daily note's library (`examples/period-notes`) with its newest day pinned from its Details (Pin the
+// newest): the line the newest day's title, a day with no date never it, pressed opening that day's note; a day added
+// from a terminal the line at once, with one row read (`sort=day&down=1&limit=1`) and nothing kept again; the same
+// after a reload, nothing asked while nothing changes; at 390 the line inside the screen; Unpin the newest; a library
+// removed taking the line with it, the account's pin kept (`newestpin-*-1280.png`, `-390.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

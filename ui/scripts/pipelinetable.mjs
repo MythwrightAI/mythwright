@@ -33,6 +33,24 @@
 //   - and nothing on a page throws.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 809) the Pipelines page as one table and a view of it laid out as a graph: headed
+// with the pipelines mark, as its side panel line is (not ▶); Build times, Merge trains and
+// a pipeline of the project's own as rows, Name, Does and Blueprint first, each saying what
+// it does (`build.ran → Build times`, `by hand → nightly`; card 901, no kind); a row's
+// title opening it in the drawer; the view's search holding it to one row and back; its
+// Pipelines view laid out as a graph (a view added would begin with no filter, and draw
+// every process): eight things (three pipelines, three sources, two tables) and five links
+// said by the stage, each thing said where it is seen inside the stage's box, none over
+// another, most names written, the legend saying Pipelines 3, Sources 3, Tables 2; gathered
+// by State, the legend On 2 first and a pipeline drawn in its state's colour (read off the
+// canvas where it is seen); a pipeline pressed where it is drawn opening its drawer and
+// chosen, a table pressed opening that table; searched, the graph holding what is found and
+// what it names; at a phone's width (a phone of its own) the table and the graph with
+// nothing scrolling sideways, the stage in the window and a pipeline tapped opening it;
+// nothing thrown, the page never read again. `SCHEME=light` for the light
+// (`pipelinetable-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -22,6 +22,22 @@
 //   DAEMON=../target/debug/factory node scripts/newtab.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet
+// grey (not the accent), called New tab with Ctrl T, right against the last tab while the row has
+// room, drawn under the tab shown so that its right foot is whole; pressed, a tab New tab at the
+// end of the row showing the start page with its search taking the keyboard; what is found there
+// and opened by Enter in the new tab's place, and one already open shown where it is with the new
+// tab gone; from the start page there always was, opened beside it with it staying; the palette's
+// New tab and Ctrl and T opening one, and opening no other while one shows; Alt and W closing the
+// tab that shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top
+// where it is, against the row's end (where the mark and the bell stood until card 1255), clear of
+// the window's buttons and not moved across, and a new tab opened there in sight clear of it; the
+// side panel's edge dragged out and back with the + still at every frame; at 390 by 844, touched,
+// the row moved by a finger (touch events) and scrolled to each end with the + in sight, a finger
+// wide, and a tap opening a new tab with its search taking the keyboard. `SCHEME=light` for its
+// pictures in the light theme.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -18,6 +18,11 @@
 // dialog by their boxes at three widths and a phone's, where they are
 // offered by touch. The environment variables are those of
 // walkthrough.mjs; `LOOK` is worn as every check wears it.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a table made from the side panel's New… menu, in a project or a folder; New… offering Page… first (card 1110); its
+// dialog asks only the name (and an environment where the project has them), with no "Laid out as", and each table is
+// made as a table (card 1087).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

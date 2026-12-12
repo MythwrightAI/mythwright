@@ -17,7 +17,7 @@
 
 use journal::Journal;
 use kernel::{Error, Principal, Result, Source};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::collections::{Collection, Collections, Field, Record, Say, Spec, Store};
 use crate::models::Card;
@@ -181,6 +181,24 @@ impl Board {
     /// A project's columns, left to right.
     pub async fn columns(&self, project: &str) -> Result<Vec<String>> {
         Ok(columns_of(&self.of(project).await?))
+    }
+
+    /// A board's columns, left to right, and what each of its choices
+    /// offers now, by the field's name, in the order they stand (its
+    /// priorities, and any other its blueprint or a person gave it), read
+    /// together.
+    pub async fn columns_and_choices(
+        &self,
+        project: &str,
+    ) -> Result<(Vec<String>, serde_json::Map<String, Value>)> {
+        let board = self.of(project).await?;
+        let choices = board
+            .fields
+            .iter()
+            .filter(|field| field.kind == "choice")
+            .map(|field| (field.name.clone(), json!(field.of)))
+            .collect();
+        Ok((columns_of(&board), choices))
     }
 
     /// Changes a board's columns. One that still has cards in it stays.

@@ -208,7 +208,7 @@ comparing two running components on what they answered.
   handler hears and what it reads of it. And what the program offers is
   held to what it offered before: `contract/offered.txt` is everything a
   blueprint can depend on, and a break is written down only by saying it is
-  meant and why ([blueprints.md](blueprints.md), *Events*).
+  meant and why ([working/runner.md](working/runner.md), *Events and numbers*).
   - *Not built:* a package saying what its own program emits (see
     *Components*, below); what a step reads of another's result
     (`steps.<id>.out.<field>`), which is not held to what the action gives
@@ -329,7 +329,7 @@ fails under that name when it did not. It is `on_fail` with
 **Labels, and measurements side by side** (built). `labels:` on a `call`,
 a `spawn` or a task; everything measured under the step carries them, and
 the Measurements view compares by a label
-([blueprints.md](blueprints.md), *Labels*). It is what experiments stand
+([blueprints.md](blueprints.md), *What a decision says*). It is what experiments stand
 on: the same work given to two agents on different models, two versions of
 a deployment, two ways of handing out work.
 
@@ -473,7 +473,7 @@ they are kept, and where a database has to be set up first, sets it up.
 The same holds for any component of the kind. A project has no board
 until a blueprint makes one.
 
-Built ([blueprints.md](blueprints.md), *Built-in actions*;
+Built ([blueprints.md](blueprints.md), *What an action reads of its arguments*;
 [stores.md](stores.md)):
 
 - **A collection**: typed records a blueprint declares, with its fields,
@@ -1019,7 +1019,7 @@ before anybody works them (an agent of its role asks what it needs to
 know, or says how the card would be done, and has the card while it is
 there); what each agent chose and what each stage
 came to are measured, and what is made of the figures is left to whoever
-asks. [blueprints.md](blueprints.md), *The fleet that ships*, has all of
+asks. [fleet.md](fleet.md), *The fleet that ships*, has all of
 it.
 
 Work that takes several cards is a feature (`std/features`): a board of

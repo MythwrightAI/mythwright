@@ -10,6 +10,15 @@
 //   DAEMON=../target/debug/factory node scripts/linkpanel.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1137) a link opened beside its note, the row it is over it, scrolling as one: a row of Lifeos's Articles of a
+// dozen properties, Open in browser at the drawer's head, the properties once Properties there is pressed (closed at
+// first, cards 1212 and 1214) and then the framed page; the drawer taller than it shows; the frame as tall as the
+// drawer shows, and scrolled to the end filling it to within a few pixels of its head and its foot; Properties
+// pressed again closing them, the frame then up under the head at the same height, and still closed for the next link
+// opened, until Properties opens them; the note keeping its own row beside the link at each picture (`pageRowKept`,
+// card 1241); at 1280 and 390 across (`linkpanel-*-<width>-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';

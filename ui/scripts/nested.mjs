@@ -10,6 +10,17 @@
 // the days private; a key that holds what an agent holds is then shown
 // that there are no days. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// notes by period, each table naming the one above; private days. A shop's
+// listings naming its products (card 1185): a product opened in its table, its
+// Etsy listing opened in place with its fields in the order of the listings'
+// first view, its long description folded with Show more, its title changed there
+// and seen saved, in its drawer and its History; what is open kept after a
+// reload; the view changed to leave out the tags, and the section set to another
+// view from its menu; at a phone's width within the window; the same open in the
+// product's drawer and on a page showing the products; a reader who may not
+// change the listings reads them.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -14,6 +14,22 @@
 // Shop is given the design library that ships (`design init`), whose
 // canvas has the sign-in screen on it. The environment variables are
 // those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a project's design canvas (`docs/working/design.md`, *The canvas*), by the
+// boxes: Ctrl and the wheel zoom about the point under the pointer, the middle
+// button and Space with a drag pan by as much, the minimap's frame and seen
+// rectangle stand as the board's do, a frame dragged moves by as much and is
+// saved where left (and Shift with an arrow ten more), a node chosen in the
+// layers is the one outlined in its frame, Alt+1 adds a phone screen and
+// Shift+1 fits all in sight, twenty frames dragged and wheeled across keep to
+// the screen's pace (the middle frame at most 25 ms, the slowest 150), and
+// nothing crowded at 390 wide; pictures in the scheme it runs in. The pages
+// chosen at the top of the layers (card 811): the page shown marked in the
+// list, another chosen and the keyboard back on the picker, a new page from the
+// list's end, renamed in place (Escape keeping the name), removed and put back
+// by Undo, each saved; by the keys, the arrows down the list and Enter
+// choosing.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

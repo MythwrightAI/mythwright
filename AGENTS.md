@@ -480,6 +480,10 @@ When a gate fails it says why it exists.
   changed.
 - **A device has no credential but the key it proves**: a Noise
   handshake and sealed frames (`link`, the `snow` crate); no cipher of our own.
+- **Guides read without walls** (`prose`). A paragraph or list item of
+  150 words or more in a public guide or `docs/README.md` fails, as a new
+  one. What each file had when the gate began is its room
+  (`PROSE_ROOM` in `xtask/src/gates.rs`), and the room only goes down.
 - **A decision is reversed in the open** (`decisions`). Every entry of
   `docs/decisions/` has the sections of its template and a status of
   `accepted`, `proposed` or `superseded by` a later entry that exists; the
@@ -537,6 +541,10 @@ The `ui` gate type-checks, tests and builds the client.
   `ports.rs`, never from the system and let go. See testing.md.
 - Client checks go by what the page shows and by element boxes, never
   by a longer wait. A check that fails now and then is a fault: crowd it.
+- Docs say what is true now, in plain sentences of 15 to 25 words,
+  paragraphs of four lines at most and table cells of two lines. History
+  (what changed, when, the card behind it) goes to `docs/archive/`, never
+  deleted: git keeps it too.
 
 ## Topic files
 

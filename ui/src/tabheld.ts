@@ -11,9 +11,6 @@ import { SLIDE_EASE } from './slidemark.ts';
 /** How long the tabs take to settle into their places once the held one is let go, in milliseconds. */
 export const SETTLE_MS = 160;
 
-/** Whether less motion is asked for: then the tabs move aside and settle at once, with no slide. */
-export const still = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** A row of tabs as a carried tab reads it, in the window's pixels as it is scrolled now. */
 export interface Row {
   element: HTMLElement;

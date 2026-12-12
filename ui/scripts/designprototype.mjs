@@ -17,6 +17,23 @@
 // screen and an overlay written as an agent would, and a smart animate
 // said in the sign-in screen's file. The environment variables are those
 // of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a design as a prototype (`docs/working/design.md`, *Prototypes*), by the
+// files and by the boxes: on the Prototype tab (Alt+P), a tap from the sign-in
+// button to a second screen with a dissolve, a hover swapping the button to
+// another variant, an overlay opened from a link and closed from a button in
+// it, a flow named; a destination that is no screen refused in its sentence by
+// the client and by the daemon, nothing written; the connection drawn, its end
+// dragged onto another frame, with the canvas drawn again half way by an agent
+// saving another screen, and the drop landing all the same (card 985), and that
+// undone. Then the flow played at a phone's size: the button hovered (drawn as
+// the other variant, and back as it is left) and tapped through to the second
+// screen, back by Backspace, the overlay closed from inside it and from its
+// backdrop; a node matched by its id tweened by smart animate, its box measured
+// half way between where it was and where it goes; the tablet's size from the
+// palette. The player in a tab of its own in the other scheme; nothing crowded
+// at 390 wide, the phone drawn smaller to fit.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

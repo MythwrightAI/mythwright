@@ -12,6 +12,13 @@
 //   DAEMON=../target/debug/factory node scripts/elevated.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// elevated access (card 700): Confirm it's you asked by something held only
+// while elevated, a wrong password said, the right one done; the quiet line
+// over the side panel's foot in neutral colours with End; the code a terminal
+// answers; the Audit log a plain table; the line gone as the page's clock runs
+// out. Checks that do a dangerous act answer the dialog by `confirming.mjs`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -20,6 +20,22 @@
 // is on the rail there too. Everything is found by element boxes and by
 // what the page shows. The environment variables are those of
 // walkthrough.mjs; `LOOK` as every check.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1255) in a browser at 1280 and at a phone's 390, no row of tabs, no bar
+// over the page and no bell, the page's own head at the top of its place; the
+// program's mark the rail's last place, under System, as wide as it and on its
+// line, opening the About page with its name as its tip; the inbox's place
+// counting a conversation and a message that names her as one count, its one
+// dot grey over its own corner; no Notifications line at the inbox's head, the
+// mention a line of the box, which opens its channel and is read; a board and
+// then Activity opened from the side panel each in place of what showed, one
+// view at its address; Ctrl-click opening a new browser page at the board's
+// clean address, the first page unchanged; at 390 the side panel's button
+// saying something waits and bringing the rail with the mark over Channels.
+// Then a page told it is the desktop window as the window tells it: the row of
+// tabs at the top with its + and no bell and no mark, the mark on the rail, and
+// a board opened from the side panel adding a tab.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

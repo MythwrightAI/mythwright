@@ -16,6 +16,17 @@
 // Shop has a folder of documents and `std/docs` applied to it; Depot has
 // neither, and no Docs line. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a project's library, its layouts, and comments on a document, a page as every
+// page is (card 735): opened by its mark on the library's line with its drawer
+// on Comments and the box given the keyboard, said there and from a terminal,
+// half written kept by the tab, the drawer widened by its edge, the screen on a
+// phone; its Details a page's then its file's, its History its file's; a
+// Markdown file of no library with Details alone; a new document's Comments
+// taking nothing on it as a whole until its discussion is on; its pages opened
+// at a bare address and sent on through the client with `by`, and somebody not
+// signed in brought to sign-in and then to the page.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

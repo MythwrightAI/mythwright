@@ -11,6 +11,17 @@
 // the drawer put away; Ctrl and its line, and the middle button on it, open the tab at once. Laid out as a table, the
 // library's Open reads as the row's other words, not in capitals, and opens the drawer too, the row marked. A table's
 // row that is no page keeps its form in the drawer. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 872) a library's document peeked at in the drawer: its line pressed, the page itself there, the library
+// beside it and never under it, its line marked, the drawer's head with no name of its own, the » and Open in new tab
+// first and its path after them (card 1218), no gear of the page's in the page, the library's head keeping its own
+// buttons, clear of the drawer (`pageRowKept`, card 1241); Public switched on there kept, its title changed in its
+// path the library's line's, words typed in its text kept in its file; the arrows from its line taking the drawer to
+// the next document and back, another line pressed taking it there; Open in new tab opening the document's tab, the
+// drawer put away; Ctrl and the middle button on a line opening the tab at once; laid out as a table, Open in the
+// row's own words (not in capitals) opening the drawer, the row marked; a row of a table that is no page keeping its
+// form (`docpeek-*-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

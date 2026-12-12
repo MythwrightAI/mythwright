@@ -8,6 +8,15 @@
 // here, with no nvcc) has no Run and says why when asked. Turned off from the terminal, the Runs go. Pictures dark
 // and light, and at 390 px. The daemon holds the system's wall, as a factory does unless told otherwise; where the
 // system holds none, the check says so and stops.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// running a page's blocks of code, off until turned on: off, a topic with blocks has no Run anywhere and the
+// terminal's `code` says it is off; turned on in System › Code blocks (the runners listed, cuda said to have no
+// compiler here); a python and a C block each run behind the wall with their output and how they ended under them;
+// the python block changed says its run was of the text before, and Ctrl, Shift and Enter runs it again as it is now;
+// a `while True` block stopped at its ten seconds with a sentence; cuda has no Run and says why when No Run is
+// pressed; light, and at 390 px dark and light, each block's place inside the window; turned off from the terminal,
+// the Runs go and the command is not offered. Skips, saying so, where the system holds no wall.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

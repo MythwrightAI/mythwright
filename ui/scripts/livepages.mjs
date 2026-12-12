@@ -11,6 +11,16 @@
 //   DAEMON=../target/debug/factory node scripts/livepages.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a project's page (`web/index.html` importing `../sim/engine.js`) run from the Repo tree in a tab, drawing (read
+// back), its top row (Reload, Source, Open in a browser tab, Copy link, Pin, the gear), at a phone's and a
+// tablet's width chosen in its drawer's Settings (Shown at), Details saying where it is served, the width kept
+// with the drawer put away, the top row whole at a phone's width and its drawer the screen there, Reload, drawn
+// again when its engine changes on the disk, its Source, a browser tab of its own; a document's line that is its
+// link drawn as the page in Write and an inline link opening the tab; drawn in a topic, its foot dragged and kept,
+// on a phone the screen's width, opened in a tab from its bar, and drawn under its line as the topic is written;
+// what its script reached each time (no cookie, no storage, `/api/me` refused, its own files read).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

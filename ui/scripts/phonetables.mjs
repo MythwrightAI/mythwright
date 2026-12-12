@@ -22,6 +22,15 @@
 //   - the council: its face in the thread read about in the Tools panel, its Sessions and Seats, each a table.
 //
 // Pictures `phonetables-<width>-<n>-<what>-<scheme>.png`. WIDTH goes round at one width only.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 823) the rest that came since the last phone pass, at the same two sizes: the rail's mark (on the screen, in
+// the accent), Link a channel… and Link a page… and their picker, Show in a project…, Linked here; a table's Filter
+// and Sort (44 px) and the Filter dialog; a choice's dropdown inside the screen with its swatches, an option's
+// colours, the column's Options; a board by result; the button column reached by scrolling, whole, the title's Open a
+// 44 px arrow on a phone, the log it opens; a row's drawer and its tabs, its properties' grips 34 px each way and
+// each beside its own line, clear of its name (card 1223); Card times and Who did what; a council read about in the
+// Tools panel, its Sessions and Seats (`phonetables-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

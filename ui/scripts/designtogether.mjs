@@ -16,6 +16,27 @@
 // Ada owns the factory and invites Nell; Shop is given the design library
 // that ships (`design init`), whose canvas has the sign-in screen on it.
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// designing together (`docs/working/design.md`, *Designing together*), Ada in
+// the dark and Nell in the light, each in a browser of their own: each sees the
+// other's face at the canvas's head; Nell's pointer over her heading drawn over
+// Ada's heading at Ada's zoom, and still after Ada zooms and pans; Nell's
+// selection outlined on Ada's board in her colour, over Ada's heading. Ada
+// writes the link's words, Nell the heading's while Ada has the link selected:
+// both in the file, Ada's selection kept; Ada's undo takes back her words
+// alone. C and a press pin a comment to the heading, kept by its node; Nell
+// opens it and answers with @Ada chosen from those offered, the pin counting
+// two on Ada's board; the heading moved after the lead by the arrow, the pin on
+// it on both boards. The history naming both; a version named, the heading
+// changed, the version opened read-only (nothing to add with), compared with
+// now (both sides, the change outlined), Changes the screen's file line by line
+// at 1280 and 390, inside its box and as wide as the compare (card 1281), Side
+// by side the pictures again, restored, and the versions before and after the
+// restore listed by `design versions`. Nell follows Ada by her face to Ada's
+// zoom, and her own key stops it; the Comments panel lists the pin, Resolve
+// hides it, Show resolved shows it again. At 390 wide in the dark and the
+// light, the Comments panel open, nothing crowded.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

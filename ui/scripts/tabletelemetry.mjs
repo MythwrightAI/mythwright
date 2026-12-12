@@ -13,6 +13,24 @@
 // more, and refuses a word for ms before it is made (card 1219); at the most tables a signal may have, New table from
 // telemetry says so and makes none.
 // With BEFORE=1 it pictures only Spans' gear as it is, for a picture of before (`tabletelemetry-*-<width>-<scheme>.png`).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1206, T2, T3, T7) Shop's telemetry on and two spans sent, one a failed checkout; Spans' gear listing
+// Telemetry, `Spans · all · 7 days`, whose part says it fills from Spans at `/api/otlp/shop`, every item, its columns
+// name first, 7 days and 86,400 rounds a day at most; a filter added (status is error) and saved holding from the
+// next batch (of two spans only the failed one a row) and the line then saying 1 filter; the part at 390 wide, dark;
+// New table from telemetry, from New table in the side panel, making Checkout errors (storefront, route starts with
+// /checkout, 30 days), opened at its gear's Telemetry, a second filter saved there, and of three spans only the
+// failed checkout a row of it; the attribute keys of the next batch offered, customer.tier and customer.email added
+// as columns, the email kept Hashed, and the next span's tier a column and its email a hash, no email anywhere in the
+// rows; Slow batches made the same way with ms is at least 20 (card 1219: the filter offering is at least and is at
+// most, a word for ms refused in a sentence with Create closed), of spans of 5, 19, 20 and 300 ms only the last two
+// rows; the project's Telemetry at 390 wide listing each table that fills from it with what it keeps (`Checkout
+// errors Spans · 3 filters · 30 days`), saying that what each table keeps is set in its gear, Tables a signal and
+// that the least severe any logs table asks is what comes in; at the most tables a signal may have (2), New table
+// from telemetry saying so with Create closed, and open again for Logs; each laid out with nothing over anything else
+// nor sideways. With `BEFORE=1` it pictures Spans' gear alone, with no Telemetry in it
+// (`tabletelemetry-<before|after>-*-<width>-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

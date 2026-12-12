@@ -11,6 +11,16 @@
 //   DAEMON=../target/debug/factory node scripts/blockids.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a layout block chosen by its id stays the block chosen (card 1221,
+// `docs/pages.md`, *A block's id*): at 1280 and 390 wide, the section saying
+// `id: hero` chosen by its id is outlined, and stays the one outlined (by its
+// words, not its place) as a section is put in above it by `/`, as another
+// block is opened as text and drawn again, and as it is opened as text itself
+// (its text outlined then) and drawn again; a button inside columns, by its id,
+// outlined drawn and, while the columns are shown as text, their text outlined.
+// What is saved keeps each id once and names no block nobody named.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

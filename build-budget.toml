@@ -870,74 +870,75 @@ reload_4x_first_api_ms = 300
 # what each query finds is held in every gate by the set's own test. A
 # ceiling met is a query that got slower: its own row says which.
 #
-# PROVISIONAL: set from the run of 2026-12-11 at b32799850, which began at a
-# load of 2.79 and ended at 4.72 (a train and two other workers on the
-# machine), so the run is said busy and these are not yet held; a quiet run
-# replaces them. Card 1300 (ranks first, then reads) took every group's p95
-# from 109-415 ms to 2-23 ms warm, measured busy (a load of 19 to 20, before
-# and after back to back), and card 1303 (a word's beginning read as one
-# word) the short group's warm p95 from 21.8 to 3.7 ms, at a load of 14 to
-# 17, so these stay as they were until a quiet run sets them again. Each ceiling is half again what was measured, and at least
-# 5 ms more, rounded up to 5 ms: the spread between passes on a quiet
-# machine was within 5%, and between this run and one at a load of 22 a
-# third.
+# PROVISIONAL: set from the run of 2026-12-12 at 7f5742fb9 with card 1302
+# (parts of words asked only where the words find too few), which began at a
+# load of 14.62 on 32 processors (a train and other workers on the machine),
+# so the run is said busy and these are not yet held; a quiet run replaces
+# them. They follow cards 1300 (ranks first, then reads: every group's p95
+# from 109-415 ms to 2-23 ms warm), 1303 (a word's beginning read as one
+# word: `a` 22 to 4 ms) and 1302 (a word of three letters or more 2 to 3
+# times faster), and replace the figures of the first run of 2026-12-11 at
+# b32799850, which were ten to a hundred times these. Each ceiling is half
+# again what was measured, and at least 5 ms more, rounded up to 5 ms: the
+# spread between passes on a quiet machine was within 5%, and between a
+# quiet run and one at a load of 22 a third.
 [search]
-# short, cold, p50 (106.6 measured).
-search_cold_short_p50_ms = 160
-# short, cold, p95 (322.3 measured).
-search_cold_short_p95_ms = 485
-# words, cold, p50 (130.6 measured).
-search_cold_words_p50_ms = 200
-# words, cold, p95 (143.2 measured).
-search_cold_words_p95_ms = 215
-# parts, cold, p50 (9.1 measured).
-search_cold_parts_p50_ms = 15
-# parts, cold, p95 (129.0 measured).
-search_cold_parts_p95_ms = 195
-# kinds, cold, p50 (13.0 measured).
-search_cold_kinds_p50_ms = 20
-# kinds, cold, p95 (100.2 measured).
-search_cold_kinds_p95_ms = 155
-# named, cold, p50 (85.6 measured).
-search_cold_named_p50_ms = 130
-# named, cold, p95 (88.0 measured).
-search_cold_named_p95_ms = 135
-# typos, cold, p50 (1.3 measured).
+# short, cold, p50 (4.4 measured).
+search_cold_short_p50_ms = 10
+# short, cold, p95 (6.1 measured).
+search_cold_short_p95_ms = 15
+# words, cold, p50 (3.2 measured).
+search_cold_words_p50_ms = 10
+# words, cold, p95 (10.0 measured).
+search_cold_words_p95_ms = 15
+# parts, cold, p50 (2.5 measured).
+search_cold_parts_p50_ms = 10
+# parts, cold, p95 (10.1 measured).
+search_cold_parts_p95_ms = 20
+# kinds, cold, p50 (6.0 measured).
+search_cold_kinds_p50_ms = 15
+# kinds, cold, p95 (15.2 measured).
+search_cold_kinds_p95_ms = 25
+# named, cold, p50 (2.1 measured).
+search_cold_named_p50_ms = 10
+# named, cold, p95 (2.1 measured).
+search_cold_named_p95_ms = 10
+# typos, cold, p50 (1.2 measured).
 search_cold_typos_p50_ms = 10
-# typos, cold, p95 (136.6 measured).
-search_cold_typos_p95_ms = 205
-# restricted, cold, p50 (9.7 measured).
-search_cold_restricted_p50_ms = 15
-# restricted, cold, p95 (135.7 measured).
-search_cold_restricted_p95_ms = 205
-# short, warm, p50 (96.9 measured).
-search_warm_short_p50_ms = 150
-# short, warm, p95 (314.1 measured).
-search_warm_short_p95_ms = 475
-# words, warm, p50 (119.8 measured).
-search_warm_words_p50_ms = 180
-# words, warm, p95 (135.9 measured).
-search_warm_words_p95_ms = 205
-# parts, warm, p50 (7.9 measured).
-search_warm_parts_p50_ms = 15
-# parts, warm, p95 (123.5 measured).
-search_warm_parts_p95_ms = 190
-# kinds, warm, p50 (10.6 measured).
-search_warm_kinds_p50_ms = 20
-# kinds, warm, p95 (92.5 measured).
-search_warm_kinds_p95_ms = 140
-# named, warm, p50 (79.3 measured).
-search_warm_named_p50_ms = 120
-# named, warm, p95 (80.7 measured).
-search_warm_named_p95_ms = 125
-# typos, warm, p50 (1.0 measured).
+# typos, cold, p95 (3.9 measured).
+search_cold_typos_p95_ms = 10
+# restricted, cold, p50 (4.1 measured).
+search_cold_restricted_p50_ms = 10
+# restricted, cold, p95 (5.8 measured).
+search_cold_restricted_p95_ms = 15
+# short, warm, p50 (2.4 measured).
+search_warm_short_p50_ms = 10
+# short, warm, p95 (4.2 measured).
+search_warm_short_p95_ms = 10
+# words, warm, p50 (1.4 measured).
+search_warm_words_p50_ms = 10
+# words, warm, p95 (7.9 measured).
+search_warm_words_p95_ms = 15
+# parts, warm, p50 (1.0 measured).
+search_warm_parts_p50_ms = 10
+# parts, warm, p95 (8.2 measured).
+search_warm_parts_p95_ms = 15
+# kinds, warm, p50 (3.3 measured).
+search_warm_kinds_p50_ms = 10
+# kinds, warm, p95 (5.9 measured).
+search_warm_kinds_p95_ms = 15
+# named, warm, p50 (1.1 measured).
+search_warm_named_p50_ms = 10
+# named, warm, p95 (1.1 measured).
+search_warm_named_p95_ms = 10
+# typos, warm, p50 (1.2 measured).
 search_warm_typos_p50_ms = 10
-# typos, warm, p95 (126.9 measured).
-search_warm_typos_p95_ms = 195
-# restricted, warm, p50 (7.7 measured).
-search_warm_restricted_p50_ms = 15
-# restricted, warm, p95 (127.9 measured).
-search_warm_restricted_p95_ms = 195
+# typos, warm, p95 (2.1 measured).
+search_warm_typos_p95_ms = 10
+# restricted, warm, p50 (2.5 measured).
+search_warm_restricted_p50_ms = 10
+# restricted, warm, p95 (3.0 measured).
+search_warm_restricted_p95_ms = 10
 
 # A start of a factory of the size of one in use (card 862): the daemon
 # stopped and started again by `cargo xtask reinstall`, whose factory has

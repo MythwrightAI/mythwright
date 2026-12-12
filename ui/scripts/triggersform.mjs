@@ -8,6 +8,13 @@
 // the pipeline off; Branch, Column and At are not shown, being for other ways of running. Runs changed to At a time
 // of day shows At, its tip saying the project's zone. The same row at a phone's 390, inside the screen, nothing over
 // anything. Pictures are `triggersform-*.png`. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1092) a pipeline's triggers read plainly: Shop's row Nightly release (every hour) opened in the drawer heads
+// its properties Name, Pipeline, Runs, Every, Handed to it, with no Branch, Column or At and no On or With; Runs says
+// Every… and, pressed in place, offers By hand, As a branch moves, As a card comes to a column, Every…, At a time of
+// day, its tip what sets the pipeline off; changed in place to At a time of day (card 1131), At shown with its tip
+// saying the project's zone; at 390 the same inside the screen, nothing over anything (`triggersform-*.png`).
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

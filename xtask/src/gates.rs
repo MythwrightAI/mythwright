@@ -74,6 +74,15 @@ pub const ALL: &[Gate] = &[
         run: crate::glossary::glossary,
     },
     Gate {
+        name: "prose",
+        slow: false,
+        why: "the public guides and the index of the documents are what somebody new reads first, and a paragraph \
+              of 150 words or more with no break is read as a block and skimmed past; a file is held to the walls \
+              it had when the rule began (its room in `PROSE_ROOM`), so that their count only goes down, and a \
+              new one is broken into shorter paragraphs, a list or a table",
+        run: prose,
+    },
+    Gate {
         name: crate::unsafety::NAME,
         slow: false,
         why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
@@ -557,6 +566,29 @@ fn size(repo: &Repo, _: &Scope) -> GateResult {
     } else {
         Err(problems)
     }
+}
+
+/// The walls of prose each public guide may keep, as many as it had when the
+/// `prose` gate began (2026-12-12, card 1332). A file not here may keep none.
+/// The release notes are what each release said, and are not rewritten.
+const PROSE_ROOM: &[(&str, usize)] =
+    &[("docs/library.md", 4), ("docs/profiles.md", 1), ("docs/recording.md", 2), ("docs/releases.md", 11)];
+
+/// The index of the documents and every public guide, held to `PROSE_ROOM`.
+fn prose(repo: &Repo, _: &Scope) -> GateResult {
+    let mut files = Vec::new();
+    for file in repo.files() {
+        let guide =
+            file.strip_prefix("docs/").is_some_and(|name| name.ends_with(".md") && !name.contains('/'));
+        if !guide {
+            continue;
+        }
+        let Some(text) = repo.read(&file) else { continue };
+        if file == "docs/README.md" || xtask::prose::public(&text) {
+            files.push((file, text));
+        }
+    }
+    xtask::prose::judged(&files, PROSE_ROOM)
 }
 
 fn sleeps(repo: &Repo, _: &Scope) -> GateResult {

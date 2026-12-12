@@ -41,6 +41,29 @@
 //     brings back the table with its panel open.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (cards 799 and 805, a browser's check by `IN_PLACE` in `windowed.ts`, its window told so
+// itself) in a browser and in the desktop window, a table of builds the insights example's
+// Build times pipeline fills from a script (`--from gate.sh`), left searched, scrolled and
+// with its Tools panel at Automations; its line of the process that fills it (card 904)
+// showing that process's page in its place under `Shop › Build times › Build times` on its
+// Runs (no tab more; one history entry more and the address
+// `/instance/<id>?from=/shop/build-times`), a run from its Runs going on along the path (`…
+// › Run`, `?from=…&from=/shop/pipelines`), and the path's first part bringing the table back
+// exactly as left; Analytics from the list, back by Alt and the left arrow; Activity back by
+// the path (its address `?from=` and `?project=shop`, narrowed to Shop), a process there (no
+// conductor) opened by its row's Open going on along the path under its blueprint's name,
+// Measurements by the keys; the side panel's line of the table marked as the line showing
+// while each shows in its place and after going back; Ctrl and the middle button opening
+// each as itself in a tab of its own (the window's, not marking the table's line; the
+// browser's, at `/measurements?project=shop` and `/activity?project=shop`, narrowed to Shop
+// with nothing the browser kept saying so, and again once read again); the process's line
+// with Ctrl in the window and by the middle button in a browser opening its page as itself
+// (`/instance/<id>`, no path); what an automation last acted on in the drawer over the same
+// table, as left once closed; a round's run under its path read again, the same path, its
+// middle part bringing back the process's page and its first the table; and on a phone the
+// process's path fitting and going back to the table with its panel (`sametab-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

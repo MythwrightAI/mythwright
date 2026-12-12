@@ -20,6 +20,28 @@
 //   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1048) the row a link is, at the top of the drawer it is read beside: a day's note bookmarking a row's address
+// of a table of articles (a rating of 1 to 5 and why), a private table's row and a page that is no row's; opened
+// beside, the drawer at the workbench's top on a ground of its own (card 1218), its head one line, the » and the site
+// at its left and Properties · 2 and Open in browser at its right (on a phone the site, Properties, Open in browser
+// and the », as before), nothing between it and the framed page (card 1214); the row's properties closed in a browser
+// that has said nothing (card 1212), Properties naming the table in its tip; pressed, the row's table and name and
+// its two fields over the framed page, each Empty, what the notes are for said where it is pointed at, and open again
+// after a reload; a rating chosen and why written there, the row holding both and each change said once; Properties
+// pressed again closing them; nothing over a page that is no row's and no Properties; the private row to the owner
+// and nothing of it to a member who may not read its table; the private row opened again with its read dropped twice
+// as the network changed, read again by the drawer and shown; each bookmark pressed once its box is still (a drawer
+// put away widens the page and the feed is laid out in two columns a frame later: a box read in between pressed the
+// next card, card 1248), the drawer framing the link pressed and its own link's row answered; a wait for the row that
+// times out says what the drawer holds, what the page asked of the row and the tables and what each answered, and
+// what the daemon answers now; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to
+// its end (card 1137), and nothing under the pointer that draws a label of its own once the drawer is open; the note
+// keeping its own row beside the link at each picture (`pageRowKept`, card 1241); at 1280 and 390 across
+// (`linkrow-*-<width>-<scheme>.png`). In the side view (cards 1210, 1211): each grip clear of its name and of the
+// drawer's edge and beside its own line, at 1280 and 390; a press on Rating's grip moves and saves nothing; dragged
+// below Notes it is put after it, saved once, each grip then beside its own line (`linkrow-1b-moved-1280-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';

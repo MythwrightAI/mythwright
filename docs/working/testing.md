@@ -535,7 +535,8 @@ the test program in `crates/hosting/standin`.
   `CONTRIBUTING.md`. Each claim names the test files that check it; a
   claim with none is not made, or is put in the row for what is run by
   hand. *What is not held yet*, after the table, is the short list of
-  what is known not to hold (longer in `docs/architecture.md`); add what
+  what is known not to hold, a line each (the long form of each as it
+  stood on 2026-12-12 is in `docs/archive/status-history.md`); add what
   you find and leave, remove it when fixed.
 
 ## The client's checks, walked

@@ -16,7 +16,7 @@ import type { Scrolled, Viewed } from '../carousel.ts';
 import { kindOf } from '../filekind.ts';
 import { sizeSaid } from '../recordfiles.ts';
 import { typingIn } from '../keyed.ts';
-import { still } from '../tabheld.ts';
+import { still } from '../reduced.ts';
 import { Modal } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { MdWays, PeekBody } from './peek.tsx';

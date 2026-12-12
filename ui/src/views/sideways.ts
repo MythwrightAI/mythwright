@@ -2,6 +2,8 @@
 // on most mice only turns up and down, and brings the tab that is showing
 // into sight when another is chosen.
 
+import { still } from '../reduced.ts';
+
 /** Turns the wheel sideways over a row that has more than fits. Where the row fits, or the wheel is already going sideways, it is left alone. */
 export function sideways(event: WheelEvent): void {
   const row = event.currentTarget as HTMLElement;
@@ -38,7 +40,6 @@ export function shownBy(tab: Across, frame: Across): number {
   return 0;
 }
 
-const stillAsked = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Brings the tab that is showing into sight in its row, if the row has been moved off it or it was added past the
@@ -51,6 +52,6 @@ export function reveal(row: HTMLElement | null, { smoothly = false }: { smoothly
   if (!row || !chosen) return;
   const by = shownBy(chosen.getBoundingClientRect(), row.getBoundingClientRect());
   if (by === 0) return;
-  if (smoothly && !stillAsked()) row.scrollTo({ left: row.scrollLeft + by, behavior: 'smooth' });
+  if (smoothly && !still()) row.scrollTo({ left: row.scrollLeft + by, behavior: 'smooth' });
   else row.scrollLeft += by;
 }

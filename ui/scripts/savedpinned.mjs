@@ -8,8 +8,8 @@
 // another by keys (Tab comes to the newest message, k goes up, s saves),
 // and a reply in a thread from her terminal. Saved at the head of her inbox
 // lists the three, the latest first; the reply opens in its thread from
-// there. The bell's log has a Saved line that shows the same list; she
-// takes one off it. She has no Pin. Ada pins a message from its hover and
+// there; back in the inbox and in Saved again (no bell, nor a Saved line
+// of its own since card 1255), she takes one off it. She has no Pin. Ada pins a message from its hover and
 // another by keys (p): Pinned at the channel's head says two and drops the
 // list down (Escape puts it away and gives the button the keyboard back),
 // the Tools panel has a Pinned tab listing them with Unpin, and the message
@@ -17,6 +17,17 @@
 // Ada unpins one from the list and Nell's head says one. At a phone's
 // width a touch brings a message's actions up inside the screen, and Save
 // is pressed there. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a message saved and pinned (card 707): Nell saves one from its hover actions
+// (the bookmark filled) and another by keys (Tab to the newest, k, s), finds
+// both under Saved at the head of her inbox (no bell's Saved line since card
+// 1255), opens one in its thread from there, and unsaves one; Ada, who manages
+// the channel, pins one from its hover and one by p, sees Pinned at the
+// channel's head (dropped down, Escape) and in the Tools panel's Pinned tab,
+// and the mark over the message; Nell sees both there, has no Pin and no Unpin;
+// Ada unpins one from the list; at a phone's width, the actions brought up by a
+// touch. Crowded with `crowd-ui.sh`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

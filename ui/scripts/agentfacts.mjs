@@ -20,6 +20,18 @@
 // Run it with `SCHEME=light` too. The environment variables are those of
 // walkthrough.mjs; the stand-in is a few lines of shell, and no agent's
 // real program is started.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// an agent's details in the Tools panel beside a channel changed where they are
+// shown (card 833): to the owner Runs on, May do, Sees, Works on and The web
+// each pressed to change it; its model put back as it was when its program is
+// changed and changed back; its model changed in place, asked once with what it
+// does (from its next turn, its conversations carried over, a card's own model
+// kept), held by the daemon, said by its name, and its next turn run on it;
+// full leave asked and not answered changing nothing; the web and another
+// project, each asked with what it does; to somebody who may not change agents,
+// the same lines as words only; Made from naming the template the agent was
+// made from (card 870). Run it with `SCHEME=light` too (`agentfacts-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

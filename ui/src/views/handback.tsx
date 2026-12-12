@@ -14,7 +14,7 @@ import { keyed, placeSaid, stepped } from '../carousel.ts';
 import { typingIn } from '../keyed.ts';
 import { shownAs } from '../recordfiles.ts';
 import type { Attached } from '../recordfiles.ts';
-import { still } from '../tabheld.ts';
+import { still } from '../reduced.ts';
 import { Modal, Prose } from '../ui.tsx';
 import { ago, when } from '../util.ts';
 import { PARTS, gistOf, handedBackAll, partsOf, picturesOf } from '../worked.ts';

@@ -30,7 +30,7 @@
 // client's runs for it, so it is there from the first frame. It goes with the screen, its sheet with the factory's own,
 // and stops changing as the screen fades (`booting.css`). `scripts/bootinglines.mjs` holds it.
 
-import { still as lessMotion } from './tabheld.ts';
+import { still as lessMotion } from './reduced.ts';
 
 /** How long loading goes on before the screen begins to come, in milliseconds: the style sheet's delay too. */
 export const BOOTING_WAITS = 400;
