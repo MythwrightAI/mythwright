@@ -1,7 +1,7 @@
 # Status
 
 What this preview holds, and what each claim rests on. The README says it
-in short. Version 0.5.0: it is early, and this page says what that means.
+in short. Version 0.5.1: it is early, and this page says what that means.
 
 The long form of every row and limit, with each test file named claim by
 claim, is kept in [the archive](archive/status-history.md).
