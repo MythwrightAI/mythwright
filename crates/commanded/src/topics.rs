@@ -488,18 +488,22 @@ fn blocks_printed(blocks: &[Value]) -> Vec<String> {
         .collect()
 }
 
-fn decided_line(block: &Value) -> String {
+/// A question's block with its answer and what was said under it, a page's or a message's: its chosen marked `[..]`.
+pub(crate) fn decided_line(block: &Value) -> String {
     let answer = &block["answer"];
+    let chosen =
+        |one: &str| list(&answer["chosen"]).iter().any(|chosen| chosen == one) || answer["choice"] == one;
     let choices: Vec<String> = list(&block["choices"])
         .iter()
         .filter_map(Value::as_str)
-        .map(|one| if answer["choice"] == one { format!("[{one}]") } else { one.to_string() })
+        .map(|one| if chosen(one) { format!("[{one}]") } else { one.to_string() })
         .collect();
     let question = match text(block, "question") {
         "" => String::new(),
         question => format!(" {question}"),
     };
-    let mut out = format!("decide {}:{question}  {}", text(block, "block"), choices.join(" | "));
+    let many = if block["many"] == true { " (one or more)" } else { "" };
+    let mut out = format!("decide {}:{question}  {}{many}", text(block, "block"), choices.join(" | "));
     if let Some(wrong) = block["wrong"].as_str() {
         out.push_str(&format!("  (not answered as written: {wrong})"));
     } else if answer.is_object() {

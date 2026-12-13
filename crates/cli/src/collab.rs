@@ -422,12 +422,17 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
         Some("hears") => return crate::external::hears(client, args).await,
+        Some("grace") => return crate::external::grace(client, args).await,
         Some("role") => return crate::external::role(client, args).await,
         Some("program") => return crate::external::program(client, args).await,
         Some("seats") => return crate::external::seats(client).await,
         Some("answer") => return crate::external::answer(client, args).await,
         // `--waiting` is read before anything is sent (`Heed::check`).
         Some("connect") if args.has("waiting") => return commanded::followed::waiting(client).await,
+        Some("connect") if args.has("wait") => {
+            let seconds = commanded::followed::seconds(args.value("wait").unwrap_or_default())?;
+            return commanded::followed::wait(client, seconds).await;
+        }
         Some("connect") => return commanded::followed::connect(client).await,
         Some("stop") => return crate::stopped::stop(client, args).await,
         Some("turns") => {
@@ -471,8 +476,8 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`agent {other}` is not a command; try list, adapters, add, set, invite, join, leave, connect, try, \
-                 stop, remove, turns or turn stop"
+                "`agent {other}` is not a command; try list, adapters, add, set, invite, join, leave, connect, grace, \
+                 try, stop, remove, turns or turn stop"
             ));
         }
     }

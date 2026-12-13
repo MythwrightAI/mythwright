@@ -269,6 +269,7 @@ page commands/compare.md
 page commands/conductor.md
 page commands/connect.md
 page commands/credential.md
+page commands/decide.md
 page commands/decline.md
 page commands/design.md
 page commands/desktop.md
@@ -372,6 +373,7 @@ page events/agent.signin.restored.md
 page events/agent.signin.set_aside.md
 page events/agent.signin.waiting.md
 page events/agent.slot.away.md
+page events/agent.slot.closed.md
 page events/agent.slot.connected.md
 page events/agent.slot.created.md
 page events/agent.slot.invited.md
@@ -429,6 +431,7 @@ page events/channel.attachment.placed.md
 page events/channel.attachment.removed.md
 page events/channel.attachment.restored.md
 page events/channel.created.md
+page events/channel.decided.md
 page events/channel.described.md
 page events/channel.discussion.begun.md
 page events/channel.discussion.ended.md
@@ -802,6 +805,7 @@ page help/compare.md
 page help/conductor.md
 page help/connect.md
 page help/cost.md
+page help/decide.md
 page help/design.md
 page help/desktop.md
 page help/device.md

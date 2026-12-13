@@ -203,8 +203,9 @@ async fn nothing_gives_an_external_agent_work_and_each_way_says_why_by_name() {
 async fn a_message_that_names_an_external_agent_starts_nothing_and_is_answered_by_nobody() {
     let rig = Rig::new().await;
     joined(&rig).await;
-    // Alone in a channel with a person, it is not the channel's one
-    // agent: what names nobody there is said to nobody.
+    // Alone in a channel with a person, brought in to listen, it is the
+    // channel's one agent: what names nobody there is put in its box,
+    // and starts nothing (card 1373).
     rig.studio.channels.create("yard", Some("shop"), "", &ada()).await.unwrap();
     rig.agents.bring_in("yard", "walls", &ada()).await.unwrap();
     let yard = rig.studio.channels.get(&own(), "yard").await.unwrap();
@@ -248,9 +249,15 @@ async fn a_message_that_names_an_external_agent_starts_nothing_and_is_answered_b
         shown.iter().filter_map(|one| one.said.as_ref()).map(|said| said.body.as_str()).collect();
     assert_eq!(
         words,
-        ["@walls and @helper who has the till?", "@walls is the gate hung?", "@walls take the gate"]
+        [
+            "@walls and @helper who has the till?",
+            "@walls is the gate hung?",
+            "@walls take the gate",
+            "is anybody there?"
+        ]
     );
-    assert_eq!((unread, lines[2].place.as_str(), lines[2].from.as_str()), (3, yard.id.as_str(), "user:ada"));
+    assert_eq!((unread, lines[2].place.as_str(), lines[2].from.as_str()), (4, yard.id.as_str(), "user:ada"));
+    assert_eq!((lines[2].why.as_str(), lines[3].why.as_str()), ("named", "heard"));
     assert!(lines.iter().all(|line| line.kind == studio::inbox::Kind::Named && line.owner == "agent:walls"));
     let helper = rig.agents.slot("helper").await.unwrap().principal();
     let helper = Principal { scopes: scopes(&["inbox", "channels"]), ..helper };
@@ -266,7 +273,7 @@ async fn a_message_that_names_an_external_agent_starts_nothing_and_is_answered_b
     rig.studio.channels.post("yard", &ada(), "@walls and now?", None).await.unwrap();
     rig.say("@helper and the till?").await;
     rig.turns_finished(2).await;
-    assert_eq!(inbox.list(&walls, false).await.unwrap().len(), 3);
+    assert_eq!(inbox.list(&walls, false).await.unwrap().len(), 4);
 
     // Who is there to be told of counts it as nobody a word could be
     // for: the other is the channel's one agent, to whom what names

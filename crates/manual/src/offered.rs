@@ -186,6 +186,10 @@ pub fn refused(words: &[String]) -> Option<String> {
     stays(command, second, &args)
 }
 
+/// The longest `agent connect --wait` the door runs, in seconds: within the two minutes it gives a command, with room
+/// for the program to start and say what came.
+pub const DOOR_WAITS_AT_MOST: u64 = 110;
+
 /// A command that stays and prints as things happen, which the door would cut off unanswered at two minutes:
 /// refused with what to ask instead, once and again later (card 1157, E5 of `docs/design/external-agents.md`).
 fn stays(command: &str, second: Option<&str>, args: &Args) -> Option<String> {
@@ -196,9 +200,22 @@ fn stays(command: &str, second: Option<&str>, args: &Args) -> Option<String> {
          told since"
     );
     if matches!((command, second), ("agent" | "agents", Some("connect"))) && !args.has("waiting") {
-        return Some(format!(
-            "`agent connect` stays and prints each line as it is told, and {once}: {waiting}."
-        ));
+        // A wait that ends within the two minutes is answered (card 1373).
+        let seconds = args.value("wait").and_then(|said| said.trim().parse::<u64>().ok());
+        if args.has("wait") && seconds.is_some_and(|seconds| seconds <= DOOR_WAITS_AT_MOST) {
+            return None;
+        }
+        let most = DOOR_WAITS_AT_MOST;
+        return Some(match args.has("wait") {
+            true => format!(
+                "`agent connect --wait` here waits at most {most} seconds, since {once} and the door gives a command \
+                 two minutes: ask `{cli} agent connect --wait {most}`, and again when it ends."
+            ),
+            false => format!(
+                "`agent connect` stays and prints each line as it is told, and {once}: {waiting}; or ask `{cli} agent \
+                 connect --wait {most}`, which ends once something is told or {most} seconds pass."
+            ),
+        });
     }
     if !args.has("follow") {
         return None;

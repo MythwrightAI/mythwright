@@ -24,7 +24,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("model", String, "the model its program says it runs on")
             .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind")
-            .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known"),
+            .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known")
+            .maybe("grace", Int, "of an external agent, how long it stays connected after its last stream closes, in milliseconds; null for the usual"),
         slot("agent.slot.stopped", "An agent was stopped taking work.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("adapter", String, "what ran it"),
@@ -51,12 +52,20 @@ pub fn events() -> Vec<EventSpec> {
         .field("since", Int, "when it connected, in milliseconds since 1970")
         .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot(
-            "agent.slot.away",
-            "An agent this factory does not start is away: the last event stream under its own credential closed, or \
-             the daemon stopped in order with one open.",
+            "agent.slot.closed",
+            "The last event stream under the credential of an agent this factory does not start closed, and it is \
+             said away unless one opens again within its grace. Kept nowhere; heard by whoever follows as it is said.",
         )
         .field("since", Int, "when it connected, in milliseconds since 1970")
-        .field("left", Int, "when it left, in milliseconds since 1970")
+        .field("closed", Int, "when its last stream closed, in milliseconds since 1970: when it left, if it is said away")
+        .field("until", Int, "when its grace runs out, in milliseconds since 1970"),
+        slot(
+            "agent.slot.away",
+            "An agent this factory does not start is away: the last event stream under its own credential closed and \
+             none opened again within its grace, or the daemon stopped in order with one open.",
+        )
+        .field("since", Int, "when it connected, in milliseconds since 1970")
+        .field("left", Int, "when it left, in milliseconds since 1970: when its last stream closed")
         .maybe("project", String, "the project the agent is listed with, where it is with one")
         .maybe("stopping", Bool, "true where the daemon said it as it stopped, with the stream still open"),
         slot(

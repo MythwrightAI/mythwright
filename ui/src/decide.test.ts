@@ -8,7 +8,7 @@ import { parsed } from './write/markdown.ts';
 interface Case {
   says: string;
   body: string;
-  blocks: { id: string; question: string; choices: string[]; asks: string[]; who: string; wrong?: boolean }[];
+  blocks: { id: string; question: string; choices: string[]; asks: string[]; who: string; many?: boolean; wrong?: boolean }[];
 }
 
 const CASES = JSON.parse(readFileSync(new URL('./decidecases.json', import.meta.url), 'utf8')) as { decides: Case[] };

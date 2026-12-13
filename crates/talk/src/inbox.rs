@@ -166,7 +166,8 @@ pub enum Kind {
     /// A card was given to its owner, an external agent (`agents::given`):
     /// about the card and opening it, from whoever gave it, in words of its own.
     Given,
-    /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own.
+    /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own;
+    /// or, `why` `message`, a question of a message (`crate::decided`): about `<message>#<block>`, opening the channel.
     Decided,
     /// Its owner was added to a channel (`why` `added`, about the channel) or invited to one that asks first (`why`
     /// `invited`, about the invitation, which they accept or decline), or an invitation they made was declined or
@@ -411,7 +412,8 @@ pub(crate) fn passed_over(
     // none is.
     if let Some(records) = memory.records.get() {
         let mut of_record = connection.prepare(
-            "SELECT place FROM inbox WHERE id = ?1 AND kind IN ('commented', 'followed', 'given', 'decided')",
+            "SELECT place FROM inbox WHERE id = ?1 AND (kind IN ('commented', 'followed', 'given')
+             OR (kind = 'decided' AND why <> 'message'))",
         )?;
         for id in lines {
             let Some(record) = optional(of_record.query_row([id], |row| row.get::<_, String>(0)))? else {
@@ -445,7 +447,12 @@ pub(crate) fn passed_over(
          -- withdrawn (card 1349): a line of it, as one of something said there is.
          SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
          FROM inbox i LEFT JOIN channels c ON c.id = i.place
-         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why IN ('added', 'declined', 'withdrawn')",
+         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why IN ('added', 'declined', 'withdrawn')
+         UNION ALL
+         -- A question of a message answered (card 1372): a line of it, as one of something said there is.
+         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
+         FROM inbox i LEFT JOIN channels c ON c.id = i.place
+         WHERE i.id = ?1 AND i.kind = 'decided' AND i.why = 'message'",
     )?;
     for id in lines {
         let found: Option<(Option<bool>, bool)> =

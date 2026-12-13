@@ -342,6 +342,8 @@ impl Agents {
             hears: existing.as_ref().map(|slot| slot.hears.clone()).unwrap_or_default(),
             // An external agent's word, which this door never says: as it was, and none for a program started here.
             program: existing.as_ref().map(|slot| slot.program.clone()).unwrap_or_default(),
+            // Said of an external agent alone, and never by this door (`Agents::grace`): as it was.
+            grace: existing.as_ref().and_then(|slot| slot.grace),
             on_stop: match spec.on_stop {
                 Some(said) => kernel::queues::OnStop::of(&said).map_err(Error::invalid)?.word().to_string(),
                 None => existing.as_ref().map_or_else(|| "fail".to_string(), |slot| slot.on_stop.clone()),
@@ -427,7 +429,7 @@ impl Agents {
                     params![crate::removed::SESSIONS, format!("{}/", row.name), format!("{}0", row.name), row.name, row.adapter],
                 )?;
                 within.execute(
-                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30)"),
+                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)"),
                     params![
                         row.name,
                         row.adapter,
@@ -458,7 +460,8 @@ impl Agents {
                         row.works,
                         serde_json::to_string(&row.commands).unwrap_or_default(),
                         serde_json::to_string(&row.hears).unwrap_or_default(),
-                        row.program
+                        row.program,
+                        row.grace.map(|ms| ms as i64)
                     ],
                 )?;
                 let now = row.project.as_deref().filter(|project| !project.is_empty());

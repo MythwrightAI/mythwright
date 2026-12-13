@@ -77,6 +77,34 @@ pub async fn hears(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `agent grace <name> <duration>`: how long an external agent stays connected after its last stream closes before it
+/// is said away (card 1373), `usual` for the usual; with none, what it is now. Set by whoever may change agents.
+pub async fn grace(client: &Client, args: &Args) -> Result<(), String> {
+    let name = args.need(2, "the agent's name")?;
+    let said = |agent: &Value| match agent["grace"].as_u64() {
+        None => format!(
+            "{name} stays connected for {}, the usual, after its last stream closes, and is then away",
+            kernel::duration::format(agents::external::GRACE.as_millis() as u64)
+        ),
+        Some(0) => format!("{name} is away as soon as its last stream closes"),
+        Some(ms) => format!(
+            "{name} stays connected for {} after its last stream closes, and is then away",
+            kernel::duration::format(ms)
+        ),
+    };
+    let Some(asked) = args.word(3) else {
+        let found = client.get("/api/agents").await?;
+        let agent = list(&found["agents"]).iter().find(|agent| text(agent, "name") == name).cloned();
+        let agent = agent.ok_or_else(|| format!("there is no agent called `{name}`"))?;
+        show(client, &json!({ "name": name, "grace": agent["grace"] }), || said(&agent));
+        return Ok(());
+    };
+    let path = format!("/api/agents/{name}");
+    let changed = client.call(reqwest::Method::PATCH, &path, Some(json!({ "grace": asked }))).await?;
+    show(client, &changed, || format!("{}, from the next time it closes", said(&changed)));
+    Ok(())
+}
+
 /// `agent role <name> <role>`: the role a seat of a review or a council is given an external agent by (card 1336),
 /// `none` for none; with no role, what it sits in now. Set by whoever may change agents.
 pub async fn role(client: &Client, args: &Args) -> Result<(), String> {

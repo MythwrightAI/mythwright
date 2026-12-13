@@ -21,6 +21,8 @@ export const LONGEST_NAME = 40;
 export const LONGEST_COMMENT = 2000;
 export const ID_WORDS = 8;
 export const WHO = ['people', 'agents', 'anyone'] as const;
+/** What `many:` says: several choices are one answer, or one is (the usual); said with nothing after it, `yes`. */
+export const MANY = ['yes', 'no'] as const;
 
 /** A `decide` block as it is written. */
 export interface Decide {
@@ -29,6 +31,8 @@ export interface Decide {
   choices: string[];
   asks: string[];
   who: string;
+  /** Whether an answer is several of its choices (`many: yes`), not one. */
+  many?: boolean;
   /** Why it cannot be answered as it is written, where it cannot. */
   wrong: string | null;
 }
@@ -52,6 +56,7 @@ export function blockOf(text: string, question: string): Decide {
   const asks: string[] = [];
   let who: string | null = null;
   let name: string | null = null;
+  let many: string | null = null;
   let wrong: string | null = null;
   for (const line of text.split('\n').map((one) => one.trim()).filter((one) => one.length > 0)) {
     // A key of the block's own, before its first colon: what is no key is words of its choices.
@@ -61,14 +66,18 @@ export function blockOf(text: string, question: string): Decide {
     if (key === 'name') name = value;
     else if (key === 'asks') asks.push(...value.split(',').map((one) => one.trim()).filter((one) => one.length > 0));
     else if (key === 'who') who = value;
+    else if (key === 'many') many = value || MANY[0];
     else choices.push(...line.split('|').map((one) => one.trim()).filter((one) => one.length > 0));
   }
   const said = who ?? WHO[0];
   if (!(WHO as readonly string[]).includes(said)) wrong = `\`who: ${said}\` is none of ${WHO.join(', ')}`;
+  if (many !== null && !(MANY as readonly string[]).includes(many)) wrong = `\`many: ${many}\` is none of ${MANY.join(', ')}`;
   if (choices.length < FEWEST || choices.length > MOST) wrong = `a \`decide\` block offers ${FEWEST} to ${MOST} choices, split by \`|\`; this one offers ${choices.length}`;
   const long = choices.find((one) => [...one].length > LONGEST_CHOICE);
   if (long) wrong = `a choice is ${LONGEST_CHOICE} characters at most; \`${long}\` is longer`;
-  return { id: name !== null && nameOk(name) ? name : slug(question), question, choices, asks, who: said, wrong };
+  const block: Decide = { id: name !== null && nameOk(name) ? name : slug(question), question, choices, asks, who: said, wrong };
+  if (many === MANY[0]) block.many = true;
+  return block;
 }
 
 /** Whether a block of code says it is a question's block, by the first word after its fence. */

@@ -196,6 +196,10 @@ pub struct Message {
     /// `[{ key, title, says, blueprint, with }]`. Nothing on any other.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offers: Option<serde_json::Value>,
+    /// Each question asked in its words (a `decide` block), with its answer and history (`crate::decided`): nothing
+    /// where it asks none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub decided: Vec<serde_json::Value>,
     pub created: i64,
 }
 
@@ -639,6 +643,7 @@ impl Channels {
             transaction.execute("DELETE FROM channel_invites WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM saved_messages WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM message_reactions WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM message_decided WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;
@@ -660,6 +665,7 @@ impl Channels {
         let attachments = self.attachments.forget_channel(&channel.id).await?;
         self.journal.forget_in_every("channel.message", "channel", &channel.id).await?;
         self.journal.forget_in_every("channel.reaction", "channel", &channel.id).await?;
+        self.journal.forget_in_every(crate::decided::DECIDED, "channel", &channel.id).await?;
         let data = json!({
             "channel": channel.id,
             "name": channel.name,

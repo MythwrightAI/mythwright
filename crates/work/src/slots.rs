@@ -311,4 +311,12 @@ pub const SCHEMA: &[&str] = &[
     -- slot says runs it.
     ALTER TABLE slots ADD COLUMN program TEXT NOT NULL DEFAULT '';
 ",
+    "
+    -- How long an external agent stays connected after its last event
+    -- stream closes, in milliseconds, before it is said away (card 1373):
+    -- nothing for a slot from before, as for one nobody set it for, which
+    -- has the usual grace; and for one the factory starts, which is never
+    -- connected.
+    ALTER TABLE slots ADD COLUMN grace INTEGER;
+",
 ];

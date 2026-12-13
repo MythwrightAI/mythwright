@@ -14,11 +14,16 @@
 //! ````
 //!
 //! **The block** is a fenced block whose language is `decide`. Its lines are
-//! its choices, two to four, split by `|` (or one a line), and three keys of
+//! its choices, two to four, split by `|` (or one a line), and four keys of
 //! its own, each in small letters: `name:` (letters, digits, `-` and `_`),
 //! `asks:` (whoever is told of an answer, beside the page's maker: `@name`,
-//! a name, or an actor, with commas between) and `who:` (`people`, the
-//! usual: an agent never answers for a person; `agents`; or `anyone`).
+//! a name, or an actor, with commas between), `who:` (`people`, the
+//! usual: an agent never answers for a person; `agents`; or `anyone`) and
+//! `many:` (`yes`: several of its choices are one answer; `no`, the usual).
+//!
+//! The same block is a question in a channel's message (card 1372,
+//! `talk::decided`), read from the message's words as from a page's, its
+//! answers kept beside the message.
 //!
 //! **Its question** is the text of the block just above it, as the page
 //! reads it: a paragraph, a heading or a list item, its marks of Markdown
@@ -54,6 +59,10 @@ pub const LONGEST_COMMENT: usize = 2000;
 pub const ID_WORDS: usize = 8;
 /// Who may answer a block: people only (the usual), agents only, or anybody.
 pub const WHO: &[&str] = &["people", "agents", "anyone"];
+/// What `many:` says: several choices are one answer, or one is (the usual). Said with nothing after it, it is `yes`.
+pub const MANY: &[&str] = &["yes", "no"];
+/// What the choices of one answer are kept and said between, where it has several: a `|` is in no choice's words.
+pub const BETWEEN: &str = " | ";
 
 /// A `decide` block of a page.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +77,8 @@ pub struct Decide {
     pub asks: Vec<String>,
     /// Who may answer it: one of [`WHO`].
     pub who: String,
+    /// Whether an answer is several of its choices (`many: yes`), not one.
+    pub many: bool,
     /// Why it cannot be answered as it is written, where it cannot: too few or too many choices, a word it does not
     /// know.
     pub wrong: Option<String>,
@@ -87,6 +98,103 @@ impl Decide {
             )
         })
     }
+
+    /// The choices `asked` names, each as [`Decide::choice`] reads one and in the block's order, once each: one, or
+    /// where the block says `many`, one or more. A word asked may hold several split by `|`; or why not.
+    pub fn chosen(&self, asked: &[String]) -> Result<Vec<String>, String> {
+        let words: Vec<&str> = asked
+            .iter()
+            .flat_map(|one| one.split('|'))
+            .map(str::trim)
+            .filter(|one| !one.is_empty())
+            .collect();
+        let mut named = Vec::new();
+        for word in words {
+            let one = self.choice(word)?;
+            if !named.contains(&one) {
+                named.push(one);
+            }
+        }
+        if named.is_empty() {
+            return Err(format!("say one of `{}`'s choices", self.id));
+        }
+        if named.len() > 1 && !self.many {
+            return Err(format!(
+                "`{}` takes one choice; {} were asked. Write `many: yes` in the block where several are one answer.",
+                self.id,
+                named.len()
+            ));
+        }
+        Ok(self.choices.iter().filter(|one| named.contains(one)).cloned().collect())
+    }
+
+    /// The choices an answer kept as `kept` holds that are still among the block's, or none where any is not (its
+    /// words changed since): an answer is its choices whole, or no answer of the block as it is now.
+    pub fn still(&self, kept: &str) -> Option<Vec<String>> {
+        let chosen = chosen_of(kept);
+        let all = !chosen.is_empty() && chosen.iter().all(|one| self.choices.contains(one));
+        all.then_some(chosen)
+    }
+}
+
+/// The choices a request's `choice` names: its words or its number, or a list of either; none where it says none.
+pub fn asked_choices(choice: Option<&serde_json::Value>) -> Vec<String> {
+    use serde_json::Value;
+    let one = |value: &Value| match value {
+        Value::Number(number) => Some(number.to_string()),
+        Value::String(words) => Some(words.clone()),
+        _ => None,
+    };
+    match choice {
+        Some(Value::Array(all)) => all.iter().filter_map(one).collect(),
+        Some(value) => one(value).into_iter().collect(),
+        None => Vec::new(),
+    }
+}
+
+/// What the choices of one answer are kept as: their words, between [`BETWEEN`]; one choice is its words alone.
+pub fn kept_as(chosen: &[String]) -> String {
+    chosen.join(BETWEEN)
+}
+
+/// The choices an answer was kept as, read back.
+pub fn chosen_of(kept: &str) -> Vec<String> {
+    kept.split('|').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string).collect()
+}
+
+/// Why `by` may not answer `block`, where they may not: an agent one for people, a person one for agents, and
+/// anybody else one for either. A comment with no choice (`choosing` false) answers nothing, so a person or an agent
+/// may say one under any block: an agent a block asks replies there, and never chooses for a person (card 1290).
+/// Asked first, before anything else is: a page's question and a message's are held to it alike.
+pub fn refused(block: &Decide, person: bool, agent: bool, choosing: bool) -> Option<String> {
+    if !choosing && (person || agent) {
+        return None;
+    }
+    match block.who.as_str() {
+        "people" if !person => Some(format!(
+            "`{}` is answered by people: an agent never answers for a person. Ask a person to answer it, or write \
+             `who: anyone` in the block where an agent's answer is wanted.",
+            block.id
+        )),
+        "agents" if !agent => {
+            Some(format!("`{}` is answered by agents (`who: agents` in the block).", block.id))
+        }
+        "anyone" if !person && !agent => Some(format!("`{}` is answered by a person or an agent.", block.id)),
+        _ => None,
+    }
+}
+
+/// What an answer asked says of itself, held to what one takes: its comment, trimmed, where it says one; or why it is
+/// no answer (neither a choice nor a comment, or a comment too long).
+pub fn asked(choosing: bool, comment: Option<&str>) -> Result<Option<String>, String> {
+    let comment = comment.map(str::trim).filter(|comment| !comment.is_empty());
+    if !choosing && comment.is_none() {
+        return Err("Say a `choice`, a `comment`, or both.".to_string());
+    }
+    if comment.is_some_and(|comment| comment.chars().count() > LONGEST_COMMENT) {
+        return Err(format!("A comment on a question is {LONGEST_COMMENT} characters at most."));
+    }
+    Ok(comment.map(str::to_string))
 }
 
 /// Every `decide` block of `markdown`, in the order they stand, each with its id.
@@ -147,6 +255,7 @@ pub fn decide_of(markdown: &str, id: &str) -> Result<Decide, String> {
 /// A block read from its lines, its id made of its name or its question.
 fn read(inside: &[&str], question: String) -> Decide {
     let (mut choices, mut asks, mut who, mut name, mut wrong) = (Vec::new(), Vec::new(), None, None, None);
+    let mut many: Option<String> = None;
     for line in inside.iter().map(|line| unquoted(line).trim()).filter(|line| !line.is_empty()) {
         // A key of the block's own, before its first colon: what is no key is words of its choices.
         let keyed = line.find(':').map(|at| (line[..at].trim(), line[at + 1..].trim()));
@@ -156,6 +265,7 @@ fn read(inside: &[&str], question: String) -> Decide {
                 asks.extend(value.split(',').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string))
             }
             Some(("who", value)) => who = Some(value.to_string()),
+            Some(("many", value)) => many = Some(value.to_string()),
             _ => choices
                 .extend(line.split('|').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string)),
         }
@@ -164,6 +274,11 @@ fn read(inside: &[&str], question: String) -> Decide {
     if !WHO.contains(&who.as_str()) {
         wrong = Some(format!("`who: {who}` is none of {}", WHO.join(", ")));
     }
+    let many = many.map(|said| if said.is_empty() { MANY[0].to_string() } else { said });
+    if let Some(said) = many.as_deref().filter(|said| !MANY.contains(said)) {
+        wrong = Some(format!("`many: {said}` is none of {}", MANY.join(", ")));
+    }
+    let many = many.as_deref() == Some(MANY[0]);
     if choices.len() < FEWEST || choices.len() > MOST {
         wrong = Some(format!(
             "a `{DECIDE}` block offers {FEWEST} to {MOST} choices, split by `|`; this one offers {}",
@@ -175,7 +290,7 @@ fn read(inside: &[&str], question: String) -> Decide {
     }
     let named = name.filter(|name| name_ok(name));
     let id = named.unwrap_or_else(|| slug(&question));
-    Decide { id, question, choices, asks, who, wrong }
+    Decide { id, question, choices, asks, who, many, wrong }
 }
 
 /// Whether `name` may name a block: letters, digits, `-` and `_`, [`LONGEST_NAME`] at most.
@@ -328,7 +443,8 @@ pub fn plain(words: &str) -> String {
 }
 
 /// What an answer said, in a line for whoever is told of it: `Ada chose Yes on <question> in <page>`, with what they
-/// commented after it.
+/// commented after it. Several choices are said as `Yes | No`, as they are kept ([`kept_as`]); `page` is where the
+/// question is: a page's title, or a channel as `#name`.
 pub fn said(who: &str, choice: Option<&str>, comment: Option<&str>, question: &str, page: &str) -> String {
     let on = if question.is_empty() { "a question".to_string() } else { format!("“{question}”") };
     let did = match choice {

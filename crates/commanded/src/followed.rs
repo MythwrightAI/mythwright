@@ -24,6 +24,12 @@
 //! `behind` and once it is back; and for each line told, that line alone (`?line=`), so that a box that holds
 //! much is not read again for every line. A line the daemon does not answer (read since, passed over) is not
 //! printed. Nothing is marked read: a line printed and not read is printed again at the next connect.
+//!
+//! **Waiting a while** (`agent connect --wait <seconds>`, card 1373): connected the same way, for a program that can
+//! only run a command and read what it printed (a coding agent, the MCP door). What waits is printed as connecting
+//! prints it, and where nothing did, the first line told after; then it ends, as it does when the time runs out with
+//! nothing told, saying so on its error stream. Either way it ends well. Between one wait and the next the agent
+//! reads as connected, for the grace its slot says.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -45,10 +51,12 @@ const FIRST_WAIT: Duration = Duration::from_millis(200);
 const LONGEST_WAIT: Duration = Duration::from_secs(2);
 
 /// What a following came to: the daemon gone, to be asked again until it
-/// is back, or a refusal, which ends it.
+/// is back, or a refusal, which ends it; or, waiting for one line, a line
+/// printed.
 enum Ended {
     Lost(String),
     Refused(String),
+    Came,
 }
 
 impl From<Unanswered> for Ended {
@@ -96,6 +104,34 @@ pub async fn waiting(client: &Client) -> Result<(), String> {
     Ok(())
 }
 
+/// How many seconds `agent connect --wait` is to wait, as `said`: a whole number, at least one and at most a day.
+pub fn seconds(said: &str) -> Result<u64, String> {
+    said.trim().parse::<u64>().ok().filter(|seconds| (1..=86_400).contains(seconds)).ok_or_else(|| {
+        format!(
+            "`--wait` is how many seconds to wait for something told, a whole number from 1 to 86400 (a day), and \
+             `{said}` is not: as `--wait 110`"
+        )
+    })
+}
+
+/// Connects the external agent that asks for at most `seconds`: what waited, or else the first line told, and then it
+/// ends; nothing told within the time, it says so and ends (`agent connect --wait`). Ended well either way.
+pub async fn wait(client: &Client, seconds: u64) -> Result<(), String> {
+    let box_ = Followed { connected: true, one: true, ..Followed::default() };
+    let mut asked = Asked::listening();
+    let within = tokio::time::timeout(Duration::from_secs(seconds), following(client, box_));
+    tokio::select! {
+        came = within => match came {
+            Ok(came) => came,
+            Err(_) => {
+                eprintln!("nothing came for you at {} within {seconds} seconds", client.url);
+                Ok(())
+            }
+        },
+        () = asked.heard() => Ok(()),
+    }
+}
+
 async fn until_asked(client: &Client, box_: Followed) -> Result<(), String> {
     // Listened for before anything is asked, so that being asked to stop
     // at any moment ends it well.
@@ -113,8 +149,14 @@ async fn following(client: &Client, mut box_: Followed) -> Result<(), String> {
     match box_.read(client, None).await {
         Ok(()) => {}
         Err(Ended::Lost(why) | Ended::Refused(why)) => return Err(why),
+        Err(Ended::Came) => {}
     }
-    if box_.connected {
+    if box_.one {
+        if let Some(said) = box_.came() {
+            eprintln!("{said} for you at {}", client.url);
+            return Ok(());
+        }
+    } else if box_.connected {
         eprintln!(
             "connected to {}: {}; each line told from now is printed as it comes",
             client.url,
@@ -129,9 +171,21 @@ async fn following(client: &Client, mut box_: Followed) -> Result<(), String> {
         let lost = match box_.frames(client, &mut stream).await {
             Ended::Lost(why) => why,
             Ended::Refused(why) => return Err(why),
+            Ended::Came => {
+                eprintln!("{} for you at {}", box_.came().unwrap_or_default(), client.url);
+                return Ok(());
+            }
         };
         eprintln!("lost the daemon at {} ({lost}); following again once it is back", client.url);
         stream = box_.again(client).await?;
+        if box_.one && box_.came().is_some() {
+            eprintln!(
+                "{} for you at {}, told while it was lost",
+                box_.came().unwrap_or_default(),
+                client.url
+            );
+            return Ok(());
+        }
         match box_.connected {
             true => eprintln!("the daemon at {} is back; connected again", client.url),
             false => eprintln!("the daemon at {} is back; following your inbox again", client.url),
@@ -147,9 +201,20 @@ struct Followed {
     place: Option<String>,
     /// Whether what waits for an external agent is read (`agent connect`), not the box.
     connected: bool,
+    /// Whether it ends once anything is printed (`agent connect --wait`).
+    one: bool,
 }
 
 impl Followed {
+    /// What was printed, in a few words, where anything was.
+    fn came(&self) -> Option<String> {
+        match self.printed.len() {
+            0 => None,
+            1 => Some("1 line came".to_string()),
+            lines => Some(format!("{lines} lines came")),
+        }
+    }
+
     /// The stream of what is told in this box, from where it had got to.
     fn path(&self) -> String {
         let since =
@@ -170,7 +235,7 @@ impl Followed {
                 Err(Unanswered::Refused(why)) => return Err(why),
             };
             match self.read(client, None).await {
-                Ok(()) => return Ok(stream),
+                Ok(()) | Err(Ended::Came) => return Ok(stream),
                 Err(Ended::Lost(_)) => continue,
                 Err(Ended::Refused(why)) => return Err(why),
             }
@@ -193,6 +258,9 @@ impl Followed {
                 let frame: Vec<u8> = buffer.drain(..end + 2).collect();
                 if let Err(ended) = self.frame(client, &String::from_utf8_lossy(&frame)).await {
                     return ended;
+                }
+                if self.one && !self.printed.is_empty() {
+                    return Ended::Came;
                 }
             }
         }
