@@ -240,6 +240,7 @@ mod inbox;
 mod inside;
 mod insights;
 mod invitations;
+mod issuers;
 mod journals;
 mod kept;
 mod kept_agents;

@@ -110,6 +110,10 @@ const TAKES_VALUE: &[&str] = &[
     "context",
     "param",
     "key",
+    // Whom an issuer may vouch for, how long a session it opens lasts, and whom a statement it signs is of (`issuer`).
+    "vouch",
+    "session",
+    "subject",
     "body",
     "status",
     "field",

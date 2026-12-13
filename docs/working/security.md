@@ -123,9 +123,64 @@ with more authority than whoever asked for it.
   the pair, `theirs`). An email in the statement finds nobody. An address
   an account has that is not already this issuer's subject refuses the
   sign-in with that account unchanged; two issuers with one subject are
-  two accounts. No route calls this yet; the route that does says which
-  issuers are trusted. Linking an outside identity to an existing account
-  needs that account's own consent and is not built.
+  two accounts. Linking an outside identity to an existing account needs
+  that account's own consent and is not built. The one route that reaches
+  it is an issuer's statement, below.
+
+## Issuers: signing in from outside
+
+Decision 0038 (card 1362, proposed). An issuer is a service outside that the
+factory's owner names, by key, to say who somebody is (`people::issuers`).
+
+- An issuer is a row of `issuers`: a name, one to four Ed25519 public keys
+  (two while it changes keys), whom it may vouch for, how long a session it
+  opens lasts (a day unless said), and the subjects cut off one by one.
+- Naming one, or saying it again, takes `admin` and `elevated:grant`, since
+  it lets people in. It also takes the premium or enterprise tier, as
+  inviting does, and a key no other issuer holds.
+- Removing one and cutting a subject off take `admin` alone, so that access
+  is taken back as quickly as it can be. Letting a subject back takes
+  `elevated:grant` again.
+- The factory never reaches an issuer. Nothing here names an address of
+  ours, and the `offline` gate holds that. The key is checked by aws-lc-rs
+  (`link::signed`), and no signature is written here.
+- The statement's format is `crates/people/src/stated.rs`, written out for
+  whoever writes an issuer in [docs/api.md](../api.md), *Signing in from an
+  issuer*, with a statement to check against.
+- `POST /api/signin/issued` takes no session. It checks, each refusal one
+  sentence: the statement reads as one, a named issuer holds its key, the
+  signature is that key's, `aud` is this factory's id, its times hold, the
+  issuer may vouch for it, the subject is not cut off, the nonce is unused.
+- The factory's id for issuers is the installation's (`Gateway::id`, the
+  fingerprint of its link key). A copy makes a secret of its own, so a
+  statement for this factory is refused by a copy and by any other.
+- A statement lives ten minutes at most (`LIVES_AT_MOST_S`), may say it was
+  made a minute ahead of this clock (`AHEAD_S`), and is good once. Its nonce
+  is kept in `issued_nonces` until a minute past its expiry.
+- The nonce, the account, the session and `identity.issued` are one write.
+  A refusal leaves nothing, and an issuer taken away while a statement is
+  read is asked again inside that write.
+- An account an issuer vouches for is found by issuer and subject alone
+  (`outside::theirs_or_made`). One with no address given is written as
+  `<digest>@issued.invalid`, an address nobody can be at.
+- Such an account is refused a password (`Identity::set_password`), so
+  every session it has and every key it made came through its issuer. That
+  is what makes taking access back whole.
+- Removing an issuer, taking a key from it, narrowing whom it may vouch
+  for, or cutting one subject off (`mw issuer cut`) ends every session of
+  the accounts it reaches. Their elevations end too.
+- In the same act every key those accounts made is withdrawn, with the keys
+  made with it, and the route stops what they applied. The accounts stay,
+  with what they did.
+- A key taken from an issuer reaches all its accounts, since it cannot be
+  told which key opened which session, and a key taken away may be stolen.
+  So an issuer changes keys by adding the next first.
+- What nothing reaches is a statement already made and not yet used, until
+  it expires. That is why statements are short-lived: an issuer stops
+  vouching for somebody by making them no more statements.
+- An issuer's accounts are put `whole` in every workspace, as an invitation
+  that names none puts its account (`Membered::made_account`).
+- Every event is `identity.issuer.*` or `identity.issued`, heard by `admin`.
 
 ## Scopes, people and groups
 
@@ -1635,7 +1690,7 @@ session. So whoever could have a command run could be the owner.
 ## A factory that runs nothing itself
 
 - A factory started with `--runs nothing` starts no program on its own
-  machine (`hosting::elsewhere`, decision 0036). What it was told is kept
+  machine (`hosting::elsewhere`, decision 0037). What it was told is kept
   in its journal, so a start that says nothing keeps it.
 - Each place that would start one asks `Hosting::may_start` first: `shell`,
   `service.start` and a service started again, a page's block (`ran`), a

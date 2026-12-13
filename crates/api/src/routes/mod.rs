@@ -48,6 +48,7 @@ pub mod git;
 mod granted;
 mod grouped;
 mod holding;
+mod issuers;
 mod keymap;
 mod kinds;
 mod laidout;
@@ -192,6 +193,7 @@ pub fn router(app: App) -> Router {
         )
         .merge(git::routes())
         .merge(outside::routes())
+        .merge(issuers::routes())
         .merge(otlp::routes())
         .merge(machine::routes())
         .merge(behaved::routes())

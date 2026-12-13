@@ -125,6 +125,8 @@ pub(crate) const SCHEMA: &[&str] = &[
     // What else an invitation brings whoever it lets in (card 278), as words of whatever reads them
     // (`crate::arriving`): the channels it names; nothing for one that brings nothing, and for every one from before.
     "ALTER TABLE invites ADD COLUMN brings TEXT;",
+    // The issuers the factory's owner named, by key, and the nonces their statements used (card 1362).
+    crate::issuers::STEP,
 ];
 
 /// What a password is checked against where there is no account, so that
