@@ -86,6 +86,33 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.5.0 to 0.5.1
+
+A factory 0.5.0 made is taken up by 0.5.1 as it starts, with its work in
+hand. Before 0.5.1 is tagged, the upgrade is played on a factory 0.5.0
+itself made, with a fleet's cards in hand on stand-ins for agents'
+programs: stopped, and started by 0.5.1 on its data, it is to finish
+every card with none failed.
+
+- **Before anything, copy the data folder** with the daemon stopped, or
+  `mw apply std/snapshot --param to=<folder>`. Once 0.5.1 has started on
+  it, 0.5.0 refuses it, saying its tables are at a version newer than
+  that build understands, and the copy is the way back.
+- Nothing is to be applied, and no setting is to be changed. What the
+  notifications kept is carried into the Inbox, read or unread, and the
+  search index is rebuilt from what it holds on the first start.
+- **Gone, with no old name kept**: `mw notices` (now `mw inbox kinds`,
+  `mw inbox on|off|usual <kind>` and `mw inbox kind <kind>`) and
+  `/api/notices` (now `/api/inbox/kinds` and `/api/inbox/chosen/<kind>`).
+  A script that says the old words is to be changed.
+- **A project added through the API** with nothing said of `set_up` is
+  now set up as `mw project create` sets one up. A script that wants a
+  bare project says `"set_up": false` (decision 0036).
+- In a fleet made before, writing an agent's `activates` asks
+  `blueprints:run` until the fleet is applied again, and each named
+  blueprint's `run:<name>` after it (decision 0034).
+- The release notes ([releases.md](releases.md), *0.5.1*) say what is new.
+
 ## From 0.4 to 0.5
 
 A factory 0.4.0 or 0.4.1 made is taken up by 0.5.0 as it starts, with its

@@ -439,7 +439,7 @@ read, but there are no promised response times or release dates.
 
 ## Status
 
-This is version 0.5.0, a preview. Every change passes the gate (`cargo
+This is version 0.5.1, a preview. Every change passes the gate (`cargo
 xtask check`): the static rules, every test suite, and a run of the whole
 product with the network cut off.
 

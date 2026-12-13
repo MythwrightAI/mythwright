@@ -572,7 +572,7 @@ fn size(repo: &Repo, _: &Scope) -> GateResult {
 /// `prose` gate began (2026-12-12, card 1332). A file not here may keep none.
 /// The release notes are what each release said, and are not rewritten.
 const PROSE_ROOM: &[(&str, usize)] =
-    &[("docs/library.md", 4), ("docs/profiles.md", 1), ("docs/recording.md", 2), ("docs/releases.md", 11)];
+    &[("docs/library.md", 4), ("docs/profiles.md", 1), ("docs/recording.md", 2), ("docs/releases.md", 10)];
 
 /// The index of the documents and every public guide, held to `PROSE_ROOM`.
 fn prose(repo: &Repo, _: &Scope) -> GateResult {
