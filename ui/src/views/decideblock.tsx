@@ -104,6 +104,7 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
             );
           })}
         </div>
+        {many ? <span class="faint decide-many">One or more</span> : null}
         {replies ? (
           <button type="button" class="link decide-comment-open" aria-expanded={commenting} onClick={() => setCommenting(!commenting)}>
             Comment

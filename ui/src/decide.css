@@ -7,7 +7,7 @@
 .decide-choices.pills > button { justify-content: center; padding: 0 12px; white-space: normal; text-align: center; }
 .decide-choices.pills > button:disabled { cursor: default; opacity: 1; }
 .decide-choices.pills > button:disabled:not([aria-checked='true']) { color: var(--faint); }
-.decide-said, .decide-wrong, .decide-why { font-size: calc(12px * var(--size)); }
+.decide-said, .decide-many, .decide-wrong, .decide-why { font-size: calc(12px * var(--size)); }
 .decide-wrong, .decide-why, .decide-failed { margin: 0; }
 .decide-failed { color: var(--bad); font-size: calc(12px * var(--size)); }
 .decide-comment { display: grid; gap: 6px; max-width: 34rem; }

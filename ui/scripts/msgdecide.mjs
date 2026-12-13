@@ -135,6 +135,8 @@ try {
   await shown(panels, 'the question of several drawn on the message');
   expect('nothing chosen yet', (await said.locator('.decide [aria-checked="true"]').count()) === 0);
   expect('the panels taken as several', (await panels.getAttribute('data-many')) === 'yes');
+  await shown(panels.locator('.decide-many', { hasText: 'One or more' }), 'the panels saying one or more may be chosen');
+  expect('the store saying nothing of several', (await store.locator('.decide-many').count()) === 0);
   await page.screenshot({ path: `${out}/msgdecide-01-asked${looked}.png` });
 
   // ── One choice, changed: the earlier answer kept in its history ─────────
