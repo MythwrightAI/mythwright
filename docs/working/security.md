@@ -3,8 +3,9 @@
 This file covers how the factory decides who may do and see what:
 scopes and principals, sessions and sign-in, keys, people and groups,
 secrets, private tables and what events tell, acting as a deputy, the
-factory's bot, devices and links, and what the HTTP layer checks before a
-route runs. Read it before you add a route, an action that writes
+factory's bot, devices and links, what the HTTP layer checks before a
+route runs, and what the layers built beside the factory may hold (*Across
+the layers*, with the review before each release). Read it before you add a route, an action that writes
 records, an event, anything that handles a secret, or anything that runs
 with more authority than whoever asked for it.
 
@@ -1748,3 +1749,129 @@ session. So whoever could have a command run could be the owner.
   article as the factory keeps it, the words and their thread, never the
   page's own words or the pages round it (`topics::onarticle`): it learns
   nothing of the page it could not read already, and is offered no command.
+
+## Across the layers
+
+Decision 0043. Mythwright is the only authority: it alone decides who may
+do what to which resource. Other layers are built beside it, each in a
+repository of its own, and hold no authority of their own. Each such
+repository's `AGENTS.md` has a *Security* section that says the same of it.
+
+### What each kind of layer is exposed to, and what guards it
+
+- **The runtime (this repository).** It is exposed to every request, every
+  program it starts and every file a project holds. Everything above
+  guards it: scopes, membership, walls, policies and the gates.
+- **A drawing kit.** It is exposed to what it is handed to draw: words,
+  pictures and layouts written by people and agents. It holds no
+  credential and opens no connection, so its worst is script run in the
+  page using it. Guarded by drawing text as text, never as markup, and by
+  that page's own policy.
+- **A compute layer.** It is exposed to files from anywhere: pictures,
+  documents, media and fonts. It holds nothing and fetches nothing.
+  Guarded by bounded parsers, fuzzing and the wall (*Untrusted files read
+  by engines*).
+- **An app on the runtime.** It is exposed to requests to its own server
+  and to what its agent sends. It holds one key the factory granted,
+  with only the scopes it needs. Guarded by its server's loopback checks,
+  its agent's credential, and the factory refusing anything past the key.
+- **A client served from the factory's origin.** It holds the person's
+  session with its page key, and is exposed to everything it shows. The
+  client's policy (`served::client::CLIENT_POLICY`) fetches only from the
+  daemon, and whatever it shows that runs is framed apart (below).
+- **An embedded component.** It holds nothing of the session, and is
+  exposed to whatever made it, often an agent's code. Guarded by a frame
+  of no origin and a policy that fetches nothing.
+- **Hosted services.** They vouch for people only as an issuer the owner
+  names (*Issuers*), or act with a key granted as an app's is. They carry
+  links they cannot read (`link`), and a free installation reaches none
+  (`offline`).
+
+### Untrusted files read by engines
+
+- A parser is where an attack lands: a length that lies, an offset past
+  the end, a count that asks for all memory, nesting that never ends.
+  Every picture, document, font and media file from outside is hostile.
+- Every read is bounded. A size is checked against what remains, and each
+  format declares its limits of memory, depth and time. A file past one
+  is refused in a sentence, never half read.
+- Every parser is fuzzed from its first commit, with its corpus kept
+  beside it. Every crash found becomes a test, and a parser not yet fuzzed
+  never reads a file from outside.
+- What the compiler cannot hold to being sound stays out of parsers, as
+  the `unsafe` gate keeps it out of this repository.
+- A decoder somebody else wrote is kept behind a process or a wall until
+  it is fuzzed as our own parsers are.
+- Where the factory runs an engine, it is a step, walled as every step is
+  (*Commands run for somebody*). In a browser it runs in a worker, apart
+  from the page that holds the session.
+
+### A native helper over loopback
+
+Some work is too heavy for a page, so a native helper is started beside a
+window and spoken to over loopback. Loopback is no wall: every program on
+the machine, and every page in a browser, can send to it.
+
+- It listens on 127.0.0.1 alone, never on every address.
+- It answers only a `Host` of 127.0.0.1 or `localhost` with its own port,
+  so a name made to resolve here reaches nothing. The daemon's own guard
+  is `served::guard`.
+- It refuses an `Origin` other than its own page's. Its bodies take a
+  content type a page elsewhere cannot send without asking first, and it
+  answers no such asking.
+- It asks for a credential on every request: a random secret made as it
+  starts, handed only to its starter (a file only the person reads, or a
+  pipe), compared in constant time, never in an address.
+- It holds no authority of the factory's. It computes what its starter
+  asks, and whatever needs the factory is its starter's, with its key.
+- An app's panel server already does all of this, and is the pattern a
+  new helper follows.
+
+### Embedded components
+
+A component shown inside another layer (a prototype, a visual, a page's
+sandbox, a template's preview) may run code an agent wrote.
+
+- It runs in a frame with `sandbox` and without `allow-same-origin`. Its
+  origin is none, so it reads no cookie, no storage and nothing of the
+  page around it.
+- Its policy fetches nothing (`default-src 'none'`), and lets only its host
+  frame it (`frame-ancestors`).
+- It talks to its host by `postMessage` alone. The host checks which frame
+  sent each message and its shape, and does only what a short list of
+  words names (the protocol in `visuals.md` is one).
+- It is handed abilities, never credentials: data to show, or an act its
+  host does for it on the person's leave. Never a key, a session, a page
+  key or an address that carries one (`by`).
+- The factory's own are mockups, a project's pages under a way in, the
+  model viewer and visuals (*HTTP and the client*, and `visuals.md`).
+
+### The review before each release
+
+Before a version is tagged, somebody reads every change since the last
+release against this list. What they found is written where the release
+is reviewed, and an item found holds the release until it is fixed or
+written down as a known gap with where it is queued.
+
+1. **One authority.** Nothing new decides who may do what outside the
+   factory, and only the client served from its origin holds a session.
+2. **Keys.** Each app's key holds only the scopes it uses, is named as the
+   app, and is withdrawn by one command. Nothing reads a session file.
+3. **Routes.** Each new route says what it takes (`classified.rs`,
+   `routed.rs`), and a key with fewer scopes is refused (`held.rs`).
+4. **Handing out.** Whatever new hands out rows, runs or events asks who
+   may read them (`leaks.rs`, `told.rs`).
+5. **Programs.** Each new place a program starts is in `spawned.rs`, is
+   walled, and is handed only its grant (decision 0027).
+6. **Secrets.** No secret is in a new event, log, error, address or
+   argument, and a program's output says each one's name, never its value.
+7. **Untrusted input.** Each new parser is bounded and fuzzed, and each
+   new page served from a project's files has a policy.
+8. **Loopback and frames.** Each new local server checks host, origin and
+   a credential, and each new embedded component is framed with no origin.
+9. **Nothing leaves.** The `offline` gate passed, and no address of ours
+   was added.
+10. **Dependencies.** Each new one was read for what it does as it builds
+    and runs, and `THIRD-PARTY-NOTICES.md` says it.
+11. **Known gaps.** Each one still open, here and in every repository
+    beside it, is written down with where it is queued.
