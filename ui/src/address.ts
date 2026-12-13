@@ -61,6 +61,7 @@ import { askTopic, topicShowing } from './topicshown.ts';
 import { paneOfPart } from './topicdrawer.ts';
 import { topics, topicsKnown } from './topicsread.ts';
 import { namedIn } from './wikipage.ts';
+import { isShelved, tabOfPage } from './shelf.ts';
 import { showRow } from './views/records.tsx';
 
 /** What the page has read of each project's tables. */
@@ -123,9 +124,19 @@ export function topicAsNamed(tab: Extract<Tab, { kind: 'topic' }>): Extract<Tab,
   return line ? { kind: 'topic', id: tab.id, title: line.title } : tab;
 }
 
+/**
+ * A thing as its address names it: a page of a library as what it opens as (a document as its file, `tabOfPage`), never
+ * by its title, which no address reads back as it (card 1383); any other page by its title and number (`topicAsNamed`).
+ */
+function addressed(tab: Tab): Tab {
+  if (tab.kind !== 'topic') return tab;
+  const line = topics.value.find((one) => one.id === tab.id);
+  return line && isShelved(line) ? tabOfPage(line) : topicAsNamed(tab);
+}
+
 /** The address of a thing from the top of this page, as the bar says it; nothing for what has none. */
 function here(tab: Tab): string | null {
-  const named = tab.kind === 'topic' ? topicAsNamed(tab) : tab;
+  const named = addressed(tab);
   return addressOf(named, known, shownNow(named));
 }
 
@@ -154,7 +165,7 @@ export function viewLink(project: string, name: string, view: string): string {
 
 /** The address of a thing for a link on the page: opened beside what is open when it is pressed (`opens`). */
 export function hrefOf(tab: Tab): string {
-  return addressOf(tab.kind === 'topic' ? topicAsNamed(tab) : tab, known, {}) ?? '/';
+  return addressOf(addressed(tab), known, {}) ?? '/';
 }
 
 /** Shows what an address asks for, as it asks it to be shown. */
@@ -190,6 +201,7 @@ async function asked(address: string, read: (address: string, known: Known) => A
   // which says so, and which they are.
   if (first && 'tab' in first && first.tab.kind === 'topic' && (first.tab.wiki || !isTopicId(first.tab.id))) {
     const found = namedIn(await topicsKnown(), first.tab.wiki ?? null, first.tab.id);
+    if (found && 'found' in found && isShelved(found.found)) return { tab: tabOfPage(found.found), shown: first.shown };
     return found && 'found' in found ? { tab: topicAsNamed({ kind: 'topic', id: found.found.id }), shown: first.shown } : first;
   }
   if (!first || 'tab' in first) return first;
@@ -244,7 +256,7 @@ function follow(): void {
  * narrowed there to `narrowed` where it is said (`data-narrowed`: `Activity of Shop`), and else as they are here.
  */
 export function openApart(tab: Tab, narrowed?: string | null): void {
-  const named = tab.kind === 'topic' ? topicAsNamed(tab) : tab;
+  const named = addressed(tab);
   // A Pipelines page opened at a pipeline (a table's Fed by) is at that one there, whatever this page was last asked.
   const now = named.kind === 'pipelines' && named.at ? { part: named.at } : shownNow(named);
   const shown = narrowed ? { ...now, project: narrowed } : now;

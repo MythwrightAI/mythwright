@@ -756,6 +756,7 @@ itself.
 | `library.mjs` | A project's library, its layouts, and comments on a document, a page as every page is (card 735). |
 | `librarypages.mjs` | A project's library as pages (card 734). |
 | `doclinks.mjs` | A page's `topic:` link to a library's document, its id escaped where it must be, opening the document as its file (card 1352). |
+| `librarynote.mjs` | Dated notes of a library in folders inside folders, opened from the side panel, the week's note, an address of before, after a write and a restart (card 1383). |
 | `projectdocs.mjs` | The projects' documents in the Pages panel (card 787, card 1167), read by two people. |
 | `onepage.mjs` | One page view for every page (card 735). |
 | `selected.mjs` | Comments on selected words of a library's document, a page (Comment on the bar over them), marks, the page's margin cards. |

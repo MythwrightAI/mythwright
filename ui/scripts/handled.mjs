@@ -116,6 +116,9 @@ try {
     const over = seen.blocks.filter((one) => seen.parts.some((part) => part.x < one.x + one.width - 0.5 && part.x + part.width > one.x + 0.5 && part.y < one.y + one.height - 0.5 && part.y + part.height > one.y + 0.5));
     expect(`the handle to be left of the text ${where}, and it is at ${JSON.stringify(seen.parts)} with the column at ${JSON.stringify(seen.column)}`, seen.parts.length > 0 && seen.parts.every((part) => part.x + part.width <= seen.column.x + 0.5 && part.x >= -0.5));
     expect(`the handle to lie over no block ${where}`, over.length === 0);
+    // Room between the grip and the words, as other editors keep (the owner, 2026-12-13): at least 4 px.
+    const nearest = Math.max(...seen.parts.map((part) => part.x + part.width));
+    expect(`the grip to stand at least 4 px clear of the words ${where}, and it is ${(seen.column.x - nearest).toFixed(1)} px`, seen.column.x - nearest >= 4);
   };
   const pointAt = async (index, dx = 12) => {
     const at = await blocks.nth(index).boundingBox();

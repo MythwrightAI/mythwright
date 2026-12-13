@@ -20,8 +20,8 @@ before you install anything.
 
 ## What it is
 
-Mythwright is a software factory a person runs on their own machine: a
-daemon that keeps their projects, boards, channels and agents, a web
+Mythwright is a runtime for software factories, which a person runs on
+their own machine: a daemon that keeps their projects, boards, channels and agents, a web
 client (and a desktop window) to use it, and one command, `mw`, that does
 everything the client does. It sends nothing anywhere by itself. The
 agents it runs are command-line agents the person already has, run as
