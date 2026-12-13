@@ -289,8 +289,7 @@ impl Agents {
         self.tell_named(&outside_slots, (&mentioned, replied.as_deref()), &channel, event).await;
         let outside: Vec<String> = outside_slots.iter().map(|slot| slot.name.clone()).collect();
         // Those of them in it that are up: who of them may be talked to there naming nobody.
-        let up_here =
-            |slot: &&Slot| slot.active && !slot.leaving && members.iter().any(|member| *member == slot.name);
+        let up_here = |slot: &&Slot| slot.active && !slot.leaving && members.contains(&slot.name);
         let outside_here: Vec<&str> =
             outside_slots.iter().filter(up_here).map(|slot| slot.name.as_str()).collect();
         let members: Vec<&str> = members
