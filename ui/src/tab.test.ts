@@ -278,6 +278,16 @@ test("a page is a tab by its id, and its address is its title's words and its nu
   assert.deepEqual(fromKept('#/topic/%40-topics-3'), { kind: 'topic', id: '@-topics-3' });
 });
 
+test("a library's document opened as a page is addressed by its id, never by its title, which no address reads back (card 1383)", () => {
+  const note: Tab = { kind: 'topic', id: 'lifeos-docs:2026:Q4:December:Week 50:12-13-2026', title: '12-13-2026' };
+  const address = addressOf(note);
+  assert.equal(address, '/page/lifeos-docs%3A2026%3AQ4%3ADecember%3AWeek%2050%3A12-13-2026');
+  // Read back, it is that document, by its id, whatever its title says.
+  assert.deepEqual(tabAt(address!), { tab: { kind: 'topic', id: note.id, title: note.id }, shown: {} });
+  // Its title, of digits and dashes, is no page's words and number.
+  assert.notEqual(address, '/page/12-13-2026');
+});
+
 test("a page of a wiki has the same address as any page, its wiki no part of it, and every address before still opens", () => {
   const page: Tab = { kind: 'topic', id: '@-topics-9', title: 'Rolling back', wiki: 'Handbook' };
   assert.equal(tabKey(page), 'topic:@-topics-9', 'what it is called is no part of what the tab is known by');
