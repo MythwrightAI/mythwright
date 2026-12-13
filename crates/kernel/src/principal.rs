@@ -52,6 +52,11 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("admin", "manage accounts, credentials, devices and settings"),
     ("projects:read", "list projects and read their files"),
     ("projects:write", "create projects and change their files"),
+    (
+        "files:write",
+        "write, make, move and remove a project's files and folders, and nothing else of it: never its settings \
+         files, its own blueprints, nor the application project's files, which take `projects:write`",
+    ),
     ("channels:read", "read channels and messages"),
     ("channels:write", "create channels and post messages"),
     ("inbox:read", "read one's own inbox: what was addressed to whoever holds this, and to nobody else"),
@@ -299,9 +304,16 @@ pub fn run_scope(name: &str) -> String {
     format!("{RUN}:{}", crate::text::unversioned(name))
 }
 
+/// The area of writing a project's files and nothing else of it (card 1379, decision 0040), which is a part
+/// of changing projects ([`PROJECTS_WRITE`]): so whoever may change them holds it, makes keys of it and gives it.
+pub const FILES: &str = "files";
+
+/// What changing projects takes, of which writing their files ([`FILES`]) is a part.
+pub const PROJECTS_WRITE: &str = "projects:write";
+
 /// The scopes one of an area is a part of beside its area, as `run:<name>` is of `blueprints:run`: holding
 /// that scope holds every one of the area.
-const PART_OF: &[(&str, &str)] = &[(RUN, APPLIES)];
+const PART_OF: &[(&str, &str)] = &[(RUN, APPLIES), (FILES, PROJECTS_WRITE)];
 
 /// Whether `scope` is one the system checks, as it may be written down to
 /// be held: a line of [`SCOPES`], an area of them, or one of those that

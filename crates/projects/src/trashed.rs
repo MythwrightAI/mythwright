@@ -182,7 +182,7 @@ impl Projects {
     /// then its row is kept: stopped between any two, a start finds what
     /// was begun and finishes it ([`Trash::settle`]).
     pub async fn trash_path(&self, id: &str, path: &str, by: &Principal) -> Result<Option<Trashed>> {
-        by.require("projects:write")?;
+        self.may_write_file(id, path, by)?;
         let _use = self.briefly(id, format!("a file of it put in the Trash ({path})")).await;
         self.may_read_path(id, path, by).await?;
         if let Some(inside) = self.kept_from(id, by).iter().find(|kept| crate::closed::holds(path, kept)) {

@@ -21,6 +21,7 @@ The channel you are asked in says what it is for: The till: what is sold, and wh
 What you may do is your slot's, as it stands now.
 Of the factory you may ask, by area:
   projects: read and change
+  files: change
   channels: read and change
   board: read and change
   records: read, change and arrange

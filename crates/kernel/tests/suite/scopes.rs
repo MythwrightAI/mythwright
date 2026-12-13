@@ -176,11 +176,30 @@ fn the_area_of_one_blueprint_says_it_is_a_part_of_applying_any_so_a_client_offer
     // What it says it is a part of is what the daemon holds it to: holding that holds the area whole.
     assert!(covers(&["blueprints:run".to_string()], run.area));
     assert!(covers(&["blueprints".to_string()], run.area));
-    // No other area is a part of anything beside itself, and the daemon says nothing of one that is not.
-    for area in areas.iter().filter(|area| area.area != "run") {
+    // No other area but writing files (below) is a part of anything beside itself, and the daemon says nothing of
+    // one that is not.
+    for area in areas.iter().filter(|area| !["run", "files"].contains(&area.area)) {
         assert_eq!(area.part_of, None, "{}", area.area);
     }
     let said = serde_json::to_value(&areas).unwrap();
     let board = said.as_array().unwrap().iter().find(|area| area["area"] == "board").unwrap();
     assert!(board.get("part_of").is_none(), "{board}");
+}
+
+#[test]
+fn writing_a_projects_files_is_a_part_of_changing_projects_and_holds_nothing_else_of_them() {
+    let areas = kernel::principal::areas();
+    let files = areas.iter().find(|area| area.area == "files").expect("the area of writing files");
+    assert_eq!((files.part_of, files.verbs.len()), (Some("projects:write"), 1));
+    // Whoever may change projects writes their files, as every key made before it did (card 1379).
+    for whole in ["projects:write", "projects", "*"] {
+        assert!(covers(&[whole.to_string()], "files:write"), "{whole}");
+    }
+    // And writing files gives nothing else of a project.
+    let only = ["files:write".to_string()];
+    assert!(covers(&only, "files:write") && covers(&["files".to_string()], "files:write"));
+    for other in ["projects:write", "projects:read", "records:write", "blueprints:run"] {
+        assert!(!covers(&only, other), "{other}");
+    }
+    assert!(named("files:write") && named("files"));
 }

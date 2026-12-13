@@ -355,7 +355,9 @@ where anything is there under its name already.
 
 Each is done as whoever is signed in, or as an agent with `--as <name>`:
 writing, making a folder and removing take what writing a project's files takes
-(`projects:write`), reading what reading them takes, and a file a table
+(`projects:write`, or `files:write`, which writes them and nothing else of
+the project, and never the folder of its settings files), reading what
+reading them takes, and a file a table
 keeps private is refused to whoever may not read that table, in the same
 words for each. `{cli} project tree <project>` lists what there is."
         ),

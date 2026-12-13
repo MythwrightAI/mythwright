@@ -10,6 +10,8 @@ test('a file and a folder are offered to whoever may write a project\'s files, a
   assert.deepEqual(offered(['projects:write']), ['file', 'folder']);
   assert.deepEqual(offered(['projects']), ['file', 'folder']);
   assert.deepEqual(offered(['*']), ['file', 'folder']);
+  assert.deepEqual(offered(['files:write', 'projects:read']), ['file', 'folder']);
+  assert.deepEqual(offered(['files']), ['file', 'folder']);
   assert.deepEqual(offered(['projects:read', 'records']), []);
   assert.deepEqual(offered([]), []);
   assert.deepEqual(['file', 'folder'].map((made) => lineOf(made as 'file' | 'folder')), ['New file…', 'New folder…']);

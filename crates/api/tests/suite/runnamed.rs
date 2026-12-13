@@ -324,8 +324,14 @@ async fn the_meta_says_one_blueprints_area_is_a_part_of_applying_any_and_whoever
     let areas = meta["scopes"].as_array().unwrap();
     let run = areas.iter().find(|area| area["area"] == "run").unwrap();
     assert_eq!(run["part_of"], "blueprints:run", "{run}");
+    // And writing a project's files is a part of changing projects (card 1379, `fileswrite.rs`); nothing else is.
+    let files = areas.iter().find(|area| area["area"] == "files").unwrap();
+    assert_eq!(files["part_of"], "projects:write", "{files}");
     assert!(
-        areas.iter().filter(|area| area["area"] != "run").all(|area| area.get("part_of").is_none()),
+        areas
+            .iter()
+            .filter(|area| area["area"] != "run" && area["area"] != "files")
+            .all(|area| area.get("part_of").is_none()),
         "{meta}"
     );
 
