@@ -130,7 +130,7 @@ with more authority than whoever asked for it.
 
 ## Issuers: signing in from outside
 
-Decision 0038 (card 1362, proposed). An issuer is a service outside that the
+Decision 0038 (card 1362, accepted). An issuer is a service outside that the
 factory's owner names, by key, to say who somebody is (`people::issuers`).
 
 - An issuer is a row of `issuers`: a name, one to four Ed25519 public keys
