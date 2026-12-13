@@ -76,7 +76,9 @@ for one in land redraw check; do mw blueprint load examples/design-storage/desig
 mw key design-storage --scope emit:design-storage.measured    # printed once
 ```
 
-Keep the key in a file only you can read (`chmod 600`), never in a repository or a command line. Name that file
+The programs speak to the factory only through `mw`; `MW` names another command where yours is not plain `mw`
+(`MW="mw --profile try"`). Keep the key in a file only you can read (`chmod 600`), never in a repository or on a
+command line. Name that file
 in `DESIGN_STORAGE_KEY` and add `--emit`: each measure is then said as it is taken, and the pipeline makes it a row.
 
 ```sh
