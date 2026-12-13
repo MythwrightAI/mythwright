@@ -14,7 +14,7 @@
 //! ````
 //!
 //! **The block** is a fenced block whose language is `decide`. Its lines are
-//! its choices, two to four, split by `|` (or one a line), and four keys of
+//! its choices, two to sixteen (card 1377), split by `|` (or one a line), and four keys of
 //! its own, each in small letters: `name:` (letters, digits, `-` and `_`),
 //! `asks:` (whoever is told of an answer, beside the page's maker: `@name`,
 //! a name, or an actor, with commas between), `who:` (`people`, the
@@ -50,7 +50,7 @@ pub const DECIDE: &str = "decide";
 const TABS_EDGE: &str = "---";
 /// The fewest and the most choices a block offers.
 pub const FEWEST: usize = 2;
-pub const MOST: usize = 4;
+pub const MOST: usize = 16;
 /// The longest a choice, a name and a comment are, in characters.
 pub const LONGEST_CHOICE: usize = 80;
 pub const LONGEST_NAME: usize = 40;

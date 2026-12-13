@@ -479,8 +479,10 @@ environment holds.
   client shows it. A fleet that is up before its board works the board once
   it is there. The built-in assistant offers the board before the fleet, and
   says the same where it is asked for a fleet first.
-- Forgetting a project stops nothing and is not refused for what runs (a
-  project can be let go of and taken up again with its fleet). The answer
+- Forgetting a project stops nothing of what was applied for it and is not
+  refused for what runs (a project can be let go of and taken up again with
+  its fleet). Only the factory's own go with it, as it is forgotten: its
+  conductor and the process that keeps its runs (card 1378). The answer
   lists what is alive that was applied for it, its agents that are up and its
   channels (`still_running` in `crates/api/src/routes/work.rs`), each kind
   only to whoever may read it, and the command line prints the command that

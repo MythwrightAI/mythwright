@@ -99,7 +99,8 @@ emoji for taking it instead, where there is one."
 {cli} decide <message> <block> --comment WORDS
 
 A question asked in a channel's message is a `decide` block in its words,
-written as on a page (`{cli} help page`): its choices split by `|`, and
+written as on a page (`{cli} help page`): its choices split by `|` (two
+to sixteen), and
 `asks:`, `who:` and `many: yes` where one answer is several choices. With
 the message alone, by its id as `{cli} read` lists it, this lists its
 questions, each with its choices, its answer and what was said under it.

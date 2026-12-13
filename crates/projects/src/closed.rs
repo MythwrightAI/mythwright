@@ -35,7 +35,7 @@ pub(crate) struct Kept {
 
 /// A path's parts as they are named, with nothing that only says where to
 /// go from. One that climbs is no path of a project's.
-fn parts(path: &str) -> Vec<String> {
+pub(crate) fn parts(path: &str) -> Vec<String> {
     Path::new(path)
         .components()
         .filter_map(|part| match part {

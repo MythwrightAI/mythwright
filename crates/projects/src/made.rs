@@ -13,7 +13,7 @@ impl Projects {
     /// says so. A name that is there already, a folder or a file, is
     /// refused.
     pub async fn make_folder(&self, id: &str, path: &str, by: &Principal) -> Result<Entry> {
-        by.require("projects:write")?;
+        self.may_write_file(id, path, by)?;
         let _use = self.briefly(id, format!("a folder of it made through the factory ({path})")).await;
         // A folder made where a table keeps its records private is not made by whoever may not read them.
         self.may_read_path(id, path, by).await?;
@@ -44,7 +44,7 @@ impl Projects {
         body: impl AsRef<[u8]>,
         by: &Principal,
     ) -> Result<Entry> {
-        by.require("projects:write")?;
+        self.may_write_file(id, path, by)?;
         let _use = self.briefly(id, format!("a file of it written through the factory ({path})")).await;
         self.may_read_path(id, path, by).await?;
         if body.as_ref().len() as u64 > MAX_RAW_BYTES {
@@ -96,7 +96,8 @@ impl Projects {
         body: &[u8],
         by: &Principal,
     ) -> Result<Entry> {
-        by.require("projects:write")?;
+        // The folder it goes in, before anything is read of it; each name tried is asked again as it is written.
+        self.may_write_file(id, if folder.trim_matches('/').is_empty() { "." } else { folder }, by)?;
         let folder = folder.trim_matches('/');
         // What is never listed would be written and then be nowhere to be seen.
         if folder.split('/').any(|part| IGNORED_DIRS.contains(&part)) {

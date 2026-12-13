@@ -64,8 +64,7 @@ async fn running_for_shop(rig: &Rig) -> Vec<String> {
     };
     let live = rig.node().app.engine.processes(filter).await.unwrap();
     // But its conductor and what keeps its runs, which it applies as it first runs: they come as the project does,
-    // and go as its conductor is stopped by the factory's once the project is in the Trash (`conductor.stop`), each
-    // at a moment of its own.
+    // and go as it is forgotten (`conducting::actions::let_go`), at a moment of their own.
     let conductors = ["conductor", "runs-kept"];
     live.into_iter().map(|one| one.key).filter(|key| !conductors.contains(&key.as_str())).collect()
 }

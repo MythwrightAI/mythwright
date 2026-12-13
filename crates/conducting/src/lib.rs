@@ -143,6 +143,11 @@ impl Conducting {
         }
     }
 
+    /// Whether `project` is there: not in the Trash, and not deleted.
+    pub(crate) async fn there(&self, project: &str) -> bool {
+        self.projects.get(project).await.is_ok()
+    }
+
     /// Tells the factory's bot what each project is called, which each
     /// project's conductor is named after: before anything is taken up,
     /// so that what is said as a start takes work up says it so.

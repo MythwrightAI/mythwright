@@ -11,7 +11,9 @@
 //! A daemon is said by its address, or, for a factory that has a
 //! profile, by what that is called: `--profile dev1` is the `dev1` factory
 //! on this device. Signing in is to one factory, and the session with each
-//! is kept apart from the others.
+//! is kept apart from the others. A factory with a profile said by its
+//! address is given its profile's session, once what answers there is
+//! asked whether it is that factory (card 1376).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -54,6 +56,18 @@ struct Named {
     data: PathBuf,
     /// Whether what answers at its address has been asked what it is.
     asked: AtomicBool,
+    /// Found by the address said, not asked for by name (card 1376): where
+    /// something else answers there, nothing of it is sent and nothing is
+    /// refused for it, as though it had not been found.
+    by_address: bool,
+    /// Whether what answers is it: false until asked, and where it is not.
+    is_it: AtomicBool,
+}
+
+impl Named {
+    fn new(name: String, data: PathBuf, by_address: bool) -> Named {
+        Named { name, data, asked: AtomicBool::new(false), by_address, is_it: AtomicBool::new(false) }
+    }
 }
 
 /// Where this user's settings for the product are kept.
@@ -150,6 +164,39 @@ fn find(name: &str) -> Result<api::registry::Factory, String> {
     }
 }
 
+/// The factory with a profile that last listened at `url` on this device,
+/// where this home keeps a session with it: the one, and its session's
+/// credential. None where none did, where more than one did and the
+/// address does not say which, or where none of them is signed in to here.
+fn profiled_at(url: &str) -> Option<(Named, String)> {
+    let url = url.trim_end_matches('/');
+    let found: Vec<(api::registry::Factory, String)> = api::registry::Registry::of_this_user()
+        .factories()
+        .ok()?
+        .into_iter()
+        .filter(|factory| url_of(factory.address) == url)
+        .filter_map(|factory| {
+            let saved = saved_session(Some(&factory.name));
+            let same = saved["data"].as_str().is_some_and(|data| Path::new(data) == factory.data);
+            let token = saved["token"].as_str().filter(|_| same)?.to_string();
+            Some((factory, token))
+        })
+        .collect();
+    let [(factory, token)] = <[_; 1]>::try_from(found).ok()?;
+    Some((Named::new(factory.name, factory.data, true), token))
+}
+
+/// What the one factory with a profile that last listened at `url` is called, signed in to here or not: none where
+/// its name is another's too, which `--profile` would not find it by.
+fn profile_at(url: &str) -> Option<String> {
+    let factories = api::registry::Registry::of_this_user().factories().ok()?;
+    let at: Vec<&api::registry::Factory> =
+        factories.iter().filter(|factory| url_of(factory.address) == url.trim_end_matches('/')).collect();
+    let [one] = at.as_slice() else { return None };
+    let alone = factories.iter().filter(|factory| factory.name == one.name).count() == 1;
+    alone.then(|| one.name.clone())
+}
+
 /// Where a factory that listens on `address` is reached from this device.
 pub fn url_of(address: std::net::SocketAddr) -> String {
     let mut address = address;
@@ -236,7 +283,7 @@ impl Client {
                     let same = saved["data"].as_str().is_some_and(|data| Path::new(data) == factory.data);
                     saved["token"].as_str().filter(|_| same).map(str::to_string)
                 });
-                (url, token, Some(Named { name, data: factory.data, asked: AtomicBool::new(false) }))
+                (url, token, Some(Named::new(name, factory.data, false)))
             }
             None => {
                 let saved = saved_session(None);
@@ -254,9 +301,22 @@ impl Client {
                 let token = flag_token
                     .or_else(given_token)
                     .or_else(|| saved["token"].as_str().filter(|_| kept).map(str::to_string));
-                let elsewhere = saved["url"].as_str().filter(|_| !kept && saved["token"].is_string());
-                kept_with = elsewhere.map(|other| other.trim_end_matches('/').to_string());
-                (url, token, None)
+                // Said by its address, a factory with a profile is signed in to under its profile's name
+                // (card 1376): the session kept for the one that last listened there is taken, as `--profile`
+                // takes it, and what answers there is asked whether it is that factory before it is sent.
+                let (token, named) = match token {
+                    Some(token) => (Some(token), None),
+                    None if as_agent.is_none() && !joining => match profiled_at(&url) {
+                        Some((named, token)) => (Some(token), Some(named)),
+                        None => (None, None),
+                    },
+                    None => (None, None),
+                };
+                if named.is_none() {
+                    let elsewhere = saved["url"].as_str().filter(|_| !kept && saved["token"].is_string());
+                    kept_with = elsewhere.map(|other| other.trim_end_matches('/').to_string());
+                }
+                (url, token, named)
             }
         };
         let url = url.trim_end_matches('/').to_string();
@@ -287,11 +347,25 @@ impl Client {
         })
     }
 
+    /// The factory found by its profile's name, or by the address said
+    /// where what answers there is it: none where that was found by its
+    /// address and something else answers there.
+    fn named_here(&self) -> Option<&Named> {
+        self.named.as_ref().filter(|named| !named.by_address || named.is_it.load(Ordering::Relaxed))
+    }
+
+    /// The credential sent: none of a factory found by its address where something else answers there.
+    fn sent_token(&self) -> Option<&String> {
+        let elsewhere =
+            self.named.as_ref().is_some_and(|named| named.by_address && self.named_here().is_none());
+        self.token.as_ref().filter(|_| !elsewhere)
+    }
+
     /// Remembers who is signed in, readable by this user only.
     pub fn save_session(&self, token: &str) -> Result<(), String> {
-        let name = self.named.as_ref().map(|named| named.name.as_str());
+        let name = self.named_here().map(|named| named.name.as_str());
         let path = session_path(name);
-        let session = match &self.named {
+        let session = match self.named_here() {
             Some(named) => json!({ "url": self.url, "token": token, "data": named.data }),
             None => json!({ "url": self.url, "token": token }),
         };
@@ -302,12 +376,12 @@ impl Client {
     }
 
     pub fn forget_session(&self) {
-        let _ = std::fs::remove_file(session_path(self.named.as_ref().map(|named| named.name.as_str())));
+        let _ = std::fs::remove_file(session_path(self.named_here().map(|named| named.name.as_str())));
     }
 
     /// What to run to start the daemon this is looking for.
     fn start_with(&self) -> String {
-        match &self.named {
+        match self.named_here() {
             Some(named) => format!("{} up --profile {}", brand::CLI, named.name),
             None => format!("{} up", brand::CLI),
         }
@@ -338,6 +412,11 @@ impl Client {
         let meta: Value = response.json().await.unwrap_or(Value::Null);
         // `environment` is what a program before 0.1.0 answers it as.
         let called = meta["profile"].as_str().or(meta["environment"].as_str());
+        if called != Some(&named.name) && named.by_address {
+            // Said by its address, which another factory now has: what was kept for the one before is not sent.
+            named.asked.store(true, Ordering::Relaxed);
+            return Ok(());
+        }
         if called != Some(&named.name) {
             let says = match called {
                 Some(other) => format!("a `{other}` factory"),
@@ -353,6 +432,7 @@ impl Client {
                 start = self.start_with(),
             ));
         }
+        named.is_it.store(true, Ordering::Relaxed);
         named.asked.store(true, Ordering::Relaxed);
         Ok(())
     }
@@ -364,7 +444,7 @@ impl Client {
     }
 
     pub fn signed_in(&self) -> bool {
-        self.token.is_some()
+        self.sent_token().is_some()
     }
 
     pub async fn call(&self, method: Method, path: &str, body: Option<Value>) -> Result<Value, String> {
@@ -401,7 +481,7 @@ impl Client {
 
     async fn sent(&self, mut request: reqwest::RequestBuilder) -> Result<reqwest::Response, String> {
         self.sure().await?;
-        if let Some(token) = &self.token {
+        if let Some(token) = self.sent_token() {
             request = request.bearer_auth(token);
         }
         request.send().await.map_err(|err| {
@@ -422,7 +502,7 @@ impl Client {
         // machine's data folder where it can, and said so.
         if status == reqwest::StatusCode::FORBIDDEN
             && let Some(again) = again
-            && self.token.as_deref().is_some_and(|token| token.starts_with("ses_"))
+            && self.sent_token().map(String::as_str).is_some_and(|token| token.starts_with("ses_"))
         {
             let text = response.text().await.map_err(|err| format!("reading the answer failed: {err}"))?;
             let body: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
@@ -510,7 +590,7 @@ impl Client {
     /// asks, to prove it can read it: the profile's, the one the
     /// environment says, or the usual place.
     pub fn data_asked(&self) -> PathBuf {
-        match &self.named {
+        match self.named_here() {
             Some(named) => named.data.clone(),
             None => env("DATA_DIR").map(PathBuf::from).unwrap_or_else(data_dir),
         }
@@ -537,8 +617,14 @@ impl Client {
                 )
             }
             401 if !self.signed_in() => {
-                let to = match &self.named {
-                    Some(named) => format!("{} --profile {}", brand::CLI, named.name),
+                // A factory with a profile is signed in to under its name, also where it was said by its address.
+                // One found by its address that is not what answers there names nothing.
+                let profile = match &self.named {
+                    Some(_) => self.named_here().map(|named| named.name.clone()),
+                    None => profile_at(&self.url),
+                };
+                let to = match profile {
+                    Some(name) => format!("{} --profile {name}", brand::CLI),
                     None => brand::CLI.to_string(),
                 };
                 // Where nobody is registered there is no account to sign in

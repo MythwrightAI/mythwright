@@ -176,16 +176,18 @@ told, and everything else that can be followed, is `{cli} help follow`.
 
 A page asks a question where it is written with a `decide` block under
 it: a fenced block whose language is `decide`, its choices on a line
-split by `|` (two to four), and, if wanted, `name: <id>`, `asks: @name`
-(told of each answer, beside the page's maker) and `who: people` (the
-usual), `agents` or `anyone`:
+split by `|`, or one a line (two to sixteen), and, if wanted, `name:
+<id>`, `asks: @name` (told of each answer, beside the page's maker), `who:
+people` (the usual), `agents` or `anyone`, and `many: yes` where one answer
+is several choices:
 
     ```decide
     Make the change | Restarting is fine
     asks: @scout
     ```
 
-The client draws it as buttons; `show` prints each with its id, the
+The client draws it as buttons, more than four as a grid whose first ten
+are chosen by the keys 1 to 9 and 0; `show` prints each with its id, the
 choice made, by whom and when, and what was commented. `decide` answers
 one: the block by its id, the choice by its words or its number, and
 `--comment` what you say with it (or alone). A block is known by its

@@ -295,8 +295,8 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
 - Applying one blueprint is `run:<name>` (card 282, decision 0033):
   `kernel::principal::run_scope` names it without its version, and a
   `*` is refused in it (`named`), since it matches one name and no
-  pattern. It is the one scope that is a part of another beside its area
-  (`PART_OF`): `covers` holds it for whoever holds `blueprints:run`, so
+  pattern. It is a part of another scope beside its area, as
+  `files:write` is (below) (`PART_OF`): `covers` holds it for whoever holds `blueprints:run`, so
   that whoever may apply every blueprint gives, and makes keys of, each
   one's, and giving it them is giving what they hold already. `/api/meta`
   says it of the area (`part_of`), so the client's tables of holds offer
@@ -340,6 +340,19 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   only while elevated). Tests: the API suite's `runnamed.rs` and
   `behalfrun.rs` (with `greeted.rs`, `flags.rs`, `deploys.rs`), the CLI
   suite's `runnamed.rs`, the kernel suite's `scopes.rs`.
+- `files:write` (card 1379, decision 0040) writes, makes, moves, brings
+  in and removes a project's files and folders, and nothing else of it:
+  no settings, no project made, renamed or forgotten. It never writes
+  what says how the factory works there: the folder named after the
+  product (settings files, the project's own blueprints), however its
+  name is cased and through any link, `@blueprints/`, and every file of
+  the application project (`shaped` tells `projects` which, `parts_in`).
+  Those take `projects:write`, which holds `files:write` (`PART_OF`), so
+  every key made before writes files as it did. One check asks it,
+  `Projects::may_write_file`, in the file routes and in every `Projects`
+  method that writes a file. A library's document written so is changed
+  as its file is. Reading stays `projects:read`. Tests: the API suite's
+  `fileswrite.rs`, the kernel suite's `scopes.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or

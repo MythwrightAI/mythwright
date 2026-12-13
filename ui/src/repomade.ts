@@ -13,9 +13,16 @@ import type { Entry } from './api.ts';
 /** What can be made: a file, or a folder. */
 export type Made = 'file' | 'folder';
 
+/**
+ * Whether `scopes` write a project's files, as the daemon asks: `projects:write`, or `files:write`, which writes
+ * them and nothing else of the project (card 1379); a file of its settings folder it may not write is the daemon's
+ * to refuse, in its own sentence.
+ */
+export const writesFiles = (scopes: string[]): boolean => covers(scopes, 'projects:write') || covers(scopes, 'files:write');
+
 /** What is offered to be made, in the order it is offered: nothing for whoever may not write a project's files, as the daemon asks. */
 export function offered(scopes: string[]): Made[] {
-  return covers(scopes, 'projects:write') ? ['file', 'folder'] : [];
+  return writesFiles(scopes) ? ['file', 'folder'] : [];
 }
 
 /** What a line that makes one is called, wherever it is offered. */

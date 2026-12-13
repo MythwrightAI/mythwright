@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blockOf, drawnOf, slug } from './decide.ts';
+import { blockOf, drawnOf, gridOf, keyOf, movedTo, slug } from './decide.ts';
 import { decidesIn, drawnText, readPlaced, tabsDrawnText } from './decideplaced.ts';
 import { parsed } from './write/markdown.ts';
 
@@ -69,4 +69,24 @@ test('a page read has each question block read in it, its id and question as the
   const quoted = ['Ship it?', '', '> ```decide', '> Yes | No', '> ```', ''].join('\n');
   assert.equal(readPlaced(quoted), quoted);
   assert.equal(readPlaced('No questions here.'), 'No questions here.');
+});
+
+test('more than four choices are a grid of two columns up to eight and three past, the first ten keyed (card 1377)', () => {
+  assert.deepEqual([2, 4, 5, 8, 9, 16].map(gridOf), [null, null, 2, 2, 3, 3]);
+  assert.deepEqual([0, 8, 9, 10, 15].map(keyOf), ['1', '9', '0', null, null]);
+  // Twelve in three columns: four rows of three.
+  assert.equal(movedTo('ArrowRight', 0, 12, 3), 1);
+  assert.equal(movedTo('ArrowDown', 1, 12, 3), 4);
+  assert.equal(movedTo('ArrowUp', 1, 12, 3), 1, 'nothing above the first row');
+  assert.equal(movedTo('ArrowDown', 10, 12, 3), 10, 'nothing below the last row');
+  assert.equal(movedTo('ArrowLeft', 0, 12, 3), 0);
+  assert.equal(movedTo('ArrowRight', 11, 12, 3), 11);
+  assert.deepEqual([movedTo('Home', 7, 12, 3), movedTo('End', 2, 12, 3)], [0, 11]);
+  assert.equal(movedTo('Enter', 2, 12, 3), null);
+});
+
+test('a block of sixteen choices is answered as written, and one of seventeen is not', () => {
+  const letters = Array.from({ length: 17 }, (_, nth) => String.fromCharCode(65 + nth));
+  assert.equal(blockOf(letters.slice(0, 16).join(' | '), 'Which?').wrong, null);
+  assert.match(blockOf(letters.join(' | '), 'Which?').wrong ?? '', /offers 2 to 16 choices/);
 });
