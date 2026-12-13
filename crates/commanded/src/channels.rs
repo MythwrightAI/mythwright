@@ -364,7 +364,20 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
                     Some(person) => format!("{person} (through {})", text(message, "author_name")),
                     None => text(message, "author_name").to_string(),
                 };
-                format!("[{who}{of}] {}{attached}{reacted}{under}", text(message, "body"))
+                // Each question asked in it, with its answer, and how to answer it (card 1372).
+                let asked: String = list(&message["decided"])
+                    .iter()
+                    .map(|block| format!("\n  {}", crate::topics::decided_line(block).replace('\n', "\n  ")))
+                    .collect();
+                let answering = match asked.is_empty() {
+                    true => String::new(),
+                    false => format!(
+                        "\n  (answered with: {} decide {} <block> <choice>)",
+                        brand::CLI,
+                        text(message, "id")
+                    ),
+                };
+                format!("[{who}{of}] {}{attached}{reacted}{under}{asked}{answering}", text(message, "body"))
             })
             .collect::<Vec<_>>();
         // Said once, where anything is attached: how a file is read by its id.

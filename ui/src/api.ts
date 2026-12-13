@@ -2,6 +2,7 @@
 // shapes of what comes back. Nothing here keeps state.
 
 import type { Holding } from './holding.ts';
+import type { Decided } from './decided.ts';
 import type { BoardRules } from './rules.ts';
 import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
@@ -201,6 +202,8 @@ export interface Message {
   removed?: { id: string; name: string; by: string; by_name: string; at: number }[];
   /** The emoji put on it, each with who put it there (`reactions.ts`). */
   reactions?: Reaction[];
+  /** Each question asked in its words (a `decide` block), with its answer and history (`msgdecided.ts`): none where it asks none. */
+  decided?: Decided[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
   said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */

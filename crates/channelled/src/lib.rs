@@ -15,6 +15,7 @@ mod asked;
 mod channeldocs;
 pub mod channels;
 mod conversed;
+mod decided;
 mod emojied;
 mod extending;
 pub mod followers;
@@ -78,6 +79,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .merge(channels::routes())
         .merge(unattached::routes())
+        .merge(decided::routes())
         .merge(reacted::routes())
         .merge(emojied::routes())
         .merge(channeldocs::routes())

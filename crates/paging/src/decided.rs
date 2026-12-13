@@ -34,8 +34,8 @@ async fn blocks(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     Ok(Json(keeper(&app).laid(&id, &who).await?))
 }
 
-/// Answers a block: `block` (its id, as `decided` says it), and `choice` (its words or its number), `comment`, or
-/// both. `{ "page", "block" }`, the block as it is answered now.
+/// Answers a block: `block` (its id, as `decided` says it), and `choice` (its words or its number, or a list of them
+/// where the block says `many`), `comment`, or both. `{ "page", "block" }`, the block as it is answered now.
 async fn decide(
     State(app): State<App>,
     Auth(who): Auth,
@@ -44,9 +44,6 @@ async fn decide(
 ) -> ApiResult<Json<Value>> {
     let text = |key: &str| body.get(key).and_then(Value::as_str);
     let block = text("block").ok_or_else(|| Error::invalid("Say which `block` of the page, by its id."))?;
-    let choice = match body.get("choice") {
-        Some(Value::Number(number)) => Some(number.to_string()),
-        _ => text("choice").map(str::to_string),
-    };
-    Ok(Json(keeper(&app).decide(&id, block, choice.as_deref(), text("comment"), &who).await?))
+    let choice = kernel::topics::decide::asked_choices(body.get("choice"));
+    Ok(Json(keeper(&app).decide(&id, block, &choice, text("comment"), &who).await?))
 }

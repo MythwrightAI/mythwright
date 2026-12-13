@@ -270,3 +270,26 @@ async fn an_agent_that_may_not_read_the_page_cannot_reply_under_its_question() {
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(decided(&rig, &page).await.iter().all(|one| one["history"] == json!([])), "nothing was kept");
 }
+
+/// Card 1372: a page's block that says `many: yes` takes several choices as one answer, kept in the block's order; one
+/// that does not takes one.
+#[tokio::test]
+async fn a_pages_block_that_says_many_takes_several_choices_as_one_answer() {
+    let (rig, plans, _) = rig("api-decided-many").await;
+    let body = "Which panels?\n\n```decide\nOutline | Inspector | Timeline\nmany: yes\n```\n";
+    let page = rig.send("/api/pages", json!({ "title": "Panels", "body": body })).await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let path = format!("/api/pages/{page}/decide");
+    let answered = rig.send(&path, json!({ "block": "which-panels", "choice": ["timeline", "1"] })).await;
+    let said = &answered["block"]["answer"];
+    assert_eq!(
+        (&said["choice"], &said["chosen"]),
+        (&json!("Outline | Timeline"), &json!(["Outline", "Timeline"]))
+    );
+    assert_eq!(answered["block"]["many"], true);
+    let one = json!({ "block": "restart", "choice": [1, 2] });
+    let (status, refused) = rig.post(&format!("/api/pages/{plans}/decide"), one).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}

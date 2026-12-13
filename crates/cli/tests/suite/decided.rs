@@ -1,5 +1,6 @@
 //! A page's questions from a terminal (card 1237): `page show` prints each `decide` block with what was chosen, by
-//! whom and what was commented, and `page decide` answers one, by its choice's words or its number.
+//! whom and what was commented, and `page decide` answers one, by its choice's words or its number. A message's
+//! (card 1372): `read` prints them under the message, `decide <message>` lists them and answers one.
 
 use crate::external::{handed, invitation};
 use crate::{Rig, run_in, scratch};
@@ -53,6 +54,49 @@ async fn an_asked_agent_replies_under_a_question_from_a_terminal_and_never_choos
     assert!(replied.contains("\n    walls (agent): Restart: it is safer."), "{replied}");
     let shown = rig.run(&["page", "show", "Plans"]).await.ok();
     assert!(shown.contains("walls (agent): Restart: it is safer."), "{shown}");
+}
+
+/// Card 1372: an agent asks in a channel's message from its terminal; the person reads the question under the message,
+/// answers it with `decide`, one choice and several, and the agent is told in its inbox and reads every answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_question_asked_in_a_message_is_answered_from_a_terminal_and_whoever_asked_is_told() {
+    let rig = Rig::signed_in().await;
+    let home = scratch("walls-msgdecide");
+    let invited = invitation(&rig.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
+    handed(&home, &rig.url, &["agent", "join"], &invited).await.ok();
+    rig.run(&["channel", "create", "orchard"]).await.ok();
+    rig.run(&["channel", "add", "orchard", "walls"]).await.ok();
+    let walls = |args: &[&str]| {
+        let args: Vec<String> = ["--as", "walls"].iter().chain(args).map(|one| one.to_string()).collect();
+        let home = home.clone();
+        let url = rig.url.clone();
+        async move {
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            run_in(&home, &url, &[], &args).await
+        }
+    };
+    let body = "Which store?\n\n```decide\nname: store\nFiles | A database\n```\n\nWhich panels?\n\n```decide\n\
+                name: panels\nOutline | Inspector | Timeline\nmany: yes\n```";
+    let posted = walls(&["post", "orchard", body, "--json"]).await.ok();
+    let posted: serde_json::Value = serde_json::from_str(&posted).unwrap_or_else(|_| panic!("{posted}"));
+    let message = posted["id"].as_str().or(posted["message"]["id"].as_str()).unwrap().to_string();
+    let read = rig.run(&["read", "orchard"]).await.ok();
+    assert!(read.contains("\n  decide store: Which store?  Files | A database  not answered yet"), "{read}");
+    assert!(read.contains(&format!("decide {message} <block> <choice>")), "how to answer it is said: {read}");
+    let answered = rig.run(&["decide", &message, "store", "2", "--comment", "One file."]).await.ok();
+    assert!(answered.contains("decide store: Which store?  Files | [A database]  chosen by"), "{answered}");
+    let many = rig.run(&["decide", &message, "panels", "Timeline | outline"]).await.ok();
+    assert!(many.contains("[Outline] | Inspector | [Timeline] (one or more)"), "{many}");
+    let refused = rig.run(&["decide", &message, "store", "1 | 2"]).await;
+    assert_ne!(refused.code, 0);
+    assert!(refused.err.contains("takes one choice"), "{}", refused.err);
+    // The agent that asked is told, and reads every answer; its own choice of a question for people is refused.
+    let told = walls(&["inbox", "--all"]).await.ok();
+    assert!(told.contains("chose A database on “Which store?” in #orchard: One file."), "{told}");
+    let listed = walls(&["decide", &message]).await.ok();
+    assert!(listed.contains("[A database]") && listed.contains("[Timeline]"), "{listed}");
+    let refused = walls(&["decide", &message, "store", "Files"]).await;
+    assert!(refused.err.contains("an agent never answers for a person"), "{}", refused.err);
 }
 
 /// Card 1221: `page blocks` lists a page's layout blocks with their ids, kinds and first words, one inside another

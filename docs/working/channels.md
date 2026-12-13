@@ -406,6 +406,32 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   arrows move among rows that need not be whole (`movedAmong`). Tests: the API suite's `ownemoji.rs`, the command
   line's `ownemoji.rs`, `ui/src/ownemoji.test.ts`, `ui/scripts/ownemoji.mjs`.
 
+## A question asked in a message (card 1372)
+
+- A `decide` block in a message's words is a question, read as a page's is (`kernel::topics::decide`: its
+  choices, `asks:`, `who:`, `many:`, its question and id), in any channel. It is no conductor's offer: anybody's
+  message may ask one, and pressing a choice starts nothing.
+- **Kept beside the message, never in it** (`talk::decided`): rows of `message_decided` (the channels' last
+  step), one an answer numbered by block: a choice (several where it says `many`), words of the answerer's own, or
+  both, with who and when. The last choice is the answer; every row is its history, so a changed answer keeps the
+  ones before. The rows go into the Trash with the channel and back, and go for good with it.
+- **Who answers**: whoever may read the message and holds `channels:write`, of a channel not archived, held first to
+  `who:` as a page's question is (`decide::refused`): an agent never answers a block for people, and words with no
+  choice answer nothing, so an agent may reply under any question.
+- **One write**: the row, `channel.decided` (heard as the message is, forgotten with the channel's messages) and a
+  `decided` line, `why` `message`, about `<message>#<block>`, placed in the channel. Told: its author, whoever
+  `asks` names and whoever answered before, never whoever answered, each that may read the channel then. Passed
+  over as a line of the channel is once its owner may not read it (`inbox::passed_over`). An external agent hears it.
+- **Read** with the message (`Message::decided`, the same shape as a page's blocks) and by `GET
+  /api/messages/<message>/decided`; answered by `POST /api/messages/<message>/decide` (`channelled::decided`).
+  `mw read` prints each under its message, and `mw decide <message> [<block> <choice>...] [--comment W]` lists and
+  answers them (`commanded::answered`).
+- **Drawn** as a page's are (`views/decideblock.tsx`): `views/channel.tsx` hands the message's words with each block
+  read in its place (`placeAsked`) and the message through `AskedIn` (`ui/src/msgdecided.ts`). A block of `many`
+  is choices pressed on and off, each press an answer, the last one left kept. `channel.decided` has the message
+  read again wherever it is held. Its inbox line opens the channel at the message. Checked by the API suite's
+  `msgdecided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/msgdecide.mjs`.
+
 ## The Channel tab of the Tools panel
 
 - What is set on a channel is under the Tools panel's Channel tab (`MEMBERS`
