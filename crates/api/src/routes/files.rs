@@ -1,7 +1,9 @@
 //! A project's files: listed, read, written, made new, and taken away
 //! into the Trash, as text through `file` and as they are through `raw`,
 //! and its folders made, by the client and by the command line (`mw
-//! file`) alike.
+//! file`) alike. Writing takes `projects:write`, or `files:write` for every
+//! file but those that say how the factory works in the project
+//! (`Projects::may_write_file`, card 1379).
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
@@ -142,7 +144,11 @@ async fn bring(
     headers: axum::http::HeaderMap,
     bytes: Bytes,
 ) -> ApiResult<Json<Value>> {
-    who.require("projects:write")?;
+    app.studio.projects.may_write_file(
+        &id,
+        if asked.folder.is_empty() { "." } else { &asked.folder },
+        &who,
+    )?;
     if bytes.is_empty() {
         return Err(
             Error::invalid(format!("there is nothing in `{}` to put in the project", asked.name)).into()
@@ -192,8 +198,8 @@ async fn folder_make(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    who.require("projects:write")?;
     let path = required(&body, "path")?;
+    app.studio.projects.may_write_file(&id, path, &who)?;
     Ok(Json(json!(app.studio.projects.make_folder(&id, path, &who).await?)))
 }
 
@@ -226,7 +232,7 @@ async fn written(
     new: bool,
     who: &kernel::Principal,
 ) -> kernel::Result<Value> {
-    who.require("projects:write")?;
+    app.studio.projects.may_write_file(id, path, who)?;
     app.studio.projects.may_read_path(id, path, who).await?;
     let designed = design::file_of(path).is_some();
     let turn = designed.then(|| {
@@ -288,7 +294,7 @@ async fn file_remove(
     Query(query): Query<FileQuery>,
 ) -> ApiResult<Json<Value>> {
     // Before anything is said of the file: taking one away needs what writing one does.
-    who.require("projects:write")?;
+    app.studio.projects.may_write_file(&id, &query.path, &who)?;
     app.studio.projects.may_read_path(&id, &query.path, &who).await?;
     let file = app.studio.projects.stat(&id, &query.path).await.ok().filter(|entry| !entry.dir);
     // Into the Trash, where the factory keeps what is deleted.

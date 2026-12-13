@@ -158,7 +158,7 @@
     },
     {
       "says": "choices one a line are choices, and too many or too few say so",
-      "body": "Pick?\n\n```decide\nRed\nGreen\n```\n\nToo few?\n\n```decide\nYes\n```\n\nToo many?\n\n```decide\nA | B | C | D | E\n```\n",
+      "body": "Pick?\n\n```decide\nRed\nGreen\n```\n\nToo few?\n\n```decide\nYes\n```\n\nToo many?\n\n```decide\nA | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q\n```\n",
       "blocks": [
         {
           "id": "pick",
@@ -188,7 +188,19 @@
             "B",
             "C",
             "D",
-            "E"
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L",
+            "M",
+            "N",
+            "O",
+            "P",
+            "Q"
           ],
           "asks": [],
           "who": "people",
@@ -305,6 +317,57 @@
           "asks": [],
           "who": "people",
           "wrong": true
+        }
+      ]
+    },
+    {
+      "says": "a block takes up to sixteen choices, one a line or split by `|`, and several of them as one answer where it says `many`",
+      "body": "Which features first?\n\n```decide\nLayers\nUndo\nExport\nThemes\nGrid\nSnap\nZoom\nRulers\nGuides\nComments\nHistory\nSearch\nmany: yes\n```\n\nWhich letter?\n\n```decide\nA | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P\n```\n",
+      "blocks": [
+        {
+          "id": "which-features-first",
+          "question": "Which features first?",
+          "choices": [
+            "Layers",
+            "Undo",
+            "Export",
+            "Themes",
+            "Grid",
+            "Snap",
+            "Zoom",
+            "Rulers",
+            "Guides",
+            "Comments",
+            "History",
+            "Search"
+          ],
+          "asks": [],
+          "who": "people",
+          "many": true
+        },
+        {
+          "id": "which-letter",
+          "question": "Which letter?",
+          "choices": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L",
+            "M",
+            "N",
+            "O",
+            "P"
+          ],
+          "asks": [],
+          "who": "people"
         }
       ]
     }

@@ -4,6 +4,7 @@
 // the clipboard for them to paste and sent nowhere. The program's own
 // mark, which opens the page about it, is at the top of the rail (`app.tsx`).
 
+import { toClipboard } from '../clipboard.ts';
 import { api } from '../api.ts';
 import type { Meta } from '../api.ts';
 import { whatToSay } from '../help.ts';
@@ -17,29 +18,8 @@ let system: Promise<{ os: string; arch: string } | null> | null = null;
 export const readSystem = () => (system ??= api.fleet().then((fleet) => fleet.device.resources, () => null));
 
 /** Puts text on the clipboard: the browser's own way, and where a page is not let use that (one served in the clear from another machine) the older one. */
-async function copied(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* refused: the older way is tried */
-  }
-  const box = document.createElement('textarea');
-  box.value = text;
-  box.setAttribute('readonly', '');
-  box.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-  document.body.append(box);
-  box.select();
-  let done = false;
-  try {
-    done = document.execCommand('copy');
-  } catch {
-    done = false;
-  }
-  box.remove();
-  return done;
+function copied(text: string): Promise<boolean> {
+  return toClipboard(text).then(() => true, () => false);
 }
 
 /** What somebody would say in a report, as System › Version and the page about the program show it. */

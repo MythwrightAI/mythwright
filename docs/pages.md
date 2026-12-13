@@ -1237,7 +1237,7 @@ what](#who-sees-what).
 
 A page that asks its readers something can have each question answered where
 it is written. Under the question, a block in the language `decide` holds two
-to four choices, split by `|`:
+to sixteen choices, split by `|` or one a line:
 
 ````markdown
 1. Should a change to a blueprint restart what runs on it?
@@ -1249,11 +1249,14 @@ asks: @scout
 ````
 
 Read as Markdown it is that text. On its page it is drawn as a row of
-buttons under the question.
+buttons under the question; more than four are drawn as a grid, two columns
+up to eight and three past that.
 
 - Pressing one chooses it: it is marked, with who chose it and when.
 - **Comment** opens a small box; what is said is listed under the choices
   with who said it and when.
+- In a grid, the keys 1 to 9 and 0 choose the first ten, and the arrows move
+  among the choices as they are laid out.
 - The answer can be changed. **History** lists every answer, the first first.
 - In the `/` menu, **Choices to decide** puts one in, `Yes | No` to write
   over.

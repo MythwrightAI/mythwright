@@ -428,7 +428,7 @@ fn every_scope_the_system_checks_is_in_one_area_and_holding_the_area_holds_each_
     assert_eq!(listed, checked);
     // No area is listed twice, and they come in the order they are written.
     let names: Vec<&str> = areas.iter().map(|area| area.area).collect();
-    assert_eq!(names[..4], ["admin", "projects", "channels", "inbox"]);
+    assert_eq!(names[..5], ["admin", "projects", "files", "channels", "inbox"]);
     assert_eq!(names.len(), names.iter().collect::<std::collections::BTreeSet<_>>().len());
     // What is shown of an area is what a credential is held to there.
     let board = areas.iter().find(|area| area.area == "board").unwrap();

@@ -1,7 +1,7 @@
 // A page's questions answered where they are written (card 1237): a `decide`
 // block of a page, as the daemon reads it (`kernel::topics::decide`), held to
 // the same cases (`decidecases.json`): its choices, split by `|` or one a
-// line, two to four; `name:`, `asks:` and `who:`; the question it stands
+// line, two to sixteen; `name:`, `asks:`, `who:` and `many:`; the question it stands
 // under, which is the text of the block just above it as the page reads it;
 // and the id it is known by, its name or its question written small, made
 // unique on the page by `-2`, `-3` in the order the blocks stand.
@@ -15,7 +15,7 @@
 
 export const DECIDE = 'decide';
 export const FEWEST = 2;
-export const MOST = 4;
+export const MOST = 16;
 export const LONGEST_CHOICE = 80;
 export const LONGEST_NAME = 40;
 export const LONGEST_COMMENT = 2000;
@@ -102,3 +102,30 @@ export function drawnOf(text: string): { block: Decide; placed: boolean } {
 /** The words a new block is put in with, from the `/` menu. */
 export const STARTER = 'Yes | No';
 
+/** How many columns a block's choices are drawn in: none for four or fewer (one segmented control), two up to eight, three past that. */
+export function gridOf(count: number): number | null {
+  if (count <= 4) return null;
+  return count <= 8 ? 2 : 3;
+}
+
+/** The key that presses the choice at `nth` of a grid: 1 to 9, then 0 for the tenth; none past it. */
+export function keyOf(nth: number): string | null {
+  if (nth < 9) return String(nth + 1);
+  return nth === 9 ? '0' : null;
+}
+
+/**
+ * Where focus goes in a grid of `count` choices in `columns`, from `at`, for an arrow key (or Home and End): along
+ * the row with Left and Right, across rows with Up and Down, staying where a row has no choice beneath or above.
+ * Null for any other key.
+ */
+export function movedTo(key: string, at: number, count: number, columns: number): number | null {
+  const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  const step = steps[key];
+  if (step === undefined) return null;
+  const to = at + step;
+  if (to < 0 || to >= count) return Math.abs(step) === 1 ? Math.min(count - 1, Math.max(0, to)) : at;
+  return to;
+}

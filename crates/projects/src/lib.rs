@@ -54,6 +54,7 @@ pub mod shifted;
 pub mod templates;
 pub mod trashed;
 mod using;
+mod writable;
 mod writing;
 pub use aliases::Alias;
 pub use closed::holds;
@@ -193,6 +194,9 @@ pub struct Projects {
     pub(crate) copies_moves: Arc<std::sync::atomic::AtomicBool>,
     /// The ids projects had, which answer for them for a while (`aliases`).
     pub(crate) aliases: Arc<Mutex<aliases::Held>>,
+    /// The application project, whose files are the factory's own parts, which `files:write` alone never writes
+    /// (`writable`).
+    pub(crate) parts: Arc<Mutex<Option<String>>>,
 }
 
 pub const PROJECT: &str = "id, name, path, brownfield, created, trusted";
@@ -239,6 +243,7 @@ impl Projects {
             uses: Arc::default(),
             copies_moves: Arc::default(),
             aliases: Arc::default(),
+            parts: Arc::default(),
         };
         projects.load_aliases().await?;
         for project in projects.list().await? {
@@ -738,7 +743,7 @@ impl Projects {
 
     /// Writes a file, text or not, byte for byte, creating its directories, and announces the change.
     pub async fn write(&self, id: &str, path: &str, body: impl AsRef<[u8]>, by: &Principal) -> Result<Entry> {
-        by.require("projects:write")?;
+        self.may_write_file(id, path, by)?;
         let _use = self.briefly(id, format!("a file of it written through the factory ({path})")).await;
         // What a table keeps private is not written over by whoever may not read it.
         self.may_read_path(id, path, by).await?;
@@ -776,7 +781,7 @@ impl Projects {
     }
 
     pub async fn remove(&self, id: &str, path: &str, by: &Principal) -> Result<()> {
-        by.require("projects:write")?;
+        self.may_write_file(id, path, by)?;
         let _use = self.briefly(id, format!("a file of it taken away through the factory ({path})")).await;
         self.may_read_path(id, path, by).await?;
         // Nor is a folder that holds such a one taken away whole.
@@ -808,7 +813,8 @@ impl Projects {
     /// renamed on the disk, so that its bytes are as they were and git sees a move. What moved is found, and
     /// announced, by a scan.
     pub async fn move_file(&self, id: &str, from: &str, to: &str, by: &Principal) -> Result<()> {
-        by.require("projects:write")?;
+        self.may_write_file(id, from, by)?;
+        self.may_write_file(id, to, by)?;
         let _use = self.briefly(id, format!("a file of it moved through the factory ({from} to {to})")).await;
         self.may_read_path(id, from, by).await?;
         self.may_read_path(id, to, by).await?;

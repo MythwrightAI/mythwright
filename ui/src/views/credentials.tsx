@@ -4,6 +4,7 @@
 // of no project, which every workspace lists. A key made here is made in this workspace. Nothing is held back in the
 // client: the route answers this workspace's alone.
 
+import { toClipboard } from '../clipboard.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import type { Credential } from '../api.ts';
@@ -57,7 +58,7 @@ export function CredentialsPanel() {
       {issued && (
         <div style="padding:10px 14px 0">
           <Field label="Copy this now: it is shown once and only its hash is kept">
-            <code class="code-box" onClick={() => void navigator.clipboard?.writeText(issued).then(() => toast('Copied.'))}>
+            <code class="code-box" onClick={() => void toClipboard(issued).then(() => toast('Copied.'), () => toast('It could not be copied here: select it and copy it.', true))}>
               {issued}
             </code>
           </Field>

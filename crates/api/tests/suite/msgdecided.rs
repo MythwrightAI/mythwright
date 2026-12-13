@@ -234,3 +234,34 @@ async fn answers_go_into_the_trash_with_their_channel_and_come_back_with_it() {
     rig.send(&format!("/api/trash/{}/restore", gone["trash"].as_str().unwrap()), json!({})).await;
     assert_eq!(questions(&rig, &message).await[0]["answer"]["choice"], "Files on disk");
 }
+
+/// Card 1377: an interview's question of twelve features, several of them one answer, asked in a message and
+/// answered there; sixteen choices at most, a seventeenth leaving the block unanswerable as written.
+#[tokio::test]
+async fn a_question_of_up_to_sixteen_choices_is_answered_in_its_message_and_one_of_seventeen_is_not() {
+    let (rig, _, _) = rig("api-msgdecided-sixteen").await;
+    let features =
+        "Layers\nUndo\nExport\nThemes\nGrid\nSnap\nZoom\nRulers\nGuides\nComments\nHistory\nSearch";
+    let letters: Vec<String> = (b'A'..=b'Q').map(|one| char::from(one).to_string()).collect();
+    let body = format!(
+        "Which features first?\n\n```decide\n{features}\nmany: yes\n```\n\nWhich letter?\n\n```decide\n{}\n```\n\n\
+         Too many?\n\n```decide\n{}\n```\n",
+        letters[..16].join(" | "),
+        letters.join(" | ")
+    );
+    let message = say(&rig, &rig.token, "orchard", json!({ "body": body })).await;
+    let blocks = questions(&rig, &message).await;
+    assert_eq!(blocks[0]["choices"].as_array().map(Vec::len), Some(12), "{blocks:?}");
+    assert_eq!(blocks[1]["choices"].as_array().map(Vec::len), Some(16), "{blocks:?}");
+    let asked = json!({ "block": "which-features-first", "choice": "12 | 1 | Grid" });
+    let (status, answered) = answer(&rig, &rig.token, &message, asked).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["block"]["answer"]["chosen"], json!(["Layers", "Grid", "Search"]));
+    let (status, answered) =
+        answer(&rig, &rig.token, &message, json!({ "block": "which-letter", "choice": "16" })).await;
+    assert_eq!((status, &answered["block"]["answer"]["chosen"]), (StatusCode::OK, &json!(["P"])));
+    let (status, refused) =
+        answer(&rig, &rig.token, &message, json!({ "block": "too-many", "choice": "1" })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(refused.to_string().contains("offers 2 to 16 choices"), "{refused}");
+}

@@ -99,13 +99,21 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
 /// Trash or deleted as the run asking was under way, an action being done
 /// to its end) is stopped again and refused: what stopped the conductor
 /// stopped what keeps its runs before this one was there, and nothing
-/// else would.
+/// else would. So is one for a project that is in the Trash or gone, or
+/// that went as it was made (card 1378): looked at before the apply and
+/// again after it, so that whatever forgot the project either finds it
+/// as it stops what was the project's, or it is stopped here.
 pub async fn keep(
     engine: &Engine,
     conducting: &Conducting,
     project: Option<&str>,
     by: &str,
 ) -> Result<runner::Applied> {
+    if let Some(project) = project
+        && !conducting.there(project).await
+    {
+        return Err(by_nothing(Some(project), "it is in the Trash or gone"));
+    }
     let said = match project {
         Some(project) => settings::runs_kept::setting(&conducting.studio, project).await?,
         None => typed::runs_kept::Said::default(),
@@ -128,17 +136,29 @@ pub async fn keep(
     apply.params.insert("within".into(), json!(said.within.unwrap_or(WITHIN)));
     apply.supervisor = Some(by.to_string());
     let applied = engine.apply(apply).await?;
-    if applied.created && !engine.is_there(by).await {
-        engine.stop(&applied.instance).await?;
-        return Err(kernel::Error::conflict(format!(
-            "the runs of {} are kept by nothing: its conductor `{by}` was stopped as it asked",
-            match project {
-                Some(project) => format!("`{project}`"),
-                None => "the factory".to_string(),
+    if applied.created {
+        let why = match project {
+            _ if !engine.is_there(by).await => Some(format!("its conductor `{by}` was stopped as it asked")),
+            Some(project) if !conducting.there(project).await => {
+                Some("it went to the Trash or was deleted as it was asked".to_string())
             }
-        )));
+            _ => None,
+        };
+        if let Some(why) = why {
+            engine.stop(&applied.instance).await?;
+            return Err(by_nothing(project, &why));
+        }
     }
     Ok(applied)
+}
+
+/// That the runs of `project` (the factory's with none) are kept by nothing, and why.
+fn by_nothing(project: Option<&str>, why: &str) -> kernel::Error {
+    let place = match project {
+        Some(project) => format!("`{project}`"),
+        None => "the factory".to_string(),
+    };
+    kernel::Error::conflict(format!("the runs of {place} are kept by nothing: {why}"))
 }
 
 /// The live process that keeps the runs of `project` (nobody's with none), where there is one.
@@ -153,6 +173,19 @@ pub async fn of(engine: &Engine, project: Option<&str>) -> Result<Option<runner:
     };
     let all = engine.processes(filter).await?;
     Ok(all.into_iter().find(|one| one.key == KEY && one.project.as_deref() == project))
+}
+
+/// Every live process that keeps a place's runs, of every project and of nobody's.
+pub async fn all(engine: &Engine) -> Result<Vec<runner::ProcessInfo>> {
+    let filter = runner::ProcessFilter {
+        live_only: true,
+        roots_only: true,
+        behaviour: Some(NAME.to_string()),
+        limit: 100_000,
+        ..runner::ProcessFilter::default()
+    };
+    let all = engine.processes(filter).await?;
+    Ok(all.into_iter().filter(|one| one.key == KEY && one.parent.is_none()).collect())
 }
 
 impl Conducting {

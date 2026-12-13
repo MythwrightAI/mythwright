@@ -375,7 +375,8 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
 
 /// What a coding agent's standing instructions need, to work in the
 /// factory at `url` as the agent `name`: where it is, who it is there,
-/// and the one command, whose help says the rest.
+/// the one command, whose help says the rest, and how it waits for what it
+/// is told, bounded, as a program that asks and ends can (card 1374).
 fn instructions(name: &str, url: &str) -> String {
     let (cli, product) = (brand::CLI, brand::DISPLAY);
     [
@@ -386,6 +387,10 @@ fn instructions(name: &str, url: &str) -> String {
         ),
         format!(
             "What you do there is said to be done by `{name}`, and what waits for you is in its `inbox`."
+        ),
+        format!(
+            "To wait for what you are told, run `{cli} --as {name} --url {url} agent connect --wait 110`: it prints \
+             what waits, or the next thing told within 110 seconds, and ends; run it again to wait again."
         ),
     ]
     .join("\n")

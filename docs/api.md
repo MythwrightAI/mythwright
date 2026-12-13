@@ -121,6 +121,7 @@ with what it allows, as the program says it.
 | Scope | What it allows |
 |---|---|
 | `projects:read`, `projects:write` | list projects and read their files; make projects and change their files |
+| `files:write` | write, make, move and remove a project's files and folders, and nothing else of it: not its settings files, its own blueprints, nor the application project's files; `projects:write` holds it |
 | `board:read`, `board:write` | read cards; add, change and move them |
 | `records:read`, `records:write` | read the records of the tables blueprints declared; add, change and remove them, other than cards |
 | `records:arrange` | reorder pages and move a page under another, changing what none says |

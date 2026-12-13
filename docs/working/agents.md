@@ -1053,7 +1053,9 @@ external agent is in a kept channel as a person is.
   name and factory address (`crates/commanded/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
-  file needs (`external::instructions`), which steer it to `mw --as`.
+  file needs (`external::instructions`), which steer it to `mw --as` and
+  to waiting with `agent connect --wait 110`, bounded so that a program that
+  asks and ends can wait (card 1374).
 - The MCP door (`crates/mcp/src/lib.rs`, `mw mcp --as <name>`) is only for an
   app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
   `serde_json`; both eras (per-request `_meta` version 2026-07-28, and

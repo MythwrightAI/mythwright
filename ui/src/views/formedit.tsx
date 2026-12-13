@@ -4,6 +4,7 @@
 // sender sees it, with nothing to send. Each change is saved as it is made; the daemon checks it as it saves it
 // (`typed::forms::Form::check`) and says why where it refuses.
 
+import { toClipboard } from '../clipboard.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { api, call } from '../api.ts';
@@ -289,7 +290,7 @@ function Sharing({ project, table, view, form, share }: { project: string; table
       <p class="faint">Whoever may send it sees the table's name and these questions, and nothing else of it.</p>
       {read?.broken && <p class="form-refused">This form cannot be sent: {read.broken}</p>}
       {read?.lapsed && <p class="form-refused">Whoever let its senders in may no longer change the table: say who may send it again.</p>}
-      <button type="button" onClick={() => void navigator.clipboard?.writeText(address).then(() => toast('Copied.'))}>
+      <button type="button" onClick={() => void toClipboard(address).then(() => toast('Copied.'), () => toast('It could not be copied here: select it and copy it.', true))}>
         Copy link
       </button>
     </div>

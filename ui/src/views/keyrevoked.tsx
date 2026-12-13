@@ -7,6 +7,7 @@
 // Rolling gives the key another secret, shown once, and the one it had is
 // refused from then: the key is the same, so what it applied goes on.
 
+import { toClipboard } from '../clipboard.ts';
 import { useEffect, useState } from 'preact/hooks';
 import type { Credential } from '../api.ts';
 import { type Revoking, goesWith, revoke, revokedSaid, revoking, roll } from '../keyrevoked.ts';
@@ -124,7 +125,7 @@ function Roll(props: { credential: Credential; onClose: () => void }) {
         )}
         {token && (
           <Field label="Copy this now: it is shown once and only its hash is kept">
-            <code class="code-box" onClick={() => void navigator.clipboard?.writeText(token).then(() => toast('Copied.'))}>
+            <code class="code-box" onClick={() => void toClipboard(token).then(() => toast('Copied.'), () => toast('It could not be copied here: select it and copy it.', true))}>
               {token}
             </code>
           </Field>

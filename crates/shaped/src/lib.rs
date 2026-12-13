@@ -214,8 +214,10 @@ impl Shaped {
         let state = journal
             .kv_get(NAMESPACE, STATE)
             .await?
-            .and_then(|kept| serde_json::from_value(kept).ok())
+            .and_then(|kept| serde_json::from_value::<State>(kept).ok())
             .unwrap_or_default();
+        // Its files are the factory's own parts, which `files:write` alone never writes (card 1379).
+        studio.projects.parts_in(state.application.clone());
         let shaped = Shaped {
             inner: Arc::new(Inner {
                 journal,
@@ -270,6 +272,7 @@ impl Shaped {
             })
             .await?;
         *self.inner.state.lock().expect("parts lock") = state.clone();
+        self.inner.studio.projects.parts_in(state.application.clone());
         Ok(state)
     }
 

@@ -453,9 +453,19 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
         (before.0.len(), &before.0[0]["said"]["channel_title"], before.0[0]["said"].get("conversation")),
         (1, &json!("Quay works"), None)
     );
+    // The agent from outside, its one listening agent now that it is no
+    // conversation, is told in its box as the one talked to (decision
+    // 0039): the factory's listener tells it after the message is said,
+    // so the line is waited for before what was written is read.
     let mark = rig.mark();
-    say(rig, &nell.token, &id, json!({ "body": "the works begin" })).await;
-    assert_eq!(since(rig, mark).await, ["channel.message"]);
+    let works = say(rig, &nell.token, &id, json!({ "body": "the works begin" })).await;
+    let heard =
+        rig.event("inbox.told", |event| event.seq > mark && event.data["owner"] == "agent:scout").await;
+    assert_eq!(
+        (&heard.data["kind"], &heard.data["about"], &heard.data["place"]),
+        (&json!("named"), &json!(works), &json!(id))
+    );
+    assert_eq!(since(rig, mark).await, ["channel.message", "inbox.told"]);
     assert_eq!(inbox(rig, &mira.token, true).await, before);
     // It is not a conversation any more, to be opened so again; and to
     // whoever is not in it it is as shut as it was.
