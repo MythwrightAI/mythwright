@@ -108,3 +108,4 @@ index lists every entry with its status and date.
 | [0039](0039-an-external-agent-may-be-talked-to-and-stays-connected-for-a-grace.md) | An external agent may be the one talked to in a channel, and stays connected for a grace | proposed | 2026-12-12 |
 | [0040](0040-a-projects-files-may-be-written-by-a-scope-of-their-own.md) | A project's files may be written by a scope of their own, which reaches nothing else of it | proposed | 2026-12-13 |
 | [0041](0041-mythwright-is-a-runtime-for-software-factories.md) | Mythwright is a runtime for software factories | accepted | 2026-12-13 |
+| [0042](0042-a-design-document-is-a-graph-across-files.md) | A design document is a graph across files | proposed | 2026-12-13 |
