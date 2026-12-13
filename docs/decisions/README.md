@@ -103,3 +103,4 @@ index lists every entry with its status and date.
 | [0034](0034-applying-on-someones-behalf-asks-each-blueprints-own-permission.md) | Applying on someone's behalf asks each blueprint's own permission | accepted | 2026-12-12 |
 | [0035](0035-a-channel-says-whether-somebody-added-is-asked-first.md) | A channel says whether somebody added is asked first | proposed | 2026-12-12 |
 | [0036](0036-a-project-added-through-the-api-starts-as-the-command-line-starts-one.md) | A project added through the API starts as the command line starts one | proposed | 2026-12-12 |
+| [0037](0037-an-external-agent-may-be-talked-to-and-stays-connected-for-a-grace.md) | An external agent may be the one talked to in a channel, and stays connected for a grace | proposed | 2026-12-12 |

@@ -116,14 +116,15 @@ Signing in is to one factory. What is kept is which daemon this terminal is
 signed in to, and that is where its commands go until it is told another
 (`--url`, or `--profile NAME` for a factory with a profile)."
         ),
-        "invite" | "join" | "leave" | "external" | "hears" | "seat" => format!(
+        "invite" | "join" | "leave" | "external" | "hears" | "seat" | "grace" => format!(
             "\
 {cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h] [--role R] [--program P]
 {cli} agent join [<invitation>] --url ADDRESS [--program P]
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
-{cli} --as <name> [--url ADDRESS] agent connect [--waiting] [--json]
+{cli} --as <name> [--url ADDRESS] agent connect [--waiting | --wait SECONDS] [--json]
+{cli} agent grace <name> [<duration>|usual]
 {cli} agent role <name> [<role>|none]
 {cli} agent program <name> [<program>|none]
 {cli} --as <name> [--url ADDRESS] agent seats
@@ -144,6 +145,13 @@ reads what it is in. It takes work up itself:
   {cli} --as walls board give shop-4 walls     the card is its own
   {cli} --as walls board move shop-4 doing     and in hand, saying who moved it
   {cli} --as walls record comment shop-4 ...   and what it says is said by it
+
+What a person says naming nobody is put in its inbox too where it is the
+one talked to: in a thread, where it spoke last; in a channel somebody
+brought it into (`{cli} channel add <channel> <name>`), where it is the
+one listening and no agent this factory starts listens there. An agent
+named in a channel is brought in only to answer, and does not listen.
+These are `named` lines, why `heard`.
 
 `agent invite` makes the agent, or invites one that is there again, and
 prints an invitation once. Whoever invites may add agents (`agents:write`)
@@ -178,9 +186,11 @@ forgets it here. `{cli} agent remove <name>` takes it away for good.
 
 It is connected while an event stream is open under its own credential
 (`{cli} --as <name> agent connect`, `inbox --follow`, or any `--follow` asked as it), and
-away when the last one closes: `{cli} agent list` says which, and when it
-was last connected. Connected says that a stream is open and no more: a
-program that ends, or is killed, is away at once, but a machine that goes
+away when the last one closes and none opens again within its grace, 10s
+unless `agent grace` says (`0s` for at once, an hour at most): `{cli} agent
+list` says which, and when it was last connected, as when that last stream
+closed. Connected says that a stream is open and no more: a program that
+ends, or is killed, is away once its grace runs out, but a machine that goes
 silent without closing its stream (asleep, off the network) reads as
 connected until its system gives the connection up, a quarter of an hour
 or so. A factory that stops says every connected agent away first; one
@@ -213,6 +223,12 @@ own inbox (`{cli} inbox --follow`).
 ends: for a program that asks now and then and cannot stay, as an app
 through `{cli} mcp` (`{cli} help mcp`). It opens no stream, so the agent
 is not connected by it and reads as away, and it marks nothing read.
+
+`agent connect --wait 110` connects as `agent connect` does for at most
+that many seconds: it prints what waited, or else the first line told,
+and ends; with nothing told in time it says so on its error stream and
+ends, well either way. A program that waits, thinks and waits again stays
+connected between its waits, for the grace its slot says.
 
 `agent hears <name> named,given` says which kinds of line of its inbox it
 is delivered: `named`, `message`, `commented`, `told`, `given`, `decided`,
@@ -295,8 +311,9 @@ later is not offered until it is listed.
 A command that stays and prints as things happen would be cut off
 unanswered, so it is refused with what to ask instead: any `--follow`,
 and `agent connect`, which is asked as `agent connect --waiting` here,
-once and again later. So an agent reached only through this door is
-never connected, and reads as away: what names it waits in its inbox
+once and again later, or as `agent connect --wait` of 110 seconds at most.
+So an agent reached only through this door is connected only while it
+waits so, and otherwise reads as away: what names it waits in its inbox
 until it asks."
         ),
         "file" | "files" => format!(

@@ -53,7 +53,9 @@ use crate::{Agents, Slot, SlotSpec};
 /// (`extensions::EXTERNAL`, which a package is read against).
 pub use extensions::EXTERNAL;
 
-pub use slotted::external::{Invitation, Invite, Joined, Standing, ago, away_note, not_given, usual};
+pub use slotted::external::{
+    GRACE, Invitation, Invite, Joined, Standing, ago, away_note, grace_of, grace_said, not_given, usual,
+};
 pub(crate) use slotted::external::{may_give, started};
 
 impl Agents {
@@ -122,6 +124,8 @@ impl Agents {
                 .map(|program| program.trim().to_string())
                 .or_else(|| existing.as_ref().map(|slot| slot.program.clone()))
                 .unwrap_or_default(),
+            // Invited again, its grace is what it was: the row's alone, as `hears` is.
+            grace: existing.as_ref().and_then(|slot| slot.grace),
             on_stop: "fail".into(),
             order: "oldest".into(),
             active: true,
@@ -426,30 +430,62 @@ impl Agents {
         within: &studio::Channel,
         heard: &kernel::Event,
     ) {
-        let (studio, channel) = (&self.inner.studio, within.id.as_str());
+        let channel = within.id.as_str();
         let message = heard.data["id"].as_str().unwrap_or_default();
         let author = heard.data["author"].as_str().unwrap_or_default();
         let told_of = |slot: &&Slot| mentioned.contains(&slot.name) || replied == Some(slot.name.as_str());
         for slot in outside.iter().filter(told_of) {
             let actor = format!("agent:{}", slot.name);
-            let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
-            // What it holds is what its slot says: its credential holds
-            // that from when it has one.
-            if actor == author
-                || told
-                || studio.channels.may_read(channel, &self.principal_of(slot)).await.is_err()
-            {
-                continue;
-            }
             // Named too, it is told as named, once.
             let tell = match mentioned.contains(&slot.name) {
                 true => studio::inbox::Tell::named(&actor, message, channel, author),
                 false => studio::inbox::Tell::replied(&actor, message, channel, author),
             };
-            let told = studio.channels.inbox.tell(tell).await;
-            if told.is_ok() {
-                self.note_away(slot, within, heard).await;
-            }
+            self.tell_outside(slot, tell, within, heard).await;
+        }
+    }
+
+    /// Puts a line in the box of the external agent `slot` for a message
+    /// that names nobody and is for it as it would be for an agent the
+    /// factory starts (card 1373): the channel's one listening agent, or
+    /// the one a person in a thread was already talking to
+    /// (`crate::heard`). Told as one named is, why [`HEARD`], so whatever
+    /// delivers a `named` line delivers it; with the same leave, once, and
+    /// the away note where it is away.
+    pub(crate) async fn tell_heard(&self, slot: &Slot, within: &studio::Channel, heard: &kernel::Event) {
+        let (message, author) = (
+            heard.data["id"].as_str().unwrap_or_default(),
+            heard.data["author"].as_str().unwrap_or_default(),
+        );
+        let named = studio::inbox::Tell::named(&format!("agent:{}", slot.name), message, &within.id, author);
+        self.tell_outside(slot, studio::inbox::Tell { why: HEARD.to_string(), ..named }, within, heard).await;
+    }
+
+    /// Tells the external agent `slot` of a message of `within` (`heard`), where it may read the channel: not the
+    /// agent that said it, and not one in the conversation it was said in, whose line of that conversation the
+    /// message raised as it was written. Where it was told and is away, whoever said it is told so in the thread.
+    async fn tell_outside(
+        &self,
+        slot: &Slot,
+        tell: studio::inbox::Tell,
+        within: &studio::Channel,
+        heard: &kernel::Event,
+    ) {
+        let actor = format!("agent:{}", slot.name);
+        let author = heard.data["author"].as_str().unwrap_or_default();
+        let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
+        // What it holds is what its slot says: its credential holds
+        // that from when it has one.
+        let channels = &self.inner.studio.channels;
+        if actor == author || told || channels.may_read(&within.id, &self.principal_of(slot)).await.is_err() {
+            return;
+        }
+        if channels.inbox.tell(tell).await.is_ok() {
+            self.note_away(slot, within, heard).await;
         }
     }
 }
+
+/// Why a line is in an external agent's box for a message that names nobody: it is the one talked to there (card
+/// 1373), as the channel's one listening agent or the one a person in a thread was already talking to.
+pub const HEARD: &str = "heard";

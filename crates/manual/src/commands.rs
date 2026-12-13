@@ -224,7 +224,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["react", "unreact", "reactions"],
     &["emoji"],
     &["note", "notes"],
-    &["invite", "join", "leave", "external", "hears", "seat"],
+    &["invite", "join", "leave", "external", "hears", "seat", "grace"],
     &["mcp"],
     &["resource", "resources"],
     &["tree"],

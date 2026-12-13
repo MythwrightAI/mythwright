@@ -280,13 +280,19 @@ impl Agents {
             slots.iter().filter_map(|slot| Some((slot.name.clone(), slot.project.clone()?))).collect();
         // One this factory does not start is asked nothing by what is
         // said: a message that names it is there for it to read, and
-        // starts nothing. Nor is it the channel's one agent, to whom
-        // what names nobody is said.
-        let outside: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
+        // starts nothing. What names nobody is said to it, as to an agent
+        // the factory starts, where it is the one being talked to: in its
+        // box, never as a turn (`crate::external::tell_heard`, card 1373).
+        let outside_slots: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
-        self.tell_named(&outside, (&mentioned, replied.as_deref()), &channel, event).await;
-        let outside: Vec<String> = outside.into_iter().map(|slot| slot.name).collect();
+        self.tell_named(&outside_slots, (&mentioned, replied.as_deref()), &channel, event).await;
+        let outside: Vec<String> = outside_slots.iter().map(|slot| slot.name.clone()).collect();
+        // Those of them in it that are up: who of them may be talked to there naming nobody.
+        let up_here =
+            |slot: &&Slot| slot.active && !slot.leaving && members.iter().any(|member| *member == slot.name);
+        let outside_here: Vec<&str> =
+            outside_slots.iter().filter(up_here).map(|slot| slot.name.as_str()).collect();
         let members: Vec<&str> = members
             .iter()
             .map(String::as_str)
@@ -304,7 +310,7 @@ impl Agents {
                 self.say_not_asked(&saying, slot, why).await;
             }
         }
-        if members.is_empty() {
+        if members.is_empty() && outside_here.is_empty() {
             return;
         }
         // A channel that offers discussions takes what begins one, and
@@ -355,19 +361,27 @@ impl Agents {
         }
         if targets.is_empty() && from_person && !to_a_bot && !to_outside && !held {
             // With nobody named: in a thread, a person is talking to the
-            // agent they were already talking to there; in the channel, to
-            // its agent when it has only one.
+            // agent they were already talking to there, an external one
+            // among them; in the channel, to its agent when it has only one.
+            let talking: Vec<&str> = members.iter().chain(&outside_here).copied().collect();
             let already = match (&thread, lead) {
                 (_, Some(lead)) => Some(lead),
-                (Some(root), None) => self.agent_in_thread(own, root, &said, &message_id, &members).await,
+                (Some(root), None) => self.agent_in_thread(own, root, &said, &message_id, &talking).await,
                 (None, None) => None,
             };
             match already {
                 Some(agent) => targets.push(agent),
                 // In the channel itself, its one listening agent; of
                 // several (the fleets of several projects share it), the
-                // one whose project it names (`kernel::shared`).
+                // one whose project it names (`kernel::shared`). An
+                // external agent that listens there is listened through
+                // only where no agent the factory starts listens: a
+                // fleet's architect is not made one of two by an agent
+                // somebody brought in from outside (card 1373).
                 None => {
+                    let outside_listening: Vec<&str> =
+                        outside_here.iter().copied().filter(|name| listens(name)).collect();
+                    let listening = if listening.is_empty() { outside_listening } else { listening };
                     let body = text("body");
                     let heard = self.listening(&listening, &projects).await;
                     let heard: Vec<kernel::shared::Listening> = heard
@@ -385,6 +399,12 @@ impl Agents {
             }
         }
         targets.retain(|name| author != format!("agent:{name}"));
+        // One from outside is told in its box, and asked nothing.
+        let (heard_outside, targets): (Vec<&str>, Vec<&str>) =
+            targets.into_iter().partition(|name| outside_here.contains(name));
+        for slot in outside_slots.iter().filter(|slot| heard_outside.contains(&slot.name.as_str())) {
+            self.tell_heard(slot, &channel, event).await;
+        }
         if targets.is_empty() {
             return;
         }

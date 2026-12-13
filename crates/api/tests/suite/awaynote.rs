@@ -117,10 +117,16 @@ async fn slot_said(rig: &Rig, mark: u64, topic: &str, name: &str) {
     .await;
 }
 
-/// Closes a stream that is `name`'s last, and waits for it to be said away.
-async fn leave(rig: &Rig, stream: reqwest::Response, name: &str) {
-    let mark = rig.mark();
+/// Closes a stream that is `name`'s last, lets its grace run out once the daemon says it closed, and waits for it to
+/// be said away.
+pub(crate) async fn leave(rig: &Rig, clock: &ManualClock, stream: reqwest::Response, name: &str) {
+    let (mark, mut live) = (rig.mark(), rig.node().app.journal.live());
     drop(stream);
+    soon(&format!("{name}'s last stream to be said closed"), async {
+        while !(live.recv().await.unwrap().topic == "agent.slot.closed") {}
+    })
+    .await;
+    on(clock, 10_000);
     slot_said(rig, mark, "agent.slot.away", name).await;
 }
 
@@ -129,7 +135,7 @@ async fn naming_an_away_agent_in_a_projects_channel_has_its_conductor_say_so_onc
     let (rig, clock, shop) = clocked("api-awaynote-project").await;
     let walls = joined(&rig, "walls", READS).await;
     let stream = connect(&rig, &walls, "walls").await;
-    leave(&rig, stream, "walls").await;
+    leave(&rig, &clock, stream, "walls").await;
 
     on(&clock, 3 * 3_600_000);
     let mark = rig.mark();
@@ -156,7 +162,7 @@ async fn naming_it_again_in_the_same_thread_says_nothing_more_and_in_another_thr
     let (rig, clock, shop) = clocked("api-awaynote-again").await;
     let walls = joined(&rig, "walls", READS).await;
     let stream = connect(&rig, &walls, "walls").await;
-    leave(&rig, stream, "walls").await;
+    leave(&rig, &clock, stream, "walls").await;
     on(&clock, 600_000);
 
     let mark = rig.mark();
@@ -191,7 +197,7 @@ async fn naming_a_connected_agent_says_nothing() {
     // Away now, a minute on: what names it from here is answered so, and what named it while it was there had
     // nothing, whenever the listener came to it.
     on(&clock, 60_000);
-    leave(&rig, stream, "walls").await;
+    leave(&rig, &clock, stream, "walls").await;
     let mark = rig.mark();
     let after = id(&say(&rig, &rig.token, &shop, "@walls and the latch?", None).await);
     noted(&rig, mark, &after).await;

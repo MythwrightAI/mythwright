@@ -63,6 +63,31 @@ async fn every(rig: &Rig, topic: &str) -> Vec<kernel::Event> {
     rig.said(journal::EventQuery { topics: topic.into(), limit: 10_000, ..Default::default() }).await
 }
 
+/// The usual grace, in milliseconds: how long an external agent stays connected after its last stream closes.
+const GRACE: i64 = 10_000;
+
+/// Closes `stream`, `name`'s last, and waits for the daemon to say it closed (`agent.slot.closed`, kept nowhere):
+/// what that said. The agent is still connected, for its grace.
+async fn close(rig: &Rig, stream: reqwest::Response, name: &str) -> Arc<kernel::Event> {
+    let mut live = rig.node().app.journal.live();
+    drop(stream);
+    soon(&format!("{name}'s last stream to be said closed"), async {
+        loop {
+            let event = live.recv().await.unwrap();
+            if event.topic == "agent.slot.closed" && event.data["slot"] == name {
+                return event;
+            }
+        }
+    })
+    .await
+}
+
+/// Closes `stream`, `name`'s last, and lets its grace run out.
+async fn gone(rig: &Rig, clock: &ManualClock, stream: reqwest::Response, name: &str) {
+    close(rig, stream, name).await;
+    on(clock, GRACE);
+}
+
 /// Waits for `name` to be said connected or away (`topic`) after `mark`.
 async fn said(rig: &Rig, mark: u64, topic: &str, name: &str) -> Arc<kernel::Event> {
     let mut follow = rig.follow_after(mark, topic);
@@ -99,13 +124,13 @@ async fn an_external_agent_is_connected_while_a_stream_is_open_under_its_credent
     drop(first);
     on(&clock, 60_000);
     let left = clock.now_ms();
-    drop(second);
+    gone(&rig, &clock, second, "walls").await;
     let away = said(&rig, mark, "agent.slot.away", "walls").await;
     assert_eq!((&away.data["since"], &away.data["left"]), (&json!(since), &json!(left)), "{:?}", away.data);
     assert!(away.data.get("stopping").is_none(), "{:?}", away.data);
     assert_eq!(every(&rig, "agent.slot.connected").await.len(), 1);
     assert_eq!(every(&rig, "agent.slot.away").await.len(), 1);
-    // Away, last connected when its last stream closed: the clock's time at the second.
+    // Away once its grace ran out, last connected when its last stream closed: the clock's time at the second.
     assert_eq!(presence(&standing(&rig, "walls").await), (Value::Null, json!(left), json!(false)));
 
     // Connected again, it is since then.
@@ -120,7 +145,7 @@ async fn an_external_agent_is_connected_while_a_stream_is_open_under_its_credent
 
 #[tokio::test]
 async fn a_person_a_key_and_an_agent_the_factory_starts_opening_the_stream_are_nobody_connected() {
-    let (rig, _) = clocked("api-presence-nobody").await;
+    let (rig, clock) = clocked("api-presence-nobody").await;
     let key = crate::held::key(&rig, &["agents:read"]).await;
     let added = rig.send("/api/agents", json!({ "name": "checker", "project": "shop" })).await;
     assert_eq!(added["name"], "checker", "{added}");
@@ -136,7 +161,7 @@ async fn a_person_a_key_and_an_agent_the_factory_starts_opening_the_stream_are_n
     assert_eq!(named, [&json!("walls")]);
     // And nothing is said as theirs close: walls's closing, after them, is the one away.
     drop(streams);
-    drop(theirs);
+    gone(&rig, &clock, theirs, "walls").await;
     said(&rig, mark, "agent.slot.away", "walls").await;
     let away = every(&rig, "agent.slot.away").await;
     assert_eq!(away.iter().map(|event| &event.data["slot"]).collect::<Vec<_>>(), [&json!("walls")]);
@@ -237,7 +262,7 @@ async fn an_agent_connected_when_the_daemon_stopped_without_a_word_is_away_and_c
     said(&rig, mark, "agent.slot.connected", "walls").await;
     on(&clock, 60_000);
     let left = clock.now_ms();
-    drop(again);
+    gone(&rig, &clock, again, "walls").await;
     said(&rig, mark, "agent.slot.away", "walls").await;
     assert_eq!(presence(&standing(&rig, "walls").await), (Value::Null, json!(left), json!(false)));
 }
@@ -275,6 +300,10 @@ async fn a_copy_of_a_factory_has_nobody_connected() {
     let prod = shared.factory("prod").await;
     prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let (walls, gate) = (joined(&prod, "walls").await, joined(&prod, "gate").await);
+    // Away as soon as its stream closes: this factory's clock is the system's, which the test does not move.
+    let at_once = json!({ "grace": "0s" });
+    let (status, _) = prod.call(Method::PATCH, "/api/agents/gate", Some(&prod.token), Some(at_once)).await;
+    assert_eq!(status, StatusCode::OK);
     let mark = prod.mark();
     // One connected as the copy is taken, and one that was connected and is away.
     let open_one = open(&prod, &walls).await;
@@ -294,4 +323,130 @@ async fn a_copy_of_a_factory_has_nobody_connected() {
     assert!(standing(&prod, "walls").await["connected"].is_i64());
     assert!(standing(&prod, "gate").await["last_connected"].is_i64());
     drop(open_one);
+}
+
+#[tokio::test]
+async fn an_external_agent_that_opens_a_stream_again_within_its_grace_is_connected_throughout_and_said_away_once()
+ {
+    let (rig, clock) = clocked("api-presence-grace").await;
+    let token = joined(&rig, "walls").await;
+    on(&clock, 60_000);
+    let (mark, since) = (rig.mark(), clock.now_ms());
+    let first = open(&rig, &token).await;
+    said(&rig, mark, "agent.slot.connected", "walls").await;
+
+    // Its last stream closes: said so, kept nowhere, with when its grace runs out; and it is still connected.
+    on(&clock, 60_000);
+    let closed_at = clock.now_ms();
+    let closed = close(&rig, first, "walls").await;
+    assert_eq!(
+        (&closed.data["since"], &closed.data["closed"], &closed.data["until"]),
+        (&json!(since), &json!(closed_at), &json!(closed_at + GRACE)),
+        "{:?}",
+        closed.data
+    );
+    assert_eq!(closed.seq, 0, "kept nowhere: {closed:?}");
+    assert_eq!(presence(&standing(&rig, "walls").await), (json!(since), Value::Null, json!(false)));
+
+    // Back within its grace, as a program that waits, thinks and waits again: the same connection, said nothing of.
+    on(&clock, GRACE - 1);
+    let second = open(&rig, &token).await;
+    on(&clock, GRACE);
+    assert_eq!(presence(&standing(&rig, "walls").await), (json!(since), Value::Null, json!(false)));
+    assert_eq!(every(&rig, "agent.slot.connected").await.len(), 1);
+    assert!(every(&rig, "agent.slot.away").await.is_empty());
+
+    // Closed again and not back, it is away once its grace runs out, as having left when that stream closed.
+    on(&clock, 60_000);
+    let left = clock.now_ms();
+    gone(&rig, &clock, second, "walls").await;
+    let away = said(&rig, mark, "agent.slot.away", "walls").await;
+    assert_eq!((&away.data["since"], &away.data["left"]), (&json!(since), &json!(left)), "{:?}", away.data);
+    assert_eq!(every(&rig, "agent.slot.away").await.len(), 1);
+    assert_eq!(presence(&standing(&rig, "walls").await), (Value::Null, json!(left), json!(false)));
+}
+
+#[tokio::test]
+async fn how_long_an_external_agent_stays_connected_is_a_setting_of_its_slot_and_nothing_is_away_at_once() {
+    let (rig, clock) = clocked("api-presence-graced").await;
+    let token = joined(&rig, "walls").await;
+    let set = |grace: Value| {
+        let body = json!({ "grace": grace });
+        rig.call(Method::PATCH, "/api/agents/walls", Some(&rig.token), Some(body))
+    };
+    let (status, slot) = set(json!("30s")).await;
+    assert_eq!((status, &slot["grace"]), (StatusCode::OK, &json!(30_000)), "{slot}");
+    let updated = every(&rig, "agent.slot.updated").await;
+    assert_eq!(updated.last().unwrap().data["grace"], json!(30_000));
+
+    // Thirty seconds: still connected after the usual ten, away after thirty.
+    let mark = rig.mark();
+    let stream = open(&rig, &token).await;
+    said(&rig, mark, "agent.slot.connected", "walls").await;
+    let left = clock.now_ms();
+    let closed = close(&rig, stream, "walls").await;
+    assert_eq!(closed.data["until"], json!(left + 30_000), "{:?}", closed.data);
+    on(&clock, GRACE);
+    assert!(standing(&rig, "walls").await["connected"].is_i64());
+    on(&clock, 20_000);
+    let away = said(&rig, mark, "agent.slot.away", "walls").await;
+    assert_eq!(away.data["left"], json!(left), "{:?}", away.data);
+
+    // Nothing: away as soon as its last stream closes, with no grace said.
+    let (status, slot) = set(json!("0s")).await;
+    assert_eq!((status, &slot["grace"]), (StatusCode::OK, &json!(0)), "{slot}");
+    let mark = rig.mark();
+    let stream = open(&rig, &token).await;
+    said(&rig, mark, "agent.slot.connected", "walls").await;
+    drop(stream);
+    said(&rig, mark, "agent.slot.away", "walls").await;
+    // And the usual again.
+    let (status, slot) = set(Value::Null).await;
+    assert_eq!((status, &slot["grace"]), (StatusCode::OK, &Value::Null), "{slot}");
+
+    // Refused: what is no duration, longer than an hour, of an agent the factory starts, and by the agent itself.
+    for (grace, why) in [("forever", "A grace is how long"), ("2h", "longer than the 1h")] {
+        let (status, refused) = set(json!(grace)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+        assert!(refused["error"]["message"].as_str().unwrap().contains(why), "{refused}");
+    }
+    rig.send("/api/agents", json!({ "name": "checker", "project": "shop" })).await;
+    let body = Some(json!({ "grace": "5s" }));
+    let (status, refused) =
+        rig.call(Method::PATCH, "/api/agents/checker", Some(&rig.token), body.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("is never connected"), "{refused}");
+    let (status, refused) = rig.call(Method::PATCH, "/api/agents/walls", Some(&token), body).await;
+    assert!(status == StatusCode::FORBIDDEN, "{status}: {refused}");
+}
+
+#[tokio::test]
+async fn a_stop_in_order_within_a_grace_says_the_agent_away_as_having_left_when_its_stream_closed() {
+    let (mut rig, clock) = clocked("api-presence-stop-grace").await;
+    let token = joined(&rig, "walls").await;
+    let mark = rig.mark();
+    let stream = open(&rig, &token).await;
+    said(&rig, mark, "agent.slot.connected", "walls").await;
+    on(&clock, 60_000);
+    let left = clock.now_ms();
+    close(&rig, stream, "walls").await;
+
+    on(&clock, GRACE / 2);
+    rig.restart().await;
+    let away = every(&rig, "agent.slot.away").await;
+    assert_eq!(away.len(), 1, "{away:?}");
+    assert_eq!(
+        (&away[0].data["stopping"], &away[0].data["left"]),
+        (&json!(true), &json!(left)),
+        "{:?}",
+        away[0].data
+    );
+    // Its grace running out under the daemon that stopped says nothing more.
+    on(&clock, GRACE);
+    assert_eq!(presence(&standing(&rig, "walls").await), (Value::Null, json!(left), json!(false)));
+    let mark = rig.mark();
+    let again = open(&rig, &token).await;
+    said(&rig, mark, "agent.slot.connected", "walls").await;
+    assert_eq!(every(&rig, "agent.slot.away").await.len(), 1);
+    drop(again);
 }

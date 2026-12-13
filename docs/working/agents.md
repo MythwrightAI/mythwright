@@ -278,7 +278,9 @@ the stand-in program (`crates/hosting/standin`).
 - An agent is in a channel to listen, or only to answer what it is asked
   there (`Member::listens`, `channel_members.listens`). Only a listening agent
   is the channel's one agent, to whom messages naming nobody go (`heard.rs`),
-  and only listening ones count in `agent.present`. Where several listen (the
+  and only listening ones count in `agent.present`. An external agent that
+  listens is that agent only where no agent the factory starts listens there
+  (*External agents*, below). Where several listen (the
   fleets of several projects share the channel), what names nobody goes to
   the one whose project it names alone, else to nobody (`kernel::shared`;
   `fleet.md`, *Where a fleet reports*), and an agent asked in a channel that
@@ -957,6 +959,19 @@ external agent is in a kept channel as a person is.
   nothing and goes to its inbox where it may read the channel),
   `agent.ensure`, `agent.present`, `try_program_in`. A card given to it is
   left in hand for it. The one exception is a seat (below).
+- **What names nobody, where it is the one talked to** (`heard.rs`,
+  `Agents::tell_heard` in `external.rs`, card 1373): a person's message
+  naming nobody goes to its box where a started agent's would be a turn: in
+  a thread, where it spoke last (or the root names it, or it answered there;
+  `agent_in_thread` counts external members that are up); in the channel,
+  where it listens (brought in by a door: `channel add`, `bring_in`) and no
+  agent the factory starts listens there, so a fleet's architect is never
+  made one of two. Several external listeners are chosen among as started
+  ones are (`kernel::shared`). One brought in by being named listens not.
+  The line is `Tell::named` with why `heard` (`external::HEARD`), so `hears`
+  `named` delivers it, told once, only where it may read the channel and is
+  not in the conversation; the away note follows as for a name. Played by
+  the API suite's `listened.rs` and the CLI suite's `waited.rs`.
 - **A seat of a review or a council may be an external agent's**
   (`crates/agents/src/seated.rs`, card 1336). Whoever asks for a seat says
   so (`external` of `agent.task` and `agent.draw`; `std/review` 14,
@@ -1051,8 +1066,9 @@ external agent is in a kept channel as a person is.
   would cut off unanswered, is refused with what to ask instead (`stays`, card
   1157, E5 of `docs/design/external-agents.md`): any `--follow` (`events`
   names `events --limit 20`, `inbox` names `agent connect --waiting`, the rest
-  "ask it without `--follow`"), and `agent connect` without `--waiting`. So an
-  agent reached only through the door never opens a stream and reads as away.
+  "ask it without `--follow`"), and `agent connect` without `--waiting` or a
+  `--wait` of 110 seconds at most. So an
+  agent reached only through the door is connected only while it so waits.
   Played by the CLI suite's `mcp.rs`.
 - **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
   `docs/design/external-agents.md`): connected while at least one
@@ -1061,7 +1077,17 @@ external agent is in a kept channel as a person is.
   holds what `Agents::connected` answers for as long as the stream lives, so
   it goes however the stream ends: the agent's program closing or killed (found
   at once, by hyper reading the connection), its credential withdrawn (the
-  stream ends itself), the daemon stopping. A machine that goes silent without
+  stream ends itself), the daemon stopping. **Its grace** (card 1373): the
+  last closing is said away only once the slot's `grace` (`slots.grace`, ms,
+  agents step 31; null is `slotted::external::GRACE`, 10 s; at most an hour)
+  runs out with none opened again, waited on the journal's clock by a task
+  holding `Presence` weakly; `left` is when it closed. Meanwhile it reads
+  connected, and `agent.slot.closed` (ephemeral: `since`, `closed`, `until`)
+  says so. A stream opened within it says nothing. `0s` is away at once; a
+  stopped agent (`put_out`, `Presence::ends_grace`) has none. Set by `PATCH
+  /api/agents/<name>` `grace` (`Agents::grace`, `mw agent grace`), whoever
+  holds `agents:write`, never itself; row and `agent.slot.updated` one write.
+  A machine that goes silent without
   closing reads connected until its system gives the connection up; nothing
   is delivered by presence. The first stream opening and the last closing are
   each one write of the factory's journal through one ordered queue (a guard
@@ -1071,7 +1097,8 @@ external agent is in a kept channel as a person is.
   order (`Agents::away_as_it_stops`, right after serving stops in
   `Node::stop_telling`) sends one write of every agent still counted through
   the same queue, after what was queued, with `stopping: true`, before
-  `system.stopped`; from then on nothing opens or closes. A crash leaves
+  `system.stopped`, one within its grace as having left when it closed; from
+  then on nothing opens or closes. A crash leaves
   `{ since }` with no `left`: read as away, connected until the factory
   stopped (`until_stopped`). `Standing` says `connected`, `last_connected`,
   `until_stopped`; `mw agent list` and the client's line say `joined,
@@ -1099,9 +1126,9 @@ external agent is in a kept channel as a person is.
   while it is away is said in its thread with no note after it; and only for
   a message said while this daemon has been counting who is connected (its
   `ts` not before `Presence::began`): a message heard again after a stop gets
-  none. Nor where it is connected, or left after the message was said (the
-  listener may come to a message a moment after it was said): it was there
-  to be told. The note names it without `@`, so it tells nobody and asks nobody.
+  none. Nor where it is connected, or left after the message was said, or
+  was within its grace then (`Presence::there_at`; the listener may come to
+  a message a moment after it was said): it was there to be told. The note names it without `@`, so it tells nobody and asks nobody.
   The client says `away` under it in each `@` list (`under`'s `away`,
   `awayNow` in `views/who.tsx`), as at a conversation's head.
 - **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
@@ -1175,7 +1202,11 @@ external agent is in a kept channel as a person is.
   reads `waiting` whole once, prints it as connecting does, says on its error
   stream how many lines wait (or that nothing does) and ends; it opens no
   stream, so it never makes the agent connected. `--waiting` is read before
-  anything is sent (`Heed::check`). It is what the MCP door offers. A mention in a card's comment is printed as any line, live and
+  anything is sent (`Heed::check`). It is what the MCP door offers.
+  `agent connect --wait <seconds>` (`followed::wait`, card 1373) connects for
+  at most that long (1 to 86400): what waited, else the first line told, and
+  it ends (`Ended::Came`); nothing told, it says so on its error stream; exit
+  0 either way. The door runs it up to `offered::DOOR_WAITS_AT_MOST` (110 s). A mention in a card's comment is printed as any line, live and
   across a restart (`--json` gives a record's line `where` the record, `who`
   and `words` from its history, in `inbox --follow` too). Played by the API
   suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.

@@ -386,26 +386,48 @@ async fn agent_give(
             );
         }
     };
+    // How long an external agent stays connected after its last stream closes (card 1373): a duration, or `null`
+    // for the usual.
+    let grace = match body.get("grace") {
+        None => None,
+        Some(Value::Null) => Some("usual".to_string()),
+        Some(Value::String(grace)) => Some(grace.clone()),
+        Some(_) => {
+            return Err(Error::invalid(
+                "`grace` is how long an external agent stays connected after its last stream closes, as `30s` \
+                 (`0s` for away at once), or `null` for the usual",
+            )
+            .into());
+        }
+    };
     // `role` and `program` are said of an external agent alone; of one the factory starts, its row of `agents`
     // says them.
     let outside = before.as_ref().is_some_and(|slot| slot.external());
     let beside = body.as_object().is_some_and(|said| {
         said.keys().any(|key| match key.as_str() {
-            "scopes" | "project" | "hears" => false,
+            "scopes" | "project" | "hears" | "grace" => false,
             "role" | "program" => !outside,
             _ => true,
         })
     });
-    if (scopes.is_none() && project.is_none() && hears.is_none() && role.is_none() && program.is_none())
-        || beside
-    {
+    let none = [scopes.is_none(), project.is_none(), hears.is_none(), role.is_none(), program.is_none()];
+    if (none.iter().all(|none| *none) && grace.is_none()) || beside {
         return Err(Error::invalid(
             "an agent is changed here by `scopes`, what it is to hold, all of it, as a list; by `project`, the \
              project it is to work in, or `null` for none; or by both; and an external agent by `hears` too, the \
              kinds of line of its inbox it is delivered, by `role`, the role a seat of a review or a council \
-             is given it by, and by `program`, the program it works with; nothing else of it is changed",
+             is given it by, by `program`, the program it works with, and by `grace`, how long it stays \
+             connected after its last stream closes; nothing else of it is changed",
         )
         .into());
+    }
+    // Its grace, asked before anything is changed, as `hears` is.
+    if let Some(grace) = &grace {
+        who.require("agents:write")?;
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        agents::external::grace_said(grace)?;
     }
     // Which kinds it hears, asked before anything is changed: a kind that is none, or an agent the factory
     // starts, is refused with nothing given or moved.
@@ -452,7 +474,10 @@ async fn agent_give(
         }
         slot = Some(app.agents.works_with(&name, &program, &who).await?);
     }
-    let slot = slot.expect("one of the five was said");
+    if let Some(grace) = grace {
+        slot = Some(app.agents.grace(&name, &grace, &who).await?);
+    }
+    let slot = slot.expect("one of the six was said");
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
 
