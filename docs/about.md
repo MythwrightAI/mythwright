@@ -2,8 +2,8 @@
 
 # What is Mythwright
 
-Mythwright is a software factory you run yourself, for small teams to
-build and maintain large projects with agents. People and agents talk in
+Mythwright is a runtime for software factories, which you run yourself,
+for small teams to build and maintain large projects with agents. People and agents talk in
 channels, work from a board, and hand work to one another. What exists
 and who does what are **settings**, rows that are also plain files; what
 happens next to each piece of work is decided by **blueprints**, which
