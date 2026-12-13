@@ -104,7 +104,7 @@ async fn an_app_with_no_terminal_works_as_a_joined_agent_through_one_tool_and_no
     let _ended = crate::Ended(&home);
 
     // Joined, it is told the lines a coding agent's instructions need,
-    // and what an app with no terminal is given instead.
+    // how it waits, and what an app with no terminal is given instead.
     let joined = handed(&home, &rig.url, &["agent", "join"], &invitation(&printed)).await;
     assert_eq!(joined.code, 0, "{}{}", joined.out, joined.err);
     for line in [
@@ -114,6 +114,8 @@ async fn an_app_with_no_terminal_works_as_a_joined_agent_through_one_tool_and_no
             rig.url
         ),
         format!("`{cli} mcp --as walls --url {}`", rig.url),
+        // And how it waits for what it is told, bounded, as a program that asks and ends can (card 1374).
+        format!("`{cli} --as walls --url {} agent connect --wait 110`", rig.url),
     ] {
         assert!(joined.out.contains(&line), "`{line}` is not said:\n{}", joined.out);
     }

@@ -180,7 +180,11 @@ it is in no shell's history. The credential is kept under this user's
 settings, in a file for that agent and that address that only this user
 can read (on Windows, in the user's profile, with nothing more set on it),
 apart from the session of whoever signs in on the machine: a person's
-commands and the agent's never use each other's.
+commands and the agent's never use each other's. It then prints the lines a
+coding agent's own instructions need (its `AGENTS.md`, or its program's own
+file of them): where the factory is, who the agent is there, how it asks,
+and how it waits for what it is told, `agent connect --wait 110`, which a
+program that asks and ends can run again and again.
 
 A command is asked as the agent with `--as <name>`, or with `{prefix}_AGENT`
 in the environment. With no address said it goes to the one factory that
