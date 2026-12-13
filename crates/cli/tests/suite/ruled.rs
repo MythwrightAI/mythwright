@@ -36,3 +36,21 @@ async fn the_rules_of_a_board_are_said_column_by_column_with_the_bots_name_and_a
     let help = rig.run(&["help", "rules"]).await.ok();
     assert!(help.contains("board rules <project>") && help.contains("gives_to"), "{help}");
 }
+
+#[tokio::test]
+async fn which_cards_a_stage_is_for_is_set_from_a_terminal_and_said_in_its_rule_and_a_card_says_what_it_skips()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["record", "set", "shop-stages-2", "skip=label:docs,kind:bug"]).await.ok();
+    let said = rig.run(&["board", "rules", "shop"]).await.ok();
+    assert!(said.contains("Cards labelled docs and cards of kind bug pass through to Done."), "{said}");
+    // A card says for itself which stages it skips, by title or column.
+    rig.run(&["board", "add", "shop", "Write the readme"]).await.ok();
+    rig.run(&["board", "set", "shop-1", "skips=review"]).await.ok();
+    let card: serde_json::Value =
+        serde_json::from_str(&rig.run(&["record", "show", "shop-1", "--json"]).await.ok()).unwrap();
+    assert_eq!(card["data"]["skips"], serde_json::json!(["review"]), "{card}");
+    let help = rig.run(&["help", "rules"]).await.ok();
+    assert!(help.contains("skips=design") && help.contains("only "), "{help}");
+}

@@ -28,13 +28,13 @@ pub const NAME: &str = "std/reviewing";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where cards are reviewed, and sent on or back as the review comes out.";
-pub const VERSION: &str = "20";
+pub const VERSION: &str = "21";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
                    many look at each card), `needed`, `pass`, `fail`, `rounds`, `merge`, `by_hand`, `picks`, \
-                   `in_flight`, `reports`, `after_restart`, `restarts`, and `review`, the blueprint that reviews \
-                   one card.";
+                   `in_flight`, `reports`, `after_restart`, `restarts`, which cards it is for (`only`, `skip`), \
+                   and `review`, the blueprint that reviews one card.";
 
 fn heard_by() -> Vec<Handler> {
     let column = "${params.row.column}";
@@ -73,11 +73,12 @@ pub fn behaviour() -> Stands {
 }
 
 /// The same under the versions it shipped at before: before it merged
-/// with what the row's `merges` names, which the text then took (18), and
-/// before a card's own review policy (19). A stage begun under either goes
-/// on, with what it keeps, under what it is now.
-pub fn was() -> [Stands; 2] {
-    ["18", "19"].map(|version| {
+/// with what the row's `merges` names, which the text then took (18),
+/// before a card's own review policy (19), and before a card it is not for
+/// passed through (20). A stage begun under any of them goes on, with what
+/// it keeps, under what it is now.
+pub fn was() -> [Stands; 3] {
+    ["18", "19", "20"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -219,8 +220,10 @@ fn taking(steps: &mut Steps) -> Option<bool> {
             let most = json!({ "from": "reviewing", "by": "most", "is": changed.cell("rounds").0 });
             steps.must("row-most", "drop", most)?;
         }
+        // Which cards it is for: a card waiting here it is no longer for passes through.
+        let again = staffed || changed.moved("only") || changed.moved("skip");
         let mut set = Map::new();
-        set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || staffed));
+        set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
         Some(set)
     })
 }
@@ -396,6 +399,23 @@ fn due(steps: &mut Steps) -> Option<()> {
         (steps.text("project"), row_text(steps, "column"), steps.text("channel"));
     let id = heard_text(steps, "/data/card");
     let card = steps.must("card", "board.get", json!({ "id": id }))?;
+    // A card the stage is not for passes through, merged where the row
+    // merges: not one whose review is under way, nor one due again in it.
+    let under_way = list(steps, "reviewing")
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|entry| shown(&entry["card"]) == id && !shown(&entry["review"]).is_empty());
+    if card.text_or("/status", "") == column
+        && !under_way
+        && !truthy(heard(steps, "/data/again"))
+        && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "pass"))?
+    {
+        return match truthy(&row(steps, "merge")) {
+            true => crate::passing::merged(steps, &id, &passed, &card, &merges(steps)),
+            false => crate::passing::on(steps, &id, &passed),
+        };
+    }
     // The row, with what the card says of its own review policy over it.
     let own = councils::layered(steps, &card);
     let asked = json!({

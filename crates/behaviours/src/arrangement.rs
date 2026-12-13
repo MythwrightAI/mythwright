@@ -183,7 +183,7 @@ fn stages_asked(steps: &Steps, agents: &Value, actions: &Did) -> Value {
             "hands": { "by": "merges", "std/merge": "std/pass-by-hand", "otherwise": { "like": "merges" } },
             "reports": "trouble", "after_restart": "again", "restarts": 3, "refused_means": "note",
             "moved_away": "stop", "next_after": "handed", "finish": [], "later": [], "lasts": "",
-            "driven": "bot", "paused": false, "gives": "role", "gives_to": [],
+            "driven": "bot", "paused": false, "gives": "role", "gives_to": [], "only": [], "skip": [],
             "actions": actions.at("/rows"),
         },
         "counting": { "agents": { "of": agents, "by": "role", "sum": "count", "unless": "again", "for": "does" } },

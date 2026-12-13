@@ -50,7 +50,7 @@ pub fn shown(parts: &Parts) -> Option<String> {
     // The kinds of address, each exactly: a project's file as it is,
     // something attached, the stream, a library's pages, a mockup's
     // address, a page's address, a project site's address, a picture or font the factory's own
-    // stylesheet names, a file of this machine followed as it grows, a site's icon before a link, a bookmark's picture,
+    // stylesheet names, a file of this machine followed as it grows, what the factory spends followed under Measurements, a site's icon before a link, a bookmark's picture,
     // the page that frames a site beside a page, a window of a project's captured exports saved as a file, and the
     // picture of one of the factory's own emoji. Not anything that begins or ends as one of them
     // does (a project that is called `raw`, an attachment shown as a page,
@@ -68,6 +68,7 @@ pub fn shown(parts: &Parts) -> Option<String> {
             | ["sites", _]
             | ["parts", "style", "file"]
             | ["machine", "follow"]
+            | ["metrics", "resources", "follow"]
             | ["icons", _]
             | ["bookmarks", "picture" | "framed"]
             | ["projects", _, "telemetry", "captured"]

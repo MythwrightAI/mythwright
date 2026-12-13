@@ -409,6 +409,40 @@ the simulation, stopped at each point and restarted.
   something stopped under work in hand is made in both orders (`later` of
   `held`).
 
+### Which cards a stage is for
+
+- **Two cells and two card fields.** A row's `only` and `skip` say which
+  cards the stage is for, in `gives_to`'s words (`kind:`, `label:`, a
+  label). A card's `skips` and `through` name stages by title or column.
+  All are empty by default, and nothing is asked then.
+- **Decided in one place.** `deciding::passing` is the pure function, with
+  its cases in the `deciding` suite. `item.passes` (`agents::passing`)
+  reads the card's kind words (`assign::kinds_of`) and the board's columns
+  for it.
+- **Asked only where something says.** `behaviours::passing::asks` reads
+  the row and the card a stage has already read. With nothing said there
+  is no step more, and the card's cost is what it was.
+- **Where each stage asks.** `begun` of `std/working` and `std/planning`,
+  `due` of `std/reviewing`, before anything else is done with the card.
+  Not for a card whose plan or review is under way, nor one due again
+  within a review's list.
+- **A stage that merges** calls its `merges` for the card before it moves
+  it, and follows what that says, as `decided` does for an approved card.
+- **A row changed** to say other cards sets the stage to look at its
+  column again (`catch_up`), so cards waiting there pass through.
+- **No ping-pong.** A card whose last move was a pass through (its
+  `moved` says so, by `deciding::passing::PASSED`) is never passed back to
+  the column it came from.
+- **Shown.** `rules::said` ends the rule's sentence with what it skips
+  (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
+  `skips` and `through` may be tried over a card's path.
+- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 8 and
+  `std/board` 26 (the two card fields); the versions before stay
+  registered and run the same code. Not raced: with nothing said, what
+  each decides is what it decided.
+- **Held by** the API suite's `bykind.rs`, the `deciding` suite's
+  `passing.rs`, and the CLI suite's `ruled.rs`.
+
 ### Limits a stage says
 
 How often something is tried again, and how much an agent is shown, are

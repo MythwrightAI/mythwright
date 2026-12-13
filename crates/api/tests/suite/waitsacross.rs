@@ -6,7 +6,8 @@
 //! moves, as one of its own board is; and moved to Ready by the bot where
 //! its board says so, as whoever chose that may, and not where they may no
 //! longer or the board says it stays: as the board says at the move, before
-//! the move is answered (card 1361).
+//! the move is answered (card 1361); one whose move fails says why, and
+//! the rest are freed all the same.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -305,4 +306,46 @@ async fn the_fleets_waiting_reads_a_card_of_another_board_as_one_of_its_own_and_
         !refusal(&refused).contains("Count the money") && !refusal(&refused).contains(&other),
         "{refused}"
     );
+}
+
+#[tokio::test]
+async fn a_card_freed_whose_move_fails_says_why_in_its_history_and_the_cards_after_it_are_freed_all_the_same()
+{
+    let rig = Rig::new().await;
+    crate::opening::given_a(&rig).await;
+    // A board kept by a store service, which stops: what waits on one of its cards cannot be weighed.
+    let own = crate::ports::free();
+    let address = std::net::SocketAddr::from(([127, 0, 0, 1], own.number()));
+    let store =
+        api::store::StoreServer::start(&rig.dir.join("store").join("cards.db"), address).await.unwrap();
+    rig.send("/api/projects", json!({ "name": "Books", "set_up": false })).await;
+    let params = json!({ "store": "service", "database": store.url(), "columns": ["backlog", "done"] });
+    let body = json!({ "blueprint": "std/board", "project": "books", "params": params, "wait": true });
+    assert_eq!(rig.send("/api/apply", body).await["finished"]["status"], "ok");
+    let ledger = rig.send("/api/board/books/items", json!({ "title": "Keep the ledger" })).await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let contract = add(&rig, "b", "Sign the contract", &[]).await;
+    // Freed first, and failing: the second is freed all the same.
+    let release = add(&rig, "a", "Ship the release", &[contract.as_str(), ledger.as_str()]).await;
+    let party = add(&rig, "a", "Plan the party", &[contract.as_str()]).await;
+    let (status, set) = freed(&rig, &rig.token, "a", "ready").await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    store.stop().await;
+
+    move_card(&rig, &contract, "done", None).await;
+    assert_eq!(card(&rig, &party).await["status"], "ready");
+    let id = release.clone();
+    let said = rig.event("board.item.stays", move |event| event.data["id"] == id.as_str()).await;
+    let why = said.data["why"].as_str().unwrap();
+    assert!(
+        why.starts_with("it could not be moved: ") && why.contains("nothing is answering there"),
+        "{why}"
+    );
+    // With the store back, the card that stayed is read where it was left.
+    let store =
+        api::store::StoreServer::start(&rig.dir.join("store").join("cards.db"), address).await.unwrap();
+    assert_eq!(card(&rig, &release).await["status"], "draft");
+    store.stop().await;
 }

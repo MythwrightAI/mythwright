@@ -73,7 +73,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .arg("role", T::String, "the rule's role")
         .arg("pick", T::String, "how the rule orders those of its role who are equally free (`picks`)")
         .arg("gives", T::String, "who the rule gives a card to (`gives`): `role`, `labels`, `members`, `least` or `person`")
-        .arg("gives_to", T::List, "with `gives: labels`: each line what a card fits and whom (`ui=shop-worker-2`, `kind:bug=role:fixer`)")
+        .arg("gives_to", T::List, "with `gives: role` or `labels`: each line what a card fits and whom (`ui=shop-worker-2`, `kind:bug=role:fixer`)")
         .arg("thread", T::String, "the card's conversation where it is worked: whoever it was held with has every round of it")
         .arg("to", T::String, "the agent it is given to, by name, whoever the rule would choose: the one that did its work, where something else named that one for it")
         .capability("board:write")
@@ -104,7 +104,7 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
         role: role.clone(),
         picks: text(&args, "pick").unwrap_or_default(),
         labels: card.labels.clone(),
-        kind: kind_of(&agents, &card.more).await,
+        kinds: kinds_of(&agents, &card.more).await,
         members: card.members.clone(),
         assignee: card.assignee.clone().unwrap_or_default(),
         holder: holder.map(|slot| slot.name).unwrap_or_default(),
@@ -185,22 +185,24 @@ fn ours(agents: &Agents, slot: &Slot, project: &str) -> bool {
     }
 }
 
-/// The card's kind as a rule's line names one: the word a kind of the
-/// board ships as, else what it is called, in small letters; or what the
-/// card says, where that names no kind.
-async fn kind_of(agents: &Agents, more: &Map<String, Value>) -> String {
+/// The words the card's kind is known by, as a rule's line or a stage's
+/// condition names one (`kind:bug`, `kind:Design`): the word a kind of the
+/// board ships as, what the board calls it now, and its row's id; or what
+/// the card says, where that names no kind. None for a card of no kind.
+pub(crate) async fn kinds_of(agents: &Agents, more: &Map<String, Value>) -> Vec<String> {
     let Some(kind) = more.get("kind").and_then(Value::as_str).filter(|kind| !kind.is_empty()) else {
-        return String::new();
+        return Vec::new();
     };
-    match agents.inner.studio.collections.record(kind).await {
-        Ok((_, record)) => {
-            let said =
-                |name: &str| record.data.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
-            let word = if said("shipped").is_empty() { said("title") } else { said("shipped") };
-            word.to_lowercase()
+    let mut words = vec![kind.to_string()];
+    if let Ok((_, record)) = agents.inner.studio.collections.record(kind).await {
+        for name in ["shipped", "title"] {
+            let said = record.data.get(name).and_then(Value::as_str).unwrap_or_default().trim();
+            if !said.is_empty() && !words.iter().any(|one| one.eq_ignore_ascii_case(said)) {
+                words.push(said.to_string());
+            }
         }
-        Err(_) => kind.to_lowercase(),
     }
+    words
 }
 
 /// Those of `role` in `project` who could take a card, the freest first:

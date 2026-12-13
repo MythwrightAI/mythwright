@@ -17,6 +17,7 @@ import { Trend } from './chart.tsx';
 import type { Point } from './chart.tsx';
 import { Comparisons } from './compared.tsx';
 import { Narrow } from './narrow.tsx';
+import { SystemResources } from './spent.tsx';
 import { useKept } from './returned.tsx';
 import { scrollToPart, usePartAsked } from '../pageparts.ts';
 import { SHOWN_VIEW } from '../away.ts';
@@ -195,6 +196,8 @@ export function Metrics() {
         {data && data.health.length > 0 && <Table title="Health checks" series={data.health} keys={['service']} />}
         {data && data.router.length > 0 && <Table title="Routed connections" note="how long each was held open" series={data.router} keys={['router', 'backend']} />}
         {data && data.polls.length > 0 && <Table title="Polls" note="each one asking the outside world a question" series={data.polls} keys={['blueprint', 'handler']} />}
+        {/* What each part of the factory spends of this machine, followed while it is shown (card 852). */}
+        {of.kind !== 'waiting' && <SystemResources projects={projects} />}
       </div>
     </div>
   );
