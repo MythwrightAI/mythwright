@@ -119,6 +119,9 @@ fn hash(language: &str, code: &str) -> String {
 
 impl Ran {
     fn place(&self) -> Result<Place> {
+        // Its block is the factory's, so there is nowhere else to send it.
+        let instead = "a block is run only where its page is kept, so run it in a factory of your own";
+        self.inner.hosting.may_start("a page's block of code", instead).map_err(Error::unavailable)?;
         match self.inner.hosting.walls() {
             Walls::Open => Ok(Place::Open("this factory was started holding no walls".into())),
             walls => match walls.can() {

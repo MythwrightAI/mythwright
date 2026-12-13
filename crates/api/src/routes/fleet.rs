@@ -201,6 +201,8 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "resources": resources,
             "address": app.addr.to_string(),
             "walls": held.await.unwrap_or_default(),
+            // Whether it starts programs on its own machine at all (`hosting::elsewhere`).
+            "runs": app.hosting.runs().word(),
             "packages_behind": if who.can("agents:read") { app.agents.behind_what_came() } else { Vec::new() },
         },
         "instances": app.engine.shown(processes),

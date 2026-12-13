@@ -382,6 +382,8 @@ impl Hosting {
         port: u16,
         life: u32,
     ) -> kernel::Result<Launch> {
+        // Started again too: one a factory that ran programs left running is not started again by one that runs none.
+        self.may_start("a service", crate::elsewhere::KEPT).map_err(kernel::Error::unavailable)?;
         let mut env = spec.env.clone();
         if port > 0 {
             env.insert(spec.port_env.clone(), port.to_string());

@@ -170,6 +170,13 @@ pub async fn status(client: &Client) -> Result<(), String> {
                 "Walls are held here: an agent's program is shown its work and little else.".to_string(),
             );
         }
+        if fleet["device"]["runs"] == "nothing" {
+            lines.push(format!(
+                "It runs no programs on this machine (`--runs nothing`): each is refused, or a step's sent to a linked \
+                 device (`{} device programs`).",
+                brand::CLI
+            ));
+        }
         let behind: Vec<&str> =
             list(&fleet["device"]["packages_behind"]).iter().filter_map(Value::as_str).collect();
         if !behind.is_empty() {

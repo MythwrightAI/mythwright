@@ -889,6 +889,21 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         // program hands over what it keeps itself.
         return remote.run_action(device, action, args, action_cx).await.map(Done::Out);
     }
+    // A program another device could run as well, where the step sends it nowhere: where the factory's rule says
+    // (`Remote::placed`). Sent by the factory's owner's rule and not the step's word, it asks no more of whoever
+    // applied it than running it here would; the device holds it to what its own owner allows.
+    if handler.spec().sendable
+        && call.device.is_none_or(|device| device.is_empty())
+        && let Some(remote) = cx.engine.remote()
+    {
+        match remote.placed().await {
+            crate::Placed::Here => {}
+            crate::Placed::On(device) => {
+                return remote.run_action(&device, action, args, action_cx).await.map(Done::Out);
+            }
+            crate::Placed::Refused(why) => return Err(ActionError::new(why)),
+        }
+    }
     let work = match call.saved {
         Some(saved) => handler.resume(action_cx, args, saved),
         None => handler.run(action_cx, args),

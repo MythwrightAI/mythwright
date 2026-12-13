@@ -25,6 +25,7 @@ pub mod copy;
 mod current;
 pub mod deepest;
 mod downgraded;
+mod elsewhere;
 mod engine;
 pub mod environs;
 pub mod events;
@@ -87,6 +88,7 @@ pub use action::{
 };
 pub use comparing::{Chosen, Compared, Start, Starts};
 pub use downgraded::Downgraded;
+pub use elsewhere::Placed;
 pub use engine::{Applied, Apply, Engine, Remote, StopHook, WorkdirUse, WorkdirUses, Workdirs};
 pub use owed::{Keeping, OWN as PASSED_ON};
 pub use runs::delivery::PLACES_KEPT;

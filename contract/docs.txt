@@ -489,6 +489,7 @@ page events/device.invited.md
 page events/device.joined.md
 page events/device.left.md
 page events/device.link.version.md
+page events/device.programs.md
 page events/device.refused.md
 page events/device.removed.md
 page events/device.sample.md
@@ -705,6 +706,7 @@ page events/system.reindexed.md
 page events/system.repack_cleared.md
 page events/system.repacked.md
 page events/system.restarting.md
+page events/system.runs.md
 page events/system.snapshot.md
 page events/system.started.md
 page events/system.stopped.md

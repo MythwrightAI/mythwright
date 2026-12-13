@@ -1630,6 +1630,21 @@ session. So whoever could have a command run could be the owner.
   Nothing in this repository relays traffic between two other
   installations; that is a hosted service and is not here.
 
+## A factory that runs nothing itself
+
+- A factory started with `--runs nothing` starts no program on its own
+  machine (`hosting::elsewhere`, decision 0036). What it was told is kept
+  in its journal, so a start that says nothing keeps it.
+- Each place that would start one asks `Hosting::may_start` first: `shell`,
+  `service.start` and a service started again, a page's block (`ran`), a
+  package's program (`extensions::performed`), an agent's turn and `agent
+  try` (`Adapter::starts_a_program`). New code that starts a program asks it.
+- A step sent to a device by the factory's rule (`gateway::programs`) asks
+  nothing more of whoever applied it than its action's own capability. The
+  owner chose the device, and `Member::within` still holds the step there.
+- Naming that device takes `admin`, as inviting a device does. It must be
+  a device of the fleet, and never this one.
+
 ## Other rules
 
 - Nothing is started under an instance that is stopping or gone

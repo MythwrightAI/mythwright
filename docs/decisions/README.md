@@ -102,3 +102,4 @@ index lists every entry with its status and date.
 | [0033](0033-a-blueprint-may-be-applied-by-its-own-permission.md) | A blueprint may be applied by its own permission, and may require more of whoever applies it | accepted | 2026-12-12 |
 | [0034](0034-applying-on-someones-behalf-asks-each-blueprints-own-permission.md) | Applying on someone's behalf asks each blueprint's own permission | accepted | 2026-12-12 |
 | [0035](0035-a-channel-says-whether-somebody-added-is-asked-first.md) | A channel says whether somebody added is asked first | proposed | 2026-12-12 |
+| [0036](0036-a-factory-that-runs-nothing-is-told-so-as-it-starts.md) | A factory that runs nothing is told so as it starts, and keeps it | proposed | 2026-12-12 |

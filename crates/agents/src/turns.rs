@@ -520,6 +520,9 @@ impl Agents {
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
         let adapter =
             adapter.ok_or_else(|| format!("this device has no adapter called `{}`", slot.adapter))?;
+        if adapter.starts_a_program() {
+            self.inner.hosting.may_start(&format!("{}'s program", slot.name), crate::tried::ELSEWHERE)?;
+        }
         // It acts on the factory as itself, with a credential of this factory's: one is made now if it has none that
         // works.
         self.credential(&slot).await.map_err(|err| err.message)?;
