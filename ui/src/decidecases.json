@@ -278,6 +278,35 @@
       "says": "tabs inside a tab are not tabs but code, and a block in them is none",
       "body": "`````tabs\n## Outer\nWords.\n\n````tabs\n## Inner\nGo?\n\n```decide\nYes | No\n```\n````\n`````\n",
       "blocks": []
+    },
+    {
+      "says": "`many: yes` takes several choices as one answer, and a word it does not know is wrong",
+      "body": "Which panels?\n\n```decide\nOutline | Inspector | Timeline\nmany: yes\n```\n\nWhich store?\n\n```decide\nFiles | A database\nmany: often\n```\n",
+      "blocks": [
+        {
+          "id": "which-panels",
+          "question": "Which panels?",
+          "choices": [
+            "Outline",
+            "Inspector",
+            "Timeline"
+          ],
+          "asks": [],
+          "who": "people",
+          "many": true
+        },
+        {
+          "id": "which-store",
+          "question": "Which store?",
+          "choices": [
+            "Files",
+            "A database"
+          ],
+          "asks": [],
+          "who": "people",
+          "wrong": true
+        }
+      ]
     }
   ]
 }

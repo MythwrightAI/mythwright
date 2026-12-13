@@ -36,6 +36,7 @@ import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { useKeptAtFoot } from '../atfoot.ts';
 import { Receipts } from './receipt.tsx';
+import { AskedIn, placeAsked } from '../msgdecided.ts';
 import { DiscussionHead, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
@@ -499,7 +500,14 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             {/* A file named in it is of the channel's project, where it is one's. */}
             <WordsOf.Provider value={channelProject}>
               <SaidIn.Provider value={message.channel}>
-                {kind === 'council' ? <CouncilSaid body={message.body} /> : <Prose text={message.body} />}
+                {kind === 'council' ? (
+                  <CouncilSaid body={message.body} />
+                ) : (
+                  // Each question asked in it is drawn read in its place, its choices to press (card 1372, `msgdecided.ts`).
+                  <AskedIn.Provider value={message.decided?.length ? { message: message.id, channel: message.channel, blocks: message.decided } : null}>
+                    <Prose text={placeAsked(message.body, message.decided)} />
+                  </AskedIn.Provider>
+                )}
               </SaidIn.Provider>
             </WordsOf.Provider>
           </div>

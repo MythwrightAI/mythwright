@@ -97,7 +97,8 @@ export function InboxRail({ icon }: { icon: ComponentChildren }) {
 export function openLine(line: Line): void {
   if (line.read === null) void inbox.read(line.id).catch(() => undefined);
   if (line.kind === 'notice') return openNotice(line);
-  // A page's question answered opens the page, where the answer is drawn under it.
+  // A page's question answered opens the page, where the answer is drawn under it; a message's, its channel at the message (card 1372).
+  if (line.kind === 'decided' && line.why === 'message') return openTab({ kind: 'channel', id: line.place }, { message: line.about.split('#')[0] });
   if (line.kind === 'decided') return openTab({ kind: 'topic', id: line.place });
   if (opensItsPage(line)) return openTab({ kind: 'inbox', id: line.id });
   // Added to a channel, it opens the channel.

@@ -1926,8 +1926,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 ## A page's question answered (card 1237)
 
 - **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
-  `ui/src/decidecases.json`) is a question's choices, two to four split by `|`, with `name:`, `asks:` and
-  `who:` (`people`, the usual; `agents`; `anyone`). Its id is its `name`, else its question (the text block
+  `ui/src/decidecases.json`) is a question's choices, two to four split by `|`, with `name:`, `asks:`,
+  `who:` (`people`, the usual; `agents`; `anyone`) and `many:` (`yes`: several choices are one answer, kept in the
+  block's order between ` | `, `chosen` listing them; `no`, the usual). Its id is its `name`, else its question (the text block
   just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
   footnote's marker left out), written small (its first eight words of letters and digits joined by `-`), made
   unique by `-2`, `-3` in page order. So text written above or below moves no answer; the question's own words
@@ -1941,7 +1942,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   choice still among its choices; every row is its history. Nothing writes the Markdown: an answer is no edit,
   races no live writing, and makes no revision. A page forgotten from the Trash takes its rows
   (`Revised::forgotten`).
-- **Who answers**: whoever may read the page and say something on it (`records:write` and the table's
+- **Who answers** (`decide::refused` and `decide::asked`, shared with a message's questions): whoever may read the page and say something on it (`records:write` and the table's
   `may_change`, as a comment on its words). Asked first, after the block is found and before any scope: a block
   for `people` is never answered by an agent (`answerable`: an agent acts as itself, never as a person), one for `agents` by agents alone, `anyone` by both; a block written wrong (`wrong`) by nobody. A comment with no choice answers nothing (card 1290): a person or an agent may say one under any block (`answerable`'s `choosing` false), so an agent a block asks replies under it, kept in its history as the agent's (`by` `agent:<name>`, `choice` null); its choice there is refused in the same sentence.
 - **One write**: the row, `topic.decided` (`topics::events`, heard by `records:read` and the table's `reads`)
@@ -1965,8 +1966,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   the drawing's unseen Edit as text keeps clear of the choices. Where the page is read and not written (`Prose`
   with `pages`), each block is read in its page first (`readPlaced` in `decide.ts`: its `decide` and `tabs`
   fences matched in order with the page's blocks of code, left as written where they cannot be), so whoever only
-  reads it sees its answers, comments and replies (card 1290). A block drawn from words alone (a message) is
-  its choices with nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
+  reads it sees its answers, comments and replies (card 1290). A block in a channel's message is pressed there too
+  (card 1372, *A question asked in a message* in `channels.md`); one drawn from words alone is its choices with
+  nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 
 ## A page's tabs (card 1275)

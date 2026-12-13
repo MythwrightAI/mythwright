@@ -33,6 +33,7 @@ pub mod commanded;
 pub mod commented;
 pub mod conversed;
 pub mod councilled;
+pub mod decided;
 pub mod discussed;
 pub mod docs;
 pub mod door;

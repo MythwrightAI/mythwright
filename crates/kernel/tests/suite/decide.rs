@@ -13,6 +13,9 @@ fn shown(block: &Decide) -> Value {
     let mut said = json!({
         "id": block.id, "question": block.question, "choices": block.choices, "asks": block.asks, "who": block.who,
     });
+    if block.many {
+        said["many"] = json!(true);
+    }
     if block.wrong.is_some() {
         said["wrong"] = json!(true);
     }
@@ -108,4 +111,35 @@ fn a_question_in_a_tab_is_found_in_the_pages_order_and_none_is_read_across_the_t
         ]
     );
     assert_eq!(decide::decide_of(body, "vote").unwrap().choices, ["Up", "Down"]);
+}
+
+#[test]
+fn several_choices_are_one_answer_only_where_the_block_says_many_kept_in_its_order() {
+    let blocks =
+        decide::decides("Which?\n\n```decide\nA | B | C\nmany: yes\n```\n\nOne?\n\n```decide\nA | B\n```\n");
+    let asked = |words: &[&str]| words.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    assert_eq!(blocks[0].chosen(&asked(&["c", "1"])).unwrap(), ["A", "C"]);
+    assert_eq!(blocks[0].chosen(&asked(&["B | 3 | b"])).unwrap(), ["B", "C"]);
+    assert_eq!(decide::kept_as(&["A".into(), "C".into()]), "A | C");
+    assert_eq!(blocks[0].still("A | C"), Some(vec!["A".to_string(), "C".to_string()]));
+    assert_eq!(blocks[0].still("A | D"), None, "an answer of a choice no longer there is none");
+    assert!(blocks[1].chosen(&asked(&["A", "B"])).unwrap_err().contains("takes one choice"));
+    assert_eq!(blocks[1].chosen(&asked(&["2"])).unwrap(), ["B"]);
+    assert!(blocks[1].chosen(&[]).is_err());
+}
+
+#[test]
+fn whom_a_block_is_for_is_asked_of_people_agents_and_anyone_alike_and_words_alone_are_anyones() {
+    let block =
+        |who: &str| decide::decides(&format!("Go?\n\n```decide\nYes | No\nwho: {who}\n```\n"))[0].clone();
+    // (person, agent, choosing)
+    assert!(
+        decide::refused(&block("people"), false, true, true).unwrap().contains("never answers for a person")
+    );
+    assert!(decide::refused(&block("people"), false, true, false).is_none(), "an agent replies with words");
+    assert!(decide::refused(&block("people"), false, false, false).is_some(), "a key is neither");
+    assert!(decide::refused(&block("agents"), true, false, true).is_some());
+    assert!(decide::refused(&block("anyone"), false, true, true).is_none());
+    assert_eq!(decide::asked(false, Some("  ")), Err("Say a `choice`, a `comment`, or both.".to_string()));
+    assert_eq!(decide::asked(true, Some(" Fine. ")), Ok(Some("Fine.".to_string())));
 }

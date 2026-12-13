@@ -307,6 +307,25 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("title", String, "what the channel is called, where it is kept to its members")
         .maybe("project", String, "the project the channel belongs to"),
         EventSpec::new(
+            "channel.decided",
+            "A question asked in a message (a `decide` block) was answered, with a choice, words of the answerer's own, \
+             or both, by somebody who may write in its channel (card 1372): heard as the message is, by whoever reads \
+             the channel.",
+        )
+        .field("id", String, "the message")
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("block", String, "the question's block, by its id")
+        .field("question", String, "the question as it was asked: empty where nothing stood above the block")
+        .field("nth", Int, "which answer of the block this is, from 1")
+        .maybe("choice", String, "what was chosen: several, where the block takes many, between ` | `")
+        .maybe("comment", String, "the answerer's own words")
+        .field("by", String, "who answered, as an actor")
+        .field("by_name", String, "who answered, by name")
+        .maybe("thread", String, "the message whose thread it is in")
+        .maybe("title", String, "what the channel is called, where it is kept to its members")
+        .maybe("project", String, "the project the channel belongs to"),
+        EventSpec::new(
             "inbox.told",
             "Something was put in somebody's inbox, or a line there was told again: heard by its owner alone.",
         )
