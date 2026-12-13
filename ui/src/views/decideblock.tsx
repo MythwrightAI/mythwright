@@ -12,10 +12,13 @@
 // it is the block as the daemon read it in the message (`msgdecided.ts`), its
 // answers kept beside the message. With its words alone it is its choices and
 // nothing to press. A block that says `many` is choices each pressed on and off,
-// every press an answer of the ones pressed; the last is not taken off.
+// every press an answer of the ones pressed; the last is not taken off. More
+// than four choices (sixteen at most, card 1377) are a grid of two columns, or
+// three past eight, each of the first ten pressed by its key (1 to 9, then 0)
+// and the arrows moving among them as they are laid out.
 
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
-import { drawnOf } from '../decide.ts';
+import { drawnOf, gridOf, keyOf, movedTo } from '../decide.ts';
 import type { Decide } from '../decide.ts';
 import { byAgent, chosenOf, decide, didOf, mayNotReply, notTheirs, pageDecided, readDecided } from '../decided.ts';
 import type { Asked, Decided, Where } from '../decided.ts';
@@ -48,6 +51,14 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
   const [failed, setFailed] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const group = useRef<HTMLDivElement>(null);
+  // A choice pressed by its key keeps the keyboard once its answer is sent: its button is disabled meanwhile.
+  const again = useRef<number | null>(null);
+  useEffect(() => {
+    if (busy || again.current === null) return;
+    group.current?.querySelectorAll<HTMLButtonElement>(':scope > button')[again.current]?.focus({ preventScroll: true });
+    again.current = null;
+  }, [busy]);
   // The box takes the keyboard as it opens, and only then.
   useEffect(() => {
     if (commenting) area.current?.focus({ preventScroll: true });
@@ -74,32 +85,60 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
   };
   const comments = (kept?.history ?? []).filter((one) => one.comment);
   const called = block.question || 'Decide';
+  // Of several, each press is an answer of those pressed now; the last pressed is not taken off.
+  const press = (choice: string) => {
+    const on = chosen.includes(choice);
+    if (!many) {
+      if (!on) void send({ choice });
+      return;
+    }
+    const now = on ? chosen.filter((one) => one !== choice) : block.choices.filter((one) => one === choice || chosen.includes(one));
+    if (now.length) void send({ choice: now });
+  };
+  // More than four choices are a grid (card 1377): two columns up to eight, three past that.
+  const grid = gridOf(block.choices.length);
   return (
     <div class="decide" data-block={block.id} data-chosen={chosen.join(' | ')} data-many={many ? 'yes' : undefined} role="group" aria-label={called}>
       <div class="decide-row">
-        <div class="pills decide-choices" role={many ? 'group' : 'radiogroup'} aria-label={called}>
-          {block.choices.map((choice) => {
+        <div
+          class={grid ? 'pills decide-choices decide-grid' : 'pills decide-choices'}
+          role={many ? 'group' : 'radiogroup'}
+          aria-label={called}
+          data-columns={grid ?? undefined}
+          style={grid ? { '--decide-columns': String(grid) } : undefined}
+          ref={group}
+          onKeyDown={
+            grid
+              ? (event) =>
+                  keyed(event, block.choices, (choice) => {
+                    again.current = block.choices.indexOf(choice);
+                    press(choice);
+                  })
+              : undefined
+          }
+        >
+          {block.choices.map((choice, nth) => {
             const on = chosen.includes(choice);
-            // Of several, each press is an answer of those pressed now; the last pressed is not taken off.
             const last = many && on && chosen.length === 1;
+            const key = grid ? keyOf(nth) : null;
             return (
               <button
                 type="button"
                 key={choice}
                 role={many ? 'checkbox' : 'radio'}
                 aria-checked={on}
+                aria-keyshortcuts={key ?? undefined}
                 disabled={!can || last}
                 title={last ? 'Choose another before taking this one off.' : undefined}
-                onClick={() => {
-                  if (!many) {
-                    if (!on) void send({ choice });
-                    return;
-                  }
-                  const now = on ? chosen.filter((one) => one !== choice) : block.choices.filter((one) => one === choice || chosen.includes(one));
-                  if (now.length) void send({ choice: now });
-                }}
+                onClick={() => press(choice)}
               >
-                {choice}
+                {grid ? (
+                  // Past the tenth no key, and its place kept, so that every choice's words stand in one line.
+                  <kbd class="decide-key" aria-hidden="true">
+                    {key ?? ''}
+                  </kbd>
+                ) : null}
+                <span>{choice}</span>
               </button>
             );
           })}
@@ -186,4 +225,30 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
       ) : null}
     </div>
   );
+}
+
+/** A key pressed in a grid of choices: a number presses its choice, an arrow moves among them as they are laid out. */
+function keyed(event: KeyboardEvent, choices: string[], press: (choice: string) => void) {
+  const group = event.currentTarget as HTMLElement;
+  const buttons = [...group.querySelectorAll<HTMLButtonElement>(':scope > button')];
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const numbered = /^[0-9]$/.test(event.key) ? (event.key === '0' ? 9 : Number(event.key) - 1) : -1;
+  if (numbered >= 0) {
+    const button = buttons[numbered];
+    if (!button || button.disabled) return;
+    event.preventDefault();
+    event.stopPropagation();
+    button.focus();
+    press(choices[numbered]!);
+    return;
+  }
+  const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  if (at < 0) return;
+  // The columns as they are drawn, which a narrow screen may make fewer.
+  const columns = Math.max(1, getComputedStyle(group).gridTemplateColumns.split(' ').filter((one) => one.length > 0).length);
+  const next = movedTo(event.key, at, buttons.length, columns);
+  if (next === null) return;
+  event.preventDefault();
+  event.stopPropagation();
+  buttons[next]?.focus();
 }

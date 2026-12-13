@@ -16,7 +16,9 @@
 // agent's, her answer as she left it, and History says scout replied; read by
 // somebody who may only read, the reply is there the same. At a phone's width
 // the choices take the row, the reply is inside the screen, and nothing stands
-// over anything. Judged by what the page shows, never by a longer wait. The
+// over anything. A third question of twelve choices is a grid of three
+// columns, chosen by its keys and moved in by the arrows (card 1377).
+// Judged by what the page shows, never by a longer wait. The
 // environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -51,6 +53,12 @@ const BODY = [
   '```decide',
   'name: restart',
   'Make the change | Restarting is fine',
+  '```',
+  '',
+  '3. Which feature first?',
+  '',
+  '```decide',
+  'Layers | Undo | Export | Themes | Grid | Snap | Zoom | Rulers | Guides | Comments | History | Search',
   '```',
   '',
 ].join('\n');
@@ -149,6 +157,29 @@ try {
   await page.keyboard.press('Space');
   await chosen(second, 'Restarting is fine');
   await page.screenshot({ path: `${out}/decide-02-answered${looked}.png` });
+
+  // ── Twelve choices are a grid: three columns, keyed 1 to 9 and 0, the arrows moving among them (card 1377) ──
+  const third = page.locator('.decide[data-block="which-feature-first"]');
+  const grid = third.locator('.decide-grid');
+  await shown(grid, 'twelve choices drawn as a grid');
+  const columns = await grid.evaluate((one) => getComputedStyle(one).gridTemplateColumns.split(' ').filter(Boolean).length);
+  expect(`three columns of twelve choices, not ${columns}`, columns === 3);
+  const cells = await third.locator('[role="radio"]').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map((box) => ({ x: Math.round(box.x), y: Math.round(box.y) })));
+  expect(`rows of three: ${JSON.stringify(cells.slice(0, 4))}`, cells[1].y === cells[0].y && cells[3].x === cells[0].x && cells[3].y > cells[0].y);
+  await shown(choice(third, 'Grid').locator('.decide-key', { hasText: '5' }), 'the fifth choice keyed 5');
+  await choice(third, 'Layers').focus();
+  await page.keyboard.press('5');
+  await chosen(third, 'Grid');
+  const focused = async (words) => shown(third.locator('[role="radio"]:focus', { hasText: words }), `${words} with the keyboard`);
+  await focused('Grid');
+  await page.keyboard.press('ArrowDown');
+  await focused('Rulers');
+  await page.keyboard.press('ArrowRight');
+  await focused('Guides');
+  await page.keyboard.press('0');
+  await chosen(third, 'Comments');
+  expect('one choice of the grid marked', (await third.locator('[aria-checked="true"]').count()) === 1);
+  await page.screenshot({ path: `${out}/decide-07-grid${looked}.png` });
 
   // ── Read again: every answer as it was left, the page's words as written ─
   await page.reload();

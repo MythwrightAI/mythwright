@@ -1926,7 +1926,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 ## A page's question answered (card 1237)
 
 - **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
-  `ui/src/decidecases.json`) is a question's choices, two to four split by `|`, with `name:`, `asks:`,
+  `ui/src/decidecases.json`) is a question's choices, two to sixteen split by `|` (card 1377), with `name:`, `asks:`,
   `who:` (`people`, the usual; `agents`; `anyone`) and `many:` (`yes`: several choices are one answer, kept in the
   block's order between ` | `, `chosen` listing them; `no`, the usual). Its id is its `name`, else its question (the text block
   just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
@@ -1968,7 +1968,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   fences matched in order with the page's blocks of code, left as written where they cannot be), so whoever only
   reads it sees its answers, comments and replies (card 1290). A block in a channel's message is pressed there too
   (card 1372, *A question asked in a message* in `channels.md`); one drawn from words alone is its choices with
-  nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
+  nothing to press. The `/` menu's **Choices to decide** puts one in. More than four choices (card 1377) are a
+  grid (`.decide-grid`, `gridOf` in `decide.ts`): two columns up to eight, three past that, two on a phone; the
+  first ten keyed 1 to 9 and 0 (`keyOf`, shown in a faint `kbd`), the arrows, Home and End moving among them as
+  they are laid out (`movedTo`, the columns read from the grid as drawn). Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 
 ## A page's tabs (card 1275)
