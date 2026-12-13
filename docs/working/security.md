@@ -1943,7 +1943,7 @@ fixed, or written down as a known gap with where it is queued.
 - **mythwright-1393.** The route that makes an embedded component's grant
   is not built, so no component acts through one yet.
 - **The drawing kit's desktop window.** It needs the fixes this window
-  needs, to be queued in its own repository's `docs/queue.md`.
+  needs, queued first in its own repository's `docs/queue.md`.
 - **An app's panel credential.** An app's panel server asks no credential
   yet, beyond its host and origin checks. Signing its page in as
-  `mw open` does is to be queued in that app's `docs/queue.md`.
+  `mw open` does is queued with its key in that app's `docs/queue.md`.
