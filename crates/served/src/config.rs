@@ -81,6 +81,10 @@ pub struct Config {
     /// if left unset. A factory told to hold none starts every agent's
     /// program seeing the device as whoever runs the daemon does.
     pub walls: Option<hosting::Walls>,
+    /// Whether the factory runs programs on its own machine
+    /// (`hosting::elsewhere`): unset, what its data folder kept of the last
+    /// start that said, and otherwise here.
+    pub runs: Option<hosting::Runs>,
     /// The factory is its own test: its program is a test's, and cannot
     /// be started again as the wrapper of a program the factory starts.
     /// A thread of the test's process then stands in for the wrapper
@@ -206,6 +210,7 @@ impl Config {
             from: None,
             asked_to_stop: Arc::default(),
             walls: None,
+            runs: None,
             stands_between: false,
             order: None,
             copying: None,

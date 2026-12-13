@@ -41,7 +41,8 @@ ceilings, one test binary per crate) are at the end.
   `brand::SUPPORT`, the names a blueprint's file had). Only `brand.toml` and Markdown
   may spell the product's name.
 - **`link`**: what a link between installations is made of (the
-  installation's secret, its keys, the Noise handshake, sealed frames).
+  installation's secret, its keys, the Noise handshake, sealed frames),
+  and the check of an Ed25519 signature somebody outside made (`signed`).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
   re-export it.
 - **`work`**: how a factory's work is given out and taken up, as plain
@@ -181,7 +182,8 @@ ceilings, one test binary per crate) are at the end.
   (`refused_in`). Knows no channel, project or account but by their names as text.
 - **`people`**: accounts and sessions, invitations to register,
   credentials of keys, agents and devices, groups, given scopes, callers
-  that sign what they send (`people::callers`), and what a person keeps
+  that sign what they send (`people::callers`), issuers named by key and
+  the statements they sign (`people::issuers`, `people::stated`), and what a person keeps
   with their account for the client (themes, side-panel arrangement,
   clock, what they changed of a view and keep to themselves until saved:
   `drafted`), and the private notes a person or an agent keeps on

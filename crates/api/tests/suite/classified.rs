@@ -64,6 +64,10 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/devices", Factory(MANAGED)),
     ("/api/gateway", Factory(MANAGED)),
     ("/api/callers", Factory(MANAGED)),
+    // Issuers the owner named by key (decision 0038): the factory's, held to `admin`; and the door a statement is
+    // brought to, which signs whoever it names in as signing in with a password does, and names no project.
+    ("/api/issuers", Factory(MANAGED)),
+    ("/api/signin", Factory(OUTSIDE)),
     ("/api/secrets", Factory(MANAGED)),
     ("/api/signins", Factory(MANAGED)),
     ("/api/system", Factory(MANAGED)),

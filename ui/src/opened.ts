@@ -12,6 +12,15 @@ import { signal } from '@preact/signals';
 import { api, call } from './api.ts';
 import type { Account } from './api.ts';
 
+/**
+ * A statement an issuer signed, in what is after an address's `#issued=`, where it is one: an issuer's site sends a
+ * browser to the factory's own address so (decision 0038), and a browser sends what is after `#` nowhere.
+ */
+export function issuedIn(hash: string): string | null {
+  const found = /^#issued=(st1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(hash);
+  return found?.[1] ?? null;
+}
+
 /** The secret of a link in what is after an address's `#`, where it is one. */
 export function onceIn(hash: string): string | null {
   const found = /^#once=([A-Za-z0-9_]+)$/.exec(hash);
@@ -32,17 +41,22 @@ export function opensWith(cli: string, profile?: string | null, at?: { hostname:
   return profile ? `${cli} --profile ${profile} open` : `${cli} open`;
 }
 
-/** Why the link this page was opened at signed nobody in, in the daemon's sentence; nothing where it was not opened at one. */
+/** Why the link or the issuer's statement this page was opened with signed nobody in, in the daemon's sentence; nothing where it was not opened with one. */
 export const onceRefused = signal('');
 
-/** Trades the link the page was opened at for its session, where it was opened at one: whether it was. */
+/**
+ * Trades the link the page was opened at for its session, where it was opened at one, or the statement an issuer
+ * sent it with: whether it was. Either is taken off the address before anything else reads it.
+ */
 export async function spendOnce(): Promise<boolean> {
   const once = onceIn(location.hash);
-  if (!once) return false;
+  const issued = once ? null : issuedIn(location.hash);
+  if (!once && !issued) return false;
   history.replaceState(history.state, '', `${location.pathname}${location.search}`);
   onceRefused.value = '';
   try {
-    await api.link(once);
+    if (once) await api.link(once);
+    else if (issued) await api.issued(issued);
     return true;
   } catch (err) {
     onceRefused.value = err instanceof Error ? err.message : String(err);

@@ -34,6 +34,7 @@ pub mod invited;
 pub mod member;
 pub mod own;
 pub mod place;
+mod programs;
 pub mod sealed;
 pub mod wire;
 
@@ -279,12 +280,16 @@ impl Gateway {
     /// Makes this the way the engine reaches other devices.
     pub fn attach(&self, engine: &Engine) {
         let _ = self.inner.engine.set(engine.downgrade());
-        let gateway = self.clone();
+        let (gateway, placing) = (self.clone(), self.clone());
         engine.set_remote(Arc::new(hub::Dispatch {
             hub: self.inner.hub.clone(),
             known: Arc::new(move || {
                 let gateway = gateway.clone();
                 Box::pin(async move { gateway.names().await.unwrap_or_default() })
+            }),
+            placed: Arc::new(move || {
+                let gateway = placing.clone();
+                Box::pin(async move { gateway.placed().await })
             }),
         }));
     }

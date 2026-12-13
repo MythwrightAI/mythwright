@@ -560,6 +560,11 @@ the stand-in program (`crates/hosting/standin`).
 - What an agent's program is said to see is what the running daemon enforces,
   never only what the slot asks (`agents::allowed::seen`, cases in `seen.rs`;
   `sees` in `/api/agents` and the add answer, `mw agent list`, `ui/src/sees.ts`).
+- A factory started with `--runs nothing` starts no agent's program
+  (`hosting::elsewhere`): a turn on an adapter that starts one
+  (`Adapter::starts_a_program`, all but the built-in assistant) fails at
+  once with the sentence, as `agent try` does. External agents and the
+  built-in assistant work as anywhere. Turns on a linked device are card 1364.
 - Test rigs hold no walls (`Walls::Open`). A test of a wall says how it is
   held (a stand-in that records what it was told to show, or the system,
   saying so where unsupported). A client check whose stand-in reads or writes

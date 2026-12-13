@@ -36,6 +36,7 @@ const DAEMON_FLAGS: &[&str] = &[
     "device",
     "adapter",
     "walls",
+    "runs",
     "workers",
     "workspace",
     "way-lasts",
@@ -147,6 +148,9 @@ fn config(args: &Args) -> Result<Config, String> {
         Some("off") => Some(api::Walls::Open),
         Some(other) => return Err(format!("`--walls` is `on` or `off`, and not `{other}`")),
     };
+    // Whether it runs programs on its own machine: kept from the last start that said, where this one does not
+    // (`hosting::elsewhere`).
+    config.runs = setting("runs", "RUNS").as_deref().map(hosting::Runs::read).transpose()?;
     // A new factory is given its workspace of its own parts, and one from
     // before offered it, unless whoever starts it says not (`shaped`).
     config.gives_workspace = match setting("workspace", "WORKSPACE").as_deref() {

@@ -57,6 +57,15 @@ pub struct ActionSpec {
     /// here, and so keeps no list of names.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reaches: Vec<String>,
+    /// Starts a program that a linked device could run as well, from no
+    /// more than what its step hands it: so a factory that runs no programs
+    /// itself sends it to the device its owner named for them, or refuses
+    /// it saying where it should go (`runner::Remote::placed`). An action
+    /// that starts one only this device can (a service an instance here
+    /// keeps, a page's block the factory holds) says nothing, and refuses
+    /// by itself. No part of what an action is described as.
+    #[serde(skip)]
+    pub sendable: bool,
 }
 
 /// What an action makes, as it says so itself: the thing in a few words
@@ -142,6 +151,7 @@ impl ActionSpec {
             makes: None,
             runs: Vec::new(),
             reaches: Vec::new(),
+            sendable: false,
         }
     }
 
@@ -245,6 +255,13 @@ impl ActionSpec {
     /// Says that `argument` is a command it runs on the device.
     pub fn runs(mut self, argument: &str) -> Self {
         self.runs.push(argument.to_string());
+        self
+    }
+
+    /// Says that the program it starts may be started on a linked device
+    /// in its place ([`ActionSpec::sendable`]).
+    pub fn sendable(mut self) -> Self {
+        self.sendable = true;
         self
     }
 

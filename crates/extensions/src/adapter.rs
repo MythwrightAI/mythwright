@@ -132,6 +132,13 @@ impl From<&str> for Failure {
 
 pub trait Adapter: Send + Sync + 'static {
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, Failure>>;
+
+    /// Whether a turn starts a program on this machine: every adapter's but
+    /// one that answers inside the daemon, as the built-in assistant does. A
+    /// factory that runs no programs itself starts none of the others.
+    fn starts_a_program(&self) -> bool {
+        true
+    }
 }
 
 /// Kills a process group when dropped. A turn that ends, however it ends,

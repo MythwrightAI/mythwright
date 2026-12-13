@@ -22,6 +22,7 @@ mod help_first;
 mod help_folders;
 mod help_granted;
 mod help_history;
+mod help_issued;
 mod help_limits;
 mod help_measured;
 mod help_members;

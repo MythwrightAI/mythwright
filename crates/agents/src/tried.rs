@@ -15,6 +15,11 @@ use serde::Serialize;
 use crate::Agents;
 use crate::adapter::{Start, started};
 
+/// Where an agent's work should go in a factory that runs no programs itself
+/// (`hosting::elsewhere`): its turns on a linked device are yet to come.
+pub(crate) const ELSEWHERE: &str = "an agent's turns on a linked device are not there yet, so give this to an external \
+                                    agent, which runs where its person runs it, or to the built-in assistant";
+
 /// What came of trying an agent's program.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Tried {
@@ -55,6 +60,7 @@ impl Agents {
                  try. Whether it has joined is said by `{cli} agent list`"
             )));
         }
+        self.inner.hosting.may_start(&format!("{name}'s program"), ELSEWHERE).map_err(Error::unavailable)?;
         let kept = match channel {
             Some(channel) => {
                 let channels = &self.inner.studio.channels;

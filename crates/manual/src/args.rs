@@ -110,6 +110,10 @@ const TAKES_VALUE: &[&str] = &[
     "context",
     "param",
     "key",
+    // Whom an issuer may vouch for, how long a session it opens lasts, and whom a statement it signs is of (`issuer`).
+    "vouch",
+    "session",
+    "subject",
     "body",
     "status",
     "field",
@@ -151,6 +155,8 @@ const TAKES_VALUE: &[&str] = &[
     "git",
     "changes",
     "walls",
+    // Whether a factory runs programs on its own machine (`up --runs nothing`).
+    "runs",
     "for",
     "file",
     "folder",

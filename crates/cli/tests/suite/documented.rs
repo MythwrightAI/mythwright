@@ -93,6 +93,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_asked.rs",
         "help_elevated.rs",
         "help_granted.rs",
+        "help_issued.rs",
         "help_folders.rs",
         "help_pins.rs",
         "help_board.rs",
@@ -322,6 +323,14 @@ fn takes_a_value(form: &str, flag: &str) -> bool {
     })
 }
 
+/// The flags of a command that name a file it writes as it is run, with
+/// nothing asked of a daemon first: run here they would write into the
+/// crate's folder. Each is read by a test of its own that gives it a place.
+const WRITES_WHAT_IT_IS_GIVEN: &[(&str, &str)] = &[
+    // A private key, written by `issuer keypair --out <file>` (`issuers.rs`).
+    ("issuer", "out"),
+];
+
 /// The commands that act where they are run, and are not run here to be
 /// asked what they read: they start a daemon, open a browser, or work on
 /// a factory's files.
@@ -366,6 +375,9 @@ async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
         let forms: Vec<&str> =
             command["forms"].as_array().unwrap().iter().map(|form| form.as_str().unwrap()).collect();
         for flag in command["flags"].as_array().unwrap().iter().map(|flag| flag.as_str().unwrap()) {
+            if WRITES_WHAT_IT_IS_GIVEN.contains(&(name, flag)) {
+                continue;
+            }
             // Asked of each way of writing the command, those that write
             // the flag first, until one of them reads it: a flag is the
             // command's where one of its ways takes it.

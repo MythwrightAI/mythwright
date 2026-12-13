@@ -29,6 +29,7 @@ pub(crate) struct Shell {
 impl Shell {
     pub fn new(hosting: Hosting) -> Self {
         let spec = ActionSpec::new("shell", "Run a command and wait for it to finish.")
+            .sendable()
             .runs("run")
             .runs("cmd")
             .runs("cli")
@@ -56,6 +57,9 @@ impl Action for Shell {
     fn run(&self, cx: ActionCx, args: Fields) -> BoxFut<'static, ActionResult> {
         let hosting = self.hosting.clone();
         Box::pin(async move {
+            // None at all where the factory runs none itself: a step sent nowhere else was refused before it came here
+            // (`runner::Remote::placed`), and this is one that names this device.
+            hosting.may_start("this step's program", &crate::elsewhere::sent()).map_err(ActionError::new)?;
             // Its project's folder is not moved while its program runs there.
             let (_, _use) = cx.workdir_in_use("shell").await;
             // Behind a wall unless it is the factory's own, or its log says why not (`crate::fenced`).

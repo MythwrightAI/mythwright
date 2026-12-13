@@ -515,6 +515,23 @@ happens when the daemon stops in the middle of any of this is in
   Something new that gives an instance a text does one or the other, never
   both.
 
+## A step on another device
+
+- A step with `device:` naming another device is sent there through the
+  gateway (`Remote::run_action`), by whoever holds `fleet:write`. It waits
+  for a device that is not linked, saying so in its log, and fails after
+  the hub's grace (`gateway::hub::DEFAULT_GRACE`).
+- A step whose action could run on a linked device from what its step hands
+  it (`ActionSpec::sendable`) and whose step names none asks the runner's
+  `Remote::placed` where it goes: here, on a device the factory names, or
+  nowhere, with the sentence it is refused with (`elsewhere.rs`). Only a
+  factory started with `--runs nothing` answers anything but here
+  (`gateway::programs`, `docs/working/security.md`).
+- The runner knows no device's rule: it asks, and sends as `device:` would.
+  A new action that starts a program another device could run as well says
+  `sendable()`; one only this device can run refuses by itself
+  (`Hosting::may_start`).
+
 ## Runs kept: packed after so many days, each night
 
 The design, its measures and its cards are `docs/design/runs-kept.md`.

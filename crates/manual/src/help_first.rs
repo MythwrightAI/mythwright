@@ -9,7 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "up" | "serve" => format!(
             "\
-{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
+{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--runs here|nothing] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
 {cli} serve [the same]
 {cli} down
 
@@ -33,6 +33,12 @@ it listens at http://127.0.0.1:7700, on this machine only.
                               data and address (`{cli} help profile`)
   --note TEXT                 why it is being started, kept with the start
   --walls off                 no wall around agents' programs (`{cli} help wall`)
+  --runs nothing              start no program on this machine: a step's
+                              command, a service, a page's block, an agent's
+                              program. Each is refused, saying where it should
+                              go; a step's goes to a linked device where one
+                              is named (`{cli} device programs <name>`). Kept
+                              for later starts until `--runs here`
   --workspace off             a new factory is not given its workspace of the
                               parts it runs, nor one from before offered it
                               (`{cli} help part`), nor its conductor's channel

@@ -39,6 +39,7 @@ How to read the tables:
 | `POST /api/auth/once/asked` | none | A challenge (`nonce`) to prove the data folder can be read. |
 | `POST /api/auth/once/proved` | none (a `proof` made with the installation's secret) | The owner's sign-in link, for a `nonce` proved. |
 | `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
+| `POST /api/signin/issued` | none (an issuer's signed `statement` is the credential, good once) | Signs in whoever a statement an issuer named here signed for this factory names: a session token, or a cookie with `page: true` (decision 0038). |
 | `GET /api/me` | signed in | Who is asking: principal (with `held_back`, what is held only once elevated), actor, account, tier, whether they may invite, and `elevation` (until when this session is elevated, and how it was proved). |
 | `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
 | `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
@@ -100,6 +101,11 @@ with the kind `elevate`.
 | `GET /api/callers` | `admin` | Lists the callers described. |
 | `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`. |
 | `DELETE /api/callers/{name}` | `admin` | Removes a caller's description. |
+| `GET /api/issuers` | `admin` | Lists the issuers named, and `audience`: this factory's id, which each statement for it names. |
+| `PUT /api/issuers/{name}` | `admin`, elevated | Names an issuer or says it again: `keys` (Ed25519, base64url), `vouches` (`any`, `@domain`, addresses), `session` (`1d` unless said). A key taken away or `vouches` narrowed ends the sessions it reaches. |
+| `DELETE /api/issuers/{name}` | `admin` | Removes an issuer: ends its accounts' sessions, withdraws their keys and stops what those applied. |
+| `PUT /api/issuers/{name}/cut/{account}` | `admin` | Cuts one account (id or address) off from signing in by that issuer, ending its sessions and withdrawing its keys. |
+| `DELETE /api/issuers/{name}/cut/{account}` | `admin`, elevated | Lets an account cut off sign in by that issuer again. |
 | `POST /api/otlp/{project}/v1/{signal}` | `emit:otel.<spans, metrics or logs>.<project>` | `{signal}` is `traces`, `metrics` or `logs`. An application's OpenTelemetry, in protobuf or JSON, as it is or with gzip: said as events of the project on `otel.<signal>.<project>` in one write, at most 1,000 items and 64 KiB an event; redacted as it is read, before any of it is said (the project's secrets, the patterns it has on, the keys it keeps and hashes), the first event saying how many values each rule masked, dropped and hashed as `redacted`; answered as OTLP answers, every refusal a `Status` (`mw help otlp`). A project's service key (its signals narrowed to one service, `emit:otel.<signal>.<project>/<service>`, made beside the telemetry switch) is taken only where every item says its service: a request with another's, or none, is refused whole, 403. |
 | `GET /api/otlp/{project}` | `projects:read` | What the project's signals are held to: `written_per_minute`, `received_per_minute`, `events_per_minute`, `level`, `redaction` (`patterns`, each pattern's word and whether it is on; `allowed`, the attribute keys kept, or `null` for every one; `hashed`, the keys kept as a hash), and `capture` (`on`, `days`, `bytes_per_day`); `redacted`, by signal, the last request's counts and when (`at`); and `captured`, what its captured exports hold: `bytes`, `files`, `from`, `today` and whether today's are `full`, beside the capture. A window of them is downloaded, and read again, beside the telemetry switch (`mw help otlp`). |
 | `PUT /api/otlp/{project}` | `projects:write` | Sets any of them, said as `otlp.set`; of `redaction`, each part it names, whole; of `capture`, each part it names (`days` 1 to 30, `bytes_per_day` at least 1024). |
@@ -700,6 +706,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/gateway/join` | `admin` | Joins this device to a hub: `invitation`, `allow`. |
 | `POST /api/gateway/leave` | `admin` | Leaves the hub. |
 | `POST /api/gateway/hub/link` | `admin` | Lets this device link to its hub in version 1 again (`link`: 1), for a hub put back on an older program; it goes to version 2 again where the hub says it has it (card 969). |
+| `GET /api/gateway/programs` | `fleet:read` | Whether this factory runs programs on its own machine (`runs`: `here`, or `nothing` where started with `--runs nothing`), and the device a step's program goes to where it runs none (`device`). |
+| `PUT /api/gateway/programs` | `admin` | Names that device (`device`: a device of the fleet, never this one), or none (`device`: `null`). |
 | `POST /api/gateway/hello` | none: what is sent is sealed by a device proving its key | A device's first handshake message, and the hub's sealed answer. |
 | `POST /api/gateway/hello2` | none: sealed | The same in version 2, the hybrid handshake (Noise IKpsk2 with ML-KEM-768, card 969): the answer is the session's name, the ML-KEM ciphertext, then the hub's half of the handshake. |
 | `POST /api/gateway/link` | none: sealed | A member's link: a stream of sealed frames. |

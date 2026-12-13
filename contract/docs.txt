@@ -298,6 +298,7 @@ page commands/inbox.md
 page commands/insights.md
 page commands/install.md
 page commands/invite.md
+page commands/issuer.md
 page commands/key.md
 page commands/keymap.md
 page commands/keys.md
@@ -490,6 +491,7 @@ page events/device.invited.md
 page events/device.joined.md
 page events/device.left.md
 page events/device.link.version.md
+page events/device.programs.md
 page events/device.refused.md
 page events/device.removed.md
 page events/device.sample.md
@@ -522,6 +524,10 @@ page events/identity.group.made.md
 page events/identity.group.passed.md
 page events/identity.group.removed.md
 page events/identity.group.renamed.md
+page events/identity.issued.md
+page events/identity.issuer.cut.md
+page events/identity.issuer.removed.md
+page events/identity.issuer.set.md
 page events/identity.key.made.md
 page events/identity.key.revoked.md
 page events/identity.key.rolled.md
@@ -708,6 +714,7 @@ page events/system.reindexed.md
 page events/system.repack_cleared.md
 page events/system.repacked.md
 page events/system.restarting.md
+page events/system.runs.md
 page events/system.snapshot.md
 page events/system.started.md
 page events/system.stopped.md
@@ -820,6 +827,7 @@ page help/inbox.md
 page help/insights.md
 page help/install.md
 page help/invite.md
+page help/issuer.md
 page help/key.md
 page help/keymap.md
 page help/kinds.md

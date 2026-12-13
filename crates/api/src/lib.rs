@@ -285,6 +285,7 @@ impl Node {
         hosting.keeps_secrets_in(data.join(snapshot::SECRETS), own.at_rest());
         hosting.in_profile(name.clone().unwrap_or_default());
         hosting.holds_walls(config.walls.clone().unwrap_or_else(hosting::Walls::system));
+        hosting.runs_on(hosting::elsewhere::settle(&journal, config.runs).await?);
         // What anybody but the owner has run is run behind a wall (`hosting::fenced`).
         setup::fenced::wall_commands(&hosting, &studio, data, config.user_home.as_deref());
         if config.stands_between {

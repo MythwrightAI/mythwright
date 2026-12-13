@@ -77,6 +77,10 @@ pub const TABLES: &[&str] = &[
     "sessions",
     "credentials",
     "invites",
+    // The issuers the owner named (decision 0038): a copy has an id of its own, so what was said for this
+    // factory is refused there.
+    "issuers",
+    "issued_nonces",
     "elevations",
     "elevated_did",
     "themes",
