@@ -13,14 +13,22 @@
 //! device's link does (`gateway::hub`). The write that says an agent left asks first, inside the write, whether its
 //! slot is still there and external, and writes nothing where it is not.
 //!
+//! The last closing is said away only once its grace has run out with none opened again (`Slot::grace`, the usual
+//! [`slotted::external::GRACE`]; card 1373): a program that waits a while, thinks and waits again
+//! (`agent connect --wait`) stays connected between its waits, and is not said away and back each time. Until then
+//! it reads as connected, and `agent.slot.closed`, kept nowhere, says that its last stream closed and when it is said
+//! away. When it is, `left` is when that stream closed, not when the grace ran out. A grace of nothing says it away
+//! at once. The grace is waited on the journal's clock, by a task that holds the count only weakly.
+//!
 //! A daemon that stops in order says every agent still connected away in one write before `system.stopped`, sent
 //! through the same queue so that whatever was before it in the queue is written first; from then on a stream that
-//! closes writes nothing ([`Agents::away_as_it_stops`]). One that stopped without a word left the row as it was when
-//! the agent connected, `{ since }` with no `left`: a daemon that starts holds nobody connected, so that agent reads as
-//! away, connected until the factory stopped. When that was is not kept, which would take writing on a timer.
+//! closes writes nothing ([`Agents::away_as_it_stops`]). One within its grace is said away there too, as having left
+//! when its last stream closed. One that stopped without a word left the row as it was when the agent connected,
+//! `{ since }` with no `left`: a daemon that starts holds nobody connected, so that agent reads as away, connected
+//! until the factory stopped. When that was is not kept, which would take writing on a timer.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use journal::{Journal, Writing, optional};
 use kernel::{Principal, PrincipalKind, Source};
@@ -47,6 +55,8 @@ struct State {
     open: HashMap<String, Open>,
     /// When each agent that was connected under this daemon last left.
     left: HashMap<String, i64>,
+    /// When each was last counted gone under this daemon: when it left, or when its grace after that ran out.
+    gone: HashMap<String, i64>,
     /// The number the next stream is given.
     next: u64,
     /// Whether the daemon is stopping: from then on nothing opens or closes.
@@ -56,6 +66,12 @@ struct State {
 struct Open {
     streams: HashSet<u64>,
     since: i64,
+    /// How long it stays connected once its last stream closes, in milliseconds, as its slot said when one last
+    /// opened or it was last changed.
+    grace: u64,
+    /// Where its last stream has closed and its grace has not run out: the number that closing was given, and when
+    /// it closed.
+    closed: Option<(u64, i64)>,
 }
 
 /// A write for the queue to make.
@@ -69,10 +85,10 @@ enum Said {
         since: i64,
         left: i64,
     },
-    /// Every agent still connected as the daemon stops, and who is told once that is written.
+    /// Every agent still connected as the daemon stops, with since when and when it left (as it stops, or when its
+    /// last stream closed for one within its grace), and who is told once that is written.
     Stopping {
-        agents: Vec<(String, i64)>,
-        left: i64,
+        agents: Vec<(String, i64, i64)>,
         done: oneshot::Sender<()>,
     },
 }
@@ -101,8 +117,9 @@ impl Presence {
         self.state.lock().expect("presence lock")
     }
 
-    /// Counts a stream of `name`'s open: the number it is given, or none where the daemon is stopping.
-    fn opened(&self, name: &str) -> Option<u64> {
+    /// Counts a stream of `name`'s open, whose slot says `grace`: the number it is given, or none where the daemon is
+    /// stopping. One opened within the grace of its last closing is the same connection's, and says nothing.
+    fn opened(&self, name: &str, grace: u64) -> Option<u64> {
         let mut state = self.state();
         if state.stopped {
             return None;
@@ -111,11 +128,14 @@ impl Presence {
         let number = state.next;
         let first = !state.open.contains_key(name);
         let now = self.journal.now_ms();
-        let open = state
-            .open
-            .entry(name.to_string())
-            .or_insert_with(|| Open { streams: HashSet::new(), since: now });
+        let open = state.open.entry(name.to_string()).or_insert_with(|| Open {
+            streams: HashSet::new(),
+            since: now,
+            grace,
+            closed: None,
+        });
         open.streams.insert(number);
+        (open.grace, open.closed) = (grace, None);
         if first {
             // Sent under the lock, so that what is queued is in the order it was counted.
             self.send(Said::Connected { name: name.to_string(), since: now });
@@ -123,20 +143,77 @@ impl Presence {
         Some(number)
     }
 
-    fn closed(&self, name: &str, number: u64) {
+    fn closed(self: &Arc<Self>, name: &str, number: u64) {
+        let mut state = self.state();
+        if state.stopped {
+            return;
+        }
+        state.next += 1;
+        let closing = state.next;
+        let Some(open) = state.open.get_mut(name) else { return };
+        if !open.streams.remove(&number) || !open.streams.is_empty() {
+            return;
+        }
+        let (since, left, grace) = (open.since, self.journal.now_ms(), open.grace);
+        if grace > 0 {
+            open.closed = Some((closing, left));
+            let until = left.saturating_add(grace as i64);
+            let data = json!({ "slot": name, "since": since, "closed": left, "until": until });
+            self.journal.emit_ephemeral("agent.slot.closed", Source::actor(format!("agent:{name}")), data);
+            self.after_grace(name.to_string(), closing, until);
+            return;
+        }
+        self.leaves(&mut state, name, since, left);
+    }
+
+    /// Counts `name` gone, having been connected since `since` and left at `left`, and queues saying it away.
+    fn leaves(&self, state: &mut State, name: &str, since: i64, left: i64) {
+        state.open.remove(name);
+        state.left.insert(name.to_string(), left);
+        state.gone.insert(name.to_string(), self.journal.now_ms());
+        self.send(Said::Away { name: name.to_string(), since, left });
+    }
+
+    /// Waits until `until` on the journal's clock, and then says `name` away where its last stream closing is still
+    /// `closing`: nothing opened since, it was not forgotten, and the daemon is not stopping. Held weakly, so a
+    /// daemon that has gone is not kept by the wait.
+    fn after_grace(self: &Arc<Self>, name: String, closing: u64, until: i64) {
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else { return };
+        let (presence, clock): (Weak<Presence>, _) = (Arc::downgrade(self), self.journal.clock().clone());
+        runtime.spawn(async move {
+            clock.sleep_until(until).await;
+            let Some(presence) = presence.upgrade() else { return };
+            let mut state = presence.state();
+            if state.stopped {
+                return;
+            }
+            let Some(open) = state.open.get(&name) else { return };
+            let Some((_, left)) = open.closed.filter(|(number, _)| *number == closing) else { return };
+            let since = open.since;
+            presence.leaves(&mut state, &name, since, left);
+        });
+    }
+
+    /// `name` is stopped, and opens nothing again until it is let in again: it is said away as its last stream
+    /// closes, at once where that has closed already, with no grace to wait out.
+    pub(crate) fn ends_grace(&self, name: &str) {
         let mut state = self.state();
         if state.stopped {
             return;
         }
         let Some(open) = state.open.get_mut(name) else { return };
-        if !open.streams.remove(&number) || !open.streams.is_empty() {
-            return;
+        open.grace = 0;
+        if let Some((_, left)) = open.closed {
+            let since = open.since;
+            self.leaves(&mut state, name, since, left);
         }
-        let since = open.since;
-        state.open.remove(name);
-        let left = self.journal.now_ms();
-        state.left.insert(name.to_string(), left);
-        self.send(Said::Away { name: name.to_string(), since, left });
+    }
+
+    /// `name`'s slot now says `grace`: from its next closing, where it is counted connected.
+    pub(crate) fn regrace(&self, name: &str, grace: u64) {
+        if let Some(open) = self.state().open.get_mut(name) {
+            open.grace = grace;
+        }
     }
 
     /// Forgets `name`, whose slot is being taken away: a stream of it that closes from now writes nothing.
@@ -144,6 +221,14 @@ impl Presence {
         let mut state = self.state();
         state.open.remove(name);
         state.left.remove(name);
+        state.gone.remove(name);
+    }
+
+    /// Whether `name` was counted connected at `at` under this daemon, its grace included: what was said to it then
+    /// was said while it was there.
+    pub(crate) fn there_at(&self, name: &str, at: i64) -> bool {
+        let state = self.state();
+        state.open.contains_key(name) || state.gone.get(name).is_some_and(|gone| *gone > at)
     }
 
     /// Since when `name` is connected, where it is; and when it last left under this daemon, where it did.
@@ -173,11 +258,14 @@ impl Presence {
     fn stopping(&self) -> Option<oneshot::Receiver<()>> {
         let mut state = self.state();
         state.stopped = true;
-        let agents: Vec<(String, i64)> = state.open.drain().map(|(name, open)| (name, open.since)).collect();
+        let now = self.journal.now_ms();
+        let left = |open: &Open| open.closed.map_or(now, |(_, closed)| closed);
+        let agents: Vec<(String, i64, i64)> =
+            state.open.drain().map(|(name, open)| (name, open.since, left(&open))).collect();
         // Nothing was ever queued: there is nothing before this to write, and nobody to say away.
         self.queue.get()?;
         let (done, written) = oneshot::channel();
-        self.send(Said::Stopping { agents, left: self.journal.now_ms(), done });
+        self.send(Said::Stopping { agents, done });
         Some(written)
     }
 }
@@ -203,10 +291,10 @@ async fn write(journal: &Journal, said: Said) {
             });
             let _ = journal.unless_shut(wrote).await;
         }
-        Said::Stopping { agents, left, done } => {
+        Said::Stopping { agents, done } => {
             let wrote = journal.write(move |writing| {
-                for (name, since) in &agents {
-                    away(writing, name, *since, left, Source::actor("system"), true)?;
+                for (name, since, left) in &agents {
+                    away(writing, name, *since, *left, Source::actor("system"), true)?;
                 }
                 Ok(())
             });
@@ -263,7 +351,8 @@ impl Agents {
         if !slot.external() || !slot.active {
             return None;
         }
-        let number = self.inner.presence.opened(&slot.name)?;
+        let grace = slotted::external::grace_of(&slot);
+        let number = self.inner.presence.opened(&slot.name, grace)?;
         Some(Connected { presence: self.inner.presence.clone(), name: slot.name, number })
     }
 

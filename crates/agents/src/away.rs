@@ -8,9 +8,10 @@
 //! speaker answering an ask, its bot, a blueprint's step), where nobody waits on an answer. Not for a message said
 //! before this daemon began counting who is connected: whether the agent was then is not known here, and such a
 //! message is heard again after a stop that came before its note. Nor where it has been connected since the message
-//! was said, which the listener may hear a moment after: it left after it, so it was there to be told. Once a thread is asked of what was said there
-//! already, as an ask's answer is (`talk::Channels::said_already`): the note says, as its run, which agent and which
-//! time away it is about, and, as its step, which thread.
+//! was said, which the listener may hear a moment after: it left after it, so it was there to be told. Nor for a
+//! message said within the grace after its last stream closed (card 1373), however late the listener comes to it.
+//! Once a thread is asked of what was said there already, as an ask's answer is (`talk::Channels::said_already`):
+//! the note says, as its run, which agent and which time away it is about, and, as its step, which thread.
 
 use kernel::Event;
 use studio::{Place, SaidBy};
@@ -24,7 +25,10 @@ impl Agents {
     pub(crate) async fn note_away(&self, slot: &Slot, within: &studio::Channel, heard: &Event) {
         let author = heard.data["author"].as_str().unwrap_or_default();
         let waits = author.starts_with("user:") || author.starts_with("agent:");
-        if !waits || heard.ts < self.inner.presence.began || self.is_connected(&slot.name) {
+        if !waits
+            || heard.ts < self.inner.presence.began
+            || self.inner.presence.there_at(&slot.name, heard.ts)
+        {
             return;
         }
         let mut standing = Standing::default();

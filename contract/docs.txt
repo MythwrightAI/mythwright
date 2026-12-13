@@ -373,6 +373,7 @@ page events/agent.signin.restored.md
 page events/agent.signin.set_aside.md
 page events/agent.signin.waiting.md
 page events/agent.slot.away.md
+page events/agent.slot.closed.md
 page events/agent.slot.connected.md
 page events/agent.slot.created.md
 page events/agent.slot.invited.md

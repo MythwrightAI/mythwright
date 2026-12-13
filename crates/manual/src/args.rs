@@ -176,6 +176,8 @@ const TAKES_VALUE: &[&str] = &[
     "role",
     // The program an external agent works with (`agent invite`, `agent join`; card 1346).
     "program",
+    // How many seconds `agent connect` waits for something told (card 1373).
+    "wait",
     "of",
     "way",
     "share",

@@ -306,6 +306,28 @@ async fn agent_connect_waiting_through_the_door_answers_what_waited_and_ends() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn agent_connect_waiting_a_while_through_the_door_answers_the_line_told_within_its_two_minutes() {
+    let (rig, home) = walls_joined("mcp-wait").await;
+    #[cfg(unix)]
+    let _ended = crate::Ended(&home);
+    let mut door = Door::begun(&home, &rig.url, "walls").await;
+    // Asked while nothing waits, the wait holds a stream: the agent is connected until something is told.
+    let before = now(&rig);
+    let asked = door.call(&["agent", "connect", "--wait", "100"]);
+    let posting = async {
+        event_after(&rig, before, "agent.slot.connected", |event| event.data["slot"] == "walls").await;
+        named(&rig, &["@walls", "hang", "the", "gate"]).await;
+    };
+    let ((said, failed), ()) = tokio::join!(asked, posting);
+    assert!(!failed, "{said}");
+    assert!(said.contains("[Ada] @walls hang the gate") && said.contains("1 line came for you"), "{said}");
+    drop(door.input.take());
+    let ended = soon("the door to end once its standard input did", door.child.wait()).await.unwrap();
+    assert!(ended.success(), "{ended}");
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn following_through_the_door_is_refused_with_what_to_ask_instead() {
     let (rig, home) = walls_joined("mcp-follow").await;
     #[cfg(unix)]
@@ -317,6 +339,8 @@ async fn following_through_the_door_is_refused_with_what_to_ask_instead() {
         (vec!["inbox", "--follow"], waiting.as_str()),
         (vec!["agent", "connect"], waiting.as_str()),
         (vec!["agent", "connect", "--json"], waiting.as_str()),
+        // A wait longer than the door gives a command is refused, with the longest it runs.
+        (vec!["agent", "connect", "--wait", "300"], "agent connect --wait 110"),
         (vec!["events", "--follow"], "events --limit 20"),
         (vec!["record", "list", "shop", "notes", "--follow"], "ask it without `--follow`"),
     ] {

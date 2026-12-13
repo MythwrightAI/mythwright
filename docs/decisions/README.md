@@ -105,3 +105,4 @@ index lists every entry with its status and date.
 | [0036](0036-a-project-added-through-the-api-starts-as-the-command-line-starts-one.md) | A project added through the API starts as the command line starts one | proposed | 2026-12-12 |
 | [0037](0037-a-factory-that-runs-nothing-is-told-so-as-it-starts.md) | A factory that runs nothing is told so as it starts, and keeps it | proposed | 2026-12-12 |
 | [0038](0038-an-issuers-statement-is-checked-by-a-key-the-owner-gave.md) | Somebody vouched for from outside signs in with a short statement checked by a key the owner gave, not by asking the issuer | proposed | 2026-12-12 |
+| [0039](0039-an-external-agent-may-be-talked-to-and-stays-connected-for-a-grace.md) | An external agent may be the one talked to in a channel, and stays connected for a grace | proposed | 2026-12-12 |

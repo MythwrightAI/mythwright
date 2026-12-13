@@ -135,6 +135,10 @@ pub struct Slot {
     /// joined (card 1346), empty where neither said; of one the factory starts, empty, its program being `adapter`
     /// ([`Slot::program_of`]). Read where a seat is kept off the program that did the work (`another_program`).
     pub program: String,
+    /// Of an external agent, how long it stays connected after its last event stream closes before it is said away,
+    /// in milliseconds (card 1373): none for the usual ([`crate::external::GRACE`]). Set on its row alone, by
+    /// whoever may change agents, as `hears` is.
+    pub grace: Option<u64>,
     /// What stopping it does to what waits for it (`fail`, `keep`,
     /// `hand_on`; [`kernel::queues::OnStop`]), and the order it takes
     /// what waits in (`oldest`, `people_first`, `cards_first`;
@@ -285,12 +289,13 @@ pub fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         commands: serde_json::from_str(&row.get::<_, String>(27)?).unwrap_or_default(),
         hears: serde_json::from_str(&row.get::<_, String>(28)?).unwrap_or_default(),
         program: row.get(29)?,
+        grace: row.get::<_, Option<i64>>(30)?.map(|ms| ms.max(0) as u64),
         placed: false,
     })
 }
 
 pub const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works, commands, hears, program";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works, commands, hears, program, grace";
 
 impl Slot {
     /// Whether this is an agent the factory does not start.

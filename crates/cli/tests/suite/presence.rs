@@ -19,6 +19,8 @@ async fn walls(rig: &Rig) -> std::path::PathBuf {
     let home = scratch("walls");
     let invited = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
     handed(&home, &rig.url, &["agent", "join"], &invited).await.ok();
+    // Away as soon as its last stream closes, with no grace to wait out: what is shown here is when it is found closed.
+    rig.run(&["agent", "grace", "walls", "0s"]).await.ok();
     home
 }
 

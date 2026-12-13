@@ -312,6 +312,8 @@ impl Agents {
             .await?;
         // Its worker takes nothing more that waits for it (`crate::stopping`).
         self.inner.queues.is(&slot.name, kernel::queues::Order::kept(&slot.order), false);
+        // An external agent let in no more is away as its stream ends, with no grace to come back in.
+        self.inner.presence.ends_grace(&slot.name);
         self.inner.studio.identity.revoke_subject(CredentialKind::Agent, &slot.name).await?;
         // And whatever invitation waited to let it in from outside.
         self.inner.studio.identity.uninvite(CredentialKind::Agent, &slot.name).await?;
