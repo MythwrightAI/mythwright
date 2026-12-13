@@ -21,6 +21,7 @@
 // language that is a diagram nothing here draws stays its code, with a
 // faint line under it saying so (`undrawnSaid`).
 
+import { toClipboard } from '../clipboard.ts';
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import type { Drawing } from '../write/drawn.ts';
@@ -49,22 +50,8 @@ const SAYS_FOR = 1600;
 const WIDEST = (['idle', 'copied', 'failed'] as const).map(copyWord).sort((a, b) => b.length - a.length)[0];
 
 /** Puts text on the clipboard: by the browser's own way where the page may, and by a selection copied where it may not. */
-export async function onClipboard(text: string): Promise<void> {
-  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
-  // A page served at a name that is not this machine's is not one the browser hands the clipboard to.
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  // Selecting it takes the keyboard, which is given back to what had it (the button).
-  const had = document.activeElement as HTMLElement | null;
-  document.body.append(area);
-  area.select();
-  const done = document.execCommand('copy');
-  area.remove();
-  had?.focus();
-  if (!done) throw new Error('not copied');
+export function onClipboard(text: string): Promise<void> {
+  return toClipboard(text);
 }
 
 /**
