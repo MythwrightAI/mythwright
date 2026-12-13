@@ -537,7 +537,12 @@ member views. Channels themselves are in `docs/working/channels.md`.
   that title, then any page of that title. So an older `/page/<wiki>/<page>`,
   `/page/<title>`, `/topic/…` and `/page/<id>` still open, and the number wins
   over a title of before that is written as a page's words (`release-12` opens
-  page 12 where there is one). Several matches are listed as links. Once found,
+  page 12 where there is one). A library's page has no words and number: its
+  address is what it opens as (a document's is its file's, `/shop/docs/guides/install.md`),
+  or `/page/<id>` where the topics are not read yet, never its title, which named no page
+  read back (card 1383). Failing every page of a wiki, a library's page is found by its
+  id, and a document by its title, so an address of before that named one so still opens.
+  Several matches are listed as links. Once found,
   the bar says the address as it is now (`topicAsNamed`, `follow`, with
   `replaceState`, no step of the history), and so does Copy link. A project's
   published site places its pages by its own slugs (`design::topical`), apart

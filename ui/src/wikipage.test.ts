@@ -62,6 +62,26 @@ test('the number wins over a title of before that ends in digits, and the title 
   assert.equal(found('nothing-99'), null);
 });
 
+test("a library's document is named by its id, and by its title where no page of a wiki is called so (card 1383)", () => {
+  const note = (week: number, day: string) =>
+    lineOf({ id: `lifeos-docs:2026:Q4:December:Week ${week}:${day}`, data: { title: day, kind: 'document', library: 'docs', project: 'lifeos', file: `docs/2026/Q4/December/Week ${week}/${day}.md` } });
+  const folder = lineOf({ id: 'lifeos-docs:2026:Q4:December:Week 50', data: { title: 'Week 50', kind: 'folder', library: 'docs', project: 'lifeos' } });
+  const lines = [...LINES, folder, note(50, '12-13-2026'), note(49, '12-7-2026'), note(50, '12-7-2026'), note(50, 'Overview')];
+  const found = (name: string) => {
+    const it = namedIn(lines, null, name);
+    return it === null ? null : 'found' in it ? it.found.id : it.several.map((one) => one.id);
+  };
+  // An address of before that named today's note by its title, in a browser's history or its Recents: the note.
+  assert.equal(found('12-13-2026'), 'lifeos-docs:2026:Q4:December:Week 50:12-13-2026');
+  // By its id, as its address names it now.
+  assert.equal(found('lifeos-docs:2026:Q4:December:Week 50:12-13-2026'), 'lifeos-docs:2026:Q4:December:Week 50:12-13-2026');
+  // Two notes called so, in two weeks: which they are.
+  assert.deepEqual(found('12-7-2026'), ['lifeos-docs:2026:Q4:December:Week 49:12-7-2026', 'lifeos-docs:2026:Q4:December:Week 50:12-7-2026']);
+  // A folder is no document by its title, and pages of a wiki called so come first.
+  assert.equal(found('Week 50'), null);
+  assert.deepEqual(found('Overview'), ['@-topics-8', '@-topics-9']);
+});
+
 test('which page an address names: of its wiki first, then the one page of any wiki called so, and which they are where several are', () => {
   const found = (wiki: string | null, name: string) => {
     const it = namedIn(LINES, wiki, name);

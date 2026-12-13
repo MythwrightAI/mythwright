@@ -499,8 +499,10 @@ function pathOf(tab: Tab, known: Known): string | null {
       const words = pageWords(tab.id, tab.title);
       if (words !== null) return `/page/${encodeURIComponent(words)}`;
       // One not yet found among the pages read keeps the address it was opened by: by its title, its wiki's before it.
-      if (tab.title && tab.wiki) return `/page/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
-      return `/page/${encodeURIComponent(tab.title ?? tab.id)}`;
+      if (tab.title === tab.id && tab.wiki) return `/page/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
+      // Any other is a library's page, known by its id and never by its title, which no address reads back as it
+      // (`shop-docs:guides:install`, card 1383).
+      return `/page/${encodeURIComponent(tab.id)}`;
     }
     case 'channel':
       return `/channels/${part(tab.id)}`;
