@@ -466,6 +466,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("store", "serve"),
     ("texts", "follow"),
     ("page", "follow"),
+    // A page's question answered (`page decide`, card 1237), as a message's is (`decide`, card 1372).
+    ("page", "decide"),
 ];
 
 #[tokio::test]
