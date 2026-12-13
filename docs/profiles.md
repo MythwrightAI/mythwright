@@ -109,6 +109,12 @@ In a browser each named factory has a session cookie of its own name,
 because a browser keeps cookies by host and not by port: two factories on
 `127.0.0.1` would otherwise sign each other out.
 
+**Said by its address.** A factory with a profile said by its address, with
+no session kept for that address, is given its profile's session: `mw --url
+http://127.0.0.1:7743 whoami` is signed in where `mw --profile dev1 whoami`
+is, if `dev1` last listened there. What answers is asked first whether it
+is `dev1`, and is sent nothing if it is not.
+
 ## What runs there is told
 
 Whatever a blueprint runs, a `shell` decision or a service, has

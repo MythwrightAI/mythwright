@@ -120,7 +120,13 @@ nobody has registered at has no account to log in to: there it is
 
 Signing in is to one factory. What is kept is which daemon this terminal is
 signed in to, and that is where its commands go until it is told another
-(`--url`, or `--profile NAME` for a factory with a profile)."
+(`--url`, or `--profile NAME` for a factory with a profile).
+
+A factory with a profile keeps its session under the profile's name. Said
+by its address instead (`--url`), it is signed in to all the same, where
+this terminal is signed in to the profile that last listened there: what
+answers is asked first whether it is that factory, and where it is another,
+the session is not sent."
         ),
         "invite" | "join" | "leave" | "external" | "hears" | "seat" | "grace" => format!(
             "\

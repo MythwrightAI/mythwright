@@ -332,11 +332,12 @@ async fn two_factories_called_the_same_are_not_reached_by_the_name() {
     }
     assert!(refused.err.contains(&format!("`{} --url <address> ...`", brand::CLI)), "{}", refused.err);
 
-    // By its address, each is itself: and a session saved with one, by its
-    // address, is not handed to the other for being asked at another.
-    // Each first start kept its owner's session under the name, and the
-    // second, finding the first's there, left it: by its address, this
-    // terminal is signed in as the owner of the one whose folder it reads.
+    // By its address, each is itself: and a session kept for one is not
+    // handed to the other for being asked at another. Each first start kept
+    // its owner's session under the name, and the second, finding the
+    // first's there, left it: by its address, this terminal is signed in as
+    // the owner of the one whose folder that session is of (card 1376), and
+    // signing in there again keeps it under the name.
     let first = home.data_of("dev1");
     let here = ["login", "--here", "--data", path(&first)];
     home.run(&[&["--url", &one.url], &here[..]].concat()).await.ok();
@@ -345,8 +346,9 @@ async fn two_factories_called_the_same_are_not_reached_by_the_name() {
     assert!(home.run(&["--url", &one.url, "whoami"]).await.ok().starts_with("Ada"));
     let elsewhere = home.run(&["--url", &other.url, "whoami"]).await;
     assert_eq!(elsewhere.code, 1, "{}", elsewhere.out);
-    let sent = format!("the session kept on this machine is with {} and not {}", one.url, other.url);
-    assert!(elsewhere.err.contains(&sent), "nothing was sent with the request: {}", elsewhere.err);
+    let asked = format!("sign in first (`{} login`)", brand::CLI);
+    assert!(elsewhere.err.contains(&asked), "nothing was sent with the request: {}", elsewhere.err);
+    assert!(!home.config().join("session.json").exists(), "nothing was kept for an address");
     assert!(home.run(&["--url", &other.url, "status"]).await.ok().contains("(dev1) is running"));
     assert!(home.run(&["--url", &one.url, "status"]).await.ok().contains("(dev1) on "));
     assert_eq!(lines_of(&home.run(&["profiles"]).await.ok(), "dev1").len(), 2);
@@ -438,4 +440,30 @@ async fn what_has_taken_a_stopped_factorys_address_is_not_sent_its_session() {
     );
     let listed = home.run(&["profiles"]).await.ok();
     assert!(lines_of(&listed, "dev1")[0].contains("not running (something else answers there)"), "{listed}");
+}
+
+/// Card 1376: a factory with a profile keeps its session under the profile's name, so a command that said its
+/// address and not its name went unsigned in, and each scratch home had to sign in again with `login --here`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_factory_with_a_profile_said_by_its_address_is_signed_in_to_as_its_profile_and_nothing_else_is() {
+    let home = Home::new("env-by-address");
+    let (_own, address) = own_address();
+    let mut dev = home.start(&["--profile", "dev1", "--listen", &address]).await;
+    home.register("dev1", "Grace").await;
+    assert!(!home.config().join("session.json").exists(), "its session is kept under its name alone");
+
+    let by_address = home.run(&["--url", &dev.url, "whoami"]).await;
+    assert!(by_address.ok().starts_with("Grace"), "said by its address, it is signed in to as dev1");
+    let made = home.run(&["--url", &dev.url, "project", "create", "--bare", "Shop"]).await;
+    assert_eq!(made.code, 0, "{}", made.err);
+    assert!(!home.config().join("session.json").exists(), "nothing was kept for the address");
+
+    // Another factory at its address, with nothing kept for that address: dev1's session is not sent to it.
+    dev.stop().await;
+    let _other = home.start(&["--data", path(&home.0.join("other")), "--listen", &address]).await;
+    let _ = std::fs::remove_file(home.config().join("session.json"));
+    let refused = home.run(&["--url", &dev.url, "whoami"]).await;
+    assert_eq!(refused.code, 1, "{}", refused.out);
+    assert!(!refused.err.contains("--profile dev1"), "{}", refused.err);
+    assert!(refused.err.contains(&format!("`{} login`", brand::CLI)), "{}", refused.err);
 }
