@@ -318,7 +318,7 @@ async fn a_card_freed_whose_move_fails_says_why_in_its_history_and_the_cards_aft
     let address = std::net::SocketAddr::from(([127, 0, 0, 1], own.number()));
     let store =
         api::store::StoreServer::start(&rig.dir.join("store").join("cards.db"), address).await.unwrap();
-    rig.send("/api/projects", json!({ "name": "Books" })).await;
+    rig.send("/api/projects", json!({ "name": "Books", "set_up": false })).await;
     let params = json!({ "store": "service", "database": store.url(), "columns": ["backlog", "done"] });
     let body = json!({ "blueprint": "std/board", "project": "books", "params": params, "wait": true });
     assert_eq!(rig.send("/api/apply", body).await["finished"]["status"], "ok");
