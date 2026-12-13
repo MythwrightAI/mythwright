@@ -19,6 +19,7 @@
 // project it is listed with, once, and again when something is said of a
 // card there (`external.ts`). Nothing is read where no external agent is.
 
+import { toClipboard } from '../clipboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call, api } from '../api.ts';
@@ -76,7 +77,7 @@ export function firstAsking(project: string): Asking {
 /** Puts text on the clipboard, and says so. */
 export async function copy(text: string, what: string): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text);
+    await toClipboard(text);
     toast(`${what} copied.`);
   } catch {
     toast(`${what} could not be copied from here: select it and copy it.`);

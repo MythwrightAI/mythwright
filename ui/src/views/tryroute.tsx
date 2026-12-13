@@ -15,6 +15,7 @@
 // keeps each answer; one not yet saved is sent from the page, filled with
 // the environment's variables alone.
 
+import { toClipboard } from '../clipboard.ts';
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -176,7 +177,7 @@ function TryPanel() {
       change({ sending: false, wrong: err instanceof Error ? err.message : String(err) });
     }
   };
-  const copy = (text: string, what: string) => void navigator.clipboard?.writeText(text).then(() => toast(`Copied as ${what}.`), () => toast(`It could not be copied: ${text}`, true));
+  const copy = (text: string, what: string) => void toClipboard(text).then(() => toast(`Copied as ${what}.`), () => toast(`It could not be copied: ${text}`, true));
 
   return (
     <div class="try">

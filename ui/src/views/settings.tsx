@@ -4,6 +4,7 @@
 // else is here, what is held only once you confirm it's you, what this machine keeps, and what this install is
 // (Version, `versionpanel.tsx`). The agents are a tab of the Members page (`members.tsx`).
 
+import { toClipboard } from '../clipboard.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -420,7 +421,7 @@ function Devices({ admin }: { admin: boolean }) {
         )}
         {added && (
           <Field label={`Run this on ${added.name}. The invitation in it is shown once, and lets one device in, once: pass it on as a password is`}>
-            <code class="code-box" onClick={() => void navigator.clipboard?.writeText(added.join).then(() => toast('Copied.'))}>
+            <code class="code-box" onClick={() => void toClipboard(added.join).then(() => toast('Copied.'), () => toast('It could not be copied here: select it and copy it.', true))}>
               {added.join}
             </code>
             {added.note && <span class="faint">Note: {added.note}.</span>}

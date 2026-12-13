@@ -14,6 +14,7 @@
 // menu under More. Beside zoom out, the zoom as a percentage, typed or turned
 // with the wheel (card 1060, `chartlevel.tsx`).
 
+import { toClipboard } from '../clipboard.ts';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -149,7 +150,7 @@ export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, leg
     const csv = pointsCsv(plot, all.filter((one) => !hidden.has(one.name)), places);
     const lines = csv.split('\r\n').length - 2;
     try {
-      await navigator.clipboard.writeText(csv);
+      await toClipboard(csv);
       setTold(`Copied ${lines === 1 ? 'one point' : `${lines} points`} as CSV`);
     } catch {
       setTold('The browser would not let the points be copied: allow this page to use the clipboard and copy again.');

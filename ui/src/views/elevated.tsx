@@ -7,6 +7,7 @@
 // Everything here is drawn in the page's neutral colours: elevation is a
 // state somebody is in for a few minutes, not an alarm.
 
+import { toClipboard } from '../clipboard.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { spaceAsked } from '../spaced.ts';
@@ -136,7 +137,7 @@ function Confirm({ asked }: { asked: Asked }) {
           <div class="stack elevate-terminal">
             <span class="muted">In a terminal on this machine, run:</span>
             {code ? (
-              <code class="code-box" onClick={() => void navigator.clipboard?.writeText(command).then(() => toast('Copied.'))}>
+              <code class="code-box" onClick={() => void toClipboard(command).then(() => toast('Copied.'), () => toast('It could not be copied here: select it and copy it.', true))}>
                 {command}
               </code>
             ) : (

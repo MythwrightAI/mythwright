@@ -23,6 +23,7 @@
 // holds, and tell them in their inbox where they do not; the page says so
 // too, and opens the run's page once one begins.
 
+import { randomUuid } from '../uuid.ts';
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { hrefOf } from '../address.ts';
@@ -355,7 +356,7 @@ function RunButton({ project, name }: { project: string; name: string }) {
   const run = async (values: Fields = {}, under?: string): Promise<boolean> => {
     setBusy(true);
     if (triggered) {
-      const named = crypto.randomUUID();
+      const named = randomUuid();
       waiting.current = named;
       const asked = await attempt(() => call('POST', '/emit/pipeline.asked', askedOf(project, name, values, named)));
       setBusy(false);

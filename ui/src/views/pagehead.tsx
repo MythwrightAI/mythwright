@@ -23,6 +23,7 @@
 // has no gear: what else is done with it is that panel's Details
 // (`tabledetails.tsx`), and its head ends in the panel's button (`tool`).
 
+import { toClipboard } from '../clipboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { linkTo } from '../address.ts';
@@ -54,7 +55,7 @@ const WIDE = 252;
 /** Puts some words where they can be pasted from, and says so; or says that it could not. */
 export async function copy(text: string, done: string): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text);
+    await toClipboard(text);
     toast(done);
   } catch {
     // A page that is not served from this device or over a sealed link is given no clipboard: the words are said, to be copied by hand.
