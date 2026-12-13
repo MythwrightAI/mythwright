@@ -413,3 +413,68 @@ async fn what_keeps_a_projects_runs_applied_for_a_conductor_stopped_as_it_asked_
     assert!(refused.message.contains("are kept by nothing"), "{}", refused.message);
     assert!(conducting::kept::of(engine, Some("shop")).await.unwrap().is_none());
 }
+
+/// The race ArgoFab's factory check met one run in five (card 1378): what runs at the top of a project was listed
+/// and stopped, one by one, and the project then forgotten; but a run of its conductor under way between the list
+/// and the stop applied what keeps its runs again, which nothing listed, nothing stopped and nothing looked for once
+/// the project went, since its conductor was stopped already. Played here in that order, without the wait.
+#[tokio::test]
+async fn what_keeps_a_projects_runs_applied_as_its_conductor_is_stopped_by_hand_goes_as_the_project_is_forgotten()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let kept = keeper(&rig, "shop").await;
+    let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
+    // Its conductor at rest, which keeps its runs once more as it listens.
+    let listened = conductor.clone();
+    rig.event("run.finished", move |event| {
+        event.source.instance.as_deref() == Some(listened.as_str()) && event.data["flow"] == "on.listening"
+    })
+    .await;
+    let (engine, conducting) = (&rig.node().app.engine, &rig.node().app.conducting);
+    // What is listed at the top of the project, as whoever forgets it lists it: its conductor and its keeper.
+    let listed = rig.read("/api/processes?project=shop&roots=true&live=true").await["instances"].clone();
+    let listed: Vec<String> =
+        listed.as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap().to_string()).collect();
+    assert!(listed.contains(&conductor) && listed.iter().any(|one| one == kept["id"].as_str().unwrap()));
+    // The keeper is stopped first, and its conductor's run, under way, keeps the runs again before it is stopped.
+    engine.stop(kept["id"].as_str().unwrap()).await.unwrap();
+    let again = conducting::kept::keep(engine, conducting, Some("shop"), &conductor).await.unwrap();
+    assert!(again.created);
+    for one in &listed {
+        rig.send(&format!("/api/processes/{one}/stop"), json!({})).await;
+    }
+    let (status, forgot) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert!(status.is_success(), "{forgot}");
+    // Once the forgetting is answered, nothing runs for it: not after the factory's conductor hears it went.
+    let left = rig.read("/api/processes?project=shop&roots=true&live=true").await["instances"].clone();
+    assert_eq!(left, json!([]), "nothing runs for a project forgotten");
+    assert!(conducting::kept::of(engine, Some("shop")).await.unwrap().is_none());
+}
+
+/// Nothing keeps the runs of a project in the Trash, nor conducts it: whatever asks after it went, a run under way
+/// or the factory's own conductor, is refused, and nothing it made is left running.
+#[tokio::test]
+async fn nothing_keeps_the_runs_of_a_project_in_the_trash_or_conducts_it() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    keeper(&rig, "shop").await;
+    let (status, forgot) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert!(status.is_success() && forgot["trash"].is_string(), "{forgot}");
+    let (engine, conducting) = (&rig.node().app.engine, &rig.node().app.conducting);
+    let factorys = rig.read("/api/conductors/@").await["process"]["id"].as_str().unwrap().to_string();
+    let refused = conducting::kept::keep(engine, conducting, Some("shop"), &factorys).await.unwrap_err();
+    assert!(refused.message.contains("in the Trash or gone"), "{}", refused.message);
+    let refused = conducting::actions::ensure(engine, conducting, "shop", &factorys).await.unwrap_err();
+    assert!(refused.message.contains("no project `shop`"), "{}", refused.message);
+    let left = rig.read("/api/processes?project=shop&roots=true&live=true").await["instances"].clone();
+    assert_eq!(left, json!([]), "nothing runs for a project in the Trash");
+    assert!(conducting::kept::of(engine, Some("shop")).await.unwrap().is_none());
+    assert!(
+        conducting::answer::live(engine)
+            .await
+            .unwrap()
+            .iter()
+            .all(|one| one.project.as_deref() != Some("shop"))
+    );
+}

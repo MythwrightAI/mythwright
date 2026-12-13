@@ -1277,8 +1277,10 @@ reviews, segments and its tables) is in `fleet.md`.
   `package::notes`): `docs/first-run.md` as it stands under a head saying
   how a command is typed on that system, with links to pages the package
   lacks left as words. The text is not rewritten per system.
-- Forgetting a project stops nothing and is not refused for what runs (a
-  project can be let go and taken up again with its fleet): the answer
+- Forgetting a project stops nothing of what was applied for it and is not
+  refused for what runs (a project can be let go and taken up again with
+  its fleet); only the factory's own, its conductor and keeper, go with it
+  (`docs/working/runner.md`, *Runs kept*). The answer
   lists what was applied for it and is alive, its agents that are up and
   its channels (`still_running` in the API's `routes/work.rs`), each only
   to whoever may read it, and the command line prints the command that

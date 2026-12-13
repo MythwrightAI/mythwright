@@ -252,6 +252,10 @@ async fn project_forget(
         bin.may_take_down(&id, &who).await?;
     }
     let trash = app.studio.projects.forget(&id, &who).await?;
+    // What the factory runs for it, its conductor and what keeps its runs, goes as it is forgotten and not once
+    // the factory's conductor hears it went: so what is listed once this is answered names neither, and one a
+    // run of its conductor applies from here is refused for the project gone (card 1378).
+    conducting::actions::let_go(&app.engine, &app.conducting, &id).await?;
     if trash.is_none() {
         // Deleted at once, as the factory keeps nothing that is deleted:
         // its environments and forks go with it now.

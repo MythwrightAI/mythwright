@@ -25,13 +25,13 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
             "process.owed",
             "What the conductor asking owes: the live processes at the top of its project that nothing live looks \
              after, and nothing where its project is gone or in the Trash; for the factory's, also each project's \
-             conductor that nothing live looks after, every project, those with no conductor, and the conductors of \
-             projects that are gone. Writes nothing.",
+             conductor that nothing live looks after, every project, those with no conductor, and the projects that \
+             are gone whose conductor or what keeps their runs is live. Writes nothing.",
         )
         .output("adopt", "the processes to take up, by id")
         .output("projects", "every project, by id (the factory's only)")
         .output("unconducted", "the projects with no live conductor (the factory's only)")
-        .output("gone", "the projects that are gone whose conductor is live (the factory's only)")
+        .output("gone", "the projects that are gone whose conductor, or what keeps their runs, is live (the factory's only)")
         .output("owed", "the failures to decide, each with its `instance`, `name`, whether it had `stood`, whether a `newer` one is under its key, and the `run` that failed")
         .output("greet", "what the factory's owes saying once ever in its own channel: `greeting` on a new factory, `note` on one from before, nothing once either is said (the factory's only)")
         .idempotent()
@@ -87,7 +87,6 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 let me = it.installed(&cx).await?;
                 factorys(&cx, "conductor.ensure")?;
                 let project = text(&args, "project");
-                it.projects.get(&project).await.map_err(failed)?;
                 let applied = ensure(cx.engine(), &it, &project, &me.id).await.map_err(failed)?;
                 Ok(json!({ "instance": applied.instance, "created": applied.created }))
             })
@@ -98,10 +97,11 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.add_fn(
         ActionSpec::new(
             "conductor.stop",
-            "Stop the conductor of a project that is gone: the factory's conductor alone asks it.",
+            "Stop the conductor of a project that is gone, and what keeps its runs: the factory's conductor \
+             alone asks it.",
         )
         .required("project", T::String, "the project that is gone, by its id")
-        .output("stopped", "whether there was one to stop")
+        .output("stopped", "whether there was either to stop")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
@@ -114,19 +114,8 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                         "the conductor of `{project}` was not stopped: the project is there, and it looks after it"
                     )));
                 }
-                let found = live(cx.engine()).await.map_err(failed)?;
-                let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project.as_str())) else {
-                    return Ok(json!({ "stopped": false }));
-                };
-                cx.engine().stop(&one.id).await.map_err(failed)?;
-                it.answer.ended(&one.id);
-                // What keeps the project's runs goes with it: it looks after nothing else. Looked for once the
-                // conductor is stopped, so that one a run of it under way applies after this is stopped by that
-                // apply (`kept::keep`), and one applied before is found here.
-                if let Some(kept) = crate::kept::of(cx.engine(), Some(&project)).await.map_err(failed)? {
-                    cx.engine().stop(&kept.id).await.map_err(failed)?;
-                }
-                Ok(json!({ "stopped": true }))
+                let stopped = let_go(cx.engine(), &it, &project).await.map_err(failed)?;
+                Ok(json!({ "stopped": stopped }))
             })
         },
     );
@@ -214,7 +203,17 @@ impl Conducting {
         let projects: Vec<String> = self.projects.list().await?.into_iter().map(|one| one.id).collect();
         let conducted: Vec<String> = conductors.iter().filter_map(|one| one.project.clone()).collect();
         let unconducted: Vec<&String> = projects.iter().filter(|one| !conducted.contains(one)).collect();
-        let gone: Vec<&String> = conducted.iter().filter(|one| !projects.contains(one)).collect();
+        // What keeps a project's runs is looked for too: one whose conductor was stopped by hand before its
+        // project went has no conductor for this to find it by (card 1378).
+        let mut gone: Vec<String> = conducted.iter().filter(|one| !projects.contains(one)).cloned().collect();
+        for kept in crate::kept::all(cx.engine()).await? {
+            if let Some(project) = kept.project
+                && !projects.contains(&project)
+                && !gone.contains(&project)
+            {
+                gone.push(project);
+            }
+        }
         let greet = self.greet_owed().await?;
         Ok(json!({
             "adopt": adopt, "owed": owed, "projects": projects, "unconducted": unconducted, "gone": gone,
@@ -256,13 +255,16 @@ impl Conducting {
 }
 
 /// The conductor of `project`, applied as that conductor and looked after
-/// by `by`: found where it is there.
+/// by `by`: found where it is there. Refused for a project in the Trash or
+/// gone, looked at before the apply and again after it: one made as its
+/// project went is stopped, as whatever forgot it found nothing to stop.
 pub async fn ensure(
     engine: &Engine,
     conducting: &Conducting,
     project: &str,
     by: &str,
 ) -> kernel::Result<runner::Applied> {
+    conducting.projects.get(project).await?;
     let answer = &conducting.answer;
     let mut apply = runner::Apply::new(conducting.blueprint(), Principal::conductor(Some(project)));
     apply.key = Some(behaviours::conducts::KEY.to_string());
@@ -274,5 +276,38 @@ pub async fn ensure(
     apply.supervisor = Some(by.to_string());
     let applied = engine.apply(apply).await?;
     answer.set(Some(project), &applied.instance);
+    if applied.created && !conducting.there(project).await {
+        engine.stop(&applied.instance).await?;
+        answer.ended(&applied.instance);
+        return Err(kernel::Error::conflict(format!(
+            "`{project}` was given no conductor: it went to the Trash or was deleted as it was asked"
+        )));
+    }
     Ok(applied)
+}
+
+/// Stops what the factory runs for `project`, which is gone or in the
+/// Trash: its conductor, and then what keeps its runs, which looks after
+/// nothing else. Whether there was either. Asked by the factory's
+/// conductor for a project it finds gone (`conductor.stop`) and by what
+/// forgets a project, as it forgets it, so that what is listed once the
+/// forgetting is answered names neither (card 1378).
+///
+/// What keeps the runs is looked for once the conductor is stopped: one a
+/// run of it under way applies after that is stopped by that apply
+/// ([`crate::kept::keep`], which finds its conductor not there or its
+/// project gone), and one applied before is found here.
+pub async fn let_go(engine: &Engine, conducting: &Conducting, project: &str) -> kernel::Result<bool> {
+    let mut stopped = false;
+    let found = live(engine).await?;
+    if let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project)) {
+        engine.stop(&one.id).await?;
+        conducting.answer.ended(&one.id);
+        stopped = true;
+    }
+    if let Some(kept) = crate::kept::of(engine, Some(project)).await? {
+        engine.stop(&kept.id).await?;
+        stopped = true;
+    }
+    Ok(stopped)
 }
