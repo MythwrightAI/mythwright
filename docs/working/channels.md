@@ -427,7 +427,8 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   `mw read` prints each under its message, and `mw decide <message> [<block> <choice>...] [--comment W]` lists and
   answers them (`commanded::answered`).
 - **Drawn** as a page's are (`views/decideblock.tsx`): `views/channel.tsx` hands the message's words with each block
-  read in its place (`placeAsked`) and the message through `AskedIn` (`ui/src/msgdecided.ts`). A block of `many`
+  read in its place (`placeAsked`, one in a tab of a tabs block too) and the message through `AskedIn`
+  (`ui/src/msgdecided.ts`). A block of `many`
   is choices pressed on and off, each press an answer, the last one left kept. `channel.decided` has the message
   read again wherever it is held. Its inbox line opens the channel at the message. Checked by the API suite's
   `msgdecided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/msgdecide.mjs`.

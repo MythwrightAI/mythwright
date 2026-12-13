@@ -14,7 +14,9 @@
 // taken off. She answers the first in her own words too. scout is told in its
 // inbox, and its terminal reads every answer; nothing of the message's words
 // changed. Read again, every answer is as she left it. scout's own answer of a
-// question for people is refused. At a phone's width the choices are inside the
+// question for people is refused. In a second message scout asks one more
+// in the tab Vote of a tabs block: Ada opens the tab and presses Yes there,
+// and it is kept as any other. At a phone's width the choices are inside the
 // screen and nothing stands over anything. Judged by what the page shows, never
 // by a longer wait. The environment variables are those of walkthrough.mjs
 // (`SCHEME`, `LOOK`).
@@ -77,6 +79,20 @@ const handed = (said, ...args) =>
     child.stdin.end(`${said}\n`);
   });
 const WORDS = 'SQLite in one file, please.';
+const TABBED = [
+  'One more, in its tab.',
+  '',
+  '````tabs',
+  '## Notes',
+  'Nothing to choose here.',
+  '## Vote',
+  'Ship the first build on Friday?',
+  '',
+  '```decide',
+  'Yes | No',
+  '```',
+  '````',
+].join('\n');
 
 let failed = null;
 let shownLast = null;
@@ -92,6 +108,8 @@ try {
   const message = posted.id ?? posted.message?.id;
   if (!message) throw new Error(`expected the message's id, got ${JSON.stringify(posted)}`);
   const channel = posted.channel ?? posted.message?.channel;
+  const second = JSON.parse((await scout('post', 'interview', TABBED, '--json')).stdout);
+  const tabbed = second.id ?? second.message?.id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -167,6 +185,19 @@ try {
   await shown(store.locator('.decide-comments li', { hasText: WORDS }), 'her words said under the choices');
   await page.screenshot({ path: `${out}/msgdecide-02-answered${looked}.png` });
 
+  // ── A question in a tab of a tabs block, pressed in its tab ────────────
+  const inTabs = page.locator('.message', { hasText: 'One more, in its tab.' });
+  await shown(inTabs.locator('[role="tab"][data-tab="Vote"]'), 'the tabs block drawn on the second message');
+  await inTabs.locator('[role="tab"][data-tab="Vote"]').click();
+  const friday = inTabs.locator('.tabs-panel:not([hidden]) .decide[data-block="ship-the-first-build-on-friday"]');
+  await shown(friday, 'the question in the tab Vote known by its id as the daemon read it');
+  await friday.getByRole('radio', { name: 'Yes', exact: true }).click();
+  await marked(friday, ['Yes'], 'the question in the tab');
+  await shown(friday.locator('.decide-said', { hasText: 'Ada' }), 'who chose it in the tab, beside it');
+  const inTab = (await scout('decide', tabbed)).stdout;
+  expect(`the daemon keeps the answer to the question in the tab: ${inTab}`, inTab.includes('[Yes] | No'));
+  await page.screenshot({ path: `${out}/msgdecide-02b-tabbed${looked}.png` });
+
   // ── scout is told, reads every answer, and never chooses for a person ───
   const inbox = (await scout('inbox', '--all')).stdout;
   expect(`scout told of the answers: ${inbox}`, inbox.includes('Ada') && inbox.includes('#interview'));
@@ -186,6 +217,8 @@ try {
   await marked(store, ['Files on disk'], 'the store, read again');
   await marked(panels, ['Timeline'], 'the panels, read again');
   await shown(store.locator('.decide-comments li', { hasText: WORDS }), 'her words after reading again');
+  await inTabs.locator('[role="tab"][data-tab="Vote"]').click();
+  await marked(friday, ['Yes'], 'the question in the tab, read again');
   const wide = await pageCrowded(page, '.message .decide');
   expect(`nothing of a question over anything else: ${wide.join('; ')}`, wide.length === 0);
 

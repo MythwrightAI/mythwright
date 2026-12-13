@@ -12,6 +12,7 @@ import { DECIDE, DRAWN } from './decide.ts';
 import type { Decide } from './decide.ts';
 import type { Asked, Decided } from './decided.ts';
 import { stream } from './events.ts';
+import { TABS } from './tabsblock.ts';
 import { changeMessage } from './reactions.ts';
 
 /** The message a question's block is drawn in, and its questions as the daemon read them: nothing outside one. */
@@ -24,27 +25,42 @@ export function blockOfDecided(one: Decided): Decide {
   return block;
 }
 
+/** The first word after a fence, in small letters: the block's language. */
+const languageOf = (info: string): string => (info.trim().split(/\s+/)[0] ?? '').toLowerCase();
+
 /**
- * A message's words with each question's block read in its place, as the daemon read it: each fence of `decide`, in
- * order, holds the block it is (`{"decide": …}`), so that its drawing knows its id and its question. Where the fences
- * and what the daemon read do not agree (none read, or a count apart), the words are as they were written, and the
- * blocks are drawn from their words alone, with nothing to press.
+ * Where each fence of `decide` stands among `lines` from `from` to `to`, in order: a tabs block's lines are read too
+ * (card 1275), each question in a tab where it stands, as the daemon reads a message (`decide::decides`); tabs inside
+ * a tab are no tabs, and nothing in them is read.
  */
-export function placeAsked(body: string, blocks: readonly Decided[] | undefined): string {
-  if (!blocks?.length) return body;
-  const lines = body.split('\n');
+function fencesIn(lines: string[], from: number, to: number, tabs: boolean): { from: number; to: number; inset: string }[] {
   const at: { from: number; to: number; inset: string }[] = [];
-  for (let line = 0; line < lines.length; line += 1) {
+  for (let line = from; line < to; line += 1) {
     const open = /^(\s*(?:>\s?)*)(`{3,}|~{3,})(.*)$/.exec(lines[line]!);
     if (!open) continue;
     const mark = open[2]!;
     if (mark[0] === '`' && open[3]!.includes('`')) continue;
     const closing = new RegExp(`^\\s*(?:>\\s?)*${mark[0] === '`' ? '`' : '~'}{${mark.length},}\\s*$`);
     let end = line + 1;
-    while (end < lines.length && !closing.test(lines[end]!)) end += 1;
-    if ((open[3]!.trim().split(/\s+/)[0] ?? '').toLowerCase() === DECIDE) at.push({ from: line, to: end, inset: open[1]! });
+    while (end < to && !closing.test(lines[end]!)) end += 1;
+    const language = languageOf(open[3]!);
+    if (language === DECIDE) at.push({ from: line, to: end, inset: open[1]! });
+    else if (language === TABS && tabs) at.push(...fencesIn(lines, line + 1, end, false));
     line = end;
   }
+  return at;
+}
+
+/**
+ * A message's words with each question's block read in its place, as the daemon read it: each fence of `decide`, in
+ * order, holds the block it is (`{"decide": …}`), so that its drawing knows its id and its question; one in a tab of a
+ * tabs block too, drawn in its tab. Where the fences and what the daemon read do not agree (none read, or a count
+ * apart), the words are as they were written, and the blocks are drawn from their words alone, with nothing to press.
+ */
+export function placeAsked(body: string, blocks: readonly Decided[] | undefined): string {
+  if (!blocks?.length) return body;
+  const lines = body.split('\n');
+  const at = fencesIn(lines, 0, lines.length, true);
   if (at.length !== blocks.length) return body;
   for (let nth = at.length - 1; nth >= 0; nth -= 1) {
     const { from, to, inset } = at[nth]!;
