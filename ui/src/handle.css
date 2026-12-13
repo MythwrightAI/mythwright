@@ -5,6 +5,9 @@
    block is drawn fainter where it is and a line says where it would land,
    which moves nothing either. */
 .page > .block-handle { position: absolute; z-index: 14; display: flex; align-items: center; gap: 2px; margin: 0; max-width: none; }
+/* A little room between the grip and the words, as other editors keep: padding inside the handle on its right, so the
+   handle still touches the words (the pointer never leaves the editor on its way to it) while its dots stand clear. */
+.page > .block-handle { padding-right: calc(6px * var(--tall)); }
 .block-handle[data-shown="false"] { visibility: hidden; pointer-events: none; }
 .block-handle[data-room="grip"] .block-add { display: none; }
 .block-handle button { justify-content: center; width: calc(22px * var(--tall)); height: calc(24px * var(--tall)); padding: 0; border: 0; border-radius: calc(5px * var(--round)); background: transparent; color: var(--faint); font: calc(18px * var(--size))/1 var(--sans); }
