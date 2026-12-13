@@ -444,6 +444,8 @@ impl Hub {
 pub(crate) struct Dispatch {
     pub hub: Hub,
     pub known: Arc<dyn Fn() -> BoxFut<'static, Vec<String>> + Send + Sync>,
+    /// Where a step that starts a program goes by the factory's rule (`crate::programs`).
+    pub placed: Arc<dyn Fn() -> BoxFut<'static, runner::Placed> + Send + Sync>,
 }
 
 impl Remote for Dispatch {
@@ -462,5 +464,9 @@ impl Remote for Dispatch {
             Hub::require_known(&known().await, &device)?;
             hub.run(device, action, args, cx).await
         })
+    }
+
+    fn placed(&self) -> BoxFut<'static, runner::Placed> {
+        (self.placed)()
     }
 }

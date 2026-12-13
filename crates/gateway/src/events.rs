@@ -31,6 +31,12 @@ pub fn events() -> Vec<EventSpec> {
             device("device.connected", "A device of this fleet opened its link."),
             device("device.disconnected", "A device of this fleet lost its link."),
             device("device.changed", "What a device says of itself changed."),
+            EventSpec::new(
+                "device.programs",
+                "The device steps' programs are sent to, in a factory that runs none itself, was named, or none was.",
+            )
+            .field("device", String, "the device's name, or empty for none")
+            .field("by", String, "who said so, as an actor"),
             hub("device.joined", "This device joined a hub's fleet.").field(
                 "id",
                 String,

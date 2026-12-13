@@ -213,8 +213,10 @@ fn one(
         reads.extend(exprs.into_iter().map(|expr| Read { at: at.to_string(), expr, after }));
     };
     let description = check.text(&format!("{at}.description"), map.get("description"), true);
+    // Its program is the package's, which a device with the package does as this one would.
     let mut spec = ActionSpec::new(&format!("{package}.{name}"), &description)
-        .capability(&format!("extensions:{package}"));
+        .capability(&format!("extensions:{package}"))
+        .sendable();
 
     let mut defaults = Vec::new();
     let with = match map.get("with") {

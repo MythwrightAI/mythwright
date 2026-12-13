@@ -220,6 +220,10 @@ pub fn cannot(slot: &str, whose: &Whose) -> String {
 }
 
 impl Adapter for Builtin {
+    fn starts_a_program(&self) -> bool {
+        false
+    }
+
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, crate::adapter::Failure>> {
         let assistant =
             Builtin { studio: self.studio.clone(), fleet: self.fleet.clone(), decision: self.decision };

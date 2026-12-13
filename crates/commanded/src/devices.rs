@@ -137,6 +137,19 @@ pub async fn device(client: &Client, args: &Args) -> Result<(), String> {
                 lines.join("\n")
             });
         }
+        Some("programs") => {
+            // Read before anything is sent, as every flag a command takes is.
+            let none = args.has("none");
+            let answer = match (args.word(2), none) {
+                (None, false) => client.get("/api/gateway/programs").await?,
+                (Some(_), true) => return Err("name a device, or say `--none`, and not both".into()),
+                (device, _) => {
+                    let body = json!({ "device": device });
+                    client.call(reqwest::Method::PUT, "/api/gateway/programs", Some(body)).await?
+                }
+            };
+            show(client, &answer, || programs_said(&answer));
+        }
         Some("add") => {
             return Err(format!(
                 "a device is no longer added with a credential: it is invited. `{} device invite <name>` makes the invitation",
@@ -279,4 +292,25 @@ pub async fn names(client: &Client, args: &Args) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// What `device programs` says: whether this factory runs programs itself,
+/// and where a step's go where it does not.
+fn programs_said(answer: &Value) -> String {
+    let cli = brand::CLI;
+    let device = answer["device"].as_str();
+    match (answer["runs"].as_str(), device) {
+        (Some("nothing"), Some(device)) => format!(
+            "this factory runs no programs on its own machine: a step's that names no device goes to `{device}`"
+        ),
+        (Some("nothing"), None) => format!(
+            "this factory runs no programs on its own machine, and names no device for them: a step's that names no \
+             device is refused. Name one with `{cli} device programs <name>`"
+        ),
+        (_, Some(device)) => format!(
+            "this factory runs its programs on its own machine; were it started with `--runs nothing`, a step's would \
+             go to `{device}`"
+        ),
+        _ => "this factory runs its programs on its own machine".to_string(),
+    }
 }

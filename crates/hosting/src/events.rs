@@ -52,6 +52,12 @@ pub fn events() -> Vec<EventSpec> {
              reader, or taken off.",
         )
         .field("folders", List, "every folder now, each with who reads its files (a scope, or `group:<id>`)"),
+        EventSpec::new(
+            "system.runs",
+            "Whoever started the factory said whether it runs programs on its own machine, and it was not what it \
+             was: `nothing` refuses every one, or sends a step's to a linked device; `here` runs them again.",
+        )
+        .field("runs", String, "`here` or `nothing`"),
         EventSpec::new("system.degraded", "Something this device does less well than it could.")
             .field("what", String, "what it is")
             .field("reason", String, "why it is so here")
@@ -77,6 +83,7 @@ pub fn events() -> Vec<EventSpec> {
             ("service", "fleet:read"),
             ("router", "fleet:read"),
             ("system.degraded", "fleet:read"),
+            ("system.runs", "fleet:read"),
             // Where they are on the machine, which only whoever manages the factory is shown.
             ("system.folders", "admin"),
             ("device.sample", "fleet:read"),

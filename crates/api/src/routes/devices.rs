@@ -36,6 +36,7 @@ pub fn routes() -> Router<App> {
         .route("/gateway/join", post(join))
         .route("/gateway/leave", post(leave))
         .route("/gateway/hub/link", post(link_version))
+        .route("/gateway/programs", get(programs).put(send_programs))
         .route(under_api(HELLO_PATH), post(hello))
         .route(under_api(HELLO2_PATH), post(hello2))
         .route(under_api(LINK_PATH), post(link))
@@ -55,6 +56,29 @@ async fn devices(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Valu
         // That the hub it had joined took this device out, where it did.
         "unjoined": app.gateway.unjoined().await,
     })))
+}
+
+/// Whether this factory runs programs on its own machine, and the device a
+/// step's goes to where it runs none (`gateway::programs`).
+async fn programs(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require("fleet:read")?;
+    let device = app.gateway.programs_go_to().await;
+    Ok(Json(json!({ "runs": app.hosting.runs().word(), "device": device })))
+}
+
+/// Names that device, `{ "device": "builder-1" }`, or none, `{ "device": null }`.
+async fn send_programs(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let device = match body.get("device") {
+        Some(Value::String(device)) => Some(device.as_str()),
+        Some(Value::Null) => None,
+        _ => return Err(Error::invalid("say which device with `device`, a name, or `null` for none").into()),
+    };
+    let device = app.gateway.send_programs_to(device, &who).await?;
+    Ok(Json(json!({ "runs": app.hosting.runs().word(), "device": device })))
 }
 
 /// Makes an invitation for a device and returns it, once, with the

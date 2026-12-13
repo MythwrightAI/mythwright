@@ -37,16 +37,7 @@ use crate::update::Asker;
 pub use runs::applying::{Applied, Apply};
 use runs::sink::{self, Sink};
 
-/// Runs an action on another device. Installed by the gateway.
-pub trait Remote: Send + Sync + 'static {
-    fn run_action(
-        &self,
-        device: &str,
-        action: &str,
-        args: Fields,
-        cx: ActionCx,
-    ) -> BoxFut<'static, ActionResult>;
-}
+pub use crate::elsewhere::Remote;
 
 /// Says where a project's files are. Installed by whoever owns projects.
 pub type Workdirs = Arc<dyn Fn(Option<&str>) -> Option<std::path::PathBuf> + Send + Sync>;

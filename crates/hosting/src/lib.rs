@@ -11,6 +11,7 @@
 mod actions;
 pub mod apart;
 pub mod copy;
+pub mod elsewhere;
 pub mod events;
 pub mod fenced;
 pub mod group;
@@ -55,6 +56,7 @@ use serde_json::json;
 use tokio::task::AbortHandle;
 
 pub use actions::HEALTH;
+pub use elsewhere::Runs;
 pub use fenced::{Apart, Fenced, Ruled, Rules, Shows};
 pub use here::end_under;
 pub use proc::{
@@ -95,6 +97,10 @@ struct Inner {
     /// How walls are held here, once whoever started the factory has
     /// said; by the system's own program, if they said nothing.
     walls: OnceLock<Walls>,
+    /// Whether programs are started on this machine at all, once whoever
+    /// started the factory has said; they are, if they said nothing
+    /// ([`elsewhere`]).
+    runs: OnceLock<Runs>,
     /// What a command walled here is never shown, once said ([`fenced`]).
     apart: OnceLock<fenced::Apart>,
     /// Who a command is run with no wall for, once said ([`fenced`]).
@@ -144,6 +150,7 @@ impl Hosting {
                 secrets: OnceLock::new(),
                 wraps: OnceLock::new(),
                 walls: OnceLock::new(),
+                runs: OnceLock::new(),
                 apart: OnceLock::new(),
                 rules: OnceLock::new(),
                 held: Mutex::default(),

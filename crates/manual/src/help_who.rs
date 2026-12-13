@@ -364,6 +364,7 @@ name, and no folder."
         "device" | "devices" => format!(
             "{cli} device list | invite <name> [--expires 3d] [--at http://host:port]... | remove <name>
 {cli} device join <invitation> [--allow shell,fleet] | leave
+{cli} device programs [<name> | --none]
 
 One device is the hub: it runs the blueprints. `{cli} device invite builder-1`
 on the hub prints an invitation and the command to run on the other device;
@@ -387,7 +388,13 @@ compare with what the other side shows. A member can limit what its hub may
 do on it with `--allow`.
 
 A lone decision leaves nothing behind. To host something on another device,
-start a blueprint there: a decision `instance.start` with `device`."
+start a blueprint there: a decision `instance.start` with `device`.
+
+A factory started with `--runs nothing` runs no program on its own machine
+(`{cli} help up`). `{cli} device programs builder-1` names the device a step's
+program goes to where its step names none, as `device: builder-1` would send
+it; `--none` names none, and such a step is refused, saying where to send it.
+With no name it says how things stand. Naming one takes `admin`."
         ),
         "key" | "keys" | "give" => format!(
             "{cli} key <name> [--scope S]... | key revoke <id> [--leave] | key roll <id>
