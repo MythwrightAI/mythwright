@@ -106,7 +106,10 @@ const REFUSED: &[(&[&str], &str)] = &[
         &["key", "keys", "invite", "tier", "member", "members"],
         "hands out credentials, says who opens what or changes what the installation is",
     ),
-    (&["secret", "secrets", "signin", "signins", "caller", "callers"], "reads or sets credentials"),
+    (
+        &["secret", "secrets", "signin", "signins", "caller", "callers", "issuer", "issuers"],
+        "reads or sets credentials",
+    ),
     (&["device", "devices"], "joins or hands out the devices of a fleet"),
     (&["study"], "is asked at a terminal, a key at a time"),
     (&["mcp"], "is this door itself"),

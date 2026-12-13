@@ -59,6 +59,9 @@ pub const TABLES: &[(&str, Told)] = &[
     ("sessions", Told::Factory),
     ("credentials", Told::Factory),
     ("invites", Told::Factory),
+    // The issuers the owner named to say who somebody is, and the nonces their statements used: the factory's.
+    ("issuers", Told::Factory),
+    ("issued_nonces", Told::Factory),
     // The record of elevated access, and what was done in each: the
     // factory's, and it goes into a copy whole, as its history does.
     ("elevations", Told::Factory),

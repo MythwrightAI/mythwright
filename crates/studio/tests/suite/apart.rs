@@ -45,6 +45,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "record_history" | "record_earlier" => "kept.record",
         "sessions" => "kept.token",
         "invites" => "kept.code",
+        "issuers" => "kept.name",
+        "issued_nonces" => "kept.nonce",
         // A choice of theme is the account's that made it.
         "themes_chosen" => "kept.account",
         // So is how somebody arranged the side panel, and what they changed of a view.

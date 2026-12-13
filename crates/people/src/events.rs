@@ -26,6 +26,47 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("account", String, "whose sessions they were")
         .field("sessions", Int, "how many there were"),
+        EventSpec::new(
+            "identity.issuer.set",
+            "An issuer was named, by its keys, to say who somebody is, or said again: whom it may vouch for and how \
+             long a session it opens lasts. A key taken from it, or whom it may vouch for narrowed, ended the \
+             sessions of the accounts that reaches and withdrew their keys (decision 0036).",
+        )
+        .field("issuer", String, "the issuer's name")
+        .field("made", Bool, "it was named now, and was not before")
+        .field("keys", Int, "how many keys it holds")
+        .field("vouches", List, "whom it may vouch for: `any`, `@example.com`, addresses")
+        .field("session", Int, "how long a session it opens lasts, in milliseconds")
+        .field("sessions", Int, "how many sessions it ended")
+        .field("withdrawn", Int, "how many keys its accounts made it withdrew, each said too"),
+        EventSpec::new(
+            "identity.issuer.removed",
+            "An issuer was taken away: nobody is signed in by its word, every session its accounts had ended and \
+             every key they made was withdrawn. The accounts stay.",
+        )
+        .field("issuer", String, "the issuer's name")
+        .field("sessions", Int, "how many sessions it ended")
+        .field("withdrawn", Int, "how many keys it withdrew, each said too"),
+        EventSpec::new(
+            "identity.issuer.cut",
+            "One account an issuer vouches for was cut off from signing in by its word, every session it had \
+             ending and every key it made withdrawn; or let back.",
+        )
+        .field("issuer", String, "the issuer's name")
+        .field("account", String, "the account's id")
+        .field("subject", String, "whom the issuer calls it")
+        .field("cut", Bool, "cut off; false where it was let back")
+        .field("sessions", Int, "how many sessions it ended")
+        .field("withdrawn", Int, "how many keys it withdrew, each said too"),
+        EventSpec::new(
+            "identity.issued",
+            "Somebody signed in by a statement an issuer named here signed, made their account where it was the \
+             first time.",
+        )
+        .field("account", String, "the account's id")
+        .field("issuer", String, "the issuer's name")
+        .field("subject", String, "whom the issuer calls them")
+        .field("made", Bool, "their account was made by it"),
         EventSpec::new("identity.key.made", "A key was made: a credential for a script.")
             .field("key", String, "the key's id, which is what withdraws it")
             .field("name", String, "what its maker called it")

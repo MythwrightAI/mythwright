@@ -354,6 +354,109 @@ signed: `{body}`, with `{time}` and `{header:<name>}` where the service
 signs those too), `time_header`, `time_prefix` and `within` (`5m` unless
 said). `mw help caller` has the ways the common services sign.
 
+## Signing in from an issuer
+
+An issuer is a service outside, such as an organisation's sign-in, that says
+who somebody is. The factory's owner names it by its Ed25519 public key
+(`mw issuer add`). It signs a short statement, and whoever brings that
+statement is signed in. The factory never asks the issuer anything:
+decision 0036 says why.
+
+A statement is one line of four parts joined by full stops:
+
+```
+st1.<key>.<payload>.<signature>
+```
+
+- `st1` is the version, and says the signature is Ed25519. No field names
+  an algorithm, so none can be swapped for a weaker one.
+- `<key>` is the issuer's 32-byte public key, in base64url without padding.
+- `<payload>` is a JSON object in UTF-8, in base64url without padding.
+- `<signature>` is the 64-byte Ed25519 signature of the ASCII text before
+  the last full stop, `st1.<key>.<payload>`, in base64url without padding.
+
+The signature is over the bytes as sent, so nothing has to write JSON the
+same way twice. The key is in the statement so a refusal can say whether
+the key is unknown or the signature wrong. A statement is at most 4096
+bytes.
+
+The payload has these fields and no others; any other is refused:
+
+| Field | What it is |
+|---|---|
+| `aud` | The factory it is for: its id for issuers, which `mw issuer list` and `GET /api/issuers` say. |
+| `sub` | Whom the issuer means, as it always calls them: a stable id, never an address. |
+| `name` | What they are called. |
+| `email` | Their address, where the issuer gives one. Optional. |
+| `iat` | When it was made, in whole seconds since the epoch. |
+| `exp` | When it stops being good, likewise. At most 600 seconds after `iat`. |
+| `nonce` | 16 to 128 letters, digits, `-` and `_`, new for each statement. |
+
+`POST /api/signin/issued` takes `{"statement": "st1...."}` and no
+credential. It answers as signing in does: a `token`, or with `"page":
+true` a cookie for a browser. The checks are made in this order:
+
+1. It reads as a statement.
+2. An issuer named here holds the key it names.
+3. The signature is that key's.
+4. `aud` is this factory's id, so a statement for another factory, or for
+   a copy of this one, is refused.
+5. `exp` has not passed, `iat` is at most a minute ahead of this clock,
+   and it lives ten minutes at most.
+6. The issuer may vouch for its `email` (`any`, a domain as `@example.com`,
+   or listed addresses), and its `sub` was not cut off.
+7. Its `nonce` was not used before: each statement signs in once.
+
+The account is the issuer's `sub`, found by the issuer and the subject and
+never by the address. Where another account here already has the address,
+the sign-in is refused and that account is left as it was.
+
+```
+$ mw issuer keypair --out acme.key
+11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
+$ mw issuer add acme --key 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo --vouch @example.com
+acme is named, and vouches for @example.com
+$ ST=$(mw issuer sign --from acme.key --for 0f1e-2d3c-4b5a-6978-8796 --subject user_01 --name Ada --email ada@example.com)
+$ curl -s -X POST -d "{\"statement\": \"$ST\"}" $URL/api/signin/issued
+{"token":"ses_…","account":{"id":"acct_…","email":"ada@example.com","name":"Ada",…}}
+
+$ curl -s -X POST -d "{\"statement\": \"$ST\"}" $URL/api/signin/issued
+{"error":{"kind":"unauthenticated","message":"that statement was used already: each signs somebody in once, so ask the issuer for another"}}
+```
+
+A browser is sent by the issuer's site to the client's address with the
+statement after `#issued=`, as `http://127.0.0.1:7700/#issued=st1....`. A
+browser never sends what follows `#`, so no log keeps it. The page takes
+it off the address before anything else reads it, and brings it here.
+
+**A statement to check an issuer against.** The key is the one of RFC
+8032's first test of Ed25519: its seed is
+`9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60`, its
+public key `d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`.
+Signed with it, this payload:
+
+```
+{"aud":"0f1e-2d3c-4b5a-6978-8796","sub":"user_01","name":"Ada","email":"ada@example.com","iat":1767225600,"exp":1767225900,"nonce":"n0nce-for-the-vector"}
+```
+
+comes to this statement, letter for letter:
+
+```
+st1.11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo.eyJhdWQiOiIwZjFlLTJkM2MtNGI1YS02OTc4LTg3OTYiLCJzdWIiOiJ1c2VyXzAxIiwibmFtZSI6IkFkYSIsImVtYWlsIjoiYWRhQGV4YW1wbGUuY29tIiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjE3NjcyMjU5MDAsIm5vbmNlIjoibjBuY2UtZm9yLXRoZS12ZWN0b3IifQ.STT2uyB94kDvdEZWnOlD-OmYQtBU9VNtwwXZs5Y_Q2xBEr_yvsQvtMpa97ira02wWtIvvOlt4xvMaxyDtdXCAw
+```
+
+OpenSSL makes the same signature: `openssl pkeyutl -sign -rawin` with that
+key over the text before the last full stop. The people suite's
+`issuers.rs` holds the program to it.
+
+**Taking access away.** Removing an issuer, taking a key from it,
+narrowing whom it may vouch for, or cutting one account off
+(`mw issuer cut`) ends every session of the accounts it reaches. It also
+withdraws every key they made, and stops what those keys applied. Such
+an account has no password, so nothing else lets it in. A statement
+already made still works until it expires, which is why one lives
+minutes.
+
 ## Reading a table a window at a time
 
 The board and every table a blueprint declares are read a window of rows

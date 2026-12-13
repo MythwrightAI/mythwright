@@ -297,6 +297,7 @@ page commands/inbox.md
 page commands/insights.md
 page commands/install.md
 page commands/invite.md
+page commands/issuer.md
 page commands/key.md
 page commands/keymap.md
 page commands/keys.md
@@ -521,6 +522,10 @@ page events/identity.group.made.md
 page events/identity.group.passed.md
 page events/identity.group.removed.md
 page events/identity.group.renamed.md
+page events/identity.issued.md
+page events/identity.issuer.cut.md
+page events/identity.issuer.removed.md
+page events/identity.issuer.set.md
 page events/identity.key.made.md
 page events/identity.key.revoked.md
 page events/identity.key.rolled.md
@@ -817,6 +822,7 @@ page help/inbox.md
 page help/insights.md
 page help/install.md
 page help/invite.md
+page help/issuer.md
 page help/key.md
 page help/keymap.md
 page help/kinds.md

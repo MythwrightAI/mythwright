@@ -551,6 +551,12 @@ export const api = {
       keepPageKey(signed.page, signed.shows);
       return signed;
     }),
+  /** A statement an issuer signed (`#issued=`), traded for this page's session (decision 0036). */
+  issued: (statement: string) =>
+    call<{ account: Account; page?: string; shows?: string }>('POST', '/signin/issued', { statement, page: true }).then((signed) => {
+      keepPageKey(signed.page, signed.shows);
+      return signed;
+    }),
   /** For a page that signed in before it was given what it shows with its key: asks for it, once. */
   learnShows: async (): Promise<void> => {
     const key = pageKey()['x-page-key'];

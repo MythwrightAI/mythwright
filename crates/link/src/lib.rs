@@ -1,6 +1,7 @@
 //! What a link between two installations is made of: each one's secret and
 //! the keys made from it ([`own`]), and the handshake and the sealed frames
-//! that follow it ([`sealed`]).
+//! that follow it ([`sealed`]), and the check of what somebody outside signed
+//! with a key of their own ([`signed`]).
 //!
 //! Nothing here knows who the two are to each other, what they say, or what
 //! carries it. That is for whoever makes the link: a device and its hub
@@ -11,6 +12,7 @@
 pub mod kept;
 pub mod own;
 pub mod sealed;
+pub mod signed;
 pub mod tls;
 
 use std::fmt;

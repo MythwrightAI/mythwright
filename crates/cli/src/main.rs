@@ -41,6 +41,7 @@ mod gone;
 mod grouped;
 mod histories;
 mod installed;
+mod issuers;
 mod keymapped;
 mod kinded;
 mod launched;
@@ -201,6 +202,10 @@ async fn act(args: &Args) -> ExitCode {
                 }
             };
         }
+        // What an issuer does (a key made, a statement signed): of a file of this machine, asking no daemon.
+        "issuer" | "issuers" if !args.has("help") && matches!(args.word(1), Some("keypair" | "sign")) => {
+            return ended(args, issuers::local(args));
+        }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
         // The window, started on its own, and the package for Windows put in place: done here, of no daemon.
@@ -334,6 +339,7 @@ async fn act(args: &Args) -> ExitCode {
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,
+        "issuer" | "issuers" => issuers::issuer(&client, args).await,
         "form" | "forms" => formed::form(&client, args).await,
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,

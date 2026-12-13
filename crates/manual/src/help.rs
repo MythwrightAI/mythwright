@@ -63,7 +63,7 @@ finding and measuring
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels runs were given, to split and narrow by
   compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
   blueprint list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help blueprint)
-  services | secret list | set <name> | remove <name> | agents <name> VAR|--not [--project P --environment E] | caller list | set <name> ... | remove <name>   hosted | handed to programs (help secret) | let in by signature (help caller)
+  services | secret list | set <name> | remove <name> | agents <name> VAR|--not [--project P --environment E] | caller list | set <name> ... | remove <name> | issuer list | add <name> --key K --vouch W | remove <name> | cut <name> <account>   hosted | handed to programs (help secret) | let in by signature (help caller) | signed in by an issuer's word (help issuer)
 
 more than one device
   device list                         this device's fleet, and its hub if it has one
@@ -873,6 +873,7 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_asked::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
                 .or_else(|| crate::help_granted::topic(name))
+                .or_else(|| crate::help_issued::topic(name))
                 .or_else(|| crate::help_members::topic(name))
                 .or_else(|| crate::help_folders::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
