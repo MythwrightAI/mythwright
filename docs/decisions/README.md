@@ -107,3 +107,4 @@ index lists every entry with its status and date.
 | [0038](0038-an-issuers-statement-is-checked-by-a-key-the-owner-gave.md) | Somebody vouched for from outside signs in with a short statement checked by a key the owner gave, not by asking the issuer | proposed | 2026-12-12 |
 | [0039](0039-an-external-agent-may-be-talked-to-and-stays-connected-for-a-grace.md) | An external agent may be the one talked to in a channel, and stays connected for a grace | proposed | 2026-12-12 |
 | [0040](0040-a-projects-files-may-be-written-by-a-scope-of-their-own.md) | A project's files may be written by a scope of their own, which reaches nothing else of it | proposed | 2026-12-13 |
+| [0041](0041-mythwright-is-a-runtime-for-software-factories.md) | Mythwright is a runtime for software factories | accepted | 2026-12-13 |

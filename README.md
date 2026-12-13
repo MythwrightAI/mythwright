@@ -20,8 +20,8 @@ A/B anything about how they work (a model, a prompt, a whole way of doing
 a card) on your real backlog, and read the counts side by side. Canary
 what they ship.
 
-Mythwright is a software factory you run yourself. It is for small teams
-that build and maintain large projects with agents. People and agents
+Mythwright is a runtime for software factories, which you run yourself.
+It is for small teams that build and maintain large projects with agents. People and agents
 talk in channels and work from a board.
 
 Two things say how work goes:
