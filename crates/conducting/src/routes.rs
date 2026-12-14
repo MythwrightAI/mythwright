@@ -60,7 +60,8 @@ pub async fn conductors(engine: &Engine) -> Result<Value> {
 /// conductors first ran here), which is never decided.
 pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &str) -> Result<Value> {
     let place = place(project);
-    let found = live(engine).await?.into_iter().find(|one| one.project.as_deref() == place);
+    let found =
+        crate::answer::live_of(engine, place).await?.into_iter().find(|one| one.project.as_deref() == place);
     let id = found.as_ref().map(|one| one.id.clone());
     let looks_after = match &id {
         Some(id) => looked_after(engine, id).await?.iter().map(shown).collect(),

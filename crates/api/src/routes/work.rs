@@ -534,6 +534,7 @@ async fn processes(
         live_only: query.live.unwrap_or(false),
         project,
         parent: query.parent.clone(),
+        nobodys: false,
         roots_only: query.roots.unwrap_or(false),
         behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),

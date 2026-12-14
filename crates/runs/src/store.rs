@@ -324,6 +324,9 @@ pub struct ProcessFilter {
     /// Only instances with no parent.
     pub roots_only: bool,
     pub project: Option<String>,
+    /// Only those of no project: what the factory keeps for itself, in its own journal alone. With `project` too,
+    /// nothing.
+    pub nobodys: bool,
     pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,
@@ -655,6 +658,10 @@ impl Store {
                 }
                 if let Some(supervisor) = filter.supervisor {
                     bind("instances.supervisor =", supervisor);
+                }
+                if filter.nobodys {
+                    // `alive` says nobody's as the empty text (`schema.rs`).
+                    clauses.push(if alive { "alive.project = ''" } else { "coalesce(instances.project, '') = ''" }.to_string());
                 }
                 // A name finds the behaviour of that name too, which an
                 // instance names with its version (`std/pipeline@5`).

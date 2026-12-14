@@ -4,6 +4,8 @@
 //! taking up what was made before it was there. And what is kept for them
 //! alone: their key, their blueprint and their actions.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
@@ -123,6 +125,39 @@ async fn a_new_project_is_given_its_conductor_which_looks_after_what_it_was_set_
         .filter(|event| event.source.actor.as_deref().is_some_and(|actor| actor.starts_with("conductor")))
         .collect();
     assert!(said.is_empty(), "{said:?}");
+}
+
+#[tokio::test]
+async fn a_conductor_is_looked_up_where_its_place_keeps_it_and_finds_only_its_own() {
+    let rig = Rig::new().await;
+    for name in ["Shop", "Yard"] {
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
+    }
+    let mut ids = BTreeMap::new();
+    for place in ["@", "shop", "yard"] {
+        ids.insert(place, conducted(&rig, place).await["process"]["id"].as_str().unwrap().to_string());
+    }
+    // Each looked up in its own place (card 1415): a project's in its own journal and the factory's in its own, read
+    // by what is of nobody's; never by reading every project's.
+    let engine = &rig.node().app.engine;
+    for (place, project) in [("@", None), ("shop", Some("shop")), ("yard", Some("yard"))] {
+        let found: Vec<String> = conducting::answer::live_of(engine, project)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|one| one.id)
+            .collect();
+        assert_eq!(found, [ids[place].clone()], "{place}");
+    }
+    let nobodys = runner::ProcessFilter { live_only: true, nobodys: true, limit: 1000, ..Default::default() };
+    let nobodys = engine.processes(nobodys).await.unwrap();
+    assert!(nobodys.iter().any(|one| one.id == ids["@"]), "{nobodys:?}");
+    assert!(nobodys.iter().all(|one| one.project.is_none()), "{nobodys:?}");
+    let every = runner::ProcessFilter { live_only: true, limit: 1000, ..Default::default() };
+    let every = engine.processes(every).await.unwrap();
+    let theirs: BTreeSet<&str> =
+        every.iter().filter(|one| one.project.is_none()).map(|one| one.id.as_str()).collect();
+    assert_eq!(nobodys.iter().map(|one| one.id.as_str()).collect::<BTreeSet<_>>(), theirs);
 }
 
 #[tokio::test]

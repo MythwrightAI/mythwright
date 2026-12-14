@@ -127,7 +127,7 @@ impl Answer {
     /// rows say it now, kept here as they say: the one live `std/conductor`
     /// at the top there, under its key, running as its own.
     pub async fn installed(&self, engine: &Engine, project: Option<&str>) -> Result<Option<ProcessInfo>> {
-        let found = live(engine).await?.into_iter().find(|one| {
+        let found = live_of(engine, project).await?.into_iter().find(|one| {
             one.project.as_deref() == project && one.principal.id == Principal::conductor(project).id
         });
         match &found {
@@ -140,12 +140,29 @@ impl Answer {
 
 /// Every live conductor, of every project and of nobody's, as the rows say.
 pub async fn live(engine: &Engine) -> Result<Vec<ProcessInfo>> {
+    conductors(engine, ProcessFilter::default()).await
+}
+
+/// The live conductors of `project` (None: the factory's) as the rows say, read where its rows are kept and nowhere
+/// else: a conductor looks itself up at each step it takes up, and reading every journal for it made a start grow
+/// with the square of the projects (card 1415).
+pub async fn live_of(engine: &Engine, project: Option<&str>) -> Result<Vec<ProcessInfo>> {
+    let filter = ProcessFilter {
+        project: project.map(str::to_string),
+        nobodys: project.is_none(),
+        ..ProcessFilter::default()
+    };
+    conductors(engine, filter).await
+}
+
+/// The live conductors at the top that `narrowed` leaves.
+async fn conductors(engine: &Engine, narrowed: ProcessFilter) -> Result<Vec<ProcessInfo>> {
     let filter = ProcessFilter {
         live_only: true,
         roots_only: true,
         behaviour: Some(NAME.to_string()),
         limit: 100_000,
-        ..ProcessFilter::default()
+        ..narrowed
     };
     let all = engine.processes(filter).await?;
     Ok(all.into_iter().filter(|one| one.key == KEY && one.parent.is_none()).collect())
