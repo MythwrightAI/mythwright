@@ -16,7 +16,9 @@ import type { GridMove } from './keymoves.ts';
 const IN_CELL = ':scope > button.cell, :scope > .cell.read, :scope > label.cell > input';
 
 const rowsOf = (table: Element) => [...table.querySelectorAll<HTMLTableRowElement>(':scope > tbody > tr[data-row]')];
-const cellsOf = (row: Element) => [...row.querySelectorAll<HTMLTableCellElement>(':scope > td:not(.grid-adds)')];
+// Neither the place a column is added from nor the empty column that takes what is left of the room (card 1315) is a
+// cell the keyboard goes to: a Tab into the empty one went nowhere, and on out of the table.
+const cellsOf = (row: Element) => [...row.querySelectorAll<HTMLTableCellElement>(':scope > td:not(.grid-adds, .grid-fill)')];
 const targetIn = (cell: Element | undefined) => (cell?.querySelector<HTMLElement>(IN_CELL) ?? null) as HTMLElement | null;
 
 /** The table `element` is in, the row and the cell, where it is in a cell of one. */
