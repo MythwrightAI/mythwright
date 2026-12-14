@@ -343,9 +343,16 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     // Both where there is room in the margin for both; the grip alone where there is room for that (and always beside a
     // block of a part, between the columns); else none, since nothing lies over the text.
     box.dataset.room = inner ? 'grip' : 'both';
+    delete box.dataset.tight;
     let wide = box.offsetWidth;
     if (!inner && column - limit < wide + 4) {
       box.dataset.room = 'grip';
+      wide = box.offsetWidth;
+    }
+    // The room between the grip and the words gives way before the grip does: in a margin with room for the grip and
+    // not for both, the grip stands against the words, as it did before that room was made (`handle.css`).
+    if (column - limit < wide + 1) {
+      box.dataset.tight = 'true';
       wide = box.offsetWidth;
     }
     if (column - limit < wide + 1 && !(carry || handing.open(grip))) return hide();
