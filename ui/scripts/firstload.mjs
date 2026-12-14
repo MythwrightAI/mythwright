@@ -13,7 +13,8 @@
 //   DAEMON=../target/debug/factory node scripts/firstload.mjs [out-dir]
 //
 // `PROJECTS=<n>` (25), `WORKSPACES=<n>` (5), `LATENCY=<ms>` (50), `DOWN=<kbit/s>` (5000), `UP=<kbit/s>` (1000),
-// `PATHS=/about,/` the addresses opened, each a cold load (both). `MEASURE=1` only says what it measured; `LIST=1` also
+// `PATHS=/about,/` the addresses opened, each a cold load (both); `QUIET_WITHIN=<s>` how long the network may take to
+// fall quiet after the client is drawn (60). `MEASURE=1` only says what it measured; `LIST=1` also
 // says each request before the client was drawn, with its bytes. Each address is loaded `TIMES=<n>` times (3) and the
 // middle one of each figure held. Its factory and its signed-in browser are `seeded.mjs`, which `reload.mjs` shares.
 //
@@ -39,6 +40,7 @@ const DOWN = Number(process.env.DOWN ?? 5000);
 const UP = Number(process.env.UP ?? 1000);
 const TIMES = Number(process.env.TIMES ?? 3);
 const PATHS = (process.env.PATHS ?? '/about,/').split(',').filter(Boolean);
+const QUIET_WITHIN = Number(process.env.QUIET_WITHIN ?? 60);
 
 const { daemon, url } = await seeded({ out, name: 'firstload', binary, projects: PROJECTS, workspaces: WORKSPACES });
 
@@ -63,6 +65,12 @@ async function load(context, path) {
     const said = asked.get(one.requestId);
     if (said) Object.assign(said, { bytes: one.encodedDataLength, done: one.timestamp });
   });
+  // A request the page gave up on (a read made stale, a stream closed as the page goes) is over too: it is never finished,
+  // and waiting for it to be was a wait without end (card 1380).
+  cdp.on('Network.loadingFailed', (one) => {
+    const said = asked.get(one.requestId);
+    if (said) Object.assign(said, { done: one.timestamp, failed: one.errorText || 'failed' });
+  });
   // When the client was drawn: its rail, with the loading screen gone or going (`booted`), by the page's own clock.
   await page.addInitScript(() => {
     const seen = () => {
@@ -76,14 +84,18 @@ async function load(context, path) {
   // The browser's clock for the requests: the first one asked is the page itself.
   await page.goto(`${url}${path}`, { waitUntil: 'commit' });
   const drawnMs = await (await page.waitForFunction(() => window.__firstDrawn, null, { timeout: 120_000 })).jsonValue();
-  // Then until the network is quiet for a second: what the rest of the start fetched.
+  // Then until the network is quiet for a second: what the rest of the start fetched. Held to `QUIET_WITHIN` seconds
+  // (60), and failing with what was still on its way where it never is.
   let last = asked.size;
+  const quietBy = Date.now() + QUIET_WITHIN * 1000;
   for (let still = 0; still < 10; ) {
     await new Promise((done) => setTimeout(done, 100));
-    const busy = [...asked.values()].some((one) => one.done === null && !one.url.includes('/api/events'));
-    if (busy || asked.size !== last) still = 0;
+    const busy = [...asked.values()].filter((one) => one.done === null && !one.url.includes('/api/events'));
+    if (busy.length > 0 || asked.size !== last) still = 0;
     else still += 1;
     last = asked.size;
+    if (Date.now() > quietBy)
+      throw new Error(`expected the network quiet within ${QUIET_WITHIN} s of ${path}, still on its way: ${busy.map((one) => one.url.slice(url.length)).join(', ') || `none, but ${asked.size} asked and more each moment`}`);
   }
   const navStart = await page.evaluate(() => performance.timeOrigin);
   if (process.env.SHOTS) await page.screenshot({ path: join(out, `firstload${path.replace(/\W+/g, '-')}.png`) });
