@@ -100,7 +100,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("asking", String, "what the asking is, in a word of the asker's own, where it says one (a council's seat is `<word>:<seat>`)")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .maybe("channel", String, "the channel it answers in")
-            .maybe("reply_to", String, "the message it answers, where a message asked for it"),
+            .maybe("reply_to", String, "the message it answers, where a message asked for it")
+            .maybe("blueprint", String, "the blueprint whose step gave it, where one did")
+            .maybe("about", String, "the first line of what its agent is told, cut to 120 letters: what it was asked"),
         turn(
             "agent.turn.handed",
             "A turn waiting for an agent that was stopped was given to another of its role, as stopping it said \

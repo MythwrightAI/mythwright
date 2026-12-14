@@ -97,3 +97,20 @@ pub fn whole_part(bytes: &[u8], before: bool) -> (usize, usize) {
     }
     (from, upto.max(from))
 }
+
+/// The first line of `text` that says anything, without the marks a Markdown line begins with (`#`, `-`, `*`, `>`),
+/// cut to `most` letters with `…` where it is longer: what a list says a long text is about. Nothing where it says
+/// nothing.
+pub fn first_line(text: &str, most: usize) -> Option<String> {
+    let line = text
+        .lines()
+        .map(|line| {
+            line.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '#' | '-' | '*' | '>')).trim()
+        })
+        .find(|line| !line.is_empty())?;
+    if line.chars().count() <= most {
+        return Some(line.to_string());
+    }
+    let cut: String = line.chars().take(most.saturating_sub(1)).collect();
+    Some(format!("{}…", cut.trim_end()))
+}

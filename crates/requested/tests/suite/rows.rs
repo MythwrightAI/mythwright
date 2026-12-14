@@ -177,3 +177,36 @@ fn a_turn_that_started_helpers_says_how_many_and_what_each_was_given_to_do_and_o
     let row = after(Some(was.clone()), &of(&said("agent.turn.finished", 3_000, none), Some(&was)));
     assert!(row.get("helpers").is_none() && row.get("helped").is_none(), "{row:?}");
 }
+
+#[test]
+fn a_turn_a_blueprint_gave_says_the_blueprint_and_what_was_asked_and_no_row_says_nothing() {
+    use requested::rows::given_words;
+    let queued = |data: Value| said("agent.turn.queued", 1_000, data);
+    let cases = [
+        // A council's seat: the blueprint, and the first line of what it was told.
+        (
+            json!({ "slot": "critic", "turn": "t1", "kind": "task", "asking": "verdict:2", "blueprint": "std/council", "about": "Review rocketfactory-31" }),
+            "std/council, a seat: Review rocketfactory-31",
+        ),
+        (
+            json!({ "slot": "builder", "turn": "t2", "kind": "task", "thread": "lane:shop-4", "blueprint": "std/work", "about": "Work shop-4: the till" }),
+            "std/work: Work shop-4: the till",
+        ),
+        // What a daemon from before said, with no blueprint: as it was.
+        (json!({ "slot": "builder", "turn": "t3", "kind": "task" }), "A turn a blueprint gave (task)"),
+        (json!({ "slot": "critic", "turn": "t4", "asking": "verdict:1" }), "A seat of a council"),
+        (json!({ "slot": "builder", "turn": "t5", "blueprint": "std/work" }), "std/work"),
+    ];
+    for (data, words) in cases {
+        let event = queued(data);
+        assert_eq!(given_words(&event), words);
+        assert_eq!(after(None, &of(&event, None))["words"], words);
+    }
+    // A name said with nothing beside it is its name.
+    let named = said(
+        "agent.named",
+        1_000,
+        json!({ "slot": "scout", "turn": "t6", "asked": true, "words": "  ", "from": "channel", "by": "user:ada", "place": "channel:c1", "at": "m1" }),
+    );
+    assert_eq!(after(None, &of(&named, None))["words"], "@scout");
+}
