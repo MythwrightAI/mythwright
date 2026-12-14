@@ -10,6 +10,7 @@
 //! `running` is resumed or re-run by its action's rules.
 
 use crate::apart::of_process;
+use crate::processes::ProcessFilter;
 pub(crate) use crate::read::{
     INSTANCE_COLUMNS, INSTANCE_WRITTEN, RUN_COLUMNS, STEP_COLUMNS, collect, read_process, read_run, read_step,
 };
@@ -314,25 +315,6 @@ pub struct StepInfo {
     /// what it is taken up as after a stop. None for a text's step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decided: Option<Value>,
-}
-
-/// Which instances to list.
-#[derive(Clone, Debug, Default)]
-pub struct ProcessFilter {
-    pub live_only: bool,
-    pub parent: Option<String>,
-    /// Only instances with no parent.
-    pub roots_only: bool,
-    pub project: Option<String>,
-    /// Only those of no project: what the factory keeps for itself, in its own journal alone. With `project` too,
-    /// nothing.
-    pub nobodys: bool,
-    pub behaviour: Option<String>,
-    /// Only those under this environment of their project's.
-    pub environment: Option<String>,
-    /// Only those this instance looks after.
-    pub supervisor: Option<String>,
-    pub limit: usize,
 }
 
 /// What each reading of one instance's or run's row is measured as that
