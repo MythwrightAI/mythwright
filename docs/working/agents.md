@@ -964,6 +964,11 @@ external agent is in a kept channel as a person is.
   nothing and goes to its inbox where it may read the channel),
   `agent.ensure`, `agent.present`, `try_program_in`. A card given to it is
   left in hand for it. The one exception is a seat (below).
+- **What a list says it is doing** (`externalDoing` and `inHand` in `ui/src/external.ts`, card 1459): the
+  cards given to it in Doing, the column a card is worked in, the one changed last named first (`working
+  on shop-9 and 2 more`). Review, Staging and every column after wait on somebody else, so an agent with
+  cards only there reads as it stands (`joined · connected`), not working. A board with no Doing counts
+  what is past its first column and before its last.
 - **What names nobody, where it is the one talked to** (`heard.rs`,
   `Agents::tell_heard` in `external.rs`, card 1373): a person's message
   naming nobody goes to its box where a started agent's would be a turn: in

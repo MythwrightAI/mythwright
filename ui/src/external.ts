@@ -46,27 +46,35 @@ export interface Carded {
   id: string;
   status: string;
   assignee: string | null;
+  /** When it last changed, which moving it into a column is: what tells the card taken up last. */
+  updated?: number;
 }
 export interface Boarded {
   columns: string[];
   items: Carded[];
 }
 
+/** The column a card is worked in, which the card's round moves a card into as its worker takes it (`behaviours::board`). */
+export const WORKED = 'doing';
+
 /**
- * The cards given to `name` that are in hand: in a column past the
- * board's first and not its last, which is all that is known of a column
- * here, as where an order's cards are begun. One in the first column
- * nobody has begun and one in the last is done; a board of one column
- * or two has nothing in hand. In the board's own order.
+ * The cards given to `name` that it is working on: in the column a card is worked in (card 1459: Staging, Review
+ * and every column after Doing wait on somebody else, not on the agent). A board with no such column has its cards
+ * in hand in a column past its first and not its last, which is all that is known of a column there. The card
+ * changed last first, which is the one taken up last; a board of one column or two has nothing in hand.
  */
 export function inHand<C extends Carded>(board: { columns: string[]; items: C[] } | null | undefined, name: string): C[] {
   if (!board) return [];
   const last = board.columns.length - 1;
   const actor = `agent:${name}`;
-  return board.items.filter((card) => {
+  const worked = board.columns.includes(WORKED);
+  const held = board.items.filter((card) => {
+    if (card.assignee !== actor) return false;
+    if (worked) return card.status === WORKED;
     const at = board.columns.indexOf(card.status);
-    return card.assignee === actor && at > 0 && at < last;
+    return at > 0 && at < last;
   });
+  return held.map((card, at) => ({ card, at })).sort((a, b) => (b.card.updated ?? 0) - (a.card.updated ?? 0) || a.at - b.at).map(({ card }) => card);
 }
 
 /** The cards given to `name` that are not done: in any column but the last. */
