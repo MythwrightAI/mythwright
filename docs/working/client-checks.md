@@ -1164,7 +1164,7 @@ itself.
   kept; a filter's exact date chosen from it, the rows held to that day; an automation's Set a property of a date
   chosen from it, its sentence saying the day and saved; on a phone the calendar whole on the screen and a day tapped kept (`daypick-*-<scheme>.png`).
 - `docdetails.mjs`: a library document's drawer at Details as one list (card 842): its properties first (Public
-  said once), the page's lines and its file's, each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
+  said once), the page's lines (its Web page switch first, card 1221) and its file's, each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
   label cut where long with its whole name its tip (a property's saying after it where it is kept), the page it is under and Its history in the text's colour,
   underlined, never the accent; what can be done with it under them (Preview as published … Delete this file…) each icon
   at the labels' left within a pixel and its words at one gap after it, the rule over them and Its history on that edge,
