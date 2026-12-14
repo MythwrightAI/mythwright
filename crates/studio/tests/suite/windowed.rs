@@ -63,7 +63,8 @@ async fn declared(rig: &Rig, name: &str, fields: Value) -> studio::Collection {
 
 /// Writes `rows` rows into `table` with one statement, each holding
 /// something else by its number: words in both cases, accents, nothing
-/// and empty words; numbers below nought, halves and words; every option
+/// and empty words; numbers below nought, halves and words
+/// that read as one; every option
 /// of a choice, one it no longer offers and none; ticked, not and
 /// nothing; lists of two, one and none; somebody or nobody.
 async fn planted(rig: &Rig, table: &str, rows: i64) {
@@ -77,7 +78,7 @@ async fn planted(rig: &Rig, table: &str, rows: i64) {
              SELECT 'shop-' || ?1 || '-' || i, 'shop', ?1, i, json_object(
                  'title', CASE i % 7 WHEN 0 THEN '' WHEN 1 THEN 'Apple ' || (i % 5) WHEN 2 THEN 'apple ' || (i % 5)
                           WHEN 3 THEN 'Émile' WHEN 4 THEN 'zulu' WHEN 5 THEN NULL ELSE 'b' || (i % 11) END,
-                 'points', CASE i % 6 WHEN 0 THEN NULL WHEN 1 THEN '' WHEN 2 THEN (i % 13) * 0.5 ELSE (i % 13) - 4 END,
+                 'points', CASE i % 6 WHEN 0 THEN NULL WHEN 1 THEN CASE i % 4 WHEN 1 THEN '7' ELSE '' END WHEN 2 THEN (i % 13) * 0.5 ELSE (i % 13) - 4 END,
                  'stage', CASE i % 5 WHEN 0 THEN 'draft' WHEN 1 THEN 'ready' WHEN 2 THEN 'done' WHEN 3 THEN 'gone' ELSE '' END,
                  'done', CASE i % 3 WHEN 0 THEN json('true') WHEN 1 THEN json('false') ELSE NULL END,
                  'labels', CASE i % 4 WHEN 0 THEN json_array('a', 'b') WHEN 1 THEN json_array('b') WHEN 2 THEN json_array() ELSE NULL END,
