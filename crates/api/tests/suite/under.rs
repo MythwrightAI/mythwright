@@ -71,11 +71,8 @@ async fn what_is_applied_under_an_environment_reads_it_is_told_it_and_is_handed_
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
 
-    // A project with environments runs everything under one: naming none,
-    // or one it has not got, is refused, saying which there are.
-    let (status, refused) = apply(&rig, &rig.token, json!({ "source": deploy(), "project": "shop" })).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("shop runs everything under one of its environments, and this names none: say one of prod (`--environment prod`)"), "{refused}");
+    // A project with environments runs everything under one: one it has
+    // not got is refused.
     let body = json!({ "source": deploy(), "project": "shop", "environment": "stage" });
     let (status, refused) = apply(&rig, &rig.token, body).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
@@ -108,6 +105,10 @@ async fn what_is_applied_under_an_environment_reads_it_is_told_it_and_is_handed_
 
     // Applied again naming another, it is refused; naming none, it goes by its own.
     rig.send("/api/projects/shop/environments", json!({ "name": "stage" })).await;
+    let (status, refused) =
+        apply(&rig, &rig.token, json!({ "source": deploy(), "project": "shop", "key": "unsaid" })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(said(&refused).contains("shop runs everything under one of its environments, and this names none: say one of prod, stage (`--environment prod`)"), "{refused}");
     let body = json!({ "source": deploy(), "project": "shop", "environment": "stage" });
     let (status, refused) = apply(&rig, &rig.token, body).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
@@ -142,6 +143,33 @@ async fn what_is_applied_under_an_environment_reads_it_is_told_it_and_is_handed_
         rig.call(Method::DELETE, "/api/projects/shop/environments/prod", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(said(&refused).contains("run under the environment `prod`"), "{refused}");
+}
+
+#[tokio::test]
+async fn an_apply_that_names_none_takes_the_only_environment_and_is_held_to_its_rules() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let saved = json!({ "path": "@blueprints/inner.bp", "content": INNER });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+
+    let body = json!({ "source": deploy(), "project": "shop", "wait": true });
+    let (status, applied) = apply(&rig, &rig.token, body).await;
+    assert_eq!((status, &applied["finished"]["status"]), (StatusCode::OK, &json!("ok")), "{applied}");
+    assert_eq!(applied["finished"]["outputs"]["name"], "prod", "{applied}");
+
+    // Its rules hold as if it were named: a branch they do not let is refused.
+    let rules = json!({ "branches": ["main"] });
+    let path = "/api/projects/shop/environments/prod/rules";
+    let (status, set) = rig.call(Method::PUT, path, Some(&rig.token), Some(rules)).await;
+    assert_eq!(status, StatusCode::OK, "{set}");
+    let branched =
+        INNER.replace("blueprint: inner\n", "blueprint: branched\nparams:\n  branch: { type: string }\n");
+    let body = json!({ "source": branched, "project": "shop", "params": { "branch": "topic" } });
+    let (status, refused) = apply(&rig, &rig.token, body).await;
+    assert!(status.is_client_error(), "{status} {refused}");
+    assert!(said(&refused).contains("`topic` may not be run under `prod`"), "{refused}");
 }
 
 #[tokio::test]
@@ -280,11 +308,12 @@ async fn what_a_project_starts_with_is_given_it_under_no_environment_though_it_h
         let info = rig.read(&format!("/api/processes/{instance}")).await;
         assert_eq!(info["instance"]["environment"], "", "{start}: {info}");
     }
-    // Saying none on purpose is the daemon's own, and no request's.
+    // Saying none on purpose is the daemon's own, and no request's: from one, empty is unsaid.
     let body = json!({ "source": INNER, "project": "shop", "environment": "" });
-    let (status, refused) = apply(&rig, &rig.token, body).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("say one of prod"), "{refused}");
+    let (status, applied) = apply(&rig, &rig.token, body).await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    let info = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
+    assert_eq!(info["instance"]["environment"], "prod", "{info}");
 }
 
 #[tokio::test]

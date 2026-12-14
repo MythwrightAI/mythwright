@@ -35,14 +35,12 @@ pub async fn one(journal: &Journal, project: &str, name: &str) -> Result<Option<
 }
 
 /// What an apply that names none comes to run under, in `project` as
-/// `journal` keeps its environments: none where it has none, and refused,
-/// naming them, where it has any ([`crate::held::must_choose`]).
+/// `journal` keeps its environments: none where it has none, its one where
+/// it has one, and refused, naming them, where it has several
+/// ([`crate::held::taken`]).
 pub async fn none_named(journal: &Journal, project: &str) -> Result<String> {
     let names: Vec<String> = of(journal, project).await?.into_iter().map(|held| held.name).collect();
-    match names.is_empty() {
-        true => Ok(String::new()),
-        false => Err(Error::invalid(crate::held::must_choose(project, &names))),
-    }
+    Ok(crate::held::taken(project, &names, None).map_err(Error::invalid)?.unwrap_or_default())
 }
 
 /// Makes an environment of `project` called `name`, with nothing in it,

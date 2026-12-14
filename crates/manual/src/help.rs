@@ -409,7 +409,7 @@ collection declares it, and what is wrong with it is said. `--json` gives a
 record as the daemon keeps it."
         ),
         "apply" => format!(
-            "{cli} apply <name> [--project P] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]
+            "{cli} apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]
 
 Starts an instance of a blueprint by its name, or applies the one that
 already exists under the same key again. A name is looked up among what ships
@@ -419,6 +419,9 @@ version, or `name@version`. A file is refused: a blueprint of your own is
 loaded first (`{cli} help blueprint`), and then applied by its name.
 
   --project P     the project it belongs to (default: ${prefix}_PROJECT)
+  --environment E the project's environment it runs under, needed only where
+                  the project has several (`{cli} help environments`): its only
+                  one is taken without being named
   --param k=v     a setting; the value is read as JSON if it parses, else as
                   text, so a map is given as `--param 'vars={{\"api\":\"https://api.example\"}}'`
   --label k=v     a label that everything measured under the instance carries,

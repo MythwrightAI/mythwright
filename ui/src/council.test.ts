@@ -37,6 +37,8 @@ test('adding a council applies the blueprint once for each name in a channel, wi
     project: 'shop',
     params: { channel: 'shop', name: 'Review', seats: ['agent:ann', 'agent:bo'], mode: 'independent', outcome: 'verdict' },
   });
+  // The environment is said only where one was chosen.
+  assert.equal(appliedOf(form, { name: 'shop', project: 'shop' }, 'review', 'dev').environment, 'dev');
   const cases: [string, Parameters<typeof lacks>, string | null][] = [
     ['no name', [form, '', false], 'Give it a name.'],
     ['a name taken', [form, 'review', true], 'There is already an @review in this channel.'],

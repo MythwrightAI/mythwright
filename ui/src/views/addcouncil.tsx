@@ -16,6 +16,8 @@ import { amongChecked, apartOf, appliedOf, lacks, pastSeats, PICKS, rolesOf, roo
 import type { CouncilForm, CouncilRoom, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
+import { namesOf } from '../envsheld.ts';
+import { applyClosed } from '../projectenvs.ts';
 import { agents, channels, openTab, toast } from '../store.ts';
 import { AddAgent } from './addagent.tsx';
 import { RemoveAgent } from './keptdoor.tsx';
@@ -43,7 +45,11 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
   }, []);
   const handle = handleOf(form.name);
   const taken = channel.members.some((one) => one.actor.endsWith(`:${handle}`) && !one.actor.startsWith('user:'));
-  const lacking = lacks(form, handle, taken);
+  // A project's only environment is the daemon's to take; with several, one is chosen here.
+  const names = namesOf(channel.project);
+  const environments = names.length > 1 ? names : null;
+  const [under, setUnder] = useState('');
+  const lacking = lacks(form, handle, taken) ?? applyClosed(environments, under);
   const set = (more: Partial<CouncilForm>) => setForm({ ...form, ...more });
   const choices = seatable(channel);
   const roles = rolesOf(agents.value, choices);
@@ -53,7 +59,7 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
     setBusy(true);
     setWrong('');
     try {
-      await api.apply(appliedOf(form, channel, handle));
+      await api.apply(appliedOf(form, channel, handle, environments ? under : undefined));
       toast(`${form.name.trim()} is joining ${hashed(channel)}. Write @${handle} and what to look at to ask it.`);
       onClose();
     } catch (err) {
@@ -81,6 +87,21 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
         <input ref={input} required value={form.name} onInput={(event) => set({ name: event.currentTarget.value })} />
         {handle && <span class="muted">{taken ? `There is already an @${handle} in this channel.` : `People will ask it as @${handle}.`}</span>}
       </label>
+      {environments && (
+        <label>
+          Environment
+          <select required value={under} onChange={(event) => setUnder(event.currentTarget.value)}>
+            <option value="" disabled>
+              Choose an environment
+            </option>
+            {environments.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <fieldset class="council-seats">
         <legend>Who sits on it</legend>
         {choices.length === 0 && <p class="faint">No agent can work here yet.</p>}

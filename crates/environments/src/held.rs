@@ -323,7 +323,7 @@ pub enum Chosen {
     Is(String),
     /// The one it names of the project's, which the project has to have.
     Named(String, String),
-    /// One of the project's, which somebody has to name where it has any.
+    /// One of the project's: its only one, else one somebody has to name.
     OneOf(String),
 }
 
@@ -332,7 +332,7 @@ pub enum Chosen {
 /// itself), refused where it asks for another; else the environment it
 /// names (`asked`) of its project, refused for what is applied for no
 /// project; else none, or one of its project's for somebody who asks
-/// (`person`), which is refused where the project has any. Asked for as
+/// (`person`): its only one, and refused where it has several. Asked for as
 /// the empty name, it is none on purpose: what the daemon applies to look
 /// after a project's tables, which are the project's whatever it deploys
 /// to, and which no request from outside says.
@@ -367,8 +367,8 @@ pub fn chosen(
     }
 }
 
-/// What something asked of a project as a matter of course (a page's
-/// visual: `topics::visuals`) runs under, where whoever asks need not say:
+/// What something asked of a project (an apply, a page's visual:
+/// `topics::visuals`) runs under, where whoever asks need not say:
 /// the environment `asked` names (none said where it is empty); else none
 /// for a project with none, and its one for a project with one, there being
 /// nothing to choose. Refused, naming them ([`must_choose`]), only where the

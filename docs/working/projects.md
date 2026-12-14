@@ -464,7 +464,7 @@ environment holds.
 - The environments row (`std/environments`) makes `dev` and `prod` with no
   variables unless its `names` says others (action `environment.ensure` of
   `blocks`, as whoever adds the project). It is off unless asked for, because
-  a project with environments has every apply name one
+  a project with several environments has every apply name one
   (`environments::held::must_choose`), which would refuse the first-run notes'
   commands (`written.rs`). What the project has of it is its environments
   (`has`), not a live instance.
@@ -1310,9 +1310,10 @@ environment holds.
 - An instance runs under one environment of its project, or none, for its
   life (`instances.environment`, with a database rule refusing later changes;
   `ProcessInfo::environment`). Applying something that would make an instance
-  of a project with environments must name one (`Apply::environment`,
+  of a project with several environments must name one (`Apply::environment`,
   `environment` of `POST /api/apply`, `mw apply --environment`), else it is
-  refused with the list (`environments::held::must_choose`). Children, self
+  refused with the list (`environments::held::must_choose`). A project's only
+  one is taken unnamed, and held to its rules as if named. Children, self
   applies and attachments inherit the parent's (`Engine::environment_for`); an
   apply over an instance naming another is refused (`not_another`).
 - What runs under an environment reads it from what is held in memory for
