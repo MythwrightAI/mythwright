@@ -306,3 +306,109 @@ async fn what_an_interaction_goes_to_is_held_to_the_screens_there_are_and_a_flow
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     assert_eq!(said(&body), "The flow `Buying` starts at `home`, which is no screen on the page `p`.");
 }
+
+/// A blueprint of its own checking a token change with `design.check`, by `files` or by `reply`.
+const CHECK_TOKENS: &str = r#"
+var meta = {
+  name: "check-tokens", holds: ["projects"], does: ["design.check"], ends: ["checked"],
+  takes: [
+    { name: "files", kind: "list", default: [], says: "The files to check, each its path and text." },
+    { name: "reply", kind: "text", default: "", says: "An answer whose files are checked." },
+  ],
+};
+function next(view) {
+  var check = (view.done || []).filter(function (one) { return one.key === "check"; })[0];
+  if (!check) {
+    var given = view.about.reply ? { reply: view.about.reply } : { files: view.about.files };
+    return { do: [{ key: "check", must: true, do: "design.check", with: given }] };
+  }
+  return { end: "checked", said: check.output };
+}
+"#;
+
+#[tokio::test]
+async fn design_check_checks_tokens_alone_and_answers_as_for_any_library_file() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let init = rig
+        .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
+        .await;
+    assert_eq!(init["finished"]["status"], "ok", "{init}");
+    let loaded =
+        rig.send("/api/blueprints", json!({ "source": CHECK_TOKENS, "file": "check-tokens.js" })).await;
+    assert_eq!(loaded["name"], "check-tokens", "{loaded}");
+    let before = read(&rig, "design/tokens.json").await;
+    let mut tokens: Value = serde_json::from_str(&before).unwrap();
+    tokens["color"]["accent"]["$value"] = json!("#111111");
+    let after = tokens.to_string();
+
+    let check = |params: Value| {
+        let rig = &rig;
+        static RUN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        async move {
+            let key = format!("check-{}", RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+            let applied = rig
+                .send(
+                    "/api/apply",
+                    json!({ "blueprint": "check-tokens", "project": "shop", "key": key, "params": params, "wait": true }),
+                )
+                .await;
+            assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+            applied["finished"]["outputs"].clone()
+        }
+    };
+
+    // By `files`: checked alone, answered with its path and what it was and would be.
+    let checked = check(json!({ "files": [{ "path": "design/tokens.json", "text": after }] })).await;
+    assert_eq!(checked["ok"], true, "{checked}");
+    assert_eq!(checked["paths"], json!(["design/tokens.json"]), "{checked}");
+    assert_eq!(
+        checked["files"],
+        json!([{ "path": "design/tokens.json", "before": before, "after": after }]),
+        "{checked}"
+    );
+    assert_eq!(read(&rig, "design/tokens.json").await, before, "checking writes nothing");
+
+    // By `reply`: the same check, held as a card holds it.
+    let reply = format!("New accent.\n```json design/tokens.json\n{after}\n```\n");
+    let checked = check(json!({ "reply": reply })).await;
+    assert_eq!(checked["ok"], true, "{checked}");
+    assert_eq!(checked["said"], "New accent.", "{checked}");
+    let held: Value = serde_json::from_str(checked["held"].as_str().unwrap()).unwrap();
+    assert_eq!(held, json!([{ "path": "design/tokens.json", "before": before, "after": after }]), "{held}");
+
+    // Refused in the sentence the file route says: a value that does not fit its type.
+    let wrong = check(
+        json!({ "files": [{ "path": "design/tokens.json", "text": "{ \"space\": { \"$type\": \"dimension\", \"4\": { \"$value\": \"16\" } } }" }] }),
+    )
+    .await;
+    assert_eq!(wrong["ok"], false, "{wrong}");
+    assert_eq!(wrong["path"], "design/tokens.json", "{wrong}");
+    assert_eq!(
+        wrong["why"],
+        "`space.4` is a dimension, and `16` is not one: write a number with `px`, `rem`, `em` or `%`, like `16px`."
+    );
+
+    // A reference left naming a token taken away.
+    let mut gone = tokens.clone();
+    gone["color"].as_object_mut().unwrap().remove("accent");
+    let gone = check(json!({ "reply": format!("```json design/tokens.json\n{gone}\n```") })).await;
+    assert_eq!(gone["ok"], false, "{gone}");
+    assert_eq!(gone["path"], "design/tokens.json", "{gone}");
+    assert_eq!(gone["why"], "`color.focus` refers to `color.accent`, which is no token.");
+
+    // Tokens that would leave a component wrong that was right with those there.
+    let mut retyped = tokens.clone();
+    retyped["space"]["4"]["$type"] = json!("color");
+    retyped["space"]["4"]["$value"] = json!("#111111");
+    let retyped =
+        check(json!({ "files": [{ "path": "design/tokens.json", "text": retyped.to_string() }] })).await;
+    assert_eq!(retyped["ok"], false, "{retyped}");
+    assert_eq!(retyped["path"], "design/tokens.json", "{retyped}");
+    assert!(
+        retyped["why"].as_str().is_some_and(
+            |why| why.starts_with("These tokens would leave the component `article-page` wrong:")
+        ),
+        "{retyped}"
+    );
+}

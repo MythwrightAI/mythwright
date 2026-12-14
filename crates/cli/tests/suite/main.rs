@@ -108,6 +108,7 @@ mod signins;
 mod sited;
 mod sought;
 mod spaces;
+mod spoken;
 mod standin;
 mod startedover;
 mod stopping;

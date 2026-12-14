@@ -84,6 +84,7 @@ async fn holding(
             let filter = ProcessFilter {
                 live_only: true,
                 project: Some(project.clone()),
+                nobodys: false,
                 parent: None,
                 roots_only: false,
                 behaviour: Some(name.to_string()),

@@ -69,11 +69,11 @@ function says(row: Row, field: Field): boolean {
   return said(row.data[field.name]).trim() !== '';
 }
 
-/** The numbers the rows say in a column: what is a number, or is written as one. */
+/** The numbers the rows hold in a column: words that read as one are words, as to a filter and a sort (`numbercases.json`). */
 function numbers(rows: Row[], field: Field): number[] {
-  return rows.filter((row) => says(row, field)).flatMap((row) => {
-    const value = Number(row.data[field.name]);
-    return Number.isFinite(value) ? [value] : [];
+  return rows.flatMap((row) => {
+    const value = row.data[field.name];
+    return typeof value === 'number' ? [value] : [];
   });
 }
 

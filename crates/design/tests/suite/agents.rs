@@ -62,12 +62,75 @@ fn a_file_refused_is_said_by_its_path_in_the_sentence_the_file_route_says() {
 }
 
 #[test]
-fn a_designer_answers_with_screens_components_and_the_canvas_and_nothing_else() {
-    let (path, why) = library().check_all(&files(&[("design/tokens.json", TOKENS)])).unwrap_err();
+fn a_designer_answers_with_tokens_screens_components_and_the_canvas_and_nothing_else() {
+    for path in ["src/main.rs", "design/blocks.json"] {
+        let (said, why) = library().check_all(&files(&[(path, "{}")])).unwrap_err();
+        assert_eq!(said, path);
+        assert!(why.starts_with(&format!("`{path}` is no file a design is made of")), "{why}");
+        for named in [
+            "design/tokens.json",
+            "design/screens/<name>.json",
+            "design/components/<name>.json",
+            "design/canvas.json",
+            "design/site.json",
+        ] {
+            assert!(why.contains(named), "{why}");
+        }
+    }
+}
+
+#[test]
+fn tokens_check_alone_in_the_sentence_the_file_route_says() {
+    let library = library();
+    assert_eq!(library.check_all(&files(&[("design/tokens.json", TOKENS)])), Ok(()));
+    let changed = TOKENS.replace("#4f46e5", "#111111");
+    assert_eq!(library.check_all(&files(&[("design/tokens.json", &changed)])), Ok(()));
+
+    for wrong in [
+        "{ \"color\": ",
+        r##"{ "color": { "$type": "color", "link": { "$value": "{color.nope}" } } }"##,
+        r#"{ "space": { "$type": "dimension", "2": { "$value": "8" } } }"#,
+    ] {
+        let (path, why) = library.check_all(&files(&[("design/tokens.json", wrong)])).unwrap_err();
+        assert_eq!(path, "design/tokens.json");
+        assert_eq!(Err(why), library.check("design/tokens.json", wrong), "the same sentence as one write");
+    }
+}
+
+#[test]
+fn tokens_are_checked_first_against_the_components_answered_with_them() {
+    let chip = r#"{ "name": "chip", "root": { "id": "r", "kind": "frame", "style": { "background": "{color.accent}", "padding": "{space.4}" } } }"#;
+    let library = Library { components: vec![("chip".into(), chip.into())], ..library() };
+    let gone = r##"{ "color": { "$type": "color", "accent": { "$value": "#111111" } } }"##;
+    let (path, why) = library.check_all(&files(&[("design/tokens.json", gone)])).unwrap_err();
     assert_eq!(path, "design/tokens.json");
-    assert!(why.starts_with("`design/tokens.json` is no file a design is made of"), "{why}");
-    let (_, why) = library().check_all(&files(&[("src/main.rs", "fn main() {}")])).unwrap_err();
-    assert!(why.contains("answer with screens"), "{why}");
+    assert_eq!(
+        why,
+        "These tokens would leave the component `chip` wrong: `r`'s `padding` refers to `space.4`, which is no token. \
+         Change `chip` first, or keep the token."
+    );
+
+    // Answered with the component that uses the new tokens, the tokens are laid over the library and checked first.
+    let moved = r#"{ "name": "chip", "root": { "id": "r", "kind": "frame", "style": { "background": "{color.accent}", "padding": "{space.2}" } } }"#;
+    let next = r##"{
+        "color": { "$type": "color", "accent": { "$value": "#111111" } },
+        "space": { "$type": "dimension", "2": { "$value": "8px" } }
+    }"##;
+    assert_eq!(
+        library.check_all(&files(&[("design/components/chip.json", moved), ("design/tokens.json", next)])),
+        Ok(())
+    );
+    // A new token a new screen names checks together, with the tokens listed after the screen.
+    let welcome = screen(
+        "welcome",
+        json!({ "id": "root", "kind": "frame", "style": { "background": "{color.surface}" } }),
+    );
+    let added = TOKENS.replace("#4f46e5\" }", "#4f46e5\" }, \"surface\": { \"$value\": \"#ffffff\" }");
+    assert_eq!(
+        library
+            .check_all(&files(&[("design/screens/welcome.json", &welcome), ("design/tokens.json", &added)])),
+        Ok(())
+    );
 }
 
 #[test]

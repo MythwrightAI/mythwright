@@ -299,7 +299,7 @@ pub async fn ensure(
 /// project gone), and one applied before is found here.
 pub async fn let_go(engine: &Engine, conducting: &Conducting, project: &str) -> kernel::Result<bool> {
     let mut stopped = false;
-    let found = live(engine).await?;
+    let found = crate::answer::live_of(engine, Some(project)).await?;
     if let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project)) {
         engine.stop(&one.id).await?;
         conducting.answer.ended(&one.id);

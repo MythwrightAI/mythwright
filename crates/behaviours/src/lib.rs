@@ -52,6 +52,7 @@ pub mod planning;
 pub mod pool;
 pub mod project;
 pub mod reroute;
+pub mod retired;
 pub mod review;
 pub mod reviewing;
 pub mod role;
@@ -127,8 +128,6 @@ pub const SCRIPTS: &[(&str, &str)] = &[
         ),
     ),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
-    ("std/timed", include_str!("../../../behaviours/std/timed.js")),
-    ("std/timed-cards", include_str!("../../../behaviours/std/timed-cards.js")),
     ("std/table", include_str!("../../../behaviours/std/table.js")),
     ("std/spaced", include_str!("../../../behaviours/std/spaced.js")),
     ("std/docs", include_str!("../../../behaviours/std/docs.js")),
@@ -153,9 +152,6 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/chain", include_str!("../../../behaviours/std/chain.js")),
     ("std/chain-wait", include_str!("../../../behaviours/std/chain-wait.js")),
     ("std/plan", include_str!("../../../behaviours/std/plan.js")),
-    ("std/features", include_str!("../../../behaviours/std/features.js")),
-    ("std/feature", include_str!("../../../behaviours/std/feature.js")),
-    ("std/feature-round", include_str!("../../../behaviours/std/feature-round.js")),
     ("std/proposal", include_str!("../../../behaviours/std/proposal.js")),
     ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
     ("std/tutorial", include_str!("../../../behaviours/std/tutorial.js")),
@@ -173,7 +169,6 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "6"),
     ("std/plan", "5"),
     ("std/plan", "6"),
-    ("std/feature", "6"),
     ("std/told", "6"),
     ("std/told", "7"),
     ("std/docs", "2"),

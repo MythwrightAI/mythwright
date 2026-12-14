@@ -2967,6 +2967,69 @@ on a reload what is left at 4x is running it. `reload.mjs` now counts the
 requests that reached the daemon and says those the cache answered apart
 (32 after, 9 before).
 
+## Where the API's suite's time was on 2026-12-14
+
+Card 1446, asked by the owner: are build and test times coming down? The
+API's suite had gone from 102 s (2026-11-26) to 491 s (2026-12-14) of a
+run of every test on 8 processors, and `test_run_s` had been raised to 650.
+
+**Where it went, by test.** `cargo xtask timings` kept each test's time of
+the 2026-12-14 line. The 2,221 tests summed 3,920 s, about the 491 s times
+the lane's 8 processors: the suite was bound by its processors. The 72
+scenarios played stopped at every place (`abreast::`) summed 2,243 s, the
+2,149 others 1,677 s. Of those, 1,263 took under half a second; the median
+was 0.4 s, the 90th in a hundred 1.4 s, the 99th 6.4 s.
+
+**Where it went, by function.** The suite's program run whole under the
+sampler of 2026-11-26 (`SAMPLE_US=10000`) on processors 8 to 15, beside a
+plain run on 0 to 3: 223,587 samples. A node's start was 12.5% of them,
+of which its databases 0.9% and its router 2.5%. Reading the system's
+roots for TLS was 9.1%: `rustls_platform_verifier::Verifier::new` reads
+and parses every root each time reqwest builds a client, and a node builds
+three as it starts (`paging::fetched` twice, `stored::StoreService`), the
+rig a fourth. Compiling the JavaScript blueprints a node ran, with their
+cases, was 7.5% (`modules::script::limited` under `Scripts::compiled`,
+whose cache is a node's own).
+
+**What was done**, each the same work as before, done once a process:
+
+- `link::tls` makes the TLS configuration reqwest makes by default once,
+  and hands it to every client (`tls_backend_preconfigured`). Where the
+  system's roots cannot be read nothing is made and reqwest is left to say
+  so. A daemon's start reads them once where it read them three times.
+- `modules::script::limited` keeps what a text loaded to by its hash and
+  its limits, as `modules::compiled` keeps a module. What was refused is
+  not kept.
+- A debug build checks each event emitted against what is said of it. For
+  a topic that is not the program's own it copied and sorted every event
+  there is; it now asks the packages for that topic alone, and every
+  topic is looked up in order (`EventList::get`, a binary search). The
+  second sample, after the first two changes, had this at 2.5%.
+
+**Measured**, the suite's program alone on 4 processors (`taskset`), as
+the hosted machines have, its processor time `user` and `sys` of
+`/usr/bin/time`:
+
+| Run | Load | Wall | Processor |
+|---|---|---|---|
+| Before, beside the sampled run | 11 to 14 | 1,033 s | 3,510 s |
+| Before, alone (the same program, kept) | 9 to 14 | 918 s | 3,158 s |
+| The roots and the texts, beside the sampled run | 12 to 15 | 920 s | 3,165 s |
+| All three, alone | 4 to 9 | 728 s | 2,385 s |
+| All three, alone again | 10 to 13 | 691 s | 2,363 s |
+
+The sampled runs on 8 processors went from 593 s and 3,805 s of processor
+to 542 s and 3,492 s, with 202,285 samples where there had been 223,587.
+In the run beside the sample after the first two changes,
+`synced::a_file_connected_once_…` failed once on a version read a moment
+early; it passed in every other run.
+
+**Left, with its share after:** the router built for each node (2.7%),
+the Rust behaviours registered for each node (0.3%), each call of a
+JavaScript blueprint starting a fresh instance of the engine (some 5% of
+the samples in its start), and the journal's database threads (27%),
+which are the behaviours' own writing.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.

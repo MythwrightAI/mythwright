@@ -184,8 +184,8 @@ pub fn register(registry: &mut Registry, projects: Projects) {
                     said
                 };
                 if given.is_empty() {
-                    let why = "The answer held no file of the design: answer with each screen, component or the \
-                               canvas in a block of code marked `json` and its path.";
+                    let why = "The answer held no file of the design: answer with the tokens, each screen, component, \
+                               the canvas or the site in a block of code marked `json` and its path.";
                     let said = json!({ "ok": false, "path": "", "why": why, "said": words, "paths": [] });
                     return Ok(shown(said, Vec::new(), &[]));
                 }

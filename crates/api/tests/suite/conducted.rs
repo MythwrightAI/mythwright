@@ -14,6 +14,9 @@
 //! `std/table` and a package's blueprint, as that package installed; a
 //! blueprint of its own that had failed (`broken`); a council applied for
 //! no project; and a second project, `yard`, in a journal of its own.
+//! Where it was made and the machine's name were written over after with
+//! neutral ones (`/srv/conducted`, `play`), the files compacted so that no
+//! page keeps the old (the `homes` gate).
 
 use std::collections::BTreeMap;
 use std::path::Path;

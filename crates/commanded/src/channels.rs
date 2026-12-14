@@ -396,7 +396,15 @@ pub async fn post(client: &Client, args: &Args) -> Result<(), String> {
     let mark = args.value("mark");
     // Read before anything is sent, as every flag is: the grant it is posted under, where it is.
     let grant = args.value("grant");
-    let body = args.rest(2);
+    // `-`: read as it is from standard input. A shell leaves `\n` in
+    // quotes as two characters, so lines are given this way; nothing here
+    // rewrites what was said.
+    let mut body = args.rest(2);
+    if body == "-" {
+        let said = std::io::read_to_string(std::io::stdin())
+            .map_err(|err| format!("cannot read the message from standard input: {err}"))?;
+        body = said.trim_end_matches(['\r', '\n']).to_string();
+    }
     let files = args.values("attach");
     if body.is_empty() && files.is_empty() {
         return Err("missing the message".into());

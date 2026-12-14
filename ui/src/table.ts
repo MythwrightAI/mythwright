@@ -540,10 +540,19 @@ function sortKey(row: Row, field: Field): [number, number | string] {
   const words = said(value) || (field.kind === 'choice' ? (field.unsaid?.[0] ?? '') : '');
   if (words === '') return [1, ''];
   if (field.kind === 'choice') return [0, field.of.indexOf(words)];
-  if (field.kind === 'number' || field.kind === 'time' || field.kind === 'duration') return [0, Number(value)];
+  // Words in a column of numbers stay words, after every number, as the daemon keys them.
+  if (field.kind === 'number' || field.kind === 'time' || field.kind === 'duration') return [0, typeof value === 'number' ? value : words];
   // A date by when it is, a day at its start and one with its time at that time, whatever zone it was said in (card 1093).
   if (field.kind === 'date' && !Number.isNaN(Date.parse(words))) return [0, Date.parse(words)];
   return [0, words.toLowerCase()];
+}
+
+/** Numbers by their value and before any words, as the database orders them. */
+function compared(a: number | string, b: number | string): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  if (typeof a === 'number') return -1;
+  if (typeof b === 'number') return 1;
+  return a.localeCompare(b);
 }
 
 /** One press on a column's heading: up, then down, then as they were. */
@@ -570,7 +579,7 @@ export function sorted(rows: Row[], fields: Field[], sort: Sort | Sort[] | null)
       const [emptyA, valueA] = keys.get(a)![nth]!;
       const [emptyB, valueB] = keys.get(b)![nth]!;
       if (emptyA !== emptyB) return emptyA - emptyB;
-      const order = typeof valueA === 'number' && typeof valueB === 'number' ? valueA - valueB : String(valueA).localeCompare(String(valueB));
+      const order = compared(valueA, valueB);
       if (order !== 0) return down ? -order : order;
     }
     return a.number - b.number;

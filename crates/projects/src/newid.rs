@@ -234,6 +234,17 @@ fn sentence(was: &str, to: &str, until: i64, carried: &Value) -> String {
     if carried["channel"] == true {
         said.push_str(&format!(" This channel is #{to} now."));
     }
+    let why = match carried["channel_kept"].as_str() {
+        Some("taken") => Some(format!("a channel is called #{to} already")),
+        Some("another's") => Some("it belongs to another project".to_string()),
+        Some("nobody's") => Some("it belongs to a workspace, not to this project".to_string()),
+        _ => None,
+    };
+    if let Some(why) = why {
+        said.push_str(&format!(
+            " The channel #{was} keeps its name, as {why}: `{cli} channel rename {was} {to}` calls it by the new id."
+        ));
+    }
     if let Some(keys) = carried["keys"].as_u64().filter(|keys| *keys > 0) {
         said.push_str(&format!(
             " The scopes of {keys} key{} that named `{was}` name `{to}` now: the keys are the same, and a script \

@@ -406,6 +406,12 @@ When a gate fails it says why it exists.
 - **The name is written once** (`brand`). Only `brand.toml` and Markdown
   spell the product's name. Code uses `brand::DISPLAY`, `brand::CLI`,
   `brand::env_var(..)`; the client reads it from `/api/meta`.
+- **No machine's own folders** (`homes`). No tracked file, a database or
+  a built file included, says a path into somebody's home folder
+  (`/home/`, `/Users/`, `C:\Users\`, `/mnt/c/Users/`, `/root/`) or a
+  scratch folder. An example writes a placeholder (`/home/you/...`); a
+  fixture is made from a neutral place. The placeholders, the files kept
+  as built and the canaries the pattern is held to are in `xtask/src/homes.rs`.
 - **No agent is known by name** (`providers`). Everything about one
   agent program is in its package under `extensions/`
   ([docs/extensions.md](docs/extensions.md)). A package's name, or its

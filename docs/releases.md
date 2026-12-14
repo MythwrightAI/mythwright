@@ -9,8 +9,76 @@ from those headings.
 
 ## Unreleased
 
-What is on the line since 0.5.1 and in no release yet. It becomes the
+What is on the line since 0.5.2 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.5.2: a project set up for sure, and a window kept to itself
+
+A patch release of the fifth version, and still a preview, with what
+landed since 0.5.1. A project is set up even when the daemon stops as it
+is made, the features and timed blueprints are retired, and the desktop
+window keeps to the factory's own pages.
+
+**Projects and blueprints.**
+
+- A project added is owed its setting up in the same write as its row.
+  A daemon stopped just after it was made sets it up as it starts, once.
+- `std/features`, `std/feature`, `std/feature-round`, `std/timed` and
+  `std/timed-cards` ship no more: features are cards of a board, and a
+  card's times are the board's Analytics.
+- What a factory left running of those five is stopped as the daemon
+  starts, saying why. Applying one by its name says it was retired.
+- An apply that names no environment takes the project's only one, held
+  to its rules. With several, the refusal names them and `--environment`.
+- A daemon starts quickly with many projects: a conductor is looked up in
+  its own place's journal, not in every project's.
+- A project given another id says why a channel called by the old id kept
+  its name, with the command that calls it by the new id, and never says
+  it in another project's channel.
+
+**Agents and channels.**
+
+- `mw post <channel> -` reads the message whole from standard input, so
+  an agent says several lines as it means them. Every agent is told so.
+
+**Tables.**
+
+- A tick not ticked is empty to a filter in the database, as it is in the
+  client and the figures.
+- Text that reads as a number is text everywhere: a filter of numbers
+  passes it by, a sort puts it after every number, and a figure leaves it
+  out.
+
+**Pages and designs.**
+
+- A published site draws a library's document, named by a route or in its
+  wiki, only where it is marked public. The rest are said as left out.
+- `design.check` takes `design/tokens.json`, alone or with what names it,
+  so a blueprint can check a change of the tokens.
+- An experiment on how a design document is stored
+  (`examples/design-storage`) runs the same sessions on five layouts.
+  Decision 0042, proposed, follows it: a graph across files.
+
+**The desktop window.**
+
+- The window goes only to `about:blank` and `about:srcdoc`, and to a
+  `data:` page only before the daemon's own page has opened.
+- The window hands the system only a clean web or mail address to open,
+  and nothing a program could read as more than an address.
+- Each daemon's window keeps a web profile of its own, so two windows on
+  the loopback never share cookies or storage.
+
+**Security and the repository.**
+
+- Mythwright is the only authority, and every layer built beside it acts
+  with a key it grants (decision 0043). The security guide says what each
+  layer may hold, and the checklist read before each release.
+- Somebody vouched for from outside signs in with a statement checked by
+  a key the owner gave (decision 0038, accepted).
+- No tracked file, a database or built file included, says a path into
+  somebody's home folder: the `homes` gate holds it.
+- The API suite does once a process what each node did again, and every
+  test runs in 546 seconds on the measuring machine, where it took 632.
 
 ## 0.5.1: one inbox, councils apart, and pages designed in place
 

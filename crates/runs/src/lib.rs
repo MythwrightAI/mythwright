@@ -91,10 +91,11 @@ pub mod written;
 pub use hands::Hands;
 pub use model::*;
 pub use places::Place;
+pub use processes::ProcessFilter;
 pub use runs::Asked;
 pub use schema::SMALL;
 pub use store::{
-    Below, Definition, InstanceStatus, LOOKED_UP, ProcessFilter, ProcessInfo, RunInfo, RunStatus, Started,
-    StepInfo, StepStatus, Store, Taken, Version, behaviour_kept,
+    Below, Definition, InstanceStatus, LOOKED_UP, ProcessInfo, RunInfo, RunStatus, Started, StepInfo,
+    StepStatus, Store, Taken, Version, behaviour_kept,
 };
 pub use together::{Becomes, Done, Ending, Say, to_say};

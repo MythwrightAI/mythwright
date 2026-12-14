@@ -87,6 +87,12 @@ pub struct Meta {
     /// steps are kept with its ending, and not each as it goes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keeps_nothing: bool,
+    /// It is no longer run, and is found only under a name and version an
+    /// instance begun before already names, so that one ends cleanly as
+    /// the daemon starts: what does its work now, in a sentence, said as
+    /// why each such instance was stopped. It keeps nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retired: Option<String>,
     /// What the runner does as a run of it fails, however it fails, as a
     /// text's `on_fail`: each `{ "do": action, "with": { … } }`, whose texts
     /// may name its settings, what it keeps and why the run failed

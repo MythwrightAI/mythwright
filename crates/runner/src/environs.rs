@@ -281,8 +281,9 @@ impl Engine {
 
     /// The environment what `request` asks for runs under
     /// (`environments::held::chosen`): its parent's, the one it names, or
-    /// none; refused where somebody names none in a project that has some.
-    /// Whether it comes to it by naming it, and is held to its rules.
+    /// none, or for somebody who names none the only one its project has;
+    /// refused where it has several. Whether it comes to it from outside,
+    /// by naming it or as the only one, and is held to its rules.
     pub(crate) async fn environment_for(
         &self,
         request: &Apply,
@@ -298,18 +299,21 @@ impl Engine {
         };
         let key = request.key.as_deref().unwrap_or(&request.behaviour);
         let project = request.project.as_deref();
-        match environments::held::chosen(under, request.environment.as_deref(), key, project, person)? {
-            Chosen::Is(environment) => Ok((environment, false)),
-            Chosen::Named(project, name) => {
-                let held =
-                    self.environment_of(&project, &name).await?.ok_or_else(|| missing(&project, &name))?;
-                self.inner.environs.put(&project, &held);
-                Ok((name, true))
-            }
-            Chosen::OneOf(project) => {
-                Ok((kept::none_named(&self.keeper_of(&project).await.inner.own, &project).await?, false))
-            }
-        }
+        let (project, name) =
+            match environments::held::chosen(under, request.environment.as_deref(), key, project, person)? {
+                Chosen::Is(environment) => return Ok((environment, false)),
+                Chosen::Named(project, name) => (project, name),
+                Chosen::OneOf(project) => {
+                    let name = kept::none_named(&self.keeper_of(&project).await.inner.own, &project).await?;
+                    if name.is_empty() {
+                        return Ok((name, false));
+                    }
+                    (project, name)
+                }
+            };
+        let held = self.environment_of(&project, &name).await?.ok_or_else(|| missing(&project, &name))?;
+        self.inner.environs.put(&project, &held);
+        Ok((name, true))
     }
 }
 

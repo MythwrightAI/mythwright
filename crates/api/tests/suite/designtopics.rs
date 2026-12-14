@@ -301,7 +301,7 @@ async fn whoever_may_not_read_the_topics_is_drawn_none_of_them_and_publishing_sa
 }
 
 #[tokio::test]
-async fn a_route_names_a_librarys_document_or_the_library_and_its_pages_and_pictures_are_published_as_any_pages_are()
+async fn a_route_names_a_librarys_document_or_the_library_and_what_of_it_is_marked_public_is_published_as_any_pages_are()
  {
     let Ponds { rig, .. } = ponds().await;
     let applied =
@@ -310,22 +310,36 @@ async fn a_route_names_a_librarys_document_or_the_library_and_its_pages_and_pict
     put(
         &rig,
         "docs/liners.md",
-        "# Liners\n\nA liner keeps the water in.\n\n![A blue liner](liners/blue.png)\n",
+        "---\npublic: true\n---\n\n# Liners\n\nA liner keeps the water in.\n\n![A blue liner](liners/blue.png)\n",
     )
     .await;
     put(&rig, "docs/liners/blue.png", "not really a picture").await;
-    put(&rig, "docs/guides/digging.md", "# Digging\n\nDig deeper at the middle.\n").await;
+    put(&rig, "docs/guides/digging.md", "<!-- public -->\n# Digging\n\nDig deeper at the middle.\n").await;
+    // Not marked public, as every other way a library is published reads it (card 1404): neither named nor in the wiki.
+    put(&rig, "docs/guides/costs.md", "# Costs\n\nUNMARKED-COSTS-7.\n").await;
+    put(&rig, "docs/plans.md", "---\npublic: false\n---\n\n# Plans\n\nUNMARKED-PLANS-8.\n").await;
     // A document is a page (card 735): a route names it by its id, and a library as the wiki it is.
     let site = json!({
         "title": "Ponds",
         "pages": [
             { "route": "/liners", "page": "ponds-docs:liners", "template": "article-page" },
-            { "route": "/docs", "wiki": "ponds-docs", "template": "article-page" }
+            { "route": "/docs", "wiki": "ponds-docs", "template": "article-page" },
+            { "route": "/plans", "page": "ponds-docs:plans", "template": "article-page" }
         ]
     });
     put(&rig, "design/site.json", &site.to_string()).await;
     let published = rig.send("/api/projects/ponds/design/publish", json!({})).await;
     let files: Vec<&str> = published["files"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(!files.iter().any(|file| file.contains("costs")), "{files:?}");
+    for file in files.iter().filter(|file| file.ends_with(".html")) {
+        let page = read(&rig, file).await;
+        assert!(!page.contains("UNMARKED-"), "{file}: {page}");
+    }
+    let left_out: Vec<&str> =
+        published["left_out"].as_array().unwrap().iter().filter_map(|one| one["which"].as_str()).collect();
+    for which in ["ponds-docs:plans", "ponds-docs:guides:costs"] {
+        assert!(left_out.contains(&which), "{which} in {left_out:?}");
+    }
     for file in [
         "site/liners/index.html",
         "site/docs/index.html",

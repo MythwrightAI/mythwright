@@ -419,8 +419,13 @@ impl Node {
             journal.hold(Arc::new(move |topic, data| {
                 let engine = engine.get().and_then(runner::Downgraded::upgrade);
                 let described = match (own.get(topic), engine) {
-                    // One that comes and goes with a package, or none at all.
-                    (None, Some(engine)) => engine.registry().events().fault(topic, data),
+                    // One that comes and goes with a package, or none at all: the package's, found alone, since
+                    // every event there is copied and sorted for each one emitted was a hundredth of what the
+                    // API's suite asked of its processors (card 1446).
+                    (None, Some(engine)) => match engine.registry().brought_event(topic) {
+                        Some(spec) => behaviour::EventList::new(vec![spec]).fault(topic, data),
+                        None => own.fault(topic, data),
+                    },
                     _ => own.fault(topic, data),
                 };
                 described.or_else(|| whose.fault(topic, data))
@@ -891,6 +896,9 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.mark("what agents activate");
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     app.resuming.mark("retired blueprints");
+    // A project added and never set up, the daemon having stopped between the two, is set up now ([`setup::owed`]).
+    setup::owed::take_up(&app.engine, &app.studio, &app.journal).await;
+    app.resuming.mark("projects owed their setting up");
     // A board made by an earlier version is given the table of its
     // kinds ([`setup::kinds`]) and of its releases, empty
     // ([`setup::released`]), and a project's features become cards of

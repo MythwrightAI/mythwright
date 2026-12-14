@@ -23,6 +23,10 @@ pub(crate) async fn processes(engine: &Engine, filter: ProcessFilter) -> Result<
     if let Some(parent) = &filter.parent {
         return engine.keeper(parent).await.inner.store.processes(filter).await;
     }
+    // What is of no project is the factory's, kept in its own journal: no project's is read for it (card 1415).
+    if filter.nobodys && filter.project.is_none() {
+        return gathered(vec![engine.up(engine.front()).await], filter).await;
+    }
     gathered(of(engine, filter.project.as_deref()).await?, filter).await
 }
 

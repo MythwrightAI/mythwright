@@ -89,8 +89,10 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
                 shaped.shipped().into_iter().map(|part| (part.path, part.text)).collect();
             files.push(("README.md".to_string(), readme(&name)));
             files.push(("docs/overview.md".to_string(), readme(&name)));
-            let (project, _) =
-                studio.projects.create_given(&name, None, by, true, Some(&space), files).await?;
+            let (project, _) = studio
+                .projects
+                .create_given(&name, None, by, true, Some(&space), projects::Given { files, owed: None })
+                .await?;
             let id = project.id.clone();
             shaped.keep(move |state| state.application = Some(id), None).await?;
             set_up(shaped, &project, by, APPLICATION).await;
@@ -117,8 +119,10 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
             let name = free(shaped, &[internal_name()]);
             let app_name = studio.projects.get(&application).await.map(|project| project.name)?;
             let files = vec![("docs/overview.md".to_string(), overview(&app_name, &name))];
-            let (project, _) =
-                studio.projects.create_given(&name, None, by, true, Some(&space), files).await?;
+            let (project, _) = studio
+                .projects
+                .create_given(&name, None, by, true, Some(&space), projects::Given { files, owed: None })
+                .await?;
             let id = project.id.clone();
             shaped.keep(move |state| state.internal = Some(id), None).await?;
             set_up(shaped, &project, by, INTERNAL).await;

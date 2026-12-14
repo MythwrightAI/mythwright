@@ -12,6 +12,10 @@
 //! it holds nothing, an empty text or an empty list; a figure with nothing
 //! to go by is no figure, the mean of no numbers not nought; what no
 //! numbers add up to is nought. It counts and never scores.
+//!
+//! A number is what is held as one. Words that read as one (`"7"`, left
+//! in a column that held words) are words here, to a filter and to a sort
+//! alike (`ui/src/numbercases.json`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,18 +27,6 @@ use kernel::columns::fits;
 /// Whether a value says something.
 pub fn says(value: Option<&Value>) -> bool {
     !said(value).trim().is_empty()
-}
-
-/// The number a value is, where it is one or is written as one.
-pub fn number(value: Option<&Value>) -> Option<f64> {
-    if !says(value) {
-        return None;
-    }
-    match value? {
-        Value::Number(number) => number.as_f64(),
-        Value::String(text) => text.trim().parse::<f64>().ok().filter(|number| number.is_finite()),
-        _ => None,
-    }
 }
 
 /// What is kept of the rows of one column to say its figure.
@@ -60,7 +52,8 @@ impl Tally {
         if value == Some(&Value::Bool(true)) {
             self.ticked += 1;
         }
-        if let Some(number) = number(value) {
+        // A number is what is held as one: words that read as one are words, as to a filter and a sort.
+        if let Some(number) = value.and_then(Value::as_f64) {
             self.numbers += 1;
             self.sum += number;
             self.least = Some(self.least.map_or(number, |least| least.min(number)));

@@ -3,5 +3,5 @@
 {"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"ls","status":"in_progress"}}
 {"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"ls","aggregated_output":"README.md\n","exit_code":0,"status":"completed"}}
 {"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Looking at the board first."}}
-{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"ready"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"ready\n\n- with a \\n kept"}}
 {"type":"turn.completed","usage":{"input_tokens":14492,"cached_input_tokens":11264,"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}

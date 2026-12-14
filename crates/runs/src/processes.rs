@@ -2,8 +2,9 @@
 //! thing the runner does: the text an instance takes where it is, what it
 //! is called under its parent, the labels it carries, which behaviours
 //! are in use where, and an instance beside the last run of its steps as
-//! of one moment. Each was written beside what asks it, in the runner,
-//! and is here because it reads or writes the rows.
+//! of one moment; and which instances a list asks for. Each was written
+//! beside what asks it, in the runner, and is here because it reads or
+//! writes the rows.
 
 use std::collections::HashMap;
 
@@ -17,6 +18,25 @@ use crate::store::{
     record_version,
 };
 use crate::together::{Say, said};
+
+/// Which instances to list.
+#[derive(Clone, Debug, Default)]
+pub struct ProcessFilter {
+    pub live_only: bool,
+    pub parent: Option<String>,
+    /// Only instances with no parent.
+    pub roots_only: bool,
+    pub project: Option<String>,
+    /// Only those of no project: what the factory keeps for itself, in its own journal alone. With `project` too,
+    /// nothing.
+    pub nobodys: bool,
+    pub behaviour: Option<String>,
+    /// Only those under this environment of their project's.
+    pub environment: Option<String>,
+    /// Only those this instance looks after.
+    pub supervisor: Option<String>,
+    pub limit: usize,
+}
 
 impl Store {
     /// An instance as it is written, and the last run of its steps, as

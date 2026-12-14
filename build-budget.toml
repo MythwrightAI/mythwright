@@ -188,6 +188,29 @@ clean_dev_s = 300
 # 2026-12-09). Where the turns go is the chain of trains (20%) and the
 # scenarios that bring a fleet up (card 1201); lower this to what a quiet
 # line says once those are cut. What is owed for 200 stands.
+#
+# Raised on 2026-12-14, from 575 to 650, at 632.2 s (the API's suite
+# 491.2 s, the command line's 55.0 s, the runner's 50.2 s), with a bottom
+# rebuild of 14.0 s where it took 13.0 s, so the machine was about as fast
+# as at the last line; a first line that day at a load of about 10 said
+# 637.5 s and was not kept. The Rust is 10.0% longer (324,396 to 356,936
+# lines: the 0.5.0 and 0.5.1 trains, and train 200). The growth is the
+# API's suite, 101 s more, from the trains that made 0.5.0 and 0.5.1:
+# train 200's own tests come to about 3 s (the id change's two plays with
+# a stop and a start, 0.8 s and 0.9 s, a site published, 0.5 s). The
+# longest test is still the chain of trains (78.5 s). Nothing was found
+# that does by the thousand what a dozen would show; what is owed is to
+# find where the API's 101 s went (`cargo xtask timings` keeps each test's
+# time from now on) and lower this to what that leaves.
+#
+# Lowered on 2026-12-14, from 650 to 575, at 545.8 s (the API's suite
+# 408.5 s, the command line's 51.2 s, the runner's 49.7 s), at a load of 9
+# to 14 (card 1446). Sampled whole, a fifth of the API's suite was work a
+# node did again that a process does once: the system's TLS roots read
+# for each client, every JavaScript text compiled with its cases for each
+# node, and a debug build's check of each event against a copy of all.
+# Each is done once a process now; no test was taken out or made to hold
+# less. docs/build-times.md, *Where the API's suite's time was on 2026-12-14*.
 test_run_s = 575
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean

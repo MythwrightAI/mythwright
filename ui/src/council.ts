@@ -121,11 +121,13 @@ export function settingsSaid(settings: CouncilSettings): string[] {
 }
 
 /** What adding a council applies: one instance for each council of each channel, so adding it again changes that one. */
-export function appliedOf(form: CouncilForm, channel: { name: string; project?: string | null }, handle: string) {
+export function appliedOf(form: CouncilForm, channel: { name: string; project?: string | null }, handle: string, environment?: string) {
   return {
     blueprint: COUNCIL,
     key: `council-${channel.name}-${handle}`,
     project: channel.project ?? undefined,
+    // Said only where the project has several: the daemon takes an only one by itself.
+    ...(environment ? { environment } : {}),
     params: {
       channel: channel.name,
       name: form.name.trim(),

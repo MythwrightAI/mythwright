@@ -10,7 +10,7 @@
 use projects::Projects;
 
 use crate::site::FILE as SITE;
-use crate::{CANVAS, File, Known, checked, file_of, tokens_leave};
+use crate::{CANVAS, File, Known, TOKENS, checked, file_of, tokens_leave};
 
 /// What a file of the design library is checked against.
 #[derive(Clone, Debug, Default)]
@@ -23,15 +23,18 @@ pub struct Library {
     pub components: Vec<(String, String)>,
 }
 
-/// Whether a designer may answer with a file at `path`: a screen, a
-/// component, the canvas or the site, and not the tokens nor anything else.
+/// Whether a designer may answer with a file at `path`: the tokens, a
+/// screen, a component, the canvas or the site, and nothing else.
 pub fn made_of(path: &str) -> bool {
-    matches!(file_of(path), Some(File::Screen(_) | File::Component(_) | File::Canvas | File::Site))
+    matches!(
+        file_of(path),
+        Some(File::Tokens | File::Screen(_) | File::Component(_) | File::Canvas | File::Site)
+    )
 }
 
-/// The order files are written in: components first (a screen names
-/// them), then screens (the canvas places them), then the canvas; by their
-/// paths within each.
+/// The order files are written in: the tokens first (everything names
+/// them), then components (a screen names them), then screens (the canvas
+/// places them), then the canvas and the site; by their paths within each.
 pub fn order(path: &str) -> (u8, String) {
     let rank = match file_of(path) {
         Some(File::Tokens) => 0,
@@ -114,9 +117,11 @@ impl Library {
     /// Whether every file of `files` (each its path and text) may be
     /// written together: each laid over the library first, and then each
     /// checked in the order they would be written ([`order`]), against
-    /// all of them. The first that may not is refused with its path and
-    /// the sentence the file route says; a path that is no screen,
-    /// component or canvas is refused before anything is read.
+    /// all of them. The tokens are held to the components as they would
+    /// be, each against the tokens there were before. The first that may
+    /// not is refused with its path and the sentence the file route says;
+    /// a path that is no file of the library ([`made_of`]) is refused
+    /// before anything is read.
     pub fn check_all(&self, files: &[(String, String)]) -> Result<(), (String, String)> {
         let mut sorted: Vec<&(String, String)> = files.iter().collect();
         sorted.sort_by_key(|(path, _)| order(path));
@@ -125,8 +130,9 @@ impl Library {
                 return Err((
                     path.clone(),
                     format!(
-                        "`{path}` is no file a design is made of: answer with screens (`design/screens/<name>.json`), \
-                         components (`design/components/<name>.json`) the canvas (`{CANVAS}`) and the site (`{SITE}`) only."
+                        "`{path}` is no file a design is made of: answer with the tokens (`{TOKENS}`), screens \
+                         (`design/screens/<name>.json`), components (`design/components/<name>.json`), the canvas \
+                         (`{CANVAS}`) and the site (`{SITE}`) only."
                     ),
                 ));
             }
@@ -135,8 +141,13 @@ impl Library {
         for (path, text) in &sorted {
             all.with(path, text);
         }
+        let was = self.tokens.as_deref();
         for (path, text) in sorted {
-            all.check(path, text).map_err(|why| (path.clone(), why))?;
+            let checked = match file_of(path) {
+                Some(File::Tokens) => tokens_leave(text, was, &all.components),
+                _ => all.check(path, text),
+            };
+            checked.map_err(|why| (path.clone(), why))?;
         }
         Ok(())
     }

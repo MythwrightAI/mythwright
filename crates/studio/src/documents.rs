@@ -28,7 +28,7 @@ use serde_json::{Map, Value, json};
 use crate::collections::{Collection, Collections, Record, Store};
 use crate::projects::resolve;
 
-pub use ::pages::document::{ENDING, folders, head, setting};
+pub use ::pages::document::{ENDING, MARKED, folders, head, setting};
 pub(crate) use ::pages::document::{is_document, path_for, stamps, texts};
 // How a document is known, where its file is and what its record is as its file says it are plain values (`typed`).
 pub(crate) use ::typed::documents::{beside_of, changed, place, read, read_with, rewritten, text_of};

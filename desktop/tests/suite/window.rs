@@ -84,7 +84,58 @@ fn the_window_goes_only_to_the_daemon_it_was_opened_for() {
         ("file:///etc/passwd", Nowhere),
         ("javascript:alert(1)", Nowhere),
         ("", Nowhere),
+        // No other `about:` page, and a page handed as a `data:` address only before the daemon's has opened.
+        ("about:config", Nowhere),
+        ("ABOUT:BLANK", Here),
+        ("data:text/html,<h1>Sign in again</h1>", Nowhere),
+        ("DATA:text/html;base64,PGgxPkhpPC9oMT4=", Nowhere),
     ] {
-        assert_eq!(desktop::going(daemon, to), expected, "{to}");
+        assert_eq!(desktop::going(daemon, to, true), expected, "{to}");
     }
+    // Its own loading screen is handed to one system's web view as a `data:` address, before the daemon's page.
+    assert_eq!(desktop::going(daemon, "data:text/html;charset=utf-8,<p>Loading</p>", false), Here);
+    assert_eq!(desktop::going(daemon, "about:config", false), Nowhere);
+}
+
+#[test]
+fn only_a_clean_web_or_mail_address_is_handed_to_the_system_to_open() {
+    for fine in [
+        "https://example.com/a?b=c&d=e#f",
+        "http://example.com",
+        "HTTPS://example.com/x,y",
+        "mailto:ada@example.com",
+    ] {
+        assert_eq!(desktop::outside_address(fine), Some(fine), "{fine}");
+    }
+    for refused in [
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "ftp://example.com/",
+        "ms-settings:privacy",
+        "https://",
+        "https:///etc",
+        "mailto:",
+        "https://example.com/a b",
+        "https://example.com/a\tb",
+        "https://example.com/\"x",
+        "https://example.com/'x",
+        "https://example.com/`x",
+        "https://example.com\\..\\x",
+        "https://example.com/<x>",
+        "https://example.com/\u{7}",
+        "https://example.com/\nx",
+        "",
+    ] {
+        assert_eq!(desktop::outside_address(refused), None, "{refused:?}");
+    }
+}
+
+#[test]
+fn each_daemons_window_keeps_a_web_profile_of_its_own() {
+    let settings = std::path::Path::new("settings");
+    let one = desktop::web_profile(settings, "http://127.0.0.1:7700");
+    let other = desktop::web_profile(settings, "http://127.0.0.1:7701/");
+    assert_eq!(one, settings.join("window").join("127.0.0.1-7700"));
+    assert_ne!(one, other, "another port is another daemon");
+    assert!(one.starts_with(settings));
 }

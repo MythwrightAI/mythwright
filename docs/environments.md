@@ -28,8 +28,8 @@ makes `dev` and `prod`, with no variables, or the names its `names`
 param gives.
 
 This is off unless asked for, because from then on everything applied
-for the project must say which environment it runs under. What the
-project starts with is applied under none.
+for the project runs under an environment, and with two you say which.
+What the project starts with is applied under none.
 
 ## From a terminal
 
@@ -81,8 +81,9 @@ Nothing on the page can show a secret's value: the daemon never sends
 one.
 
 When you start something for a project that has environments, it is
-started under one of them, said as it is started (`mw apply <name>
---project P --environment E`), or it is refused naming them. A page's
+started under one of them. A project's only one is taken without being
+named. With several, say it (`mw apply <name> --project P --environment
+E`), or it is refused naming them. A page's
 visual is made under the one named (`mw page visualise <page>
 --environment E`), else under the project's only one without asking;
 where it has several, Simulate asks which in the page's drawer, and is

@@ -116,17 +116,17 @@ not released until they pass (decision 0020).
 
 ## Where this repository stands
 
-The last line of `docs/build-history.csv`, 2026-12-09, warm, on 32
-processors shared with other work: 324,396 lines of Rust and 251,152 of
-tests, 547 packages.
+The last line of `docs/build-history.csv`, 2026-12-14, warm, on 8
+processors shared with other work: 357,011 lines of Rust and 277,358 of
+tests, 550 packages.
 
 | What | Time |
 |---|---|
-| Rebuild after a change to `kernel` | 13.0 s |
-| Rebuild after a change to `cli` | 4.5 s |
+| Rebuild after a change to `kernel` | 13.8 s |
+| Rebuild after a change to `cli` | 2.7 s |
 | Rebuild of the runner alone | 0.8 s |
-| Build every test program after that | 31.7 s |
-| Run every test, one program after another | 526 s: `api` 390 s, `runner` 53 s, `cli` 52 s |
+| Build every test program after that | 34.0 s |
+| Run every test, one program after another | 546 s: `api` 408 s, `cli` 51 s, `runner` 50 s |
 
 The client builds in well under a second. It is served from disk, so a
 change to it rebuilds no Rust. `cargo xtask check --fast` (the static
@@ -569,6 +569,45 @@ by a second library loaded the same way. The changes it led to, measured
 in alternation, are in the archive with the samples. The full log is in
 [the archive](archive/build-history.md).
 
+## Where the API's suite's time was on 2026-12-14
+
+The suite was 491 s of the 632 s every test took (8 processors, a line of
+`docs/build-history.csv`). Its 2,221 tests summed 3,920 s, so the 8
+processors were the bound. The 72 scenarios played stopped at each place
+summed 2,243 s; the 2,149 other tests 1,677 s, half of them under 0.4 s.
+
+Sampled on 8 processors (the sampler above), the process's own processor
+time was a fifth the rig's and not the behaviour's (card 1446):
+
+| Where | Of the samples |
+|---|---|
+| Reading the system's roots for TLS, again for each client a node built | 9.1% |
+| Each node compiling every JavaScript blueprint it ran, and its cases | 7.5% |
+| A debug build checking each event against a copy of every event there is | 2.5% |
+| The rest of a node's start: the router 2.5%, its databases 0.9% | 3.0% |
+
+The first three were the same work done again in every node of one
+process. Each is now done once a process: `link::tls` makes one TLS
+configuration, `modules::script::limited` keeps what a text loaded to, and
+the check finds a package's event alone and looks topics up in order. The
+third was sized from a second sample, taken after the first two were mended.
+
+| Run, 4 processors (`taskset`), the suite's program alone | Wall | Processor |
+|---|---|---|
+| Before, beside a sampled run (load 11 to 14) | 1,033 s | 3,510 s |
+| Before, alone (load 9 to 14) | 918 s | 3,158 s |
+| After the roots and the texts, beside a sampled run | 920 s | 3,165 s |
+| After all three, alone (load 4 to 9) | 728 s | 2,385 s |
+| After all three, alone (load 10 to 13) | 691 s | 2,363 s |
+
+Alone, at the same load, the suite took a quarter less on four processors:
+918 s before and 691 s after, its processor time 3,158 s and 2,363 s.
+
+No test was taken out or made to hold less: 2,221 passed in each run. A
+daemon gains the same once per start: three clients' roots and every text
+it loads. What is left is the behaviours' own work: running JavaScript
+(each call a fresh instance) and the journal's databases.
+
 ## A cached reload
 
 A reload in the desktop window or a browser kept the loading screen up
@@ -952,3 +991,4 @@ Kept whole, with their figures and how each was found, in
 | The client's first load over a remote link, 2026-12-10 | 133 requests and 6.1 MB brought down |
 | A cached reload, 2026-12-11 | Cards 1319 to 1322 |
 | What a search costs, 2026-12-11 | The first run, and cards 1300 and 1303 |
+| Where the API's suite's time was on 2026-12-14 | Roots for TLS, texts and the event check done once a process (card 1446) |

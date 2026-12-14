@@ -14,8 +14,13 @@
 //! is a fresh instance of the engine, handed the view as JSON on its
 //! input and writing its answer as JSON on its output, every instruction
 //! spending fuel, its memory and its time held ([`crate::held`]).
+//!
+//! A text loaded once under some limits is loaded once for the program: what
+//! it came to is kept by its hash and those limits, and given again to
+//! whoever loads the same ([`limited`]).
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use behaviour::{Behaviour, Failed, Meta};
 use serde_json::{Value, json};
@@ -137,8 +142,27 @@ pub(crate) fn linked() -> Result<InstancePre<Io>, String> {
     linker.instantiate_pre(&module).map_err(|error| format!("the engine cannot be linked: {error:#}"))
 }
 
-/// [`script`], each call held to `limits`.
+/// [`script`], each call held to `limits`: compiled, asked its meta and its cases run once for the program, as the
+/// engine's own module is ([`crate::compiled`]). What a text comes to is the same each time it is loaded under the
+/// same limits, its calls each a fresh instance of the engine, so whoever loads it again is given what it came to.
+/// Each node of a process loaded every text it ran anew, and its cases with it: a thirteenth of the processor time of
+/// the API's suite, whose every test is a node of its own (card 1446). What was refused is not kept: it is said
+/// again, as it was.
 pub fn limited(source: &str, limits: Limits) -> Result<Arc<dyn Behaviour>, String> {
+    type Kept = Mutex<HashMap<(String, Limits), Arc<dyn Behaviour>>>;
+    static LOADED: OnceLock<Kept> = OnceLock::new();
+    let key = (crate::hash(source.as_bytes()), limits);
+    let loaded = LOADED.get_or_init(Default::default);
+    if let Some(found) = loaded.lock().expect("scripts lock").get(&key) {
+        return Ok(found.clone());
+    }
+    let found = loaded_anew(source, limits)?;
+    loaded.lock().expect("scripts lock").insert(key, found.clone());
+    Ok(found)
+}
+
+/// [`limited`], with nothing kept from before.
+fn loaded_anew(source: &str, limits: Limits) -> Result<Arc<dyn Behaviour>, String> {
     let pre = linked()?;
     let text = format!("{source}\n{DRIVER}");
     let mut started = started(&pre, limits).map_err(|(error, held)| crashed("start", error, &held).0)?;

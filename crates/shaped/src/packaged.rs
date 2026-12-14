@@ -26,7 +26,9 @@ pub async fn found_by(
     let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
     let scripts = Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads.clone()).was(behaviours::WAS));
     let brought = brought(journal, loads, agents).await?;
-    let ships = Arc::new(behaviour::Among(vec![shipped, scripts, brought.clone()]));
+    // What ships no more is found only by a name and version an instance from before names (`behaviours::retired`).
+    let retired: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::retired::Retired);
+    let ships = Arc::new(behaviour::Among(vec![shipped, scripts, retired, brought.clone()]));
     kept.ships(ships.clone());
     engine.set_behaviours(Arc::new(behaviour::Among(vec![kept.clone(), ships])));
     Ok(brought)

@@ -468,6 +468,12 @@ impl Registry {
         self.brought.iter().flat_map(|layer| layer.events()).collect()
     }
 
+    /// What a package installed now says of `topic`, the first that says it: what [`Registry::events`] finds of an
+    /// event that is not this program's own, with nothing else copied.
+    pub fn brought_event(&self, topic: &str) -> Option<EventSpec> {
+        self.brought.iter().find_map(|layer| layer.events().into_iter().find(|spec| spec.topic == topic))
+    }
+
     /// Every event there is to hear on this device now.
     pub fn events(&self) -> EventList {
         let mut all = self.events.clone();

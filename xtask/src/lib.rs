@@ -19,6 +19,8 @@
 //! back, and `shipped` says from the lock and the manifests which crates
 //! the programs can be built from, so that a test holds the one to the
 //! other with no tool.
+//! `homes` finds a path into somebody's home folder or a scratch folder in
+//! a file's bytes, held to canaries before the `homes` gate trusts it.
 //! `generations` says which builds of the client an installed copy
 //! keeps, by the rule its build keeps `ui/dist` by.
 //! `rate` is what a run of the factory at a sustained rate came to, from
@@ -44,6 +46,7 @@ pub mod clock;
 pub mod costs;
 pub mod crowd;
 pub mod generations;
+pub mod homes;
 pub mod json;
 pub mod left;
 pub mod menu;

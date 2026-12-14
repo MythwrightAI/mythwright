@@ -733,13 +733,15 @@ whole, each node selected whole, and the file formats
 **Its answer is files**, each in a block of code marked `json` and its path.
 They are checked together (`design.check`, `design::library::Library::
 check_all`): each laid over the library first, then each in the order it
-would be written (components, screens, the canvas) by `Library::check`,
-which is what the file route holds every write to: the tree and the tokens
-(`checkedScreen`'s rules), what interactions name, a component that would
-hold itself. Only screens, components and the canvas are taken. A refusal
-is said in its output, not as a failure of the step: the blueprint sends
-the sentence back to the agent (`prompts/design/refused.md`) for another
-turn, twice at most, and then the card fails with the sentence.
+would be written (tokens, components, screens, the canvas, the site) by
+`Library::check`, which is what the file route holds every write to: the
+tokens alone and against every component (`leaves`), the tree and the
+tokens (`checkedScreen`'s rules), what interactions name, a component that would
+hold itself. The tokens, screens, components, the canvas and the site are
+taken; a blueprint checking a token change may pass `design/tokens.json`
+alone. A refusal is said in its output, not as a failure of the step: the
+blueprint sends the sentence back to the agent (`prompts/design/refused.md`)
+for another turn, twice at most, and then the card fails with the sentence.
 
 **A card to review, as a held change.** The request is a card of the
 project's `designs` table (declared by the blueprint, written only by it,

@@ -459,11 +459,14 @@ pub fn sql(column: &Column, test: &Test) -> String {
     let at = super::path(&column.name);
     let item = "trim(coalesce(CAST(value AS TEXT), ''))";
     let words = format!("trim(coalesce({cell}, ''))");
-    // Whether it holds nothing at all, of one thing or several.
+    // Whether it holds nothing at all, of one thing or several. A false is
+    // nothing, as `said` has it, though the database reads it as 0.
     let empty = if column.several() {
         format!("NOT EXISTS (SELECT 1 FROM json_each(data, {at}) WHERE {item} != '')")
-    } else {
+    } else if column.stamp {
         format!("{words} = ''")
+    } else {
+        format!("json_type(data, {at}) IS 'false' OR {words} = ''")
     };
     let holds_any = |any: &[String]| {
         if column.several() {

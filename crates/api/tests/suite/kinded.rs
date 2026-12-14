@@ -66,9 +66,10 @@ async fn kinds_asked(rig: &Rig, how: &str, names: &[&str]) -> Value {
 /// Leaves the shop's board as an earlier version made it, with the daemon
 /// away: no table of kinds and nothing kept of them, no `kind`, and its
 /// `part_of` words (`cells` written into those cards' `part_of`).
-async fn as_before_kinds(rig: &mut Rig, cells: &[(&str, &str)]) {
+async fn as_before_kinds(rig: &mut Rig, cells: &[(&str, &str)], named: &[(&str, &str)]) {
     let file = rig.kept_in("shop");
     rig.stop().await;
+    crate::retired::written_before(&rig.config.data_dir, named);
     let db = rusqlite::Connection::open(&file).unwrap();
     let read = "SELECT fields FROM collections WHERE project = 'shop' AND name = 'board'";
     let fields: String = db.query_row(read, [], |row| row.get(0)).unwrap();
@@ -199,7 +200,7 @@ async fn a_board_made_before_kinds_is_given_none_and_offered_all_four_and_its_pa
     board(&rig).await;
     let cart = add(&rig, "A cart", json!({})).await;
     let model = add(&rig, "The cart's model", json!({})).await;
-    as_before_kinds(&mut rig, &[(model.as_str(), cart.as_str())]).await;
+    as_before_kinds(&mut rig, &[(model.as_str(), cart.as_str())], &[]).await;
     let four = ["Feature", "Task", "Bug", "Issue"].map(str::to_string).to_vec();
     assert_eq!(kinds(&rig).await, (vec![], four, vec![]));
     let kind = field(&rig, "board", "kind").await.unwrap();
@@ -307,8 +308,8 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
  {
     let mut rig = Rig::new().await;
     board(&rig).await;
-    let asked = json!({ "blueprint": "std/features", "project": "shop", "params": { "project": "shop" }, "wait": true });
-    assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
+    // What `std/features` left: its table, kept by its instance, and an instance of `std/feature` for each feature.
+    let features = crate::retired::before(&rig, "features", "").await;
     let feature = |title: &str, status: &str, more: Value| {
         let mut fields = json!({ "title": title, "status": status, "body": format!("What {title} is.") });
         for (name, value) in more.as_object().unwrap() {
@@ -333,8 +334,19 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
     let wrap = wrap["id"].as_str().unwrap().to_string();
     let model = add(&rig, "The cart's model", json!({})).await;
     let paper = add(&rig, "Buy paper", json!({})).await;
-    // As a plan accepted by an earlier version left them: its cards say the feature's id.
-    as_before_kinds(&mut rig, &[(model.as_str(), cart.as_str()), (paper.as_str(), wrap.as_str())]).await;
+    let (planning, wrapping) = (
+        crate::retired::before(&rig, "feature-cart", &cart).await,
+        crate::retired::before(&rig, "feature-wrap", &wrap).await,
+    );
+    // As a plan accepted by an earlier version left them: its cards say the feature's id, and what ran features
+    // is named as it was.
+    let named = [
+        (features.as_str(), "std/features@5"),
+        (planning.as_str(), "std/feature@7"),
+        (wrapping.as_str(), "std/feature@7"),
+    ];
+    as_before_kinds(&mut rig, &[(model.as_str(), cart.as_str()), (paper.as_str(), wrap.as_str())], &named)
+        .await;
 
     let items = rig.read("/api/board/shop").await["items"].as_array().unwrap().clone();
     let made = |title: &str| {

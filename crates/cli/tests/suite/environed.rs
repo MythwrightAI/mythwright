@@ -69,14 +69,12 @@ async fn a_projects_environment_is_made_given_variables_marked_for_agents_and_ta
     assert_ne!(half.code, 0);
     assert!(half.err.contains("named by both"), "{}", half.err);
 
-    // Applied under it, said by name, and listed so; naming none is refused, naming them.
+    // Applied under it, the only one, without naming it; named too, and listed so.
     let text = rig.dir.join("stays.bp");
     let stays = "blueprint: stays\nsteps:\n  one: { do: noop }\non:\n  poke: { event: s.poke, do: noop }\n";
     std::fs::write(&text, stays).unwrap();
     let file = text.to_str().unwrap();
-    let refused = rig.run(&["apply", file, "--project", "shop"]).await;
-    assert_ne!(refused.code, 0);
-    assert!(refused.err.contains("say one of staging (`--environment staging`)"), "{}", refused.err);
+    rig.run(&["apply", file, "--project", "shop"]).await.ok();
     rig.run(&["apply", file, "--project", "shop", "--environment", "staging"]).await.ok();
     let listed = rig.run(&["processes", "--project", "shop"]).await.ok();
     let line = listed.lines().find(|line| line.contains("stays")).unwrap_or_default();

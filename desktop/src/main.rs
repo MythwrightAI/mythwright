@@ -156,7 +156,9 @@ fn main() -> ExitCode {
     // At once on the loading screen (card 1310): whatever is slow, a daemon started or a link asked of WSL's program
     // (a cold `wsl.exe` takes seconds), is waited on with the window already shown, and it goes on from there.
     let first = kernel::booting::first(kernel::booting::shipped().len());
-    let builder = WebViewBuilder::new().with_html(desktop::loading_page(first));
+    // A profile of its own, by its daemon's address: no other program's window shares its cookies (card 1392).
+    let mut profile = wry::WebContext::new(Some(desktop::web_profile(&brand::config_dir(), &url)));
+    let builder = WebViewBuilder::new_with_web_context(&mut profile).with_html(desktop::loading_page(first));
     let builder =
         builder.with_initialization_script(desktop::page_setup(framing)).with_ipc_handler(move |request| {
             if let Some(ask) = Ask::from_message(request.body()) {
@@ -164,16 +166,24 @@ fn main() -> ExitCode {
             }
         });
     // How long until the client's page has loaded, its script in: a page of the daemon's, not the loading screen.
+    // From then on the loading screen's own kind of address is nobody's to go to (`desktop::going`).
+    let opened = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let loaded = opened.clone();
     let builder = builder.with_on_page_load_handler(move |event, at| {
+        if at.starts_with("http") {
+            loaded.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
         if matches!(event, wry::PageLoadEvent::Finished) && at.starts_with("http") {
             say_time("page loaded");
         }
     });
+    let is_open = move || opened.load(std::sync::atomic::Ordering::SeqCst);
+    let also_open = is_open.clone();
     // The window shows the daemon it was opened for and nothing else. A
     // page of somewhere else is for the system's browser, which has no
     // session of this daemon's and no say over this window.
     let daemon = url.clone();
-    let builder = builder.with_navigation_handler(move |to| match desktop::going(&daemon, &to) {
+    let builder = builder.with_navigation_handler(move |to| match desktop::going(&daemon, &to, is_open()) {
         desktop::Going::Here => true,
         desktop::Going::Outside => {
             desktop::open_outside(&to);
@@ -185,14 +195,15 @@ fn main() -> ExitCode {
     // The same for a window a page asks to have opened: one of the
     // daemon's own is the web view's to open as it does, anything else is
     // not opened here.
-    let builder = builder.with_new_window_req_handler(move |to, _| match desktop::going(&daemon, &to) {
-        desktop::Going::Here => wry::NewWindowResponse::Allow,
-        desktop::Going::Outside => {
-            desktop::open_outside(&to);
-            wry::NewWindowResponse::Deny
-        }
-        desktop::Going::Nowhere => wry::NewWindowResponse::Deny,
-    });
+    let builder =
+        builder.with_new_window_req_handler(move |to, _| match desktop::going(&daemon, &to, also_open()) {
+            desktop::Going::Here => wry::NewWindowResponse::Allow,
+            desktop::Going::Outside => {
+                desktop::open_outside(&to);
+                wry::NewWindowResponse::Deny
+            }
+            desktop::Going::Nowhere => wry::NewWindowResponse::Deny,
+        });
     // Light or dark as the system is set, where the web view would get that
     // wrong left to itself.
     if let Some(dark) = desktop::system_dark() {
@@ -272,6 +283,8 @@ fn main() -> ExitCode {
 
     let mut settling = placed::Settling::default();
     event_loop.run(move |event, _, control_flow| {
+        // The profile lives as long as its web view.
+        let _ = &profile;
         match event {
             Event::UserEvent(Heard::Opening(opening)) => {
                 let gone = match &opening {

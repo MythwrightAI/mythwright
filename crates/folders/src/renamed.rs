@@ -126,8 +126,25 @@ pub async fn take_up(studio: &studio::Studio) -> Vec<projects::Changed> {
     let changed = studio.projects.finish_new_ids().await;
     for (project, said) in studio.projects.new_ids_owed().await {
         let channels = &studio.channels;
-        if let Ok(reader) = channels.may_find(&project, &Principal::system()).await {
-            let _ = channels.post_speaker(&reader, &project, &said, studio::Place::default()).await;
+        let system = Principal::system();
+        // In its channel by its new name where that is the project's, else the one called by the id it had, which
+        // kept that name (card 1441): never in a channel of another's that is called by the new id.
+        let was = changed.iter().find(|one| one.project == project).map(|one| one.was.clone());
+        let named = std::iter::once((project.clone(), false)).chain(was.map(|was| (was, true)));
+        for (name, kept_its_name) in named {
+            let Ok(found) = channels.found(&name, &system).await else { continue };
+            // The project's own; or, called by the id it had, one that is nobody's project's.
+            let ours = match found.project.as_deref() {
+                Some(its) => its == project,
+                None => kept_its_name,
+            };
+            if !ours {
+                continue;
+            }
+            if let Ok(reader) = channels.may_find(&name, &system).await {
+                let _ = channels.post_speaker(&reader, &name, &said, studio::Place::default()).await;
+            }
+            break;
         }
         studio.projects.new_id_said(&project).await;
     }
@@ -199,6 +216,26 @@ fn carry_one(
         .optional()
         .unwrap_or(None)
         .unwrap_or(false);
+    // Where a channel is called by the old id and keeps that name, why: said in the project's channel, so that
+    // nobody looks for it under the new (card 1441).
+    if !channel {
+        let named: Option<Option<String>> = factory
+            .query_row("SELECT project FROM channels WHERE name = ?1", [from], |row| row.get(0))
+            .optional()
+            .unwrap_or(None);
+        if let Some(its) = named {
+            let taken = factory
+                .query_row("SELECT 1 FROM channels WHERE name = ?1", [to], |_| Ok(()))
+                .optional()
+                .unwrap_or(None)
+                .is_some();
+            counted["channel_kept"] = json!(match (taken, its) {
+                (true, _) => "taken",
+                (false, Some(_)) => "another's",
+                (false, None) => "nobody's",
+            });
+        }
+    }
     // The project's own journal, which its row in `journals` names whatever it says now.
     let own: Option<String> = factory
         .query_row(

@@ -719,6 +719,8 @@ table, pinned as `name@version`.
   view shows, where a reading got to, `plan`, the figures checked against
   `ui/src/figurecases.json`, and `window::statements`); `studio::window` runs
   those statements.
+- A number is what is held as one. Text that reads as one is text to
+  filters, sorts and figures alike (`ui/src/numbercases.json`).
 - Every statement names the project and table as literals and the index it
   reads by (`INDEXED BY`), so cost never depends on the planner's guess. A
   walk is a range on an index expression (`> -9e999` for "has a value",
