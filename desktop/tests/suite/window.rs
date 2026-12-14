@@ -84,7 +84,15 @@ fn the_window_goes_only_to_the_daemon_it_was_opened_for() {
         ("file:///etc/passwd", Nowhere),
         ("javascript:alert(1)", Nowhere),
         ("", Nowhere),
+        // No other `about:` page, and a page handed as a `data:` address only before the daemon's has opened.
+        ("about:config", Nowhere),
+        ("ABOUT:BLANK", Here),
+        ("data:text/html,<h1>Sign in again</h1>", Nowhere),
+        ("DATA:text/html;base64,PGgxPkhpPC9oMT4=", Nowhere),
     ] {
-        assert_eq!(desktop::going(daemon, to), expected, "{to}");
+        assert_eq!(desktop::going(daemon, to, true), expected, "{to}");
     }
+    // Its own loading screen is handed to one system's web view as a `data:` address, before the daemon's page.
+    assert_eq!(desktop::going(daemon, "data:text/html;charset=utf-8,<p>Loading</p>", false), Here);
+    assert_eq!(desktop::going(daemon, "about:config", false), Nowhere);
 }

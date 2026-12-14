@@ -192,7 +192,12 @@ pub enum Going {
 /// view goes wherever a link or a script sends it, and whatever page it
 /// lands on is then inside the window that can move, resize and close
 /// itself, beside a session that is still signed in.
-pub fn going(daemon: &str, to: &str) -> Going {
+///
+/// `opened` is whether the daemon's page has loaded in the window yet. Before
+/// it, the window shows its own loading screen, which one system's web view
+/// is handed as a `data:` address; after it, a `data:` page would be a page
+/// of anybody's taking the whole window, and goes nowhere (card 1390).
+pub fn going(daemon: &str, to: &str, opened: bool) -> Going {
     let own = |url: &str| match (authority(daemon), authority(url)) {
         (Some(daemon), Some(to)) => {
             daemon.eq_ignore_ascii_case(to)
@@ -201,11 +206,19 @@ pub fn going(daemon: &str, to: &str) -> Going {
         _ => false,
     };
     let to = to.trim();
-    // What a page makes for itself: an empty frame, a document it was
-    // handed as text, a file it built in memory, which is its own only
-    // when it says whose it is.
-    if to.starts_with("about:") || to.starts_with("data:") {
+    // What a page makes for itself: an empty frame, a frame of a document it
+    // was handed as text (`about:srcdoc`; a frame's going is asked here too
+    // on two systems), a file it built in memory, which is its own only when
+    // it says whose it is. No other `about:` page, and `data:` only for the
+    // loading screen.
+    if to.eq_ignore_ascii_case("about:blank") || to.eq_ignore_ascii_case("about:srcdoc") {
         return Going::Here;
+    }
+    if to.get(..5).is_some_and(|scheme| scheme.eq_ignore_ascii_case("data:")) {
+        return if opened { Going::Nowhere } else { Going::Here };
+    }
+    if to.get(..6).is_some_and(|scheme| scheme.eq_ignore_ascii_case("about:")) {
+        return Going::Nowhere;
     }
     if let Some(inner) = to.strip_prefix("blob:") {
         return if own(inner) { Going::Here } else { Going::Nowhere };
