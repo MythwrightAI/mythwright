@@ -2,7 +2,10 @@
 
 ## Status
 
-accepted (2026-12-13: the owner agreed to an identity provider for paid plans standing behind an issuer, never reached by the factory)
+accepted
+
+Accepted 2026-12-13: the owner agreed to an identity provider for paid plans standing behind an issuer, never
+reached by the factory.
 
 ## Date
 
