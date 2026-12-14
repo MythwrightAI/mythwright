@@ -34,9 +34,13 @@ var FIELDS = {
   learn: { type: "text" },
   // An agent by its name, or `role:<role>`: whoever works the step. The process's agent where it says none.
   who: { type: "text" },
-  // The checks that hold the step, each a fixed thing with a sentence for each way it fails: `file`.
+  // The checks that hold the step, each a fixed thing with a sentence for each way it fails: `file`, `sections`,
+  // `tickets`, `team`.
   checks: { type: "list" },
   file: { type: "text" },
+  // The sections its file is to have (`sections`), and the milestones its plan's tickets may be for (`tickets`).
+  sections: { type: "list" },
+  milestones: { type: "list" },
   // Whether a person presses its gate under `guided`: yes where it says nothing.
   gate: { type: "flag" },
   asks: { type: "choice", of: ["spend", "publish", "delete"] },
@@ -46,9 +50,9 @@ var FIELDS = {
 
 // The rows the cases are shown: three steps, the last optional.
 var ROWS = [
-  { id: "r1", title: "Purpose", order: 1, learn: "Say what it is for.", who: "", checks: [], file: "", gate: true, asks: "", optional: false, rounds: 0 },
-  { id: "r2", title: "Spec", order: 2, learn: "Write the spec.", who: "", checks: ["file"], file: "spec.md", gate: true, asks: "", optional: false, rounds: 0 },
-  { id: "r3", title: "Plan", order: 3, learn: "Write the plan.", who: "", checks: [], file: "", gate: true, asks: "", optional: true, rounds: 0 },
+  { id: "r1", title: "Purpose", order: 1, learn: "Say what it is for.", who: "", checks: [], file: "", sections: [], milestones: [], gate: true, asks: "", optional: false, rounds: 0 },
+  { id: "r2", title: "Spec", order: 2, learn: "Write the spec.", who: "", checks: ["file"], file: "spec.md", sections: [], milestones: [], gate: true, asks: "", optional: false, rounds: 0 },
+  { id: "r3", title: "Plan", order: 3, learn: "Write the plan.", who: "", checks: [], file: "", sections: [], milestones: [], gate: true, asks: "", optional: true, rounds: 0 },
 ];
 
 var meta = {

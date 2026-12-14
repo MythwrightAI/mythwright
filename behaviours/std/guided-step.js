@@ -34,7 +34,7 @@ var meta = {
     { name: "project", kind: "text", says: "The project whose process this is." },
     { name: "process", kind: "text", default: "", says: "What the process is called, as its agent and its gates say it." },
     { name: "row", kind: "text", says: "The step's row, by its id: what the process knows the step by." },
-    { name: "step", kind: "table", says: "The step's row as it was read: `title`, `learn`, `who`, `checks`, `file`, `gate`, `asks`, `optional`, `rounds`." },
+    { name: "step", kind: "table", says: "The step's row as it was read: `title`, `learn`, `who`, `checks`, `file`, `sections`, `milestones`, `gate`, `asks`, `optional`, `rounds`." },
     { name: "place", kind: "number", default: 1, says: "Where the step stands among the process's steps, from 1." },
     { name: "of", kind: "number", default: 1, says: "How many steps the process has." },
     { name: "earlier", kind: "list", default: [], says: "The steps before this one, each its `id` and `title`: those a person may go back to." },
@@ -46,7 +46,7 @@ var meta = {
     { name: "reasons", kind: "list", default: [], says: "What the checks found last, where the step is worked again after `again`." },
     { name: "changes", kind: "text", default: "", says: "What a person asked for last, where the step is worked again after `again`." },
   ],
-  does: ["text.put", "agent.task", "fs.read", "channel.post"],
+  does: ["text.put", "agent.task", "fs.read", "channel.post", "rows.read", "sections.checked", "tickets.checked", "team.checked"],
   holds: ["agents", "channels", "records", "projects"],
   ends: ["next", "back", "skip", "stop", "again"],
   cases: [
@@ -72,6 +72,22 @@ var meta = {
       answer: { do: [
         asksOf(1, "", ""), turnOf(1), fileOf(1),
         asksOf(2, "- `spec.md` is not there: the step is to make it.", ""),
+      ] },
+    },
+    {
+      name: "a section the step's row asks for that its file has not got goes back to the agent with why",
+      view: {
+        about: about({ step: { checks: ["sections"], sections: ["Purpose"] } }), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("sections-1", "sections.checked", { passed: false, reasons: ["it has no section `Purpose`: add a heading `## Purpose` and what it says"] }),
+        ],
+      },
+      answer: { do: [
+        asksOf(1, "", ""), turnOf(1), fileOf(1),
+        { key: "sections-1", must: true, do: "sections.checked", with: { content: "# Spec", required: ["Purpose"] } },
+        asksOf(2, "- It has no section `Purpose`: add a heading `## Purpose` and what it says.", ""),
       ] },
     },
     {
@@ -202,7 +218,7 @@ Steps.prototype.both = function (first, second) {
 var HANDED_ON_AT = 200;
 
 // What each check means, given the step's row and what was read for it; each a sentence a way it fails.
-var CHECKS = ["file"];
+var CHECKS = ["file", "sections", "tickets", "team"];
 
 // What a step that waits for a person whatever the mode does, as its gate says it.
 var DOES = { spend: "spends", publish: "publishes", "delete": "deletes" };
@@ -226,21 +242,61 @@ function said(text) {
 }
 
 // The checks the row names, run on what the round left: the sentence of each way it failed, none where it passed.
+// What each means is Rust with a table of cases (`crates/deciding`, `checked`); a file is read once a round for all.
 function checked(s, step, about, round) {
   var reasons = [];
+  var read = null;
+  function file(check) {
+    if (!step.file) {
+      reasons.push("The step checks `" + check + "` of its file and names none: say which in its row's `file`.");
+      return null;
+    }
+    if (!read) read = s.need("file-" + round, "fs.read", { path: step.file, missing_ok: true });
+    if (!read.exists) {
+      reasons.push("`" + step.file + "` is not there: the step is to make it.");
+      return null;
+    }
+    return read.content || "";
+  }
+  function said(key, does, given) {
+    var came = s.need(key + "-" + round, does, given);
+    (came.reasons || []).forEach(function (one) { reasons.push(sentence(one)); });
+  }
+  var seen = {};
   list(step.checks).forEach(function (check) {
+    if (seen[check]) return;
+    seen[check] = true;
+    var content;
     if (check === "file") {
-      if (!step.file) {
-        reasons.push("The step checks a `file` and names none: say which in its row's `file`.");
+      file(check);
+    } else if (check === "sections") {
+      content = file(check);
+      if (content !== null) said("sections", "sections.checked", { content: content, required: list(step.sections) });
+    } else if (check === "tickets") {
+      content = file(check);
+      if (content !== null) said("tickets", "tickets.checked", { content: content, milestones: list(step.milestones) });
+    } else if (check === "team") {
+      // A project with no fleet has neither table: that it has no team is what the check says.
+      var agents = s.tried("agents-" + round, "rows.read", { project: about.project, collection: "agents" });
+      var stages = s.tried("stages-" + round, "rows.read", { project: about.project, collection: "stages" });
+      if (agents.failed || stages.failed) {
+        reasons.push("The project has no team to check: give it a fleet, whose `agents` and `stages` say who does what.");
         return;
       }
-      var read = s.need("file-" + round, "fs.read", { path: step.file, missing_ok: true });
-      if (!read.exists) reasons.push("`" + step.file + "` is not there: the step is to make it.");
-      return;
+      said("team", "team.checked", { agents: agents.rows || [], stages: stages.rows || [] });
+    } else {
+      reasons.push("The step names a check `" + check + "`, which is none here: " + CHECKS.join(", ") + ".");
     }
-    reasons.push("The step names a check `" + check + "`, which is none here: " + CHECKS.join(", ") + ".");
   });
   return reasons;
+}
+
+// A check's words as a sentence: begun with a capital and ended with a stop.
+function sentence(words) {
+  var text = (words || "").trim();
+  if (!text) return text;
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.!?]$/.test(text) ? text : text + ".";
 }
 
 // A gate: the press is listened for before it is asked for, by the block's name, which is this step's alone.

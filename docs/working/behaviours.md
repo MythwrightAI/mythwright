@@ -3975,6 +3975,22 @@ person is asked in every mode: Try again (their words are the next
 round's), Skip where the step is optional, Back to an earlier step, or
 Stop. A process never fails for a step's checks.
 
+**Checks** (card 1420). What each means is Rust with a table of cases in
+`deciding::checked` (the deciding suite's `checked.rs`), asked as an action
+that only decides; a step's row names which hold it, with what they need.
+
+| Check | What it holds the step to | Asked as |
+|---|---|---|
+| `file` | The row's `file` is there | `fs.read`, as it is |
+| `sections` | The file has each section the row's `sections` lists, each saying something | `sections.checked` |
+| `tickets` | Its tickets hold together: none waits on itself or on none, no ring, `part_of` known, a `milestone` among the row's `milestones` | `tickets.checked` (`work::tickets::checked`) |
+| `team` | The project's `agents` and `stages` cover its work: every stage's role has an agent, and somebody reviews | `team.checked` |
+
+There is no check of a project's setting up: what an action may do is
+held by its blueprint's `does`, `holds` and its scopes. The lists a check
+is given are the row's, never kept in `std`, so an application's package
+names its own.
+
 **Gates.** A press is a choice of a `decide` block in the process's
 channel, named `g-<instance>-<n>`, for people only: no agent approves its
 own work. The wait on `channel.decided` is decided with the post that asks,
@@ -3997,7 +4013,9 @@ under guided with changes asked reaching the agent, an agent refused a
 press, rows reordered and taken away while a step waits, going back and
 skipping, rounds run out asking a person, and twenty steps well under the
 ceiling. `guidedplayed.rs` plays three steps under guided stopped at each
-place it is asked to try.
+place it is asked to try. `guidedchecked.rs` has a failed check's sentence
+reach the agent's next round and then the person, and the team check fail
+a project with no team and a team with nobody to review.
 
 ## Questions the design left open, answered
 

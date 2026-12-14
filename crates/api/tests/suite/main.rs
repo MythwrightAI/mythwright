@@ -228,6 +228,7 @@ mod greeted;
 mod grouped;
 mod guarded;
 mod guided;
+mod guidedchecked;
 mod guidedplayed;
 mod halfdone;
 mod handed;

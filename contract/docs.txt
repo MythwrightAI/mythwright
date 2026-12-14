@@ -191,6 +191,7 @@ page actions/runs.pack.md
 page actions/search.drop.md
 page actions/search.find.md
 page actions/search.put.md
+page actions/sections.checked.md
 page actions/segments.next.md
 page actions/segments.ran.md
 page actions/segments.recorded.md
@@ -220,8 +221,10 @@ page actions/sync.shape.md
 page actions/sync.write.md
 page actions/system.answer_as.md
 page actions/system.check.md
+page actions/team.checked.md
 page actions/tells.whom.md
 page actions/text.put.md
+page actions/tickets.checked.md
 page actions/tickets.filed.md
 page actions/tickets.fit.md
 page actions/tickets.given.md
